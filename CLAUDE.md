@@ -1,0 +1,50 @@
+# TotalTeca 2026 – notas para continuar el proyecto
+
+Proyecto personal y gratuito de **K4rNyX** (usuario de GitHub K4rnyx-lab), creado
+junto con Claude. Toda la comunicación con el usuario es en **castellano**.
+
+## Qué es
+
+TotalTeca 2026 – Catalogador Y Gestor Multimedia: une el catálogo de CD Bank
+Cataloguer, el ripeo/conversión de Easy CD-DA Extractor y el etiquetado de
+Tag&Rename, más vídeo (estilo HandBrake/UniConverter) y juegos/ROMs
+(ScreenScraper, No-Intro/Redump, RetroBat).
+
+Requisitos aprobados por el usuario el 07/12/2026 en el documento
+«TotalTeca 2026 – Documento de requisitos»:
+https://claude.ai/artifact/6GnNF1fVU1ToMgZExbnsoN
+
+## Decisiones fijas
+
+- Núcleo común en C++17 (`core/`), SQLite con FTS5 y zlib incluidos.
+- Interfaz moderna: Flutter (Windows 10/11 x64 y ARM, Linux AppImage, Android APK, web instalable para iPhone).
+- Interfaz clásica: Qt 5.15 (Windows 7 a 11, 32 y 64 bits). Sin Windows XP/Vista.
+- Windows: instalador y versión portátil.
+- Interfaz amigable al estilo Easy CD-DA, no al de CD Bank.
+- Icono: cuadrado redondeado verde azulado (#0F766E), disco claro, «T» ámbar (#F59E0B) en el centro, triángulo de reproducción rojo teja (#B5574E).
+- Versión: TotalTeca 2026, versión interna 1.0.0 (20261207).
+- No se incluye descifrado de DVD/Blu-ray protegidos ni se recomiendan programas para ello: solo aviso y alternativas legales.
+- Desarrollo en 6 fases: 1 catálogo · 2 etiquetado · 3 audio · 4 juegos · 5 vídeo · 6 móvil y extras.
+
+## Estado (07/12/2026)
+
+Fase 1 en curso. Hecho: base de datos, importación de CD Bank (.cba), búsqueda
+avanzada, guardado .ttc/.ttcz, pruebas, compilación en GitHub Actions
+(Windows 32/64 y Linux). Pendiente de la fase 1: leer unidades/carpetas
+(espejo, identificando cada entrada por unidad + ruta), informes (plantillas
+equivalentes a las de CD Bank, sin sus fallos) y pantallas.
+
+## Formato .cba de CD Bank (resumen)
+
+zlib → contenedor «CBA This file is a cdbank archive.» con archivos internos
+(nombre Pascal de 24 bytes + uint32). Cada .dat es una tabla autodescrita:
+"Ver" + double + nº de campos + (uint32 tamaño, uint16 tipo, uint16 long. nombre,
+nombre) y registros. Cadenas: uint32 longitud + bytes cp1252. Resto: 1 byte de
+presencia + valor de tamaño fijo (ocupa su tamaño aunque esté vacío). Fechas:
+tipo 9 = ordinal de días; tipo 11 = milisegundos desde 01/01/0001 (día 1).
+Ver `core/src/cdbank.cpp`.
+
+## Notas
+
+- Los catálogos reales del usuario contienen datos personales: nunca se suben al repositorio (.gitignore).
+- macOS no está en la compilación automática (no hay versión Mac y cuesta 10× minutos).
