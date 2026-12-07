@@ -1,6 +1,7 @@
 // TotalTeca 2026 – ventana principal, al estilo de Easy CD-DA: barra de módulos
 // arriba, barra de herramientas, módulo en el centro y barra de estado abajo.
 import 'dart:async';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -25,10 +26,16 @@ class VentanaPrincipal extends StatefulWidget {
 
 class _VentanaPrincipalState extends State<VentanaPrincipal> {
   EstadoApp get estado => widget.estado;
+  late final AppLifecycleListener _ciclo;
 
   @override
   void initState() {
     super.initState();
+    // Al cerrar la ventana: si hay cambios sin guardar (en un .ttcz), se pregunta.
+    _ciclo = AppLifecycleListener(
+      onExitRequested: () async =>
+          await puedeCerrarCatalogo(context, estado) ? AppExitResponse.exit : AppExitResponse.cancel,
+    );
     // Atajos globales: funcionan aunque el foco se haya perdido (p. ej. tras cambiar de módulo).
     HardwareKeyboard.instance.addHandler(_teclaGlobal);
     final r = widget.abrirAlEmpezar;
@@ -53,6 +60,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_teclaGlobal);
+    _ciclo.dispose();
     estado.cerrar(avisar: false);
     super.dispose();
   }
@@ -153,11 +161,22 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
             'Abrir catálogo (Ctrl+O)',
             _con(abrirCatalogo, necesitaCatalogo: false),
           ),
-          if (recientes.length > 1)
+          if (recientes.isNotEmpty)
             MenuAnchor(
               menuChildren: [
                 for (final r in recientes)
                   MenuItemButton(onPressed: _libre ? () => abrirCatalogo(context, estado, r) : null, child: Text(r)),
+                const Divider(),
+                MenuItemButton(
+                  leadingIcon: const Icon(Icons.cleaning_services_outlined),
+                  onPressed: () => quitarRecientesQueFaltan(context, estado),
+                  child: const Text('Quitar los que ya no se encuentran'),
+                ),
+                MenuItemButton(
+                  leadingIcon: const Icon(Icons.delete_sweep_outlined),
+                  onPressed: () => vaciarRecientes(context, estado),
+                  child: const Text('Vaciar la lista…'),
+                ),
               ],
               builder: (context, ctl, _) => IconButton(
                 tooltip: 'Catálogos recientes',
@@ -369,7 +388,8 @@ class _BarraEstadoState extends State<_BarraEstado> {
                 child: Text(
                   c == null
                       ? 'Sin catálogo abierto'
-                      : '${p.basename(c.ruta)} · ${cuenta(s.unidades, 'unidad', 'unidades')} · '
+                      : '${p.basename(c.ruta)}${c.cambiosSinGuardar ? ' (cambios sin guardar)' : ''} · '
+                            '${cuenta(s.unidades, 'unidad', 'unidades')} · '
                             '${cuenta(s.carpetas, 'carpeta', 'carpetas')} · ${cuenta(s.archivos, 'archivo', 'archivos')} · '
                             '${tamanoLegible(s.bytes)}',
                   overflow: TextOverflow.ellipsis,

@@ -11,7 +11,7 @@ String nombreSoporte(int t) => switch (t) {
   2 => 'DVD',
   3 => 'Extraíble',
   4 => 'Disco duro',
-  _ => 'Unidad',
+  _ => 'Sin indicar',
 };
 
 IconData iconoSoporte(int t) => switch (t) {

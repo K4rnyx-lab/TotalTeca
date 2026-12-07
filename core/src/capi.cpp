@@ -15,6 +15,7 @@
 #include "totalteca/cdbank.hpp"
 #include "totalteca/report.hpp"
 #include "totalteca/scanner.hpp"
+#include "totalteca/text.hpp"
 
 struct TTCatalog {
     std::unique_ptr<totalteca::Catalog> cat;
@@ -196,6 +197,168 @@ int tt_group_add_unit(TTCatalog* c, int64_t unit_id, int64_t group_id) {
     return guard_int([&] { c->cat->add_unit_to_group(unit_id, group_id); });
 }
 
+// --- cambios: nombres, borrar y mover ------------------------------------------
+
+}  // extern "C"
+
+namespace {
+
+// Ejecuta una orden SQL con parámetros enteros/texto; devuelve las filas cambiadas.
+struct Sql {
+    sqlite3* db;
+    sqlite3_stmt* st = nullptr;
+    Sql(sqlite3* d, const char* sql) : db(d) {
+        if (sqlite3_prepare_v2(db, sql, -1, &st, nullptr) != SQLITE_OK)
+            throw std::runtime_error(std::string("Error de la base de datos: ") + sqlite3_errmsg(db));
+    }
+    ~Sql() { sqlite3_finalize(st); }
+    Sql& i(int n, int64_t v) { sqlite3_bind_int64(st, n, v); return *this; }
+    Sql& t(int n, const std::string& v) { sqlite3_bind_text(st, n, v.c_str(), -1, SQLITE_TRANSIENT); return *this; }
+    bool row() {
+        int r = sqlite3_step(st);
+        if (r == SQLITE_ROW) return true;
+        if (r != SQLITE_DONE) throw std::runtime_error(std::string("Error de la base de datos: ") + sqlite3_errmsg(db));
+        return false;
+    }
+    int64_t run() { row(); return sqlite3_changes(db); }
+    int64_t col(int n) { return sqlite3_column_int64(st, n); }
+};
+
+// Todo o nada: si algo falla a mitad, el catálogo queda como estaba.
+template <class F>
+void in_transaction(totalteca::Catalog& cat, F&& f) {
+    const bool own = sqlite3_get_autocommit(cat.handle()) != 0;
+    if (own) cat.begin();
+    try {
+        f(cat.handle());
+        if (own) cat.commit();
+    } catch (...) {
+        if (own) cat.rollback();
+        throw;
+    }
+}
+
+std::string clean_name(const char* name, const char* what) {
+    std::string n = name ? name : "";
+    while (!n.empty() && (n.back() == ' ' || n.back() == '\t')) n.pop_back();
+    while (!n.empty() && (n.front() == ' ' || n.front() == '\t')) n.erase(n.begin());
+    if (n.empty()) throw std::runtime_error(std::string(what) + " necesita un nombre.");
+    return n;
+}
+
+void delete_units(sqlite3* db, const std::vector<int64_t>& ids) {
+    for (int64_t id : ids) {
+        // El índice de búsqueda es externo: hay que quitar sus filas antes que las entradas.
+        Sql(db, "INSERT INTO entries_fts(entries_fts,rowid,name) SELECT 'delete',id,name FROM entries WHERE unit_id=?")
+            .i(1, id).run();
+        Sql(db, "DELETE FROM entries WHERE unit_id=?").i(1, id).run();
+        if (Sql(db, "DELETE FROM units WHERE id=?").i(1, id).run() == 0)
+            throw std::runtime_error("La unidad no existe en el catálogo.");
+    }
+}
+
+}  // namespace
+
+extern "C" {
+
+int tt_rename(TTCatalog* c, const char* kind, int64_t id, const char* name) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        const std::string k = kind ? kind : "";
+        in_transaction(*c->cat, [&](sqlite3* db) {
+            int64_t n = 0;
+            if (k == "grupo") {
+                n = Sql(db, "UPDATE groups SET name=? WHERE id=?").t(1, clean_name(name, "El grupo")).i(2, id).run();
+            } else if (k == "unidad") {
+                n = Sql(db, "UPDATE units SET name=? WHERE id=?").t(1, clean_name(name, "La unidad")).i(2, id).run();
+            } else if (k == "entrada") {
+                const std::string nn = clean_name(name, "El archivo o carpeta");
+                if (nn.find_first_of("\\/") != std::string::npos)
+                    throw std::runtime_error("El nombre no puede llevar «\\» ni «/».");
+                Sql(db, "INSERT INTO entries_fts(entries_fts,rowid,name) SELECT 'delete',id,name FROM entries WHERE id=?")
+                    .i(1, id).run();
+                n = Sql(db, "UPDATE entries SET name=?, ext=CASE WHEN is_dir THEN '' ELSE ? END WHERE id=?")
+                        .t(1, nn).t(2, totalteca::extension_of(nn)).i(3, id).run();
+                Sql(db, "INSERT INTO entries_fts(rowid,name) SELECT id,name FROM entries WHERE id=?").i(1, id).run();
+            } else {
+                throw std::runtime_error("Tipo desconocido: " + k);
+            }
+            if (n == 0) throw std::runtime_error("Ya no está en el catálogo.");
+        });
+    });
+}
+
+char* tt_folder_totals(TTCatalog* c, int64_t entry_id) {
+    if (!check(c)) return nullptr;
+    return guard([&] {
+        Sql q(c->cat->handle(),
+              "WITH RECURSIVE sub(id) AS (SELECT id FROM entries WHERE parent_id=? UNION ALL "
+              "SELECT e.id FROM entries e JOIN sub ON e.parent_id=sub.id) "
+              "SELECT COALESCE(SUM(e.is_dir),0), COALESCE(SUM(1-e.is_dir),0), "
+              "COALESCE(SUM(CASE WHEN e.is_dir THEN 0 ELSE e.size END),0) FROM sub JOIN entries e ON e.id=sub.id");
+        q.i(1, entry_id).row();
+        return Obj().num("folders", q.col(0)).num("files", q.col(1)).num("bytes", q.col(2)).done();
+    });
+}
+
+int tt_delete_unit(TTCatalog* c, int64_t unit_id) {
+    if (!check(c)) return -1;
+    return guard_int([&] { in_transaction(*c->cat, [&](sqlite3* db) { delete_units(db, {unit_id}); }); });
+}
+
+int tt_delete_group(TTCatalog* c, int64_t group_id, int with_units) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        in_transaction(*c->cat, [&](sqlite3* db) {
+            if (with_units) delete_units(db, c->cat->units_in_group(group_id));
+            // Los subgrupos se borran en cascada; las unidades que quedan pasan a «Sin grupo».
+            if (Sql(db, "DELETE FROM groups WHERE id=?").i(1, group_id).run() == 0)
+                throw std::runtime_error("El grupo no existe en el catálogo.");
+        });
+    });
+}
+
+int tt_delete_entry(TTCatalog* c, int64_t entry_id) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        in_transaction(*c->cat, [&](sqlite3* db) {
+            Sql q(db, "SELECT 1 FROM entries WHERE id=?");
+            if (!q.i(1, entry_id).row()) throw std::runtime_error("Ya no está en el catálogo.");
+            c->cat->delete_entries(c->cat->subtree_ids(entry_id));
+        });
+    });
+}
+
+int tt_unit_set_group(TTCatalog* c, int64_t unit_id, int64_t group_id) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        in_transaction(*c->cat, [&](sqlite3* db) {
+            Sql(db, "DELETE FROM unit_groups WHERE unit_id=?").i(1, unit_id).run();
+            if (group_id > 0) c->cat->add_unit_to_group(unit_id, group_id);
+        });
+    });
+}
+
+int tt_group_set_parent(TTCatalog* c, int64_t group_id, int64_t parent_id) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        in_transaction(*c->cat, [&](sqlite3* db) {
+            if (parent_id > 0) {
+                // No se puede meter un grupo dentro de sí mismo ni de uno de sus subgrupos.
+                Sql q(db,
+                      "WITH RECURSIVE g(id) AS (SELECT ? UNION ALL SELECT groups.id FROM groups JOIN g ON "
+                      "groups.parent_id=g.id) SELECT 1 FROM g WHERE id=?");
+                q.i(1, group_id).i(2, parent_id);
+                if (q.row()) throw std::runtime_error("Un grupo no puede ir dentro de sí mismo ni de sus subgrupos.");
+            }
+            Sql u(db, "UPDATE groups SET parent_id=? WHERE id=?");
+            if (parent_id > 0) u.i(1, parent_id);
+            else sqlite3_bind_null(u.st, 1);
+            if (u.i(2, group_id).run() == 0) throw std::runtime_error("El grupo no existe en el catálogo.");
+        });
+    });
+}
+
 char* tt_stats(TTCatalog* c) {
     if (!check(c)) return nullptr;
     return guard([&] {
@@ -356,6 +519,7 @@ char* tt_volume_of(const char* path) {
     return guard([&] {
         auto v = totalteca::volume_of(path ? path : "");
         return Obj().str("root", v.root).str("label", v.label).str("serial", v.serial).str("filesystem", v.filesystem)
+            .num("media_type", v.media_type)
             .num("capacity", v.capacity).num("free", v.free_space).done();
     });
 }

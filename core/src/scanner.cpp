@@ -256,6 +256,12 @@ VolumeInfo volume_of(const std::string& path) {
             v.capacity = static_cast<int64_t>(total.QuadPart);
             v.free_space = static_cast<int64_t>(freeb.QuadPart);
         }
+        switch (GetDriveTypeW(root)) {
+            case DRIVE_CDROM: v.media_type = v.capacity > 900000000 ? 2 : 1; break;  // más de 900 MB: DVD
+            case DRIVE_REMOVABLE: v.media_type = 3; break;
+            case DRIVE_FIXED: v.media_type = 4; break;  // también los discos USB externos
+            default: break;
+        }
     }
 #else
     // Raíz = punto de montaje: subir mientras no cambie el dispositivo.
@@ -270,6 +276,11 @@ VolumeInfo volume_of(const std::string& path) {
     }
     v.root = to_utf8(cur);
     v.label = cur.has_filename() ? to_utf8(cur.filename()) : "/";
+    {
+        // Lo montado por el escritorio (/media, /run/media) suele ser extraíble.
+        const std::string r = to_utf8(cur);
+        v.media_type = (r.rfind("/media/", 0) == 0 || r.rfind("/run/media/", 0) == 0) ? 3 : 4;
+    }
     struct statvfs sv {};
     if (::statvfs(cur.c_str(), &sv) == 0) {
         v.capacity = static_cast<int64_t>(sv.f_blocks) * static_cast<int64_t>(sv.f_frsize);
@@ -366,6 +377,7 @@ int64_t add_scan_as_unit(Catalog& cat, const ScanResult& s, const std::string& n
         u.label = s.volume.label;
         u.serial = s.volume.serial;
         u.filesystem = s.volume.filesystem;
+        u.media_type = s.volume.media_type;
         u.source_path = s.source_path;
         u.capacity = s.volume.capacity;
         u.free_space = s.volume.free_space;
@@ -429,6 +441,7 @@ void apply_update(Catalog& cat, int64_t unit_id, const ScanResult& s) {
         restore_aliases(cat, unit_id, std::nullopt, aliases);
         restore_hashes(cat, unit_id, std::nullopt, hashes);
         cat.update_unit_space(unit_id, total_bytes(s), s.volume.free_space, s.volume.capacity, now_iso());
+        cat.set_media_type_if_unknown(unit_id, s.volume.media_type);
         cat.commit();
     } catch (...) {
         cat.rollback();
@@ -451,6 +464,7 @@ void update_subfolder(Catalog& cat, int64_t unit_id, int64_t folder_entry_id, co
         for (auto& e : cat.unit_entries(unit_id))
             if (!e.is_dir) used += e.size;
         cat.update_unit_space(unit_id, used, s.volume.free_space, s.volume.capacity, now_iso());
+        cat.set_media_type_if_unknown(unit_id, s.volume.media_type);
         cat.commit();
     } catch (...) {
         cat.rollback();

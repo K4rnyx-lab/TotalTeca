@@ -113,6 +113,8 @@ public:
     // Actualiza espacio y fecha de una entrada tras volver a leerla.
     void update_unit_space(int64_t unit_id, int64_t used, int64_t free_space, int64_t capacity,
                            const std::string& modified_at);
+    // Al volver a leer una unidad sin tipo de soporte conocido (p. ej. de una versión anterior).
+    void set_media_type_if_unknown(int64_t unit_id, int media_type);
     std::optional<Unit> unit(int64_t unit_id);
     // Nº de carpetas y archivos de cada entrada: {unit_id: {carpetas, archivos}}.
     std::map<int64_t, std::pair<int64_t, int64_t>> unit_counts();

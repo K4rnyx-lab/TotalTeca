@@ -1,0 +1,220 @@
+// TotalTeca 2026 – cuadro «Propiedades» (botón derecho o Alt+Intro) del catálogo,
+// de un grupo, de una unidad o de una carpeta o archivo.
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../estado.dart';
+import '../nucleo/catalogo.dart';
+import '../nucleo/modelos.dart';
+import '../util/formato.dart';
+import 'iconos.dart';
+
+/// Qué es cada elemento del árbol, en palabras (también para la cabecera).
+String clase(Nodo n, EstadoApp e) => switch (n) {
+  NodoRaiz() => 'Catálogo',
+  NodoGrupo() => 'Grupo',
+  NodoSinGrupo() => 'Unidades sin grupo',
+  NodoUnidad(:final id) => claseUnidad(e.unidad(id)?.tipoSoporte ?? 0),
+  NodoCarpeta() => 'Carpeta',
+};
+
+/// «Unidad · Disco duro», o solo «Unidad» si no se sabe el soporte.
+String claseUnidad(int soporte) => soporte == 0 ? 'Unidad' : 'Unidad · ${nombreSoporte(soporte)}';
+
+String _bytes(int n) => n < 1000 ? tamanoLegible(n) : '${tamanoLegible(n)} (${miles(n)} bytes)';
+
+/// «Catálogo › Discos › Externos» (grupos que contienen a [grupo], incluido).
+String _rutaGrupos(EstadoApp e, int? grupo) {
+  final partes = <String>[];
+  int? g = grupo;
+  while (g != null) {
+    final x = e.grupo(g);
+    if (x == null) break;
+    partes.insert(0, x.nombre);
+    g = x.padre;
+  }
+  return [e.catalogo?.nombre ?? 'Catálogo', ...partes].join(' › ');
+}
+
+Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) async {
+  final c = e.catalogo;
+  if (c == null) return;
+  switch (n) {
+    case NodoCarpeta(:final carpeta):
+      return mostrarPropiedadesEntrada(context, e, carpeta);
+    case NodoRaiz():
+      final s = c.estadisticas();
+      final f = File(c.ruta);
+      return _dialogo(context, Icons.library_books_outlined, c.nombre, 'Catálogo', [
+        ('Archivo', c.ruta),
+        (
+          'Formato',
+          c.comprimido
+              ? 'Comprimido (.ttcz): los cambios se escriben al pulsar Guardar'
+              : 'Normal (.ttc): los cambios se guardan solos al momento',
+        ),
+        if (f.existsSync()) ('Tamaño del archivo', _bytes(f.lengthSync())),
+        if (f.existsSync()) ('Modificado', fechaLegible(f.lastModifiedSync().millisecondsSinceEpoch ~/ 1000)),
+        ('Grupos', miles(s.grupos)),
+        ('Unidades', miles(s.unidades)),
+        ('Carpetas', miles(s.carpetas)),
+        ('Archivos', miles(s.archivos)),
+        ('Tamaño catalogado', _bytes(s.bytes)),
+      ]);
+    case NodoSinGrupo():
+      final us = e.unidadesSinGrupo();
+      return _dialogo(context, Icons.inventory_2_outlined, 'Sin grupo', 'Unidades que no están en ningún grupo', [
+        ('Unidades', miles(us.length)),
+        ('Archivos', miles(us.fold<int>(0, (s, u) => s + u.archivos))),
+        ('Tamaño usado', _bytes(us.fold<int>(0, (s, u) => s + u.usado))),
+      ]);
+    case NodoGrupo(:final id):
+      final g = e.grupo(id);
+      if (g == null) return;
+      final directas = e.unidadesDeGrupo(id);
+      final todas = e.unidadesDeGrupo(id, conSubgrupos: true);
+      final subgrupos = e.gruposHijos(id);
+      return _dialogo(context, Icons.folder_special_outlined, g.nombre, 'Grupo (para ordenar unidades)', [
+        ('Dentro de', _rutaGrupos(e, g.padre)),
+        if (subgrupos.isNotEmpty) ('Subgrupos', '${subgrupos.length}: ${subgrupos.map((x) => x.nombre).join(', ')}'),
+        (
+          'Unidades',
+          todas.length == directas.length
+              ? miles(directas.length)
+              : '${miles(directas.length)} en este grupo, ${miles(todas.length)} contando los subgrupos',
+        ),
+        ('Carpetas', miles(todas.fold<int>(0, (s, u) => s + u.carpetas))),
+        ('Archivos', miles(todas.fold<int>(0, (s, u) => s + u.archivos))),
+        ('Tamaño usado', _bytes(todas.fold<int>(0, (s, u) => s + u.usado))),
+        if (g.descripcion.isNotEmpty) ('Descripción', g.descripcion),
+      ]);
+    case NodoUnidad(:final id):
+      final u = e.unidad(id);
+      if (u == null) return;
+      final grupos = [
+        for (final g in e.grupos)
+          if (g.unidadesDirectas.contains(u.id)) _rutaGrupos(e, g.id),
+      ];
+      final conectada = Catalogo.rutaConectada(u);
+      String pct(int a) => u.capacidad > 0 ? ' (${(a * 100 / u.capacidad).toStringAsFixed(0)} %)' : '';
+      return _dialogo(context, iconoSoporte(u.tipoSoporte), u.nombre, claseUnidad(u.tipoSoporte), [
+        ('Grupo', grupos.isEmpty ? 'Sin grupo' : grupos.join('\n')),
+        if (u.etiqueta.isNotEmpty) ('Etiqueta del volumen', u.etiqueta),
+        if (u.serie.isNotEmpty) ('Número de serie', u.serie),
+        if (u.sistemaArchivos.isNotEmpty) ('Sistema de archivos', u.sistemaArchivos),
+        if (u.rutaOrigen.isNotEmpty) ('Carpeta leída', u.rutaOrigen),
+        ('Conectada ahora', conectada ?? 'No (no se encuentra su número de serie)'),
+        if (u.capacidad > 0) ('Capacidad', _bytes(u.capacidad)),
+        ('Usado', '${_bytes(u.usado)}${pct(u.usado)}'),
+        if (u.capacidad > 0) ('Libre', '${_bytes(u.libre)}${pct(u.libre)}'),
+        ('Contenido', '${cuenta(u.carpetas, 'carpeta', 'carpetas')}, ${cuenta(u.archivos, 'archivo', 'archivos')}'),
+        if (u.catalogada.isNotEmpty) ('Catalogada', fechaIsoLegible(u.catalogada)),
+        if (u.modificada.isNotEmpty && u.modificada != u.catalogada) ('Actualizada', fechaIsoLegible(u.modificada)),
+        if (u.ubicacion.isNotEmpty) ('Ubicación física', u.ubicacion),
+        if (u.codigo.isNotEmpty) ('Código', u.codigo),
+        if (u.codigoBarras.isNotEmpty) ('Código de barras', u.codigoBarras),
+        if (u.descripcion.isNotEmpty) ('Descripción', u.descripcion),
+      ]);
+  }
+}
+
+Future<void> mostrarPropiedadesEntrada(BuildContext context, EstadoApp e, Entrada x) async {
+  final c = e.catalogo;
+  if (c == null) return;
+  final ruta = c.rutaDe(x.id);
+  final u = e.unidad(x.unidad);
+  final donde = x.padre == null ? '${u?.nombre ?? x.nombreUnidad}:\\' : c.rutaDe(x.padre!);
+  // El contenido de una carpeta se calcula aparte (con millones de archivos tarda algo).
+  final totales = x.esCarpeta && e.tarea == null ? c.totalesCarpeta(x.id) : null;
+  return _dialogo(
+    context,
+    iconoEntrada(x),
+    x.nombre,
+    x.tipo,
+    [
+      ('Tipo', x.esCarpeta ? 'Carpeta' : '${x.tipo}${x.extension.isEmpty ? '' : ' (.${x.extension})'}'),
+      ('Ubicación', donde),
+      ('Ruta completa', ruta),
+      ('Unidad', u == null ? x.nombreUnidad : u.nombre),
+      if (!x.esCarpeta) ('Tamaño', _bytes(x.tamano)),
+      if (x.fecha > 0) ('Modificado', fechaLegible(x.fecha)),
+    ],
+    colorIcono: colorIcono(context, x),
+    extra: totales == null
+        ? null
+        : FutureBuilder(
+            future: totales,
+            builder: (context, s) {
+              final t = s.data;
+              final texto = s.hasError
+                  ? 'No se ha podido calcular'
+                  : t == null
+                  ? 'Calculando…'
+                  : '${cuenta(t.carpetas, 'carpeta', 'carpetas')}, ${cuenta(t.archivos, 'archivo', 'archivos')}\n'
+                        '${_bytes(t.bytes)}';
+              return _fila(context, 'Contenido', texto);
+            },
+          ),
+  );
+}
+
+Widget _fila(BuildContext context, String etiqueta, String valor) {
+  final cs = Theme.of(context).colorScheme;
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 170,
+          child: Text(etiqueta, style: TextStyle(color: cs.onSurfaceVariant)),
+        ),
+        Expanded(child: SelectableText(valor)),
+      ],
+    ),
+  );
+}
+
+Future<void> _dialogo(
+  BuildContext context,
+  IconData icono,
+  String titulo,
+  String subtitulo,
+  List<(String, String)> filas, {
+  Color? colorIcono,
+  Widget? extra,
+}) => showDialog<void>(
+  context: context,
+  builder: (d) {
+    final cs = Theme.of(d).colorScheme;
+    final t = Theme.of(d).textTheme;
+    return AlertDialog(
+      title: Row(
+        children: [
+          Icon(icono, size: 36, color: colorIcono ?? cs.primary),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SelectableText(titulo, style: t.titleLarge, maxLines: 2),
+                Text(subtitulo, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+              ],
+            ),
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [const Divider(), for (final (k, v) in filas) _fila(d, k, v), ?extra],
+          ),
+        ),
+      ),
+      actions: [FilledButton(autofocus: true, onPressed: () => Navigator.pop(d), child: const Text('Cerrar'))],
+    );
+  },
+);

@@ -8,6 +8,8 @@ import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
 import 'iconos.dart';
+import 'menus.dart';
+import 'propiedades.dart';
 
 enum _Ambito { todo, unidad, carpeta }
 
@@ -326,8 +328,17 @@ class _VistaBuscarState extends State<VistaBuscar> {
           setState(() => _elegido = (_elegido + 1).clamp(0, r.length - 1));
         } else if (k == LogicalKeyboardKey.arrowUp) {
           setState(() => _elegido = (_elegido - 1).clamp(0, r.length - 1));
-        } else if (k == LogicalKeyboardKey.enter && _elegido >= 0) {
+        } else if (k == LogicalKeyboardKey.enter &&
+            HardwareKeyboard.instance.isAltPressed &&
+            _elegido >= 0 &&
+            _elegido < r.length) {
+          mostrarPropiedadesEntrada(context, e, r[_elegido]);
+        } else if (k == LogicalKeyboardKey.enter && _elegido >= 0 && _elegido < r.length) {
           _irA(r[_elegido]);
+        } else if (k == LogicalKeyboardKey.delete && _elegido >= 0 && _elegido < r.length) {
+          eliminarEntrada(context, e, r[_elegido]);
+        } else if (k == LogicalKeyboardKey.f2 && _elegido >= 0 && _elegido < r.length) {
+          renombrarEntrada(context, e, r[_elegido]);
         } else {
           return KeyEventResult.ignored;
         }
@@ -347,6 +358,10 @@ class _VistaBuscarState extends State<VistaBuscar> {
               child: InkWell(
                 onTap: () => setState(() => _elegido = i),
                 onDoubleTap: () => _irA(x),
+                onSecondaryTapDown: (d) {
+                  setState(() => _elegido = i);
+                  menuEntrada(context, e, x, d.globalPosition, enBusqueda: true);
+                },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(

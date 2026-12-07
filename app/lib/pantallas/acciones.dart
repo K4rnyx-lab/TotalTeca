@@ -56,6 +56,79 @@ Future<bool> _intentar(BuildContext context, Future<void> Function() f) async {
   }
 }
 
+/// Antes de cerrar el catálogo (salir, abrir otro o crear uno nuevo): si es un .ttcz
+/// con cambios sin guardar, pregunta si guardarlos. Devuelve false si se cancela.
+/// Un .ttc se guarda solo según se trabaja, así que nunca pregunta.
+Future<bool> puedeCerrarCatalogo(BuildContext context, EstadoApp estado) async {
+  final c = estado.catalogo;
+  if (c == null || !c.cambiosSinGuardar) return true;
+  if (estado.tarea != null) {
+    await mostrarError(context, 'Espera a que termine «${estado.tarea}».');
+    return false;
+  }
+  final r = await showDialog<String>(
+    context: context,
+    builder: (d) => AlertDialog(
+      icon: const Icon(Icons.save_outlined),
+      title: Text('¿Guardar los cambios en «${p.basename(c.ruta)}»?'),
+      content: const Text('Si no los guardas, se perderán los cambios hechos desde que lo abriste o guardaste.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(d, 'no'), child: const Text('No guardar')),
+        FilledButton(autofocus: true, onPressed: () => Navigator.pop(d, 'si'), child: const Text('Guardar')),
+      ],
+    ),
+  );
+  if (r == null || !context.mounted) return false;
+  if (r == 'no') return true;
+  return _intentar(context, () => estado.enTarea('Guardando ${c.nombre}…', c.guardar));
+}
+
+/// Quita un catálogo de la lista de recientes, tras confirmarlo (el archivo no se toca).
+Future<void> quitarReciente(BuildContext context, EstadoApp estado, String ruta) async {
+  final ok = await confirmar(
+    context,
+    'Quitar de la lista de recientes',
+    '¿Quitar «${p.basename(ruta)}» de la lista?\n\nEl archivo no se borra: puedes volver a abrirlo con «Abrir».',
+    si: 'Quitar',
+  );
+  if (ok) estado.quitarReciente(ruta);
+}
+
+/// Quita de la lista los catálogos que ya no están, tras confirmarlo y enseñar cuáles.
+Future<void> quitarRecientesQueFaltan(BuildContext context, EstadoApp estado) async {
+  final faltan = [
+    for (final r in estado.ajustes.recientes)
+      if (!File(r).existsSync()) r,
+  ];
+  if (faltan.isEmpty) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Todos los catálogos recientes se encuentran.')));
+    return;
+  }
+  final ok = await confirmar(
+    context,
+    'Quitar los que ya no se encuentran',
+    'Se quitan de la lista (si están en un disco desconectado, conéctalo antes y cancela):\n\n'
+        '${faltan.map((r) => '• $r').join('\n')}',
+    si: 'Quitar',
+  );
+  if (ok) estado.quitarRecientesQueFaltan();
+}
+
+/// Vacía la lista de catálogos recientes (los archivos no se tocan).
+Future<void> vaciarRecientes(BuildContext context, EstadoApp estado) async {
+  final ok = await confirmar(
+    context,
+    'Vaciar la lista de recientes',
+    'Se quitan de la lista todos los catálogos recientes. Los archivos no se borran: '
+        'puedes volver a abrirlos con «Abrir».',
+    si: 'Vaciar',
+  );
+  if (ok) estado.vaciarRecientes();
+}
+
 /// Abre un archivo con el programa que tenga asociado el sistema.
 Future<void> abrirConElSistema(String ruta) async {
   if (Platform.isWindows) {
@@ -81,6 +154,7 @@ Future<String?> _elegirDestinoCatalogo(String nombreSugerido) async {
 }
 
 Future<void> nuevoCatalogo(BuildContext context, EstadoApp estado) async {
+  if (!await puedeCerrarCatalogo(context, estado) || !context.mounted) return;
   final ruta = await _elegirDestinoCatalogo('Mi catálogo.ttc');
   if (ruta == null || !context.mounted) return;
   if (File(ruta).existsSync()) {
@@ -96,6 +170,7 @@ Future<void> nuevoCatalogo(BuildContext context, EstadoApp estado) async {
 }
 
 Future<void> abrirCatalogo(BuildContext context, EstadoApp estado, [String? ruta]) async {
+  if (!await puedeCerrarCatalogo(context, estado) || !context.mounted) return;
   ruta ??= (await openFile(acceptedTypeGroups: _tiposCatalogo))?.path;
   if (ruta == null || !context.mounted) return;
   if (!File(ruta).existsSync()) {

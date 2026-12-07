@@ -1,8 +1,11 @@
 // TotalTeca 2026 – pantalla de bienvenida (sin catálogo abierto).
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../estado.dart';
+import 'acciones.dart';
 import 'logo.dart';
 
 class Inicio extends StatelessWidget {
@@ -77,7 +80,38 @@ class Inicio extends StatelessWidget {
             ),
             if (recientes.isNotEmpty) ...[
               const SizedBox(height: 28),
-              Text('Catálogos recientes', style: t.titleSmall),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 714),
+                child: Row(
+                  children: [
+                    const SizedBox(width: 48),
+                    Expanded(
+                      child: Center(child: Text('Catálogos recientes', style: t.titleSmall)),
+                    ),
+                    MenuAnchor(
+                      menuChildren: [
+                        MenuItemButton(
+                          leadingIcon: const Icon(Icons.cleaning_services_outlined),
+                          onPressed: recientes.any((r) => !File(r).existsSync())
+                              ? () => quitarRecientesQueFaltan(context, estado)
+                              : null,
+                          child: const Text('Quitar los que ya no se encuentran'),
+                        ),
+                        MenuItemButton(
+                          leadingIcon: const Icon(Icons.delete_sweep_outlined),
+                          onPressed: () => vaciarRecientes(context, estado),
+                          child: const Text('Vaciar la lista…'),
+                        ),
+                      ],
+                      builder: (context, ctl, _) => IconButton(
+                        tooltip: 'Limpiar la lista de recientes',
+                        icon: const Icon(Icons.more_vert),
+                        onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 6),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 714),
@@ -85,12 +119,27 @@ class Inicio extends StatelessWidget {
                   child: Column(
                     children: [
                       for (final r in recientes)
-                        ListTile(
-                          dense: true,
-                          leading: const Icon(Icons.history),
-                          title: Text(p.basename(r)),
-                          subtitle: Text(p.dirname(r), overflow: TextOverflow.ellipsis),
-                          onTap: abrirReciente == null ? null : () => abrirReciente!(r),
+                        Builder(
+                          builder: (context) {
+                            final existe = File(r).existsSync();
+                            final cs = Theme.of(context).colorScheme;
+                            return ListTile(
+                              dense: true,
+                              leading: Icon(existe ? Icons.history : Icons.link_off, color: existe ? null : cs.error),
+                              title: Text(p.basename(r)),
+                              subtitle: Text(
+                                existe ? p.dirname(r) : '${p.dirname(r)} · no se encuentra (¿disco desconectado?)',
+                                overflow: TextOverflow.ellipsis,
+                                style: existe ? null : TextStyle(color: cs.error),
+                              ),
+                              onTap: abrirReciente == null ? null : () => abrirReciente!(r),
+                              trailing: IconButton(
+                                tooltip: 'Quitar de la lista (el archivo no se borra)',
+                                icon: const Icon(Icons.close, size: 18),
+                                onPressed: () => quitarReciente(context, estado, r),
+                              ),
+                            );
+                          },
                         ),
                     ],
                   ),

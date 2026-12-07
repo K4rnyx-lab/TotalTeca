@@ -24,6 +24,9 @@ struct VolumeInfo {
     std::string filesystem;  // "FAT32", "NTFS", "exfat"...
     int64_t capacity = 0;
     int64_t free_space = 0;
+    // Tipo de soporte, como Unit::media_type: 0 desconocido, 1 CD, 2 DVD,
+    // 3 extraíble (pendrive, tarjeta), 4 disco duro.
+    int media_type = 0;
 };
 
 // Información de la unidad que contiene la ruta.
