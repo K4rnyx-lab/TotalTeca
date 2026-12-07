@@ -52,17 +52,17 @@ class NodoCarpeta extends Nodo {
 
 /// Ajustes que se recuerdan entre sesiones (tema y últimos catálogos).
 ///
-/// Modo portátil: si junto al programa hay un archivo «portable.txt», los
+/// Modo portable: si junto al programa hay un archivo «portable.txt», los
 /// ajustes se guardan en la carpeta «ajustes» del propio programa (no en
 /// %APPDATA%) y los catálogos recientes que están en la misma unidad se guardan
 /// con ruta relativa, para que sigan valiendo aunque el pendrive cambie de letra.
 class Ajustes {
-  Ajustes._(this._archivo, {this.carpetaPortatil});
+  Ajustes._(this._archivo, {this.carpetaPortable});
   final File? _archivo;
 
-  /// Carpeta del programa en modo portátil (null = instalado).
-  final String? carpetaPortatil;
-  bool get portatil => carpetaPortatil != null;
+  /// Carpeta del programa en modo portable (null = instalado).
+  final String? carpetaPortable;
+  bool get portable => carpetaPortable != null;
 
   ThemeMode tema = ThemeMode.system;
   double escalaTexto = 1.0;
@@ -71,11 +71,11 @@ class Ajustes {
   /// [carpetaPrograma] solo se indica en las pruebas; por defecto, la del .exe.
   static Ajustes cargar({String? carpetaPrograma}) {
     final prog = carpetaPrograma ?? File(Platform.resolvedExecutable).parent.path;
-    final portatil = File(p.join(prog, 'portable.txt')).existsSync();
-    final dir = portatil ? p.join(prog, 'ajustes') : _carpetaAjustes();
+    final portable = File(p.join(prog, 'portable.txt')).existsSync();
+    final dir = portable ? p.join(prog, 'ajustes') : _carpetaAjustes();
     final a = Ajustes._(
       dir == null ? null : File(p.join(dir, 'ajustes.json')),
-      carpetaPortatil: portatil ? prog : null,
+      carpetaPortable: portable ? prog : null,
     );
     try {
       final j = jsonDecode(a._archivo!.readAsStringSync()) as Map<String, dynamic>;
@@ -90,14 +90,14 @@ class Ajustes {
   static Ajustes enMemoria() => Ajustes._(null);
 
   String _aGuardar(String ruta) {
-    final base = carpetaPortatil;
+    final base = carpetaPortable;
     if (base == null) return ruta;
     final mismaUnidad = p.rootPrefix(p.absolute(ruta)).toLowerCase() == p.rootPrefix(p.absolute(base)).toLowerCase();
     return mismaUnidad ? p.relative(ruta, from: base) : ruta;
   }
 
   String _desdeGuardada(String ruta) {
-    final base = carpetaPortatil;
+    final base = carpetaPortable;
     if (base == null || p.isAbsolute(ruta)) return ruta;
     return p.normalize(p.join(base, ruta));
   }

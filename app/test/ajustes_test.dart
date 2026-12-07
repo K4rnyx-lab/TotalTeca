@@ -6,7 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:totalteca/estado.dart';
 
 void main() {
-  test('modo portátil: ajustes junto al programa y recientes relativos', () {
+  test('modo portable: ajustes junto al programa y recientes relativos', () {
     final pendrive = Directory.systemTemp.createTempSync('tt_pendrive_');
     addTearDown(() => pendrive.deleteSync(recursive: true));
     final prog = Directory(p.join(pendrive.path, 'TotalTeca'))..createSync();
@@ -14,7 +14,7 @@ void main() {
     final catalogo = p.join(pendrive.path, 'Catálogos', 'Mi catálogo.ttc');
 
     final a = Ajustes.cargar(carpetaPrograma: prog.path);
-    expect(a.portatil, isTrue);
+    expect(a.portable, isTrue);
     a.anotarReciente(catalogo);
 
     final guardado = File(p.join(prog.path, 'ajustes', 'ajustes.json'));
@@ -33,10 +33,10 @@ void main() {
     expect(b.recientes, [p.join(otro.path, 'Catálogos', 'Mi catálogo.ttc')]);
   });
 
-  test('sin portable.txt no es portátil', () {
+  test('sin portable.txt no es portable', () {
     final dir = Directory.systemTemp.createTempSync('tt_inst_');
     addTearDown(() => dir.deleteSync(recursive: true));
-    expect(Ajustes.cargar(carpetaPrograma: dir.path).portatil, isFalse);
+    expect(Ajustes.cargar(carpetaPrograma: dir.path).portable, isFalse);
     expect(Directory(p.join(dir.path, 'ajustes')).existsSync(), isFalse);
   });
 }

@@ -75,25 +75,25 @@ jobs:
           $env:TOTALTECA_LIB = (Resolve-Path build/windows/x64/runner/Release/totalteca.dll).Path
           flutter test
 
-      # Versión portátil: sin instalar, válida en un pendrive. Lleva dentro las
+      # Versión portable: sin instalar, válida en un pendrive. Lleva dentro las
       # bibliotecas de Visual C++ (por si el PC no las tiene) y portable.txt, que
       # hace que los ajustes se guarden en la propia carpeta.
-      - name: Preparar versión portátil
+      - name: Preparar versión portable
         shell: pwsh
         run: |
-          $dest = "portatil/TotalTeca"
+          $dest = "portable/TotalTeca"
           New-Item -ItemType Directory -Force $dest | Out-Null
           Copy-Item -Recurse app/build/windows/x64/runner/Release/* $dest
           $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -property installationPath
           $crt = Get-ChildItem "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
           if (-not $crt) { throw "No se encuentran las bibliotecas de Visual C++" }
           Copy-Item "$($crt.FullName)/*.dll" $dest
-          Set-Content -Encoding utf8 "$dest/portable.txt" "TotalTeca 2026 - versión portátil.`r`nMientras este archivo esté aquí, los ajustes se guardan en la carpeta «ajustes» de esta misma carpeta y no en el PC.`r`nPuedes copiar la carpeta entera a un pendrive y usarla en cualquier Windows 10/11 de 64 bits sin instalar nada."
+          Set-Content -Encoding utf8 "$dest/portable.txt" "TotalTeca 2026 - versión portable.`r`nMientras este archivo esté aquí, los ajustes se guardan en la carpeta «ajustes» de esta misma carpeta y no en el PC.`r`nPuedes copiar la carpeta entera a un pendrive y usarla en cualquier Windows 10/11 de 64 bits sin instalar nada."
           Get-ChildItem $dest | Select-Object Name, Length
 
-      - name: Guardar versión portátil
+      - name: Guardar versión portable
         uses: actions/upload-artifact@v4
         with:
-          name: TotalTeca-Windows-x64-portatil
-          path: portatil/
+          name: TotalTeca-Windows-x64-portable
+          path: portable/
           retention-days: 14

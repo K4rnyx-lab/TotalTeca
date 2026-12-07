@@ -28,7 +28,7 @@ Fase 1 (catálogo) en desarrollo.
 | Huellas e integridad de copias; verificación de ROMs (No-Intro/Redump) | Hecho y probado |
 | Etiquetado: renombrado, limpieza, numeración, buscar/reemplazar, deshacer (sin leer audio aún) | Hecho y probado |
 | Pantallas de Windows 10/11 (Flutter): catálogo, búsqueda, importar CD Bank, añadir/actualizar unidades, informes | Hecho; compilado y probado en GitHub |
-| Versión portátil (pendrive, sin instalar) | Hecho: la genera GitHub |
+| Versión portable (pendrive, sin instalar) | Hecho: la genera GitHub |
 | Instalador | Pendiente |
 | Pantallas de Android | Pendiente (fase 6) |
 
@@ -67,8 +67,8 @@ flutter build windows --release
 ```
 
 El programa queda en `app/build/windows/x64/runner/Release/`. GitHub genera en
-cada cambio la **versión portátil** (pestaña «Actions», artefacto
-«TotalTeca-Windows-x64-portatil»): no se instala, funciona desde un pendrive,
+cada cambio la **versión portable** (pestaña «Actions», artefacto
+«TotalTeca-Windows-x64-portable»): no se instala, funciona desde un pendrive,
 lleva dentro las bibliotecas de Visual C++ y, gracias a `portable.txt`, guarda
 los ajustes en su propia carpeta. Los catálogos recientes de la misma unidad se
 guardan con ruta relativa, así que siguen valiendo aunque cambie la letra.
