@@ -23,7 +23,7 @@ Fase 1 (catálogo) en desarrollo.
 | Guardar comprimido (.ttcz) o sin comprimir (.ttc) | Hecho y probado |
 | Leer unidades y carpetas (espejo) | Pendiente |
 | Informes | Pendiente |
-| Interfaz moderna (Flutter) y clásica (Qt 5.15) | Pendiente |
+| Interfaz (Flutter): Windows 10/11 y Android | Pendiente |
 
 ## Estructura
 
@@ -33,7 +33,7 @@ core/           Núcleo común en C++ (lo usan todas las versiones)
   src/          Código del núcleo
   tools/ttcli   Herramienta de línea de órdenes para pruebas
   tests/        Pruebas automáticas
-.github/        Compilación automática en Windows (32 y 64 bits) y Linux
+.github/        Compilación automática en Windows 64 bits (y pruebas rápidas en Linux)
 ```
 
 ## Compilar el núcleo

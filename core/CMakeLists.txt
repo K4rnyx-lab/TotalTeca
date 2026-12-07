@@ -5,8 +5,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Por defecto se compilan SQLite (con búsqueda FTS5) y zlib dentro del programa,
-# para que funcione igual en Windows 7 a 11, Linux y Android sin depender de lo
-# que tenga instalado cada equipo.
+# para que funcione igual en Windows y Android sin depender de lo que tenga
+# instalado cada equipo.
 option(TT_SYSTEM_DEPS "Usar SQLite y zlib del sistema en lugar de los incluidos" OFF)
 
 if(TT_SYSTEM_DEPS)
@@ -46,6 +46,8 @@ add_library(totalteca_core STATIC
   src/catalog.cpp
   src/cdbank.cpp
   src/query.cpp
+  src/report.cpp
+  src/scanner.cpp
   src/text.cpp)
 target_include_directories(totalteca_core PUBLIC include)
 target_link_libraries(totalteca_core PUBLIC ${TT_SQLITE} ${TT_ZLIB})

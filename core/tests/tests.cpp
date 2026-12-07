@@ -7,6 +7,11 @@
 #include "totalteca/archive.hpp"
 #include "totalteca/catalog.hpp"
 #include "totalteca/query.hpp"
+#include "totalteca/report.hpp"
+#include "totalteca/scanner.hpp"
+
+#include <filesystem>
+#include <fstream>
 #include "totalteca/text.hpp"
 
 using namespace totalteca;
@@ -146,9 +151,95 @@ static void test_catalog() {
         std::remove(f);
 }
 
+static void test_report_text() {
+    // "Canción de la Niña" en UTF-8
+    const std::string s = "Canci\xC3\xB3n de la Ni\xC3\xB1" "a";
+    CHECK_EQ(strip_marks(s, AccentMode::NoAccents), std::string("Cancion de la Ni\xC3\xB1" "a"));
+    CHECK_EQ(strip_marks(s, AccentMode::NoMarks), std::string("Cancion de la Nina"));
+    CHECK_EQ(strip_marks(s, AccentMode::NoMarks, EnyeAs::NY), std::string("Cancion de la Ninya"));
+    CHECK_EQ(apply_case(s, CaseMode::Upper), std::string("CANCI\xC3\x93N DE LA NI\xC3\x91" "A"));
+    CHECK_EQ(apply_case("hola mundo", CaseMode::Title), std::string("Hola Mundo"));
+    CHECK_EQ(apply_case("HOLA MUNDO", CaseMode::Sentence), std::string("Hola mundo"));
+    CHECK_EQ(format_date(1798675200, "dd/mm/aaaa"), std::string("31/12/2026"));
+    CHECK_EQ(format_date(1798675200, "aaaammdd"), std::string("20261231"));
+    CHECK_EQ(format_date(1798675200, "ddmmaa"), std::string("311226"));
+    CHECK_EQ(type_label("flac"), std::string("Audio FLAC"));
+    CHECK_EQ(type_label("", true), std::string("Carpeta"));
+
+    ReportTable t;
+    t.title = "Prueba";
+    t.headers = {"Nombre", "Tama\xC3\xB1o"};
+    t.rows = {{"a;b", "1 KB"}};
+    auto csv = render_report(t, ReportFormat::Csv);
+    CHECK(csv.rfind("\xEF\xBB\xBF", 0) == 0);           // BOM para Excel
+    CHECK(csv.find("\"a;b\"") != std::string::npos);    // separador escapado
+    auto html = render_report(t, ReportFormat::Html);
+    CHECK(html.find("charset=\"utf-8\"") != std::string::npos);  // el fallo del HTML de CD Bank
+    auto rtf = render_report(t, ReportFormat::Rtf);
+    CHECK(rtf.find("\\u241?") != std::string::npos);    // ñ en RTF
+}
+
+static void test_scanner() {
+    namespace fs = std::filesystem;
+    fs::path base = fs::temp_directory_path() / "tt_prueba_usb";
+    fs::remove_all(base);
+    fs::create_directories(base / "PERALTA" / "fotos");
+    fs::create_directories(base / "Musica");
+    std::ofstream(base / "PERALTA" / "fotos" / "boda.jpg") << std::string(500, 'x');
+    std::ofstream(base / "Musica" / "01.flac") << std::string(300, 'x');
+    const std::string cat_path = "tt_test_scan.ttc";
+    std::remove(cat_path.c_str());
+    {
+        Catalog cat(cat_path);
+        auto whole = scan(base.string());
+        CHECK_EQ(whole.entries.size(), size_t(5));
+        int64_t u1 = add_scan_as_unit(cat, whole, "USB");
+        CHECK_EQ(cat.stats().files, 2);
+
+        // Catalogar solo una carpeta NO sustituye la unidad completa (fallo de CD Bank).
+        auto part = scan((base / "PERALTA").string());
+        CHECK_EQ(find_matching_unit(cat, part), int64_t(0));
+        CHECK_EQ(units_on_same_volume(cat, part).size(), size_t(1));
+        add_scan_as_unit(cat, part, "PERALTA");
+        CHECK_EQ(cat.stats().units, 2);
+        CHECK_EQ(cat.stats().files, 3);
+
+        // Actualizar la unidad completa tras borrar una carpeta.
+        fs::remove_all(base / "Musica");
+        std::ofstream(base / "PERALTA" / "fotos" / "viaje.jpg") << std::string(700, 'x');
+        auto again = scan(base.string());
+        CHECK_EQ(find_matching_unit(cat, again), u1);
+        auto plan = plan_update(cat, u1, again);
+        CHECK_EQ(plan.added, 1);
+        CHECK_EQ(plan.removed, 2);
+        CHECK(!plan.scope_mismatch);
+        apply_update(cat, u1, again);
+        SearchOptions o;
+        o.query = "viaje";
+        CHECK_EQ(cat.search(o).size(), size_t(1));  // solo en «USB»: «PERALTA» no se ha actualizado
+        o.query = "flac";
+        CHECK_EQ(cat.search(o).size(), size_t(0));
+
+        // Aviso al sustituir casi todo por casi nada.
+        auto small = scan((base / "PERALTA" / "fotos").string());
+        auto p2 = plan_update(cat, u1, small);
+        CHECK(p2.scope_mismatch);
+        CHECK(!p2.warning.empty());
+    }
+    for (const char* f : {"tt_test_scan.ttc", "tt_test_scan.ttc-wal", "tt_test_scan.ttc-shm"}) std::remove(f);
+    fs::remove_all(base);
+}
+
 int main() {
     test_text();
     test_query();
+    test_report_text();
+    try {
+        test_scanner();
+    } catch (const std::exception& e) {
+        ++failures;
+        std::cerr << "FALLO excepción (lectura): " << e.what() << "\n";
+    }
     try {
         test_catalog();
     } catch (const std::exception& e) {

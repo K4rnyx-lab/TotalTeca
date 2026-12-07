@@ -17,8 +17,9 @@ https://claude.ai/artifact/6GnNF1fVU1ToMgZExbnsoN
 ## Decisiones fijas
 
 - Núcleo común en C++17 (`core/`), SQLite con FTS5 y zlib incluidos.
-- Interfaz moderna: Flutter (Windows 10/11 x64 y ARM, Linux AppImage, Android APK, web instalable para iPhone).
-- Interfaz clásica: Qt 5.15 (Windows 7 a 11, 32 y 64 bits). Sin Windows XP/Vista.
+- Interfaz: Flutter (Windows 10/11 x64 y ARM, Android APK).
+- Descartado el 07/12/2026 para acortar el desarrollo: edición clásica (Qt, Windows 7/8 y 32 bits), versión para Linux y versión web para iPhone/iPad. Sin Windows XP/Vista/7/8 ni 32 bits.
+- Linux solo se usa como entorno de desarrollo y pruebas del núcleo, no como producto.
 - Windows: instalador y versión portátil.
 - Interfaz amigable al estilo Easy CD-DA, no al de CD Bank.
 - Icono: cuadrado redondeado verde azulado (#0F766E), disco claro, «T» ámbar (#F59E0B) en el centro, triángulo de reproducción rojo teja (#B5574E).
@@ -30,7 +31,7 @@ https://claude.ai/artifact/6GnNF1fVU1ToMgZExbnsoN
 
 Fase 1 en curso. Hecho: base de datos, importación de CD Bank (.cba), búsqueda
 avanzada, guardado .ttc/.ttcz, pruebas, compilación en GitHub Actions
-(Windows 32/64 y Linux). Pendiente de la fase 1: leer unidades/carpetas
+(Windows 64 bits; Linux solo para pruebas). Pendiente de la fase 1: leer unidades/carpetas
 (espejo, identificando cada entrada por unidad + ruta), informes (plantillas
 equivalentes a las de CD Bank, sin sus fallos) y pantallas.
 

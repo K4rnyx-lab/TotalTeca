@@ -1,0 +1,86 @@
+// TotalTeca 2026 – lectura de unidades y carpetas (espejo).
+//
+// Recorre una unidad o una carpeta y guarda su espejo en el catálogo: nombres,
+// rutas, tamaños, fechas y tipos, sin copiar ningún archivo.
+//
+// Corrige el fallo de CD Bank: cada entrada se identifica por número de serie
+// de la unidad + ruta de origen. Catalogar una carpeta suelta nunca sustituye la
+// unidad completa, y antes de actualizar se calcula un resumen de cambios.
+#pragma once
+
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <vector>
+
+#include "totalteca/catalog.hpp"
+
+namespace totalteca {
+
+struct VolumeInfo {
+    std::string root;        // "E:\" o "/media/usuario/KINGSTON"
+    std::string label;       // "KINGSTON"
+    std::string serial;      // "AA1FB495" (vacío si el sistema no lo da)
+    std::string filesystem;  // "FAT32", "NTFS", "exfat"...
+    int64_t capacity = 0;
+    int64_t free_space = 0;
+};
+
+// Información de la unidad que contiene la ruta.
+VolumeInfo volume_of(const std::string& path);
+
+struct ScannedEntry {
+    std::string rel_path;  // ruta relativa al origen, con '/' ("Música/Disco 1/01.flac")
+    bool is_dir = false;
+    int64_t size = 0;
+    int64_t mtime = 0;
+    int32_t attr = 0;
+};
+
+struct ScanResult {
+    VolumeInfo volume;
+    std::string source_path;  // relativa a la raíz de la unidad; "" = unidad completa
+    std::vector<ScannedEntry> entries;
+    int errors = 0;           // carpetas o archivos que no se pudieron leer
+};
+
+struct ScanOptions {
+    bool folders_only = false;  // «Leer sólo carpetas», como en CD Bank
+    std::function<bool(int64_t items, const std::string& current)> progress;  // false = cancelar
+};
+
+// Lee una unidad completa o una carpeta.
+ScanResult scan(const std::string& path, const ScanOptions& opt = {});
+
+// Resumen de lo que cambiaría al actualizar una entrada ya catalogada.
+struct UpdatePlan {
+    int64_t unit_id = 0;
+    int64_t added = 0, removed = 0, modified = 0, unchanged = 0;
+    int64_t before_total = 0, after_total = 0;
+    bool scope_mismatch = false;  // el origen no coincide (unidad entera frente a carpeta)
+    std::string warning;          // texto para el aviso, vacío si todo cuadra
+};
+
+// Busca en el catálogo la entrada que corresponde a este escaneo
+// (mismo número de serie y misma ruta de origen). 0 si no existe.
+int64_t find_matching_unit(Catalog& cat, const ScanResult& scan);
+
+// Busca entradas de la misma unidad física (mismo número de serie) con otra ruta.
+std::vector<Unit> units_on_same_volume(Catalog& cat, const ScanResult& scan);
+
+// Añade el escaneo como entrada nueva del catálogo.
+int64_t add_scan_as_unit(Catalog& cat, const ScanResult& scan, const std::string& name,
+                         std::optional<int64_t> group_id = std::nullopt,
+                         const std::string& description = {});
+
+// Calcula qué cambiaría al actualizar la entrada unit_id con este escaneo.
+UpdatePlan plan_update(Catalog& cat, int64_t unit_id, const ScanResult& scan);
+
+// Sustituye el contenido de la entrada unit_id por el del escaneo (tras confirmar el plan).
+void apply_update(Catalog& cat, int64_t unit_id, const ScanResult& scan);
+
+// Actualiza solo una carpeta dentro de una unidad ya catalogada, sin tocar el resto.
+// folder_entry_id es la carpeta del catálogo que corresponde a la carpeta escaneada.
+void update_subfolder(Catalog& cat, int64_t unit_id, int64_t folder_entry_id, const ScanResult& scan);
+
+}  // namespace totalteca
