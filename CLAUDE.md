@@ -39,7 +39,8 @@ estilo Easy CD-DA (barra de módulos; árbol de grupos/unidades/carpetas, lista 
 ficha rápida), búsqueda avanzada, importar CD Bank, añadir/actualizar unidades
 (localiza la unidad conectada por número de serie), nuevo grupo, informes en 8
 formatos, tema claro/oscuro, atajos de teclado. GitHub compila la versión
-portátil de Windows. Pendiente de la fase 1: instalador; mejoras posibles:
+portátil de Windows (con bibliotecas de Visual C++ y `portable.txt`: ajustes en
+`ajustes\` junto al .exe y recientes relativos). Pendiente de la fase 1: instalador; mejoras posibles:
 progreso real de lectura (el núcleo tiene ScanOptions.progress, falta en capi.h),
 varios catálogos en pestañas, tutorial inicial.
 

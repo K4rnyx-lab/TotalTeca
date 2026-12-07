@@ -51,21 +51,37 @@ class NodoCarpeta extends Nodo {
 }
 
 /// Ajustes que se recuerdan entre sesiones (tema y últimos catálogos).
+///
+/// Modo portátil: si junto al programa hay un archivo «portable.txt», los
+/// ajustes se guardan en la carpeta «ajustes» del propio programa (no en
+/// %APPDATA%) y los catálogos recientes que están en la misma unidad se guardan
+/// con ruta relativa, para que sigan valiendo aunque el pendrive cambie de letra.
 class Ajustes {
-  Ajustes._(this._archivo);
+  Ajustes._(this._archivo, {this.carpetaPortatil});
   final File? _archivo;
+
+  /// Carpeta del programa en modo portátil (null = instalado).
+  final String? carpetaPortatil;
+  bool get portatil => carpetaPortatil != null;
+
   ThemeMode tema = ThemeMode.system;
   double escalaTexto = 1.0;
   List<String> recientes = [];
 
-  static Ajustes cargar() {
-    final dir = _carpetaAjustes();
-    final a = Ajustes._(dir == null ? null : File(p.join(dir, 'ajustes.json')));
+  /// [carpetaPrograma] solo se indica en las pruebas; por defecto, la del .exe.
+  static Ajustes cargar({String? carpetaPrograma}) {
+    final prog = carpetaPrograma ?? File(Platform.resolvedExecutable).parent.path;
+    final portatil = File(p.join(prog, 'portable.txt')).existsSync();
+    final dir = portatil ? p.join(prog, 'ajustes') : _carpetaAjustes();
+    final a = Ajustes._(
+      dir == null ? null : File(p.join(dir, 'ajustes.json')),
+      carpetaPortatil: portatil ? prog : null,
+    );
     try {
       final j = jsonDecode(a._archivo!.readAsStringSync()) as Map<String, dynamic>;
       a.tema = ThemeMode.values.byName(j['tema'] as String? ?? 'system');
       a.escalaTexto = (j['escala_texto'] as num?)?.toDouble() ?? 1.0;
-      a.recientes = [for (final r in j['recientes'] as List? ?? const []) r as String];
+      a.recientes = [for (final r in j['recientes'] as List? ?? const []) a._desdeGuardada(r as String)];
     } catch (_) {}
     return a;
   }
@@ -73,14 +89,30 @@ class Ajustes {
   /// Sin ajustes guardados (pruebas).
   static Ajustes enMemoria() => Ajustes._(null);
 
+  String _aGuardar(String ruta) {
+    final base = carpetaPortatil;
+    if (base == null) return ruta;
+    final mismaUnidad = p.rootPrefix(p.absolute(ruta)).toLowerCase() == p.rootPrefix(p.absolute(base)).toLowerCase();
+    return mismaUnidad ? p.relative(ruta, from: base) : ruta;
+  }
+
+  String _desdeGuardada(String ruta) {
+    final base = carpetaPortatil;
+    if (base == null || p.isAbsolute(ruta)) return ruta;
+    return p.normalize(p.join(base, ruta));
+  }
+
   void guardar() {
     final f = _archivo;
     if (f == null) return;
     try {
       f.parent.createSync(recursive: true);
       f.writeAsStringSync(
-        const JsonEncoder.withIndent('  ')
-            .convert({'tema': tema.name, 'escala_texto': escalaTexto, 'recientes': recientes}),
+        const JsonEncoder.withIndent('  ').convert({
+          'tema': tema.name,
+          'escala_texto': escalaTexto,
+          'recientes': [for (final r in recientes) _aGuardar(r)],
+        }),
       );
     } catch (_) {}
   }

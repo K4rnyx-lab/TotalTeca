@@ -376,7 +376,10 @@ class _BarraEstadoState extends State<_BarraEstado> {
                 ),
               ),
             const SizedBox(width: 12),
-            Text('TotalTeca 2026', style: TextStyle(color: cs.onSurfaceVariant)),
+            Text(
+              e.ajustes.portatil ? 'TotalTeca 2026 · portátil' : 'TotalTeca 2026',
+              style: TextStyle(color: cs.onSurfaceVariant),
+            ),
           ],
         ),
       ),
