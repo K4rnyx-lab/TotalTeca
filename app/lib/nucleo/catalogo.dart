@@ -31,13 +31,10 @@ class Catalogo {
   String get nombre => p.basenameWithoutExtension(ruta);
   bool get ocupado => _ocupado;
 
-  /// Un .ttcz se trabaja en una copia: hay cambios que aún no se han escrito en él.
-  /// (Un .ttc se guarda solo según se trabaja, así que nunca tiene cambios pendientes.)
+  /// Se trabaja en una copia: hay cambios que aún no se han escrito en [ruta].
   bool cambiosSinGuardar = false;
 
-  void _cambio() {
-    if (comprimido) cambiosSinGuardar = true;
-  }
+  void _cambio() => cambiosSinGuardar = true;
 
   static Nucleo get _n => Nucleo.cargar();
 
@@ -94,37 +91,58 @@ class Catalogo {
   }
 
   /// Abre (o crea, si no existe) un catálogo.
+  /// Abre un catálogo para trabajar en una copia (como un documento de Word):
+  /// el archivo elegido no cambia hasta [guardar]. Si [ruta] no existe, se crea vacío.
   static Future<Catalogo> abrir(String ruta) async {
-    if (p.extension(ruta).toLowerCase() == '.ttcz') {
-      final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
-      final trabajo = p.join(
-        dir.path,
-        '${p.basenameWithoutExtension(ruta)}-${DateTime.now().millisecondsSinceEpoch}.ttc',
-      );
-      final addr = await Isolate.run(
-        () => conCadenas([ruta, trabajo], (s) {
-          final c = Nucleo.cargar().openCompressed(s[0], s[1]);
-          if (c == nullptr) throw ErrorNucleo(Nucleo.cargar().ultimoError());
+    final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
+    _limpiarCopiasViejas(dir);
+    final trabajo = p.join(
+      dir.path,
+      '${p.basenameWithoutExtension(ruta)}-${DateTime.now().millisecondsSinceEpoch}.ttc',
+    );
+    final comprimido = p.extension(ruta).toLowerCase() == '.ttcz';
+    final addr = await Isolate.run(
+      () => conCadenas([ruta, trabajo], (s) {
+        final n = Nucleo.cargar();
+        if (comprimido) {
+          final c = n.openCompressed(s[0], s[1]);
+          if (c == nullptr) throw ErrorNucleo(n.ultimoError());
           return c.address;
-        }),
-      );
-      return Catalogo._(Pointer.fromAddress(addr), ruta: ruta, rutaTrabajo: trabajo);
-    }
-    final c = conCadenas([ruta], (s) => _n.open(s[0]));
-    if (c == nullptr) throw ErrorNucleo(_n.ultimoError());
-    return Catalogo._(c, ruta: ruta, rutaTrabajo: ruta);
+        }
+        // Copia coherente del .ttc (incluye lo que hubiera pendiente en su diario).
+        final original = n.open(s[0]);
+        if (original == nullptr) throw ErrorNucleo(n.ultimoError());
+        final r = n.saveAs(original, s[1], 0);
+        final error = r == 0 ? null : n.ultimoError();
+        n.close(original);
+        if (error != null) throw ErrorNucleo(error);
+        final c = n.open(s[1]);
+        if (c == nullptr) throw ErrorNucleo(n.ultimoError());
+        return c.address;
+      }),
+    );
+    return Catalogo._(Pointer.fromAddress(addr), ruta: ruta, rutaTrabajo: trabajo);
   }
 
+  /// Copias de trabajo que se quedaron atrás (p. ej. si se fue la luz), de hace más de una semana.
+  static void _limpiarCopiasViejas(Directory dir) {
+    final limite = DateTime.now().subtract(const Duration(days: 7));
+    try {
+      for (final f in dir.listSync().whereType<File>()) {
+        if (f.statSync().modified.isBefore(limite)) f.deleteSync();
+      }
+    } catch (_) {}
+  }
+
+  /// Cierra sin guardar: la copia de trabajo se borra.
   void cerrar() {
     if (_ptr == nullptr) return;
     _n.close(_ptr);
     _ptr = nullptr;
-    if (rutaTrabajo != ruta) {
-      for (final f in [rutaTrabajo, '$rutaTrabajo-wal', '$rutaTrabajo-shm']) {
-        try {
-          File(f).deleteSync();
-        } catch (_) {}
-      }
+    for (final f in [rutaTrabajo, '$rutaTrabajo-wal', '$rutaTrabajo-shm']) {
+      try {
+        File(f).deleteSync();
+      } catch (_) {}
     }
   }
 
@@ -323,18 +341,24 @@ class Catalogo {
     if (r != 0) throw ErrorNucleo(n.ultimoError());
   });
 
-  /// Guarda una copia (.ttc o .ttcz según la extensión de [destino]).
-  Future<void> guardarComo(String destino) {
+  /// Escribe el catálogo en [destino] (.ttc o .ttcz según la extensión) y, como en
+  /// Word, a partir de ahí el catálogo abierto es ese archivo.
+  Future<void> guardarComo(String destino) async {
+    await _escribir(destino);
+    ruta = destino;
+    cambiosSinGuardar = false;
+  }
+
+  /// Escribe los cambios en el archivo del catálogo.
+  Future<void> guardar() async {
+    await _escribir(ruta);
+    cambiosSinGuardar = false;
+  }
+
+  Future<void> _escribir(String destino) {
     final comp = p.extension(destino).toLowerCase() == '.ttcz';
     return _tarea((n, c) {
       if (conCadenas([destino], (s) => n.saveAs(c, s[0], comp ? 1 : 0)) != 0) throw ErrorNucleo(n.ultimoError());
     });
-  }
-
-  /// En un .ttcz, vuelve a escribir el archivo comprimido con los cambios.
-  /// Un .ttc se guarda solo según se trabaja.
-  Future<void> guardar() async {
-    if (comprimido) await guardarComo(ruta);
-    cambiosSinGuardar = false;
   }
 }

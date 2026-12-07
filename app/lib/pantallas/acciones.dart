@@ -56,9 +56,8 @@ Future<bool> _intentar(BuildContext context, Future<void> Function() f) async {
   }
 }
 
-/// Antes de cerrar el catálogo (salir, abrir otro o crear uno nuevo): si es un .ttcz
-/// con cambios sin guardar, pregunta si guardarlos. Devuelve false si se cancela.
-/// Un .ttc se guarda solo según se trabaja, así que nunca pregunta.
+/// Antes de cerrar el catálogo (salir, abrir otro o crear uno nuevo): si tiene cambios
+/// sin guardar, pregunta si guardarlos. Devuelve false si se cancela.
 Future<bool> puedeCerrarCatalogo(BuildContext context, EstadoApp estado) async {
   final c = estado.catalogo;
   if (c == null || !c.cambiosSinGuardar) return true;
@@ -184,17 +183,8 @@ Future<void> abrirCatalogo(BuildContext context, EstadoApp estado, [String? ruta
 Future<void> guardarCatalogo(BuildContext context, EstadoApp estado) async {
   final c = estado.catalogo;
   if (c == null) return;
-  if (!c.comprimido) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Los catálogos .ttc se guardan solos según trabajas. Para una copia, usa «Guardar como».'),
-        ),
-      );
-    return;
-  }
   final ok = await _intentar(context, () => estado.enTarea('Guardando ${c.nombre}…', c.guardar));
+  estado.avisar();
   if (ok && context.mounted) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -210,7 +200,7 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
       XTypeGroup(label: 'Comprimido (.ttcz)', extensions: ['ttcz']),
       XTypeGroup(label: 'Sin comprimir (.ttc)', extensions: ['ttc']),
     ],
-    suggestedName: '${c.nombre}.ttcz',
+    suggestedName: '${c.nombre}${c.comprimido ? '.ttcz' : '.ttc'}',
     confirmButtonText: 'Guardar',
   );
   if (r == null || !context.mounted) return;
@@ -218,14 +208,19 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
   final ext = p.extension(destino).toLowerCase();
   if (ext != '.ttc' && ext != '.ttcz') destino = '$destino.ttcz';
   if (p.equals(p.absolute(destino), p.absolute(c.rutaTrabajo))) {
-    await mostrarError(context, 'Elige un archivo distinto del catálogo abierto.');
+    await mostrarError(context, 'Elige otro archivo.');
     return;
   }
-  final ok = await _intentar(context, () => estado.enTarea('Guardando copia…', () => c.guardarComo(destino)));
+  final ok = await _intentar(
+    context,
+    () => estado.enTarea('Guardando ${p.basename(destino)}…', () => c.guardarComo(destino)),
+  );
+  if (ok) estado.ajustes.anotarReciente(destino);
+  estado.avisar();
   if (ok && context.mounted) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('Copia guardada en $destino')));
+      ..showSnackBar(SnackBar(content: Text('Guardado en $destino. A partir de ahora trabajas en ese archivo.')));
   }
 }
 

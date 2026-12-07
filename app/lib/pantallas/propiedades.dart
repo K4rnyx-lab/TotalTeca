@@ -48,12 +48,8 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
       final f = File(c.ruta);
       return _dialogo(context, Icons.library_books_outlined, c.nombre, 'Catálogo', [
         ('Archivo', c.ruta),
-        (
-          'Formato',
-          c.comprimido
-              ? 'Comprimido (.ttcz): los cambios se escriben al pulsar Guardar'
-              : 'Normal (.ttc): los cambios se guardan solos al momento',
-        ),
+        ('Formato', c.comprimido ? 'Comprimido (.ttcz)' : 'Normal (.ttc)'),
+        ('Cambios', c.cambiosSinGuardar ? 'Hay cambios sin guardar' : 'Todo guardado'),
         if (f.existsSync()) ('Tamaño del archivo', _bytes(f.lengthSync())),
         if (f.existsSync()) ('Modificado', fechaLegible(f.lastModifiedSync().millisecondsSinceEpoch ~/ 1000)),
         ('Grupos', miles(s.grupos)),
