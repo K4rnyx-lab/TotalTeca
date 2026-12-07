@@ -26,9 +26,12 @@ int main() {
     namespace fs = std::filesystem;
     fs::path base = fs::temp_directory_path() / "tt_capi_usb";
     fs::remove_all(base);
-    fs::create_directories(base / "M\xC3\xBAsica");  // «Música»
-    std::ofstream(base / "M\xC3\xBAsica" / "01 Canci\xC3\xB3n.flac") << std::string(300, 'x');
+    // Rutas creadas desde UTF-8 (en Windows una cadena normal sería ANSI).
+    const fs::path musica = fs::u8path("M\xC3\xBAsica");  // «Música»
+    fs::create_directories(base / musica);
+    std::ofstream(base / musica / fs::u8path("01 Canci\xC3\xB3n.flac")) << std::string(300, 'x');
     std::ofstream(base / "notas.txt") << "hola";
+    const std::string b8 = base.u8string();  // la interfaz en C recibe UTF-8
     const char* path = "tt_capi.ttc";
     std::remove(path);
 
@@ -36,9 +39,9 @@ int main() {
     CHECK(c != nullptr);
     CHECK(std::string(tt_version()).find("TotalTeca 2026") == 0);
 
-    auto plan = take(tt_scan_plan(c, base.string().c_str()));
+    auto plan = take(tt_scan_plan(c, b8.c_str()));
     CHECK(plan.find("\"match_unit_id\":0") != std::string::npos);
-    int64_t uid = tt_scan_add(c, base.string().c_str(), "USB", -1);
+    int64_t uid = tt_scan_add(c, b8.c_str(), "USB", -1);
     CHECK(uid > 0);
 
     auto stats = take(tt_stats(c));
@@ -56,9 +59,9 @@ int main() {
     auto none = take(tt_search(c, "cancion", -1, -1, "mp3", 0, 10));
     CHECK(none == "[]");
 
-    auto again = take(tt_scan_plan(c, base.string().c_str()));
+    auto again = take(tt_scan_plan(c, b8.c_str()));
     CHECK(again.find("\"plan\"") != std::string::npos);
-    CHECK(tt_scan_update(c, base.string().c_str(), uid) == 0);
+    CHECK(tt_scan_update(c, b8.c_str(), uid) == 0);
 
     CHECK(tt_report(c, "unidades", "xlsx", "tt_capi.xlsx", -1, -1, 0) == 0);
     CHECK(tt_report(c, "lista", "html", "tt_capi.html", uid, -1, 1) == 0);

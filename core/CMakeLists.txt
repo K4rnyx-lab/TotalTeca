@@ -3,6 +3,8 @@ project(TotalTecaCore VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# Todo con código independiente de posición: el núcleo también va dentro de totalteca.dll/.so
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # Por defecto se compilan SQLite (con búsqueda FTS5) y zlib dentro del programa,
 # para que funcione igual en Windows y Android sin depender de lo que tenga
@@ -43,7 +45,6 @@ endif()
 
 file(GLOB TT_CORE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
 list(REMOVE_ITEM TT_CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/capi.cpp)
-set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 add_library(totalteca_core STATIC ${TT_CORE_SOURCES})
 target_include_directories(totalteca_core PUBLIC include)
 target_link_libraries(totalteca_core PUBLIC ${TT_SQLITE} ${TT_ZLIB})
