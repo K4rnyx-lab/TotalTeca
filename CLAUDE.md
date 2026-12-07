@@ -23,6 +23,8 @@ https://claude.ai/artifact/6GnNF1fVU1ToMgZExbnsoN
 - Windows: instalador y versión portable (el usuario prefiere «portable», no «portátil»).
 - Interfaz amigable al estilo Easy CD-DA, no al de CD Bank.
 - Icono: cuadrado redondeado verde azulado (#0F766E), disco claro, «T» ámbar (#F59E0B) en el centro, triángulo de reproducción rojo teja (#B5574E).
+- Extensiones de catálogo: .tteca (normal) y .ttecaz (comprimido), decisión del usuario el 07/12/2026
+  porque .ttc es de las fuentes TrueType en Windows; los antiguos .ttc/.ttcz se siguen abriendo.
 - Versión: TotalTeca 2026, versión interna 1.0.0 (20261207).
 - No se incluye descifrado de DVD/Blu-ray protegidos ni se recomiendan programas para ello: solo aviso y alternativas legales.
 - Desarrollo en 6 fases: 1 catálogo · 2 etiquetado · 3 audio · 4 juegos · 5 vídeo · 6 móvil y extras.
@@ -30,7 +32,7 @@ https://claude.ai/artifact/6GnNF1fVU1ToMgZExbnsoN
 ## Estado (07/12/2026)
 
 Núcleo de la fase 1 terminado: base de datos, importación de CD Bank (.cba),
-búsqueda avanzada, guardado .ttc/.ttcz, lectura de unidades (espejo por unidad +
+búsqueda avanzada, guardado .tteca/.ttecaz, lectura de unidades (espejo por unidad +
 ruta), informes en 8 formatos, préstamos/ubicaciones/plantillas/alias,
 duplicados y planificador de copias, huellas e integridad. Adelantado de fases
 2 y 4: herramientas de etiquetado (sin leer audio) y verificación de ROMs con
@@ -43,7 +45,7 @@ con subcarpetas sale en árbol por niveles o como lista con columna «Carpeta»)
 colores de texto por tipo de archivo, tema claro/oscuro, atajos de teclado. Botón derecho en
 grupos/unidades/carpetas/archivos: cambiar nombre (F2), mover a otro grupo, eliminar del catálogo
 (Supr, siempre con confirmación) y Propiedades (Alt+Intro); guardado manual
-(decisión del usuario, 07/12/2026: se trabaja en una copia en %TEMP%\TotalTeca y el .ttc/.ttcz
+(decisión del usuario, 07/12/2026: se trabaja en una copia en %TEMP%\TotalTeca y el catálogo
 solo cambia al pulsar Guardar; al cerrar pregunta; «Guardar como» pasa a ese archivo, como Word);
 limpieza de recientes.
 Añadir: se elige catálogo (este, otro o uno nuevo) y grupo (o se crea uno); con casillas se

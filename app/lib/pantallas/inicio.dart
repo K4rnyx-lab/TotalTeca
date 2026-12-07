@@ -69,7 +69,7 @@ class Inicio extends StatelessWidget {
                   'Empieza un catálogo vacío y añade tus unidades.',
                   nuevo,
                 ),
-                grande(Icons.folder_open_outlined, 'Abrir catálogo', 'Abre un catálogo .ttc o .ttcz.', abrir),
+                grande(Icons.folder_open_outlined, 'Abrir catálogo', 'Abre un catálogo .tteca o .ttecaz.', abrir),
                 grande(
                   Icons.download_outlined,
                   'Importar de CD Bank',

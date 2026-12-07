@@ -1,4 +1,4 @@
-// TotalTeca 2026 – un catálogo abierto (.ttc o .ttcz).
+// TotalTeca 2026 – un catálogo abierto (.tteca o .ttecaz; también los antiguos .ttc/.ttcz).
 //
 // Las consultas rápidas se hacen directamente; las tareas largas (importar,
 // leer unidades, informes, búsquedas) van en otro isolate para que la ventana
@@ -15,19 +15,36 @@ import 'package:path/path.dart' as p;
 import 'ffi.dart';
 import 'modelos.dart';
 
+/// Extensiones de los catálogos: .tteca (normal) y .ttecaz (comprimido). Las antiguas
+/// .ttc/.ttcz (que Windows asigna a las fuentes TrueType) se siguen abriendo y guardando.
+const extCatalogo = '.tteca', extComprimido = '.ttecaz';
+const extensionesCatalogo = ['tteca', 'ttecaz', 'ttc', 'ttcz'];
+
+bool esCatalogoComprimido(String ruta) {
+  final e = p.extension(ruta).toLowerCase();
+  return e == '.ttecaz' || e == '.ttcz';
+}
+
+bool tieneExtensionCatalogo(String ruta) =>
+    extensionesCatalogo.contains(p.extension(ruta).toLowerCase().replaceFirst('.', ''));
+
+/// [ruta] con extensión de catálogo (si no la tiene, se le añade la nueva).
+String conExtensionCatalogo(String ruta, {bool comprimido = false}) =>
+    tieneExtensionCatalogo(ruta) ? ruta : '$ruta${comprimido ? extComprimido : extCatalogo}';
+
 class Catalogo {
   Catalogo._(this._ptr, {required this.ruta, required this.rutaTrabajo});
 
   Pointer<TTCatalog> _ptr;
   bool _ocupado = false;
 
-  /// Archivo que eligió el usuario (.ttc o .ttcz).
+  /// Archivo que eligió el usuario (.tteca o .ttecaz).
   String ruta;
 
-  /// Base de datos en uso (igual a [ruta] salvo en .ttcz, que se descomprime aparte).
+  /// Base de datos en uso (igual a [ruta] salvo en los comprimidos, que se descomprime aparte).
   final String rutaTrabajo;
 
-  bool get comprimido => p.extension(ruta).toLowerCase() == '.ttcz';
+  bool get comprimido => esCatalogoComprimido(ruta);
   String get nombre => p.basenameWithoutExtension(ruta);
   bool get ocupado => _ocupado;
 
@@ -98,9 +115,9 @@ class Catalogo {
     _limpiarCopiasViejas(dir);
     final trabajo = p.join(
       dir.path,
-      '${p.basenameWithoutExtension(ruta)}-${DateTime.now().millisecondsSinceEpoch}.ttc',
+      '${p.basenameWithoutExtension(ruta)}-${DateTime.now().millisecondsSinceEpoch}.tteca',
     );
-    final comprimido = p.extension(ruta).toLowerCase() == '.ttcz';
+    final comprimido = esCatalogoComprimido(ruta);
     final addr = await Isolate.run(
       () => conCadenas([ruta, trabajo], (s) {
         final n = Nucleo.cargar();
@@ -109,7 +126,7 @@ class Catalogo {
           if (c == nullptr) throw ErrorNucleo(n.ultimoError());
           return c.address;
         }
-        // Copia coherente del .ttc (incluye lo que hubiera pendiente en su diario).
+        // Copia coherente del catálogo (incluye lo que hubiera pendiente en su diario).
         final original = n.open(s[0]);
         if (original == nullptr) throw ErrorNucleo(n.ultimoError());
         final r = n.saveAs(original, s[1], 0);
@@ -367,7 +384,7 @@ class Catalogo {
     if (r != 0) throw ErrorNucleo(n.ultimoError());
   });
 
-  /// Escribe el catálogo en [destino] (.ttc o .ttcz según la extensión) y, como en
+  /// Escribe el catálogo en [destino] (normal o comprimido según la extensión) y, como en
   /// Word, a partir de ahí el catálogo abierto es ese archivo.
   Future<void> guardarComo(String destino) async {
     await _escribir(destino);
@@ -382,7 +399,7 @@ class Catalogo {
   }
 
   Future<void> _escribir(String destino) {
-    final comp = p.extension(destino).toLowerCase() == '.ttcz';
+    final comp = esCatalogoComprimido(destino);
     return _tarea((n, c) {
       if (conCadenas([destino], (s) => n.saveAs(c, s[0], comp ? 1 : 0)) != 0) throw ErrorNucleo(n.ultimoError());
     });
