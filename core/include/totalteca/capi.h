@@ -50,6 +50,12 @@ TT_API int tt_delete_unit(TTCatalog* c, int64_t unit_id);
 TT_API int tt_delete_group(TTCatalog* c, int64_t group_id, int with_units);
 /* Borra una carpeta con todo su contenido, o un archivo. */
 TT_API int tt_delete_entry(TTCatalog* c, int64_t entry_id);
+/* Copia una unidad (folder_id < 0) o solo una carpeta suya, con todo su contenido, de
+ * src a dst (puede ser el mismo catálogo), en el grupo group_id (< 0 = sin grupo) y con
+ * el nombre name (NULL o "" = el de la unidad o carpeta). Una carpeta pasa a ser una
+ * unidad nueva cuya «carpeta leída» es esa carpeta. Devuelve el id de la unidad nueva. */
+TT_API int64_t tt_copy_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t folder_id, int64_t group_id,
+                            const char* name);
 /* Deja la unidad solo en ese grupo (group_id < 0 = «Sin grupo»). */
 TT_API int tt_unit_set_group(TTCatalog* c, int64_t unit_id, int64_t group_id);
 /* Mueve un grupo dentro de otro (parent_id < 0 = al primer nivel). */
@@ -94,6 +100,12 @@ TT_API char* tt_scan_plan(TTCatalog* c, const char* path);
 TT_API char* tt_volume_of(const char* path);
 TT_API int64_t tt_scan_add(TTCatalog* c, const char* path, const char* name, int64_t group_id);
 TT_API int tt_scan_update(TTCatalog* c, const char* path, int64_t unit_id);
+/* Igual, pero solo con las carpetas de «only» (rutas relativas a path, una por línea,
+ * con todo su contenido). La unidad recuerda la selección («only_paths» en tt_units) y
+ * tt_scan_update vuelve a leer solo esas carpetas. NULL o "" = todo. */
+TT_API char* tt_scan_plan_ex(TTCatalog* c, const char* path, const char* only);
+TT_API int64_t tt_scan_add_ex(TTCatalog* c, const char* path, const char* name, int64_t group_id,
+                              const char* only);
 
 /* Informes. kind: "unidades", "lista", "espacio". format: "html", "csv", "txt", "rtf",
  * "xlsx", "docx", "ods", "odt". Para "lista": unit_id, folder_id (< 0 = raíz) y recursive.

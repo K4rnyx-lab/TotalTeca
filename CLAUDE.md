@@ -46,6 +46,10 @@ grupos/unidades/carpetas/archivos: cambiar nombre (F2), mover a otro grupo, elim
 (decisión del usuario, 07/12/2026: se trabaja en una copia en %TEMP%\TotalTeca y el .ttc/.ttcz
 solo cambia al pulsar Guardar; al cerrar pregunta; «Guardar como» pasa a ese archivo, como Word);
 limpieza de recientes.
+Añadir: se elige catálogo (este, otro o uno nuevo) y grupo (o se crea uno); con casillas se
+eligen una o varias carpetas de la unidad (cada una con todo su contenido), como una sola unidad
+que recuerda la selección (formato v3, `units.only_paths`; «Actualizar» relee solo esas) o una
+unidad por carpeta. Copiar/mover unidades o carpetas a otro catálogo o grupo.
 Aviso al conectar una unidad o meter un disco (ver/actualizar si ya está, o añadirla), desactivable
 en el menú de tema. Al leer una unidad se anota el soporte (extraíble, disco duro, CD/DVD). GitHub compila la versión
 portable de Windows (con bibliotecas de Visual C++ y `portable.txt`: ajustes en

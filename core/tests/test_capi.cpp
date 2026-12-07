@@ -153,6 +153,32 @@ int main() {
         CHECK(take(tt_search(k, "notas", u1, -1, nullptr, 0, 10)) == "[]");
         CHECK(take(tt_search(k, "apuntes", u1, -1, nullptr, 0, 10)).find("\"ext\":\"md\"") != std::string::npos);
         CHECK(tt_rename(k, "entrada", notas, "a/b") != 0);
+        // Copiar a otro catálogo: la unidad entera y solo una carpeta.
+        {
+            const char* p3 = "tt_capi_destino.ttc";
+            std::remove(p3);
+            TTCatalog* d = tt_open(p3);
+            int64_t gd = tt_group_add(d, "Copias", -1);
+            int64_t cu = tt_copy_unit(k, d, u1, -1, gd, nullptr);
+            CHECK(cu > 0);
+            CHECK(take(tt_units(d)).find("\"name\":\"Pendrive\"") != std::string::npos);
+            CHECK(take(tt_search(d, "cancion", -1, -1, nullptr, 0, 10)).find("01 Canci") != std::string::npos);
+            auto m = take(tt_search(k, "musica", u1, -1, nullptr, 0, 10));
+            int64_t fm = std::stoll(m.substr(m.find("\"id\":") + 5));
+            int64_t cf = tt_copy_unit(k, d, u1, fm, -1, "Solo m\xC3\xBAsica");
+            CHECK(cf > 0);
+            auto us = take(tt_units(d));
+            CHECK(us.find("M\xC3\xBAsica\",\"media_type\"") != std::string::npos);  // …/Música
+            CHECK(take(tt_children(d, cf, -1)).find("01 Canci") != std::string::npos);  // el archivo, en la raíz
+            CHECK(take(tt_stats(d)).find("\"units\":2") != std::string::npos);
+            CHECK(tt_copy_unit(k, d, u1, 999999, -1, nullptr) < 0);
+            // Duplicar dentro del mismo catálogo.
+            int64_t dup = tt_copy_unit(k, k, u1, -1, -1, "Copia");
+            CHECK(dup > 0 && dup != u1);
+            CHECK(tt_delete_unit(k, dup) == 0);
+            tt_close(d);
+            std::remove(p3);
+        }
         // Borrar una carpeta con su contenido.
         auto mus = take(tt_search(k, "musica", u1, -1, nullptr, 0, 10));
         int64_t carpeta = std::stoll(mus.substr(mus.find("\"id\":") + 5));
@@ -176,6 +202,53 @@ int main() {
         CHECK(tt_delete_unit(k, u1) != 0);
         tt_close(k);
         std::remove(p2);
+    }
+
+    // Solo algunas carpetas: Fotos/Viaje y Docs, con todo su contenido; Otros y raiz.txt no.
+    {
+        fs::path sel = fs::temp_directory_path() / "tt_capi_sel";
+        fs::remove_all(sel);
+        fs::create_directories(sel / "Fotos" / "Viaje" / "Dia1");
+        fs::create_directories(sel / "Fotos" / "Casa");
+        fs::create_directories(sel / "Docs" / "Sub");
+        fs::create_directories(sel / "Otros");
+        std::ofstream(sel / "Fotos" / "Viaje" / "Dia1" / "playa.jpg") << "x";
+        std::ofstream(sel / "Fotos" / "Casa" / "salon.jpg") << "x";
+        std::ofstream(sel / "Docs" / "Sub" / "carta.txt") << "x";
+        std::ofstream(sel / "Otros" / "nada.txt") << "x";
+        std::ofstream(sel / "raiz.txt") << "x";
+        const std::string s8 = sel.u8string();
+        const char* p4 = "tt_capi_sel.ttc";
+        std::remove(p4);
+        TTCatalog* k = tt_open(p4);
+        auto pl = take(tt_scan_plan_ex(k, s8.c_str(), "Fotos/Viaje\nDocs/\n"));
+        CHECK(pl.find("\"only_paths\":\"Docs\\nFotos/Viaje\"") != std::string::npos);
+        int64_t su = tt_scan_add_ex(k, s8.c_str(), "Seleccion", -1, "Fotos/Viaje\nDocs/\n");
+        CHECK(su > 0);
+        auto found = [&](const char* q) { return take(tt_search(k, q, su, -1, nullptr, 0, 10)) != "[]"; };
+        CHECK(found("playa") && found("carta") && found("Fotos"));
+        CHECK(!found("salon") && !found("nada") && !found("raiz") && !found("Casa") && !found("Otros"));
+        CHECK(take(tt_units(k)).find("\"only_paths\":\"Docs\\nFotos/Viaje\"") != std::string::npos);
+        // Al actualizar se vuelven a leer solo esas carpetas.
+        std::ofstream(sel / "Fotos" / "Viaje" / "monte.jpg") << "x";
+        std::ofstream(sel / "Otros" / "nuevo.txt") << "x";
+        CHECK(tt_scan_update(k, s8.c_str(), su) == 0);
+        CHECK(found("monte") && found("playa") && !found("nuevo") && !found("salon"));
+        // El plan con la misma selección reconoce la unidad.
+        pl = take(tt_scan_plan_ex(k, s8.c_str(), "Docs\nFotos/Viaje"));
+        CHECK(pl.find("\"match_unit_id\":" + std::to_string(su)) != std::string::npos);
+        // Una unidad con todo el disco es distinta.
+        pl = take(tt_scan_plan(k, s8.c_str()));
+        CHECK(pl.find("\"match_unit_id\":0") != std::string::npos);
+        // Copiar solo «Fotos»: la selección pasa a ser relativa («Viaje»).
+        auto fh = take(tt_search(k, "Fotos", su, -1, nullptr, 0, 10));
+        int64_t ff = std::stoll(fh.substr(fh.find("\"id\":") + 5));
+        int64_t cf = tt_copy_unit(k, k, su, ff, -1, nullptr);
+        CHECK(cf > 0);
+        CHECK(take(tt_units(k)).find("\"only_paths\":\"Viaje\"") != std::string::npos);
+        tt_close(k);
+        for (auto f : {"tt_capi_sel.ttc", "tt_capi_sel.ttc-wal", "tt_capi_sel.ttc-shm"}) std::remove(f);
+        fs::remove_all(sel);
     }
 
     CHECK(tt_save_as(c, "tt_capi.ttcz", 1) == 0);

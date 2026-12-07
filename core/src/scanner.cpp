@@ -311,6 +311,19 @@ ScanResult scan(const std::string& path, const ScanOptions& opt) {
         ++r.errors;
         return r;
     }
+    // Carpetas elegidas, normalizadas ("A/B", sin barras al principio ni al final).
+    std::vector<std::string> only;
+    for (auto o : opt.only) {
+        for (auto& ch : o)
+            if (ch == '\\') ch = '/';
+        while (!o.empty() && o.back() == '/') o.pop_back();
+        while (!o.empty() && o.front() == '/') o.erase(o.begin());
+        if (!o.empty()) only.push_back(o);
+    }
+    std::sort(only.begin(), only.end());
+    only.erase(std::unique(only.begin(), only.end()), only.end());
+    for (auto& o : only) r.only_paths += (r.only_paths.empty() ? "" : "\n") + o;
+
     int64_t count = 0;
     for (auto end = fs::recursive_directory_iterator(); it != end; it.increment(ec)) {
         if (ec) {
@@ -331,6 +344,17 @@ ScanResult scan(const std::string& path, const ScanOptions& opt) {
         if (e2 || se.rel_path.empty()) se.rel_path = to_utf8(de.path().filename());
         for (auto& ch : se.rel_path)
             if (ch == '\\') ch = '/';
+        if (!only.empty()) {
+            bool inside = false, ancestor = false;
+            for (auto& o : only) {
+                if (se.rel_path == o || se.rel_path.rfind(o + "/", 0) == 0) inside = true;
+                else if (o.rfind(se.rel_path + "/", 0) == 0) ancestor = true;
+            }
+            if (!inside && !(ancestor && is_dir)) {
+                if (is_dir) it.disable_recursion_pending();
+                continue;
+            }
+        }
         se.is_dir = is_dir;
         if (!is_dir) {
             auto sz = de.file_size(e2);
@@ -356,7 +380,7 @@ ScanResult scan(const std::string& path, const ScanOptions& opt) {
 int64_t find_matching_unit(Catalog& cat, const ScanResult& s) {
     if (s.volume.serial.empty()) return 0;
     for (auto& u : cat.units())
-        if (u.serial == s.volume.serial && u.source_path == s.source_path) return u.id;
+        if (u.serial == s.volume.serial && u.source_path == s.source_path && u.only_paths == s.only_paths) return u.id;
     return 0;
 }
 
@@ -379,6 +403,7 @@ int64_t add_scan_as_unit(Catalog& cat, const ScanResult& s, const std::string& n
         u.filesystem = s.volume.filesystem;
         u.media_type = s.volume.media_type;
         u.source_path = s.source_path;
+        u.only_paths = s.only_paths;
         u.capacity = s.volume.capacity;
         u.free_space = s.volume.free_space;
         u.used = total_bytes(s);

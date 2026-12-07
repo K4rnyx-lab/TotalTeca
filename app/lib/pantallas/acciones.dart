@@ -9,6 +9,8 @@ import '../estado.dart';
 import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
+import 'destino.dart';
+import 'elegir_carpetas.dart';
 
 const _tiposCatalogo = [
   XTypeGroup(label: 'Catálogos de TotalTeca', extensions: ['ttc', 'ttcz']),
@@ -354,7 +356,8 @@ Future<void> actualizarUnidad(BuildContext context, EstadoApp estado) async {
   PlanLectura? plan;
   if (!await _intentar(
     context,
-    () async => plan = await estado.enTarea('Examinando $rutaFinal…', () => c.planLectura(rutaFinal)),
+    () async =>
+        plan = await estado.enTarea('Examinando $rutaFinal…', () => c.planLectura(rutaFinal, solo: u.soloCarpetas)),
   )) {
     return;
   }
@@ -369,25 +372,69 @@ Future<void> actualizarUnidad(BuildContext context, EstadoApp estado) async {
 
 Future<void> _leer(BuildContext context, EstadoApp estado, String ruta, _EleccionLectura e) async {
   final c = estado.catalogo!;
+  final dest = e.destino;
+  // Lecturas que hay que hacer: una unidad (entera o con las carpetas elegidas) o una por carpeta.
+  final lecturas = e.porSeparado
+      ? [
+          for (final f in e.solo)
+            (ruta: p.joinAll([ruta, ...f.split('/')]), nombre: f.split('/').last, solo: const <String>[]),
+        ]
+      : [(ruta: ruta, nombre: e.nombre, solo: e.solo)];
+  final que = lecturas.length == 1 ? '«${lecturas.first.nombre}»' : cuenta(lecturas.length, 'unidad', 'unidades');
+  if (dest != null && dest.esOtro) {
+    // Añadir a otro catálogo: se lee en él, se guarda y se cierra; el abierto no cambia.
+    final nombreDestino = dest.nombreCatalogo;
+    final ok = await _intentar(context, () async {
+      final otro = dest.otro!;
+      final grupo = dest.grupoFinal();
+      for (final l in lecturas) {
+        await estado.enTarea(
+          'Leyendo ${l.ruta}…',
+          () => otro.anadirUnidad(l.ruta, nombre: l.nombre, grupo: grupo, solo: l.solo),
+        );
+      }
+      await estado.enTarea('Guardando $nombreDestino…', dest.terminar);
+    });
+    if (!ok) dest.descartar();
+    if (ok && context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('$que añadida${lecturas.length == 1 ? '' : 's'} a $nombreDestino (guardado).')),
+        );
+    }
+    return;
+  }
   int? nueva;
   final ok = await _intentar(context, () async {
     if (e.actualizar != null) {
       await estado.enTarea('Actualizando ${e.nombre}…', () => c.actualizarUnidad(ruta, e.actualizar!));
     } else {
-      nueva = await estado.enTarea('Leyendo $ruta…', () => c.anadirUnidad(ruta, nombre: e.nombre, grupo: e.grupo));
+      final grupo = dest?.grupoFinal() ?? e.grupo;
+      for (final l in lecturas) {
+        nueva = await estado.enTarea(
+          'Leyendo ${l.ruta}…',
+          () => c.anadirUnidad(l.ruta, nombre: l.nombre, grupo: grupo, solo: l.solo),
+        );
+      }
     }
   });
   estado.recargar();
   if (!ok || !context.mounted) return;
   final id = e.actualizar ?? nueva;
-  if (id != null) estado.irA(id, null);
+  if (id != null) {
+    estado.desplegarHasta(estado.rutaUnidad(id));
+    estado.irA(id, null);
+  }
   final u = id == null ? null : estado.unidad(id);
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         content: Text(
-          u == null
+          lecturas.length > 1
+              ? '$que añadidas, una por carpeta.'
+              : u == null
               ? 'Lectura terminada.'
               : '«${u.nombre}»: ${cuenta(u.archivos, 'archivo', 'archivos')} en ${cuenta(u.carpetas, 'carpeta', 'carpetas')}.',
         ),
@@ -396,9 +443,25 @@ Future<void> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
 }
 
 class _EleccionLectura {
-  _EleccionLectura({required this.nombre, this.grupo, this.actualizar});
+  _EleccionLectura({
+    required this.nombre,
+    this.grupo,
+    this.actualizar,
+    this.destino,
+    this.solo = const [],
+    this.porSeparado = false,
+  });
   final String nombre;
   final int? grupo;
+
+  /// Catálogo y grupo de destino al añadir.
+  final Destino? destino;
+
+  /// Solo estas carpetas de la ruta (relativas, con '/'); vacía = todo.
+  final List<String> solo;
+
+  /// Cada carpeta de [solo] como unidad aparte.
+  final bool porSeparado;
 
   /// Id de la unidad que se sustituye (null = añadir como nueva).
   final int? actualizar;
@@ -428,20 +491,74 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
   late final TextEditingController _nombre;
   int? _grupo;
   late bool _actualizar;
+  late final Destino _dest = Destino(widget.estado, grupoInicial: widget.grupoInicial);
+  bool _entregado = false;
+  late PlanLectura _plan = widget.plan;
+  late List<String> _solo = widget.actualizar?.soloCarpetas ?? const [];
+  bool _porSeparado = false;
+  bool _examinando = false;
+  late String _sugerido;
 
-  PlanLectura get plan => widget.plan;
+  @override
+  void dispose() {
+    _dest.removeListener(_alCambiarDestino);
+    if (!_entregado) _dest.descartar(); // cancelado: el otro catálogo se cierra sin guardar
+    super.dispose();
+  }
 
-  /// Unidad que se sustituiría: la elegida o la que coincide con la ruta.
-  int? get _destino => widget.actualizar?.id ?? (plan.unidadCoincidente > 0 ? plan.unidadCoincidente : null);
+  PlanLectura get plan => _plan;
+
+  /// Unidad que se sustituiría: la elegida o la que coincide con la ruta (y las mismas carpetas).
+  int? get _destino =>
+      widget.actualizar?.id ?? (!_porSeparado && plan.unidadCoincidente > 0 ? plan.unidadCoincidente : null);
+
+  Future<void> _elegirCarpetas() async {
+    final r = await elegirCarpetas(context, widget.ruta, iniciales: _solo, juntasInicial: !_porSeparado);
+    if (r == null || !mounted) return;
+    await _cambiarSeleccion(r.carpetas, !r.juntas);
+  }
+
+  Future<void> _cambiarSeleccion(List<String> solo, bool porSeparado) async {
+    // Nombre sugerido: la carpeta, si es una sola; si no, el del volumen. Si lo cambiaste, se respeta.
+    final nuevoSugerido = solo.length == 1 ? solo.first.split('/').last : _sugeridoBase;
+    if (_nombre.text == _sugerido) _nombre.text = nuevoSugerido;
+    _sugerido = nuevoSugerido;
+    setState(() {
+      _solo = solo;
+      _porSeparado = porSeparado && solo.length > 1;
+    });
+    if (_porSeparado) return; // cada carpeta se lee al añadir
+    setState(() => _examinando = true);
+    try {
+      final c = widget.estado.catalogo!;
+      final nuevo = await c.planLectura(widget.ruta, solo: solo);
+      if (!mounted) return;
+      setState(() {
+        _plan = nuevo;
+        _actualizar = _destino != null;
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo examinar: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _examinando = false);
+    }
+  }
+
+  String get _sugeridoBase => widget.plan.etiqueta.isNotEmpty ? widget.plan.etiqueta : p.basename(widget.ruta);
 
   @override
   void initState() {
     super.initState();
-    final sugerido = plan.etiqueta.isNotEmpty ? plan.etiqueta : p.basename(widget.ruta);
-    _nombre = TextEditingController(text: widget.actualizar?.nombre ?? sugerido);
+    _sugerido = _sugeridoBase;
+    _nombre = TextEditingController(text: widget.actualizar?.nombre ?? _sugerido);
     _grupo = widget.grupoInicial;
     _actualizar = _destino != null;
+    _dest.addListener(_alCambiarDestino);
   }
+
+  void _alCambiarDestino() => setState(() {});
 
   @override
   Widget build(BuildContext context) {
@@ -466,10 +583,38 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                 if (plan.etiqueta.isNotEmpty) ('Etiqueta del volumen', plan.etiqueta),
                 if (plan.serie.isNotEmpty) ('Número de serie', plan.serie),
                 if (plan.sistemaArchivos.isNotEmpty) ('Sistema de archivos', plan.sistemaArchivos),
-                ('Elementos encontrados', miles(plan.elementos)),
+                if (_solo.isNotEmpty)
+                  (_solo.length == 1 ? 'Solo la carpeta' : 'Solo las carpetas', _solo.join(_porSeparado ? ', ' : '\n')),
+                if (!_porSeparado) ('Elementos encontrados', _examinando ? 'Examinando…' : miles(plan.elementos)),
                 if (plan.errores > 0) ('No se pudieron leer', cuenta(plan.errores, 'elemento', 'elementos')),
               ]),
-              if (plan.mismoVolumen.isNotEmpty && destino == null) ...[
+              if (widget.actualizar == null) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.checklist),
+                      label: Text(_solo.isEmpty ? 'Elegir solo algunas carpetas…' : 'Cambiar las carpetas…'),
+                      onPressed: _examinando ? null : _elegirCarpetas,
+                    ),
+                    if (_solo.isNotEmpty)
+                      TextButton(
+                        onPressed: _examinando ? null : () => _cambiarSeleccion(const [], false),
+                        child: const Text('Añadir todo'),
+                      ),
+                  ],
+                ),
+              ],
+              if (_porSeparado) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Se añadirán ${cuenta(_solo.length, 'unidad', 'unidades')}, una por carpeta, cada una con el '
+                  'nombre de su carpeta y todo su contenido.',
+                ),
+              ],
+              if (plan.mismoVolumen.isNotEmpty && destino == null && !_dest.esOtro && !_porSeparado) ...[
                 const SizedBox(height: 12),
                 Text(
                   'Del mismo volumen ya hay en el catálogo: '
@@ -477,7 +622,7 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                   'Se añadirá como entrada aparte, sin tocar las demás.',
                 ),
               ],
-              if (destino != null) ...[
+              if (destino != null && !_dest.esOtro) ...[
                 const SizedBox(height: 16),
                 if (widget.actualizar == null)
                   Text(
@@ -516,23 +661,17 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                   ),
                 ],
               ],
-              if (!_actualizar) ...[
+              if (!_actualizar || _dest.esOtro) ...[
                 const SizedBox(height: 16),
-                TextField(
-                  controller: _nombre,
-                  autofocus: true,
-                  decoration: const InputDecoration(labelText: 'Nombre en el catálogo'),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<int?>(
-                  initialValue: _grupo,
-                  decoration: const InputDecoration(labelText: 'Grupo'),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('Sin grupo')),
-                    for (final g in widget.estado.grupos) DropdownMenuItem(value: g.id, child: Text(g.nombre)),
-                  ],
-                  onChanged: (v) => setState(() => _grupo = v),
-                ),
+                if (!_porSeparado) ...[
+                  TextField(
+                    controller: _nombre,
+                    autofocus: true,
+                    decoration: const InputDecoration(labelText: 'Nombre en el catálogo'),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                SelectorDestino(destino: _dest),
               ],
             ],
           ),
@@ -540,17 +679,31 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-        FilledButton.icon(
-          icon: Icon(_actualizar ? Icons.sync : Icons.add),
-          label: Text(_actualizar ? 'Actualizar' : 'Añadir al catálogo'),
-          onPressed: () => Navigator.pop(
-            context,
-            _EleccionLectura(
-              nombre: _actualizar ? (destino?.nombre ?? _nombre.text) : _nombre.text.trim(),
-              grupo: _grupo,
-              actualizar: _actualizar ? _destino : null,
-            ),
-          ),
+        ListenableBuilder(
+          listenable: _dest,
+          builder: (context, _) {
+            final actualizar = _actualizar && !_dest.esOtro;
+            return FilledButton.icon(
+              icon: Icon(actualizar ? Icons.sync : Icons.add),
+              label: Text(actualizar ? 'Actualizar' : 'Añadir'),
+              onPressed: _dest.cargando || _examinando
+                  ? null
+                  : () {
+                      _entregado = !actualizar;
+                      Navigator.pop(
+                        context,
+                        _EleccionLectura(
+                          nombre: actualizar ? (destino?.nombre ?? _nombre.text) : _nombre.text.trim(),
+                          grupo: _grupo,
+                          actualizar: actualizar ? _destino : null,
+                          destino: actualizar ? null : _dest,
+                          solo: _solo,
+                          porSeparado: _porSeparado,
+                        ),
+                      );
+                    },
+            );
+          },
         ),
       ],
     );

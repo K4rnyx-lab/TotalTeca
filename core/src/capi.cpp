@@ -9,6 +9,8 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <unordered_map>
+#include <vector>
 
 #include "totalteca/archive.hpp"
 #include "totalteca/catalog.hpp"
@@ -257,6 +259,21 @@ void delete_units(sqlite3* db, const std::vector<int64_t>& ids) {
     }
 }
 
+// Lista de carpetas separadas por saltos de línea → ScanOptions.
+totalteca::ScanOptions only_options(const char* only) {
+    totalteca::ScanOptions o;
+    std::string all = only ? only : "", line;
+    for (size_t i = 0; i <= all.size(); ++i) {
+        if (i == all.size() || all[i] == '\n') {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (!line.empty()) o.only.push_back(line);
+            line.clear();
+        } else {
+            line += all[i];
+        }
+    }
+    return o;
+}
 }  // namespace
 
 extern "C" {
@@ -327,6 +344,95 @@ int tt_delete_entry(TTCatalog* c, int64_t entry_id) {
             c->cat->delete_entries(c->cat->subtree_ids(entry_id));
         });
     });
+}
+
+int64_t tt_copy_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t folder_id, int64_t group_id,
+                     const char* name) {
+    if (!check(src) || !check(dst)) return -1;
+    try {
+        g_error.clear();
+        using namespace totalteca;
+        auto u = src->cat->unit(unit_id);
+        if (!u) throw std::runtime_error("La unidad no existe en el catálogo.");
+        // Todo se lee antes de escribir: así también sirve para duplicar dentro del mismo catálogo.
+        const auto entries = src->cat->unit_entries(unit_id);
+        std::unordered_map<int64_t, const Entry*> by_id;
+        for (auto& e : entries) by_id[e.id] = &e;
+
+        Unit nu = *u;
+        nu.id = 0;
+        nu.location_id.reset();  // las ubicaciones son de cada catálogo
+        std::vector<const Entry*> chosen;
+        std::optional<int64_t> top;  // carpeta copiada: sus hijos pasan a ser la raíz
+        if (folder_id >= 0) {
+            auto it = by_id.find(folder_id);
+            if (it == by_id.end() || !it->second->is_dir)
+                throw std::runtime_error("La carpeta no está en esa unidad.");
+            top = folder_id;
+            // Ruta de la carpeta dentro de la unidad, para «Carpeta leída».
+            std::string rel;
+            for (const Entry* e = it->second; e;) {
+                rel = rel.empty() ? e->name : e->name + "/" + rel;
+                e = e->parent_id && by_id.count(*e->parent_id) ? by_id[*e->parent_id] : nullptr;
+            }
+            nu.source_path = nu.source_path.empty() ? rel : nu.source_path + "/" + rel;
+            nu.name = it->second->name;
+            // Selección de carpetas relativa a la nueva raíz (las que quedan dentro de ella).
+            std::string kept;
+            size_t from = 0;
+            while (from <= nu.only_paths.size() && !nu.only_paths.empty()) {
+                size_t nl = nu.only_paths.find('\n', from);
+                std::string o = nu.only_paths.substr(from, nl == std::string::npos ? std::string::npos : nl - from);
+                if (o.rfind(rel + "/", 0) == 0) kept += (kept.empty() ? "" : "\n") + o.substr(rel.size() + 1);
+                if (nl == std::string::npos) break;
+                from = nl + 1;
+            }
+            nu.only_paths = kept;
+            std::unordered_map<int64_t, std::vector<const Entry*>> kids;
+            for (auto& e : entries)
+                if (e.parent_id) kids[*e.parent_id].push_back(&e);
+            std::vector<int64_t> pend{folder_id};
+            while (!pend.empty()) {
+                int64_t id = pend.back();
+                pend.pop_back();
+                for (const Entry* k : kids[id]) {
+                    chosen.push_back(k);
+                    if (k->is_dir) pend.push_back(k->id);
+                }
+            }
+            nu.used = 0;
+            for (const Entry* e : chosen)
+                if (!e->is_dir) nu.used += e->size;
+        } else {
+            for (auto& e : entries) chosen.push_back(&e);
+        }
+        if (name && *name) nu.name = clean_name(name, "La unidad");
+
+        int64_t new_id = -1;
+        in_transaction(*dst->cat, [&](sqlite3*) {
+            new_id = dst->cat->add_unit(nu);
+            const int64_t base = dst->cat->next_entry_id();
+            std::unordered_map<int64_t, int64_t> new_ids;
+            int64_t next = base;
+            for (const Entry* e : chosen) new_ids[e->id] = next++;
+            for (const Entry* e : chosen) {
+                Entry ne = *e;
+                ne.id = new_ids[e->id];
+                ne.unit_id = new_id;
+                if (e->parent_id && *e->parent_id != top.value_or(-1) && new_ids.count(*e->parent_id))
+                    ne.parent_id = new_ids[*e->parent_id];
+                else
+                    ne.parent_id.reset();
+                dst->cat->add_entry(ne);
+            }
+            dst->cat->index_entries_from(base);
+            if (group_id > 0) dst->cat->add_unit_to_group(new_id, group_id);
+        });
+        return new_id;
+    } catch (const std::exception& e) {
+        g_error = e.what();
+        return -1;
+    }
 }
 
 int tt_unit_set_group(TTCatalog* c, int64_t unit_id, int64_t group_id) {
@@ -411,7 +517,7 @@ char* tt_units(TTCatalog* c) {
                 .num("capacity", u.capacity).num("used", u.used).num("free", u.free_space)
                 .str("cataloged_at", u.cataloged_at).str("modified_at", u.modified_at)
                 .str("description", u.description).str("location", u.location).str("barcode", u.barcode)
-                .str("code", u.code).str("alias", u.alias)
+                .str("code", u.code).str("alias", u.alias).str("only_paths", u.only_paths)
                 .num("folders", counts.count(u.id) ? counts[u.id].first : 0)
                 .num("files", counts.count(u.id) ? counts[u.id].second : 0);
             out += (out.size() > 1 ? "," : "") + o.done();
@@ -490,13 +596,17 @@ char* tt_import_cdbank(TTCatalog* c, const char* cba_path) {
     });
 }
 
-char* tt_scan_plan(TTCatalog* c, const char* path) {
+
+char* tt_scan_plan(TTCatalog* c, const char* path) { return tt_scan_plan_ex(c, path, nullptr); }
+
+char* tt_scan_plan_ex(TTCatalog* c, const char* path, const char* only) {
     if (!check(c)) return nullptr;
     return guard([&] {
-        auto s = totalteca::scan(path);
+        auto s = totalteca::scan(path, only_options(only));
         Obj o;
         o.str("label", s.volume.label).str("serial", s.volume.serial).str("filesystem", s.volume.filesystem)
-            .str("source_path", s.source_path).num("items", static_cast<int64_t>(s.entries.size()))
+            .str("source_path", s.source_path).str("only_paths", s.only_paths)
+            .num("items", static_cast<int64_t>(s.entries.size()))
             .num("errors", s.errors);
         int64_t match = totalteca::find_matching_unit(*c->cat, s);
         o.num("match_unit_id", match);
@@ -525,10 +635,14 @@ char* tt_volume_of(const char* path) {
 }
 
 int64_t tt_scan_add(TTCatalog* c, const char* path, const char* name, int64_t group_id) {
+    return tt_scan_add_ex(c, path, name, group_id, nullptr);
+}
+
+int64_t tt_scan_add_ex(TTCatalog* c, const char* path, const char* name, int64_t group_id, const char* only) {
     if (!check(c)) return -1;
     try {
         g_error.clear();
-        auto s = totalteca::scan(path);
+        auto s = totalteca::scan(path, only_options(only));
         std::string n = name && *name ? name : (s.source_path.empty() ? s.volume.label : s.source_path);
         return totalteca::add_scan_as_unit(*c->cat, s, n,
                                            group_id > 0 ? std::optional<int64_t>(group_id) : std::nullopt);
@@ -540,7 +654,12 @@ int64_t tt_scan_add(TTCatalog* c, const char* path, const char* name, int64_t gr
 
 int tt_scan_update(TTCatalog* c, const char* path, int64_t unit_id) {
     if (!check(c)) return -1;
-    return guard_int([&] { totalteca::apply_update(*c->cat, unit_id, totalteca::scan(path)); });
+    return guard_int([&] {
+        // Si la unidad solo incluía algunas carpetas, se vuelven a leer solo esas.
+        auto u = c->cat->unit(unit_id);
+        auto opt = only_options(u ? u->only_paths.c_str() : nullptr);
+        totalteca::apply_update(*c->cat, unit_id, totalteca::scan(path, opt));
+    });
 }
 
 int tt_report(TTCatalog* c, const char* kind, const char* format, const char* out_path, int64_t unit_id,

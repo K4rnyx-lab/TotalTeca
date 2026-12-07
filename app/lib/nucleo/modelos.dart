@@ -52,12 +52,19 @@ class Unidad {
       codigoBarras = _s(j['barcode']),
       codigo = _s(j['code']),
       alias = _s(j['alias']),
+      soloCarpetas = [
+        for (final l in _s(j['only_paths']).split('\n'))
+          if (l.isNotEmpty) l,
+      ],
       carpetas = _i(j['folders']),
       archivos = _i(j['files']);
   final int id;
   final String nombre, etiqueta, serie, sistemaArchivos, rutaOrigen;
   final int tipoSoporte, capacidad, usado, libre;
   final String catalogada, modificada, descripcion, ubicacion, codigoBarras, codigo, alias;
+
+  /// Si no está vacía, la unidad solo incluye estas carpetas de [rutaOrigen] (con '/').
+  final List<String> soloCarpetas;
   final int carpetas, archivos;
 }
 
@@ -107,6 +114,10 @@ class PlanLectura {
       serie = _s(j['serial']),
       sistemaArchivos = _s(j['filesystem']),
       rutaOrigen = _s(j['source_path']),
+      soloCarpetas = [
+        for (final l in _s(j['only_paths']).split('\n'))
+          if (l.isNotEmpty) l,
+      ],
       elementos = _i(j['items']),
       errores = _i(j['errors']),
       unidadCoincidente = _i(j['match_unit_id']),
@@ -116,6 +127,7 @@ class PlanLectura {
       ],
       cambios = j['plan'] is Map ? CambiosLectura._(j['plan'] as Map<String, dynamic>) : null;
   final String etiqueta, serie, sistemaArchivos, rutaOrigen;
+  final List<String> soloCarpetas;
   final int elementos, errores;
 
   /// 0 si la ruta no está catalogada todavía.

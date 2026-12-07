@@ -24,6 +24,8 @@ typedef GroupUnitC = Int32 Function(Pointer<TTCatalog>, Int64, Int64);
 typedef GroupUnitD = int Function(Pointer<TTCatalog>, int, int);
 typedef RenameC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64, Pointer<Utf8>);
 typedef RenameD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int, Pointer<Utf8>);
+typedef CopyUnitC = Int64 Function(Pointer<TTCatalog>, Pointer<TTCatalog>, Int64, Int64, Int64, Pointer<Utf8>);
+typedef CopyUnitD = int Function(Pointer<TTCatalog>, Pointer<TTCatalog>, int, int, int, Pointer<Utf8>);
 typedef IdC = Int32 Function(Pointer<TTCatalog>, Int64);
 typedef IdD = int Function(Pointer<TTCatalog>, int);
 typedef DelGroupC = Int32 Function(Pointer<TTCatalog>, Int64, Int32);
@@ -57,6 +59,9 @@ typedef SearchExD = Pointer<Utf8> Function(
 );
 typedef OpenVolC = Pointer<Utf8> Function(Pointer<Utf8>);
 typedef JsonPathC = Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>);
+typedef JsonPath2C = Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>);
+typedef ScanAddExC = Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Int64, Pointer<Utf8>);
+typedef ScanAddExD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, int, Pointer<Utf8>);
 typedef ScanAddC = Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Int64);
 typedef ScanAddD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, int);
 typedef ScanUpdC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64);
@@ -94,6 +99,7 @@ class Nucleo {
       groupAdd = l.lookupFunction<GroupAddC, GroupAddD>('tt_group_add'),
       groupAddUnit = l.lookupFunction<GroupUnitC, GroupUnitD>('tt_group_add_unit'),
       rename = l.lookupFunction<RenameC, RenameD>('tt_rename'),
+      copyUnit = l.lookupFunction<CopyUnitC, CopyUnitD>('tt_copy_unit'),
       deleteUnit = l.lookupFunction<IdC, IdD>('tt_delete_unit'),
       deleteGroup = l.lookupFunction<DelGroupC, DelGroupD>('tt_delete_group'),
       deleteEntry = l.lookupFunction<IdC, IdD>('tt_delete_entry'),
@@ -108,9 +114,9 @@ class Nucleo {
       folderTotals = l.lookupFunction<PathOfC, PathOfD>('tt_folder_totals'),
       search = l.lookupFunction<SearchExC, SearchExD>('tt_search_ex'),
       importCdbank = l.lookupFunction<JsonPathC, JsonPathC>('tt_import_cdbank'),
-      scanPlan = l.lookupFunction<JsonPathC, JsonPathC>('tt_scan_plan'),
+      scanPlan = l.lookupFunction<JsonPath2C, JsonPath2C>('tt_scan_plan_ex'),
       volumeOf = l.lookupFunction<OpenVolC, OpenVolC>('tt_volume_of'),
-      scanAdd = l.lookupFunction<ScanAddC, ScanAddD>('tt_scan_add'),
+      scanAdd = l.lookupFunction<ScanAddExC, ScanAddExD>('tt_scan_add_ex'),
       scanUpdate = l.lookupFunction<ScanUpdC, ScanUpdD>('tt_scan_update'),
       report = l.lookupFunction<ReportC, ReportD>('tt_report_ex');
 
@@ -124,6 +130,7 @@ class Nucleo {
   final GroupAddD groupAdd;
   final GroupUnitD groupAddUnit;
   final RenameD rename;
+  final CopyUnitD copyUnit;
   final IdD deleteUnit;
   final DelGroupD deleteGroup;
   final IdD deleteEntry;
@@ -138,9 +145,9 @@ class Nucleo {
   final PathOfD folderTotals;
   final SearchExD search;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>) importCdbank;
-  final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>) scanPlan;
+  final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>) scanPlan;
   final Pointer<Utf8> Function(Pointer<Utf8>) volumeOf;
-  final ScanAddD scanAdd;
+  final ScanAddExD scanAdd;
   final ScanUpdD scanUpdate;
   final ReportD report;
 
