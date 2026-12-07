@@ -36,7 +36,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   @override
   void initState() {
     super.initState();
-    // Al cerrar la ventana: si hay cambios sin guardar (en un .ttcz), se pregunta.
+    // Al cerrar la ventana: si hay cambios sin guardar , se pregunta.
     _ciclo = AppLifecycleListener(
       onExitRequested: () async =>
           await puedeCerrarCatalogo(context, estado) ? AppExitResponse.exit : AppExitResponse.cancel,
@@ -277,7 +277,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
           _Boton(
             Icons.save_as_outlined,
             'Guardar como',
-            'Guardar una copia .ttc o .ttcz (Ctrl+Mayús+S)',
+            'Guardar con otro nombre, normal (.tteca) o comprimido (.ttecaz) (Ctrl+Mayús+S)',
             _con(guardarCatalogoComo),
           ),
           const _Separador(),

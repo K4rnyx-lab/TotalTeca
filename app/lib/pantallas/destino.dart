@@ -128,24 +128,20 @@ class _SelectorDestinoState extends State<SelectorDestino> {
     var ruta = v;
     if (v == _otro) {
       final f = await openFile(
-        acceptedTypeGroups: const [
-          XTypeGroup(label: 'Catálogos de TotalTeca', extensions: ['ttc', 'ttcz']),
-        ],
+        acceptedTypeGroups: const [XTypeGroup(label: 'Catálogos de TotalTeca', extensions: extensionesCatalogo)],
       );
       if (f == null) return setState(() {});
       ruta = f.path;
     } else if (v == _nuevo) {
       final f = await getSaveLocation(
         acceptedTypeGroups: const [
-          XTypeGroup(label: 'Catálogo de TotalTeca', extensions: ['ttc']),
+          XTypeGroup(label: 'Catálogo de TotalTeca', extensions: ['tteca']),
         ],
-        suggestedName: 'Catálogo nuevo.ttc',
+        suggestedName: 'Catálogo nuevo$extCatalogo',
         confirmButtonText: 'Crear',
       );
       if (f == null) return setState(() {});
-      ruta = f.path;
-      final ext = p.extension(ruta).toLowerCase();
-      if (ext != '.ttc' && ext != '.ttcz') ruta = '$ruta.ttc';
+      ruta = conExtensionCatalogo(f.path);
     }
     final abierto = d.estado.catalogo?.ruta;
     if (abierto != null && p.equals(p.absolute(ruta), p.absolute(abierto))) return d.elegirActual();

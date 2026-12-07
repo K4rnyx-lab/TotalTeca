@@ -20,7 +20,7 @@ Fase 1 (catálogo) en desarrollo.
 | Núcleo del catálogo (SQLite + búsqueda de texto completo) | Hecho y probado |
 | Importación de catálogos de CD Bank (.cba) | Hecho y probado |
 | Búsqueda avanzada (frase exacta, excluir, cualquiera, comodín, sin tildes, dentro de una carpeta) | Hecho y probado |
-| Guardar comprimido (.ttcz) o sin comprimir (.ttc) | Hecho y probado |
+| Guardar comprimido (.ttecaz) o sin comprimir (.tteca) | Hecho y probado |
 | Leer unidades y carpetas (espejo), sin el fallo de CD Bank con carpetas sueltas | Hecho y probado |
 | Informes (HTML, CSV, texto, RTF, Excel, Word, LibreOffice) | Hecho y probado |
 | Préstamos, ubicaciones, plantillas y nombres alternativos | Hecho y probado |
@@ -83,11 +83,11 @@ cd app && TOTALTECA_LIB=../build/libtotalteca.so flutter test
 ## Probar con un catálogo de CD Bank
 
 ```
-ttcli importar  "Mi catálogo.cba" mi_catalogo.ttc
-ttcli resumen   mi_catalogo.ttc
-ttcli buscar    mi_catalogo.ttc "\"super mario 64\""
-ttcli buscar    mi_catalogo.ttc "larry -traduccion" --ext zip,7z
-ttcli guardar-comprimido mi_catalogo.ttc mi_catalogo.ttcz
+ttcli importar  "Mi catálogo.cba" mi_catalogo.tteca
+ttcli resumen   mi_catalogo.tteca
+ttcli buscar    mi_catalogo.tteca "\"super mario 64\""
+ttcli buscar    mi_catalogo.tteca "larry -traduccion" --ext zip,7z
+ttcli guardar-comprimido mi_catalogo.tteca mi_catalogo.ttecaz
 ```
 
 ## Documentación

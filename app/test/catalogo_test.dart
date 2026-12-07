@@ -50,7 +50,7 @@ void main() {
   });
 
   test('crear, leer unidad, navegar, buscar, informe y guardar comprimido', () async {
-    final ruta = p.join(trabajo.path, 'Prueba.ttc');
+    final ruta = p.join(trabajo.path, 'Prueba.tteca');
     final c = await Catalogo.abrir(ruta);
     expect(c.estadisticas().unidades, 0);
 
@@ -114,7 +114,7 @@ void main() {
     expect(File(lista).readAsStringSync(), contains('Bohemian'));
     await expectLater(c.informe('otro', 'html', p.join(trabajo.path, 'x.html')), throwsA(isA<ErrorNucleo>()));
 
-    final comprimido = p.join(trabajo.path, 'Copia.ttcz');
+    final comprimido = p.join(trabajo.path, 'Copia.ttecaz');
     await c.guardarComo(comprimido);
     c.cerrar();
 
@@ -178,8 +178,8 @@ void main() {
     c2.cerrar();
   });
 
-  test('un .ttc solo cambia al guardar (se trabaja en una copia)', () async {
-    final ruta = p.join(trabajo.path, 'Manual.ttc');
+  test('un .tteca solo cambia al guardar (se trabaja en una copia)', () async {
+    final ruta = p.join(trabajo.path, 'Manual.tteca');
     final c = await Catalogo.abrir(ruta);
     expect(File(ruta).existsSync(), isTrue);
     expect(c.rutaTrabajo, isNot(ruta));
@@ -198,7 +198,7 @@ void main() {
     final c3 = await Catalogo.abrir(ruta);
     expect(c3.grupos().single.nombre, 'Discos');
     // «Guardar como» pasa a trabajar en el archivo nuevo.
-    final otro = p.join(trabajo.path, 'Otro.ttcz');
+    final otro = p.join(trabajo.path, 'Otro.ttecaz');
     c3.crearGrupo('Más');
     await c3.guardarComo(otro);
     expect(c3.ruta, otro);
@@ -210,7 +210,7 @@ void main() {
   });
 
   test('copiar una unidad o una carpeta a otro catálogo', () async {
-    final a = await Catalogo.abrir(p.join(trabajo.path, 'A.ttc'));
+    final a = await Catalogo.abrir(p.join(trabajo.path, 'A.tteca'));
     final u = await a.anadirUnidad(datos.path, nombre: 'USB');
     final b = await Catalogo.abrir(p.join(trabajo.path, 'B.ttc'));
     final g = b.crearGrupo('Copias');
@@ -230,7 +230,7 @@ void main() {
   });
 
   test('añadir solo algunas carpetas y actualizar solo esas', () async {
-    final c = await Catalogo.abrir(p.join(trabajo.path, 'Solo.ttc'));
+    final c = await Catalogo.abrir(p.join(trabajo.path, 'Solo.tteca'));
     final plan = await c.planLectura(datos.path, solo: ['Música']);
     expect(plan.soloCarpetas, ['Música']);
     final id = await c.anadirUnidad(datos.path, nombre: 'Solo música', solo: ['Música']);
@@ -244,8 +244,16 @@ void main() {
     c.cerrar();
   });
 
+  test('extensiones: .tteca/.ttecaz nuevas; las antiguas .ttc/.ttcz se siguen abriendo', () {
+    expect(conExtensionCatalogo('/x/Mi catálogo'), '/x/Mi catálogo.tteca');
+    expect(conExtensionCatalogo('/x/Mi catálogo', comprimido: true), '/x/Mi catálogo.ttecaz');
+    expect(conExtensionCatalogo('/x/viejo.TTCZ'), '/x/viejo.TTCZ');
+    expect(esCatalogoComprimido('a.ttecaz') && esCatalogoComprimido('a.ttcz'), isTrue);
+    expect(esCatalogoComprimido('a.tteca') || esCatalogoComprimido('a.ttc'), isFalse);
+  });
+
   test('no permite dos tareas a la vez en el mismo catálogo', () async {
-    final c = await Catalogo.abrir(p.join(trabajo.path, 'Ocupado.ttc'));
+    final c = await Catalogo.abrir(p.join(trabajo.path, 'Ocupado.tteca'));
     final f = c.anadirUnidad(datos.path);
     expect(c.ocupado, isTrue);
     expect(() => c.estadisticas(), throwsA(isA<ErrorNucleo>()));
@@ -255,7 +263,7 @@ void main() {
   });
 
   test('importar un .cba que no es de CD Bank da un error en castellano', () async {
-    final c = await Catalogo.abrir(p.join(trabajo.path, 'Imp.ttc'));
+    final c = await Catalogo.abrir(p.join(trabajo.path, 'Imp.tteca'));
     final falso = File(p.join(trabajo.path, 'falso.cba'))..writeAsStringSync('no soy un catálogo');
     await expectLater(c.importarCdBank(falso.path), throwsA(isA<ErrorNucleo>()));
     c.cerrar();

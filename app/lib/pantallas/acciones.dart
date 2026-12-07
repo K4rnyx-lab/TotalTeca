@@ -12,9 +12,7 @@ import '../util/formato.dart';
 import 'destino.dart';
 import 'elegir_carpetas.dart';
 
-const _tiposCatalogo = [
-  XTypeGroup(label: 'Catálogos de TotalTeca', extensions: ['ttc', 'ttcz']),
-];
+const _tiposCatalogo = [XTypeGroup(label: 'Catálogos de TotalTeca', extensions: extensionesCatalogo)];
 const _tipoCba = XTypeGroup(label: 'Catálogos de CD Bank', extensions: ['cba']);
 
 Future<void> mostrarError(BuildContext context, Object e) => showDialog<void>(
@@ -148,15 +146,12 @@ Future<String?> _elegirDestinoCatalogo(String nombreSugerido) async {
     confirmButtonText: 'Crear',
   );
   if (r == null) return null;
-  var ruta = r.path;
-  final ext = p.extension(ruta).toLowerCase();
-  if (ext != '.ttc' && ext != '.ttcz') ruta = '$ruta.ttc';
-  return ruta;
+  return conExtensionCatalogo(r.path);
 }
 
 Future<void> nuevoCatalogo(BuildContext context, EstadoApp estado) async {
   if (!await puedeCerrarCatalogo(context, estado) || !context.mounted) return;
-  final ruta = await _elegirDestinoCatalogo('Mi catálogo.ttc');
+  final ruta = await _elegirDestinoCatalogo('Mi catálogo$extCatalogo');
   if (ruta == null || !context.mounted) return;
   if (File(ruta).existsSync()) {
     final ok = await confirmar(
@@ -199,16 +194,14 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
   if (c == null) return;
   final r = await getSaveLocation(
     acceptedTypeGroups: const [
-      XTypeGroup(label: 'Comprimido (.ttcz)', extensions: ['ttcz']),
-      XTypeGroup(label: 'Sin comprimir (.ttc)', extensions: ['ttc']),
+      XTypeGroup(label: 'Comprimido (.ttecaz)', extensions: ['ttecaz']),
+      XTypeGroup(label: 'Sin comprimir (.tteca)', extensions: ['tteca']),
     ],
-    suggestedName: '${c.nombre}${c.comprimido ? '.ttcz' : '.ttc'}',
+    suggestedName: '${c.nombre}${c.comprimido ? extComprimido : extCatalogo}',
     confirmButtonText: 'Guardar',
   );
   if (r == null || !context.mounted) return;
-  var destino = r.path;
-  final ext = p.extension(destino).toLowerCase();
-  if (ext != '.ttc' && ext != '.ttcz') destino = '$destino.ttcz';
+  final destino = conExtensionCatalogo(r.path, comprimido: true);
   if (p.equals(p.absolute(destino), p.absolute(c.rutaTrabajo))) {
     await mostrarError(context, 'Elige otro archivo.');
     return;
@@ -237,7 +230,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
       si: 'Elegir destino',
     );
     if (!ok || !context.mounted) return;
-    final destino = await _elegirDestinoCatalogo('${p.basenameWithoutExtension(cba.path)}.ttc');
+    final destino = await _elegirDestinoCatalogo('${p.basenameWithoutExtension(cba.path)}$extCatalogo');
     if (destino == null || !context.mounted) return;
     if (!await _intentar(context, () => estado.abrir(destino)) || !context.mounted) return;
   }
@@ -789,7 +782,7 @@ Future<void> mostrarAyuda(BuildContext context) => showDialog<void>(
             const _Tabla([
               ('Ctrl+N', 'Nuevo catálogo'),
               ('Ctrl+O', 'Abrir catálogo'),
-              ('Ctrl+S', 'Guardar (.ttcz)'),
+              ('Ctrl+S', 'Guardar'),
               ('Ctrl+Mayús+S', 'Guardar como'),
               ('Ctrl+I', 'Importar catálogo de CD Bank'),
               ('Ctrl+D', 'Añadir unidad o carpeta'),

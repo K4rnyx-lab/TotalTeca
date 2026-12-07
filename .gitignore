@@ -8,6 +8,10 @@ cmake-build-*/
 *.ttc-wal
 *.ttc-shm
 *.ttcz
+*.tteca
+*.tteca-wal
+*.tteca-shm
+*.ttecaz
 *.cba
 
 # Editores y sistema
