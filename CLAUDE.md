@@ -38,8 +38,9 @@ DAT. Pendiente de la fase 1: pantallas (Flutter) e instalador/portátil; hace
 falta un chat con acceso a internet para instalar Flutter.
 
 Trabajo en paralelo: el usuario aceptó usar ayudantes para partes
-independientes, avisándole antes con el gasto estimado (≈14 % de la sesión por
-bloque de dos ayudantes).
+independientes, avisándole antes con el gasto estimado. Medido el 07/12/2026
+(plan Pro): unos 7 % de la sesión por ayudante en tareas pequeñas y unos 13 %
+en tareas grandes; dos ayudantes = +14 %, tres ayudantes grandes = +39 %.
 
 ## Formato .cba de CD Bank (resumen)
 
