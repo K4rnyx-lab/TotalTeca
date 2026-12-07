@@ -40,7 +40,9 @@ struct Unit {
     std::string cataloged_at;  // ISO 8601
     std::string modified_at;
     std::string description;
-    std::string location;
+    std::string location;              // texto mostrado (nombre de la ubicación)
+    std::optional<int64_t> location_id;  // ubicación asignada (ver collection.hpp)
+    std::string alias;                 // nombre alternativo de la entrada
     std::string barcode;
     std::string code;
     std::optional<double> price;
@@ -124,6 +126,7 @@ public:
     std::vector<int64_t> units_in_group(int64_t group_id);
     CatalogStats stats();
 
+    // Busca por nombre y también por nombres alternativos (alias), sin duplicados.
     std::vector<SearchHit> search(const SearchOptions& opt);
     std::string path_of(int64_t entry_id);
 
@@ -132,6 +135,7 @@ public:
 private:
     void exec(const char* sql);
     void create_schema();
+    void migrate(int from_version);
     sqlite3* db_ = nullptr;
     sqlite3_stmt* ins_entry_ = nullptr;
 };

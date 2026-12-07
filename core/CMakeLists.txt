@@ -41,14 +41,8 @@ else()
   set(TT_ZLIB zlibstatic)
 endif()
 
-add_library(totalteca_core STATIC
-  src/archive.cpp
-  src/catalog.cpp
-  src/cdbank.cpp
-  src/query.cpp
-  src/report.cpp
-  src/scanner.cpp
-  src/text.cpp)
+file(GLOB TT_CORE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
+add_library(totalteca_core STATIC ${TT_CORE_SOURCES})
 target_include_directories(totalteca_core PUBLIC include)
 target_link_libraries(totalteca_core PUBLIC ${TT_SQLITE} ${TT_ZLIB})
 
@@ -59,6 +53,18 @@ enable_testing()
 add_executable(tt_tests tests/tests.cpp)
 target_link_libraries(tt_tests PRIVATE totalteca_core)
 add_test(NAME nucleo COMMAND tt_tests)
+
+# Pruebas adicionales: cada tests/test_*.cpp es un programa de pruebas propio.
+file(GLOB TT_EXTRA_TESTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_*.cpp)
+foreach(src ${TT_EXTRA_TESTS})
+  get_filename_component(name ${src} NAME_WE)
+  add_executable(${name} ${src})
+  target_link_libraries(${name} PRIVATE totalteca_core)
+  add_test(NAME ${name} COMMAND ${name})
+  if(MSVC)
+    target_compile_options(${name} PRIVATE /utf-8 /W3)
+  endif()
+endforeach()
 
 if(MSVC)
   foreach(t totalteca_core ttcli tt_tests)

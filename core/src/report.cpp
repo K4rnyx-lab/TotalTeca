@@ -1,5 +1,6 @@
 // TotalTeca 2026 – informes.
 #include "totalteca/report.hpp"
+#include "totalteca/zipwriter.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -419,9 +420,497 @@ ReportTable report_space(Catalog& cat, const TextOptions& txt) {
     return t;
 }
 
+// --- Excel, Word y LibreOffice ---------------------------------------------
+
+namespace {
+
+// Escapa para XML y quita los caracteres de control que XML 1.0 no admite.
+std::string xml_escape(const std::string& s) {
+    std::string out;
+    out.reserve(s.size());
+    for (char c : s) {
+        unsigned char u = static_cast<unsigned char>(c);
+        switch (c) {
+            case '&': out += "&amp;"; break;
+            case '<': out += "&lt;"; break;
+            case '>': out += "&gt;"; break;
+            case '"': out += "&quot;"; break;
+            default:
+                if (u < 0x20 && c != '\t' && c != '\n' && c != '\r') break;
+                out += c;
+        }
+    }
+    return out;
+}
+
+// Texto de OpenDocument: los espacios seguidos, tabuladores y saltos de línea
+// no se conservan solos dentro de text:p.
+std::string odf_text(const std::string& s) {
+    std::string out;
+    size_t spaces = 0;      // espacios pendientes de escribir como <text:s/>
+    bool prev_space = true;  // al principio del párrafo todo espacio se perdería
+    auto flush = [&] {
+        if (spaces > 0) out += spaces == 1 ? std::string("<text:s/>") : "<text:s text:c=\"" + std::to_string(spaces) + "\"/>";
+        spaces = 0;
+    };
+    for (char c : s) {
+        if (c == ' ') {
+            // El primer espacio de una serie se escribe tal cual; los siguientes, como <text:s/>.
+            if (prev_space) ++spaces;
+            else out += ' ';
+            prev_space = true;
+            continue;
+        }
+        prev_space = false;
+        flush();
+        if (c == '\t') out += "<text:tab/>";
+        else if (c == '\n') out += "<text:line-break/>";
+        else if (c != '\r') out += xml_escape(std::string(1, c));
+    }
+    flush();
+    return out;
+}
+
+const char* kXmlHead = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
+
+size_t column_count(const ReportTable& t) {
+    size_t n = t.headers.size();
+    for (auto& r : t.rows) n = std::max(n, r.size());
+    return std::max(n, t.totals.size());
+}
+
+// Ancho de cada columna en caracteres (encabezados, filas y totales).
+std::vector<size_t> column_chars(const ReportTable& t, size_t ncols) {
+    std::vector<size_t> w(ncols, 4);
+    auto measure = [&](const std::vector<std::string>& r) {
+        for (size_t i = 0; i < r.size() && i < ncols; ++i) w[i] = std::max(w[i], display_width(r[i]));
+    };
+    measure(t.headers);
+    for (auto& r : t.rows) measure(r);
+    measure(t.totals);
+    for (auto& x : w) x = std::min<size_t>(x, 60);
+    return w;
+}
+
+bool is_right(const ReportTable& t, size_t i) { return i < t.right_align.size() && t.right_align[i]; }
+
+// Las tablas anchas se ponen en horizontal en Word y Writer.
+bool landscape(const std::vector<size_t>& w) {
+    size_t total = 0;
+    for (auto x : w) total += x;
+    return w.size() > 6 || total > 90;
+}
+
+std::string cell_at(const std::vector<std::string>& r, size_t i) { return i < r.size() ? r[i] : std::string(); }
+
+// --- XLSX (Excel) ---
+
+std::string xlsx_col(size_t i) {
+    std::string s;
+    for (size_t n = i + 1; n > 0; n = (n - 1) / 26) s.insert(s.begin(), static_cast<char>('A' + (n - 1) % 26));
+    return s;
+}
+
+std::string render_xlsx(const ReportTable& t) {
+    const size_t ncols = column_count(t);
+    const auto widths = column_chars(t, ncols);
+
+    // Estilos (cellXfs): 0 normal, 1 negrita, 2 título, 3 derecha, 4 negrita a la derecha, 5 nota gris.
+    std::string styles = std::string(kXmlHead) +
+        "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+        "<fonts count=\"4\">"
+        "<font><sz val=\"11\"/><name val=\"Calibri\"/><family val=\"2\"/></font>"
+        "<font><b/><sz val=\"11\"/><name val=\"Calibri\"/><family val=\"2\"/></font>"
+        "<font><b/><sz val=\"14\"/><name val=\"Calibri\"/><family val=\"2\"/></font>"
+        "<font><i/><sz val=\"10\"/><color rgb=\"FF6B7280\"/><name val=\"Calibri\"/><family val=\"2\"/></font>"
+        "</fonts>"
+        "<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>"
+        "<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders>"
+        "<cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs>"
+        "<cellXfs count=\"6\">"
+        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/>"
+        "<xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/>"
+        "<xf numFmtId=\"0\" fontId=\"2\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/>"
+        "<xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyAlignment=\"1\"><alignment horizontal=\"right\"/></xf>"
+        "<xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyAlignment=\"1\"><alignment horizontal=\"right\"/></xf>"
+        "<xf numFmtId=\"0\" fontId=\"3\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/>"
+        "</cellXfs>"
+        "<cellStyles count=\"1\"><cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/></cellStyles>"
+        "</styleSheet>";
+
+    std::string data;
+    size_t row_no = 0;
+    auto cell = [&](size_t col, const std::string& v, int style) {
+        if (v.empty()) return;
+        data += "<c r=\"" + xlsx_col(col) + std::to_string(row_no) + "\" s=\"" + std::to_string(style) +
+                "\" t=\"inlineStr\"><is><t xml:space=\"preserve\">" + xml_escape(v) + "</t></is></c>";
+    };
+    auto single = [&](const std::string& v, int style) {
+        ++row_no;
+        data += "<row r=\"" + std::to_string(row_no) + "\">";
+        cell(0, v, style);
+        data += "</row>";
+    };
+    auto table_row = [&](const std::vector<std::string>& r, bool bold) {
+        ++row_no;
+        data += "<row r=\"" + std::to_string(row_no) + "\">";
+        for (size_t i = 0; i < r.size(); ++i) cell(i, r[i], is_right(t, i) ? (bold ? 4 : 3) : (bold ? 1 : 0));
+        data += "</row>";
+    };
+
+    single(t.title, 2);
+    if (!t.subtitle.empty()) single(t.subtitle, 0);
+    ++row_no;  // fila vacía
+    table_row(t.headers, true);
+    const size_t header_row = row_no;
+    for (auto& r : t.rows) table_row(r, false);
+    if (!t.totals.empty()) table_row(t.totals, true);
+    if (!t.notes.empty()) ++row_no;
+    for (auto& n : t.notes) single(n, 5);
+
+    std::string sheet = std::string(kXmlHead) +
+        "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" "
+        "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">";
+    // Encabezados siempre visibles al desplazarse.
+    sheet += "<sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"" + std::to_string(header_row) +
+             "\" topLeftCell=\"A" + std::to_string(header_row + 1) +
+             "\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews>";
+    if (ncols > 0) {
+        sheet += "<cols>";
+        for (size_t i = 0; i < ncols; ++i)
+            sheet += "<col min=\"" + std::to_string(i + 1) + "\" max=\"" + std::to_string(i + 1) + "\" width=\"" +
+                     std::to_string(widths[i] + 3) + "\" customWidth=\"1\"/>";
+        sheet += "</cols>";
+    }
+    sheet += "<sheetData>" + data + "</sheetData>";
+    sheet += "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/>";
+    if (landscape(widths)) sheet += "<pageSetup orientation=\"landscape\"/>";
+    sheet += "</worksheet>";
+
+    ZipWriter z;
+    z.add("[Content_Types].xml", std::string(kXmlHead) +
+        "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+        "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+        "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+        "<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>"
+        "<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>"
+        "<Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/>"
+        "</Types>");
+    z.add("_rels/.rels", std::string(kXmlHead) +
+        "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+        "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/>"
+        "</Relationships>");
+    z.add("xl/workbook.xml", std::string(kXmlHead) +
+        "<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" "
+        "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
+        "<sheets><sheet name=\"Informe\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>");
+    z.add("xl/_rels/workbook.xml.rels", std::string(kXmlHead) +
+        "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+        "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/>"
+        "<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>"
+        "</Relationships>");
+    z.add("xl/worksheets/sheet1.xml", sheet);
+    z.add("xl/styles.xml", styles);
+    return z.finish();
+}
+
+// --- DOCX (Word) ---
+
+std::string docx_run(const std::string& text, const std::string& rpr) {
+    std::string r = "<w:r>";
+    if (!rpr.empty()) r += "<w:rPr>" + rpr + "</w:rPr>";
+    // Los saltos de línea y tabuladores son elementos propios en Word.
+    std::string chunk;
+    auto flush = [&] {
+        if (!chunk.empty()) r += "<w:t xml:space=\"preserve\">" + xml_escape(chunk) + "</w:t>";
+        chunk.clear();
+    };
+    for (char c : text) {
+        if (c == '\n') { flush(); r += "<w:br/>"; }
+        else if (c == '\t') { flush(); r += "<w:tab/>"; }
+        else if (c != '\r') chunk += c;
+    }
+    flush();
+    return r + "</w:r>";
+}
+
+std::string docx_para(const std::string& text, const std::string& rpr, const std::string& ppr = "") {
+    std::string p = "<w:p>";
+    if (!ppr.empty()) p += "<w:pPr>" + ppr + "</w:pPr>";
+    if (!text.empty()) p += docx_run(text, rpr);
+    return p + "</w:p>";
+}
+
+std::string render_docx(const ReportTable& t) {
+    const size_t ncols = column_count(t);
+    const auto widths = column_chars(t, ncols);
+    const bool wide = landscape(widths);
+    // A4 con márgenes de 2 cm; medidas en veinteavos de punto.
+    const int text_w = wide ? 16838 - 2 * 1134 : 11906 - 2 * 1134;
+    size_t total_chars = 0;
+    for (auto x : widths) total_chars += x;
+    std::vector<int> tw(ncols);
+    for (size_t i = 0; i < ncols; ++i)
+        tw[i] = total_chars ? static_cast<int>(static_cast<double>(text_w) * static_cast<double>(widths[i]) /
+                                               static_cast<double>(total_chars))
+                            : text_w;
+
+    std::string body;
+    body += docx_para(t.title, "<w:b/><w:color w:val=\"0F766E\"/><w:sz w:val=\"32\"/><w:szCs w:val=\"32\"/>",
+                      "<w:spacing w:after=\"60\"/>");
+    if (!t.subtitle.empty())
+        body += docx_para(t.subtitle, "<w:color w:val=\"6B7280\"/><w:sz w:val=\"20\"/><w:szCs w:val=\"20\"/>",
+                          "<w:spacing w:after=\"240\"/>");
+
+    if (ncols > 0) {
+        body += "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblBorders>";
+        for (const char* side : {"top", "left", "bottom", "right", "insideH", "insideV"})
+            body += std::string("<w:") + side + " w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"9CA3AF\"/>";
+        body += "</w:tblBorders><w:tblLayout w:type=\"autofit\"/>"
+                "<w:tblCellMar><w:left w:w=\"80\" w:type=\"dxa\"/><w:right w:w=\"80\" w:type=\"dxa\"/></w:tblCellMar>"
+                "</w:tblPr><w:tblGrid>";
+        for (size_t i = 0; i < ncols; ++i) body += "<w:gridCol w:w=\"" + std::to_string(tw[i]) + "\"/>";
+        body += "</w:tblGrid>";
+
+        // kind: 0 fila normal, 1 encabezado (repetido en cada página, fondo verde azulado), 2 totales.
+        auto row = [&](const std::vector<std::string>& r, int kind) {
+            body += "<w:tr>";
+            if (kind == 1) body += "<w:trPr><w:tblHeader/></w:trPr>";
+            for (size_t i = 0; i < ncols; ++i) {
+                body += "<w:tc><w:tcPr><w:tcW w:w=\"" + std::to_string(tw[i]) + "\" w:type=\"dxa\"/>";
+                if (kind == 1) body += "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"0F766E\"/>";
+                if (kind == 2) body += "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"F1F5F9\"/>";
+                body += "</w:tcPr>";
+                std::string rpr = kind ? "<w:b/>" : "";
+                if (kind == 1) rpr += "<w:color w:val=\"FFFFFF\"/>";
+                rpr += "<w:sz w:val=\"18\"/><w:szCs w:val=\"18\"/>";
+                std::string ppr = "<w:spacing w:before=\"20\" w:after=\"20\"/>";
+                if (is_right(t, i)) ppr += "<w:jc w:val=\"right\"/>";
+                body += docx_para(cell_at(r, i), rpr, ppr);
+                body += "</w:tc>";
+            }
+            body += "</w:tr>";
+        };
+        row(t.headers, 1);
+        for (auto& r : t.rows) row(r, 0);
+        if (!t.totals.empty()) row(t.totals, 2);
+        body += "</w:tbl>";
+    }
+
+    if (!t.notes.empty()) body += docx_para("", "");
+    for (auto& n : t.notes)
+        body += docx_para(n, "<w:i/><w:color w:val=\"6B7280\"/><w:sz w:val=\"18\"/><w:szCs w:val=\"18\"/>");
+
+    body += wide ? "<w:sectPr><w:pgSz w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\"/>"
+                 : "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>";
+    body += "<w:pgMar w:top=\"1134\" w:right=\"1134\" w:bottom=\"1134\" w:left=\"1134\" w:header=\"709\" "
+            "w:footer=\"709\" w:gutter=\"0\"/></w:sectPr>";
+
+    std::string document = std::string(kXmlHead) +
+        "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" "
+        "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><w:body>" +
+        body + "</w:body></w:document>";
+
+    ZipWriter z;
+    z.add("[Content_Types].xml", std::string(kXmlHead) +
+        "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
+        "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
+        "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+        "<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/>"
+        "</Types>");
+    z.add("_rels/.rels", std::string(kXmlHead) +
+        "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
+        "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/>"
+        "</Relationships>");
+    z.add("word/document.xml", document);
+    return z.finish();
+}
+
+// --- ODS y ODT (LibreOffice) ---
+
+const char* kOdfNs =
+    " xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\""
+    " xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\""
+    " xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\""
+    " xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\""
+    " xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\""
+    " office:version=\"1.2\"";
+
+std::string odf_package(const std::string& mimetype, const std::string& content, const std::string& styles) {
+    ZipWriter z;
+    z.add("mimetype", mimetype, false);  // primera entrada y sin comprimir, como pide OpenDocument
+    z.add("META-INF/manifest.xml", std::string(kXmlHead) +
+        "<manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.2\">"
+        "<manifest:file-entry manifest:full-path=\"/\" manifest:version=\"1.2\" manifest:media-type=\"" + mimetype + "\"/>"
+        "<manifest:file-entry manifest:full-path=\"content.xml\" manifest:media-type=\"text/xml\"/>"
+        "<manifest:file-entry manifest:full-path=\"styles.xml\" manifest:media-type=\"text/xml\"/>"
+        "</manifest:manifest>");
+    z.add("content.xml", content);
+    z.add("styles.xml", styles);
+    return z.finish();
+}
+
+// Medida en centímetros con punto decimal, sea cual sea el idioma del sistema.
+std::string cm(double v) {
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%.2f", v);
+    std::string s = buf;
+    for (auto& c : s)
+        if (c == ',') c = '.';
+    return s + "cm";
+}
+
+std::string render_ods(const ReportTable& t) {
+    const size_t ncols = column_count(t);
+    const auto widths = column_chars(t, ncols);
+
+    std::string auto_styles = "<office:automatic-styles>";
+    for (size_t i = 0; i < ncols; ++i)
+        auto_styles += "<style:style style:name=\"co" + std::to_string(i + 1) +
+                       "\" style:family=\"table-column\"><style:table-column-properties style:column-width=\"" +
+                       cm(0.22 * static_cast<double>(widths[i] + 3)) + "\"/></style:style>";
+    auto_styles +=
+        "<style:style style:name=\"ceB\" style:family=\"table-cell\"><style:text-properties fo:font-weight=\"bold\"/></style:style>"
+        "<style:style style:name=\"ceR\" style:family=\"table-cell\"><style:paragraph-properties fo:text-align=\"end\"/></style:style>"
+        "<style:style style:name=\"ceBR\" style:family=\"table-cell\"><style:paragraph-properties fo:text-align=\"end\"/>"
+        "<style:text-properties fo:font-weight=\"bold\"/></style:style>"
+        "<style:style style:name=\"ceT\" style:family=\"table-cell\"><style:text-properties fo:font-size=\"14pt\" fo:font-weight=\"bold\"/></style:style>"
+        "<style:style style:name=\"ceN\" style:family=\"table-cell\"><style:text-properties fo:font-style=\"italic\" fo:color=\"#6b7280\"/></style:style>"
+        "</office:automatic-styles>";
+
+    std::string rows;
+    auto cell = [&](const std::string& v, const char* style) {
+        if (v.empty()) { rows += "<table:table-cell/>"; return; }
+        rows += "<table:table-cell";
+        if (style) rows += std::string(" table:style-name=\"") + style + "\"";
+        rows += " office:value-type=\"string\"><text:p>" + odf_text(v) + "</text:p></table:table-cell>";
+    };
+    auto single = [&](const std::string& v, const char* style) {
+        rows += "<table:table-row>";
+        cell(v, style);
+        rows += "</table:table-row>";
+    };
+    auto empty_row = [&] { rows += "<table:table-row><table:table-cell/></table:table-row>"; };
+    auto table_row = [&](const std::vector<std::string>& r, bool bold) {
+        rows += "<table:table-row>";
+        for (size_t i = 0; i < r.size(); ++i)
+            cell(r[i], is_right(t, i) ? (bold ? "ceBR" : "ceR") : (bold ? "ceB" : nullptr));
+        if (r.empty()) rows += "<table:table-cell/>";
+        rows += "</table:table-row>";
+    };
+    single(t.title, "ceT");
+    if (!t.subtitle.empty()) single(t.subtitle, nullptr);
+    empty_row();
+    table_row(t.headers, true);
+    for (auto& r : t.rows) table_row(r, false);
+    if (!t.totals.empty()) table_row(t.totals, true);
+    if (!t.notes.empty()) empty_row();
+    for (auto& n : t.notes) single(n, "ceN");
+
+    std::string content = std::string(kXmlHead) + "<office:document-content" + kOdfNs + ">" + auto_styles +
+                          "<office:body><office:spreadsheet><table:table table:name=\"Informe\">";
+    for (size_t i = 0; i < ncols; ++i)
+        content += "<table:table-column table:style-name=\"co" + std::to_string(i + 1) + "\"/>";
+    if (ncols == 0) content += "<table:table-column/>";
+    content += rows + "</table:table></office:spreadsheet></office:body></office:document-content>";
+
+    std::string styles = std::string(kXmlHead) + "<office:document-styles" + kOdfNs + "><office:styles/></office:document-styles>";
+    return odf_package("application/vnd.oasis.opendocument.spreadsheet", content, styles);
+}
+
+std::string render_odt(const ReportTable& t) {
+    const size_t ncols = column_count(t);
+    const auto widths = column_chars(t, ncols);
+    const bool wide = landscape(widths);
+    const double text_w = wide ? 29.7 - 4.0 : 21.0 - 4.0;  // A4 con márgenes de 2 cm
+
+    std::string auto_styles = "<office:automatic-styles>";
+    auto_styles += "<style:style style:name=\"Tabla\" style:family=\"table\"><style:table-properties style:width=\"" +
+                   cm(text_w) + "\" table:align=\"margins\"/></style:style>";
+    for (size_t i = 0; i < ncols; ++i)
+        auto_styles += "<style:style style:name=\"Tabla.C" + std::to_string(i + 1) +
+                       "\" style:family=\"table-column\"><style:table-column-properties style:rel-column-width=\"" +
+                       std::to_string(widths[i] * 100) + "*\"/></style:style>";
+    auto_styles +=
+        "<style:style style:name=\"Celda\" style:family=\"table-cell\"><style:table-cell-properties "
+        "fo:padding=\"0.05cm\" fo:border=\"0.5pt solid #9ca3af\"/></style:style>"
+        "<style:style style:name=\"CeldaEnc\" style:family=\"table-cell\"><style:table-cell-properties "
+        "fo:background-color=\"#0f766e\" fo:padding=\"0.05cm\" fo:border=\"0.5pt solid #9ca3af\"/></style:style>"
+        "<style:style style:name=\"CeldaTot\" style:family=\"table-cell\"><style:table-cell-properties "
+        "fo:background-color=\"#f1f5f9\" fo:padding=\"0.05cm\" fo:border=\"0.5pt solid #9ca3af\"/></style:style>"
+        "<style:style style:name=\"PTitulo\" style:family=\"paragraph\"><style:paragraph-properties fo:margin-bottom=\"0.1cm\"/>"
+        "<style:text-properties fo:font-size=\"16pt\" fo:font-weight=\"bold\" fo:color=\"#0f766e\"/></style:style>"
+        "<style:style style:name=\"PSub\" style:family=\"paragraph\"><style:paragraph-properties fo:margin-bottom=\"0.4cm\"/>"
+        "<style:text-properties fo:font-size=\"10pt\" fo:color=\"#6b7280\"/></style:style>"
+        "<style:style style:name=\"P\" style:family=\"paragraph\"><style:text-properties fo:font-size=\"9pt\"/></style:style>"
+        "<style:style style:name=\"PR\" style:family=\"paragraph\"><style:paragraph-properties fo:text-align=\"end\"/>"
+        "<style:text-properties fo:font-size=\"9pt\"/></style:style>"
+        "<style:style style:name=\"PB\" style:family=\"paragraph\"><style:text-properties fo:font-size=\"9pt\" fo:font-weight=\"bold\"/></style:style>"
+        "<style:style style:name=\"PBR\" style:family=\"paragraph\"><style:paragraph-properties fo:text-align=\"end\"/>"
+        "<style:text-properties fo:font-size=\"9pt\" fo:font-weight=\"bold\"/></style:style>"
+        "<style:style style:name=\"PEnc\" style:family=\"paragraph\"><style:text-properties fo:font-size=\"9pt\" fo:font-weight=\"bold\" fo:color=\"#ffffff\"/></style:style>"
+        "<style:style style:name=\"PEncR\" style:family=\"paragraph\"><style:paragraph-properties fo:text-align=\"end\"/>"
+        "<style:text-properties fo:font-size=\"9pt\" fo:font-weight=\"bold\" fo:color=\"#ffffff\"/></style:style>"
+        "<style:style style:name=\"PNota\" style:family=\"paragraph\"><style:text-properties fo:font-size=\"9pt\" "
+        "fo:font-style=\"italic\" fo:color=\"#6b7280\"/></style:style>"
+        "</office:automatic-styles>";
+
+    std::string body = "<text:p text:style-name=\"PTitulo\">" + odf_text(t.title) + "</text:p>";
+    if (!t.subtitle.empty()) body += "<text:p text:style-name=\"PSub\">" + odf_text(t.subtitle) + "</text:p>";
+    if (ncols > 0) {
+        body += "<table:table table:name=\"Informe\" table:style-name=\"Tabla\">";
+        for (size_t i = 0; i < ncols; ++i)
+            body += "<table:table-column table:style-name=\"Tabla.C" + std::to_string(i + 1) + "\"/>";
+        // kind: 0 fila normal, 1 encabezado, 2 totales.
+        auto row = [&](const std::vector<std::string>& r, int kind) {
+            body += "<table:table-row>";
+            for (size_t i = 0; i < ncols; ++i) {
+                const bool rr = is_right(t, i);
+                const char* cs = kind == 1 ? "CeldaEnc" : kind == 2 ? "CeldaTot" : "Celda";
+                const char* ps = kind == 1 ? (rr ? "PEncR" : "PEnc") : kind == 2 ? (rr ? "PBR" : "PB") : (rr ? "PR" : "P");
+                body += std::string("<table:table-cell table:style-name=\"") + cs +
+                        "\" office:value-type=\"string\"><text:p text:style-name=\"" + ps + "\">" +
+                        odf_text(cell_at(r, i)) + "</text:p></table:table-cell>";
+            }
+            body += "</table:table-row>";
+        };
+        body += "<table:table-header-rows>";
+        row(t.headers, 1);
+        body += "</table:table-header-rows>";
+        for (auto& r : t.rows) row(r, 0);
+        if (!t.totals.empty()) row(t.totals, 2);
+        body += "</table:table>";
+    }
+    if (!t.notes.empty()) body += "<text:p/>";
+    for (auto& n : t.notes) body += "<text:p text:style-name=\"PNota\">" + odf_text(n) + "</text:p>";
+
+    std::string content = std::string(kXmlHead) + "<office:document-content" + kOdfNs + ">" + auto_styles +
+                          "<office:body><office:text>" + body + "</office:text></office:body></office:document-content>";
+
+    // Página A4 (horizontal si la tabla es ancha) con márgenes de 2 cm.
+    std::string styles = std::string(kXmlHead) + "<office:document-styles" + kOdfNs + "><office:styles/>"
+        "<office:automatic-styles><style:page-layout style:name=\"Pagina\"><style:page-layout-properties "
+        "fo:page-width=\"" + cm(wide ? 29.7 : 21.0) + "\" fo:page-height=\"" + cm(wide ? 21.0 : 29.7) +
+        "\" style:print-orientation=\"" + (wide ? "landscape" : "portrait") +
+        "\" fo:margin-top=\"2cm\" fo:margin-bottom=\"2cm\" fo:margin-left=\"2cm\" fo:margin-right=\"2cm\"/>"
+        "</style:page-layout></office:automatic-styles>"
+        "<office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"Pagina\"/>"
+        "</office:master-styles></office:document-styles>";
+    return odf_package("application/vnd.oasis.opendocument.text", content, styles);
+}
+
+}  // namespace
+
 // --- Exportación ------------------------------------------------------------
 
 std::string render_report(const ReportTable& t, ReportFormat f) {
+    switch (f) {
+        case ReportFormat::Xlsx: return render_xlsx(t);
+        case ReportFormat::Docx: return render_docx(t);
+        case ReportFormat::Ods: return render_ods(t);
+        case ReportFormat::Odt: return render_odt(t);
+        default: break;
+    }
     std::string out;
     auto right = [&](size_t i) { return i < t.right_align.size() && t.right_align[i]; };
     switch (f) {
@@ -518,6 +1007,7 @@ std::string render_report(const ReportTable& t, ReportFormat f) {
             out += "}\n";
             break;
         }
+        default: break;  // formatos ZIP: ya resueltos arriba
     }
     return out;
 }

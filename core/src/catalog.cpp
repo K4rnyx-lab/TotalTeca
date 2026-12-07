@@ -12,7 +12,7 @@ namespace totalteca {
 
 namespace {
 
-constexpr int kSchemaVersion = 1;
+constexpr int kSchemaVersion = 2;
 constexpr int kApplicationId = 0x54546361;  // "TTca"
 
 struct Stmt {
@@ -69,7 +69,9 @@ CREATE TABLE IF NOT EXISTS units(
   location TEXT NOT NULL DEFAULT '',
   barcode TEXT NOT NULL DEFAULT '',
   code TEXT NOT NULL DEFAULT '',
-  price REAL);
+  price REAL,
+  location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL,
+  alias TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS units_identity ON units(serial, source_path);
 
 CREATE TABLE IF NOT EXISTS unit_groups(
@@ -96,6 +98,59 @@ CREATE INDEX IF NOT EXISTS entries_roots ON entries(unit_id) WHERE parent_id IS 
 CREATE VIRTUAL TABLE IF NOT EXISTS entries_fts USING fts5(
   name, content='entries', content_rowid='id',
   tokenize='unicode61 remove_diacritics 2', columnsize=0);
+
+-- Versión 2: ubicaciones, préstamos y nombres alternativos (como CD Bank).
+CREATE TABLE IF NOT EXISTS locations(
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '');
+
+CREATE TABLE IF NOT EXISTS borrowers(
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  contact TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '');
+
+-- Fechas en ISO 8601 (texto). returned_at NULL = préstamo activo.
+CREATE TABLE IF NOT EXISTS loans(
+  id INTEGER PRIMARY KEY,
+  unit_id INTEGER NOT NULL REFERENCES units(id) ON DELETE CASCADE,
+  borrower_id INTEGER NOT NULL REFERENCES borrowers(id),
+  lent_at TEXT NOT NULL,
+  due_at TEXT NOT NULL,
+  returned_at TEXT,
+  notes TEXT NOT NULL DEFAULT '');
+CREATE INDEX IF NOT EXISTS loans_unit ON loans(unit_id);
+CREATE INDEX IF NOT EXISTS loans_active ON loans(due_at) WHERE returned_at IS NULL;
+
+-- Nombres alternativos de carpetas y archivos.
+CREATE TABLE IF NOT EXISTS aliases(
+  id INTEGER PRIMARY KEY,
+  entry_id INTEGER NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+  alias TEXT NOT NULL,
+  UNIQUE(entry_id, alias));
+
+CREATE VIRTUAL TABLE IF NOT EXISTS aliases_fts USING fts5(
+  alias, content='aliases', content_rowid='id',
+  tokenize='unicode61 remove_diacritics 2', columnsize=0);
+
+-- Hay pocos alias: se mantienen sincronizados con disparadores (también al
+-- borrar en cascada las carpetas y archivos).
+CREATE TRIGGER IF NOT EXISTS aliases_ai AFTER INSERT ON aliases BEGIN
+  INSERT INTO aliases_fts(rowid, alias) VALUES(new.id, new.alias);
+END;
+CREATE TRIGGER IF NOT EXISTS aliases_ad AFTER DELETE ON aliases BEGIN
+  INSERT INTO aliases_fts(aliases_fts, rowid, alias) VALUES('delete', old.id, old.alias);
+END;
+CREATE TRIGGER IF NOT EXISTS aliases_au AFTER UPDATE ON aliases BEGIN
+  INSERT INTO aliases_fts(aliases_fts, rowid, alias) VALUES('delete', old.id, old.alias);
+  INSERT INTO aliases_fts(rowid, alias) VALUES(new.id, new.alias);
+END;
+)SQL";
+
+// Índices sobre columnas que en la versión 1 no existían: se crean después de migrar.
+const char* kSchemaAfterMigration = R"SQL(
+CREATE INDEX IF NOT EXISTS units_location ON units(location_id) WHERE location_id IS NOT NULL;
 )SQL";
 
 }  // namespace
@@ -133,11 +188,35 @@ void Catalog::create_schema() {
     int version = static_cast<int>(v.col_i64(0));
     if (version > kSchemaVersion)
         throw std::runtime_error("Este catálogo es de una versión más reciente de TotalTeca.");
-    exec(kSchema);
-    if (version == 0) {
-        exec(("PRAGMA user_version=" + std::to_string(kSchemaVersion) +
-              "; PRAGMA application_id=" + std::to_string(kApplicationId) + ";").c_str());
-        exec("INSERT OR REPLACE INTO meta VALUES('app','TotalTeca 2026'),('created_by','K4rNyX con Claude (Anthropic)');");
+    if (version == kSchemaVersion) {
+        exec(kSchema);  // no cambia nada; solo por si faltara algo
+        exec(kSchemaAfterMigration);
+        return;
+    }
+    // Crear o migrar en una sola transacción: si algo falla, el catálogo queda como estaba.
+    exec("BEGIN IMMEDIATE");
+    try {
+        exec(kSchema);
+        if (version > 0) migrate(version);
+        exec(kSchemaAfterMigration);
+        if (version == 0) {
+            exec(("PRAGMA application_id=" + std::to_string(kApplicationId)).c_str());
+            exec("INSERT OR REPLACE INTO meta VALUES('app','TotalTeca 2026'),('created_by','K4rNyX con Claude (Anthropic)');");
+        }
+        exec(("PRAGMA user_version=" + std::to_string(kSchemaVersion)).c_str());
+        exec("COMMIT");
+    } catch (const std::exception& e) {
+        exec("ROLLBACK");
+        throw std::runtime_error(std::string("No se pudo actualizar el catálogo a la versión actual: ") + e.what());
+    }
+}
+
+void Catalog::migrate(int from_version) {
+    // Las tablas nuevas ya las crea kSchema (CREATE TABLE IF NOT EXISTS);
+    // aquí solo se añaden columnas a las tablas existentes.
+    if (from_version < 2) {
+        exec("ALTER TABLE units ADD COLUMN location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL;"
+             "ALTER TABLE units ADD COLUMN alias TEXT NOT NULL DEFAULT '';");
     }
 }
 
@@ -173,8 +252,8 @@ void Catalog::set_group_parent(int64_t group_id, int64_t parent_id) {
 int64_t Catalog::add_unit(const Unit& u) {
     Stmt s(db_,
            "INSERT INTO units(name,label,serial,filesystem,source_path,media_type,capacity,used,"
-           "free_space,cataloged_at,modified_at,description,location,barcode,code,price) "
-           "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+           "free_space,cataloged_at,modified_at,description,location,barcode,code,price,location_id,alias) "
+           "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
     s.text(1, u.name);
     s.text(2, u.label);
     s.text(3, u.serial);
@@ -191,6 +270,8 @@ int64_t Catalog::add_unit(const Unit& u) {
     s.text(14, u.barcode);
     s.text(15, u.code);
     if (u.price) sqlite3_bind_double(s.s, 16, *u.price); else s.null(16);
+    if (u.location_id) s.i64(17, *u.location_id); else s.null(17);
+    s.text(18, u.alias);
     s.step();
     return sqlite3_last_insert_rowid(db_);
 }
@@ -295,10 +376,14 @@ std::map<int64_t, std::pair<int64_t, int64_t>> Catalog::unit_counts() {
     return out;
 }
 
-void Catalog::rebuild_search_index() { exec("INSERT INTO entries_fts(entries_fts) VALUES('rebuild')"); }
+void Catalog::rebuild_search_index() {
+    exec("INSERT INTO entries_fts(entries_fts) VALUES('rebuild');"
+         "INSERT INTO aliases_fts(aliases_fts) VALUES('rebuild');");
+}
 
 void Catalog::optimize() {
-    exec("INSERT INTO entries_fts(entries_fts) VALUES('optimize'); PRAGMA optimize;");
+    exec("INSERT INTO entries_fts(entries_fts) VALUES('optimize');"
+         "INSERT INTO aliases_fts(aliases_fts) VALUES('optimize'); PRAGMA optimize;");
 }
 
 std::vector<Group> Catalog::groups() {
@@ -321,7 +406,8 @@ std::vector<Unit> Catalog::units() {
     std::vector<Unit> out;
     Stmt s(db_,
            "SELECT id,name,label,serial,filesystem,source_path,media_type,capacity,used,free_space,"
-           "cataloged_at,modified_at,description,location,barcode,code FROM units ORDER BY name COLLATE NOCASE");
+           "cataloged_at,modified_at,description,location,barcode,code,location_id,alias,price "
+           "FROM units ORDER BY name COLLATE NOCASE");
     while (s.step()) {
         Unit u;
         u.id = s.col_i64(0);
@@ -340,6 +426,9 @@ std::vector<Unit> Catalog::units() {
         u.location = s.col_text(13);
         u.barcode = s.col_text(14);
         u.code = s.col_text(15);
+        if (!s.col_null(16)) u.location_id = s.col_i64(16);
+        u.alias = s.col_text(17);
+        if (!s.col_null(18)) u.price = sqlite3_column_double(s.s, 18);
         out.push_back(std::move(u));
     }
     return out;
@@ -391,8 +480,12 @@ std::vector<SearchHit> Catalog::search(const SearchOptions& opt) {
     std::string match = to_fts5(opt.query);
     std::string sql =
         "SELECT e.id,e.unit_id,e.parent_id,e.is_dir,e.name,e.ext,e.size,e.mtime,e.attr,u.name "
-        "FROM entries_fts f JOIN entries e ON e.id=f.rowid JOIN units u ON u.id=e.unit_id "
-        "WHERE entries_fts MATCH ?1";
+        "FROM entries e JOIN units u ON u.id=e.unit_id "
+        // Por nombre o por alias: UNION quita los duplicados (una carpeta cuyo
+        // nombre y alias coinciden sale una sola vez).
+        "WHERE e.id IN (SELECT rowid FROM entries_fts WHERE entries_fts MATCH ?1"
+        " UNION SELECT a.entry_id FROM aliases_fts JOIN aliases a ON a.id=aliases_fts.rowid"
+        " WHERE aliases_fts MATCH ?1)";
     if (!opt.files) sql += " AND e.is_dir=1";
     if (!opt.folders) sql += " AND e.is_dir=0";
     if (opt.min_size) sql += " AND e.size>=" + std::to_string(*opt.min_size);
