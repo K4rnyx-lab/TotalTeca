@@ -55,7 +55,8 @@ en el menú de tema. Al leer una unidad se anota el soporte (extraíble, disco d
 portable de Windows (con bibliotecas de Visual C++ y `portable.txt`: ajustes en
 `ajustes\` junto al .exe y recientes relativos). Pendiente de la fase 1: instalador; mejoras posibles:
 progreso real de lectura (el núcleo tiene ScanOptions.progress, falta en capi.h),
-varios catálogos en pestañas, tutorial inicial.
+varios catálogos en pestañas, tutorial inicial; excluir del aviso de unidad conectada las unidades
+en la nube (Google Drive para escritorio y similares), pedido por el usuario el 07/12/2026.
 
 Desarrollo en este entorno: sqlite.org está bloqueado, así que el núcleo se
 compila con `-DTT_SYSTEM_DEPS=ON` (libsqlite3-dev, zlib1g-dev). Flutter se instala
