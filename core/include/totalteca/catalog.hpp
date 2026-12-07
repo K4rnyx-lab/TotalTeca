@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -98,6 +99,21 @@ public:
     int64_t add_unit(const Unit& u);
     void add_entry(const Entry& e);  // e.id debe venir asignado (ver next_entry_id)
     int64_t next_entry_id();
+
+    // Todas las carpetas y archivos de una entrada del catálogo.
+    std::vector<Entry> unit_entries(int64_t unit_id);
+    // IDs de una carpeta y todo su contenido (subcarpetas y archivos).
+    std::vector<int64_t> subtree_ids(int64_t folder_entry_id);
+    // Borra carpetas/archivos (y su índice de búsqueda).
+    void delete_entries(const std::vector<int64_t>& ids);
+    // Añade al índice de búsqueda las entradas con id >= first_id.
+    void index_entries_from(int64_t first_id);
+    // Actualiza espacio y fecha de una entrada tras volver a leerla.
+    void update_unit_space(int64_t unit_id, int64_t used, int64_t free_space, int64_t capacity,
+                           const std::string& modified_at);
+    std::optional<Unit> unit(int64_t unit_id);
+    // Nº de carpetas y archivos de cada entrada: {unit_id: {carpetas, archivos}}.
+    std::map<int64_t, std::pair<int64_t, int64_t>> unit_counts();
 
     // Reconstruye el índice de búsqueda tras una importación masiva.
     void rebuild_search_index();

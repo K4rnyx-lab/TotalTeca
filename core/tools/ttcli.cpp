@@ -11,6 +11,8 @@
 #include "totalteca/catalog.hpp"
 #include "totalteca/cdbank.hpp"
 #include "totalteca/query.hpp"
+#include "totalteca/report.hpp"
+#include "totalteca/scanner.hpp"
 #include "totalteca/text.hpp"
 
 using namespace totalteca;
@@ -90,6 +92,68 @@ int main(int argc, char** argv) {
                 std::printf("  %s %-10s %s\n", h.entry.is_dir ? "[carpeta]" : "         ",
                             h.entry.is_dir ? "" : human_size(h.entry.size).c_str(), h.path.c_str());
             std::cout << hits.size() << " resultado(s) mostrados en " << t * 1000 << " ms\n";
+        } else if (cmd == "leer" && argc >= 4) {
+            // ttcli leer <catalogo.ttc> <unidad-o-carpeta> [nombre] [--actualizar] [--confirmar]
+            Catalog cat(argv[2]);
+            auto t0 = Clock::now();
+            auto s = scan(argv[3]);
+            std::cout << "Leído en " << secs(t0) << " s: " << group_thousands(static_cast<int64_t>(s.entries.size()))
+                      << " elementos · unidad «" << s.volume.label << "» (" << s.volume.filesystem << ", serie "
+                      << s.volume.serial << ") · origen «" << (s.source_path.empty() ? "unidad completa" : s.source_path)
+                      << "»" << (s.errors ? " · " + std::to_string(s.errors) + " sin acceso" : "") << "\n";
+            bool update = false, confirm = false;
+            std::string name = s.source_path.empty() ? s.volume.label : s.source_path.substr(s.source_path.find_last_of('/') + 1);
+            for (int i = 4; i < argc; ++i) {
+                std::string a = argv[i];
+                if (a == "--actualizar") update = true;
+                else if (a == "--confirmar") confirm = true;
+                else name = a;
+            }
+            int64_t match = find_matching_unit(cat, s);
+            for (auto& other : units_on_same_volume(cat, s))
+                std::cout << "Aviso: esta unidad ya está en el catálogo como «" << other.name << "» (origen «"
+                          << (other.source_path.empty() ? "unidad completa" : other.source_path)
+                          << "»). No se modificará.\n";
+            if (match && update) {
+                auto plan = plan_update(cat, match, s);
+                std::cout << "Cambios: +" << plan.added << " nuevos, -" << plan.removed << " borrados, " << plan.modified
+                          << " modificados, " << plan.unchanged << " iguales\n";
+                if (!plan.warning.empty()) std::cout << "AVISO: " << plan.warning << "\n";
+                if (!plan.warning.empty() && !confirm) {
+                    std::cout << "No se ha aplicado. Repite con --confirmar para aplicarlo.\n";
+                    return 3;
+                }
+                apply_update(cat, match, s);
+                std::cout << "Actualizado.\n";
+            } else if (match) {
+                std::cout << "Ya existe una entrada con este origen. Usa --actualizar para actualizarla.\n";
+                return 3;
+            } else {
+                add_scan_as_unit(cat, s, name);
+                std::cout << "Añadida como «" << name << "».\n";
+            }
+        } else if (cmd == "informe" && argc >= 5) {
+            // ttcli informe <catalogo.ttc> unidades|lista|espacio <salida.html|.csv|.txt|.rtf> [unidad] [--subcarpetas]
+            Catalog cat(argv[2]);
+            std::string kind = argv[3], out = argv[4];
+            TextOptions txt;
+            ReportTable t;
+            if (kind == "unidades") t = report_units(cat, {}, txt);
+            else if (kind == "espacio") t = report_space(cat, txt);
+            else if (kind == "lista" && argc >= 6) {
+                ListingOptions lo;
+                for (auto& u : cat.units())
+                    if (u.name == argv[5]) lo.unit_id = u.id;
+                for (int i = 6; i < argc; ++i)
+                    if (std::string(argv[i]) == "--subcarpetas") lo.recursive = true;
+                t = report_listing(cat, lo, txt);
+            } else throw std::runtime_error("Informe desconocido.");
+            auto ext = out.substr(out.find_last_of('.') + 1);
+            ReportFormat f = ext == "csv" ? ReportFormat::Csv
+                             : ext == "txt" ? ReportFormat::Text
+                             : ext == "rtf" ? ReportFormat::Rtf : ReportFormat::Html;
+            save_report(t, f, out);
+            std::cout << "Informe guardado: " << out << " (" << t.rows.size() << " filas)\n";
         } else if ((cmd == "guardar" || cmd == "guardar-comprimido") && argc >= 4) {
             auto t0 = Clock::now();
             Catalog cat(argv[2]);

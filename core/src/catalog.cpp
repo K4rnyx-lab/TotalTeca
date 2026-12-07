@@ -222,6 +222,79 @@ void Catalog::add_entry(const Entry& e) {
     if (rc != SQLITE_DONE) throw std::runtime_error(std::string("SQL: ") + sqlite3_errmsg(db_));
 }
 
+std::vector<Entry> Catalog::unit_entries(int64_t unit_id) {
+    std::vector<Entry> out;
+    Stmt s(db_, "SELECT id,parent_id,is_dir,name,ext,size,mtime,attr FROM entries WHERE unit_id=?");
+    s.i64(1, unit_id);
+    while (s.step()) {
+        Entry e;
+        e.id = s.col_i64(0);
+        e.unit_id = unit_id;
+        if (!s.col_null(1)) e.parent_id = s.col_i64(1);
+        e.is_dir = s.col_i64(2) != 0;
+        e.name = s.col_text(3);
+        e.ext = s.col_text(4);
+        e.size = s.col_i64(5);
+        e.mtime = s.col_i64(6);
+        e.attr = static_cast<int32_t>(s.col_i64(7));
+        out.push_back(std::move(e));
+    }
+    return out;
+}
+
+std::vector<int64_t> Catalog::subtree_ids(int64_t folder_entry_id) {
+    std::vector<int64_t> out;
+    Stmt s(db_,
+           "WITH RECURSIVE sub(id) AS (SELECT ? UNION ALL SELECT e.id FROM entries e JOIN sub ON e.parent_id=sub.id) "
+           "SELECT id FROM sub");
+    s.i64(1, folder_entry_id);
+    while (s.step()) out.push_back(s.col_i64(0));
+    return out;
+}
+
+void Catalog::delete_entries(const std::vector<int64_t>& ids) {
+    Stmt fts(db_, "INSERT INTO entries_fts(entries_fts,rowid,name) SELECT 'delete',id,name FROM entries WHERE id=?");
+    Stmt del(db_, "DELETE FROM entries WHERE id=?");
+    for (int64_t id : ids) {
+        fts.i64(1, id);
+        fts.step();
+        sqlite3_reset(fts.s);
+        del.i64(1, id);
+        del.step();
+        sqlite3_reset(del.s);
+    }
+}
+
+void Catalog::index_entries_from(int64_t first_id) {
+    Stmt s(db_, "INSERT INTO entries_fts(rowid,name) SELECT id,name FROM entries WHERE id>=?");
+    s.i64(1, first_id);
+    s.step();
+}
+
+void Catalog::update_unit_space(int64_t unit_id, int64_t used, int64_t free_space, int64_t capacity,
+                                const std::string& modified_at) {
+    Stmt s(db_, "UPDATE units SET used=?,free_space=?,capacity=?,modified_at=? WHERE id=?");
+    s.i64(1, used);
+    s.i64(2, free_space);
+    s.i64(3, capacity);
+    s.text(4, modified_at);
+    s.i64(5, unit_id);
+    s.step();
+}
+
+std::optional<Unit> Catalog::unit(int64_t unit_id) {
+    for (auto& u : units())
+        if (u.id == unit_id) return u;
+    return std::nullopt;
+}
+
+std::map<int64_t, std::pair<int64_t, int64_t>> Catalog::unit_counts() {
+    std::map<int64_t, std::pair<int64_t, int64_t>> out;
+    Stmt s(db_, "SELECT unit_id, SUM(is_dir), SUM(1-is_dir) FROM entries GROUP BY unit_id");
+    while (s.step()) out[s.col_i64(0)] = {s.col_i64(1), s.col_i64(2)};
+    return out;
+}
+
 void Catalog::rebuild_search_index() { exec("INSERT INTO entries_fts(entries_fts) VALUES('rebuild')"); }
 
 void Catalog::optimize() {

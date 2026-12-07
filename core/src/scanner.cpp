@@ -1,0 +1,354 @@
+// TotalTeca 2026 – lectura de unidades y carpetas (espejo).
+#include "totalteca/scanner.hpp"
+
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <functional>
+#include <ctime>
+#include <filesystem>
+#include <map>
+#include <unordered_map>
+
+#include "totalteca/text.hpp"
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <sys/stat.h>
+#include <sys/statvfs.h>
+#endif
+
+namespace fs = std::filesystem;
+
+namespace totalteca {
+
+namespace {
+
+std::string to_utf8(const fs::path& p) {
+#if defined(__cpp_char8_t)
+    auto u8 = p.u8string();
+    return std::string(u8.begin(), u8.end());
+#else
+    return p.u8string();
+#endif
+}
+
+fs::path from_utf8(const std::string& s) {
+#if defined(__cpp_char8_t)
+    return fs::path(std::u8string(s.begin(), s.end()));
+#else
+    return fs::u8path(s);
+#endif
+}
+
+int64_t to_unix(fs::file_time_type t) {
+    using namespace std::chrono;
+    auto sys = time_point_cast<system_clock::duration>(t - fs::file_time_type::clock::now() + system_clock::now());
+    return duration_cast<seconds>(sys.time_since_epoch()).count();
+}
+
+std::string now_iso() {
+    std::time_t t = std::time(nullptr);
+    std::tm tm{};
+#ifdef _WIN32
+    gmtime_s(&tm, &t);
+#else
+    gmtime_r(&t, &tm);
+#endif
+    char buf[32];
+    std::strftime(buf, sizeof buf, "%Y-%m-%dT%H:%M:%S", &tm);
+    return buf;
+}
+
+std::string join_rel(const std::string& parent, const std::string& name) {
+    return parent.empty() ? name : parent + "/" + name;
+}
+
+// Ruta relativa de cada entrada del catálogo, para comparar con un escaneo.
+std::unordered_map<std::string, Entry> catalog_by_path(Catalog& cat, int64_t unit_id,
+                                                        std::optional<int64_t> under = std::nullopt) {
+    auto entries = cat.unit_entries(unit_id);
+    std::unordered_map<int64_t, const Entry*> by_id;
+    for (auto& e : entries) by_id[e.id] = &e;
+    std::unordered_map<int64_t, std::string> path_cache;
+    std::function<std::string(const Entry&)> rel = [&](const Entry& e) -> std::string {
+        auto it = path_cache.find(e.id);
+        if (it != path_cache.end()) return it->second;
+        std::string p;
+        if (e.parent_id && *e.parent_id != under.value_or(-1) && by_id.count(*e.parent_id))
+            p = join_rel(rel(*by_id[*e.parent_id]), e.name);
+        else
+            p = e.name;
+        return path_cache[e.id] = p;
+    };
+    std::unordered_map<std::string, Entry> out;
+    if (under) {
+        auto ids = cat.subtree_ids(*under);
+        for (int64_t id : ids)
+            if (id != *under && by_id.count(id)) out[rel(*by_id[id])] = *by_id[id];
+    } else {
+        for (auto& e : entries) out[rel(e)] = e;
+    }
+    return out;
+}
+
+// Inserta las entradas de un escaneo colgando de parent_root (nullopt = raíz de la unidad).
+void insert_scan(Catalog& cat, int64_t unit_id, const ScanResult& scan, std::optional<int64_t> parent_root) {
+    int64_t next = cat.next_entry_id();
+    const int64_t first = next;
+    std::unordered_map<std::string, int64_t> dir_ids;
+    for (const auto& se : scan.entries) {
+        Entry e;
+        e.id = next++;
+        e.unit_id = unit_id;
+        auto slash = se.rel_path.find_last_of('/');
+        std::string parent_rel = slash == std::string::npos ? "" : se.rel_path.substr(0, slash);
+        e.name = slash == std::string::npos ? se.rel_path : se.rel_path.substr(slash + 1);
+        if (parent_rel.empty()) e.parent_id = parent_root;
+        else {
+            auto it = dir_ids.find(parent_rel);
+            e.parent_id = it != dir_ids.end() ? std::optional<int64_t>(it->second) : parent_root;
+        }
+        e.is_dir = se.is_dir;
+        e.ext = se.is_dir ? "" : extension_of(e.name);
+        e.size = se.size;
+        e.mtime = se.mtime;
+        e.attr = se.attr;
+        cat.add_entry(e);
+        if (se.is_dir) dir_ids[se.rel_path] = e.id;
+    }
+    cat.index_entries_from(first);
+}
+
+int64_t total_bytes(const ScanResult& s) {
+    int64_t t = 0;
+    for (auto& e : s.entries)
+        if (!e.is_dir) t += e.size;
+    return t;
+}
+
+}  // namespace
+
+VolumeInfo volume_of(const std::string& path) {
+    VolumeInfo v;
+    fs::path p = from_utf8(path);
+    std::error_code ec;
+    p = fs::absolute(p, ec);
+#ifdef _WIN32
+    std::wstring wp = p.wstring();
+    wchar_t root[MAX_PATH] = {};
+    if (GetVolumePathNameW(wp.c_str(), root, MAX_PATH)) {
+        v.root = to_utf8(fs::path(root));
+        wchar_t label[MAX_PATH + 1] = {}, fsname[MAX_PATH + 1] = {};
+        DWORD serial = 0, maxlen = 0, flags = 0;
+        if (GetVolumeInformationW(root, label, MAX_PATH, &serial, &maxlen, &flags, fsname, MAX_PATH)) {
+            v.label = to_utf8(fs::path(label));
+            v.filesystem = to_utf8(fs::path(fsname));
+            char buf[16];
+            std::snprintf(buf, sizeof buf, "%08X", static_cast<unsigned>(serial));
+            v.serial = buf;
+        }
+        ULARGE_INTEGER avail{}, total{}, freeb{};
+        if (GetDiskFreeSpaceExW(root, &avail, &total, &freeb)) {
+            v.capacity = static_cast<int64_t>(total.QuadPart);
+            v.free_space = static_cast<int64_t>(freeb.QuadPart);
+        }
+    }
+#else
+    // Raíz = punto de montaje: subir mientras no cambie el dispositivo.
+    fs::path cur = p;
+    struct stat st0 {};
+    if (::stat(cur.c_str(), &st0) == 0) {
+        while (cur.has_parent_path() && cur.parent_path() != cur) {
+            struct stat stp {};
+            if (::stat(cur.parent_path().c_str(), &stp) != 0 || stp.st_dev != st0.st_dev) break;
+            cur = cur.parent_path();
+        }
+    }
+    v.root = to_utf8(cur);
+    v.label = cur.has_filename() ? to_utf8(cur.filename()) : "/";
+    struct statvfs sv {};
+    if (::statvfs(cur.c_str(), &sv) == 0) {
+        v.capacity = static_cast<int64_t>(sv.f_blocks) * static_cast<int64_t>(sv.f_frsize);
+        v.free_space = static_cast<int64_t>(sv.f_bavail) * static_cast<int64_t>(sv.f_frsize);
+        char buf[24];
+        std::snprintf(buf, sizeof buf, "%016llX", static_cast<unsigned long long>(sv.f_fsid));
+        v.serial = buf;
+    }
+#endif
+    return v;
+}
+
+ScanResult scan(const std::string& path, const ScanOptions& opt) {
+    ScanResult r;
+    r.volume = volume_of(path);
+    fs::path base = fs::absolute(from_utf8(path));
+    fs::path root = from_utf8(r.volume.root);
+    std::error_code ec;
+    fs::path rel = fs::relative(base, root, ec);
+    r.source_path = (ec || rel == ".") ? "" : to_utf8(rel);
+    if (!r.source_path.empty()) {
+        for (auto& ch : r.source_path)
+            if (ch == '\\') ch = '/';
+    }
+
+    auto it = fs::recursive_directory_iterator(base, fs::directory_options::skip_permission_denied, ec);
+    if (ec) {
+        ++r.errors;
+        return r;
+    }
+    int64_t count = 0;
+    for (auto end = fs::recursive_directory_iterator(); it != end; it.increment(ec)) {
+        if (ec) {
+            ++r.errors;
+            ec.clear();
+            continue;
+        }
+        const auto& de = *it;
+        std::error_code e2;
+        bool is_dir = de.is_directory(e2);
+        if (de.is_symlink(e2)) {
+            if (is_dir) it.disable_recursion_pending();
+            continue;  // no seguir enlaces: evita bucles y duplicados
+        }
+        if (opt.folders_only && !is_dir) continue;
+        ScannedEntry se;
+        se.rel_path = to_utf8(fs::relative(de.path(), base, e2));
+        if (e2 || se.rel_path.empty()) se.rel_path = to_utf8(de.path().filename());
+        for (auto& ch : se.rel_path)
+            if (ch == '\\') ch = '/';
+        se.is_dir = is_dir;
+        if (!is_dir) {
+            auto sz = de.file_size(e2);
+            se.size = e2 ? 0 : static_cast<int64_t>(sz);
+        }
+        auto t = de.last_write_time(e2);
+        se.mtime = e2 ? 0 : to_unix(t);
+        if (!se.rel_path.empty() && se.rel_path.find("/.") != std::string::npos) se.attr |= 2;  // oculto (Unix)
+        if (!se.rel_path.empty() && se.rel_path[0] == '.') se.attr |= 2;
+        if (is_dir) se.attr |= 16;
+        r.entries.push_back(std::move(se));
+        if (opt.progress && (++count % 2000 == 0) && !opt.progress(count, r.entries.back().rel_path)) break;
+    }
+    // Carpetas antes que su contenido (orden estable para insertar).
+    std::stable_sort(r.entries.begin(), r.entries.end(), [](const ScannedEntry& a, const ScannedEntry& b) {
+        auto da = std::count(a.rel_path.begin(), a.rel_path.end(), '/');
+        auto db = std::count(b.rel_path.begin(), b.rel_path.end(), '/');
+        return da < db;
+    });
+    return r;
+}
+
+int64_t find_matching_unit(Catalog& cat, const ScanResult& s) {
+    if (s.volume.serial.empty()) return 0;
+    for (auto& u : cat.units())
+        if (u.serial == s.volume.serial && u.source_path == s.source_path) return u.id;
+    return 0;
+}
+
+std::vector<Unit> units_on_same_volume(Catalog& cat, const ScanResult& s) {
+    std::vector<Unit> out;
+    if (s.volume.serial.empty()) return out;
+    for (auto& u : cat.units())
+        if (u.serial == s.volume.serial && u.source_path != s.source_path) out.push_back(u);
+    return out;
+}
+
+int64_t add_scan_as_unit(Catalog& cat, const ScanResult& s, const std::string& name,
+                         std::optional<int64_t> group_id, const std::string& description) {
+    cat.begin();
+    try {
+        Unit u;
+        u.name = name;
+        u.label = s.volume.label;
+        u.serial = s.volume.serial;
+        u.filesystem = s.volume.filesystem;
+        u.source_path = s.source_path;
+        u.capacity = s.volume.capacity;
+        u.free_space = s.volume.free_space;
+        u.used = total_bytes(s);
+        u.cataloged_at = u.modified_at = now_iso();
+        u.description = description;
+        int64_t id = cat.add_unit(u);
+        if (group_id) cat.add_unit_to_group(id, *group_id);
+        insert_scan(cat, id, s, std::nullopt);
+        cat.commit();
+        return id;
+    } catch (...) {
+        cat.rollback();
+        throw;
+    }
+}
+
+UpdatePlan plan_update(Catalog& cat, int64_t unit_id, const ScanResult& s) {
+    UpdatePlan plan;
+    plan.unit_id = unit_id;
+    auto existing = catalog_by_path(cat, unit_id);
+    plan.before_total = static_cast<int64_t>(existing.size());
+    plan.after_total = static_cast<int64_t>(s.entries.size());
+    std::unordered_map<std::string, const ScannedEntry*> now;
+    for (auto& e : s.entries) now[e.rel_path] = &e;
+    for (auto& [p, se] : now) {
+        auto it = existing.find(p);
+        if (it == existing.end()) ++plan.added;
+        else if (!se->is_dir && (it->second.size != se->size || it->second.mtime != se->mtime)) ++plan.modified;
+        else ++plan.unchanged;
+    }
+    for (auto& [p, e] : existing)
+        if (!now.count(p)) ++plan.removed;
+
+    auto u = cat.unit(unit_id);
+    if (u && u->source_path != s.source_path) {
+        plan.scope_mismatch = true;
+        plan.warning = "La entrada «" + u->name + "» se catalogó desde «" +
+                       (u->source_path.empty() ? std::string("la unidad completa") : u->source_path) +
+                       "», pero ahora se ha leído «" +
+                       (s.source_path.empty() ? std::string("la unidad completa") : s.source_path) + "».";
+    }
+    // Aviso de sustitución desproporcionada (el fallo típico de CD Bank).
+    if (plan.before_total > 0 && plan.removed > plan.before_total / 2) {
+        if (!plan.warning.empty()) plan.warning += " ";
+        plan.warning += "Vas a sustituir " + group_thousands(plan.before_total) + " elementos por " +
+                        group_thousands(plan.after_total) + ". ¿Seguro?";
+    }
+    return plan;
+}
+
+void apply_update(Catalog& cat, int64_t unit_id, const ScanResult& s) {
+    cat.begin();
+    try {
+        std::vector<int64_t> ids;
+        for (auto& e : cat.unit_entries(unit_id)) ids.push_back(e.id);
+        cat.delete_entries(ids);
+        insert_scan(cat, unit_id, s, std::nullopt);
+        cat.update_unit_space(unit_id, total_bytes(s), s.volume.free_space, s.volume.capacity, now_iso());
+        cat.commit();
+    } catch (...) {
+        cat.rollback();
+        throw;
+    }
+}
+
+void update_subfolder(Catalog& cat, int64_t unit_id, int64_t folder_entry_id, const ScanResult& s) {
+    cat.begin();
+    try {
+        auto ids = cat.subtree_ids(folder_entry_id);
+        ids.erase(std::remove(ids.begin(), ids.end(), folder_entry_id), ids.end());  // la carpeta se conserva
+        cat.delete_entries(ids);
+        insert_scan(cat, unit_id, s, folder_entry_id);
+        int64_t used = 0;
+        for (auto& e : cat.unit_entries(unit_id))
+            if (!e.is_dir) used += e.size;
+        cat.update_unit_space(unit_id, used, s.volume.free_space, s.volume.capacity, now_iso());
+        cat.commit();
+    } catch (...) {
+        cat.rollback();
+        throw;
+    }
+}
+
+}  // namespace totalteca
