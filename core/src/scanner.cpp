@@ -10,7 +10,10 @@
 #include <map>
 #include <unordered_map>
 
+#include "totalteca/collection.hpp"
 #include "totalteca/text.hpp"
+
+#include <sqlite3.h>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -122,6 +125,36 @@ void insert_scan(Catalog& cat, int64_t unit_id, const ScanResult& scan, std::opt
         if (se.is_dir) dir_ids[se.rel_path] = e.id;
     }
     cat.index_entries_from(first);
+}
+
+// Los alias de carpetas y archivos se guardan por ruta antes de actualizar y se
+// vuelven a poner después, porque las entradas se recrean con ids nuevos.
+using AliasMap = std::unordered_map<std::string, std::vector<std::string>>;
+
+AliasMap save_aliases(Catalog& cat, int64_t unit_id, std::optional<int64_t> under) {
+    AliasMap out;
+    std::unordered_map<int64_t, std::vector<std::string>> by_id;
+    sqlite3_stmt* st = nullptr;
+    sqlite3_prepare_v2(cat.handle(),
+                       "SELECT a.entry_id, a.alias FROM aliases a JOIN entries e ON e.id=a.entry_id WHERE e.unit_id=?",
+                       -1, &st, nullptr);
+    sqlite3_bind_int64(st, 1, unit_id);
+    while (sqlite3_step(st) == SQLITE_ROW)
+        by_id[sqlite3_column_int64(st, 0)].push_back(reinterpret_cast<const char*>(sqlite3_column_text(st, 1)));
+    sqlite3_finalize(st);
+    if (by_id.empty()) return out;
+    for (auto& [path, e] : catalog_by_path(cat, unit_id, under))
+        if (by_id.count(e.id)) out[path] = by_id[e.id];
+    return out;
+}
+
+void restore_aliases(Catalog& cat, int64_t unit_id, std::optional<int64_t> under, const AliasMap& saved) {
+    if (saved.empty()) return;
+    for (auto& [path, e] : catalog_by_path(cat, unit_id, under)) {
+        auto it = saved.find(path);
+        if (it == saved.end()) continue;
+        for (auto& a : it->second) add_alias(cat, e.id, a);
+    }
 }
 
 int64_t total_bytes(const ScanResult& s) {
@@ -321,10 +354,12 @@ UpdatePlan plan_update(Catalog& cat, int64_t unit_id, const ScanResult& s) {
 void apply_update(Catalog& cat, int64_t unit_id, const ScanResult& s) {
     cat.begin();
     try {
+        auto aliases = save_aliases(cat, unit_id, std::nullopt);
         std::vector<int64_t> ids;
         for (auto& e : cat.unit_entries(unit_id)) ids.push_back(e.id);
         cat.delete_entries(ids);
         insert_scan(cat, unit_id, s, std::nullopt);
+        restore_aliases(cat, unit_id, std::nullopt, aliases);
         cat.update_unit_space(unit_id, total_bytes(s), s.volume.free_space, s.volume.capacity, now_iso());
         cat.commit();
     } catch (...) {
@@ -336,10 +371,12 @@ void apply_update(Catalog& cat, int64_t unit_id, const ScanResult& s) {
 void update_subfolder(Catalog& cat, int64_t unit_id, int64_t folder_entry_id, const ScanResult& s) {
     cat.begin();
     try {
+        auto aliases = save_aliases(cat, unit_id, folder_entry_id);
         auto ids = cat.subtree_ids(folder_entry_id);
         ids.erase(std::remove(ids.begin(), ids.end(), folder_entry_id), ids.end());  // la carpeta se conserva
         cat.delete_entries(ids);
         insert_scan(cat, unit_id, s, folder_entry_id);
+        restore_aliases(cat, unit_id, folder_entry_id, aliases);
         int64_t used = 0;
         for (auto& e : cat.unit_entries(unit_id))
             if (!e.is_dir) used += e.size;

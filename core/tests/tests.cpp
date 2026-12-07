@@ -5,6 +5,7 @@
 #include <string>
 
 #include "totalteca/archive.hpp"
+#include "totalteca/collection.hpp"
 #include "totalteca/catalog.hpp"
 #include "totalteca/query.hpp"
 #include "totalteca/report.hpp"
@@ -213,8 +214,13 @@ static void test_scanner() {
         CHECK_EQ(plan.added, 1);
         CHECK_EQ(plan.removed, 2);
         CHECK(!plan.scope_mismatch);
+        // Un alias puesto a mano debe sobrevivir a la actualización.
+        for (auto& e : cat.unit_entries(u1))
+            if (e.name == "boda.jpg") add_alias(cat, e.id, "Fotos de la boda");
         apply_update(cat, u1, again);
         SearchOptions o;
+        o.query = "fotos boda";
+        CHECK_EQ(cat.search(o).size(), size_t(1));
         o.query = "viaje";
         CHECK_EQ(cat.search(o).size(), size_t(1));  // solo en «USB»: «PERALTA» no se ha actualizado
         o.query = "flac";

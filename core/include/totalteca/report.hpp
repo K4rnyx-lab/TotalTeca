@@ -66,7 +66,9 @@ ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOp
 
 ReportTable report_space(Catalog& cat, const TextOptions& txt);
 
-enum class ReportFormat { Html, Csv, Text, Rtf };
+// Xlsx (Excel), Docx (Word), Ods y Odt (LibreOffice) son archivos ZIP: render_report
+// devuelve sus bytes en el std::string y save_report los escribe en binario.
+enum class ReportFormat { Html, Csv, Text, Rtf, Xlsx, Docx, Ods, Odt };
 std::string render_report(const ReportTable& t, ReportFormat f);
 void save_report(const ReportTable& t, ReportFormat f, const std::string& path);
 

@@ -149,9 +149,14 @@ int main(int argc, char** argv) {
                 t = report_listing(cat, lo, txt);
             } else throw std::runtime_error("Informe desconocido.");
             auto ext = out.substr(out.find_last_of('.') + 1);
-            ReportFormat f = ext == "csv" ? ReportFormat::Csv
-                             : ext == "txt" ? ReportFormat::Text
-                             : ext == "rtf" ? ReportFormat::Rtf : ReportFormat::Html;
+            ReportFormat f = ext == "csv"    ? ReportFormat::Csv
+                             : ext == "txt"  ? ReportFormat::Text
+                             : ext == "rtf"  ? ReportFormat::Rtf
+                             : ext == "xlsx" ? ReportFormat::Xlsx
+                             : ext == "docx" ? ReportFormat::Docx
+                             : ext == "ods"  ? ReportFormat::Ods
+                             : ext == "odt"  ? ReportFormat::Odt
+                                             : ReportFormat::Html;
             save_report(t, f, out);
             std::cout << "Informe guardado: " << out << " (" << t.rows.size() << " filas)\n";
         } else if ((cmd == "guardar" || cmd == "guardar-comprimido") && argc >= 4) {
