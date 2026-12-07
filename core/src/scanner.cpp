@@ -157,6 +157,72 @@ void restore_aliases(Catalog& cat, int64_t unit_id, std::optional<int64_t> under
     }
 }
 
+// Las huellas guardadas (integridad de copias) también se trasladan por ruta,
+// solo si el archivo no ha cambiado de tamaño ni de fecha.
+struct SavedHash {
+    std::string crc32, md5, sha1, computed_at;
+    int64_t size = 0, mtime = 0;
+};
+using HashMap = std::unordered_map<std::string, SavedHash>;
+
+bool table_exists(Catalog& cat, const char* name) {
+    sqlite3_stmt* st = nullptr;
+    sqlite3_prepare_v2(cat.handle(), "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", -1, &st, nullptr);
+    sqlite3_bind_text(st, 1, name, -1, SQLITE_STATIC);
+    bool ok = sqlite3_step(st) == SQLITE_ROW;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+std::string col(sqlite3_stmt* st, int i) {
+    auto p = sqlite3_column_text(st, i);
+    return p ? reinterpret_cast<const char*>(p) : "";
+}
+
+HashMap save_hashes(Catalog& cat, int64_t unit_id, std::optional<int64_t> under) {
+    HashMap out;
+    if (!table_exists(cat, "file_hashes")) return out;
+    std::unordered_map<int64_t, SavedHash> by_id;
+    sqlite3_stmt* st = nullptr;
+    sqlite3_prepare_v2(cat.handle(),
+                       "SELECT h.entry_id,h.crc32,h.md5,h.sha1,h.size,h.mtime,h.computed_at FROM file_hashes h "
+                       "JOIN entries e ON e.id=h.entry_id WHERE e.unit_id=?",
+                       -1, &st, nullptr);
+    sqlite3_bind_int64(st, 1, unit_id);
+    while (sqlite3_step(st) == SQLITE_ROW)
+        by_id[sqlite3_column_int64(st, 0)] = {col(st, 1), col(st, 2), col(st, 3), col(st, 6),
+                                              sqlite3_column_int64(st, 4), sqlite3_column_int64(st, 5)};
+    sqlite3_finalize(st);
+    if (by_id.empty()) return out;
+    for (auto& [path, e] : catalog_by_path(cat, unit_id, under))
+        if (by_id.count(e.id)) out[path] = by_id[e.id];
+    return out;
+}
+
+void restore_hashes(Catalog& cat, int64_t unit_id, std::optional<int64_t> under, const HashMap& saved) {
+    if (saved.empty()) return;
+    sqlite3_stmt* st = nullptr;
+    sqlite3_prepare_v2(cat.handle(),
+                       "INSERT OR REPLACE INTO file_hashes(entry_id,crc32,md5,sha1,size,mtime,computed_at) "
+                       "VALUES(?,?,?,?,?,?,?)",
+                       -1, &st, nullptr);
+    for (auto& [path, e] : catalog_by_path(cat, unit_id, under)) {
+        auto it = saved.find(path);
+        if (it == saved.end() || e.is_dir || it->second.size != e.size || it->second.mtime != e.mtime) continue;
+        const auto& h = it->second;
+        sqlite3_bind_int64(st, 1, e.id);
+        sqlite3_bind_text(st, 2, h.crc32.c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(st, 3, h.md5.c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(st, 4, h.sha1.c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_int64(st, 5, h.size);
+        sqlite3_bind_int64(st, 6, h.mtime);
+        sqlite3_bind_text(st, 7, h.computed_at.c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_step(st);
+        sqlite3_reset(st);
+    }
+    sqlite3_finalize(st);
+}
+
 int64_t total_bytes(const ScanResult& s) {
     int64_t t = 0;
     for (auto& e : s.entries)
@@ -355,11 +421,13 @@ void apply_update(Catalog& cat, int64_t unit_id, const ScanResult& s) {
     cat.begin();
     try {
         auto aliases = save_aliases(cat, unit_id, std::nullopt);
+        auto hashes = save_hashes(cat, unit_id, std::nullopt);
         std::vector<int64_t> ids;
         for (auto& e : cat.unit_entries(unit_id)) ids.push_back(e.id);
         cat.delete_entries(ids);
         insert_scan(cat, unit_id, s, std::nullopt);
         restore_aliases(cat, unit_id, std::nullopt, aliases);
+        restore_hashes(cat, unit_id, std::nullopt, hashes);
         cat.update_unit_space(unit_id, total_bytes(s), s.volume.free_space, s.volume.capacity, now_iso());
         cat.commit();
     } catch (...) {
@@ -372,11 +440,13 @@ void update_subfolder(Catalog& cat, int64_t unit_id, int64_t folder_entry_id, co
     cat.begin();
     try {
         auto aliases = save_aliases(cat, unit_id, folder_entry_id);
+        auto hashes = save_hashes(cat, unit_id, folder_entry_id);
         auto ids = cat.subtree_ids(folder_entry_id);
         ids.erase(std::remove(ids.begin(), ids.end(), folder_entry_id), ids.end());  // la carpeta se conserva
         cat.delete_entries(ids);
         insert_scan(cat, unit_id, s, folder_entry_id);
         restore_aliases(cat, unit_id, folder_entry_id, aliases);
+        restore_hashes(cat, unit_id, folder_entry_id, hashes);
         int64_t used = 0;
         for (auto& e : cat.unit_entries(unit_id))
             if (!e.is_dir) used += e.size;

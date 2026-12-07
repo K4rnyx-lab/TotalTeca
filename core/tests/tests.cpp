@@ -6,6 +6,7 @@
 
 #include "totalteca/archive.hpp"
 #include "totalteca/collection.hpp"
+#include "totalteca/hashing.hpp"
 #include "totalteca/catalog.hpp"
 #include "totalteca/query.hpp"
 #include "totalteca/report.hpp"
@@ -214,6 +215,8 @@ static void test_scanner() {
         CHECK_EQ(plan.added, 1);
         CHECK_EQ(plan.removed, 2);
         CHECK(!plan.scope_mismatch);
+        // Las huellas de los archivos que no cambian deben sobrevivir a la actualización.
+        compute_unit_hashes(cat, u1, base.string(), {});
         // Un alias puesto a mano debe sobrevivir a la actualización.
         for (auto& e : cat.unit_entries(u1))
             if (e.name == "boda.jpg") add_alias(cat, e.id, "Fotos de la boda");
@@ -221,6 +224,11 @@ static void test_scanner() {
         SearchOptions o;
         o.query = "fotos boda";
         CHECK_EQ(cat.search(o).size(), size_t(1));
+        {
+            auto rep = verify_unit(cat, u1, base.string(), {});
+            CHECK_EQ(rep.ok.size(), size_t(1));          // boda.jpg conserva su huella
+            CHECK_EQ(rep.not_hashed.size(), size_t(1));  // viaje.jpg es nuevo
+        }
         o.query = "viaje";
         CHECK_EQ(cat.search(o).size(), size_t(1));  // solo en «USB»: «PERALTA» no se ha actualizado
         o.query = "flac";

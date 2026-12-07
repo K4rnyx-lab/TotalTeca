@@ -29,11 +29,17 @@ https://claude.ai/artifact/6GnNF1fVU1ToMgZExbnsoN
 
 ## Estado (07/12/2026)
 
-Fase 1 en curso. Hecho: base de datos, importación de CD Bank (.cba), búsqueda
-avanzada, guardado .ttc/.ttcz, pruebas, compilación en GitHub Actions
-(Windows 64 bits; Linux solo para pruebas). Pendiente de la fase 1: leer unidades/carpetas
-(espejo, identificando cada entrada por unidad + ruta), informes (plantillas
-equivalentes a las de CD Bank, sin sus fallos) y pantallas.
+Núcleo de la fase 1 terminado: base de datos, importación de CD Bank (.cba),
+búsqueda avanzada, guardado .ttc/.ttcz, lectura de unidades (espejo por unidad +
+ruta), informes en 8 formatos, préstamos/ubicaciones/plantillas/alias,
+duplicados y planificador de copias, huellas e integridad. Adelantado de fases
+2 y 4: herramientas de etiquetado (sin leer audio) y verificación de ROMs con
+DAT. Pendiente de la fase 1: pantallas (Flutter) e instalador/portátil; hace
+falta un chat con acceso a internet para instalar Flutter.
+
+Trabajo en paralelo: el usuario aceptó usar ayudantes para partes
+independientes, avisándole antes con el gasto estimado (≈14 % de la sesión por
+bloque de dos ayudantes).
 
 ## Formato .cba de CD Bank (resumen)
 
