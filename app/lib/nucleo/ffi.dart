@@ -55,8 +55,17 @@ typedef ScanAddC = Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf
 typedef ScanAddD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, int);
 typedef ScanUpdC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64);
 typedef ScanUpdD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int);
-typedef ReportC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Int64, Int64, Int32);
-typedef ReportD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, int, int, int);
+typedef ReportC = Int32 Function(
+  Pointer<TTCatalog>,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Int64,
+  Int64,
+  Int32,
+  Int32,
+);
+typedef ReportD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, int, int, int, int);
 
 /// Error del núcleo, con el mensaje en castellano que da tt_last_error().
 class ErrorNucleo implements Exception {
@@ -90,7 +99,7 @@ class Nucleo {
       volumeOf = l.lookupFunction<OpenVolC, OpenVolC>('tt_volume_of'),
       scanAdd = l.lookupFunction<ScanAddC, ScanAddD>('tt_scan_add'),
       scanUpdate = l.lookupFunction<ScanUpdC, ScanUpdD>('tt_scan_update'),
-      report = l.lookupFunction<ReportC, ReportD>('tt_report');
+      report = l.lookupFunction<ReportC, ReportD>('tt_report_ex');
 
   final Pointer<Utf8> Function() version;
   final Pointer<Utf8> Function() lastError;

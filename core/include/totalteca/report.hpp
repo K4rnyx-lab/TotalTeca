@@ -46,6 +46,11 @@ struct ReportTable {
     std::vector<std::vector<std::string>> rows;
     std::vector<std::string> totals;  // vacío = sin fila de totales
     std::vector<std::string> notes;   // p. ej. qué unidades de tamaño se usan
+    // Opcionales (vacíos = no se usan): nivel de sangría de la primera columna y
+    // filas en negrita (carpetas del informe en árbol).
+    std::vector<int> row_levels;
+    std::vector<bool> row_bold;
+    bool bold_row(size_t i) const { return i < row_bold.size() && row_bold[i]; }
 };
 
 struct UnitsReportOptions {
@@ -60,6 +65,9 @@ struct ListingOptions {
     bool recursive = false;            // CD Bank solo lista el nivel actual
     bool col_size = true, col_type = true, col_date = true, col_path = false;
     bool folders_uppercase = false;    // «Folder uppercase» de CD Bank
+    // En árbol: cada carpeta (en negrita, con el tamaño de todo su contenido) y debajo,
+    // con sangría, sus archivos y subcarpetas, por niveles. Implica recursive.
+    bool tree = false;
     std::vector<int64_t> only_ids;     // «Sólo lo seleccionado» (vacío = todo)
 };
 ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOptions& txt);

@@ -63,16 +63,256 @@ const categorias = <String, List<String>>{
   ],
 };
 
-IconData iconoEntrada(Entrada e) {
-  if (e.esCarpeta) return Icons.folder;
-  final x = e.extension.toLowerCase();
-  if (categorias['Música']!.contains(x)) return Icons.audio_file_outlined;
-  if (categorias['Imágenes']!.contains(x)) return Icons.image_outlined;
-  if (categorias['Vídeo']!.contains(x)) return Icons.video_file_outlined;
-  if (categorias['Comprimidos']!.contains(x)) return Icons.folder_zip_outlined;
-  if (categorias['Documentos']!.contains(x) || categorias['Textos']!.contains(x)) return Icons.description_outlined;
-  if (categorias['Juegos y ROMs']!.contains(x)) return Icons.sports_esports_outlined;
-  if (categorias['Ejecutables']!.contains(x)) return Icons.terminal;
-  if (categorias['Código fuente']!.contains(x)) return Icons.code;
-  return Icons.insert_drive_file_outlined;
+/// Aspecto de cada clase de archivo en las listas: icono y color del texto
+/// (uno oscuro para el tema claro y otro claro para el oscuro, ambos legibles).
+class TipoArchivo {
+  const TipoArchivo(this.nombre, this.icono, this.claro, this.oscuro, this.extensiones);
+  final String nombre;
+  final IconData icono;
+  final Color? claro, oscuro;
+  final List<String> extensiones;
+  Color? color(Brightness b) => b == Brightness.dark ? oscuro : claro;
 }
+
+const tiposArchivo = <TipoArchivo>[
+  TipoArchivo('Word', Icons.description, Color(0xFF1D4ED8), Color(0xFF93C5FD), [
+    'doc',
+    'docx',
+    'docm',
+    'dot',
+    'dotx',
+    'odt',
+    'rtf',
+    'wpd',
+  ]),
+  TipoArchivo('PDF', Icons.picture_as_pdf, Color(0xFFB91C1C), Color(0xFFFCA5A5), ['pdf', 'xps']),
+  TipoArchivo('Hoja de cálculo', Icons.table_chart, Color(0xFF15803D), Color(0xFF86EFAC), [
+    'xls',
+    'xlsx',
+    'xlsm',
+    'ods',
+    'csv',
+  ]),
+  TipoArchivo('Presentación', Icons.slideshow, Color(0xFFC2410C), Color(0xFFFDBA74), [
+    'ppt',
+    'pptx',
+    'pps',
+    'ppsx',
+    'odp',
+  ]),
+  TipoArchivo('Libro electrónico', Icons.menu_book, Color(0xFF92400E), Color(0xFFFCD34D), [
+    'epub',
+    'mobi',
+    'azw',
+    'azw3',
+    'fb2',
+    'djvu',
+    'cbr',
+    'cbz',
+  ]),
+  TipoArchivo('Audio', Icons.audio_file, Color(0xFF7E22CE), Color(0xFFD8B4FE), [
+    'mp3',
+    'flac',
+    'ogg',
+    'opus',
+    'wav',
+    'wma',
+    'm4a',
+    'aac',
+    'ape',
+    'mpc',
+    'wv',
+    'aiff',
+    'aif',
+    'dsf',
+    'dff',
+    'mid',
+    'midi',
+    'ac3',
+    'dts',
+    'mka',
+  ]),
+  TipoArchivo('Lista de reproducción', Icons.queue_music, Color(0xFF7E22CE), Color(0xFFD8B4FE), [
+    'm3u',
+    'm3u8',
+    'pls',
+    'cue',
+  ]),
+  TipoArchivo('Vídeo', Icons.movie, Color(0xFFBE185D), Color(0xFFF9A8D4), [
+    'avi',
+    'mkv',
+    'mp4',
+    'm4v',
+    'mov',
+    'wmv',
+    'mpg',
+    'mpeg',
+    'm2ts',
+    'mts',
+    'ts',
+    'vob',
+    'webm',
+    'flv',
+    '3gp',
+    'divx',
+    'ogv',
+    'rm',
+    'rmvb',
+  ]),
+  TipoArchivo('Subtítulos', Icons.subtitles, Color(0xFF0E7490), Color(0xFF67E8F9), [
+    'srt',
+    'ass',
+    'ssa',
+    'sub',
+    'idx',
+    'vtt',
+  ]),
+  TipoArchivo('Imagen', Icons.image, Color(0xFF0F766E), Color(0xFF5EEAD4), [
+    'jpg',
+    'jpeg',
+    'png',
+    'gif',
+    'bmp',
+    'tif',
+    'tiff',
+    'webp',
+    'heic',
+    'psd',
+    'raw',
+    'cr2',
+    'nef',
+    'arw',
+    'dng',
+    'svg',
+    'ico',
+  ]),
+  TipoArchivo('Imagen de disco', Icons.album, Color(0xFF475569), Color(0xFFCBD5E1), [
+    'iso',
+    'img',
+    'bin',
+    'nrg',
+    'mdf',
+    'mds',
+    'ccd',
+    'vhd',
+    'vhdx',
+  ]),
+  TipoArchivo('Comprimido', Icons.folder_zip, Color(0xFFA16207), Color(0xFFFDE047), [
+    'zip',
+    'rar',
+    '7z',
+    'gz',
+    'tar',
+    'bz2',
+    'xz',
+    'cab',
+    'tgz',
+    'zst',
+  ]),
+  TipoArchivo('Juego o ROM', Icons.sports_esports, Color(0xFF4D7C0F), Color(0xFFBEF264), [
+    'nes',
+    'sfc',
+    'smc',
+    'gb',
+    'gbc',
+    'gba',
+    'n64',
+    'z64',
+    'v64',
+    'nds',
+    '3ds',
+    'cia',
+    'gen',
+    'smd',
+    'sms',
+    'gg',
+    'pce',
+    'a26',
+    'lnx',
+    'ngp',
+    'ws',
+    'cso',
+    'chd',
+    'gcm',
+    'rvz',
+    'wbfs',
+    'xci',
+    'nsp',
+  ]),
+  TipoArchivo('Programa', Icons.terminal, Color(0xFF9F1239), Color(0xFFFDA4AF), [
+    'exe',
+    'msi',
+    'bat',
+    'cmd',
+    'com',
+    'dll',
+    'apk',
+    'sh',
+    'ps1',
+    'jar',
+  ]),
+  TipoArchivo('Código fuente', Icons.code, Color(0xFF4338CA), Color(0xFFA5B4FC), [
+    'c',
+    'cpp',
+    'h',
+    'hpp',
+    'cs',
+    'java',
+    'py',
+    'js',
+    'ts',
+    'dart',
+    'pas',
+    'bas',
+    'html',
+    'htm',
+    'css',
+    'php',
+    'go',
+    'rs',
+    'kt',
+    'swift',
+  ]),
+  TipoArchivo('Fuente', Icons.font_download, Color(0xFF6D28D9), Color(0xFFC4B5FD), [
+    'ttf',
+    'otf',
+    'fon',
+    'woff',
+    'woff2',
+  ]),
+  TipoArchivo('Texto', Icons.article, Color(0xFF4B5563), Color(0xFFD1D5DB), [
+    'txt',
+    'nfo',
+    'diz',
+    'log',
+    'md',
+    'ini',
+    'cfg',
+    'xml',
+    'json',
+    'yaml',
+    'yml',
+    'sfv',
+    'md5',
+    'sha1',
+  ]),
+];
+
+const tipoCarpeta = TipoArchivo('Carpeta', Icons.folder, colorCarpeta, colorCarpeta, []);
+const tipoOtro = TipoArchivo('Otro', Icons.insert_drive_file_outlined, null, null, []);
+
+final _porExtension = {
+  for (final t in tiposArchivo.reversed)
+    for (final x in t.extensiones) x: t,
+};
+
+TipoArchivo tipoDe(Entrada e) => e.esCarpeta ? tipoCarpeta : _porExtension[e.extension.toLowerCase()] ?? tipoOtro;
+
+IconData iconoEntrada(Entrada e) => tipoDe(e).icono;
+
+/// Color del icono de una entrada (las carpetas, en su ámbar de siempre).
+Color? colorIcono(BuildContext context, Entrada e) => tipoDe(e).color(Theme.of(context).brightness);
+
+/// Color del texto de la fila: el del tipo de archivo; las carpetas, con el normal.
+Color? colorTexto(BuildContext context, Entrada e) =>
+    e.esCarpeta ? null : tipoDe(e).color(Theme.of(context).brightness);

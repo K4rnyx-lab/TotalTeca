@@ -231,12 +231,13 @@ class Catalogo {
     int? unidad,
     int? carpeta,
     bool recursivo = true,
+    bool arbol = true,
   }) => _tarea((n, c) {
     final r = conCadenas([
       tipo,
       formato,
       destino,
-    ], (s) => n.report(c, s[0], s[1], s[2], unidad ?? -1, carpeta ?? -1, recursivo ? 1 : 0));
+    ], (s) => n.report(c, s[0], s[1], s[2], unidad ?? -1, carpeta ?? -1, recursivo ? 1 : 0, arbol ? 1 : 0));
     if (r != 0) throw ErrorNucleo(n.ultimoError());
   });
 

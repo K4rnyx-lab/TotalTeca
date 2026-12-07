@@ -38,7 +38,9 @@ DAT. Pantallas de Windows (Flutter, en `app/`) hechas el 07/12/2026: ventana al
 estilo Easy CD-DA (barra de módulos; árbol de grupos/unidades/carpetas, lista y
 ficha rápida), búsqueda avanzada, importar CD Bank, añadir/actualizar unidades
 (localiza la unidad conectada por número de serie), nuevo grupo, informes en 8
-formatos, tema claro/oscuro, atajos de teclado. GitHub compila la versión
+formatos (orden: Excel, Word, Texto, CSV, HTML, RTF, LibreOffice; la «Lista de archivos»
+con subcarpetas sale en árbol por niveles o como lista con columna «Carpeta»), iconos y
+colores de texto por tipo de archivo, tema claro/oscuro, atajos de teclado. GitHub compila la versión
 portable de Windows (con bibliotecas de Visual C++ y `portable.txt`: ajustes en
 `ajustes\` junto al .exe y recientes relativos). Pendiente de la fase 1: instalador; mejoras posibles:
 progreso real de lectura (el núcleo tiene ScanOptions.progress, falta en capi.h),
