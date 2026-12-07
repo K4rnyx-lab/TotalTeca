@@ -35,12 +35,15 @@ String fechaLegible(int segundos) {
   return '${_dos(d.day)}/${_dos(d.month)}/${d.year} ${_dos(d.hour)}:${_dos(d.minute)}';
 }
 
-/// Fecha ISO 8601 del catálogo → «31/12/2026 18:05».
+/// Fecha ISO 8601 del catálogo → «31/12/2026 18:05», o solo «31/12/2026» si no
+/// tiene hora (CD Bank guarda solo el día).
 String fechaIsoLegible(String iso) {
   final d = DateTime.tryParse(iso);
   if (d == null) return iso;
-  final l = d.toLocal();
-  return '${_dos(l.day)}/${_dos(l.month)}/${l.year} ${_dos(l.hour)}:${_dos(l.minute)}';
+  final l = d.isUtc ? d.toLocal() : d;
+  final dia = '${_dos(l.day)}/${_dos(l.month)}/${l.year}';
+  if (!iso.contains('T') && !iso.contains(' ') || (l.hour == 0 && l.minute == 0 && l.second == 0)) return dia;
+  return '$dia ${_dos(l.hour)}:${_dos(l.minute)}';
 }
 
 /// «1 archivo», «2 archivos».

@@ -40,6 +40,9 @@ void main() {
     expect(tamanoLegible(999999), '1,00 MB');
     expect(miles(2515553), '2.515.553');
     expect(cuenta(1, 'archivo', 'archivos'), '1 archivo');
+    expect(fechaIsoLegible('2025-01-03'), '03/01/2025');
+    expect(fechaIsoLegible('2025-01-03T00:00:00'), '03/01/2025');
+    expect(fechaIsoLegible('2026-12-07T18:05:00'), '07/12/2026 18:05');
   });
 
   test('versión del núcleo', () {
