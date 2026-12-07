@@ -20,7 +20,7 @@ https://claude.ai/artifact/6GnNF1fVU1ToMgZExbnsoN
 - Interfaz: Flutter (Windows 10/11 x64 y ARM, Android APK).
 - Descartado el 07/12/2026 para acortar el desarrollo: edición clásica (Qt, Windows 7/8 y 32 bits), versión para Linux y versión web para iPhone/iPad. Sin Windows XP/Vista/7/8 ni 32 bits.
 - Linux solo se usa como entorno de desarrollo y pruebas del núcleo, no como producto.
-- Windows: instalador y versión portátil.
+- Windows: instalador y versión portable (el usuario prefiere «portable», no «portátil»).
 - Interfaz amigable al estilo Easy CD-DA, no al de CD Bank.
 - Icono: cuadrado redondeado verde azulado (#0F766E), disco claro, «T» ámbar (#F59E0B) en el centro, triángulo de reproducción rojo teja (#B5574E).
 - Versión: TotalTeca 2026, versión interna 1.0.0 (20261207).
@@ -39,7 +39,7 @@ estilo Easy CD-DA (barra de módulos; árbol de grupos/unidades/carpetas, lista 
 ficha rápida), búsqueda avanzada, importar CD Bank, añadir/actualizar unidades
 (localiza la unidad conectada por número de serie), nuevo grupo, informes en 8
 formatos, tema claro/oscuro, atajos de teclado. GitHub compila la versión
-portátil de Windows (con bibliotecas de Visual C++ y `portable.txt`: ajustes en
+portable de Windows (con bibliotecas de Visual C++ y `portable.txt`: ajustes en
 `ajustes\` junto al .exe y recientes relativos). Pendiente de la fase 1: instalador; mejoras posibles:
 progreso real de lectura (el núcleo tiene ScanOptions.progress, falta en capi.h),
 varios catálogos en pestañas, tutorial inicial.
