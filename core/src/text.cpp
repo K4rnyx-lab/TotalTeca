@@ -1,0 +1,85 @@
+// TotalTeca 2026 – utilidades de texto, tamaños y fechas.
+#include "totalteca/text.hpp"
+
+#include <cctype>
+#include <cmath>
+#include <cstdio>
+
+namespace totalteca {
+
+namespace {
+// Windows-1252, posiciones 0x80–0x9F (el resto coincide con Latin-1).
+const char32_t kCp1252High[32] = {
+    0x20AC, 0xFFFD, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021,
+    0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0xFFFD, 0x017D, 0xFFFD,
+    0xFFFD, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
+    0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0xFFFD, 0x017E, 0x0178};
+
+void append_utf8(std::string& out, char32_t cp) {
+    if (cp < 0x80) {
+        out += static_cast<char>(cp);
+    } else if (cp < 0x800) {
+        out += static_cast<char>(0xC0 | (cp >> 6));
+        out += static_cast<char>(0x80 | (cp & 0x3F));
+    } else {
+        out += static_cast<char>(0xE0 | (cp >> 12));
+        out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+        out += static_cast<char>(0x80 | (cp & 0x3F));
+    }
+}
+}  // namespace
+
+std::string cp1252_to_utf8(const std::string& in) {
+    std::string out;
+    out.reserve(in.size() + in.size() / 8);
+    for (unsigned char c : in) {
+        if (c < 0x80) out += static_cast<char>(c);
+        else if (c < 0xA0) append_utf8(out, kCp1252High[c - 0x80]);
+        else append_utf8(out, c);
+    }
+    return out;
+}
+
+std::string extension_of(const std::string& name) {
+    auto dot = name.find_last_of('.');
+    if (dot == std::string::npos || dot == 0 || dot + 1 == name.size()) return {};
+    std::string ext = name.substr(dot + 1);
+    if (ext.size() > 12) return {};  // no es una extensión real ("Archivo.v2 final de 2020")
+    for (auto& ch : ext) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    return ext;
+}
+
+std::string group_thousands(int64_t n, const NumberFormat& nf) {
+    bool neg = n < 0;
+    std::string digits = std::to_string(neg ? -n : n);
+    std::string out;
+    int count = 0;
+    for (auto it = digits.rbegin(); it != digits.rend(); ++it) {
+        if (count && count % 3 == 0) out.insert(out.begin(), nf.thousands_sep);
+        out.insert(out.begin(), *it);
+        ++count;
+    }
+    return neg ? "-" + out : out;
+}
+
+std::string human_size(int64_t bytes, SizeBase base, const NumberFormat& nf) {
+    static const char* kUnits[] = {"B", "KB", "MB", "GB", "TB", "PB"};
+    const double step = base == SizeBase::Decimal ? 1000.0 : 1024.0;
+    double v = static_cast<double>(bytes);
+    int u = 0;
+    while (std::fabs(v) >= step && u < 5) {
+        v /= step;
+        ++u;
+    }
+    if (u == 0) return group_thousands(bytes, nf) + " B";
+    // 3 cifras significativas: 1,09 TB · 57,6 GB · 512 MB
+    int decimals = std::fabs(v) < 10 ? 2 : (std::fabs(v) < 100 ? 1 : 0);
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%.*f", decimals, v);
+    std::string s = buf;
+    for (auto& ch : s)
+        if (ch == '.') ch = nf.decimal_sep;
+    return s + " " + kUnits[u];
+}
+
+}  // namespace totalteca

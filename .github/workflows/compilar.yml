@@ -1,0 +1,49 @@
+name: Compilar y probar
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  nucleo:
+    name: Núcleo · ${{ matrix.nombre }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nombre: Windows 64 bits
+            os: windows-latest
+            cmake_args: -A x64
+          - nombre: Windows 32 bits
+            os: windows-latest
+            cmake_args: -A Win32
+          - nombre: Linux
+            os: ubuntu-latest
+            cmake_args: -DCMAKE_BUILD_TYPE=Release
+          - nombre: macOS
+            os: macos-latest
+            cmake_args: -DCMAKE_BUILD_TYPE=Release
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar
+        run: cmake -S core -B build ${{ matrix.cmake_args }}
+
+      - name: Compilar
+        run: cmake --build build --config Release --parallel
+
+      - name: Pruebas
+        working-directory: build
+        run: ctest -C Release --output-on-failure
+
+      - name: Guardar herramienta de prueba
+        uses: actions/upload-artifact@v4
+        with:
+          name: ttcli-${{ matrix.nombre }}
+          path: |
+            build/ttcli
+            build/Release/ttcli.exe
+          if-no-files-found: ignore
+          retention-days: 14

@@ -1,0 +1,28 @@
+// TotalTeca 2026 – guardar el catálogo comprimido (.ttcz) o sin comprimir (.ttc).
+//
+// .ttc  : base de datos SQLite tal cual. Abre y guarda al instante. Más espacio.
+// .ttcz : el mismo catálogo compactado y comprimido. Ocupa unas 3–4 veces menos;
+//         al abrirlo se descomprime a una copia de trabajo y al guardar se vuelve
+//         a comprimir (tarda unos segundos en catálogos grandes).
+#pragma once
+
+#include <string>
+
+#include "totalteca/catalog.hpp"
+
+namespace totalteca {
+
+enum class SaveFormat { Uncompressed, Compressed };
+
+// Guarda una copia del catálogo abierto en el formato elegido.
+// La copia se escribe primero en un archivo temporal y se sustituye al final,
+// para no dejar nunca un catálogo a medias si se corta la luz.
+void save_catalog_as(Catalog& cat, const std::string& dest_path, SaveFormat fmt);
+
+// ¿Es un catálogo comprimido? (comprueba el contenido, no la extensión)
+bool is_compressed_catalog(const std::string& path);
+
+// Descomprime un .ttcz a una copia de trabajo .ttc.
+void decompress_catalog(const std::string& ttcz_path, const std::string& work_ttc_path);
+
+}  // namespace totalteca
