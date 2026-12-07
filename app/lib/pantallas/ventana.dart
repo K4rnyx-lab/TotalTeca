@@ -8,10 +8,14 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
 import '../estado.dart';
+import '../nucleo/catalogo.dart';
+import '../nucleo/modelos.dart';
 import '../util/formato.dart';
+import '../util/vigilante_unidades.dart';
 import 'acciones.dart';
 import 'buscar.dart';
 import 'catalogo_vista.dart';
+import 'iconos.dart';
 import 'informes.dart';
 import 'inicio.dart';
 
@@ -27,6 +31,7 @@ class VentanaPrincipal extends StatefulWidget {
 class _VentanaPrincipalState extends State<VentanaPrincipal> {
   EstadoApp get estado => widget.estado;
   late final AppLifecycleListener _ciclo;
+  late final VigilanteUnidades _vigilante = VigilanteUnidades(_alConectar);
 
   @override
   void initState() {
@@ -38,6 +43,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     );
     // Atajos globales: funcionan aunque el foco se haya perdido (p. ej. tras cambiar de módulo).
     HardwareKeyboard.instance.addHandler(_teclaGlobal);
+    _vigilante.empezar();
     final r = widget.abrirAlEmpezar;
     if (r != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => abrirCatalogo(context, estado, r));
@@ -61,8 +67,84 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_teclaGlobal);
     _ciclo.dispose();
+    _vigilante.parar();
     estado.cerrar(avisar: false);
     super.dispose();
+  }
+
+  /// Aviso al conectar una unidad o meter un disco: si ya está en el catálogo,
+  /// ofrece verla o actualizarla; si no, añadirla.
+  void _alConectar(String raiz) {
+    if (!mounted || !estado.ajustes.avisarUnidades) return;
+    final c = estado.catalogo;
+    if (c == null) return; // sin catálogo abierto no hay dónde añadirla
+    final v = Catalogo.volumen(raiz);
+    if (v == null) return;
+    final nombre = v.etiqueta.isEmpty || v.etiqueta == '/' ? raiz : '«${v.etiqueta}» ($raiz)';
+    final datos = [
+      if (v.tipoSoporte != 0) nombreSoporte(v.tipoSoporte),
+      if (v.capacidad > 0) tamanoLegible(v.capacidad),
+      if (v.sistemaArchivos.isNotEmpty) v.sistemaArchivos,
+    ].join(' · ');
+    final ya = v.serie.isEmpty
+        ? <Unidad>[]
+        : [
+            for (final u in estado.unidades)
+              if (u.serie == v.serie) u,
+          ];
+    final m = ScaffoldMessenger.of(context);
+    void cerrar() => m.hideCurrentMaterialBanner();
+    final cs = Theme.of(context).colorScheme;
+    m
+      ..hideCurrentMaterialBanner()
+      ..showMaterialBanner(
+        MaterialBanner(
+          backgroundColor: cs.secondaryContainer,
+          leading: Icon(iconoSoporte(v.tipoSoporte), color: cs.onSecondaryContainer),
+          content: Text(
+            ya.isEmpty
+                ? 'Se ha conectado $nombre${datos.isEmpty ? '' : ' · $datos'}. No está en el catálogo.'
+                : 'Se ha conectado $nombre. Ya está en el catálogo como «${ya.first.nombre}»'
+                      '${ya.length > 1 ? ' y ${cuenta(ya.length - 1, 'unidad más', 'unidades más')}' : ''}'
+                      '${ya.first.modificada.isNotEmpty ? ', leída el ${fechaIsoLegible(ya.first.modificada)}' : ''}.',
+            style: TextStyle(color: cs.onSecondaryContainer),
+          ),
+          actions: [
+            if (ya.isEmpty)
+              FilledButton.icon(
+                icon: const Icon(Icons.add_to_drive_outlined),
+                onPressed: () {
+                  cerrar();
+                  if (_libre) anadirUnidad(context, estado, raiz);
+                },
+                label: const Text('Añadir al catálogo…'),
+              )
+            else ...[
+              TextButton(
+                onPressed: () {
+                  cerrar();
+                  estado.cambiarModulo(Modulo.catalogo);
+                  estado.desplegarHasta(estado.rutaUnidad(ya.first.id));
+                  estado.irA(ya.first.id, null);
+                },
+                child: const Text('Ver en el catálogo'),
+              ),
+              FilledButton.icon(
+                icon: const Icon(Icons.sync),
+                onPressed: () {
+                  cerrar();
+                  if (!_libre) return;
+                  estado.cambiarModulo(Modulo.catalogo);
+                  estado.irA(ya.first.id, null);
+                  actualizarUnidad(context, estado);
+                },
+                label: const Text('Actualizar…'),
+              ),
+            ],
+            TextButton(onPressed: cerrar, child: const Text('Cerrar')),
+          ],
+        ),
+      );
   }
 
   bool get _hayCatalogo => estado.catalogo != null;
@@ -312,15 +394,35 @@ class _BarraModulos extends StatelessWidget {
                 ),
               ),
             ),
-            PopupMenuButton<ThemeMode>(
-              tooltip: 'Tema',
+            PopupMenuButton<Object>(
+              tooltip: 'Tema y avisos',
               icon: Icon(Icons.brightness_6_outlined, color: frente),
-              initialValue: estado.ajustes.tema,
-              onSelected: estado.cambiarTema,
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: ThemeMode.system, child: Text('Tema del sistema')),
-                PopupMenuItem(value: ThemeMode.light, child: Text('Tema claro')),
-                PopupMenuItem(value: ThemeMode.dark, child: Text('Tema oscuro')),
+              onSelected: (v) {
+                if (v is ThemeMode) estado.cambiarTema(v);
+                if (v == 'avisar') estado.cambiarAvisarUnidades(!estado.ajustes.avisarUnidades);
+              },
+              itemBuilder: (_) => [
+                CheckedPopupMenuItem(
+                  value: ThemeMode.system,
+                  checked: estado.ajustes.tema == ThemeMode.system,
+                  child: const Text('Tema del sistema'),
+                ),
+                CheckedPopupMenuItem(
+                  value: ThemeMode.light,
+                  checked: estado.ajustes.tema == ThemeMode.light,
+                  child: const Text('Tema claro'),
+                ),
+                CheckedPopupMenuItem(
+                  value: ThemeMode.dark,
+                  checked: estado.ajustes.tema == ThemeMode.dark,
+                  child: const Text('Tema oscuro'),
+                ),
+                const PopupMenuDivider(),
+                CheckedPopupMenuItem(
+                  value: 'avisar',
+                  checked: estado.ajustes.avisarUnidades,
+                  child: const Text('Avisar al conectar una unidad'),
+                ),
               ],
             ),
             IconButton(
