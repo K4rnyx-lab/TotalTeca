@@ -351,14 +351,19 @@ class _VistaBuscarState extends State<VistaBuscar> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
                     children: [
-                      Icon(iconoEntrada(x), color: x.esCarpeta ? colorCarpeta : null),
+                      Icon(iconoEntrada(x), color: colorIcono(context, x)),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(x.nombre, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            Text(
+                              x.nombre,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: colorTexto(context, x)),
+                            ),
                             Text(
                               x.ruta,
                               maxLines: 1,

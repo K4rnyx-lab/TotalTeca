@@ -84,6 +84,11 @@ TT_API int tt_scan_update(TTCatalog* c, const char* path, int64_t unit_id);
  * Devuelve 0 si va bien. */
 TT_API int tt_report(TTCatalog* c, const char* kind, const char* format, const char* out_path,
                      int64_t unit_id, int64_t folder_id, int recursive);
+/* Igual que tt_report, con la forma de la «lista» con subcarpetas. layout 0: lista con
+ * una columna «Carpeta» en cada fila; 1: en árbol (cada carpeta en negrita con el tamaño
+ * de su contenido y, debajo y con sangría, sus archivos y subcarpetas). En CSV siempre 0. */
+TT_API int tt_report_ex(TTCatalog* c, const char* kind, const char* format, const char* out_path,
+                        int64_t unit_id, int64_t folder_id, int recursive, int layout);
 
 #ifdef __cplusplus
 }

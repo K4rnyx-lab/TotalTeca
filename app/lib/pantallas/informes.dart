@@ -38,14 +38,14 @@ const _tipos = [
 ];
 
 const _formatos = <(String, String)>[
-  ('html', 'Página web (HTML)'),
   ('xlsx', 'Excel (.xlsx)'),
   ('docx', 'Word (.docx)'),
+  ('txt', 'Texto (.txt)'),
+  ('csv', 'CSV'),
+  ('html', 'Página web (HTML)'),
+  ('rtf', 'RTF'),
   ('ods', 'LibreOffice Calc (.ods)'),
   ('odt', 'LibreOffice Writer (.odt)'),
-  ('csv', 'CSV'),
-  ('rtf', 'RTF'),
-  ('txt', 'Texto'),
 ];
 
 class VistaInformes extends StatefulWidget {
@@ -57,8 +57,9 @@ class VistaInformes extends StatefulWidget {
 
 class _VistaInformesState extends State<VistaInformes> {
   String _tipo = 'unidades';
-  String _formato = 'html';
+  String _formato = 'xlsx';
   bool _recursivo = true;
+  bool _arbol = true;
   bool _abrirAlTerminar = true;
 
   EstadoApp get e => widget.estado;
@@ -87,7 +88,15 @@ class _VistaInformesState extends State<VistaInformes> {
     try {
       await e.enTarea(
         'Creando ${tipo.titulo.toLowerCase()}…',
-        () => c.informe(_tipo, _formato, ruta, unidad: ubic?.unidad, carpeta: ubic?.carpeta?.id, recursivo: _recursivo),
+        () => c.informe(
+          _tipo,
+          _formato,
+          ruta,
+          unidad: ubic?.unidad,
+          carpeta: ubic?.carpeta?.id,
+          recursivo: _recursivo,
+          arbol: _arbol,
+        ),
       );
     } catch (err) {
       if (mounted) await mostrarError(context, err);
@@ -194,6 +203,36 @@ class _VistaInformesState extends State<VistaInformes> {
                         title: const Text('Incluir subcarpetas'),
                         subtitle: const Text('Sin marcar, solo el nivel de la carpeta, como hacía CD Bank.'),
                       ),
+                      if (_recursivo) ...[
+                        const SizedBox(height: 8),
+                        Text('Cómo mostrar las carpetas', style: t.titleSmall),
+                        const SizedBox(height: 8),
+                        SegmentedButton<bool>(
+                          segments: const [
+                            ButtonSegment(
+                              value: true,
+                              icon: Icon(Icons.account_tree_outlined),
+                              label: Text('En árbol'),
+                            ),
+                            ButtonSegment(
+                              value: false,
+                              icon: Icon(Icons.view_list_outlined),
+                              label: Text('Lista con columna «Carpeta»'),
+                            ),
+                          ],
+                          selected: {_arbol},
+                          onSelectionChanged: (v) => setState(() => _arbol = v.first),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          _formato == 'csv'
+                              ? 'En CSV siempre va como lista, con la carpeta de cada archivo en su columna.'
+                              : _arbol
+                              ? 'Cada carpeta en negrita con el tamaño de todo su contenido y, debajo y con sangría, sus archivos y subcarpetas, por niveles.'
+                              : 'Una fila por archivo, con la carpeta a la que pertenece en su propia columna (cómoda para ordenar y filtrar en Excel).',
+                          style: TextStyle(color: cs.onSurfaceVariant),
+                        ),
+                      ],
                     ],
                     const SizedBox(height: 24),
                     CheckboxListTile(

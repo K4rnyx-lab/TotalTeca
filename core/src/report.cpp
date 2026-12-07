@@ -353,7 +353,8 @@ ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOp
 
     std::string base_label = u->name + ":\\";
     if (opt.folder_id && by_id.count(*opt.folder_id)) base_label = cat.path_of(*opt.folder_id);
-    t.subtitle += " · " + base_label + (opt.recursive ? " (con subcarpetas)" : "");
+    t.subtitle += " · " + base_label +
+                  (opt.tree ? " (en árbol, con subcarpetas)" : opt.recursive ? " (con subcarpetas)" : "");
 
     t.headers.push_back("Nombre");
     t.right_align.push_back(false);
@@ -362,9 +363,25 @@ ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOp
     if (opt.col_type) { t.headers.push_back("Tipo"); t.right_align.push_back(false); }
     if (opt.col_date) { t.headers.push_back("Fecha"); t.right_align.push_back(false); }
 
+    const bool recursive = opt.recursive || opt.tree;
+    // Tamaño de cada carpeta con todo su contenido (para el árbol).
+    std::unordered_map<int64_t, int64_t> dir_size;
+    if (opt.tree) {
+        std::function<int64_t(const Entry*)> sum = [&](const Entry* d) -> int64_t {
+            int64_t s = 0;
+            auto it = children.find(d->id);
+            if (it != children.end())
+                for (const Entry* ch : it->second) s += ch->is_dir ? sum(ch) : ch->size;
+            dir_size[d->id] = s;
+            return s;
+        };
+        for (auto& e : entries)
+            if (e.is_dir && !e.parent_id) sum(&e);
+    }
+
     int64_t total = 0, nfiles = 0, nfolders = 0;
-    std::function<void(std::vector<const Entry*>, const std::string&)> walk =
-        [&](std::vector<const Entry*> level, const std::string& folder) {
+    std::function<void(std::vector<const Entry*>, const std::string&, int)> walk =
+        [&](std::vector<const Entry*> level, const std::string& folder, int depth) {
             sort_level(level);
             for (const Entry* e : level) {
                 bool include = only.empty() || only.count(e->id);
@@ -373,23 +390,30 @@ ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOp
                     if (e->is_dir && opt.folders_uppercase) name = apply_case(name, CaseMode::Upper);
                     std::vector<std::string> row{name};
                     if (opt.col_path) row.push_back(txtf(folder, txt));
-                    if (opt.col_size) row.push_back(human_size(e->size, txt.size_base, txt.numbers));
+                    if (opt.col_size) {
+                        if (opt.tree && e->is_dir) row.push_back(human_size(dir_size[e->id], txt.size_base, txt.numbers));
+                        else row.push_back(human_size(e->size, txt.size_base, txt.numbers));
+                    }
                     if (opt.col_type) row.push_back(type_label(e->ext, e->is_dir));
                     if (opt.col_date) row.push_back(format_date(e->mtime, txt.date_format));
                     t.rows.push_back(std::move(row));
+                    if (opt.tree) {
+                        t.row_levels.push_back(depth);
+                        t.row_bold.push_back(e->is_dir);
+                    }
                     if (e->is_dir) ++nfolders;
                     else { ++nfiles; total += e->size; }
                 }
-                if (opt.recursive && e->is_dir && children.count(e->id))
-                    walk(children[e->id], folder.empty() ? e->name : folder + "\\" + e->name);
+                if (recursive && e->is_dir && children.count(e->id))
+                    walk(children[e->id], folder.empty() ? e->name : folder + "\\" + e->name, depth + 1);
             }
         };
-    if (opt.folder_id) walk(children[*opt.folder_id], "");
-    else walk(roots, "");
+    if (opt.folder_id) walk(children[*opt.folder_id], "", 0);
+    else walk(roots, "", 0);
 
     t.totals.assign(t.headers.size(), "");
-    t.totals[0] = "Total: " + group_thousands(nfolders, txt.numbers) + " carpetas, " +
-                  group_thousands(nfiles, txt.numbers) + " archivos";
+    t.totals[0] = "Total: " + group_thousands(nfolders, txt.numbers) + (nfolders == 1 ? " carpeta, " : " carpetas, ") +
+                  group_thousands(nfiles, txt.numbers) + (nfiles == 1 ? " archivo" : " archivos");
     if (opt.col_size) {
         size_t idx = 1 + (opt.col_path ? 1 : 0);
         t.totals[idx] = human_size(total, txt.size_base, txt.numbers);
@@ -563,7 +587,7 @@ std::string render_xlsx(const ReportTable& t) {
     ++row_no;  // fila vacía
     table_row(t.headers, true);
     const size_t header_row = row_no;
-    for (auto& r : t.rows) table_row(r, false);
+    for (size_t k = 0; k < t.rows.size(); ++k) table_row(t.rows[k], t.bold_row(k));
     if (!t.totals.empty()) table_row(t.totals, true);
     if (!t.notes.empty()) ++row_no;
     for (auto& n : t.notes) single(n, 5);
@@ -692,7 +716,7 @@ std::string render_docx(const ReportTable& t) {
             body += "</w:tr>";
         };
         row(t.headers, 1);
-        for (auto& r : t.rows) row(r, 0);
+        for (size_t k = 0; k < t.rows.size(); ++k) row(t.rows[k], t.bold_row(k) ? 3 : 0);
         if (!t.totals.empty()) row(t.totals, 2);
         body += "</w:tbl>";
     }
@@ -802,7 +826,7 @@ std::string render_ods(const ReportTable& t) {
     if (!t.subtitle.empty()) single(t.subtitle, nullptr);
     empty_row();
     table_row(t.headers, true);
-    for (auto& r : t.rows) table_row(r, false);
+    for (size_t k = 0; k < t.rows.size(); ++k) table_row(t.rows[k], t.bold_row(k));
     if (!t.totals.empty()) table_row(t.totals, true);
     if (!t.notes.empty()) empty_row();
     for (auto& n : t.notes) single(n, "ceN");
@@ -867,7 +891,9 @@ std::string render_odt(const ReportTable& t) {
             for (size_t i = 0; i < ncols; ++i) {
                 const bool rr = is_right(t, i);
                 const char* cs = kind == 1 ? "CeldaEnc" : kind == 2 ? "CeldaTot" : "Celda";
-                const char* ps = kind == 1 ? (rr ? "PEncR" : "PEnc") : kind == 2 ? (rr ? "PBR" : "PB") : (rr ? "PR" : "P");
+                const char* ps = kind == 1 ? (rr ? "PEncR" : "PEnc")
+                                 : kind >= 2 ? (rr ? "PBR" : "PB")  // 3: fila en negrita sin fondo
+                                             : (rr ? "PR" : "P");
                 body += std::string("<table:table-cell table:style-name=\"") + cs +
                         "\" office:value-type=\"string\"><text:p text:style-name=\"" + ps + "\">" +
                         odf_text(cell_at(r, i)) + "</text:p></table:table-cell>";
@@ -877,7 +903,7 @@ std::string render_odt(const ReportTable& t) {
         body += "<table:table-header-rows>";
         row(t.headers, 1);
         body += "</table:table-header-rows>";
-        for (auto& r : t.rows) row(r, 0);
+        for (size_t k = 0; k < t.rows.size(); ++k) row(t.rows[k], t.bold_row(k) ? 3 : 0);
         if (!t.totals.empty()) row(t.totals, 2);
         body += "</table:table>";
     }
@@ -903,7 +929,26 @@ std::string render_odt(const ReportTable& t) {
 
 // --- Exportación ------------------------------------------------------------
 
-std::string render_report(const ReportTable& t, ReportFormat f) {
+// Sangría de la primera columna según row_levels: espacios normales en texto y CSV
+// (alinean en letra de ancho fijo) y espacios largos (U+2003) en el resto, que no se
+// pierden al abrir el archivo en Excel, Word, LibreOffice o el navegador.
+static ReportTable with_indent(const ReportTable& t, ReportFormat f) {
+    ReportTable c = t;
+    const bool plain = f == ReportFormat::Text || f == ReportFormat::Csv;
+    const std::string step = plain ? "    " : "\u2003\u2003";
+    for (size_t k = 0; k < c.rows.size() && k < c.row_levels.size(); ++k) {
+        if (c.rows[k].empty() || c.row_levels[k] <= 0) continue;
+        std::string pre;
+        for (int i = 0; i < c.row_levels[k]; ++i) pre += step;
+        c.rows[k][0] = pre + c.rows[k][0];
+    }
+    c.row_levels.clear();
+    return c;
+}
+
+std::string render_report(const ReportTable& t0, ReportFormat f) {
+    if (!t0.row_levels.empty()) return render_report(with_indent(t0, f), f);
+    const ReportTable& t = t0;
     switch (f) {
         case ReportFormat::Xlsx: return render_xlsx(t);
         case ReportFormat::Docx: return render_docx(t);
@@ -920,14 +965,15 @@ std::string render_report(const ReportTable& t, ReportFormat f) {
                    "h1{font-size:20px;margin:0}p.sub{color:#6b7280;margin:4px 0 16px}"
                    "table{border-collapse:collapse;font-size:13px}th,td{padding:4px 10px;border-bottom:1px solid #e5e7eb}"
                    "th{background:#0F766E;color:#fff;text-align:left}td.r,th.r{text-align:right}"
-                   "tr:nth-child(even) td{background:#f8fafc}tfoot td{font-weight:600;border-top:2px solid #0F766E}"
+                   "tr:nth-child(even) td{background:#f8fafc}tfoot td{font-weight:600;border-top:2px solid #0F766E}tr.b td{font-weight:600}"
                    "p.note{color:#6b7280;font-size:12px}</style></head><body>\n";
             out += "<h1>" + html_escape(t.title) + "</h1>\n<p class=\"sub\">" + html_escape(t.subtitle) + "</p>\n<table>\n<thead><tr>";
             for (size_t i = 0; i < t.headers.size(); ++i)
                 out += std::string("<th") + (right(i) ? " class=\"r\"" : "") + ">" + html_escape(t.headers[i]) + "</th>";
             out += "</tr></thead>\n<tbody>\n";
-            for (auto& r : t.rows) {
-                out += "<tr>";
+            for (size_t k = 0; k < t.rows.size(); ++k) {
+                auto& r = t.rows[k];
+                out += t.bold_row(k) ? "<tr class=\"b\">" : "<tr>";
                 for (size_t i = 0; i < r.size(); ++i)
                     out += std::string("<td") + (right(i) ? " class=\"r\"" : "") + ">" + html_escape(r[i]) + "</td>";
                 out += "</tr>\n";
@@ -1000,7 +1046,7 @@ std::string render_report(const ReportTable& t, ReportFormat f) {
                 out += "\\row\n";
             };
             row(t.headers, true);
-            for (auto& r : t.rows) row(r, false);
+            for (size_t k = 0; k < t.rows.size(); ++k) row(t.rows[k], t.bold_row(k));
             if (!t.totals.empty()) row(t.totals, true);
             out += "\\pard\\par\n";
             for (auto& n : t.notes) out += "{\\i " + rtf_escape(n) + "}\\par\n";

@@ -528,10 +528,11 @@ class _ListaContenidoState extends State<ListaContenido> {
                           e.marcar(x);
                         },
                         onDoubleTap: () => _abrir(x),
+                        color: colorTexto(context, x),
                         celdas: [
                           Row(
                             children: [
-                              Icon(iconoEntrada(x), size: 18, color: x.esCarpeta ? colorCarpeta : null),
+                              Icon(iconoEntrada(x), size: 18, color: colorIcono(context, x)),
                               const SizedBox(width: 6),
                               Expanded(child: Text(x.nombre, maxLines: 1, overflow: TextOverflow.ellipsis)),
                             ],
@@ -683,8 +684,12 @@ class _Fila extends StatelessWidget {
     required this.onDoubleTap,
     required this.celdas,
     required this.columnas,
+    this.color,
   });
   final bool elegida;
+
+  /// Color del texto de toda la fila (el del tipo de archivo); null = el normal.
+  final Color? color;
   final String semantica;
   final VoidCallback onTap, onDoubleTap;
   final List<Widget> celdas;
@@ -699,13 +704,16 @@ class _Fila extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         onDoubleTap: onDoubleTap,
-        child: Row(
-          children: [
-            const SizedBox(width: 8),
-            for (var i = 0; i < celdas.length; i++)
-              _envolver(columnas[i], Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: celdas[i])),
-            const SizedBox(width: 8),
-          ],
+        child: DefaultTextStyle.merge(
+          style: TextStyle(color: color),
+          child: Row(
+            children: [
+              const SizedBox(width: 8),
+              for (var i = 0; i < celdas.length; i++)
+                _envolver(columnas[i], Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: celdas[i])),
+              const SizedBox(width: 8),
+            ],
+          ),
         ),
       ),
     ),

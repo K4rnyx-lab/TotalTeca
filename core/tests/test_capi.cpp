@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string>
 
 #include "totalteca/capi.h"
@@ -90,6 +91,35 @@ int main() {
 
     CHECK(tt_report(c, "unidades", "xlsx", "tt_capi.xlsx", -1, -1, 0) == 0);
     CHECK(tt_report(c, "lista", "html", "tt_capi.html", uid, -1, 1) == 0);
+    auto read_all = [](const char* f) {
+        std::ifstream in(f, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), {});
+    };
+    // Lista con subcarpetas: columna «Carpeta» con la carpeta de cada archivo.
+    CHECK(tt_report_ex(c, "lista", "txt", "tt_capi_l.txt", uid, -1, 1, 0) == 0);
+    {
+        auto txt = read_all("tt_capi_l.txt");
+        CHECK(txt.find("Carpeta") != std::string::npos);
+        auto pf = txt.find("01 Canci\xC3\xB3n.flac ");
+        CHECK(pf != std::string::npos && txt.find(" M\xC3\xBAsica ", pf) < txt.find("\r\n", pf));
+    }
+    // En árbol: el archivo sangrado debajo de su carpeta, y la carpeta con el tamaño de su contenido.
+    CHECK(tt_report_ex(c, "lista", "txt", "tt_capi_a.txt", uid, -1, 1, 1) == 0);
+    {
+        auto txt = read_all("tt_capi_a.txt");
+        auto pm = txt.find("\r\nM\xC3\xBAsica ");
+        auto pc = txt.find("\r\n    01 Canci\xC3\xB3n.flac");
+        CHECK(pm != std::string::npos && pc != std::string::npos && pm < pc);
+        auto ph = txt.find("Nombre ");  // encabezados sin columna «Carpeta»
+        CHECK(ph != std::string::npos && txt.find("Carpeta", ph) > txt.find("\r\n", ph));
+        CHECK(txt.find("300 B") != std::string::npos);
+    }
+    CHECK(tt_report_ex(c, "lista", "xlsx", "tt_capi_a.xlsx", uid, -1, 1, 1) == 0);
+    CHECK(tt_report_ex(c, "lista", "docx", "tt_capi_a.docx", uid, -1, 1, 1) == 0);
+    CHECK(tt_report_ex(c, "lista", "odt", "tt_capi_a.odt", uid, -1, 1, 1) == 0);
+    CHECK(tt_report_ex(c, "lista", "rtf", "tt_capi_a.rtf", uid, -1, 1, 1) == 0);
+    CHECK(tt_report_ex(c, "lista", "html", "tt_capi_a.html", uid, -1, 1, 1) == 0);
+    CHECK(read_all("tt_capi_a.html").find("<tr class=\"b\">") != std::string::npos);
     CHECK(tt_report(c, "otro", "html", "tt_capi_x.html", -1, -1, 0) != 0);
     CHECK(std::string(tt_last_error()).find("desconocido") != std::string::npos);
 

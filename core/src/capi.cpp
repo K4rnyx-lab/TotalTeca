@@ -381,6 +381,11 @@ int tt_scan_update(TTCatalog* c, const char* path, int64_t unit_id) {
 
 int tt_report(TTCatalog* c, const char* kind, const char* format, const char* out_path, int64_t unit_id,
               int64_t folder_id, int recursive) {
+    return tt_report_ex(c, kind, format, out_path, unit_id, folder_id, recursive, 0);
+}
+
+int tt_report_ex(TTCatalog* c, const char* kind, const char* format, const char* out_path, int64_t unit_id,
+                 int64_t folder_id, int recursive, int layout) {
     if (!check(c)) return -1;
     return guard_int([&] {
         using namespace totalteca;
@@ -394,6 +399,10 @@ int tt_report(TTCatalog* c, const char* kind, const char* format, const char* ou
             lo.unit_id = unit_id;
             if (folder_id >= 0) lo.folder_id = folder_id;
             lo.recursive = recursive != 0;
+            const std::string fmt = format ? format : "";
+            // El CSV es para hojas de cálculo y programas: mejor una columna «Carpeta» que sangría.
+            if (lo.recursive && layout == 1 && fmt != "csv") lo.tree = true;
+            else if (lo.recursive) lo.col_path = true;
             t = report_listing(*c->cat, lo, txt);
         } else throw std::runtime_error("Tipo de informe desconocido: " + k);
         std::string f = format ? format : "html";
