@@ -1,0 +1,368 @@
+// TotalTeca 2026 – núcleo del catálogo sobre SQLite.
+#include "totalteca/catalog.hpp"
+
+#include <sqlite3.h>
+
+#include <stdexcept>
+#include <unordered_map>
+
+#include "totalteca/query.hpp"
+
+namespace totalteca {
+
+namespace {
+
+constexpr int kSchemaVersion = 1;
+constexpr int kApplicationId = 0x54546361;  // "TTca"
+
+struct Stmt {
+    sqlite3_stmt* s = nullptr;
+    Stmt(sqlite3* db, const std::string& sql) {
+        if (sqlite3_prepare_v2(db, sql.c_str(), -1, &s, nullptr) != SQLITE_OK)
+            throw std::runtime_error(std::string("SQL: ") + sqlite3_errmsg(db) + " — " + sql);
+    }
+    ~Stmt() { sqlite3_finalize(s); }
+    Stmt(const Stmt&) = delete;
+    Stmt& operator=(const Stmt&) = delete;
+    void text(int i, const std::string& v) { sqlite3_bind_text(s, i, v.c_str(), static_cast<int>(v.size()), SQLITE_TRANSIENT); }
+    void i64(int i, int64_t v) { sqlite3_bind_int64(s, i, v); }
+    void null(int i) { sqlite3_bind_null(s, i); }
+    bool step() {
+        int rc = sqlite3_step(s);
+        if (rc == SQLITE_ROW) return true;
+        if (rc == SQLITE_DONE) return false;
+        throw std::runtime_error(std::string("SQL: ") + sqlite3_errmsg(sqlite3_db_handle(s)));
+    }
+    std::string col_text(int i) {
+        auto p = sqlite3_column_text(s, i);
+        return p ? reinterpret_cast<const char*>(p) : "";
+    }
+    int64_t col_i64(int i) { return sqlite3_column_int64(s, i); }
+    bool col_null(int i) { return sqlite3_column_type(s, i) == SQLITE_NULL; }
+};
+
+const char* kSchema = R"SQL(
+CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS groups(
+  id INTEGER PRIMARY KEY,
+  parent_id INTEGER REFERENCES groups(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  created TEXT NOT NULL DEFAULT '',
+  modified TEXT NOT NULL DEFAULT '');
+
+CREATE TABLE IF NOT EXISTS units(
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  label TEXT NOT NULL DEFAULT '',
+  serial TEXT NOT NULL DEFAULT '',
+  filesystem TEXT NOT NULL DEFAULT '',
+  source_path TEXT NOT NULL DEFAULT '',
+  media_type INTEGER NOT NULL DEFAULT 0,
+  capacity INTEGER NOT NULL DEFAULT 0,
+  used INTEGER NOT NULL DEFAULT 0,
+  free_space INTEGER NOT NULL DEFAULT 0,
+  cataloged_at TEXT NOT NULL DEFAULT '',
+  modified_at TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  location TEXT NOT NULL DEFAULT '',
+  barcode TEXT NOT NULL DEFAULT '',
+  code TEXT NOT NULL DEFAULT '',
+  price REAL);
+CREATE INDEX IF NOT EXISTS units_identity ON units(serial, source_path);
+
+CREATE TABLE IF NOT EXISTS unit_groups(
+  unit_id INTEGER NOT NULL REFERENCES units(id) ON DELETE CASCADE,
+  group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+  PRIMARY KEY(unit_id, group_id)) WITHOUT ROWID;
+
+-- Espejo de cada unidad: carpetas y archivos en una sola tabla.
+CREATE TABLE IF NOT EXISTS entries(
+  id INTEGER PRIMARY KEY,
+  unit_id INTEGER NOT NULL REFERENCES units(id) ON DELETE CASCADE,
+  parent_id INTEGER,
+  is_dir INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  ext TEXT NOT NULL DEFAULT '',
+  size INTEGER NOT NULL DEFAULT 0,
+  mtime INTEGER NOT NULL DEFAULT 0,
+  attr INTEGER NOT NULL DEFAULT 0);
+-- Navegación del árbol: hijos de una carpeta, y raíz de cada unidad.
+CREATE INDEX IF NOT EXISTS entries_children ON entries(parent_id) WHERE parent_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS entries_roots ON entries(unit_id) WHERE parent_id IS NULL;
+
+-- Índice de texto completo: sin distinguir mayúsculas ni tildes, con prefijos.
+CREATE VIRTUAL TABLE IF NOT EXISTS entries_fts USING fts5(
+  name, content='entries', content_rowid='id',
+  tokenize='unicode61 remove_diacritics 2', columnsize=0);
+)SQL";
+
+}  // namespace
+
+Catalog::Catalog(const std::string& path) {
+    if (sqlite3_open(path.c_str(), &db_) != SQLITE_OK) {
+        std::string err = db_ ? sqlite3_errmsg(db_) : "sin memoria";
+        sqlite3_close(db_);
+        db_ = nullptr;
+        throw std::runtime_error("No se pudo abrir el catálogo: " + err);
+    }
+    // WAL: guardado rápido, lecturas mientras se escribe y sin corrupción ante cortes.
+    exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;"
+         "PRAGMA temp_store=MEMORY; PRAGMA cache_size=-65536;");
+    create_schema();
+}
+
+Catalog::~Catalog() {
+    sqlite3_finalize(ins_entry_);
+    sqlite3_close(db_);
+}
+
+void Catalog::exec(const char* sql) {
+    char* err = nullptr;
+    if (sqlite3_exec(db_, sql, nullptr, nullptr, &err) != SQLITE_OK) {
+        std::string msg = err ? err : "error";
+        sqlite3_free(err);
+        throw std::runtime_error("SQL: " + msg);
+    }
+}
+
+void Catalog::create_schema() {
+    Stmt v(db_, "PRAGMA user_version");
+    v.step();
+    int version = static_cast<int>(v.col_i64(0));
+    if (version > kSchemaVersion)
+        throw std::runtime_error("Este catálogo es de una versión más reciente de TotalTeca.");
+    exec(kSchema);
+    if (version == 0) {
+        exec(("PRAGMA user_version=" + std::to_string(kSchemaVersion) +
+              "; PRAGMA application_id=" + std::to_string(kApplicationId) + ";").c_str());
+        exec("INSERT OR REPLACE INTO meta VALUES('app','TotalTeca 2026'),('created_by','K4rNyX con Claude (Anthropic)');");
+    }
+}
+
+void Catalog::begin() { exec("BEGIN IMMEDIATE"); }
+void Catalog::commit() { exec("COMMIT"); }
+void Catalog::rollback() { exec("ROLLBACK"); }
+
+int64_t Catalog::add_group(const Group& g) {
+    Stmt s(db_, "INSERT INTO groups(parent_id,name,description,created,modified) VALUES(?,?,?,?,?)");
+    if (g.parent_id) s.i64(1, *g.parent_id); else s.null(1);
+    s.text(2, g.name);
+    s.text(3, g.description);
+    s.text(4, g.created);
+    s.text(5, g.modified);
+    s.step();
+    return sqlite3_last_insert_rowid(db_);
+}
+
+void Catalog::add_unit_to_group(int64_t unit_id, int64_t group_id) {
+    Stmt s(db_, "INSERT OR IGNORE INTO unit_groups VALUES(?,?)");
+    s.i64(1, unit_id);
+    s.i64(2, group_id);
+    s.step();
+}
+
+void Catalog::set_group_parent(int64_t group_id, int64_t parent_id) {
+    Stmt s(db_, "UPDATE groups SET parent_id=? WHERE id=?");
+    s.i64(1, parent_id);
+    s.i64(2, group_id);
+    s.step();
+}
+
+int64_t Catalog::add_unit(const Unit& u) {
+    Stmt s(db_,
+           "INSERT INTO units(name,label,serial,filesystem,source_path,media_type,capacity,used,"
+           "free_space,cataloged_at,modified_at,description,location,barcode,code,price) "
+           "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+    s.text(1, u.name);
+    s.text(2, u.label);
+    s.text(3, u.serial);
+    s.text(4, u.filesystem);
+    s.text(5, u.source_path);
+    s.i64(6, u.media_type);
+    s.i64(7, u.capacity);
+    s.i64(8, u.used);
+    s.i64(9, u.free_space);
+    s.text(10, u.cataloged_at);
+    s.text(11, u.modified_at);
+    s.text(12, u.description);
+    s.text(13, u.location);
+    s.text(14, u.barcode);
+    s.text(15, u.code);
+    if (u.price) sqlite3_bind_double(s.s, 16, *u.price); else s.null(16);
+    s.step();
+    return sqlite3_last_insert_rowid(db_);
+}
+
+int64_t Catalog::next_entry_id() {
+    Stmt s(db_, "SELECT COALESCE(MAX(id),0)+1 FROM entries");
+    s.step();
+    return s.col_i64(0);
+}
+
+void Catalog::add_entry(const Entry& e) {
+    if (!ins_entry_) {
+        const char* sql = "INSERT INTO entries(id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr) VALUES(?,?,?,?,?,?,?,?,?)";
+        if (sqlite3_prepare_v2(db_, sql, -1, &ins_entry_, nullptr) != SQLITE_OK)
+            throw std::runtime_error(sqlite3_errmsg(db_));
+    }
+    auto* s = ins_entry_;
+    sqlite3_bind_int64(s, 1, e.id);
+    sqlite3_bind_int64(s, 2, e.unit_id);
+    if (e.parent_id) sqlite3_bind_int64(s, 3, *e.parent_id); else sqlite3_bind_null(s, 3);
+    sqlite3_bind_int(s, 4, e.is_dir ? 1 : 0);
+    sqlite3_bind_text(s, 5, e.name.c_str(), static_cast<int>(e.name.size()), SQLITE_TRANSIENT);
+    sqlite3_bind_text(s, 6, e.ext.c_str(), static_cast<int>(e.ext.size()), SQLITE_TRANSIENT);
+    sqlite3_bind_int64(s, 7, e.size);
+    sqlite3_bind_int64(s, 8, e.mtime);
+    sqlite3_bind_int(s, 9, e.attr);
+    int rc = sqlite3_step(s);
+    sqlite3_reset(s);
+    if (rc != SQLITE_DONE) throw std::runtime_error(std::string("SQL: ") + sqlite3_errmsg(db_));
+}
+
+void Catalog::rebuild_search_index() { exec("INSERT INTO entries_fts(entries_fts) VALUES('rebuild')"); }
+
+void Catalog::optimize() {
+    exec("INSERT INTO entries_fts(entries_fts) VALUES('optimize'); PRAGMA optimize;");
+}
+
+std::vector<Group> Catalog::groups() {
+    std::vector<Group> out;
+    Stmt s(db_, "SELECT id,parent_id,name,description,created,modified FROM groups ORDER BY name COLLATE NOCASE");
+    while (s.step()) {
+        Group g;
+        g.id = s.col_i64(0);
+        if (!s.col_null(1)) g.parent_id = s.col_i64(1);
+        g.name = s.col_text(2);
+        g.description = s.col_text(3);
+        g.created = s.col_text(4);
+        g.modified = s.col_text(5);
+        out.push_back(std::move(g));
+    }
+    return out;
+}
+
+std::vector<Unit> Catalog::units() {
+    std::vector<Unit> out;
+    Stmt s(db_,
+           "SELECT id,name,label,serial,filesystem,source_path,media_type,capacity,used,free_space,"
+           "cataloged_at,modified_at,description,location,barcode,code FROM units ORDER BY name COLLATE NOCASE");
+    while (s.step()) {
+        Unit u;
+        u.id = s.col_i64(0);
+        u.name = s.col_text(1);
+        u.label = s.col_text(2);
+        u.serial = s.col_text(3);
+        u.filesystem = s.col_text(4);
+        u.source_path = s.col_text(5);
+        u.media_type = static_cast<int>(s.col_i64(6));
+        u.capacity = s.col_i64(7);
+        u.used = s.col_i64(8);
+        u.free_space = s.col_i64(9);
+        u.cataloged_at = s.col_text(10);
+        u.modified_at = s.col_text(11);
+        u.description = s.col_text(12);
+        u.location = s.col_text(13);
+        u.barcode = s.col_text(14);
+        u.code = s.col_text(15);
+        out.push_back(std::move(u));
+    }
+    return out;
+}
+
+std::vector<int64_t> Catalog::units_in_group(int64_t group_id) {
+    std::vector<int64_t> out;
+    Stmt s(db_,
+           "WITH RECURSIVE g(id) AS (SELECT ? UNION ALL SELECT groups.id FROM groups JOIN g ON groups.parent_id=g.id) "
+           "SELECT DISTINCT unit_id FROM unit_groups WHERE group_id IN (SELECT id FROM g)");
+    s.i64(1, group_id);
+    while (s.step()) out.push_back(s.col_i64(0));
+    return out;
+}
+
+CatalogStats Catalog::stats() {
+    CatalogStats st;
+    Stmt a(db_, "SELECT (SELECT COUNT(*) FROM groups),(SELECT COUNT(*) FROM units)");
+    a.step();
+    st.groups = a.col_i64(0);
+    st.units = a.col_i64(1);
+    Stmt b(db_, "SELECT SUM(is_dir), SUM(1-is_dir), SUM(CASE WHEN is_dir THEN 0 ELSE size END) FROM entries");
+    b.step();
+    st.folders = b.col_i64(0);
+    st.files = b.col_i64(1);
+    st.bytes = b.col_i64(2);
+    return st;
+}
+
+std::string Catalog::path_of(int64_t entry_id) {
+    Stmt s(db_,
+           "WITH RECURSIVE p(id,parent_id,name,depth) AS ("
+           " SELECT id,parent_id,name,0 FROM entries WHERE id=?"
+           " UNION ALL SELECT e.id,e.parent_id,e.name,p.depth+1 FROM entries e JOIN p ON e.id=p.parent_id)"
+           " SELECT name FROM p ORDER BY depth DESC");
+    s.i64(1, entry_id);
+    std::string path;
+    while (s.step()) {
+        if (!path.empty()) path += '\\';
+        path += s.col_text(0);
+    }
+    Stmt u(db_, "SELECT units.name FROM entries JOIN units ON units.id=entries.unit_id WHERE entries.id=?");
+    u.i64(1, entry_id);
+    std::string unit = u.step() ? u.col_text(0) : "";
+    return unit + ":\\" + path;
+}
+
+std::vector<SearchHit> Catalog::search(const SearchOptions& opt) {
+    std::string match = to_fts5(opt.query);
+    std::string sql =
+        "SELECT e.id,e.unit_id,e.parent_id,e.is_dir,e.name,e.ext,e.size,e.mtime,e.attr,u.name "
+        "FROM entries_fts f JOIN entries e ON e.id=f.rowid JOIN units u ON u.id=e.unit_id "
+        "WHERE entries_fts MATCH ?1";
+    if (!opt.files) sql += " AND e.is_dir=1";
+    if (!opt.folders) sql += " AND e.is_dir=0";
+    if (opt.min_size) sql += " AND e.size>=" + std::to_string(*opt.min_size);
+    if (opt.max_size) sql += " AND e.size<=" + std::to_string(*opt.max_size);
+    if (!opt.unit_ids.empty()) {
+        sql += " AND e.unit_id IN (";
+        for (size_t i = 0; i < opt.unit_ids.size(); ++i) sql += (i ? "," : "") + std::to_string(opt.unit_ids[i]);
+        sql += ")";
+    }
+    if (!opt.extensions.empty()) {
+        sql += " AND e.ext IN (";
+        for (size_t i = 0; i < opt.extensions.size(); ++i) sql += std::string(i ? "," : "") + "?" + std::to_string(i + 3);
+        sql += ")";
+    }
+    if (opt.within_folder) {
+        // Buscar dentro de una carpeta concreta y todas sus subcarpetas (CD Bank no lo permite).
+        sql += " AND e.parent_id IN (WITH RECURSIVE sub(id) AS (SELECT ?2 UNION ALL "
+               "SELECT x.id FROM entries x JOIN sub ON x.parent_id=sub.id WHERE x.is_dir=1) SELECT id FROM sub)";
+    }
+    sql += " ORDER BY e.is_dir DESC, e.name COLLATE NOCASE LIMIT " + std::to_string(opt.limit);
+
+    Stmt s(db_, sql);
+    s.text(1, match);
+    if (opt.within_folder) s.i64(2, *opt.within_folder);
+    for (size_t i = 0; i < opt.extensions.size(); ++i) s.text(static_cast<int>(i + 3), opt.extensions[i]);
+
+    std::vector<SearchHit> out;
+    while (s.step()) {
+        SearchHit h;
+        h.entry.id = s.col_i64(0);
+        h.entry.unit_id = s.col_i64(1);
+        if (!s.col_null(2)) h.entry.parent_id = s.col_i64(2);
+        h.entry.is_dir = s.col_i64(3) != 0;
+        h.entry.name = s.col_text(4);
+        h.entry.ext = s.col_text(5);
+        h.entry.size = s.col_i64(6);
+        h.entry.mtime = s.col_i64(7);
+        h.entry.attr = static_cast<int32_t>(s.col_i64(8));
+        h.unit_name = s.col_text(9);
+        out.push_back(std::move(h));
+    }
+    for (auto& h : out) h.path = path_of(h.entry.id);
+    return out;
+}
+
+}  // namespace totalteca

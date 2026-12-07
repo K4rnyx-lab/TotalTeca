@@ -1,0 +1,19 @@
+# Compilación
+build/
+out/
+cmake-build-*/
+
+# Catálogos de prueba (pueden contener datos personales)
+*.ttc
+*.ttc-wal
+*.ttc-shm
+*.ttcz
+*.cba
+
+# Editores y sistema
+.vs/
+.vscode/
+.idea/
+*.user
+.DS_Store
+Thumbs.db

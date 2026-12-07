@@ -1,0 +1,65 @@
+cmake_minimum_required(VERSION 3.20)
+project(TotalTecaCore VERSION 1.0.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Por defecto se compilan SQLite (con búsqueda FTS5) y zlib dentro del programa,
+# para que funcione igual en Windows 7 a 11, Linux y Android sin depender de lo
+# que tenga instalado cada equipo.
+option(TT_SYSTEM_DEPS "Usar SQLite y zlib del sistema en lugar de los incluidos" OFF)
+
+if(TT_SYSTEM_DEPS)
+  find_package(SQLite3 REQUIRED)
+  find_package(ZLIB REQUIRED)
+  set(TT_SQLITE SQLite::SQLite3)
+  set(TT_ZLIB ZLIB::ZLIB)
+else()
+  include(FetchContent)
+  FetchContent_Declare(sqlite_amalgamation
+    URL https://www.sqlite.org/2024/sqlite-amalgamation-3470200.zip
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+  FetchContent_Declare(zlib_src
+    GIT_REPOSITORY https://github.com/madler/zlib.git
+    GIT_TAG v1.3.1
+    GIT_SHALLOW TRUE)
+  set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+  FetchContent_MakeAvailable(sqlite_amalgamation zlib_src)
+
+  add_library(tt_sqlite STATIC ${sqlite_amalgamation_SOURCE_DIR}/sqlite3.c)
+  target_include_directories(tt_sqlite PUBLIC ${sqlite_amalgamation_SOURCE_DIR})
+  target_compile_definitions(tt_sqlite PUBLIC
+    SQLITE_ENABLE_FTS5 SQLITE_ENABLE_DBSTAT_VTAB SQLITE_THREADSAFE=1 SQLITE_DQS=0)
+  if(UNIX)
+    find_package(Threads REQUIRED)
+    target_link_libraries(tt_sqlite PUBLIC Threads::Threads ${CMAKE_DL_LIBS} m)
+  endif()
+
+  # zlibstatic no publica sus carpetas de cabeceras (zconf.h se genera al compilar).
+  target_include_directories(zlibstatic PUBLIC ${zlib_src_SOURCE_DIR} ${zlib_src_BINARY_DIR})
+  set(TT_SQLITE tt_sqlite)
+  set(TT_ZLIB zlibstatic)
+endif()
+
+add_library(totalteca_core STATIC
+  src/archive.cpp
+  src/catalog.cpp
+  src/cdbank.cpp
+  src/query.cpp
+  src/text.cpp)
+target_include_directories(totalteca_core PUBLIC include)
+target_link_libraries(totalteca_core PUBLIC ${TT_SQLITE} ${TT_ZLIB})
+
+add_executable(ttcli tools/ttcli.cpp)
+target_link_libraries(ttcli PRIVATE totalteca_core)
+
+enable_testing()
+add_executable(tt_tests tests/tests.cpp)
+target_link_libraries(tt_tests PRIVATE totalteca_core)
+add_test(NAME nucleo COMMAND tt_tests)
+
+if(MSVC)
+  foreach(t totalteca_core ttcli tt_tests)
+    target_compile_options(${t} PRIVATE /utf-8 /W3)
+  endforeach()
+endif()
