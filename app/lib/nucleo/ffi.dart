@@ -1,0 +1,165 @@
+// TotalTeca 2026 – enlace con el núcleo en C++ (totalteca.dll / libtotalteca.so).
+//
+// Reglas de capi.h: cadenas UTF-8; lo que devuelve char* es JSON y se libera
+// con tt_free; tt_last_error vale hasta la siguiente llamada del mismo hilo.
+import 'dart:ffi';
+import 'dart:io';
+
+import 'package:ffi/ffi.dart';
+
+final class TTCatalog extends Opaque {}
+
+typedef VersionC = Pointer<Utf8> Function();
+typedef FreeC = Void Function(Pointer<Utf8>);
+typedef FreeD = void Function(Pointer<Utf8>);
+typedef OpenC = Pointer<TTCatalog> Function(Pointer<Utf8>);
+typedef OpenCompC = Pointer<TTCatalog> Function(Pointer<Utf8>, Pointer<Utf8>);
+typedef CloseC = Void Function(Pointer<TTCatalog>);
+typedef CloseD = void Function(Pointer<TTCatalog>);
+typedef SaveAsC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int32);
+typedef SaveAsD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int);
+typedef GroupAddC = Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64);
+typedef GroupAddD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int);
+typedef GroupUnitC = Int32 Function(Pointer<TTCatalog>, Int64, Int64);
+typedef GroupUnitD = int Function(Pointer<TTCatalog>, int, int);
+typedef JsonC = Pointer<Utf8> Function(Pointer<TTCatalog>);
+typedef ChildrenC = Pointer<Utf8> Function(Pointer<TTCatalog>, Int64, Int64);
+typedef ChildrenD = Pointer<Utf8> Function(Pointer<TTCatalog>, int, int);
+typedef PathOfC = Pointer<Utf8> Function(Pointer<TTCatalog>, Int64);
+typedef PathOfD = Pointer<Utf8> Function(Pointer<TTCatalog>, int);
+typedef SearchExC = Pointer<Utf8> Function(
+  Pointer<TTCatalog>,
+  Pointer<Utf8>,
+  Int64,
+  Int64,
+  Pointer<Utf8>,
+  Int32,
+  Int32,
+  Int64,
+  Int64,
+);
+typedef SearchExD = Pointer<Utf8> Function(
+  Pointer<TTCatalog>,
+  Pointer<Utf8>,
+  int,
+  int,
+  Pointer<Utf8>,
+  int,
+  int,
+  int,
+  int,
+);
+typedef OpenVolC = Pointer<Utf8> Function(Pointer<Utf8>);
+typedef JsonPathC = Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>);
+typedef ScanAddC = Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Int64);
+typedef ScanAddD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, int);
+typedef ScanUpdC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64);
+typedef ScanUpdD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int);
+typedef ReportC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Int64, Int64, Int32);
+typedef ReportD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, int, int, int);
+
+/// Error del núcleo, con el mensaje en castellano que da tt_last_error().
+class ErrorNucleo implements Exception {
+  ErrorNucleo(this.mensaje);
+  final String mensaje;
+  @override
+  String toString() => mensaje;
+}
+
+/// Funciones de la biblioteca. Cada isolate carga la suya con [Nucleo.cargar].
+class Nucleo {
+  Nucleo._(DynamicLibrary l)
+    : version = l.lookupFunction<VersionC, VersionC>('tt_version'),
+      lastError = l.lookupFunction<VersionC, VersionC>('tt_last_error'),
+      free = l.lookupFunction<FreeC, FreeD>('tt_free'),
+      open = l.lookupFunction<OpenC, OpenC>('tt_open'),
+      openCompressed = l.lookupFunction<OpenCompC, OpenCompC>('tt_open_compressed'),
+      close = l.lookupFunction<CloseC, CloseD>('tt_close'),
+      saveAs = l.lookupFunction<SaveAsC, SaveAsD>('tt_save_as'),
+      groupAdd = l.lookupFunction<GroupAddC, GroupAddD>('tt_group_add'),
+      groupAddUnit = l.lookupFunction<GroupUnitC, GroupUnitD>('tt_group_add_unit'),
+      stats = l.lookupFunction<JsonC, JsonC>('tt_stats'),
+      groups = l.lookupFunction<JsonC, JsonC>('tt_groups'),
+      units = l.lookupFunction<JsonC, JsonC>('tt_units'),
+      children = l.lookupFunction<ChildrenC, ChildrenD>('tt_children'),
+      pathOf = l.lookupFunction<PathOfC, PathOfD>('tt_path_of'),
+      entry = l.lookupFunction<PathOfC, PathOfD>('tt_entry'),
+      search = l.lookupFunction<SearchExC, SearchExD>('tt_search_ex'),
+      importCdbank = l.lookupFunction<JsonPathC, JsonPathC>('tt_import_cdbank'),
+      scanPlan = l.lookupFunction<JsonPathC, JsonPathC>('tt_scan_plan'),
+      volumeOf = l.lookupFunction<OpenVolC, OpenVolC>('tt_volume_of'),
+      scanAdd = l.lookupFunction<ScanAddC, ScanAddD>('tt_scan_add'),
+      scanUpdate = l.lookupFunction<ScanUpdC, ScanUpdD>('tt_scan_update'),
+      report = l.lookupFunction<ReportC, ReportD>('tt_report');
+
+  final Pointer<Utf8> Function() version;
+  final Pointer<Utf8> Function() lastError;
+  final FreeD free;
+  final Pointer<TTCatalog> Function(Pointer<Utf8>) open;
+  final Pointer<TTCatalog> Function(Pointer<Utf8>, Pointer<Utf8>) openCompressed;
+  final CloseD close;
+  final SaveAsD saveAs;
+  final GroupAddD groupAdd;
+  final GroupUnitD groupAddUnit;
+  final Pointer<Utf8> Function(Pointer<TTCatalog>) stats;
+  final Pointer<Utf8> Function(Pointer<TTCatalog>) groups;
+  final Pointer<Utf8> Function(Pointer<TTCatalog>) units;
+  final ChildrenD children;
+  final PathOfD pathOf;
+  final PathOfD entry;
+  final SearchExD search;
+  final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>) importCdbank;
+  final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>) scanPlan;
+  final Pointer<Utf8> Function(Pointer<Utf8>) volumeOf;
+  final ScanAddD scanAdd;
+  final ScanUpdD scanUpdate;
+  final ReportD report;
+
+  static Nucleo? _instancia;
+
+  /// Carga la biblioteca (una vez por isolate). La variable de entorno
+  /// TOTALTECA_LIB permite indicar otra ruta (pruebas).
+  static Nucleo cargar() => _instancia ??= Nucleo._(_abrirBiblioteca());
+
+  static DynamicLibrary _abrirBiblioteca() {
+    final propia = Platform.environment['TOTALTECA_LIB'];
+    if (propia != null && propia.isNotEmpty) return DynamicLibrary.open(propia);
+    // Junto al programa: en Windows, totalteca.dll en la carpeta del .exe;
+    // en Linux, lib/libtotalteca.so (dlopen no mira el RUNPATH del programa).
+    final dir = File(Platform.resolvedExecutable).parent.path;
+    if (Platform.isWindows) {
+      final junto = '$dir\\totalteca.dll';
+      return DynamicLibrary.open(File(junto).existsSync() ? junto : 'totalteca.dll');
+    }
+    if (Platform.isAndroid) return DynamicLibrary.open('libtotalteca.so');
+    final junto = '$dir/lib/libtotalteca.so';
+    return DynamicLibrary.open(File(junto).existsSync() ? junto : 'libtotalteca.so');
+  }
+
+  String ultimoError() {
+    final m = lastError().toDartString();
+    return m.isEmpty ? 'Error desconocido del núcleo.' : m;
+  }
+
+  /// Convierte un char* JSON del núcleo en texto y lo libera.
+  String tomar(Pointer<Utf8> p) {
+    if (p == nullptr) throw ErrorNucleo(ultimoError());
+    try {
+      return p.toDartString();
+    } finally {
+      free(p);
+    }
+  }
+}
+
+/// Ejecuta [f] con cadenas UTF-8 temporales que se liberan al terminar.
+T conCadenas<T>(List<String?> textos, T Function(List<Pointer<Utf8>> p) f) {
+  final ps = [for (final t in textos) t == null ? nullptr.cast<Utf8>() : t.toNativeUtf8()];
+  try {
+    return f(ps);
+  } finally {
+    for (final p in ps) {
+      if (p != nullptr) malloc.free(p);
+    }
+  }
+}

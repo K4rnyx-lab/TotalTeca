@@ -10,6 +10,8 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 # para que funcione igual en Windows y Android sin depender de lo que tenga
 # instalado cada equipo.
 option(TT_SYSTEM_DEPS "Usar SQLite y zlib del sistema en lugar de los incluidos" OFF)
+# Las pantallas (app/) solo necesitan totalteca.dll: sin ttcli ni pruebas.
+option(TT_SOLO_BIBLIOTECA "Compilar solo la biblioteca totalteca (para la aplicación)" OFF)
 
 if(TT_SYSTEM_DEPS)
   find_package(SQLite3 REQUIRED)
@@ -55,6 +57,16 @@ target_link_libraries(totalteca PRIVATE totalteca_core)
 target_include_directories(totalteca PUBLIC include)
 set_target_properties(totalteca PROPERTIES CXX_VISIBILITY_PRESET hidden)
 
+if(MSVC)
+  foreach(t totalteca_core totalteca)
+    target_compile_options(${t} PRIVATE /utf-8 /W3)
+  endforeach()
+endif()
+
+if(TT_SOLO_BIBLIOTECA)
+  return()
+endif()
+
 add_executable(ttcli tools/ttcli.cpp)
 target_link_libraries(ttcli PRIVATE totalteca_core)
 
@@ -80,7 +92,7 @@ foreach(src ${TT_EXTRA_TESTS})
 endforeach()
 
 if(MSVC)
-  foreach(t totalteca_core totalteca ttcli tt_tests)
+  foreach(t ttcli tt_tests)
     target_compile_options(${t} PRIVATE /utf-8 /W3)
   endforeach()
 endif()

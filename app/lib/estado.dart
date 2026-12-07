@@ -1,0 +1,347 @@
+// TotalTeca 2026 – estado de la ventana principal.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+
+import 'nucleo/catalogo.dart';
+import 'nucleo/modelos.dart';
+
+enum Modulo { catalogo, buscar, informes }
+
+/// Un elemento del árbol de la izquierda.
+sealed class Nodo {
+  const Nodo();
+  String get clave;
+}
+
+class NodoRaiz extends Nodo {
+  const NodoRaiz();
+  @override
+  String get clave => 'r';
+}
+
+class NodoGrupo extends Nodo {
+  const NodoGrupo(this.id);
+  final int id;
+  @override
+  String get clave => 'g$id';
+}
+
+/// Unidades que no están en ningún grupo.
+class NodoSinGrupo extends Nodo {
+  const NodoSinGrupo();
+  @override
+  String get clave => 's';
+}
+
+class NodoUnidad extends Nodo {
+  const NodoUnidad(this.id);
+  final int id;
+  @override
+  String get clave => 'u$id';
+}
+
+class NodoCarpeta extends Nodo {
+  const NodoCarpeta(this.carpeta);
+  final Entrada carpeta;
+  @override
+  String get clave => 'c${carpeta.id}';
+}
+
+/// Ajustes que se recuerdan entre sesiones (tema y últimos catálogos).
+class Ajustes {
+  Ajustes._(this._archivo);
+  final File? _archivo;
+  ThemeMode tema = ThemeMode.system;
+  double escalaTexto = 1.0;
+  List<String> recientes = [];
+
+  static Ajustes cargar() {
+    final dir = _carpetaAjustes();
+    final a = Ajustes._(dir == null ? null : File(p.join(dir, 'ajustes.json')));
+    try {
+      final j = jsonDecode(a._archivo!.readAsStringSync()) as Map<String, dynamic>;
+      a.tema = ThemeMode.values.byName(j['tema'] as String? ?? 'system');
+      a.escalaTexto = (j['escala_texto'] as num?)?.toDouble() ?? 1.0;
+      a.recientes = [for (final r in j['recientes'] as List? ?? const []) r as String];
+    } catch (_) {}
+    return a;
+  }
+
+  /// Sin ajustes guardados (pruebas).
+  static Ajustes enMemoria() => Ajustes._(null);
+
+  void guardar() {
+    final f = _archivo;
+    if (f == null) return;
+    try {
+      f.parent.createSync(recursive: true);
+      f.writeAsStringSync(
+        const JsonEncoder.withIndent('  ')
+            .convert({'tema': tema.name, 'escala_texto': escalaTexto, 'recientes': recientes}),
+      );
+    } catch (_) {}
+  }
+
+  void anotarReciente(String ruta) {
+    recientes.remove(ruta);
+    recientes.insert(0, ruta);
+    if (recientes.length > 8) recientes = recientes.sublist(0, 8);
+    guardar();
+  }
+
+  static String? _carpetaAjustes() {
+    final env = Platform.environment;
+    if (Platform.isWindows) {
+      final appData = env['APPDATA'];
+      return appData == null ? null : p.join(appData, 'TotalTeca');
+    }
+    final xdg = env['XDG_CONFIG_HOME'];
+    final home = env['HOME'];
+    if (xdg != null && xdg.isNotEmpty) return p.join(xdg, 'totalteca');
+    return home == null ? null : p.join(home, '.config', 'totalteca');
+  }
+}
+
+class EstadoApp extends ChangeNotifier {
+  EstadoApp(this.ajustes);
+
+  final Ajustes ajustes;
+  Catalogo? catalogo;
+  Modulo modulo = Modulo.catalogo;
+
+  List<Grupo> grupos = [];
+  List<Unidad> unidades = [];
+  Estadisticas estadisticas = const Estadisticas.vacias();
+
+  Nodo seleccion = const NodoRaiz();
+
+  /// Claves de ruta del árbol desplegadas ("r/g3/u7/c120").
+  final Set<String> desplegados = {'r'};
+  final Map<int, List<Entrada>> _subcarpetas = {};
+  final Map<String, List<Entrada>> _contenido = {};
+
+  /// Fila marcada en la lista de contenido (archivo o carpeta).
+  Entrada? entradaMarcada;
+
+  /// Texto de la tarea larga en curso (null = ninguna).
+  String? tarea;
+  DateTime? inicioTarea;
+
+  /// Búsqueda (se conserva al cambiar de módulo).
+  String consulta = '';
+  List<Entrada>? resultados;
+
+  Map<int, Unidad> get _unidadesPorId => {for (final u in unidades) u.id: u};
+  Unidad? unidad(int id) => _unidadesPorId[id];
+  Grupo? grupo(int id) {
+    for (final g in grupos) {
+      if (g.id == id) return g;
+    }
+    return null;
+  }
+
+  // --- catálogo -------------------------------------------------------------
+
+  Future<void> abrir(String ruta) async {
+    final nuevo = await Catalogo.abrir(ruta);
+    cerrar(avisar: false);
+    catalogo = nuevo;
+    ajustes.anotarReciente(ruta);
+    recargar();
+  }
+
+  void cerrar({bool avisar = true}) {
+    catalogo?.cerrar();
+    catalogo = null;
+    grupos = [];
+    unidades = [];
+    estadisticas = const Estadisticas.vacias();
+    seleccion = const NodoRaiz();
+    entradaMarcada = null;
+    resultados = null;
+    desplegados
+      ..clear()
+      ..add('r');
+    _subcarpetas.clear();
+    _contenido.clear();
+    if (avisar) notifyListeners();
+  }
+
+  /// Vuelve a leer grupos, unidades y totales (tras importar o leer unidades).
+  void recargar() {
+    final c = catalogo;
+    if (c == null) return;
+    grupos = c.grupos();
+    unidades = c.unidades();
+    estadisticas = c.estadisticas();
+    _subcarpetas.clear();
+    _contenido.clear();
+    // Al importar o actualizar, las entradas pueden renumerarse.
+    resultados = null;
+    entradaMarcada = null;
+    final s = seleccion;
+    if (s is NodoUnidad && unidad(s.id) == null || s is NodoGrupo && grupo(s.id) == null) {
+      seleccion = const NodoRaiz();
+    }
+    if (s is NodoCarpeta) {
+      seleccion = unidad(s.carpeta.unidad) == null ? const NodoRaiz() : NodoUnidad(s.carpeta.unidad);
+    }
+    desplegados.removeWhere((r) => r.contains('/c'));
+    notifyListeners();
+  }
+
+  /// Ejecuta una tarea larga mostrando la barra de progreso.
+  Future<T> enTarea<T>(String texto, Future<T> Function() f) async {
+    tarea = texto;
+    inicioTarea = DateTime.now();
+    notifyListeners();
+    try {
+      return await f();
+    } finally {
+      tarea = null;
+      inicioTarea = null;
+      notifyListeners();
+    }
+  }
+
+  void cambiarModulo(Modulo m) {
+    modulo = m;
+    notifyListeners();
+  }
+
+  void cambiarTema(ThemeMode t) {
+    ajustes.tema = t;
+    ajustes.guardar();
+    notifyListeners();
+  }
+
+  void cambiarEscalaTexto(double e) {
+    ajustes.escalaTexto = e.clamp(0.8, 1.6);
+    ajustes.guardar();
+    notifyListeners();
+  }
+
+  // --- árbol ----------------------------------------------------------------
+
+  List<Grupo> gruposHijos(int? padre) => [
+    for (final g in grupos)
+      if (g.padre == padre) g,
+  ];
+
+  /// Unidades de un grupo: solo las directas (árbol) o también las de subgrupos.
+  List<Unidad> unidadesDeGrupo(int grupo, {bool conSubgrupos = false}) {
+    final g = this.grupo(grupo);
+    if (g == null) return [];
+    final porId = _unidadesPorId;
+    final ids = conSubgrupos ? g.unidades : g.unidadesDirectas;
+    final l = [
+      for (final id in ids)
+        if (porId[id] != null) porId[id]!,
+    ];
+    l.sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+    return l;
+  }
+
+  List<Unidad> unidadesSinGrupo() {
+    final con = {for (final g in grupos) ...g.unidades};
+    return [
+      for (final u in unidades)
+        if (!con.contains(u.id)) u,
+    ];
+  }
+
+  /// Subcarpetas de una unidad (carpeta null) o de una carpeta.
+  List<Entrada> subcarpetas(int unidad, int? carpeta) {
+    final clave = carpeta ?? -unidad;
+    return _subcarpetas[clave] ??= [
+      for (final e in contenido(unidad, carpeta))
+        if (e.esCarpeta) e,
+    ];
+  }
+
+  List<Entrada> contenido(int unidad, int? carpeta) {
+    final c = catalogo;
+    if (c == null) return [];
+    return _contenido['$unidad/${carpeta ?? ''}'] ??= c.contenido(unidad, carpeta);
+  }
+
+  void seleccionar(Nodo n, {Entrada? marcar}) {
+    seleccion = n;
+    entradaMarcada = marcar;
+    notifyListeners();
+  }
+
+  void marcar(Entrada? e) {
+    entradaMarcada = e;
+    notifyListeners();
+  }
+
+  void alternar(String ruta) {
+    if (!desplegados.remove(ruta)) desplegados.add(ruta);
+    notifyListeners();
+  }
+
+  /// Ruta del árbol en la que se ve una unidad (primer grupo que la contiene).
+  String rutaGrupo(int id) {
+    final g = grupo(id);
+    if (g == null) return 'r';
+    return '${g.padre == null ? 'r' : rutaGrupo(g.padre!)}/g$id';
+  }
+
+  String rutaUnidad(int unidad) {
+    for (final g in grupos) {
+      if (g.unidadesDirectas.contains(unidad)) return '${rutaGrupo(g.id)}/u$unidad';
+    }
+    return 'r/s/u$unidad';
+  }
+
+  /// Abre en el árbol la carpeta [carpeta] (con todos sus padres) y la selecciona;
+  /// con [marcar], deja marcada esa fila en la lista de contenido.
+  void irA(int unidad, Entrada? carpeta, {Entrada? marcar}) {
+    final c = catalogo;
+    if (c == null) return;
+    modulo = Modulo.catalogo;
+    var ruta = rutaUnidad(unidad);
+    final partes = ruta.split('/');
+    for (var i = 1; i <= partes.length; i++) {
+      desplegados.add(partes.sublist(0, i).join('/'));
+    }
+    if (carpeta == null) {
+      seleccionar(NodoUnidad(unidad), marcar: marcar);
+      return;
+    }
+    final cadena = c.antepasados(carpeta.id);
+    for (final e in cadena) {
+      if (e.id == carpeta.id) break;
+      ruta = '$ruta/c${e.id}';
+      desplegados.add(ruta);
+    }
+    seleccionar(NodoCarpeta(cadena.isEmpty ? carpeta : cadena.last), marcar: marcar);
+  }
+
+  /// Unidad y carpeta que se ven ahora en la lista (null si es un grupo).
+  ({int unidad, Entrada? carpeta})? get ubicacion => switch (seleccion) {
+    NodoUnidad(:final id) => (unidad: id, carpeta: null),
+    NodoCarpeta(:final carpeta) => (unidad: carpeta.unidad, carpeta: carpeta),
+    _ => null,
+  };
+
+  /// Unidades que se ven en la lista cuando está seleccionado un grupo o la raíz.
+  List<Unidad> unidadesVisibles() => switch (seleccion) {
+    NodoRaiz() => unidades,
+    NodoGrupo(:final id) => unidadesDeGrupo(id, conSubgrupos: true),
+    NodoSinGrupo() => unidadesSinGrupo(),
+    _ => const [],
+  };
+
+  String tituloSeleccion() => switch (seleccion) {
+    NodoRaiz() => catalogo?.nombre ?? 'TotalTeca',
+    NodoGrupo(:final id) => grupo(id)?.nombre ?? '',
+    NodoSinGrupo() => 'Unidades sin grupo',
+    NodoUnidad(:final id) => unidad(id)?.nombre ?? '',
+    NodoCarpeta(:final carpeta) => catalogo?.rutaDe(carpeta.id) ?? carpeta.nombre,
+  };
+}

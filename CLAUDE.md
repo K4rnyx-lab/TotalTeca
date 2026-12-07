@@ -34,8 +34,20 @@ búsqueda avanzada, guardado .ttc/.ttcz, lectura de unidades (espejo por unidad 
 ruta), informes en 8 formatos, préstamos/ubicaciones/plantillas/alias,
 duplicados y planificador de copias, huellas e integridad. Adelantado de fases
 2 y 4: herramientas de etiquetado (sin leer audio) y verificación de ROMs con
-DAT. Pendiente de la fase 1: pantallas (Flutter) e instalador/portátil; hace
-falta un chat con acceso a internet para instalar Flutter.
+DAT. Pantallas de Windows (Flutter, en `app/`) hechas el 07/12/2026: ventana al
+estilo Easy CD-DA (barra de módulos; árbol de grupos/unidades/carpetas, lista y
+ficha rápida), búsqueda avanzada, importar CD Bank, añadir/actualizar unidades
+(localiza la unidad conectada por número de serie), nuevo grupo, informes en 8
+formatos, tema claro/oscuro, atajos de teclado. GitHub compila la versión
+portátil de Windows. Pendiente de la fase 1: instalador; mejoras posibles:
+progreso real de lectura (el núcleo tiene ScanOptions.progress, falta en capi.h),
+varios catálogos en pestañas, tutorial inicial.
+
+Desarrollo en este entorno: sqlite.org está bloqueado, así que el núcleo se
+compila con `-DTT_SYSTEM_DEPS=ON` (libsqlite3-dev, zlib1g-dev). Flutter se instala
+en /opt/flutter (no persiste entre sesiones). La app usa `package:material_ui`
+(Flutter 3.50 marca obsoleto `package:flutter/material.dart`). Tamaños en
+pantalla en unidades decimales, igual que los informes del núcleo.
 
 Trabajo en paralelo: el usuario aceptó usar ayudantes para partes
 independientes, avisándole antes con el gasto estimado. Medido el 07/12/2026

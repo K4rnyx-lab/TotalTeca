@@ -36,18 +36,30 @@ TT_API void tt_close(TTCatalog* c);
 /* Guardar copia: compressed = 0 (.ttc) o 1 (.ttcz). Devuelve 0 si va bien. */
 TT_API int tt_save_as(TTCatalog* c, const char* dest_path, int compressed);
 
+/* Grupos. tt_group_add crea un grupo (parent_id <= 0 = en la raíz) y devuelve su id (o -1).
+ * tt_group_add_unit pone una unidad también en ese grupo. Devuelve 0 si va bien. */
+TT_API int64_t tt_group_add(TTCatalog* c, const char* name, int64_t parent_id);
+TT_API int tt_group_add_unit(TTCatalog* c, int64_t unit_id, int64_t group_id);
+
 /* Consultas (JSON). */
 TT_API char* tt_stats(TTCatalog* c);   /* {"groups","units","folders","files","bytes"} */
-TT_API char* tt_groups(TTCatalog* c);  /* [{"id","parent_id","name","description","units":[ids]}] */
+/* [{"id","parent_id","name","description","units":[ids],"direct_units":[ids]}]
+ * units = las del grupo y sus subgrupos; direct_units = solo las puestas en ese grupo. */
+TT_API char* tt_groups(TTCatalog* c);
 TT_API char* tt_units(TTCatalog* c);   /* [{"id","name","label","serial","filesystem","source_path",...}] */
 /* Contenido de una carpeta (parent_id < 0 = raíz de la unidad), carpetas primero. */
 TT_API char* tt_children(TTCatalog* c, int64_t unit_id, int64_t parent_id);
+/* Un archivo o carpeta por su id: {"id","unit_id","parent_id","is_dir","name",...} (para subir a sus padres). */
+TT_API char* tt_entry(TTCatalog* c, int64_t entry_id);
 TT_API char* tt_path_of(TTCatalog* c, int64_t entry_id); /* "\"Unidad:\\\\carpeta\\\\archivo\"" */
 
 /* Búsqueda. unit_id/within_folder < 0 = sin filtro; extensions = "flac,mp3" o NULL;
  * what: 0 = todo, 1 = solo archivos, 2 = solo carpetas. */
 TT_API char* tt_search(TTCatalog* c, const char* query, int64_t unit_id, int64_t within_folder,
                        const char* extensions, int what, int limit);
+/* Igual, con tamaño mínimo y máximo en bytes (< 0 = sin límite). */
+TT_API char* tt_search_ex(TTCatalog* c, const char* query, int64_t unit_id, int64_t within_folder,
+                          const char* extensions, int what, int limit, int64_t min_size, int64_t max_size);
 
 /* Importar un catálogo de CD Bank. Devuelve {"groups","units","folders","files","bytes","mismatches"}. */
 TT_API char* tt_import_cdbank(TTCatalog* c, const char* cba_path);
@@ -60,6 +72,10 @@ TT_API char* tt_import_cdbank(TTCatalog* c, const char* cba_path);
  * tt_scan_add la añade como entrada nueva y devuelve su id (o -1).
  * tt_scan_update vuelve a leer la ruta y sustituye la entrada unit_id. Devuelve 0 si va bien. */
 TT_API char* tt_scan_plan(TTCatalog* c, const char* path);
+/* Datos del volumen que contiene la ruta, sin leer su contenido (rápido):
+ * {"root","label","serial","filesystem","capacity","free"}. Sirve para encontrar
+ * dónde está conectada ahora una unidad catalogada (por su número de serie). */
+TT_API char* tt_volume_of(const char* path);
 TT_API int64_t tt_scan_add(TTCatalog* c, const char* path, const char* name, int64_t group_id);
 TT_API int tt_scan_update(TTCatalog* c, const char* path, int64_t unit_id);
 

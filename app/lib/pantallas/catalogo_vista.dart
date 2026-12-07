@@ -1,0 +1,812 @@
+// TotalTeca 2026 – módulo Catálogo: árbol de grupos, unidades y carpetas a la
+// izquierda; contenido a la derecha; ficha rápida abajo.
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+
+import '../estado.dart';
+import '../nucleo/modelos.dart';
+import '../util/formato.dart';
+import 'iconos.dart';
+
+class VistaCatalogo extends StatefulWidget {
+  const VistaCatalogo({super.key, required this.estado});
+  final EstadoApp estado;
+  @override
+  State<VistaCatalogo> createState() => _VistaCatalogoState();
+}
+
+class _VistaCatalogoState extends State<VistaCatalogo> {
+  double _anchoArbol = 320;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, caja) {
+        final ancho = _anchoArbol.clamp(200.0, caja.maxWidth * 0.6);
+        return Row(
+          children: [
+            SizedBox(
+              width: ancho,
+              child: ArbolCatalogo(estado: widget.estado),
+            ),
+            MouseRegion(
+              cursor: SystemMouseCursors.resizeColumn,
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragUpdate: (d) => setState(() => _anchoArbol = ancho + d.delta.dx),
+                child: const SizedBox(width: 6, child: VerticalDivider(width: 6)),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                children: [
+                  _Cabecera(estado: widget.estado),
+                  const Divider(),
+                  Expanded(child: ListaContenido(estado: widget.estado)),
+                  const Divider(),
+                  SizedBox(height: 170, child: FichaRapida(estado: widget.estado)),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Cabecera extends StatelessWidget {
+  const _Cabecera({required this.estado});
+  final EstadoApp estado;
+  @override
+  Widget build(BuildContext context) {
+    final ubic = estado.ubicacion;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Subir un nivel (Retroceso)',
+            icon: const Icon(Icons.arrow_upward),
+            onPressed: ubic?.carpeta == null && ubic == null && estado.seleccion is NodoRaiz
+                ? null
+                : () => subirNivel(estado),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: SelectableText(
+              estado.tituloSeleccion(),
+              maxLines: 1,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+void subirNivel(EstadoApp estado) {
+  final s = estado.seleccion;
+  switch (s) {
+    case NodoCarpeta(:final carpeta):
+      if (carpeta.padre == null) {
+        estado.seleccionar(NodoUnidad(carpeta.unidad), marcar: carpeta);
+      } else {
+        final padre = estado.catalogo!.entrada(carpeta.padre!);
+        estado.seleccionar(NodoCarpeta(padre), marcar: carpeta);
+      }
+    case NodoUnidad(:final id):
+      final ruta = estado.rutaUnidad(id).split('/');
+      final g = ruta.length >= 3 ? ruta[ruta.length - 2] : 'r';
+      estado.seleccionar(
+        g.startsWith('g')
+            ? NodoGrupo(int.parse(g.substring(1)))
+            : g == 's'
+            ? const NodoSinGrupo()
+            : const NodoRaiz(),
+      );
+    case NodoGrupo(:final id):
+      final padre = estado.grupo(id)?.padre;
+      estado.seleccionar(padre == null ? const NodoRaiz() : NodoGrupo(padre));
+    case NodoSinGrupo():
+      estado.seleccionar(const NodoRaiz());
+    case NodoRaiz():
+      break;
+  }
+}
+
+// --- árbol --------------------------------------------------------------------
+
+class _FilaArbol {
+  _FilaArbol(this.ruta, this.nodo, this.nivel, this.texto, this.icono, this.tieneHijos, {this.detalle});
+  final String ruta;
+  final Nodo nodo;
+  final int nivel;
+  final String texto;
+  final IconData icono;
+  final bool tieneHijos;
+  final String? detalle;
+}
+
+class ArbolCatalogo extends StatefulWidget {
+  const ArbolCatalogo({super.key, required this.estado});
+  final EstadoApp estado;
+  @override
+  State<ArbolCatalogo> createState() => _ArbolCatalogoState();
+}
+
+class _ArbolCatalogoState extends State<ArbolCatalogo> {
+  static const _alto = 28.0;
+  final _scroll = ScrollController();
+  final _foco = FocusNode(debugLabel: 'árbol');
+  String? _rutaSeleccionada;
+
+  EstadoApp get e => widget.estado;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _foco.dispose();
+    super.dispose();
+  }
+
+  List<_FilaArbol> _filas() {
+    final filas = <_FilaArbol>[];
+    final abiertos = e.desplegados;
+
+    void carpetas(String ruta, int unidad, int? carpeta, int nivel) {
+      for (final c in e.subcarpetas(unidad, carpeta)) {
+        final r = '$ruta/c${c.id}';
+        filas.add(
+          _FilaArbol(r, NodoCarpeta(c), nivel, c.nombre, Icons.folder_outlined, e.subcarpetas(unidad, c.id).isNotEmpty),
+        );
+        if (abiertos.contains(r)) carpetas(r, unidad, c.id, nivel + 1);
+      }
+    }
+
+    void unidad(String ruta, Unidad u, int nivel) {
+      final r = '$ruta/u${u.id}';
+      filas.add(
+        _FilaArbol(
+          r,
+          NodoUnidad(u.id),
+          nivel,
+          u.nombre,
+          iconoSoporte(u.tipoSoporte),
+          u.carpetas > 0,
+          detalle: u.usado > 0 ? tamanoLegible(u.usado) : null,
+        ),
+      );
+      if (abiertos.contains(r)) carpetas(r, u.id, null, nivel + 1);
+    }
+
+    void grupo(String ruta, Grupo g, int nivel) {
+      final r = '$ruta/g${g.id}';
+      final hijos = e.gruposHijos(g.id);
+      final us = e.unidadesDeGrupo(g.id);
+      filas.add(
+        _FilaArbol(
+          r,
+          NodoGrupo(g.id),
+          nivel,
+          g.nombre,
+          Icons.folder_special_outlined,
+          hijos.isNotEmpty || us.isNotEmpty,
+          detalle: () {
+            final n = e.unidadesDeGrupo(g.id, conSubgrupos: true).length;
+            return n == 0 ? null : '$n';
+          }(),
+        ),
+      );
+      if (!abiertos.contains(r)) return;
+      for (final h in hijos) {
+        grupo(r, h, nivel + 1);
+      }
+      for (final u in us) {
+        unidad(r, u, nivel + 1);
+      }
+    }
+
+    filas.add(
+      _FilaArbol('r', const NodoRaiz(), 0, e.catalogo?.nombre ?? 'Catálogo', Icons.library_books_outlined, true),
+    );
+    if (abiertos.contains('r')) {
+      for (final g in e.gruposHijos(null)) {
+        grupo('r', g, 1);
+      }
+      final sueltas = e.unidadesSinGrupo();
+      if (sueltas.isNotEmpty) {
+        filas.add(
+          _FilaArbol(
+            'r/s',
+            const NodoSinGrupo(),
+            1,
+            'Sin grupo',
+            Icons.inventory_2_outlined,
+            true,
+            detalle: '${sueltas.length}',
+          ),
+        );
+        if (abiertos.contains('r/s')) {
+          for (final u in sueltas) {
+            unidad('r/s', u, 2);
+          }
+        }
+      }
+    }
+    return filas;
+  }
+
+  int _indiceSeleccion(List<_FilaArbol> filas) {
+    final clave = e.seleccion.clave;
+    final porRuta = filas.indexWhere((f) => f.ruta == _rutaSeleccionada && f.nodo.clave == clave);
+    if (porRuta >= 0) return porRuta;
+    // La selección vino de fuera (lista o búsqueda): la fila desplegada más profunda con esa clave.
+    var mejor = -1;
+    for (var i = 0; i < filas.length; i++) {
+      if (filas[i].nodo.clave == clave && (mejor < 0 || filas[i].ruta.length > filas[mejor].ruta.length)) mejor = i;
+    }
+    return mejor;
+  }
+
+  void _elegir(_FilaArbol f) {
+    _rutaSeleccionada = f.ruta;
+    e.seleccionar(f.nodo);
+  }
+
+  void _verFila(int i) {
+    if (!_scroll.hasClients) return;
+    final arriba = i * _alto;
+    final pos = _scroll.position;
+    if (arriba < pos.pixels) {
+      _scroll.jumpTo(arriba);
+    } else if (arriba + _alto > pos.pixels + pos.viewportDimension) {
+      _scroll.jumpTo((arriba + _alto - pos.viewportDimension).clamp(0, pos.maxScrollExtent));
+    }
+  }
+
+  KeyEventResult _tecla(FocusNode _, KeyEvent ev, List<_FilaArbol> filas) {
+    if (ev is! KeyDownEvent && ev is! KeyRepeatEvent) return KeyEventResult.ignored;
+    if (filas.isEmpty) return KeyEventResult.ignored;
+    var i = _indiceSeleccion(filas);
+    final k = ev.logicalKey;
+    void ir(int j) {
+      j = j.clamp(0, filas.length - 1);
+      _elegir(filas[j]);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _verFila(j));
+    }
+
+    if (k == LogicalKeyboardKey.arrowDown) {
+      ir(i + 1);
+    } else if (k == LogicalKeyboardKey.arrowUp) {
+      ir(i < 0 ? 0 : i - 1);
+    } else if (k == LogicalKeyboardKey.home) {
+      ir(0);
+    } else if (k == LogicalKeyboardKey.end) {
+      ir(filas.length - 1);
+    } else if (k == LogicalKeyboardKey.pageDown) {
+      ir(i + 15);
+    } else if (k == LogicalKeyboardKey.pageUp) {
+      ir(i - 15);
+    } else if (k == LogicalKeyboardKey.arrowRight && i >= 0) {
+      final f = filas[i];
+      if (f.tieneHijos && !e.desplegados.contains(f.ruta)) {
+        e.alternar(f.ruta);
+      } else {
+        ir(i + 1);
+      }
+    } else if (k == LogicalKeyboardKey.arrowLeft && i >= 0) {
+      final f = filas[i];
+      if (e.desplegados.contains(f.ruta) && f.ruta != 'r') {
+        e.alternar(f.ruta);
+      } else {
+        final padre = f.ruta.contains('/') ? f.ruta.substring(0, f.ruta.lastIndexOf('/')) : null;
+        final j = filas.indexWhere((x) => x.ruta == padre);
+        if (j >= 0) ir(j);
+      }
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final filas = _filas();
+    final sel = _indiceSeleccion(filas);
+    return Focus(
+      focusNode: _foco,
+      onKeyEvent: (n, ev) => _tecla(n, ev, filas),
+      child: Semantics(
+        label: 'Árbol del catálogo',
+        child: ListView.builder(
+          controller: _scroll,
+          itemExtent: _alto,
+          itemCount: filas.length,
+          itemBuilder: (context, i) {
+            final f = filas[i];
+            final abierto = e.desplegados.contains(f.ruta);
+            final elegido = i == sel;
+            return Semantics(
+              selected: elegido,
+              expanded: f.tieneHijos ? abierto : null,
+              label: f.texto,
+              child: Material(
+                color: elegido ? cs.secondaryContainer : Colors.transparent,
+                child: InkWell(
+                  onTap: () {
+                    _foco.requestFocus();
+                    _elegir(f);
+                  },
+                  onDoubleTap: f.tieneHijos ? () => e.alternar(f.ruta) : null,
+                  child: Padding(
+                    padding: EdgeInsets.only(left: 4.0 + f.nivel * 16, right: 8),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 24,
+                          child: f.tieneHijos
+                              ? InkResponse(
+                                  radius: 14,
+                                  onTap: () => e.alternar(f.ruta),
+                                  child: Icon(abierto ? Icons.expand_more : Icons.chevron_right, size: 18),
+                                )
+                              : null,
+                        ),
+                        Icon(
+                          f.icono == Icons.folder_outlined && abierto ? Icons.folder_open_outlined : f.icono,
+                          size: 18,
+                          color: f.nodo is NodoCarpeta ? colorCarpeta : cs.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(child: Text(f.texto, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                        if (f.detalle != null)
+                          Text(f.detalle!, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+// --- lista de contenido ---------------------------------------------------------
+
+enum _Orden { nombre, tamano, tipo, fecha }
+
+class ListaContenido extends StatefulWidget {
+  const ListaContenido({super.key, required this.estado});
+  final EstadoApp estado;
+  @override
+  State<ListaContenido> createState() => _ListaContenidoState();
+}
+
+class _ListaContenidoState extends State<ListaContenido> {
+  static const _alto = 26.0;
+  _Orden _orden = _Orden.nombre;
+  bool _asc = true;
+  final _scroll = ScrollController();
+  final _foco = FocusNode(debugLabel: 'contenido');
+  Object? _ultimaVista;
+
+  EstadoApp get e => widget.estado;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _foco.dispose();
+    super.dispose();
+  }
+
+  void _ordenar(_Orden o) => setState(() {
+    if (_orden == o) {
+      _asc = !_asc;
+    } else {
+      _orden = o;
+      _asc = true;
+    }
+  });
+
+  int _cmpTexto(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
+
+  List<Entrada> _entradas(int unidad, Entrada? carpeta) {
+    final l = [...e.contenido(unidad, carpeta?.id)];
+    int cmp(Entrada a, Entrada b) {
+      if (a.esCarpeta != b.esCarpeta) return a.esCarpeta ? -1 : 1;
+      final r = switch (_orden) {
+        _Orden.nombre => _cmpTexto(a.nombre, b.nombre),
+        _Orden.tamano => a.tamano.compareTo(b.tamano),
+        _Orden.tipo => _cmpTexto(a.tipo, b.tipo),
+        _Orden.fecha => a.fecha.compareTo(b.fecha),
+      };
+      return _asc ? r : -r;
+    }
+
+    l.sort(cmp);
+    return l;
+  }
+
+  List<Unidad> _unidades() {
+    final l = [...e.unidadesVisibles()];
+    int cmp(Unidad a, Unidad b) {
+      final r = switch (_orden) {
+        _Orden.nombre => _cmpTexto(a.nombre, b.nombre),
+        _Orden.tamano => a.usado.compareTo(b.usado),
+        _Orden.tipo => _cmpTexto(nombreSoporte(a.tipoSoporte), nombreSoporte(b.tipoSoporte)),
+        _Orden.fecha => a.catalogada.compareTo(b.catalogada),
+      };
+      return _asc ? r : -r;
+    }
+
+    l.sort(cmp);
+    return l;
+  }
+
+  void _abrir(Entrada x) {
+    if (x.esCarpeta) e.irA(x.unidad, x);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ubic = e.ubicacion;
+    final vista = ubic == null ? e.seleccion.clave : '${ubic.unidad}/${ubic.carpeta?.id}';
+    if (vista != _ultimaVista) {
+      _ultimaVista = vista;
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+    }
+    if (ubic == null) return _listaUnidades(context);
+    final entradas = _entradas(ubic.unidad, ubic.carpeta);
+    final marcada = e.entradaMarcada;
+    final iMarcada = marcada == null ? -1 : entradas.indexWhere((x) => x.id == marcada.id);
+    if (iMarcada >= 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_scroll.hasClients) return;
+        final pos = _scroll.position;
+        final arriba = iMarcada * _alto;
+        if (arriba < pos.pixels || arriba + _alto > pos.pixels + pos.viewportDimension) {
+          _scroll.jumpTo((arriba - pos.viewportDimension / 3).clamp(0, pos.maxScrollExtent));
+        }
+      });
+    }
+    final columnas = [
+      _Col('Nombre', _Orden.nombre, flex: 5),
+      _Col('Tamaño', _Orden.tamano, ancho: 100, derecha: true),
+      _Col('Tipo', _Orden.tipo, ancho: 150),
+      _Col('Fecha', _Orden.fecha, ancho: 150),
+    ];
+    final total = entradas.fold<int>(0, (s, x) => s + x.tamano);
+    return Column(
+      children: [
+        _encabezado(context, columnas),
+        Expanded(
+          child: entradas.isEmpty
+              ? const Center(child: Text('Esta carpeta está vacía.'))
+              : Focus(
+                  focusNode: _foco,
+                  onKeyEvent: (_, ev) {
+                    if (ev is! KeyDownEvent && ev is! KeyRepeatEvent) return KeyEventResult.ignored;
+                    final k = ev.logicalKey;
+                    var i = iMarcada;
+                    if (k == LogicalKeyboardKey.arrowDown) {
+                      i = (i + 1).clamp(0, entradas.length - 1);
+                    } else if (k == LogicalKeyboardKey.arrowUp) {
+                      i = (i - 1).clamp(0, entradas.length - 1);
+                    } else if (k == LogicalKeyboardKey.home) {
+                      i = 0;
+                    } else if (k == LogicalKeyboardKey.end) {
+                      i = entradas.length - 1;
+                    } else if (k == LogicalKeyboardKey.enter && i >= 0) {
+                      _abrir(entradas[i]);
+                      return KeyEventResult.handled;
+                    } else if (k == LogicalKeyboardKey.backspace) {
+                      subirNivel(e);
+                      return KeyEventResult.handled;
+                    } else {
+                      return KeyEventResult.ignored;
+                    }
+                    e.marcar(entradas[i]);
+                    return KeyEventResult.handled;
+                  },
+                  child: ListView.builder(
+                    controller: _scroll,
+                    itemExtent: _alto,
+                    itemCount: entradas.length,
+                    itemBuilder: (context, i) {
+                      final x = entradas[i];
+                      return _Fila(
+                        elegida: i == iMarcada,
+                        semantica: '${x.esCarpeta ? 'Carpeta' : 'Archivo'} ${x.nombre}',
+                        onTap: () {
+                          _foco.requestFocus();
+                          e.marcar(x);
+                        },
+                        onDoubleTap: () => _abrir(x),
+                        celdas: [
+                          Row(
+                            children: [
+                              Icon(iconoEntrada(x), size: 18, color: x.esCarpeta ? colorCarpeta : null),
+                              const SizedBox(width: 6),
+                              Expanded(child: Text(x.nombre, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                            ],
+                          ),
+                          Text(x.esCarpeta && x.tamano == 0 ? '' : tamanoLegible(x.tamano), textAlign: TextAlign.right),
+                          Text(x.tipo, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          Text(fechaLegible(x.fecha), maxLines: 1, softWrap: false),
+                        ],
+                        columnas: columnas,
+                      );
+                    },
+                  ),
+                ),
+        ),
+        _pie(context, () {
+          final nCarpetas = entradas.where((x) => x.esCarpeta).length;
+          final nArchivos = entradas.length - nCarpetas;
+          return [
+            if (nCarpetas > 0) cuenta(nCarpetas, 'carpeta', 'carpetas'),
+            if (nArchivos > 0) '${cuenta(nArchivos, 'archivo', 'archivos')} · ${tamanoLegible(total)}',
+          ].join(', ');
+        }()),
+      ],
+    );
+  }
+
+  Widget _listaUnidades(BuildContext context) {
+    final us = _unidades();
+    final columnas = [
+      _Col('Unidad', _Orden.nombre, flex: 4),
+      _Col('Usado', _Orden.tamano, ancho: 100, derecha: true),
+      _Col('Soporte', _Orden.tipo, ancho: 120),
+      _Col('Catalogada', _Orden.fecha, ancho: 150),
+    ];
+    final total = us.fold<int>(0, (s, u) => s + u.usado);
+    final archivos = us.fold<int>(0, (s, u) => s + u.archivos);
+    return Column(
+      children: [
+        _encabezado(context, columnas),
+        Expanded(
+          child: us.isEmpty
+              ? Center(
+                  child: Text(
+                    e.unidades.isEmpty
+                        ? 'El catálogo está vacío. Usa «Añadir unidad» o «Importar CD Bank» para empezar.'
+                        : 'Este grupo no tiene unidades.',
+                  ),
+                )
+              : ListView.builder(
+                  controller: _scroll,
+                  itemExtent: _alto,
+                  itemCount: us.length,
+                  itemBuilder: (context, i) {
+                    final u = us[i];
+                    return _Fila(
+                      elegida: false,
+                      semantica: 'Unidad ${u.nombre}',
+                      onTap: () => e.irA(u.id, null),
+                      onDoubleTap: () => e.irA(u.id, null),
+                      celdas: [
+                        Row(
+                          children: [
+                            Icon(iconoSoporte(u.tipoSoporte), size: 18, color: Theme.of(context).colorScheme.primary),
+                            const SizedBox(width: 6),
+                            Expanded(child: Text(u.nombre, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          ],
+                        ),
+                        Text(tamanoLegible(u.usado), textAlign: TextAlign.right),
+                        Text(nombreSoporte(u.tipoSoporte)),
+                        Text(fechaIsoLegible(u.catalogada), maxLines: 1, softWrap: false),
+                      ],
+                      columnas: columnas,
+                    );
+                  },
+                ),
+        ),
+        _pie(
+          context,
+          '${cuenta(us.length, 'unidad', 'unidades')} · ${cuenta(archivos, 'archivo', 'archivos')} · ${tamanoLegible(total)}',
+        ),
+      ],
+    );
+  }
+
+  Widget _pie(BuildContext context, String texto) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+    color: Theme.of(context).colorScheme.surfaceContainerLow,
+    child: Text(texto, style: Theme.of(context).textTheme.bodySmall),
+  );
+
+  Widget _encabezado(BuildContext context, List<_Col> columnas) {
+    final cs = Theme.of(context).colorScheme;
+    return Material(
+      color: cs.surfaceContainer,
+      child: SizedBox(
+        height: 30,
+        child: Row(
+          children: [
+            const SizedBox(width: 8),
+            for (final c in columnas)
+              _envolver(
+                c,
+                InkWell(
+                  onTap: () => _ordenar(c.orden),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Row(
+                      mainAxisAlignment: c.derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            c.titulo,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        if (_orden == c.orden) Icon(_asc ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(width: 8),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Col {
+  _Col(this.titulo, this.orden, {this.flex, this.ancho, this.derecha = false});
+  final String titulo;
+  final _Orden orden;
+  final int? flex;
+  final double? ancho;
+  final bool derecha;
+}
+
+Widget _envolver(_Col c, Widget w) =>
+    c.flex != null ? Expanded(flex: c.flex!, child: w) : SizedBox(width: c.ancho, child: w);
+
+class _Fila extends StatelessWidget {
+  const _Fila({
+    required this.elegida,
+    required this.semantica,
+    required this.onTap,
+    required this.onDoubleTap,
+    required this.celdas,
+    required this.columnas,
+  });
+  final bool elegida;
+  final String semantica;
+  final VoidCallback onTap, onDoubleTap;
+  final List<Widget> celdas;
+  final List<_Col> columnas;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: elegida,
+    label: semantica,
+    child: Material(
+      color: elegida ? Theme.of(context).colorScheme.secondaryContainer : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        onDoubleTap: onDoubleTap,
+        child: Row(
+          children: [
+            const SizedBox(width: 8),
+            for (var i = 0; i < celdas.length; i++)
+              _envolver(columnas[i], Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: celdas[i])),
+            const SizedBox(width: 8),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+// --- ficha rápida -------------------------------------------------------------
+
+class FichaRapida extends StatelessWidget {
+  const FichaRapida({super.key, required this.estado});
+  final EstadoApp estado;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final datos = _datos();
+    return Container(
+      width: double.infinity,
+      alignment: Alignment.topLeft,
+      color: cs.surfaceContainerLowest,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      child: SingleChildScrollView(
+        child: Wrap(
+          spacing: 32,
+          runSpacing: 6,
+          children: [
+            for (final (k, v) in datos)
+              if (v.isNotEmpty)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 140, maxWidth: 760),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(k, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                      SelectableText(v),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<(String, String)> _datos() {
+    final c = estado.catalogo;
+    if (c == null) return const [];
+    final m = estado.entradaMarcada;
+    final ubic = estado.ubicacion;
+    if (m != null && ubic != null) {
+      return [
+        ('Nombre', m.nombre),
+        ('Ruta', c.rutaDe(m.id)),
+        ('Tipo', m.tipo),
+        if (!(m.esCarpeta && m.tamano == 0)) ('Tamaño', '${tamanoLegible(m.tamano)} (${miles(m.tamano)} bytes)'),
+        ('Fecha', fechaLegible(m.fecha)),
+      ];
+    }
+    switch (estado.seleccion) {
+      case NodoUnidad(:final id) || NodoCarpeta(carpeta: Entrada(unidad: final id)):
+        final u = estado.unidad(id);
+        if (u == null) return const [];
+        return [
+          ('Unidad', u.nombre),
+          ('Soporte', nombreSoporte(u.tipoSoporte)),
+          ('Etiqueta', u.etiqueta),
+          ('Número de serie', u.serie),
+          ('Sistema de archivos', u.sistemaArchivos),
+          ('Ruta de origen', u.rutaOrigen.isEmpty ? 'Unidad completa' : u.rutaOrigen),
+          ('Contenido', '${cuenta(u.archivos, 'archivo', 'archivos')} en ${cuenta(u.carpetas, 'carpeta', 'carpetas')}'),
+          ('Usado', u.usado > 0 ? tamanoLegible(u.usado) : ''),
+          ('Libre', u.libre > 0 ? tamanoLegible(u.libre) : ''),
+          ('Capacidad', u.capacidad > 0 ? tamanoLegible(u.capacidad) : ''),
+          ('Catalogada', fechaIsoLegible(u.catalogada)),
+          ('Ubicación', u.ubicacion),
+          ('Código', u.codigo),
+          ('Nombre alternativo', u.alias),
+          ('Descripción', u.descripcion),
+        ];
+      case NodoGrupo(:final id):
+        final g = estado.grupo(id);
+        if (g == null) return const [];
+        final us = estado.unidadesDeGrupo(id, conSubgrupos: true);
+        return [
+          ('Grupo', g.nombre),
+          ('Unidades', miles(us.length)),
+          ('Archivos', miles(us.fold(0, (s, u) => s + u.archivos))),
+          ('Tamaño', tamanoLegible(us.fold(0, (s, u) => s + u.usado))),
+          ('Descripción', g.descripcion),
+        ];
+      default:
+        final s = estado.estadisticas;
+        return [
+          ('Catálogo', c.ruta),
+          ('Grupos', miles(s.grupos)),
+          ('Unidades', miles(s.unidades)),
+          ('Carpetas', miles(s.carpetas)),
+          ('Archivos', miles(s.archivos)),
+          ('Tamaño total', tamanoLegible(s.bytes)),
+        ];
+    }
+  }
+}

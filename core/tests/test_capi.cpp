@@ -39,10 +39,24 @@ int main() {
     CHECK(c != nullptr);
     CHECK(std::string(tt_version()).find("TotalTeca 2026") == 0);
 
+    auto vol = take(tt_volume_of(b8.c_str()));
+    CHECK(vol.find("\"serial\":") != std::string::npos && vol.find("\"root\":") != std::string::npos);
+
     auto plan = take(tt_scan_plan(c, b8.c_str()));
     CHECK(plan.find("\"match_unit_id\":0") != std::string::npos);
-    int64_t uid = tt_scan_add(c, b8.c_str(), "USB", -1);
+    int64_t gid = tt_group_add(c, "Copias", -1);
+    CHECK(gid > 0);
+    CHECK(tt_group_add(c, "", -1) == -1);
+    int64_t uid = tt_scan_add(c, b8.c_str(), "USB", gid);
     CHECK(uid > 0);
+    int64_t sub = tt_group_add(c, "Externos", gid);
+    CHECK(sub > 0 && tt_group_add_unit(c, uid, sub) == 0);
+    auto groups = take(tt_groups(c));
+    CHECK(groups.find("\"name\":\"Externos\",") != std::string::npos ||
+          groups.find("\"name\":\"Externos\"") != std::string::npos);
+    CHECK(groups.find("\"parent_id\":" + std::to_string(gid)) != std::string::npos);
+    // «Copias» contiene la unidad directamente; «Externos» también; y las de subgrupos cuentan en units.
+    CHECK(groups.find("\"direct_units\":[" + std::to_string(uid) + "]") != std::string::npos);
 
     auto stats = take(tt_stats(c));
     CHECK(stats.find("\"files\":2") != std::string::npos);
@@ -53,9 +67,20 @@ int main() {
     CHECK(roots.find("M\xC3\xBAsica") != std::string::npos);
     CHECK(roots.find("\"is_dir\":true") < roots.find("notas.txt"));  // carpetas primero
 
+    {
+        auto pos = roots.find("\"id\":");
+        int64_t first = std::stoll(roots.substr(pos + 5));
+        auto one = take(tt_entry(c, first));
+        CHECK(one.find("M\xC3\xBAsica") != std::string::npos && one.find("\"parent_id\":null") != std::string::npos);
+        CHECK(tt_entry(c, 999999) == nullptr);
+    }
+
     auto hits = take(tt_search(c, "cancion", -1, -1, nullptr, 0, 10));
     CHECK(hits.find("01 Canci\xC3\xB3n.flac") != std::string::npos);
     CHECK(hits.find("\"path\":\"USB:\\\\") != std::string::npos);
+    CHECK(take(tt_search_ex(c, "cancion", -1, -1, nullptr, 1, 10, 100, -1)).find("01 Canci") != std::string::npos);
+    CHECK(take(tt_search_ex(c, "cancion", -1, -1, nullptr, 1, 10, 1000, -1)) == "[]");
+    CHECK(take(tt_search_ex(c, "cancion", -1, -1, nullptr, 1, 10, -1, 100)) == "[]");
     auto none = take(tt_search(c, "cancion", -1, -1, "mp3", 0, 10));
     CHECK(none == "[]");
 
