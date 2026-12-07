@@ -106,6 +106,34 @@ std::string entry_json(const totalteca::Entry& e) {
     return o.done();
 }
 
+// Lee las entradas que devuelve una consulta (columnas id,unit_id,parent_id,is_dir,name,ext,size,mtime).
+std::string entries_json(sqlite3* db, const char* sql, int64_t a, int64_t b, bool single) {
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(db, sql, -1, &st, nullptr) != SQLITE_OK) throw std::runtime_error(sqlite3_errmsg(db));
+    sqlite3_bind_int64(st, 1, a);
+    sqlite3_bind_int64(st, 2, b);
+    std::string out = "[";
+    while (sqlite3_step(st) == SQLITE_ROW) {
+        totalteca::Entry e;
+        e.id = sqlite3_column_int64(st, 0);
+        e.unit_id = sqlite3_column_int64(st, 1);
+        if (sqlite3_column_type(st, 2) != SQLITE_NULL) e.parent_id = sqlite3_column_int64(st, 2);
+        e.is_dir = sqlite3_column_int(st, 3) != 0;
+        e.name = reinterpret_cast<const char*>(sqlite3_column_text(st, 4));
+        e.ext = reinterpret_cast<const char*>(sqlite3_column_text(st, 5));
+        e.size = sqlite3_column_int64(st, 6);
+        e.mtime = sqlite3_column_int64(st, 7);
+        if (single) {
+            sqlite3_finalize(st);
+            return entry_json(e);
+        }
+        out += (out.size() > 1 ? "," : "") + entry_json(e);
+    }
+    sqlite3_finalize(st);
+    if (single) throw std::runtime_error("No existe ese archivo o carpeta en el catálogo.");
+    return out + "]";
+}
+
 }  // namespace
 
 extern "C" {
@@ -147,6 +175,27 @@ int tt_save_as(TTCatalog* c, const char* dest, int compressed) {
     });
 }
 
+int64_t tt_group_add(TTCatalog* c, const char* name, int64_t parent_id) {
+    if (!check(c)) return -1;
+    try {
+        g_error.clear();
+        std::string n = name ? name : "";
+        if (n.empty()) throw std::runtime_error("El grupo necesita un nombre.");
+        totalteca::Group g;
+        g.name = n;
+        if (parent_id > 0) g.parent_id = parent_id;
+        return c->cat->add_group(g);
+    } catch (const std::exception& e) {
+        g_error = e.what();
+        return -1;
+    }
+}
+
+int tt_group_add_unit(TTCatalog* c, int64_t unit_id, int64_t group_id) {
+    if (!check(c)) return -1;
+    return guard_int([&] { c->cat->add_unit_to_group(unit_id, group_id); });
+}
+
 char* tt_stats(TTCatalog* c) {
     if (!check(c)) return nullptr;
     return guard([&] {
@@ -164,9 +213,23 @@ char* tt_groups(TTCatalog* c) {
             std::string ids = "[";
             for (auto id : c->cat->units_in_group(g.id)) ids += (ids.size() > 1 ? "," : "") + jn(id);
             ids += "]";
+            std::string direct = "[";
+            {
+                sqlite3_stmt* st = nullptr;
+                if (sqlite3_prepare_v2(c->cat->handle(),
+                                       "SELECT unit_id FROM unit_groups WHERE group_id=? ORDER BY unit_id", -1, &st,
+                                       nullptr) != SQLITE_OK)
+                    throw std::runtime_error(sqlite3_errmsg(c->cat->handle()));
+                sqlite3_bind_int64(st, 1, g.id);
+                while (sqlite3_step(st) == SQLITE_ROW)
+                    direct += (direct.size() > 1 ? "," : "") + jn(sqlite3_column_int64(st, 0));
+                sqlite3_finalize(st);
+            }
+            direct += "]";
             Obj o;
             o.num("id", g.id).add("parent_id", g.parent_id ? jn(*g.parent_id) : "null").str("name", g.name)
-                .str("description", g.description).str("created", g.created).add("units", ids);
+                .str("description", g.description).str("created", g.created).add("units", ids)
+                .add("direct_units", direct);
             out += (out.size() > 1 ? "," : "") + o.done();
         }
         return out + "]";
@@ -202,26 +265,16 @@ char* tt_children(TTCatalog* c, int64_t unit_id, int64_t parent_id) {
               "ORDER BY is_dir DESC, name COLLATE NOCASE"
             : "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime FROM entries WHERE parent_id=?2 "
               "ORDER BY is_dir DESC, name COLLATE NOCASE";
-        sqlite3_stmt* st = nullptr;
-        if (sqlite3_prepare_v2(c->cat->handle(), sql, -1, &st, nullptr) != SQLITE_OK)
-            throw std::runtime_error(sqlite3_errmsg(c->cat->handle()));
-        sqlite3_bind_int64(st, 1, unit_id);
-        sqlite3_bind_int64(st, 2, parent_id);
-        std::string out = "[";
-        while (sqlite3_step(st) == SQLITE_ROW) {
-            totalteca::Entry e;
-            e.id = sqlite3_column_int64(st, 0);
-            e.unit_id = sqlite3_column_int64(st, 1);
-            if (sqlite3_column_type(st, 2) != SQLITE_NULL) e.parent_id = sqlite3_column_int64(st, 2);
-            e.is_dir = sqlite3_column_int(st, 3) != 0;
-            e.name = reinterpret_cast<const char*>(sqlite3_column_text(st, 4));
-            e.ext = reinterpret_cast<const char*>(sqlite3_column_text(st, 5));
-            e.size = sqlite3_column_int64(st, 6);
-            e.mtime = sqlite3_column_int64(st, 7);
-            out += (out.size() > 1 ? "," : "") + entry_json(e);
-        }
-        sqlite3_finalize(st);
-        return out + "]";
+        return entries_json(c->cat->handle(), sql, unit_id, parent_id, false);
+    });
+}
+
+char* tt_entry(TTCatalog* c, int64_t entry_id) {
+    if (!check(c)) return nullptr;
+    return guard([&] {
+        return entries_json(c->cat->handle(),
+                            "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime FROM entries WHERE id=?1", entry_id,
+                            0, true);
     });
 }
 
@@ -232,6 +285,11 @@ char* tt_path_of(TTCatalog* c, int64_t entry_id) {
 
 char* tt_search(TTCatalog* c, const char* query, int64_t unit_id, int64_t within_folder, const char* extensions,
                 int what, int limit) {
+    return tt_search_ex(c, query, unit_id, within_folder, extensions, what, limit, -1, -1);
+}
+
+char* tt_search_ex(TTCatalog* c, const char* query, int64_t unit_id, int64_t within_folder, const char* extensions,
+                   int what, int limit, int64_t min_size, int64_t max_size) {
     if (!check(c)) return nullptr;
     return guard([&] {
         totalteca::SearchOptions o;
@@ -247,6 +305,8 @@ char* tt_search(TTCatalog* c, const char* query, int64_t unit_id, int64_t within
         o.files = what != 2;
         o.folders = what != 1;
         o.limit = limit > 0 ? limit : 500;
+        if (min_size >= 0) o.min_size = min_size;
+        if (max_size >= 0) o.max_size = max_size;
         std::string out = "[";
         for (auto& h : c->cat->search(o)) {
             std::string e = entry_json(h.entry);
@@ -289,6 +349,14 @@ char* tt_scan_plan(TTCatalog* c, const char* path) {
                               .str("warning", p.warning).done());
         }
         return o.done();
+    });
+}
+
+char* tt_volume_of(const char* path) {
+    return guard([&] {
+        auto v = totalteca::volume_of(path ? path : "");
+        return Obj().str("root", v.root).str("label", v.label).str("serial", v.serial).str("filesystem", v.filesystem)
+            .num("capacity", v.capacity).num("free", v.free_space).done();
     });
 }
 

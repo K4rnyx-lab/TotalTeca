@@ -1,0 +1,138 @@
+// TotalTeca 2026 – datos que devuelve el núcleo (JSON de capi.h).
+
+int _i(Object? v) => v is int ? v : (v is num ? v.toInt() : 0);
+String _s(Object? v) => v is String ? v : '';
+
+class Estadisticas {
+  Estadisticas.desdeJson(Map<String, dynamic> j)
+    : grupos = _i(j['groups']),
+      unidades = _i(j['units']),
+      carpetas = _i(j['folders']),
+      archivos = _i(j['files']),
+      bytes = _i(j['bytes']);
+  const Estadisticas.vacias() : grupos = 0, unidades = 0, carpetas = 0, archivos = 0, bytes = 0;
+  final int grupos, unidades, carpetas, archivos, bytes;
+}
+
+class Grupo {
+  Grupo.desdeJson(Map<String, dynamic> j)
+    : id = _i(j['id']),
+      padre = j['parent_id'] == null ? null : _i(j['parent_id']),
+      nombre = _s(j['name']),
+      descripcion = _s(j['description']),
+      unidades = [for (final u in (j['units'] as List? ?? const [])) _i(u)],
+      unidadesDirectas = [for (final u in (j['direct_units'] as List? ?? const [])) _i(u)];
+  final int id;
+  final int? padre;
+  final String nombre, descripcion;
+
+  /// Unidades del grupo y de sus subgrupos (para totales).
+  final List<int> unidades;
+
+  /// Solo las puestas directamente en este grupo (para el árbol).
+  final List<int> unidadesDirectas;
+}
+
+class Unidad {
+  Unidad.desdeJson(Map<String, dynamic> j)
+    : id = _i(j['id']),
+      nombre = _s(j['name']),
+      etiqueta = _s(j['label']),
+      serie = _s(j['serial']),
+      sistemaArchivos = _s(j['filesystem']),
+      rutaOrigen = _s(j['source_path']),
+      tipoSoporte = _i(j['media_type']),
+      capacidad = _i(j['capacity']),
+      usado = _i(j['used']),
+      libre = _i(j['free']),
+      catalogada = _s(j['cataloged_at']),
+      modificada = _s(j['modified_at']),
+      descripcion = _s(j['description']),
+      ubicacion = _s(j['location']),
+      codigoBarras = _s(j['barcode']),
+      codigo = _s(j['code']),
+      alias = _s(j['alias']),
+      carpetas = _i(j['folders']),
+      archivos = _i(j['files']);
+  final int id;
+  final String nombre, etiqueta, serie, sistemaArchivos, rutaOrigen;
+  final int tipoSoporte, capacidad, usado, libre;
+  final String catalogada, modificada, descripcion, ubicacion, codigoBarras, codigo, alias;
+  final int carpetas, archivos;
+}
+
+/// Un archivo o carpeta del catálogo (de tt_children o tt_search).
+class Entrada {
+  Entrada.desdeJson(Map<String, dynamic> j)
+    : id = _i(j['id']),
+      unidad = _i(j['unit_id']),
+      padre = j['parent_id'] == null ? null : _i(j['parent_id']),
+      esCarpeta = j['is_dir'] == true,
+      nombre = _s(j['name']),
+      extension = _s(j['ext']),
+      tamano = _i(j['size']),
+      fecha = _i(j['mtime']),
+      tipo = _s(j['type']),
+      nombreUnidad = _s(j['unit_name']),
+      ruta = _s(j['path']);
+  final int id, unidad;
+  final int? padre;
+  final bool esCarpeta;
+  final String nombre, extension;
+  final int tamano;
+
+  /// Segundos desde 1970 (0 = sin fecha).
+  final int fecha;
+  final String tipo;
+
+  /// Solo en resultados de búsqueda.
+  final String nombreUnidad, ruta;
+}
+
+class ResultadoImportacion {
+  ResultadoImportacion.desdeJson(Map<String, dynamic> j)
+    : grupos = _i(j['groups']),
+      unidades = _i(j['units']),
+      carpetas = _i(j['folders']),
+      archivos = _i(j['files']),
+      bytes = _i(j['bytes']),
+      conDiferencias = _i(j['mismatches']);
+  final int grupos, unidades, carpetas, archivos, bytes, conDiferencias;
+}
+
+/// Lo que pasaría al leer una ruta (tt_scan_plan), sin cambiar nada.
+class PlanLectura {
+  PlanLectura.desdeJson(Map<String, dynamic> j)
+    : etiqueta = _s(j['label']),
+      serie = _s(j['serial']),
+      sistemaArchivos = _s(j['filesystem']),
+      rutaOrigen = _s(j['source_path']),
+      elementos = _i(j['items']),
+      errores = _i(j['errors']),
+      unidadCoincidente = _i(j['match_unit_id']),
+      mismoVolumen = [
+        for (final u in (j['same_volume'] as List? ?? const []))
+          (id: _i(u['id']), nombre: _s(u['name']), ruta: _s(u['source_path'])),
+      ],
+      cambios = j['plan'] is Map ? CambiosLectura._(j['plan'] as Map<String, dynamic>) : null;
+  final String etiqueta, serie, sistemaArchivos, rutaOrigen;
+  final int elementos, errores;
+
+  /// 0 si la ruta no está catalogada todavía.
+  final int unidadCoincidente;
+  final List<({int id, String nombre, String ruta})> mismoVolumen;
+  final CambiosLectura? cambios;
+}
+
+class CambiosLectura {
+  CambiosLectura._(Map<String, dynamic> j)
+    : nuevos = _i(j['added']),
+      quitados = _i(j['removed']),
+      modificados = _i(j['modified']),
+      iguales = _i(j['unchanged']),
+      ambitoDistinto = j['scope_mismatch'] == true,
+      aviso = _s(j['warning']);
+  final int nuevos, quitados, modificados, iguales;
+  final bool ambitoDistinto;
+  final String aviso;
+}

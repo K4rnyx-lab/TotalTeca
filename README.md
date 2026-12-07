@@ -27,11 +27,14 @@ Fase 1 (catálogo) en desarrollo.
 | Duplicados, comparar unidades, álbumes incompletos, planificador de copias | Hecho y probado |
 | Huellas e integridad de copias; verificación de ROMs (No-Intro/Redump) | Hecho y probado |
 | Etiquetado: renombrado, limpieza, numeración, buscar/reemplazar, deshacer (sin leer audio aún) | Hecho y probado |
-| Interfaz (Flutter): Windows 10/11 y Android | Pendiente |
+| Pantallas de Windows 10/11 (Flutter): catálogo, búsqueda, importar CD Bank, añadir/actualizar unidades, informes | Hecho; compilado y probado en GitHub |
+| Instalador y versión portátil | La compilación automática ya genera la carpeta portátil; falta el instalador |
+| Pantallas de Android | Pendiente (fase 6) |
 
 ## Estructura
 
 ```
+app/            Pantallas (Flutter): usa el núcleo a través de totalteca.dll
 core/           Núcleo común en C++ (lo usan todas las versiones)
   include/      Cabeceras públicas
   src/          Código del núcleo
@@ -49,6 +52,28 @@ descargan y se incluyen automáticamente.
 cmake -S core -B build
 cmake --build build --config Release
 ctest --test-dir build -C Release
+```
+
+## Compilar la aplicación de Windows
+
+Requiere Flutter (canal estable), Visual Studio 2022 con «Desarrollo para el
+escritorio con C++» y CMake. La compilación de Flutter compila también el
+núcleo y deja `totalteca.dll` junto a `TotalTeca.exe`.
+
+```
+cd app
+flutter build windows --release
+```
+
+El resultado (versión portátil) queda en `app/build/windows/x64/runner/Release/`.
+GitHub lo genera solo en cada cambio: pestaña «Actions», artefacto
+«TotalTeca-Windows-x64-portatil».
+
+Pruebas de las pantallas con el núcleo real (en Linux, para desarrollo):
+
+```
+cmake -S core -B build -DTT_SYSTEM_DEPS=ON && cmake --build build
+cd app && TOTALTECA_LIB=../build/libtotalteca.so flutter test
 ```
 
 ## Probar con un catálogo de CD Bank

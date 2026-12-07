@@ -1,0 +1,57 @@
+// TotalTeca 2026 – Catalogador Y Gestor Multimedia.
+// Creado por K4rNyX, junto con Claude (Anthropic).
+import 'package:material_ui/material_ui.dart';
+
+import 'estado.dart';
+import 'pantallas/logo.dart';
+import 'pantallas/ventana.dart';
+
+void main(List<String> args) {
+  WidgetsFlutterBinding.ensureInitialized();
+  final estado = EstadoApp(Ajustes.cargar());
+  runApp(TotalTecaApp(estado: estado, abrirAlEmpezar: args.isNotEmpty ? args.first : null));
+}
+
+ThemeData tema(Brightness brillo) {
+  final esquema = ColorScheme.fromSeed(
+    seedColor: colorMarca,
+    brightness: brillo,
+    secondary: colorAmbar,
+    tertiary: colorTeja,
+  );
+  return ThemeData(
+    colorScheme: esquema,
+    useMaterial3: true,
+    visualDensity: VisualDensity.compact,
+    tooltipTheme: const TooltipThemeData(waitDuration: Duration(milliseconds: 500)),
+    dividerTheme: const DividerThemeData(space: 1, thickness: 1),
+  );
+}
+
+class TotalTecaApp extends StatelessWidget {
+  const TotalTecaApp({super.key, required this.estado, this.abrirAlEmpezar});
+  final EstadoApp estado;
+
+  /// Catálogo que se pasa al programa (doble clic en un .ttc/.ttcz).
+  final String? abrirAlEmpezar;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: estado,
+    builder: (context, _) => MaterialApp(
+      title: 'TotalTeca 2026',
+      debugShowCheckedModeBanner: false,
+      theme: tema(Brightness.light),
+      darkTheme: tema(Brightness.dark),
+      themeMode: estado.ajustes.tema,
+      locale: const Locale('es', 'ES'),
+      supportedLocales: const [Locale('es', 'ES')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(estado.ajustes.escalaTexto)),
+        child: child!,
+      ),
+      home: VentanaPrincipal(estado: estado, abrirAlEmpezar: abrirAlEmpezar),
+    ),
+  );
+}

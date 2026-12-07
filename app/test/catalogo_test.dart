@@ -1,0 +1,147 @@
+// Pruebas del enlace con el núcleo real. Necesitan la biblioteca compilada:
+//   TOTALTECA_LIB=../build/libtotalteca.so flutter test
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:totalteca/nucleo/catalogo.dart';
+import 'package:totalteca/nucleo/ffi.dart';
+import 'package:totalteca/util/formato.dart';
+
+/// Crea una carpeta de prueba con música y una ROM.
+Directory carpetaDePrueba() {
+  final base = Directory.systemTemp.createTempSync('tt_prueba_');
+  final musica = Directory(p.join(base.path, 'Música', 'Queen'))..createSync(recursive: true);
+  File(p.join(musica.path, '01 Bohemian Rhapsody.flac')).writeAsBytesSync(List.filled(3000, 1));
+  File(p.join(musica.path, '02 Canción del verano.mp3')).writeAsBytesSync(List.filled(1500, 2));
+  final juegos = Directory(p.join(base.path, 'Juegos'))..createSync();
+  File(p.join(juegos.path, 'Super Mario 64 (Europe).z64')).writeAsBytesSync(List.filled(8000, 3));
+  File(p.join(base.path, 'léeme.txt')).writeAsStringSync('hola');
+  return base;
+}
+
+void main() {
+  late Directory datos;
+  late Directory trabajo;
+
+  setUp(() {
+    datos = carpetaDePrueba();
+    trabajo = Directory.systemTemp.createTempSync('tt_cat_');
+  });
+  tearDown(() {
+    datos.deleteSync(recursive: true);
+    trabajo.deleteSync(recursive: true);
+  });
+
+  test('formato legible', () {
+    expect(tamanoLegible(512), '512 B');
+    expect(tamanoLegible(1500), '1,50 KB');
+    expect(tamanoLegible(1094680942000), '1,09 TB');
+    expect(tamanoLegible(999999), '1,00 MB');
+    expect(miles(2515553), '2.515.553');
+    expect(cuenta(1, 'archivo', 'archivos'), '1 archivo');
+  });
+
+  test('versión del núcleo', () {
+    expect(Catalogo.version(), startsWith('TotalTeca 2026'));
+  });
+
+  test('crear, leer unidad, navegar, buscar, informe y guardar comprimido', () async {
+    final ruta = p.join(trabajo.path, 'Prueba.ttc');
+    final c = await Catalogo.abrir(ruta);
+    expect(c.estadisticas().unidades, 0);
+
+    final g = c.crearGrupo('Discos duros');
+    final sub = c.crearGrupo('Externos', padre: g);
+    expect(() => c.crearGrupo(''), throwsA(isA<ErrorNucleo>()));
+
+    final plan = await c.planLectura(datos.path);
+    expect(plan.unidadCoincidente, 0);
+    expect(plan.elementos, greaterThanOrEqualTo(7));
+
+    final u = await c.anadirUnidad(datos.path, nombre: 'USB de prueba', grupo: g);
+    expect(u, greaterThan(0));
+    c.ponerEnGrupo(u, sub);
+    final grupos = c.grupos();
+    expect(grupos.firstWhere((x) => x.id == sub).padre, g);
+    expect(grupos.firstWhere((x) => x.id == g).unidades, [u]);
+    expect(grupos.firstWhere((x) => x.id == g).unidadesDirectas, [u]);
+    expect(grupos.firstWhere((x) => x.id == sub).unidadesDirectas, [u]);
+
+    final s = c.estadisticas();
+    expect(s.archivos, 4);
+    expect(s.bytes, 3000 + 1500 + 8000 + 4);
+
+    final raiz = c.contenido(u, null);
+    expect(raiz.first.esCarpeta, isTrue);
+    expect(raiz.map((e) => e.nombre), containsAll(['Música', 'Juegos', 'léeme.txt']));
+    final musica = raiz.firstWhere((e) => e.nombre == 'Música');
+    final queen = c.contenido(u, musica.id).single;
+    final canciones = c.contenido(u, queen.id);
+    expect(canciones.map((e) => e.nombre), ['01 Bohemian Rhapsody.flac', '02 Canción del verano.mp3']);
+    expect(c.antepasados(canciones.first.id).map((e) => e.nombre), ['Música', 'Queen']);
+    expect(c.rutaDe(canciones.first.id), contains('Bohemian'));
+
+    // Búsqueda: sin tildes, frase exacta, extensiones, dentro de carpeta, tamaño.
+    expect((await c.buscar('cancion')).single.nombre, '02 Canción del verano.mp3');
+    expect((await c.buscar('"super mario 64"')).single.extension, 'z64');
+    expect(await c.buscar('cancion', extensiones: 'flac'), isEmpty);
+    expect((await c.buscar('queen', que: 2)).single.esCarpeta, isTrue);
+    expect(await c.buscar('mario', dentroDe: musica.id), isEmpty);
+    expect((await c.buscar('bohemian O mario', tamanoMin: 5000)).single.nombre, contains('Mario'));
+
+    // Volver a leer: ya catalogada, sin cambios.
+    final otra = await c.planLectura(datos.path);
+    expect(otra.unidadCoincidente, u);
+    expect(otra.cambios!.nuevos, 0);
+    File(p.join(datos.path, 'nuevo.txt')).writeAsStringSync('x');
+    expect((await c.planLectura(datos.path)).cambios!.nuevos, 1);
+    await c.actualizarUnidad(datos.path, u);
+    expect(c.estadisticas().archivos, 5);
+    // Al actualizar, las entradas de la unidad se renumeran: buscar de nuevo la carpeta.
+    final musica2 = c.contenido(u, null).firstWhere((e) => e.nombre == 'Música');
+
+    for (final f in ['html', 'xlsx', 'csv']) {
+      final destino = p.join(trabajo.path, 'informe.$f');
+      await c.informe('unidades', f, destino);
+      expect(File(destino).lengthSync(), greaterThan(0));
+    }
+    final lista = p.join(trabajo.path, 'lista.txt');
+    await c.informe('lista', 'txt', lista, unidad: u, carpeta: musica2.id);
+    expect(File(lista).readAsStringSync(), contains('Bohemian'));
+    await expectLater(c.informe('otro', 'html', p.join(trabajo.path, 'x.html')), throwsA(isA<ErrorNucleo>()));
+
+    final comprimido = p.join(trabajo.path, 'Copia.ttcz');
+    await c.guardarComo(comprimido);
+    c.cerrar();
+
+    final c2 = await Catalogo.abrir(comprimido);
+    expect(c2.comprimido, isTrue);
+    expect(c2.estadisticas().archivos, 5);
+    c2.crearGrupo('Nuevo');
+    await c2.guardar();
+    final trabajoTemporal = c2.rutaTrabajo;
+    c2.cerrar();
+    expect(File(trabajoTemporal).existsSync(), isFalse);
+    final c3 = await Catalogo.abrir(comprimido);
+    expect(c3.grupos().map((x) => x.nombre), contains('Nuevo'));
+    c3.cerrar();
+  });
+
+  test('no permite dos tareas a la vez en el mismo catálogo', () async {
+    final c = await Catalogo.abrir(p.join(trabajo.path, 'Ocupado.ttc'));
+    final f = c.anadirUnidad(datos.path);
+    expect(c.ocupado, isTrue);
+    expect(() => c.estadisticas(), throwsA(isA<ErrorNucleo>()));
+    await f;
+    expect(c.estadisticas().unidades, 1);
+    c.cerrar();
+  });
+
+  test('importar un .cba que no es de CD Bank da un error en castellano', () async {
+    final c = await Catalogo.abrir(p.join(trabajo.path, 'Imp.ttc'));
+    final falso = File(p.join(trabajo.path, 'falso.cba'))..writeAsStringSync('no soy un catálogo');
+    await expectLater(c.importarCdBank(falso.path), throwsA(isA<ErrorNucleo>()));
+    c.cerrar();
+  });
+}
