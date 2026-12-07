@@ -129,6 +129,13 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                 },
                 child: const Text('Ver en el catálogo'),
               ),
+              TextButton(
+                onPressed: () {
+                  cerrar();
+                  if (_libre) anadirUnidad(context, estado, raiz);
+                },
+                child: const Text('Añadir otras carpetas…'),
+              ),
               FilledButton.icon(
                 icon: const Icon(Icons.sync),
                 onPressed: () {

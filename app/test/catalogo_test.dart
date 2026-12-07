@@ -209,6 +209,41 @@ void main() {
     c4.cerrar();
   });
 
+  test('copiar una unidad o una carpeta a otro catálogo', () async {
+    final a = await Catalogo.abrir(p.join(trabajo.path, 'A.ttc'));
+    final u = await a.anadirUnidad(datos.path, nombre: 'USB');
+    final b = await Catalogo.abrir(p.join(trabajo.path, 'B.ttc'));
+    final g = b.crearGrupo('Copias');
+    final cu = await a.copiarA(b, u, grupo: g);
+    expect(b.unidades().single.nombre, 'USB');
+    expect(b.grupos().single.unidadesDirectas, [cu]);
+    expect(b.cambiosSinGuardar, isTrue);
+    final musica = (await a.buscar('musica', que: 2)).single;
+    final cm = await a.copiarA(b, u, carpeta: musica.id, nombre: 'Solo música');
+    expect(b.contenido(cm, null).single.nombre, 'Queen');
+    expect((await b.buscar('bohemian')), hasLength(2));
+    // Dentro del mismo catálogo también.
+    await a.copiarA(a, u, carpeta: musica.id);
+    expect(a.unidades(), hasLength(2));
+    a.cerrar();
+    b.cerrar();
+  });
+
+  test('añadir solo algunas carpetas y actualizar solo esas', () async {
+    final c = await Catalogo.abrir(p.join(trabajo.path, 'Solo.ttc'));
+    final plan = await c.planLectura(datos.path, solo: ['Música']);
+    expect(plan.soloCarpetas, ['Música']);
+    final id = await c.anadirUnidad(datos.path, nombre: 'Solo música', solo: ['Música']);
+    final u = c.unidades().firstWhere((u) => u.id == id);
+    expect(u.soloCarpetas, ['Música']);
+    expect(u.archivos, 2);
+    File(p.join(datos.path, 'Juegos', 'otro.z64')).writeAsBytesSync([1]);
+    File(p.join(datos.path, 'Música', 'nueva.mp3')).writeAsBytesSync([1]);
+    await c.actualizarUnidad(datos.path, id);
+    expect(c.unidades().firstWhere((u) => u.id == id).archivos, 3);
+    c.cerrar();
+  });
+
   test('no permite dos tareas a la vez en el mismo catálogo', () async {
     final c = await Catalogo.abrir(p.join(trabajo.path, 'Ocupado.ttc'));
     final f = c.anadirUnidad(datos.path);

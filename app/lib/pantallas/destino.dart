@@ -1,0 +1,376 @@
+// TotalTeca 2026 – elegir dónde va algo: en qué catálogo (el abierto, uno reciente,
+// otro o uno nuevo) y en qué grupo (o uno nuevo, dentro de otro si se quiere).
+// Lo usan «Añadir unidad» y «Copiar / Mover a…».
+//
+// Si el destino es otro catálogo, se abre aparte (en su propia copia de trabajo) y,
+// al terminar, se guarda y se cierra: el que tienes abierto no cambia.
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+
+import '../estado.dart';
+import '../nucleo/catalogo.dart';
+import '../nucleo/modelos.dart';
+import '../util/formato.dart';
+import 'acciones.dart';
+
+const _otro = '\u0000otro';
+const _nuevo = '\u0000nuevo';
+const _grupoNuevo = -2;
+
+class Destino extends ChangeNotifier {
+  Destino(this.estado, {int? grupoInicial}) : grupo = grupoInicial;
+  final EstadoApp estado;
+
+  /// Otro catálogo abierto aparte (null = el abierto en la ventana).
+  Catalogo? otro;
+  bool cargando = false;
+  String? error;
+
+  int? grupo;
+  String nombreGrupoNuevo = '';
+  int? padreGrupoNuevo;
+  bool get creaGrupo => grupo == _grupoNuevo;
+
+  bool get esOtro => otro != null;
+  Catalogo get catalogo => otro ?? estado.catalogo!;
+  List<Grupo> get grupos => otro?.grupos() ?? estado.grupos;
+
+  Future<void> elegirOtro(String ruta) async {
+    cargando = true;
+    error = null;
+    notifyListeners();
+    try {
+      final c = await Catalogo.abrir(ruta);
+      otro?.cerrar();
+      otro = c;
+      grupo = null;
+    } catch (e) {
+      error = '$e';
+    } finally {
+      cargando = false;
+      notifyListeners();
+    }
+  }
+
+  void elegirActual() {
+    otro?.cerrar();
+    otro = null;
+    grupo = null;
+    notifyListeners();
+  }
+
+  /// Crea el grupo nuevo si se pidió y devuelve el grupo final (null = sin grupo).
+  int? grupoFinal() {
+    if (!creaGrupo) return grupo;
+    final nombre = nombreGrupoNuevo.trim();
+    if (nombre.isEmpty) throw 'Escribe el nombre del grupo nuevo.';
+    return catalogo.crearGrupo(nombre, padre: padreGrupoNuevo);
+  }
+
+  /// Tras la operación: si era otro catálogo, se guarda y se cierra.
+  Future<void> terminar() async {
+    final c = otro;
+    if (c == null) return;
+    await c.guardar();
+    c.cerrar();
+    otro = null;
+    estado.ajustes.anotarReciente(c.ruta);
+  }
+
+  /// Si se cancela: se cierra el otro catálogo sin guardar.
+  void descartar() {
+    otro?.cerrar();
+    otro = null;
+  }
+
+  String get nombreCatalogo => esOtro ? p.basename(otro!.ruta) : 'este catálogo';
+}
+
+/// Los grupos en orden de árbol, con su nivel (para sangrarlos en las listas).
+List<(Grupo, int)> gruposEnArbol(List<Grupo> grupos) {
+  final out = <(Grupo, int)>[];
+  void anadir(int? padre, int nivel) {
+    final hijos = grupos.where((g) => g.padre == padre).toList()
+      ..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+    for (final g in hijos) {
+      out.add((g, nivel));
+      anadir(g.id, nivel + 1);
+    }
+  }
+
+  anadir(null, 0);
+  return out;
+}
+
+class SelectorDestino extends StatefulWidget {
+  const SelectorDestino({super.key, required this.destino});
+  final Destino destino;
+  @override
+  State<SelectorDestino> createState() => _SelectorDestinoState();
+}
+
+class _SelectorDestinoState extends State<SelectorDestino> {
+  Destino get d => widget.destino;
+  final _nombreGrupo = TextEditingController();
+
+  @override
+  void dispose() {
+    _nombreGrupo.dispose();
+    super.dispose();
+  }
+
+  Future<void> _elegirCatalogo(String? v) async {
+    if (v == null) return;
+    if (v.isEmpty) return d.elegirActual();
+    var ruta = v;
+    if (v == _otro) {
+      final f = await openFile(
+        acceptedTypeGroups: const [
+          XTypeGroup(label: 'Catálogos de TotalTeca', extensions: ['ttc', 'ttcz']),
+        ],
+      );
+      if (f == null) return setState(() {});
+      ruta = f.path;
+    } else if (v == _nuevo) {
+      final f = await getSaveLocation(
+        acceptedTypeGroups: const [
+          XTypeGroup(label: 'Catálogo de TotalTeca', extensions: ['ttc']),
+        ],
+        suggestedName: 'Catálogo nuevo.ttc',
+        confirmButtonText: 'Crear',
+      );
+      if (f == null) return setState(() {});
+      ruta = f.path;
+      final ext = p.extension(ruta).toLowerCase();
+      if (ext != '.ttc' && ext != '.ttcz') ruta = '$ruta.ttc';
+    }
+    final abierto = d.estado.catalogo?.ruta;
+    if (abierto != null && p.equals(p.absolute(ruta), p.absolute(abierto))) return d.elegirActual();
+    await d.elegirOtro(ruta);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ListenableBuilder(
+      listenable: d,
+      builder: (context, _) {
+        final actual = d.estado.catalogo!;
+        final recientes = [
+          for (final r in d.estado.ajustes.recientes)
+            if (!p.equals(p.absolute(r), p.absolute(actual.ruta)) && File(r).existsSync()) r,
+        ];
+        final valorCatalogo = d.otro?.ruta ?? '';
+        final grupos = d.cargando ? <(Grupo, int)>[] : gruposEnArbol(d.grupos);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<String>(
+              key: ValueKey(valorCatalogo),
+              initialValue: valorCatalogo,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Catálogo'),
+              items: [
+                DropdownMenuItem(value: '', child: Text('Este catálogo · ${p.basename(actual.ruta)}')),
+                if (d.otro != null && !recientes.contains(d.otro!.ruta))
+                  DropdownMenuItem(value: d.otro!.ruta, child: Text(p.basename(d.otro!.ruta))),
+                for (final r in recientes)
+                  DropdownMenuItem(
+                    value: r,
+                    child: Text('${p.basename(r)}  ·  ${p.dirname(r)}', overflow: TextOverflow.ellipsis),
+                  ),
+                const DropdownMenuItem(value: _otro, child: Text('Otro catálogo…')),
+                const DropdownMenuItem(value: _nuevo, child: Text('Catálogo nuevo…')),
+              ],
+              onChanged: d.cargando ? null : _elegirCatalogo,
+            ),
+            if (d.cargando) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
+            if (d.error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(d.error!, style: TextStyle(color: cs.error)),
+              ),
+            if (d.esOtro)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  'Ese catálogo se guardará al terminar; el que tienes abierto no cambia.',
+                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                ),
+              ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int?>(
+              key: ValueKey('g$valorCatalogo'),
+              initialValue: d.grupo,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Grupo'),
+              items: [
+                const DropdownMenuItem(value: null, child: Text('Sin grupo')),
+                for (final (g, nivel) in grupos)
+                  DropdownMenuItem(value: g.id, child: Text('${'      ' * nivel}${g.nombre}')),
+                const DropdownMenuItem(value: _grupoNuevo, child: Text('＋ Grupo nuevo…')),
+              ],
+              onChanged: d.cargando
+                  ? null
+                  : (v) => setState(() {
+                      d.grupo = v;
+                    }),
+            ),
+            if (d.creaGrupo) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _nombreGrupo,
+                      autofocus: true,
+                      decoration: const InputDecoration(labelText: 'Nombre del grupo nuevo'),
+                      onChanged: (v) => d.nombreGrupoNuevo = v,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DropdownButtonFormField<int?>(
+                      initialValue: d.padreGrupoNuevo,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Dentro de'),
+                      items: [
+                        const DropdownMenuItem(value: null, child: Text('Primer nivel')),
+                        for (final (g, nivel) in grupos)
+                          DropdownMenuItem(value: g.id, child: Text('${'    ' * nivel}${g.nombre}')),
+                      ],
+                      onChanged: (v) => d.padreGrupoNuevo = v,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+// --- copiar / mover ----------------------------------------------------------------
+
+/// Copiar (o mover) una unidad, o una carpeta suya, a otro catálogo o grupo.
+/// Mover = copiar y, después, quitarla de aquí (con confirmación).
+Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada? carpeta, required bool mover}) async {
+  final c = e.catalogo;
+  if (c == null || e.tarea != null) return;
+  final que = carpeta == null ? '«${u.nombre}»' : 'la carpeta «${carpeta.nombre}»';
+  final destino = Destino(e);
+  final nombre = TextEditingController(text: carpeta?.nombre ?? u.nombre);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (dlg) => AlertDialog(
+      title: Text('${mover ? 'Mover' : 'Copiar'} $que a…'),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (carpeta != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text('La carpeta, con todo su contenido, pasa a ser una unidad nueva en el destino.'),
+                ),
+              TextField(
+                controller: nombre,
+                decoration: const InputDecoration(labelText: 'Nombre en el destino'),
+              ),
+              const SizedBox(height: 12),
+              SelectorDestino(destino: destino),
+              if (mover) ...[
+                const SizedBox(height: 16),
+                Text(
+                  'Después se quitará de aquí ${carpeta == null ? 'la unidad' : 'la carpeta'} (te lo preguntaré antes). '
+                  'Los archivos de tus discos no se tocan.',
+                  style: TextStyle(color: Theme.of(dlg).colorScheme.onSurfaceVariant),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dlg, false), child: const Text('Cancelar')),
+        ListenableBuilder(
+          listenable: destino,
+          builder: (_, _) => FilledButton.icon(
+            icon: Icon(mover ? Icons.drive_file_move_outline : Icons.copy_all_outlined),
+            onPressed: destino.cargando ? null : () => Navigator.pop(dlg, true),
+            label: Text(mover ? 'Mover' : 'Copiar'),
+          ),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) {
+    destino.descartar();
+    return;
+  }
+  final eraOtro = destino.esOtro;
+  final nombreDestino = destino.nombreCatalogo;
+  int? nueva;
+  try {
+    final grupo = destino.grupoFinal();
+    nueva = await e.enTarea(
+      '${mover ? 'Moviendo' : 'Copiando'} $que…',
+      () => c.copiarA(destino.catalogo, u.id, carpeta: carpeta?.id, grupo: grupo, nombre: nombre.text.trim()),
+    );
+    if (eraOtro) await e.enTarea('Guardando $nombreDestino…', destino.terminar);
+  } catch (err) {
+    destino.descartar();
+    if (context.mounted) await mostrarError(context, err);
+    return;
+  }
+  e.recargar(conservarCarpeta: true);
+  if (!context.mounted) return;
+  final dondeTexto = eraOtro ? 'en $nombreDestino' : 'en este catálogo';
+  if (mover) {
+    final quitar = await confirmar(
+      context,
+      'Quitar de aquí',
+      'Ya se ha copiado $dondeTexto. ¿Quitar ahora $que de este catálogo?\n\n'
+          'Solo se quita del catálogo: los archivos de tus discos no se tocan.',
+      si: 'Quitar',
+      no: 'Dejarla también aquí',
+    );
+    if (quitar && context.mounted) {
+      try {
+        await e.enTarea(
+          'Quitando $que…',
+          () => carpeta == null ? c.eliminarUnidad(u.id) : c.eliminarEntrada(carpeta.id),
+        );
+      } catch (err) {
+        if (context.mounted) await mostrarError(context, err);
+      }
+      e.recargar(conservarCarpeta: true);
+    }
+  }
+  if (!eraOtro && nueva != null) {
+    e.desplegarHasta(e.rutaUnidad(nueva));
+    e.seleccionar(NodoUnidad(nueva));
+  }
+  if (!context.mounted) return;
+  final nu = eraOtro || nueva == null ? null : e.unidad(nueva);
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          nu == null
+              ? 'Hecho: $que está ahora $dondeTexto (guardado).'
+              : 'Hecho: «${nu.nombre}» con ${cuenta(nu.archivos, 'archivo', 'archivos')} $dondeTexto.',
+        ),
+      ),
+    );
+}

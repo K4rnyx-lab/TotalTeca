@@ -848,6 +848,7 @@ class FichaRapida extends StatelessWidget {
           ('Número de serie', u.serie),
           ('Sistema de archivos', u.sistemaArchivos),
           ('Ruta de origen', u.rutaOrigen.isEmpty ? 'Unidad completa' : u.rutaOrigen),
+          if (u.soloCarpetas.isNotEmpty) ('Solo las carpetas', u.soloCarpetas.join(', ')),
           ('Contenido', '${cuenta(u.archivos, 'archivo', 'archivos')} en ${cuenta(u.carpetas, 'carpeta', 'carpetas')}'),
           ('Usado', u.usado > 0 ? tamanoLegible(u.usado) : ''),
           ('Libre', u.libre > 0 ? tamanoLegible(u.libre) : ''),

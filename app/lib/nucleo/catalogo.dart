@@ -227,6 +227,28 @@ class Catalogo {
     _comprobar(_n.groupSetParent(_ptr, grupo, padre ?? -1));
   }
 
+  /// Copia una unidad, o solo una [carpeta] suya, a [destino] (puede ser este mismo
+  /// catálogo) dentro de [grupo]. Devuelve el id de la unidad nueva en [destino].
+  Future<int> copiarA(Catalogo destino, int unidad, {int? carpeta, int? grupo, String? nombre}) async {
+    final otro = !identical(destino, this);
+    if (otro) destino._comprobarLibre();
+    final dst = destino._ptr.address;
+    if (otro) destino._ocupado = true;
+    try {
+      final id = await _tarea(
+        (n, c) => conCadenas([nombre], (s) {
+          final r = n.copyUnit(c, Pointer<TTCatalog>.fromAddress(dst), unidad, carpeta ?? -1, grupo ?? -1, s[0]);
+          if (r < 0) throw ErrorNucleo(n.ultimoError());
+          return r;
+        }),
+      );
+      destino._cambio();
+      return id;
+    } finally {
+      if (otro) destino._ocupado = false;
+    }
+  }
+
   /// Carpetas, archivos y bytes de una carpeta con todas sus subcarpetas
   /// (en segundo plano: en carpetas enormes tarda algo).
   Future<({int carpetas, int archivos, int bytes})> totalesCarpeta(int carpeta) async {
@@ -299,15 +321,19 @@ class Catalogo {
     return ResultadoImportacion.desdeJson(jsonDecode(texto) as Map<String, dynamic>);
   }
 
-  Future<PlanLectura> planLectura(String ruta) async {
-    final texto = await _tarea((n, c) => conCadenas([ruta], (s) => n.tomar(n.scanPlan(c, s[0]))));
+  /// Qué pasaría al leer [ruta]. Con [solo], solo esas carpetas (relativas a [ruta], con '/').
+  Future<PlanLectura> planLectura(String ruta, {List<String> solo = const []}) async {
+    final texto = await _tarea(
+      (n, c) => conCadenas([ruta, solo.join('\n')], (s) => n.tomar(n.scanPlan(c, s[0], s[1]))),
+    );
     return PlanLectura.desdeJson(jsonDecode(texto) as Map<String, dynamic>);
   }
 
-  /// Añade la ruta como unidad nueva y devuelve su id.
-  Future<int> anadirUnidad(String ruta, {String? nombre, int? grupo}) async {
+  /// Añade la ruta como unidad nueva y devuelve su id. Con [solo], la unidad incluye solo
+  /// esas carpetas (con todo su contenido) y las recuerda para «Actualizar».
+  Future<int> anadirUnidad(String ruta, {String? nombre, int? grupo, List<String> solo = const []}) async {
     final id = await _tarea((n, c) {
-      final id = conCadenas([ruta, nombre], (s) => n.scanAdd(c, s[0], s[1], grupo ?? -1));
+      final id = conCadenas([ruta, nombre, solo.join('\n')], (s) => n.scanAdd(c, s[0], s[1], grupo ?? -1, s[2]));
       if (id < 0) throw ErrorNucleo(n.ultimoError());
       return id;
     });

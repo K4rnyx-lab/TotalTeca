@@ -45,10 +45,14 @@ struct ScanResult {
     std::string source_path;  // relativa a la raíz de la unidad; "" = unidad completa
     std::vector<ScannedEntry> entries;
     int errors = 0;           // carpetas o archivos que no se pudieron leer
+    std::string only_paths;   // las carpetas elegidas (ver ScanOptions::only), una por línea
 };
 
 struct ScanOptions {
     bool folders_only = false;  // «Leer sólo carpetas», como en CD Bank
+    // Solo estas carpetas (rutas relativas a la ruta leída, con '/'), con todo su
+    // contenido; vacío = todo. Se incluyen también las carpetas que llevan hasta ellas.
+    std::vector<std::string> only;
     std::function<bool(int64_t items, const std::string& current)> progress;  // false = cancelar
 };
 

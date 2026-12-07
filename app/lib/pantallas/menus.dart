@@ -9,6 +9,7 @@ import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
 import 'catalogo_vista.dart' show subirNivel;
+import 'destino.dart';
 import 'propiedades.dart';
 
 // --- menús ----------------------------------------------------------------------
@@ -145,6 +146,16 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         const PopupMenuDivider(),
         _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(true, () => renombrarNodo(context, e, n)), atajo: 'F2'),
         _opcion(Icons.drive_file_move_outline, 'Mover a otro grupo…', si(true, () => moverUnidad(context, e, u))),
+        _opcion(
+          Icons.copy_all_outlined,
+          'Copiar a otro catálogo o grupo…',
+          si(true, () => copiarOMover(context, e, u, mover: false)),
+        ),
+        _opcion(
+          Icons.move_up_outlined,
+          'Mover a otro catálogo…',
+          si(true, () => copiarOMover(context, e, u, mover: true)),
+        ),
         const PopupMenuDivider(),
         _opcion(
           Icons.delete_outline,
@@ -190,6 +201,18 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
         e.cambiarModulo(Modulo.informes);
       }),
     _opcion(Icons.content_copy, 'Copiar ruta', () => copiarRuta(context, e, x)),
+    if (x.esCarpeta && e.unidad(x.unidad) != null) ...[
+      _opcion(
+        Icons.copy_all_outlined,
+        'Copiar carpeta a otro catálogo o grupo…',
+        si(() => copiarOMover(context, e, e.unidad(x.unidad)!, carpeta: x, mover: false)),
+      ),
+      _opcion(
+        Icons.move_up_outlined,
+        'Mover carpeta a otro catálogo o grupo…',
+        si(() => copiarOMover(context, e, e.unidad(x.unidad)!, carpeta: x, mover: true)),
+      ),
+    ],
     const PopupMenuDivider(),
     _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(() => renombrarEntrada(context, e, x)), atajo: 'F2'),
     const PopupMenuDivider(),

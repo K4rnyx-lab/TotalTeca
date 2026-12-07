@@ -12,7 +12,7 @@ namespace totalteca {
 
 namespace {
 
-constexpr int kSchemaVersion = 2;
+constexpr int kSchemaVersion = 3;
 constexpr int kApplicationId = 0x54546361;  // "TTca"
 
 struct Stmt {
@@ -71,7 +71,8 @@ CREATE TABLE IF NOT EXISTS units(
   code TEXT NOT NULL DEFAULT '',
   price REAL,
   location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL,
-  alias TEXT NOT NULL DEFAULT '');
+  alias TEXT NOT NULL DEFAULT '',
+  only_paths TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS units_identity ON units(serial, source_path);
 
 CREATE TABLE IF NOT EXISTS unit_groups(
@@ -218,6 +219,10 @@ void Catalog::migrate(int from_version) {
         exec("ALTER TABLE units ADD COLUMN location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL;"
              "ALTER TABLE units ADD COLUMN alias TEXT NOT NULL DEFAULT '';");
     }
+    if (from_version < 3) {
+        // Versión 3: unidades que solo incluyen algunas carpetas del disco.
+        exec("ALTER TABLE units ADD COLUMN only_paths TEXT NOT NULL DEFAULT '';");
+    }
 }
 
 void Catalog::begin() { exec("BEGIN IMMEDIATE"); }
@@ -252,8 +257,8 @@ void Catalog::set_group_parent(int64_t group_id, int64_t parent_id) {
 int64_t Catalog::add_unit(const Unit& u) {
     Stmt s(db_,
            "INSERT INTO units(name,label,serial,filesystem,source_path,media_type,capacity,used,"
-           "free_space,cataloged_at,modified_at,description,location,barcode,code,price,location_id,alias) "
-           "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+           "free_space,cataloged_at,modified_at,description,location,barcode,code,price,location_id,alias,only_paths) "
+           "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
     s.text(1, u.name);
     s.text(2, u.label);
     s.text(3, u.serial);
@@ -272,6 +277,7 @@ int64_t Catalog::add_unit(const Unit& u) {
     if (u.price) sqlite3_bind_double(s.s, 16, *u.price); else s.null(16);
     if (u.location_id) s.i64(17, *u.location_id); else s.null(17);
     s.text(18, u.alias);
+    s.text(19, u.only_paths);
     s.step();
     return sqlite3_last_insert_rowid(db_);
 }
@@ -414,7 +420,7 @@ std::vector<Unit> Catalog::units() {
     std::vector<Unit> out;
     Stmt s(db_,
            "SELECT id,name,label,serial,filesystem,source_path,media_type,capacity,used,free_space,"
-           "cataloged_at,modified_at,description,location,barcode,code,location_id,alias,price "
+           "cataloged_at,modified_at,description,location,barcode,code,location_id,alias,price,only_paths "
            "FROM units ORDER BY name COLLATE NOCASE");
     while (s.step()) {
         Unit u;
@@ -437,6 +443,7 @@ std::vector<Unit> Catalog::units() {
         if (!s.col_null(16)) u.location_id = s.col_i64(16);
         u.alias = s.col_text(17);
         if (!s.col_null(18)) u.price = sqlite3_column_double(s.s, 18);
+        u.only_paths = s.col_text(19);
         out.push_back(std::move(u));
     }
     return out;

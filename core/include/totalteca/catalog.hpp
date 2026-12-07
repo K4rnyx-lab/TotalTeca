@@ -46,6 +46,9 @@ struct Unit {
     std::string barcode;
     std::string code;
     std::optional<double> price;
+    // Si no está vacío, la unidad solo incluye estas carpetas (rutas relativas a
+    // source_path, con '/', una por línea); al actualizar se vuelven a leer solo ellas.
+    std::string only_paths;
 };
 
 struct Entry {

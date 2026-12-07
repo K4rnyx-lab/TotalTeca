@@ -100,6 +100,7 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
         if (u.serie.isNotEmpty) ('Número de serie', u.serie),
         if (u.sistemaArchivos.isNotEmpty) ('Sistema de archivos', u.sistemaArchivos),
         if (u.rutaOrigen.isNotEmpty) ('Carpeta leída', u.rutaOrigen),
+        if (u.soloCarpetas.isNotEmpty) ('Solo las carpetas', u.soloCarpetas.join('\n')),
         ('Conectada ahora', conectada ?? 'No (no se encuentra su número de serie)'),
         if (u.capacidad > 0) ('Capacidad', _bytes(u.capacidad)),
         ('Usado', '${_bytes(u.usado)}${pct(u.usado)}'),
