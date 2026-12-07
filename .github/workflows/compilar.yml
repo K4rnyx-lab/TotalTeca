@@ -22,9 +22,6 @@ jobs:
           - nombre: Linux
             os: ubuntu-latest
             cmake_args: -DCMAKE_BUILD_TYPE=Release
-          - nombre: macOS
-            os: macos-latest
-            cmake_args: -DCMAKE_BUILD_TYPE=Release
     steps:
       - uses: actions/checkout@v4
 

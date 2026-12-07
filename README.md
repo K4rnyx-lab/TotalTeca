@@ -33,7 +33,7 @@ core/           Núcleo común en C++ (lo usan todas las versiones)
   src/          Código del núcleo
   tools/ttcli   Herramienta de línea de órdenes para pruebas
   tests/        Pruebas automáticas
-.github/        Compilación automática en Windows (32 y 64 bits), Linux y macOS
+.github/        Compilación automática en Windows (32 y 64 bits) y Linux
 ```
 
 ## Compilar el núcleo
