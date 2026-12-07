@@ -68,6 +68,9 @@ class Ajustes {
   double escalaTexto = 1.0;
   List<String> recientes = [];
 
+  /// Avisar al conectar una unidad o meter un disco.
+  bool avisarUnidades = true;
+
   /// [carpetaPrograma] solo se indica en las pruebas; por defecto, la del .exe.
   static Ajustes cargar({String? carpetaPrograma}) {
     final prog = carpetaPrograma ?? File(Platform.resolvedExecutable).parent.path;
@@ -81,6 +84,7 @@ class Ajustes {
       final j = jsonDecode(a._archivo!.readAsStringSync()) as Map<String, dynamic>;
       a.tema = ThemeMode.values.byName(j['tema'] as String? ?? 'system');
       a.escalaTexto = (j['escala_texto'] as num?)?.toDouble() ?? 1.0;
+      a.avisarUnidades = j['avisar_unidades'] as bool? ?? true;
       a.recientes = [for (final r in j['recientes'] as List? ?? const []) a._desdeGuardada(r as String)];
     } catch (_) {}
     return a;
@@ -111,6 +115,7 @@ class Ajustes {
         const JsonEncoder.withIndent('  ').convert({
           'tema': tema.name,
           'escala_texto': escalaTexto,
+          'avisar_unidades': avisarUnidades,
           'recientes': [for (final r in recientes) _aGuardar(r)],
         }),
       );
@@ -285,6 +290,12 @@ class EstadoApp extends ChangeNotifier {
     for (var i = 1; i < partes.length; i++) {
       desplegados.add(partes.sublist(0, i).join('/'));
     }
+  }
+
+  void cambiarAvisarUnidades(bool v) {
+    ajustes.avisarUnidades = v;
+    ajustes.guardar();
+    notifyListeners();
   }
 
   // --- catálogos recientes (con aviso a la ventana) ----------------------------

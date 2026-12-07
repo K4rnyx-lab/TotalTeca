@@ -43,6 +43,16 @@ class Catalogo {
 
   static String version() => _n.version().toDartString();
 
+  /// Datos del volumen que contiene [ruta], sin leer su contenido (null si no se puede).
+  static Volumen? volumen(String ruta) {
+    try {
+      final j = jsonDecode(conCadenas([ruta], (s) => _n.tomar(_n.volumeOf(s[0])))) as Map<String, dynamic>;
+      return Volumen.desdeJson(j);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Número de serie del volumen que contiene [ruta] (vacío si no se sabe).
   static String serieDe(String ruta) {
     try {

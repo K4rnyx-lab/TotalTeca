@@ -306,10 +306,11 @@ Future<void> nuevoGrupo(BuildContext context, EstadoApp estado) async {
 }
 
 /// Añadir una unidad o carpeta (o actualizarla, si ya estaba catalogada).
-Future<void> anadirUnidad(BuildContext context, EstadoApp estado) async {
+/// Con [rutaDada] (una unidad recién conectada) no se pregunta la carpeta.
+Future<void> anadirUnidad(BuildContext context, EstadoApp estado, [String? rutaDada]) async {
   final c = estado.catalogo;
   if (c == null) return;
-  final ruta = await getDirectoryPath(confirmButtonText: 'Leer esta unidad o carpeta');
+  final ruta = rutaDada ?? await getDirectoryPath(confirmButtonText: 'Leer esta unidad o carpeta');
   if (ruta == null || !context.mounted) return;
   PlanLectura? plan;
   if (!await _intentar(
@@ -632,6 +633,10 @@ Future<void> mostrarAyuda(BuildContext context) => showDialog<void>(
               ('Ctrl+1 / Ctrl+F / Ctrl+R', 'Catálogo / Buscar / Informes'),
               ('Flechas', 'Moverse por el árbol; derecha/izquierda abren y cierran'),
               ('Intro', 'Abrir la carpeta o ir al resultado'),
+              ('Botón derecho', 'Menú de lo que hay debajo: cambiar nombre, mover, eliminar, propiedades…'),
+              ('F2', 'Cambiar el nombre'),
+              ('Supr', 'Eliminar del catálogo (pide confirmación; el disco no se toca)'),
+              ('Alt+Intro', 'Propiedades'),
               ('Ctrl+más / Ctrl+menos', 'Tamaño de letra'),
               ('F1', 'Esta ayuda'),
             ]),

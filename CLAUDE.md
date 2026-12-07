@@ -43,7 +43,9 @@ con subcarpetas sale en árbol por niveles o como lista con columna «Carpeta»)
 colores de texto por tipo de archivo, tema claro/oscuro, atajos de teclado. Botón derecho en
 grupos/unidades/carpetas/archivos: cambiar nombre (F2), mover a otro grupo, eliminar del catálogo
 (Supr, siempre con confirmación) y Propiedades (Alt+Intro); aviso de cambios sin guardar al cerrar
-un .ttcz (los .ttc se guardan solos); limpieza de recientes. GitHub compila la versión
+un .ttcz (los .ttc se guardan solos); limpieza de recientes.
+Aviso al conectar una unidad o meter un disco (ver/actualizar si ya está, o añadirla), desactivable
+en el menú de tema. Al leer una unidad se anota el soporte (extraíble, disco duro, CD/DVD). GitHub compila la versión
 portable de Windows (con bibliotecas de Visual C++ y `portable.txt`: ajustes en
 `ajustes\` junto al .exe y recientes relativos). Pendiente de la fase 1: instalador; mejoras posibles:
 progreso real de lectura (el núcleo tiene ScanOptions.progress, falta en capi.h),

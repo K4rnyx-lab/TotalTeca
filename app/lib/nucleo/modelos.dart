@@ -136,3 +136,17 @@ class CambiosLectura {
   final bool ambitoDistinto;
   final String aviso;
 }
+
+/// Una unidad conectada (de tt_volume_of).
+class Volumen {
+  Volumen.desdeJson(Map<String, dynamic> j)
+    : raiz = _s(j['root']),
+      etiqueta = _s(j['label']),
+      serie = _s(j['serial']),
+      sistemaArchivos = _s(j['filesystem']),
+      tipoSoporte = _i(j['media_type']),
+      capacidad = _i(j['capacity']),
+      libre = _i(j['free']);
+  final String raiz, etiqueta, serie, sistemaArchivos;
+  final int tipoSoporte, capacidad, libre;
+}
