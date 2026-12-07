@@ -21,8 +21,12 @@ Fase 1 (catálogo) en desarrollo.
 | Importación de catálogos de CD Bank (.cba) | Hecho y probado |
 | Búsqueda avanzada (frase exacta, excluir, cualquiera, comodín, sin tildes, dentro de una carpeta) | Hecho y probado |
 | Guardar comprimido (.ttcz) o sin comprimir (.ttc) | Hecho y probado |
-| Leer unidades y carpetas (espejo) | Pendiente |
-| Informes | Pendiente |
+| Leer unidades y carpetas (espejo), sin el fallo de CD Bank con carpetas sueltas | Hecho y probado |
+| Informes (HTML, CSV, texto, RTF, Excel, Word, LibreOffice) | Hecho y probado |
+| Préstamos, ubicaciones, plantillas y nombres alternativos | Hecho y probado |
+| Duplicados, comparar unidades, álbumes incompletos, planificador de copias | Hecho y probado |
+| Huellas e integridad de copias; verificación de ROMs (No-Intro/Redump) | Hecho y probado |
+| Etiquetado: renombrado, limpieza, numeración, buscar/reemplazar, deshacer (sin leer audio aún) | Hecho y probado |
 | Interfaz (Flutter): Windows 10/11 y Android | Pendiente |
 
 ## Estructura
