@@ -123,6 +123,61 @@ int main() {
     CHECK(tt_report(c, "otro", "html", "tt_capi_x.html", -1, -1, 0) != 0);
     CHECK(std::string(tt_last_error()).find("desconocido") != std::string::npos);
 
+    // Cambiar nombres, mover y borrar (en un catálogo aparte para no alterar lo de arriba).
+    {
+        const char* p2 = "tt_capi_cambios.ttc";
+        std::remove(p2);
+        TTCatalog* k = tt_open(p2);
+        CHECK(k != nullptr);
+        int64_t g1 = tt_group_add(k, "Discos", -1);
+        int64_t g2 = tt_group_add(k, "Externos", g1);
+        int64_t u1 = tt_scan_add(k, b8.c_str(), "USB", g2);
+        int64_t u2 = tt_scan_add(k, b8.c_str(), "Copia", g1);
+        CHECK(u1 > 0 && u2 > 0);
+        // Un grupo no puede ir dentro de su propio subgrupo.
+        CHECK(tt_group_set_parent(k, g1, g2) != 0);
+        CHECK(tt_group_set_parent(k, g2, -1) == 0);
+        CHECK(tt_unit_set_group(k, u2, g2) == 0);
+        CHECK(take(tt_groups(k)).find("\"direct_units\":[" + std::to_string(u1) + "," + std::to_string(u2) + "]") !=
+              std::string::npos);
+        CHECK(tt_unit_set_group(k, u2, -1) == 0);
+        // Nombres: también cambia la búsqueda y la extensión.
+        CHECK(tt_rename(k, "unidad", u1, "  Pendrive  ") == 0);
+        CHECK(take(tt_units(k)).find("\"name\":\"Pendrive\"") != std::string::npos);
+        CHECK(tt_rename(k, "grupo", g1, "") != 0);
+        auto hit = take(tt_search(k, "notas", u1, -1, nullptr, 0, 10));
+        auto pid = hit.find("\"id\":");
+        CHECK(pid != std::string::npos);
+        int64_t notas = std::stoll(hit.substr(pid + 5));
+        CHECK(tt_rename(k, "entrada", notas, "apuntes.md") == 0);
+        CHECK(take(tt_search(k, "notas", u1, -1, nullptr, 0, 10)) == "[]");
+        CHECK(take(tt_search(k, "apuntes", u1, -1, nullptr, 0, 10)).find("\"ext\":\"md\"") != std::string::npos);
+        CHECK(tt_rename(k, "entrada", notas, "a/b") != 0);
+        // Borrar una carpeta con su contenido.
+        auto mus = take(tt_search(k, "musica", u1, -1, nullptr, 0, 10));
+        int64_t carpeta = std::stoll(mus.substr(mus.find("\"id\":") + 5));
+        CHECK(take(tt_folder_totals(k, carpeta)) == "{\"folders\":0,\"files\":1,\"bytes\":300}");
+        CHECK(tt_delete_entry(k, carpeta) == 0);
+        CHECK(take(tt_search(k, "cancion", u1, -1, nullptr, 0, 10)) == "[]");
+        CHECK(tt_delete_entry(k, carpeta) != 0);
+        // Borrar un grupo dejando sus unidades: pasan a «Sin grupo».
+        CHECK(tt_delete_group(k, g2, 0) == 0);
+        CHECK(take(tt_stats(k)).find("\"units\":2") != std::string::npos);
+        // Borrar una unidad: desaparece también de la búsqueda.
+        CHECK(tt_delete_unit(k, u2) == 0);
+        CHECK(take(tt_search(k, "cancion", -1, -1, nullptr, 0, 10)) == "[]");
+        CHECK(take(tt_stats(k)).find("\"units\":1") != std::string::npos);
+        // Borrar un grupo con sus unidades.
+        int64_t g3 = tt_group_add(k, "Viejos", -1);
+        CHECK(tt_unit_set_group(k, u1, g3) == 0);
+        CHECK(tt_delete_group(k, g3, 1) == 0);
+        CHECK(take(tt_stats(k)).find("\"units\":0") != std::string::npos);
+        CHECK(take(tt_search(k, "apuntes", -1, -1, nullptr, 0, 10)) == "[]");
+        CHECK(tt_delete_unit(k, u1) != 0);
+        tt_close(k);
+        std::remove(p2);
+    }
+
     CHECK(tt_save_as(c, "tt_capi.ttcz", 1) == 0);
     tt_close(c);
     TTCatalog* c2 = tt_open_compressed("tt_capi.ttcz", "tt_capi_abierto.ttc");

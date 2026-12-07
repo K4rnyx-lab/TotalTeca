@@ -363,6 +363,14 @@ void Catalog::update_unit_space(int64_t unit_id, int64_t used, int64_t free_spac
     s.step();
 }
 
+void Catalog::set_media_type_if_unknown(int64_t unit_id, int media_type) {
+    if (media_type <= 0) return;
+    Stmt s(db_, "UPDATE units SET media_type=? WHERE id=? AND media_type=0");
+    s.i64(1, media_type);
+    s.i64(2, unit_id);
+    s.step();
+}
+
 std::optional<Unit> Catalog::unit(int64_t unit_id) {
     for (auto& u : units())
         if (u.id == unit_id) return u;

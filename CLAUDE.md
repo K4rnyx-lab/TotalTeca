@@ -40,7 +40,10 @@ ficha rápida), búsqueda avanzada, importar CD Bank, añadir/actualizar unidade
 (localiza la unidad conectada por número de serie), nuevo grupo, informes en 8
 formatos (orden: Excel, Word, Texto, CSV, HTML, RTF, LibreOffice; la «Lista de archivos»
 con subcarpetas sale en árbol por niveles o como lista con columna «Carpeta»), iconos y
-colores de texto por tipo de archivo, tema claro/oscuro, atajos de teclado. GitHub compila la versión
+colores de texto por tipo de archivo, tema claro/oscuro, atajos de teclado. Botón derecho en
+grupos/unidades/carpetas/archivos: cambiar nombre (F2), mover a otro grupo, eliminar del catálogo
+(Supr, siempre con confirmación) y Propiedades (Alt+Intro); aviso de cambios sin guardar al cerrar
+un .ttcz (los .ttc se guardan solos); limpieza de recientes. GitHub compila la versión
 portable de Windows (con bibliotecas de Visual C++ y `portable.txt`: ajustes en
 `ajustes\` junto al .exe y recientes relativos). Pendiente de la fase 1: instalador; mejoras posibles:
 progreso real de lectura (el núcleo tiene ScanOptions.progress, falta en capi.h),

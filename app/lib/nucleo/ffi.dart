@@ -22,6 +22,12 @@ typedef GroupAddC = Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64);
 typedef GroupAddD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int);
 typedef GroupUnitC = Int32 Function(Pointer<TTCatalog>, Int64, Int64);
 typedef GroupUnitD = int Function(Pointer<TTCatalog>, int, int);
+typedef RenameC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64, Pointer<Utf8>);
+typedef RenameD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int, Pointer<Utf8>);
+typedef IdC = Int32 Function(Pointer<TTCatalog>, Int64);
+typedef IdD = int Function(Pointer<TTCatalog>, int);
+typedef DelGroupC = Int32 Function(Pointer<TTCatalog>, Int64, Int32);
+typedef DelGroupD = int Function(Pointer<TTCatalog>, int, int);
 typedef JsonC = Pointer<Utf8> Function(Pointer<TTCatalog>);
 typedef ChildrenC = Pointer<Utf8> Function(Pointer<TTCatalog>, Int64, Int64);
 typedef ChildrenD = Pointer<Utf8> Function(Pointer<TTCatalog>, int, int);
@@ -87,12 +93,19 @@ class Nucleo {
       saveAs = l.lookupFunction<SaveAsC, SaveAsD>('tt_save_as'),
       groupAdd = l.lookupFunction<GroupAddC, GroupAddD>('tt_group_add'),
       groupAddUnit = l.lookupFunction<GroupUnitC, GroupUnitD>('tt_group_add_unit'),
+      rename = l.lookupFunction<RenameC, RenameD>('tt_rename'),
+      deleteUnit = l.lookupFunction<IdC, IdD>('tt_delete_unit'),
+      deleteGroup = l.lookupFunction<DelGroupC, DelGroupD>('tt_delete_group'),
+      deleteEntry = l.lookupFunction<IdC, IdD>('tt_delete_entry'),
+      unitSetGroup = l.lookupFunction<GroupUnitC, GroupUnitD>('tt_unit_set_group'),
+      groupSetParent = l.lookupFunction<GroupUnitC, GroupUnitD>('tt_group_set_parent'),
       stats = l.lookupFunction<JsonC, JsonC>('tt_stats'),
       groups = l.lookupFunction<JsonC, JsonC>('tt_groups'),
       units = l.lookupFunction<JsonC, JsonC>('tt_units'),
       children = l.lookupFunction<ChildrenC, ChildrenD>('tt_children'),
       pathOf = l.lookupFunction<PathOfC, PathOfD>('tt_path_of'),
       entry = l.lookupFunction<PathOfC, PathOfD>('tt_entry'),
+      folderTotals = l.lookupFunction<PathOfC, PathOfD>('tt_folder_totals'),
       search = l.lookupFunction<SearchExC, SearchExD>('tt_search_ex'),
       importCdbank = l.lookupFunction<JsonPathC, JsonPathC>('tt_import_cdbank'),
       scanPlan = l.lookupFunction<JsonPathC, JsonPathC>('tt_scan_plan'),
@@ -110,12 +123,19 @@ class Nucleo {
   final SaveAsD saveAs;
   final GroupAddD groupAdd;
   final GroupUnitD groupAddUnit;
+  final RenameD rename;
+  final IdD deleteUnit;
+  final DelGroupD deleteGroup;
+  final IdD deleteEntry;
+  final GroupUnitD unitSetGroup;
+  final GroupUnitD groupSetParent;
   final Pointer<Utf8> Function(Pointer<TTCatalog>) stats;
   final Pointer<Utf8> Function(Pointer<TTCatalog>) groups;
   final Pointer<Utf8> Function(Pointer<TTCatalog>) units;
   final ChildrenD children;
   final PathOfD pathOf;
   final PathOfD entry;
+  final PathOfD folderTotals;
   final SearchExD search;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>) importCdbank;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>) scanPlan;

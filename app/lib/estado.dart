@@ -117,6 +117,27 @@ class Ajustes {
     } catch (_) {}
   }
 
+  void quitarReciente(String ruta) {
+    recientes.remove(ruta);
+    guardar();
+  }
+
+  void vaciarRecientes() {
+    recientes = [];
+    guardar();
+  }
+
+  /// Quita los catálogos que ya no están (borrados, movidos o en un disco desconectado).
+  int quitarRecientesQueFaltan() {
+    final antes = recientes.length;
+    recientes = [
+      for (final r in recientes)
+        if (File(r).existsSync()) r,
+    ];
+    if (recientes.length != antes) guardar();
+    return antes - recientes.length;
+  }
+
   void anotarReciente(String ruta) {
     recientes.remove(ruta);
     recientes.insert(0, ruta);
@@ -203,7 +224,9 @@ class EstadoApp extends ChangeNotifier {
   }
 
   /// Vuelve a leer grupos, unidades y totales (tras importar o leer unidades).
-  void recargar() {
+  /// Con [conservarCarpeta] (tras borrar o cambiar un nombre, que no renumeran
+  /// las entradas) se sigue en la misma carpeta si aún existe.
+  void recargar({bool conservarCarpeta = false}) {
     final c = catalogo;
     if (c == null) return;
     grupos = c.grupos();
@@ -219,10 +242,67 @@ class EstadoApp extends ChangeNotifier {
       seleccion = const NodoRaiz();
     }
     if (s is NodoCarpeta) {
-      seleccion = unidad(s.carpeta.unidad) == null ? const NodoRaiz() : NodoUnidad(s.carpeta.unidad);
+      Entrada? sigue;
+      if (conservarCarpeta && unidad(s.carpeta.unidad) != null) {
+        try {
+          sigue = c.entrada(s.carpeta.id);
+        } catch (_) {}
+      }
+      seleccion = sigue != null
+          ? NodoCarpeta(sigue)
+          : unidad(s.carpeta.unidad) == null
+          ? const NodoRaiz()
+          : NodoUnidad(s.carpeta.unidad);
     }
-    desplegados.removeWhere((r) => r.contains('/c'));
+    if (!conservarCarpeta) desplegados.removeWhere((r) => r.contains('/c'));
     notifyListeners();
+  }
+
+  /// Tras borrar o cambiar un nombre, vuelve a poner los resultados de la búsqueda
+  /// (sin los que ya no existen y con los nombres al día).
+  void refrescarResultados(List<Entrada>? antes) {
+    final c = catalogo;
+    if (antes == null || c == null) return;
+    final vivas = {for (final u in unidades) u.id};
+    resultados = [
+      for (final r in antes)
+        if (vivas.contains(r.unidad)) ?_releer(r.id),
+    ];
+    notifyListeners();
+  }
+
+  Entrada? _releer(int id) {
+    try {
+      return catalogo!.entrada(id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Despliega en el árbol todos los niveles hasta [ruta] ("r/g3/g5/u7" → r, r/g3, r/g3/g5).
+  void desplegarHasta(String ruta) {
+    final partes = ruta.split('/');
+    for (var i = 1; i < partes.length; i++) {
+      desplegados.add(partes.sublist(0, i).join('/'));
+    }
+  }
+
+  // --- catálogos recientes (con aviso a la ventana) ----------------------------
+
+  void quitarReciente(String ruta) {
+    ajustes.quitarReciente(ruta);
+    notifyListeners();
+  }
+
+  void vaciarRecientes() {
+    ajustes.vaciarRecientes();
+    notifyListeners();
+  }
+
+  int quitarRecientesQueFaltan() {
+    final n = ajustes.quitarRecientesQueFaltan();
+    notifyListeners();
+    return n;
   }
 
   /// Ejecuta una tarea larga mostrando la barra de progreso.

@@ -131,6 +131,53 @@ void main() {
     c3.cerrar();
   });
 
+  test('cambiar nombre, mover y eliminar; un .ttcz avisa de cambios sin guardar', () async {
+    final comprimido = p.join(trabajo.path, 'Cambios.ttcz');
+    final c0 = await Catalogo.abrir(p.join(trabajo.path, 'Base.ttc'));
+    await c0.guardarComo(comprimido);
+    c0.cerrar();
+
+    final c = await Catalogo.abrir(comprimido);
+    expect(c.cambiosSinGuardar, isFalse);
+    final g = c.crearGrupo('Discos');
+    expect(c.cambiosSinGuardar, isTrue);
+    final u = await c.anadirUnidad(datos.path, nombre: 'USB', grupo: g);
+    await c.guardar();
+    expect(c.cambiosSinGuardar, isFalse);
+
+    c.renombrar('unidad', u, 'Pendrive');
+    expect(c.unidades().single.nombre, 'Pendrive');
+    expect(c.cambiosSinGuardar, isTrue);
+    expect(() => c.renombrar('grupo', g, '   '), throwsA(isA<ErrorNucleo>()));
+
+    final queen = (await c.buscar('queen', que: 2)).single;
+    c.renombrar('entrada', queen.id, 'Queen (1975)');
+    expect(c.entrada(queen.id).nombre, 'Queen (1975)');
+
+    final sub = c.crearGrupo('Externos', padre: g);
+    expect(() => c.moverGrupo(g, sub), throwsA(isA<ErrorNucleo>()));
+    c.moverUnidad(u, sub);
+    expect(c.grupos().firstWhere((x) => x.id == sub).unidadesDirectas, [u]);
+    c.moverUnidad(u, null);
+    expect(c.grupos().every((x) => x.unidades.isEmpty), isTrue);
+
+    await c.eliminarEntrada(queen.id);
+    expect(await c.buscar('bohemian'), isEmpty);
+    await expectLater(c.eliminarEntrada(queen.id), throwsA(isA<ErrorNucleo>()));
+    await c.eliminarGrupo(g, conUnidades: false);
+    expect(c.grupos(), isEmpty);
+    expect(c.unidades(), hasLength(1));
+    await c.eliminarUnidad(u);
+    expect(c.unidades(), isEmpty);
+    expect(await c.buscar('mario'), isEmpty);
+    c.cerrar();
+
+    // Sin guardar, el .ttcz sigue como estaba.
+    final c2 = await Catalogo.abrir(comprimido);
+    expect(c2.unidades().single.nombre, 'USB');
+    c2.cerrar();
+  });
+
   test('no permite dos tareas a la vez en el mismo catálogo', () async {
     final c = await Catalogo.abrir(p.join(trabajo.path, 'Ocupado.ttc'));
     final f = c.anadirUnidad(datos.path);

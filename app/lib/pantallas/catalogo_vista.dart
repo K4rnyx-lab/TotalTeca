@@ -7,6 +7,8 @@ import '../estado.dart';
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import 'iconos.dart';
+import 'menus.dart';
+import 'propiedades.dart';
 
 class VistaCatalogo extends StatefulWidget {
   const VistaCatalogo({super.key, required this.estado});
@@ -73,6 +75,19 @@ class _Cabecera extends StatelessWidget {
                 : () => subirNivel(estado),
           ),
           const SizedBox(width: 4),
+          // Qué es lo que se está viendo: catálogo, grupo, unidad o carpeta.
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              clase(estado.seleccion, estado),
+              style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSecondaryContainer),
+            ),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: SelectableText(
               estado.tituloSeleccion(),
@@ -255,6 +270,14 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     e.seleccionar(f.nodo);
   }
 
+  /// Menú con la tecla de menú contextual: junto a la fila elegida.
+  void _menuTeclado(int i, _FilaArbol f) {
+    final caja = context.findRenderObject() as RenderBox?;
+    if (caja == null) return;
+    final y = i * _alto - (_scroll.hasClients ? _scroll.offset : 0) + _alto;
+    menuNodo(context, e, f.nodo, caja.localToGlobal(Offset(40.0 + f.nivel * 16, y.clamp(0, caja.size.height))));
+  }
+
   void _verFila(int i) {
     if (!_scroll.hasClients) return;
     final arriba = i * _alto;
@@ -296,6 +319,14 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       } else {
         ir(i + 1);
       }
+    } else if (k == LogicalKeyboardKey.enter && HardwareKeyboard.instance.isAltPressed && i >= 0) {
+      mostrarPropiedadesNodo(context, e, filas[i].nodo);
+    } else if (k == LogicalKeyboardKey.delete && i >= 0) {
+      eliminarNodo(context, e, filas[i].nodo);
+    } else if (k == LogicalKeyboardKey.f2 && i >= 0) {
+      renombrarNodo(context, e, filas[i].nodo);
+    } else if (k == LogicalKeyboardKey.contextMenu && i >= 0) {
+      _menuTeclado(i, filas[i]);
     } else if (k == LogicalKeyboardKey.arrowLeft && i >= 0) {
       final f = filas[i];
       if (e.desplegados.contains(f.ruta) && f.ruta != 'r') {
@@ -332,39 +363,54 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
             return Semantics(
               selected: elegido,
               expanded: f.tieneHijos ? abierto : null,
-              label: f.texto,
-              child: Material(
-                color: elegido ? cs.secondaryContainer : Colors.transparent,
-                child: InkWell(
-                  onTap: () {
-                    _foco.requestFocus();
-                    _elegir(f);
-                  },
-                  onDoubleTap: f.tieneHijos ? () => e.alternar(f.ruta) : null,
-                  child: Padding(
-                    padding: EdgeInsets.only(left: 4.0 + f.nivel * 16, right: 8),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 24,
-                          child: f.tieneHijos
-                              ? InkResponse(
-                                  radius: 14,
-                                  onTap: () => e.alternar(f.ruta),
-                                  child: Icon(abierto ? Icons.expand_more : Icons.chevron_right, size: 18),
-                                )
-                              : null,
-                        ),
-                        Icon(
-                          f.icono == Icons.folder_outlined && abierto ? Icons.folder_open_outlined : f.icono,
-                          size: 18,
-                          color: f.nodo is NodoCarpeta ? colorCarpeta : cs.primary,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(child: Text(f.texto, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                        if (f.detalle != null)
-                          Text(f.detalle!, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-                      ],
+              label: '${clase(f.nodo, e)}: ${f.texto}',
+              child: Tooltip(
+                message: switch (f.nodo) {
+                  NodoRaiz() => 'Catálogo: el archivo ${e.catalogo?.ruta ?? ''}',
+                  NodoGrupo() => 'Grupo: sirve para ordenar unidades (como una estantería)',
+                  NodoSinGrupo() => 'Unidades que no están en ningún grupo',
+                  NodoUnidad() => '${clase(f.nodo, e)}: un disco, pendrive o carpeta catalogada',
+                  NodoCarpeta() => 'Carpeta de la unidad',
+                },
+                waitDuration: const Duration(milliseconds: 900),
+                child: Material(
+                  color: elegido ? cs.secondaryContainer : Colors.transparent,
+                  child: InkWell(
+                    onTap: () {
+                      _foco.requestFocus();
+                      _elegir(f);
+                    },
+                    onDoubleTap: f.tieneHijos ? () => e.alternar(f.ruta) : null,
+                    onSecondaryTapDown: (d) {
+                      _foco.requestFocus();
+                      _elegir(f);
+                      menuNodo(context, e, f.nodo, d.globalPosition);
+                    },
+                    child: Padding(
+                      padding: EdgeInsets.only(left: 4.0 + f.nivel * 16, right: 8),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 24,
+                            child: f.tieneHijos
+                                ? InkResponse(
+                                    radius: 14,
+                                    onTap: () => e.alternar(f.ruta),
+                                    child: Icon(abierto ? Icons.expand_more : Icons.chevron_right, size: 18),
+                                  )
+                                : null,
+                          ),
+                          Icon(
+                            f.icono == Icons.folder_outlined && abierto ? Icons.folder_open_outlined : f.icono,
+                            size: 18,
+                            color: f.nodo is NodoCarpeta ? colorCarpeta : cs.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(child: Text(f.texto, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          if (f.detalle != null)
+                            Text(f.detalle!, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -502,11 +548,20 @@ class _ListaContenidoState extends State<ListaContenido> {
                       i = 0;
                     } else if (k == LogicalKeyboardKey.end) {
                       i = entradas.length - 1;
+                    } else if (k == LogicalKeyboardKey.enter && HardwareKeyboard.instance.isAltPressed && i >= 0) {
+                      mostrarPropiedadesEntrada(context, e, entradas[i]);
+                      return KeyEventResult.handled;
                     } else if (k == LogicalKeyboardKey.enter && i >= 0) {
                       _abrir(entradas[i]);
                       return KeyEventResult.handled;
                     } else if (k == LogicalKeyboardKey.backspace) {
                       subirNivel(e);
+                      return KeyEventResult.handled;
+                    } else if (k == LogicalKeyboardKey.delete && i >= 0) {
+                      eliminarEntrada(context, e, entradas[i]);
+                      return KeyEventResult.handled;
+                    } else if (k == LogicalKeyboardKey.f2 && i >= 0) {
+                      renombrarEntrada(context, e, entradas[i]);
                       return KeyEventResult.handled;
                     } else {
                       return KeyEventResult.ignored;
@@ -528,6 +583,11 @@ class _ListaContenidoState extends State<ListaContenido> {
                           e.marcar(x);
                         },
                         onDoubleTap: () => _abrir(x),
+                        onSecondaryTapDown: (d) {
+                          _foco.requestFocus();
+                          e.marcar(x);
+                          menuEntrada(context, e, x, d.globalPosition);
+                        },
                         color: colorTexto(context, x),
                         celdas: [
                           Row(
@@ -592,6 +652,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                       semantica: 'Unidad ${u.nombre}',
                       onTap: () => e.irA(u.id, null),
                       onDoubleTap: () => e.irA(u.id, null),
+                      onSecondaryTapDown: (d) => menuNodo(context, e, NodoUnidad(u.id), d.globalPosition),
                       celdas: [
                         Row(
                           children: [
@@ -684,8 +745,10 @@ class _Fila extends StatelessWidget {
     required this.onDoubleTap,
     required this.celdas,
     required this.columnas,
+    this.onSecondaryTapDown,
     this.color,
   });
+  final GestureTapDownCallback? onSecondaryTapDown;
   final bool elegida;
 
   /// Color del texto de toda la fila (el del tipo de archivo); null = el normal.
@@ -704,6 +767,7 @@ class _Fila extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         onDoubleTap: onDoubleTap,
+        onSecondaryTapDown: onSecondaryTapDown,
         child: DefaultTextStyle.merge(
           style: TextStyle(color: color),
           child: Row(

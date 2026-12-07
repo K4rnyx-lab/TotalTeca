@@ -41,6 +41,20 @@ TT_API int tt_save_as(TTCatalog* c, const char* dest_path, int compressed);
 TT_API int64_t tt_group_add(TTCatalog* c, const char* name, int64_t parent_id);
 TT_API int tt_group_add_unit(TTCatalog* c, int64_t unit_id, int64_t group_id);
 
+/* Cambios en el catálogo (cada uno todo o nada; 0 si va bien). Solo cambian el
+ * catálogo: nunca tocan los archivos de los discos.
+ * kind: "grupo", "unidad" o "entrada" (carpeta o archivo). */
+TT_API int tt_rename(TTCatalog* c, const char* kind, int64_t id, const char* name);
+TT_API int tt_delete_unit(TTCatalog* c, int64_t unit_id);
+/* with_units = 0: las unidades del grupo (y subgrupos) pasan a «Sin grupo»; 1: se borran. */
+TT_API int tt_delete_group(TTCatalog* c, int64_t group_id, int with_units);
+/* Borra una carpeta con todo su contenido, o un archivo. */
+TT_API int tt_delete_entry(TTCatalog* c, int64_t entry_id);
+/* Deja la unidad solo en ese grupo (group_id < 0 = «Sin grupo»). */
+TT_API int tt_unit_set_group(TTCatalog* c, int64_t unit_id, int64_t group_id);
+/* Mueve un grupo dentro de otro (parent_id < 0 = al primer nivel). */
+TT_API int tt_group_set_parent(TTCatalog* c, int64_t group_id, int64_t parent_id);
+
 /* Consultas (JSON). */
 TT_API char* tt_stats(TTCatalog* c);   /* {"groups","units","folders","files","bytes"} */
 /* [{"id","parent_id","name","description","units":[ids],"direct_units":[ids]}]
@@ -51,6 +65,8 @@ TT_API char* tt_units(TTCatalog* c);   /* [{"id","name","label","serial","filesy
 TT_API char* tt_children(TTCatalog* c, int64_t unit_id, int64_t parent_id);
 /* Un archivo o carpeta por su id: {"id","unit_id","parent_id","is_dir","name",...} (para subir a sus padres). */
 TT_API char* tt_entry(TTCatalog* c, int64_t entry_id);
+/* Contenido de una carpeta con todas sus subcarpetas: {"folders","files","bytes"}. */
+TT_API char* tt_folder_totals(TTCatalog* c, int64_t entry_id);
 TT_API char* tt_path_of(TTCatalog* c, int64_t entry_id); /* "\"Unidad:\\\\carpeta\\\\archivo\"" */
 
 /* Búsqueda. unit_id/within_folder < 0 = sin filtro; extensions = "flac,mp3" o NULL;

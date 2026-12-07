@@ -31,6 +31,14 @@ class Catalogo {
   String get nombre => p.basenameWithoutExtension(ruta);
   bool get ocupado => _ocupado;
 
+  /// Un .ttcz se trabaja en una copia: hay cambios que aún no se han escrito en él.
+  /// (Un .ttc se guarda solo según se trabaja, así que nunca tiene cambios pendientes.)
+  bool cambiosSinGuardar = false;
+
+  void _cambio() {
+    if (comprimido) cambiosSinGuardar = true;
+  }
+
   static Nucleo get _n => Nucleo.cargar();
 
   static String version() => _n.version().toDartString();
@@ -158,12 +166,68 @@ class Catalogo {
     _comprobarLibre();
     final id = conCadenas([nombre], (s) => _n.groupAdd(_ptr, s[0], padre ?? -1));
     if (id < 0) throw ErrorNucleo(_n.ultimoError());
+    _cambio();
     return id;
   }
 
   void ponerEnGrupo(int unidad, int grupo) {
     _comprobarLibre();
     if (_n.groupAddUnit(_ptr, unidad, grupo) != 0) throw ErrorNucleo(_n.ultimoError());
+    _cambio();
+  }
+
+  void _comprobar(int r) {
+    if (r != 0) throw ErrorNucleo(_n.ultimoError());
+    _cambio();
+  }
+
+  /// Cambia el nombre en el catálogo (nunca en el disco). [tipo]: grupo, unidad o entrada.
+  void renombrar(String tipo, int id, String nombre) {
+    _comprobarLibre();
+    _comprobar(conCadenas([tipo, nombre], (s) => _n.rename(_ptr, s[0], id, s[1])));
+  }
+
+  /// Deja la unidad solo en [grupo] (null = «Sin grupo»).
+  void moverUnidad(int unidad, int? grupo) {
+    _comprobarLibre();
+    _comprobar(_n.unitSetGroup(_ptr, unidad, grupo ?? -1));
+  }
+
+  /// Mete el grupo dentro de [padre] (null = primer nivel).
+  void moverGrupo(int grupo, int? padre) {
+    _comprobarLibre();
+    _comprobar(_n.groupSetParent(_ptr, grupo, padre ?? -1));
+  }
+
+  /// Carpetas, archivos y bytes de una carpeta con todas sus subcarpetas
+  /// (en segundo plano: en carpetas enormes tarda algo).
+  Future<({int carpetas, int archivos, int bytes})> totalesCarpeta(int carpeta) async {
+    final texto = await _tarea((n, c) => n.tomar(n.folderTotals(c, carpeta)));
+    final j = jsonDecode(texto) as Map<String, dynamic>;
+    return (
+      carpetas: (j['folders'] as num).toInt(),
+      archivos: (j['files'] as num).toInt(),
+      bytes: (j['bytes'] as num).toInt(),
+    );
+  }
+
+  // Borrar puede tardar con millones de archivos (también se quitan de la búsqueda).
+
+  /// Quita la unidad del catálogo (no toca el disco).
+  Future<void> eliminarUnidad(int unidad) => _borrar((n, c) => n.deleteUnit(c, unidad));
+
+  /// Quita el grupo; sus unidades pasan a «Sin grupo», o se quitan también si [conUnidades].
+  Future<void> eliminarGrupo(int grupo, {required bool conUnidades}) =>
+      _borrar((n, c) => n.deleteGroup(c, grupo, conUnidades ? 1 : 0));
+
+  /// Quita del catálogo un archivo, o una carpeta con todo su contenido.
+  Future<void> eliminarEntrada(int entrada) => _borrar((n, c) => n.deleteEntry(c, entrada));
+
+  Future<void> _borrar(int Function(Nucleo n, Pointer<TTCatalog> c) f) async {
+    // El error se lee en el mismo hilo que lo produjo (tt_last_error es por hilo).
+    final error = await _tarea((n, c) => f(n, c) == 0 ? null : n.ultimoError());
+    if (error != null) throw ErrorNucleo(error);
+    _cambio();
   }
 
   // --- tareas largas (en segundo plano) -------------------------------------
@@ -203,6 +267,7 @@ class Catalogo {
 
   Future<ResultadoImportacion> importarCdBank(String cba) async {
     final texto = await _tarea((n, c) => conCadenas([cba], (s) => n.tomar(n.importCdbank(c, s[0]))));
+    _cambio();
     return ResultadoImportacion.desdeJson(jsonDecode(texto) as Map<String, dynamic>);
   }
 
@@ -212,16 +277,23 @@ class Catalogo {
   }
 
   /// Añade la ruta como unidad nueva y devuelve su id.
-  Future<int> anadirUnidad(String ruta, {String? nombre, int? grupo}) => _tarea((n, c) {
-    final id = conCadenas([ruta, nombre], (s) => n.scanAdd(c, s[0], s[1], grupo ?? -1));
-    if (id < 0) throw ErrorNucleo(n.ultimoError());
+  Future<int> anadirUnidad(String ruta, {String? nombre, int? grupo}) async {
+    final id = await _tarea((n, c) {
+      final id = conCadenas([ruta, nombre], (s) => n.scanAdd(c, s[0], s[1], grupo ?? -1));
+      if (id < 0) throw ErrorNucleo(n.ultimoError());
+      return id;
+    });
+    _cambio();
     return id;
-  });
+  }
 
   /// Vuelve a leer la ruta y sustituye el contenido de la unidad.
-  Future<void> actualizarUnidad(String ruta, int unidad) => _tarea((n, c) {
-    if (conCadenas([ruta], (s) => n.scanUpdate(c, s[0], unidad)) != 0) throw ErrorNucleo(n.ultimoError());
-  });
+  Future<void> actualizarUnidad(String ruta, int unidad) async {
+    await _tarea((n, c) {
+      if (conCadenas([ruta], (s) => n.scanUpdate(c, s[0], unidad)) != 0) throw ErrorNucleo(n.ultimoError());
+    });
+    _cambio();
+  }
 
   /// Informe. [tipo]: unidades, lista, espacio. [formato]: html, csv, txt, rtf, xlsx, docx, ods, odt.
   Future<void> informe(
@@ -253,5 +325,6 @@ class Catalogo {
   /// Un .ttc se guarda solo según se trabaja.
   Future<void> guardar() async {
     if (comprimido) await guardarComo(ruta);
+    cambiosSinGuardar = false;
   }
 }
