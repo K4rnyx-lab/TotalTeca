@@ -426,7 +426,6 @@ Future<T?> _confirmarEliminar<T>(
   required T Function() valor,
   String boton = 'Eliminar',
 }) {
-  final c = e.catalogo!;
   return showDialog<T>(
     context: context,
     builder: (d) {
@@ -449,9 +448,8 @@ Future<T?> _confirmarEliminar<T>(
               ),
               const SizedBox(height: 4),
               Text(
-                c.comprimido
-                    ? 'El archivo del catálogo no cambia hasta que pulses Guardar.'
-                    : 'El catálogo se guarda al momento: no se puede deshacer.',
+                'El archivo del catálogo no cambia hasta que pulses Guardar: si te equivocas, '
+                'cierra sin guardar.',
                 style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
               ),
             ],

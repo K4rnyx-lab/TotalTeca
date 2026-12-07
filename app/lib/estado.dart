@@ -316,6 +316,9 @@ class EstadoApp extends ChangeNotifier {
     return n;
   }
 
+  /// Para que la ventana se redibuje (p. ej. tras guardar).
+  void avisar() => notifyListeners();
+
   /// Ejecuta una tarea larga mostrando la barra de progreso.
   Future<T> enTarea<T>(String texto, Future<T> Function() f) async {
     tarea = texto;

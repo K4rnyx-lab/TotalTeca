@@ -178,6 +178,37 @@ void main() {
     c2.cerrar();
   });
 
+  test('un .ttc solo cambia al guardar (se trabaja en una copia)', () async {
+    final ruta = p.join(trabajo.path, 'Manual.ttc');
+    final c = await Catalogo.abrir(ruta);
+    expect(File(ruta).existsSync(), isTrue);
+    expect(c.rutaTrabajo, isNot(ruta));
+    c.crearGrupo('Discos');
+    expect(c.cambiosSinGuardar, isTrue);
+    c.cerrar(); // sin guardar
+    expect(File(c.rutaTrabajo).existsSync(), isFalse);
+
+    final c2 = await Catalogo.abrir(ruta);
+    expect(c2.grupos(), isEmpty);
+    c2.crearGrupo('Discos');
+    await c2.guardar();
+    expect(c2.cambiosSinGuardar, isFalse);
+    c2.cerrar();
+
+    final c3 = await Catalogo.abrir(ruta);
+    expect(c3.grupos().single.nombre, 'Discos');
+    // «Guardar como» pasa a trabajar en el archivo nuevo.
+    final otro = p.join(trabajo.path, 'Otro.ttcz');
+    c3.crearGrupo('Más');
+    await c3.guardarComo(otro);
+    expect(c3.ruta, otro);
+    expect(c3.cambiosSinGuardar, isFalse);
+    c3.cerrar();
+    final c4 = await Catalogo.abrir(ruta);
+    expect(c4.grupos(), hasLength(1));
+    c4.cerrar();
+  });
+
   test('no permite dos tareas a la vez en el mismo catálogo', () async {
     final c = await Catalogo.abrir(p.join(trabajo.path, 'Ocupado.ttc'));
     final f = c.anadirUnidad(datos.path);
