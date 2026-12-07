@@ -39,5 +39,6 @@ jobs:
           path: |
             build/ttcli
             build/Release/ttcli.exe
+            build/Release/totalteca.dll
           if-no-files-found: ignore
           retention-days: 14
