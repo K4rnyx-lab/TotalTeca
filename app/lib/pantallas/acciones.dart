@@ -590,21 +590,38 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
               ]),
               if (widget.actualizar == null) ...[
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.checklist),
-                      label: Text(_solo.isEmpty ? 'Elegir solo algunas carpetas…' : 'Cambiar las carpetas…'),
-                      onPressed: _examinando ? null : _elegirCarpetas,
-                    ),
-                    if (_solo.isNotEmpty)
-                      TextButton(
-                        onPressed: _examinando ? null : () => _cambiarSeleccion(const [], false),
-                        child: const Text('Añadir todo'),
+                RadioGroup<bool>(
+                  groupValue: _solo.isNotEmpty,
+                  onChanged: (v) {
+                    if (_examinando) return;
+                    if (v == true) {
+                      _elegirCarpetas();
+                    } else {
+                      _cambiarSeleccion(const [], false);
+                    }
+                  },
+                  child: Column(
+                    children: [
+                      const RadioListTile(
+                        dense: true,
+                        value: false,
+                        title: Text('Toda la unidad'),
+                        subtitle: Text('Todas sus carpetas y archivos'),
                       ),
-                  ],
+                      RadioListTile(
+                        dense: true,
+                        value: true,
+                        title: const Text('Solo algunas carpetas…'),
+                        subtitle: const Text('Las eliges con casillas; cada una entra con todo su contenido'),
+                        secondary: _solo.isEmpty
+                            ? null
+                            : TextButton(
+                                onPressed: _examinando ? null : _elegirCarpetas,
+                                child: const Text('Cambiar…'),
+                              ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
               if (_porSeparado) ...[
