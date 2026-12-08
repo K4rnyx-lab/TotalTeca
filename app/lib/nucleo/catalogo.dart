@@ -292,6 +292,12 @@ class Catalogo {
     _comprobar(conCadenas([comentario], (s) => _n.setComment(_ptr, entrada, s[0])));
   }
 
+  /// Nombres alternativos de un archivo o carpeta (sustituyen a los que tuviera).
+  void ponerNombresAlternativos(int entrada, List<String> nombres) {
+    _comprobarLibre();
+    _comprobar(conCadenas([nombres.join('\n')], (s) => _n.setAliases(_ptr, entrada, s[0])));
+  }
+
   /// Deja la unidad solo en [grupo] (null = «Sin grupo»).
   void moverUnidad(int unidad, int? grupo) {
     _comprobarLibre();

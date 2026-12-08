@@ -92,6 +92,7 @@ class Entrada {
       atributos = _i(j['attr']),
       duracion = _i(j['duration']),
       comentario = _s(j['comment']),
+      nombresAlternativos = _s(j['aliases']),
       nombreUnidad = _s(j['unit_name']),
       ruta = _s(j['path']);
   final int id, unidad;
@@ -110,6 +111,9 @@ class Entrada {
   /// Milisegundos (pistas de Audio CD; 0 si no se sabe).
   final int duracion;
   final String comentario;
+
+  /// Nombres alternativos, separados por «; ».
+  final String nombresAlternativos;
 
   /// Solo en resultados de búsqueda.
   final String nombreUnidad, ruta;

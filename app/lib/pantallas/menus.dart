@@ -235,6 +235,7 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
     ],
     const PopupMenuDivider(),
     _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(() => renombrarEntrada(context, e, x)), atajo: 'F2'),
+    _opcion(Icons.notes_outlined, 'Comentario y nombres alternativos…', si(() => editarNotasEntrada(context, e, x))),
     const PopupMenuDivider(),
     _opcion(
       Icons.delete_outline,
@@ -757,4 +758,54 @@ Future<void> eliminarEntrada(BuildContext context, EstadoApp e, Entrada x) async
     e.recargar(conservarCarpeta: true);
     e.refrescarResultados(antes);
   });
+}
+
+/// Comentario y nombres alternativos (para encontrarlo también por otro nombre) de un archivo o carpeta.
+Future<void> editarNotasEntrada(BuildContext context, EstadoApp e, Entrada x) async {
+  final c = e.catalogo;
+  if (c == null) return;
+  final comentario = TextEditingController(text: x.comentario);
+  final alias = TextEditingController(text: x.nombresAlternativos.split('; ').where((n) => n.isNotEmpty).join('\n'));
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: Text('«${x.nombre}»'),
+      content: SizedBox(
+        width: 480,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: comentario,
+              autofocus: true,
+              maxLines: 3,
+              decoration: const InputDecoration(labelText: 'Comentario', border: OutlineInputBorder()),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: alias,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'Nombres alternativos (uno por línea)',
+                helperText: 'La búsqueda también lo encuentra por estos nombres.',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
+        FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Aceptar')),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  try {
+    c.comentar(x.id, comentario.text.trim());
+    c.ponerNombresAlternativos(x.id, alias.text.split('\n').map((n) => n.trim()).where((n) => n.isNotEmpty).toList());
+    e.recargar();
+  } catch (err) {
+    if (context.mounted) await mostrarError(context, '$err');
+  }
 }

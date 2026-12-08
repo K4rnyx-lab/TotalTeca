@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import 'nucleo/catalogo.dart';
+import 'util/columnas.dart';
 import 'util/conectadas.dart';
 import 'nucleo/modelos.dart';
 
@@ -82,6 +83,12 @@ class Ajustes {
   /// Última carpeta donde se guardó un informe.
   String? carpetaInformes;
 
+  /// Columnas de la lista de archivos (en su orden), su ancho y por cuál se ordena.
+  List<String> columnasArchivos = [...columnasPorDefecto];
+  Map<String, double> anchosColumnas = {};
+  String ordenArchivos = 'nombre';
+  bool ordenAscendente = true;
+
   /// [carpetaPrograma] solo se indica en las pruebas; por defecto, la del .exe.
   static Ajustes cargar({String? carpetaPrograma}) {
     final prog = carpetaPrograma ?? File(Platform.resolvedExecutable).parent.path;
@@ -99,6 +106,18 @@ class Ajustes {
       a.avisarUnidades = j['avisar_unidades'] as bool? ?? true;
       a.panelUnidades = j['panel_unidades'] as bool? ?? true;
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
+      final cols = [
+        for (final c in j['columnas_archivos'] as List? ?? const [])
+          if (columnaArchivos(c as String) != null) c,
+      ];
+      if (cols.contains('nombre')) a.columnasArchivos = cols;
+      a.anchosColumnas = {
+        for (final MapEntry(:key, :value) in (j['anchos_columnas'] as Map? ?? const {}).entries)
+          key as String: (value as num).toDouble(),
+      };
+      final orden = j['orden_archivos'] as String?;
+      if (orden != null && columnaArchivos(orden) != null) a.ordenArchivos = orden;
+      a.ordenAscendente = j['orden_ascendente'] as bool? ?? true;
       final ci = j['carpeta_informes'] as String?;
       a.carpetaInformes = ci == null ? null : a._desdeGuardada(ci);
       a.abiertos = [for (final r in j['abiertos'] as List? ?? const []) a._desdeGuardada(r as String)];
@@ -168,6 +187,10 @@ class Ajustes {
           'avisar_unidades': avisarUnidades,
           'panel_unidades': panelUnidades,
           'abrir_ultimos': abrirUltimos,
+          'columnas_archivos': columnasArchivos,
+          'anchos_columnas': anchosColumnas,
+          'orden_archivos': ordenArchivos,
+          'orden_ascendente': ordenAscendente,
           if (carpetaInformes != null) 'carpeta_informes': _aGuardar(carpetaInformes!),
           'abiertos': [for (final r in abiertos) _aGuardar(r)],
           'recientes': [for (final r in recientes) _aGuardar(r)],

@@ -42,6 +42,8 @@ TT_API char* tt_optical_drives(void);
 TT_API int tt_eject(const char* root);
 /* Comentario de un archivo o carpeta. */
 TT_API int tt_set_comment(TTCatalog* c, int64_t entry_id, const char* comment);
+/* Nombres alternativos de un archivo o carpeta, uno por línea (sustituyen a los que tuviera). */
+TT_API int tt_set_aliases(TTCatalog* c, int64_t entry_id, const char* aliases);
 TT_API void tt_close(TTCatalog* c);
 /* Guardar copia: compressed = 0 (.ttc) o 1 (.ttcz). Devuelve 0 si va bien. */
 TT_API int tt_save_as(TTCatalog* c, const char* dest_path, int compressed);

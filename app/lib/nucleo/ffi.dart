@@ -119,6 +119,7 @@ class Nucleo {
       opticalDrives = l.lookupFunction<Pointer<Utf8> Function(), Pointer<Utf8> Function()>('tt_optical_drives'),
       eject = l.lookupFunction<Int32 Function(Pointer<Utf8>), int Function(Pointer<Utf8>)>('tt_eject'),
       setComment = l.lookupFunction<RenameComC, RenameComD>('tt_set_comment'),
+      setAliases = l.lookupFunction<RenameComC, RenameComD>('tt_set_aliases'),
       search = l.lookupFunction<SearchExC, SearchExD>('tt_search_ex'),
       importCdbank = l.lookupFunction<JsonPathC, JsonPathC>('tt_import_cdbank'),
       scanPlan = l.lookupFunction<JsonPath2C, JsonPath2C>('tt_scan_plan_ex'),
@@ -155,6 +156,7 @@ class Nucleo {
   final Pointer<Utf8> Function() opticalDrives;
   final int Function(Pointer<Utf8>) eject;
   final RenameComD setComment;
+  final RenameComD setAliases;
   final SearchExD search;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>) importCdbank;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>) scanPlan;

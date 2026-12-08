@@ -7,6 +7,7 @@ import '../estado.dart';
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import 'iconos.dart';
+import '../util/columnas.dart';
 import 'panel_unidades.dart';
 import 'menus.dart';
 import 'nombre_en_linea.dart';
@@ -503,6 +504,7 @@ class _ListaContenidoState extends State<ListaContenido> {
   _Orden _orden = _Orden.nombre;
   bool _asc = true;
   final _scroll = ScrollController();
+  final _scrollLados = ScrollController();
   final _foco = FocusNode(debugLabel: 'contenido');
   Object? _ultimaVista;
 
@@ -511,6 +513,7 @@ class _ListaContenidoState extends State<ListaContenido> {
   @override
   void dispose() {
     _scroll.dispose();
+    _scrollLados.dispose();
     _foco.dispose();
     super.dispose();
   }
@@ -528,19 +531,117 @@ class _ListaContenidoState extends State<ListaContenido> {
 
   List<Entrada> _entradas(int unidad, Entrada? carpeta) {
     final l = [...e.contenido(unidad, carpeta?.id)];
+    final id = e.ajustes.ordenArchivos, asc = e.ajustes.ordenAscendente;
+    final ctx = _ContextoCeldas(e, unidad, carpeta);
     int cmp(Entrada a, Entrada b) {
       if (a.esCarpeta != b.esCarpeta) return a.esCarpeta ? -1 : 1;
-      final r = switch (_orden) {
-        _Orden.nombre => _cmpTexto(a.nombre, b.nombre),
-        _Orden.tamano => a.tamano.compareTo(b.tamano),
-        _Orden.tipo => _cmpTexto(a.tipo, b.tipo),
-        _Orden.fecha => a.fecha.compareTo(b.fecha),
+      var r = switch (id) {
+        'tamano' => a.tamano.compareTo(b.tamano),
+        'fecha' => a.fecha.compareTo(b.fecha),
+        'duracion' => a.duracion.compareTo(b.duracion),
+        'atributos' => a.atributos.compareTo(b.atributos),
+        _ => _cmpTexto(ctx.texto(id, a), ctx.texto(id, b)),
       };
-      return _asc ? r : -r;
+      if (r == 0 && id != 'nombre') r = _cmpTexto(a.nombre, b.nombre);
+      return asc ? r : -r;
     }
 
     l.sort(cmp);
     return l;
+  }
+
+  void _ordenarPor(String id) {
+    final a = e.ajustes;
+    if (a.ordenArchivos == id) {
+      a.ordenAscendente = !a.ordenAscendente;
+    } else {
+      a.ordenArchivos = id;
+      a.ordenAscendente = true;
+    }
+    a.guardar();
+    setState(() {});
+  }
+
+  /// Botón derecho sobre los títulos: casillas para mostrar u ocultar columnas y moverlas.
+  Future<void> _menuColumnas(Offset pos, String? sobre) async {
+    final a = e.ajustes;
+    final cs = Theme.of(context).colorScheme;
+    final items = <PopupMenuEntry<String>>[];
+    if (sobre != null && sobre != 'nombre') {
+      final t = columnaArchivos(sobre)!.titulo;
+      final i = a.columnasArchivos.indexOf(sobre);
+      items.addAll([
+        PopupMenuItem(value: '<$sobre', enabled: i > 1, child: Text('Mover «$t» a la izquierda')),
+        PopupMenuItem(
+          value: '>$sobre',
+          enabled: i < a.columnasArchivos.length - 1,
+          child: Text('Mover «$t» a la derecha'),
+        ),
+        PopupMenuItem(value: '-$sobre', child: Text('Ocultar «$t»')),
+        const PopupMenuDivider(),
+      ]);
+    }
+    String? grupo;
+    for (final c in columnasDisponibles) {
+      if (c.grupo != grupo) {
+        grupo = c.grupo;
+        items.add(
+          PopupMenuItem(
+            enabled: false,
+            height: 28,
+            child: Text(
+              grupo,
+              style: TextStyle(fontWeight: FontWeight.w600, color: cs.primary),
+            ),
+          ),
+        );
+      }
+      items.add(
+        CheckedPopupMenuItem(
+          value: c.id,
+          height: 34,
+          checked: a.columnasArchivos.contains(c.id),
+          enabled: c.id != 'nombre',
+          child: Text.rich(
+            TextSpan(
+              text: c.titulo,
+              children: [
+                if (c.pendiente != null)
+                  TextSpan(
+                    text: '  (${c.pendiente})',
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    items.addAll([const PopupMenuDivider(), const PopupMenuItem(value: '*', child: Text('Restablecer columnas'))]);
+    final r = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(pos.dx, pos.dy, pos.dx, pos.dy),
+      items: items,
+    );
+    if (r == null || !mounted) return;
+    final cols = a.columnasArchivos;
+    if (r == '*') {
+      a.columnasArchivos = [...columnasPorDefecto];
+      a.anchosColumnas = {};
+    } else if (r.startsWith('<') || r.startsWith('>')) {
+      final id = r.substring(1), i = cols.indexOf(id), j = r.startsWith('<') ? i - 1 : i + 1;
+      cols[i] = cols[j];
+      cols[j] = id;
+    } else if (r.startsWith('-')) {
+      cols.remove(r.substring(1));
+    } else if (cols.contains(r)) {
+      cols.remove(r);
+    } else {
+      cols.add(r);
+    }
+    if (!cols.contains(a.ordenArchivos)) a.ordenArchivos = 'nombre';
+    a.guardar();
+    setState(() {});
   }
 
   List<Unidad> _unidades() {
@@ -585,113 +686,157 @@ class _ListaContenidoState extends State<ListaContenido> {
         }
       });
     }
-    final columnas = [
-      _Col('Nombre', _Orden.nombre, flex: 5),
-      _Col('Tamaño', _Orden.tamano, ancho: 100, derecha: true),
-      _Col('Tipo', _Orden.tipo, ancho: 150),
-      _Col('Fecha', _Orden.fecha, ancho: 150),
-    ];
+    final ids = e.ajustes.columnasArchivos;
+    final ctx = _ContextoCeldas(e, ubic.unidad, ubic.carpeta);
     final total = entradas.fold<int>(0, (s, x) => s + x.tamano);
-    return Column(
-      children: [
-        _encabezado(context, columnas),
-        Expanded(
-          child: entradas.isEmpty
-              ? const Center(child: Text('Esta carpeta está vacía.'))
-              : Focus(
-                  focusNode: _foco,
-                  onKeyEvent: (_, ev) {
-                    if (ev is! KeyDownEvent && ev is! KeyRepeatEvent) return KeyEventResult.ignored;
-                    if (_editando != null) return KeyEventResult.ignored;
-                    final k = ev.logicalKey;
-                    var i = iMarcada;
-                    if (k == LogicalKeyboardKey.arrowDown) {
-                      i = (i + 1).clamp(0, entradas.length - 1);
-                    } else if (k == LogicalKeyboardKey.arrowUp) {
-                      i = (i - 1).clamp(0, entradas.length - 1);
-                    } else if (k == LogicalKeyboardKey.home) {
-                      i = 0;
-                    } else if (k == LogicalKeyboardKey.end) {
-                      i = entradas.length - 1;
-                    } else if (k == LogicalKeyboardKey.enter && HardwareKeyboard.instance.isAltPressed && i >= 0) {
-                      mostrarPropiedadesEntrada(context, e, entradas[i]);
-                      return KeyEventResult.handled;
-                    } else if (k == LogicalKeyboardKey.enter && i >= 0) {
-                      _abrir(entradas[i]);
-                      return KeyEventResult.handled;
-                    } else if (k == LogicalKeyboardKey.backspace) {
-                      subirNivel(e);
-                      return KeyEventResult.handled;
-                    } else if (k == LogicalKeyboardKey.delete && i >= 0) {
-                      eliminarEntrada(context, e, entradas[i]);
-                      return KeyEventResult.handled;
-                    } else if (k == LogicalKeyboardKey.f2 && i >= 0) {
-                      setState(() => _editando = entradas[i].id);
-                      return KeyEventResult.handled;
-                    } else {
-                      return KeyEventResult.ignored;
-                    }
-                    e.marcar(entradas[i]);
-                    return KeyEventResult.handled;
-                  },
-                  child: ListView.builder(
-                    controller: _scroll,
-                    itemExtent: _alto,
-                    itemCount: entradas.length,
-                    itemBuilder: (context, i) {
-                      final x = entradas[i];
-                      return _Fila(
-                        elegida: i == iMarcada,
-                        semantica: '${x.esCarpeta ? 'Carpeta' : 'Archivo'} ${x.nombre}',
-                        onTap: () {
-                          // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
-                          final yaElegida = i == iMarcada;
-                          _foco.requestFocus();
-                          e.marcar(x);
-                          if (yaElegida) setState(() => _editando = x.id);
-                        },
-                        onDoubleTap: () => _abrir(x),
-                        onSecondaryTapDown: (d) {
-                          _foco.requestFocus();
-                          e.marcar(x);
-                          menuEntrada(context, e, x, d.globalPosition);
-                        },
-                        color: colorTexto(context, x),
-                        celdas: [
-                          Row(
-                            children: [
-                              Icon(iconoEntrada(x), size: 18, color: colorIcono(context, x)),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: _editando == x.id
-                                    ? NombreEnLinea(
-                                        inicial: x.nombre,
-                                        sinExtension: !x.esCarpeta,
-                                        alTerminar: (n) => _finEdicion(x, n),
-                                      )
-                                    : Text(x.nombre, maxLines: 1, overflow: TextOverflow.ellipsis),
-                              ),
+    return LayoutBuilder(
+      builder: (context, caja) {
+        // Anchos: los guardados o los iniciales; «Nombre» ocupa lo que sobre.
+        double ancho(String id) => e.ajustes.anchosColumnas[id] ?? columnaArchivos(id)!.ancho;
+        final otros = ids.where((x) => x != 'nombre').fold<double>(0, (s, x) => s + ancho(x));
+        final disponible = caja.maxWidth - 16;
+        final columnas = [
+          for (final id in ids)
+            _Col(
+              columnaArchivos(id)!.titulo,
+              id,
+              ancho: id == 'nombre' ? (disponible - otros).clamp(ancho('nombre'), double.infinity) : ancho(id),
+              derecha: columnaArchivos(id)!.derecha,
+            ),
+        ];
+        final anchoTotal = columnas.fold<double>(16, (s, c) => s + c.ancho!);
+        final lista = Column(
+          children: [
+            _encabezado(
+              context,
+              columnas,
+              actual: e.ajustes.ordenArchivos,
+              asc: e.ajustes.ordenAscendente,
+              alPulsar: (c) => _ordenarPor(c.clave as String),
+              alMenu: (c, pos) => _menuColumnas(pos, c?.clave as String?),
+              alRedimensionar: (c, w) {
+                final id = c.clave as String;
+                setState(() => e.ajustes.anchosColumnas[id] = w.clamp(50, 900).toDouble());
+              },
+              alSoltar: e.ajustes.guardar,
+            ),
+            Expanded(
+              child: entradas.isEmpty
+                  ? const Center(child: Text('Esta carpeta está vacía.'))
+                  : Focus(
+                      focusNode: _foco,
+                      onKeyEvent: (_, ev) {
+                        if (ev is! KeyDownEvent && ev is! KeyRepeatEvent) return KeyEventResult.ignored;
+                        if (_editando != null) return KeyEventResult.ignored;
+                        final k = ev.logicalKey;
+                        var i = iMarcada;
+                        if (k == LogicalKeyboardKey.arrowDown) {
+                          i = (i + 1).clamp(0, entradas.length - 1);
+                        } else if (k == LogicalKeyboardKey.arrowUp) {
+                          i = (i - 1).clamp(0, entradas.length - 1);
+                        } else if (k == LogicalKeyboardKey.home) {
+                          i = 0;
+                        } else if (k == LogicalKeyboardKey.end) {
+                          i = entradas.length - 1;
+                        } else if (k == LogicalKeyboardKey.enter && HardwareKeyboard.instance.isAltPressed && i >= 0) {
+                          mostrarPropiedadesEntrada(context, e, entradas[i]);
+                          return KeyEventResult.handled;
+                        } else if (k == LogicalKeyboardKey.enter && i >= 0) {
+                          _abrir(entradas[i]);
+                          return KeyEventResult.handled;
+                        } else if (k == LogicalKeyboardKey.backspace) {
+                          subirNivel(e);
+                          return KeyEventResult.handled;
+                        } else if (k == LogicalKeyboardKey.delete && i >= 0) {
+                          eliminarEntrada(context, e, entradas[i]);
+                          return KeyEventResult.handled;
+                        } else if (k == LogicalKeyboardKey.f2 && i >= 0) {
+                          setState(() => _editando = entradas[i].id);
+                          return KeyEventResult.handled;
+                        } else {
+                          return KeyEventResult.ignored;
+                        }
+                        e.marcar(entradas[i]);
+                        return KeyEventResult.handled;
+                      },
+                      child: ListView.builder(
+                        controller: _scroll,
+                        itemExtent: _alto,
+                        itemCount: entradas.length,
+                        itemBuilder: (context, i) {
+                          final x = entradas[i];
+                          return _Fila(
+                            elegida: i == iMarcada,
+                            semantica: '${x.esCarpeta ? 'Carpeta' : 'Archivo'} ${x.nombre}',
+                            onTap: () {
+                              // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
+                              final yaElegida = i == iMarcada;
+                              _foco.requestFocus();
+                              e.marcar(x);
+                              if (yaElegida) setState(() => _editando = x.id);
+                            },
+                            onDoubleTap: () => _abrir(x),
+                            onSecondaryTapDown: (d) {
+                              _foco.requestFocus();
+                              e.marcar(x);
+                              menuEntrada(context, e, x, d.globalPosition);
+                            },
+                            color: colorTexto(context, x),
+                            celdas: [
+                              for (final c in columnas)
+                                if (c.clave == 'nombre')
+                                  Row(
+                                    children: [
+                                      Icon(iconoEntrada(x), size: 18, color: colorIcono(context, x)),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: _editando == x.id
+                                            ? NombreEnLinea(
+                                                inicial: x.nombre,
+                                                sinExtension: !x.esCarpeta,
+                                                alTerminar: (n) => _finEdicion(x, n),
+                                              )
+                                            : Text(x.nombre, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                      ),
+                                    ],
+                                  )
+                                else
+                                  Text(
+                                    ctx.texto(c.clave as String, x),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    softWrap: false,
+                                    textAlign: c.derecha ? TextAlign.right : TextAlign.left,
+                                  ),
                             ],
-                          ),
-                          Text(x.esCarpeta && x.tamano == 0 ? '' : tamanoLegible(x.tamano), textAlign: TextAlign.right),
-                          Text(x.tipo, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          Text(fechaLegible(x.fecha), maxLines: 1, softWrap: false),
-                        ],
-                        columnas: columnas,
-                      );
-                    },
-                  ),
-                ),
-        ),
-        _pie(context, () {
-          final nCarpetas = entradas.where((x) => x.esCarpeta).length;
-          final nArchivos = entradas.length - nCarpetas;
-          return [
-            if (nCarpetas > 0) cuenta(nCarpetas, 'carpeta', 'carpetas'),
-            if (nArchivos > 0) '${cuenta(nArchivos, 'archivo', 'archivos')} · ${tamanoLegible(total)}',
-          ].join(', ');
-        }()),
-      ],
+                            columnas: columnas,
+                          );
+                        },
+                      ),
+                    ),
+            ),
+            _pie(context, () {
+              final nCarpetas = entradas.where((x) => x.esCarpeta).length;
+              final nArchivos = entradas.length - nCarpetas;
+              return [
+                if (nCarpetas > 0) cuenta(nCarpetas, 'carpeta', 'carpetas'),
+                if (nArchivos > 0) '${cuenta(nArchivos, 'archivo', 'archivos')} · ${tamanoLegible(total)}',
+              ].join(', ');
+            }()),
+          ],
+        );
+        // Si las columnas no caben, la lista se desplaza también a los lados.
+        if (anchoTotal <= caja.maxWidth + 0.5) return lista;
+        return Scrollbar(
+          controller: _scrollLados,
+          thumbVisibility: true,
+          child: SingleChildScrollView(
+            controller: _scrollLados,
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(width: anchoTotal, child: lista),
+          ),
+        );
+      },
     );
   }
 
@@ -707,7 +852,7 @@ class _ListaContenidoState extends State<ListaContenido> {
     final archivos = us.fold<int>(0, (s, u) => s + u.archivos);
     return Column(
       children: [
-        _encabezado(context, columnas),
+        _encabezado(context, columnas, actual: _orden, asc: _asc, alPulsar: (c) => _ordenar(c.clave as _Orden)),
         Expanded(
           child: us.isEmpty
               ? Center(
@@ -768,50 +913,125 @@ class _ListaContenidoState extends State<ListaContenido> {
     child: Text(texto, style: Theme.of(context).textTheme.bodySmall),
   );
 
-  Widget _encabezado(BuildContext context, List<_Col> columnas) {
+  Widget _encabezado(
+    BuildContext context,
+    List<_Col> columnas, {
+    required Object actual,
+    required bool asc,
+    required void Function(_Col) alPulsar,
+    void Function(_Col?, Offset)? alMenu,
+    void Function(_Col, double)? alRedimensionar,
+    VoidCallback? alSoltar,
+  }) {
     final cs = Theme.of(context).colorScheme;
     return Material(
       color: cs.surfaceContainer,
-      child: SizedBox(
-        height: 30,
-        child: Row(
-          children: [
-            const SizedBox(width: 8),
-            for (final c in columnas)
-              _envolver(
-                c,
-                InkWell(
-                  onTap: () => _ordenar(c.orden),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Row(
-                      mainAxisAlignment: c.derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            c.titulo,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+      child: GestureDetector(
+        onSecondaryTapDown: alMenu == null ? null : (d) => alMenu(null, d.globalPosition),
+        child: SizedBox(
+          height: 30,
+          child: Row(
+            children: [
+              const SizedBox(width: 8),
+              for (final c in columnas)
+                _envolver(
+                  c,
+                  Stack(
+                    children: [
+                      Positioned.fill(
+                        child: InkWell(
+                          onTap: () => alPulsar(c),
+                          onSecondaryTapDown: alMenu == null ? null : (d) => alMenu(c, d.globalPosition),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            child: Row(
+                              mainAxisAlignment: c.derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    c.titulo,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                                if (actual == c.clave)
+                                  Icon(asc ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18),
+                              ],
+                            ),
                           ),
                         ),
-                        if (_orden == c.orden) Icon(_asc ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18),
-                      ],
-                    ),
+                      ),
+                      // Borde derecho: arrastrar para cambiar el ancho de la columna.
+                      if (alRedimensionar != null)
+                        Positioned(
+                          right: 0,
+                          top: 4,
+                          bottom: 4,
+                          width: 8,
+                          child: MouseRegion(
+                            cursor: SystemMouseCursors.resizeColumn,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onHorizontalDragUpdate: (d) => alRedimensionar(c, (c.ancho ?? 100) + d.delta.dx),
+                              onHorizontalDragEnd: (_) => alSoltar?.call(),
+                              child: Center(child: Container(width: 1, color: cs.outlineVariant)),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-              ),
-            const SizedBox(width: 8),
-          ],
+              const SizedBox(width: 8),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+/// Lo que hace falta para rellenar las columnas de una carpeta (se calcula una vez por carpeta).
+class _ContextoCeldas {
+  _ContextoCeldas(this.e, int unidad, Entrada? carpeta) : u = e.unidad(unidad) {
+    final c = e.catalogo;
+    rutaCarpeta = carpeta == null || c == null
+        ? '\\'
+        : '\\${c.rutaDe(carpeta.id).split(RegExp(r'[\\/]')).skip(1).join('\\')}';
+    grupos = u == null
+        ? ''
+        : [
+            for (final g in e.grupos)
+              if (g.unidadesDirectas.contains(u!.id)) g.nombre,
+          ].join(', ');
+  }
+  final EstadoApp e;
+  final Unidad? u;
+  late final String rutaCarpeta, grupos;
+
+  String texto(String id, Entrada x) => switch (id) {
+    'nombre' => x.nombre,
+    'ext' => x.esCarpeta ? '' : x.extension,
+    'tipo' => x.tipo,
+    'tamano' => x.esCarpeta && x.tamano == 0 ? '' : tamanoLegible(x.tamano),
+    'fecha' => fechaLegible(x.fecha),
+    'atributos' => atributosLegibles(x.atributos),
+    'carpeta' => rutaCarpeta,
+    'unidad' => u?.nombre ?? '',
+    'grupo' => grupos.isEmpty ? 'Sin grupo' : grupos,
+    'duracion' => x.duracion > 0 ? duracionLegible(x.duracion) : '',
+    'anadido' => u == null || u!.catalogada.isEmpty ? '' : fechaIsoLegible(u!.catalogada),
+    'alias' => x.nombresAlternativos,
+    'comentario' => x.comentario,
+    _ => '',
+  };
+}
+
 class _Col {
-  _Col(this.titulo, this.orden, {this.flex, this.ancho, this.derecha = false});
+  _Col(this.titulo, this.clave, {this.flex, this.ancho, this.derecha = false});
   final String titulo;
-  final _Orden orden;
+
+  /// Por qué se ordena al pulsar el título (_Orden en la lista de unidades; id de columna en la de archivos).
+  final Object clave;
   final int? flex;
   final double? ancho;
   final bool derecha;

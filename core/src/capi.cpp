@@ -122,7 +122,7 @@ std::string entry_json(const totalteca::Entry& e) {
     Obj o;
     o.num("id", e.id).num("unit_id", e.unit_id).add("parent_id", e.parent_id ? jn(*e.parent_id) : "null");
     o.boolean("is_dir", e.is_dir).str("name", e.name).str("ext", e.ext).num("size", e.size).num("mtime", e.mtime);
-    o.num("attr", e.attr).num("duration", e.duration_ms).str("comment", e.comment);
+    o.num("attr", e.attr).num("duration", e.duration_ms).str("comment", e.comment).str("aliases", e.aliases);
     o.str("type", totalteca::type_label(e.ext, e.is_dir));
     return o.done();
 }
@@ -148,6 +148,8 @@ std::string entries_json(sqlite3* db, const char* sql, int64_t a, int64_t b, boo
         e.attr = sqlite3_column_int(st, 8);
         e.duration_ms = sqlite3_column_int64(st, 9);
         if (auto* t = sqlite3_column_text(st, 10)) e.comment = reinterpret_cast<const char*>(t);
+        if (sqlite3_column_count(st) > 11)
+            if (auto* t = sqlite3_column_text(st, 11)) e.aliases = reinterpret_cast<const char*>(t);
         if (single) {
             sqlite3_finalize(st);
             return entry_json(e);
@@ -368,6 +370,27 @@ int tt_rename(TTCatalog* c, const char* kind, int64_t id, const char* name) {
                 throw std::runtime_error("Tipo desconocido: " + k);
             }
             if (n == 0) throw std::runtime_error("Ya no está en el catálogo.");
+        });
+    });
+}
+
+int tt_set_aliases(TTCatalog* c, int64_t entry_id, const char* aliases) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        in_transaction(*c->cat, [&](sqlite3* db) {
+            Sql(db, "DELETE FROM aliases WHERE entry_id=?").i(1, entry_id).run();
+            std::string todo = aliases ? aliases : "", linea;
+            size_t i = 0;
+            while (i <= todo.size()) {
+                size_t f = todo.find('\n', i);
+                if (f == std::string::npos) f = todo.size();
+                linea = todo.substr(i, f - i);
+                while (!linea.empty() && (linea.back() == ' ' || linea.back() == '\r')) linea.pop_back();
+                while (!linea.empty() && linea.front() == ' ') linea.erase(linea.begin());
+                if (!linea.empty())
+                    Sql(db, "INSERT OR IGNORE INTO aliases(entry_id,alias) VALUES(?,?)").i(1, entry_id).t(2, linea).run();
+                i = f + 1;
+            }
         });
     });
 }
@@ -633,9 +656,11 @@ char* tt_children(TTCatalog* c, int64_t unit_id, int64_t parent_id) {
     if (!check(c)) return nullptr;
     return guard([&] {
         const char* sql = parent_id < 0
-            ? "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment FROM entries WHERE unit_id=?1 AND parent_id IS NULL "
+            ? "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,"
+              "(SELECT group_concat(alias,'; ') FROM aliases a WHERE a.entry_id=entries.id) FROM entries WHERE unit_id=?1 AND parent_id IS NULL "
               "ORDER BY is_dir DESC, name COLLATE NOCASE"
-            : "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment FROM entries WHERE parent_id=?2 "
+            : "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,"
+              "(SELECT group_concat(alias,'; ') FROM aliases a WHERE a.entry_id=entries.id) FROM entries WHERE parent_id=?2 "
               "ORDER BY is_dir DESC, name COLLATE NOCASE";
         return entries_json(c->cat->handle(), sql, unit_id, parent_id, false);
     });
@@ -645,7 +670,8 @@ char* tt_entry(TTCatalog* c, int64_t entry_id) {
     if (!check(c)) return nullptr;
     return guard([&] {
         return entries_json(c->cat->handle(),
-                            "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment FROM entries WHERE id=?1", entry_id,
+                            "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,"
+              "(SELECT group_concat(alias,'; ') FROM aliases a WHERE a.entry_id=entries.id) FROM entries WHERE id=?1", entry_id,
                             0, true);
     });
 }
