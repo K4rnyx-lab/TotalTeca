@@ -170,6 +170,10 @@ y, si hace falta, acceso directo a Drive con la cuenta de Google. Consultar con 
 Aclarado por el usuario: se trata de abrir/importar ARCHIVOS de catálogo guardados en Drive (botón tipo «Abrir desde
 Google Drive»), no de catalogar Drive como unidad. El acceso directo con la cuenta necesita registrar el programa en
 Google Cloud (identificador de cliente OAuth y API de Drive): pendiente de decidir con el usuario.
+Decidido (08/12/2026): 1.0 de Windows con Google Drive para escritorio (ya funciona). Android: selector de archivos del
+sistema, que usa la app de Google Drive ya instalada y con sesión iniciada (sin registro en Google). Si más adelante se
+quiere el botón con cuenta dentro del programa, el registro en Google Cloud se hace UNA vez (el usuario, guiado paso a
+paso); quien use el programa solo inicia sesión.
 MusicBrainz hecho (08/12/2026): el núcleo calcula el identificador del disco (`musicbrainz_disc_id` en optical.cpp,
 probado con el ejemplo oficial de libdiscid; `tt_disc_id`); al añadir/actualizar un CD de audio o mixto, la ventana
 busca en musicbrainz.org (casilla «Buscar los datos del disco en MusicBrainz», `ajustes.musicBrainz`), elige edición si
