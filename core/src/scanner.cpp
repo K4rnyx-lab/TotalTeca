@@ -2,6 +2,7 @@
 #include "totalteca/scanner.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cstdio>
 #include <functional>
@@ -361,8 +362,21 @@ ScanResult scan(const std::string& path, const ScanOptions& opt) {
     // archivos .cda que muestra Windows (accesos de 44 bytes que no dicen nada).
     std::vector<ScannedEntry> pistas;
     if ((r.volume.media_type == 5 || r.volume.media_type == 6) && r.source_path.empty()) {
-        char nombre[32];
+        char nombre[32], windows[32];
+        // Pistas elegidas: Windows las muestra como «Track01.cda»; en el catálogo son «Pista 01».
+        auto elegida = [&](int n) {
+            if (opt.only.empty()) return true;
+            std::snprintf(nombre, sizeof nombre, "pista %02d", n);
+            std::snprintf(windows, sizeof windows, "track%02d.cda", n);
+            for (auto o : opt.only) {
+                for (auto& ch : o) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+                while (!o.empty() && (o.front() == '/' || o.front() == '\\')) o.erase(o.begin());
+                if (o == nombre || o == windows || o == "pistas de audio") return true;
+            }
+            return false;
+        };
         for (auto& a : audio_tracks_from_toc(read_toc(r.volume.root))) {
+            if (!elegida(a.number)) continue;
             ScannedEntry se;
             std::snprintf(nombre, sizeof nombre, "Pista %02d", a.number);
             se.rel_path = nombre;
@@ -372,9 +386,10 @@ ScanResult scan(const std::string& path, const ScanOptions& opt) {
             pistas.push_back(std::move(se));
         }
     }
-    if (r.volume.media_type == 5 && !pistas.empty()) {
+    if (r.volume.media_type == 5) {
         r.entries = std::move(pistas);
-        return r;
+        for (auto o : opt.only) r.only_paths += (r.only_paths.empty() ? "" : "\n") + o;
+        if (!r.entries.empty() || !opt.only.empty()) return r;
     }
 
     auto it = fs::recursive_directory_iterator(base, fs::directory_options::skip_permission_denied, ec);

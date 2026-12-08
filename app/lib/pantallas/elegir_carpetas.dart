@@ -1,8 +1,10 @@
-// TotalTeca 2026 – elegir con casillas qué carpetas de una unidad se añaden al catálogo.
+// TotalTeca 2026 – elegir con casillas qué carpetas y archivos de una unidad se añaden al catálogo.
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+
+import '../util/formato.dart';
 
 /// Lo elegido: carpetas relativas a la ruta (con '/') y si van juntas en una unidad.
 typedef SeleccionCarpetas = ({List<String> carpetas, bool juntas});
@@ -21,10 +23,12 @@ Future<SeleccionCarpetas?> elegirCarpetas(
 );
 
 class _Nodo {
-  _Nodo(this.rel, this.nombre, this.nivel);
+  _Nodo(this.rel, this.nombre, this.nivel, {this.archivo = false, this.tamano = 0});
   final String rel; // ruta relativa con '/'
   final String nombre;
   final int nivel;
+  final bool archivo;
+  final int tamano;
   bool abierto = false;
   bool cargando = false;
   List<_Nodo>? hijos; // null = sin leer
@@ -70,12 +74,23 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
     final hijos = <_Nodo>[];
     try {
       await for (final e in Directory(dir).list(followLinks: false)) {
+        final nombre = p.basename(e.path);
+        final rel = n.rel.isEmpty ? nombre : '${n.rel}/$nombre';
         if (e is Directory) {
-          final nombre = p.basename(e.path);
-          hijos.add(_Nodo(n.rel.isEmpty ? nombre : '${n.rel}/$nombre', nombre, n.nivel + 1));
+          hijos.add(_Nodo(rel, nombre, n.nivel + 1));
+        } else if (e is File) {
+          var tam = 0;
+          try {
+            tam = e.lengthSync();
+          } catch (_) {}
+          hijos.add(_Nodo(rel, nombre, n.nivel + 1, archivo: true, tamano: tam));
         }
       }
-      hijos.sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+      // Carpetas primero y luego archivos, cada grupo por nombre (como el Explorador).
+      hijos.sort((a, b) {
+        if (a.archivo != b.archivo) return a.archivo ? 1 : -1;
+        return a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+      });
     } on FileSystemException catch (e) {
       n.error = e.osError?.message ?? e.message;
     }
@@ -94,7 +109,29 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
     return null;
   }
 
+  /// Con archivos sueltos marcados, todo va en una sola unidad.
+  bool get _hayArchivos {
+    bool archivo(String rel) {
+      final f = File(p.joinAll([widget.raiz, ...rel.split('/')]));
+      return f.existsSync();
+    }
+
+    return _marcadas.any(archivo);
+  }
+
   bool _tieneMarcadasDentro(String rel) => _marcadas.any((m) => m.startsWith('$rel/'));
+
+  /// Marca de golpe todos los archivos que hay directamente en la carpeta [n] (sin sus subcarpetas).
+  Future<void> _marcarArchivos(_Nodo n) async {
+    if (n.hijos == null) await _abrir(n);
+    if (!mounted) return;
+    setState(() {
+      n.abierto = true;
+      for (final h in n.hijos ?? const <_Nodo>[]) {
+        if (h.archivo && _incluidaPor(h.rel) == null) _marcadas.add(h.rel);
+      }
+    });
+  }
 
   void _cambiar(_Nodo n, bool marcar) => setState(() {
     if (marcar) {
@@ -125,7 +162,7 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
     final visibles = _visibles();
     final elegidas = _marcadas.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     return AlertDialog(
-      title: const Text('Elegir carpetas'),
+      title: const Text('Elegir carpetas y archivos'),
       content: SizedBox(
         width: 560,
         height: 480,
@@ -133,8 +170,8 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Marca las carpetas de ${widget.raiz} que quieres añadir. Cada una se añade con todo su contenido '
-              '(subcarpetas y archivos).',
+              'Marca lo que quieres añadir de ${widget.raiz}: carpetas (cada una con todo su contenido) o '
+              'archivos sueltos. Con el botón de la derecha de una carpeta marcas de golpe todos sus archivos.',
             ),
             const SizedBox(height: 8),
             Expanded(
@@ -148,7 +185,7 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
                     : _raiz.error != null
                     ? Center(child: Text('No se puede leer: ${_raiz.error}'))
                     : visibles.isEmpty
-                    ? const Center(child: Text('No hay carpetas en esta ruta.'))
+                    ? const Center(child: Text('No hay nada en esta ruta.'))
                     : ListView.builder(
                         itemCount: visibles.length,
                         itemExtent: 32,
@@ -159,15 +196,15 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
             const SizedBox(height: 8),
             Text(
               elegidas.isEmpty
-                  ? 'Ninguna carpeta marcada.'
+                  ? 'No hay nada marcado.'
                   : elegidas.length == 1
-                  ? 'Marcada: ${elegidas.first}'
-                  : '${elegidas.length} carpetas marcadas: ${elegidas.join(', ')}',
+                  ? 'Marcado: ${elegidas.first}'
+                  : '${elegidas.length} elementos marcados: ${elegidas.join(', ')}',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: cs.onSurfaceVariant),
             ),
-            if (widget.permitirSeparadas && elegidas.length > 1) ...[
+            if (widget.permitirSeparadas && elegidas.length > 1 && !_hayArchivos) ...[
               const SizedBox(height: 4),
               RadioGroup<bool>(
                 groupValue: _juntas,
@@ -196,7 +233,10 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
         FilledButton(
           onPressed: elegidas.isEmpty
               ? null
-              : () => Navigator.pop(context, (carpetas: elegidas, juntas: _juntas || elegidas.length == 1)),
+              : () => Navigator.pop(context, (
+                  carpetas: elegidas,
+                  juntas: _juntas || elegidas.length == 1 || _hayArchivos,
+                )),
           child: const Text('Aceptar'),
         ),
       ],
@@ -207,7 +247,7 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
     final por = _incluidaPor(n.rel);
     final heredada = por != null && por != n.rel; // la incluye una carpeta de más arriba
     final bool? valor = por != null ? true : (_tieneMarcadasDentro(n.rel) ? null : false);
-    final sinHijos = n.hijos != null && n.hijos!.isEmpty;
+    final sinHijos = n.archivo || (n.hijos != null && n.hijos!.isEmpty);
     return Padding(
       padding: EdgeInsets.only(left: 4.0 + n.nivel * 20),
       child: Row(
@@ -234,12 +274,16 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
               onChanged: heredada ? null : (_) => _cambiar(n, valor != true),
             ),
           ),
-          Icon(Icons.folder, size: 18, color: heredada ? cs.onSurfaceVariant : Colors.amber.shade700),
+          Icon(
+            n.archivo ? Icons.insert_drive_file_outlined : Icons.folder,
+            size: 18,
+            color: heredada ? cs.onSurfaceVariant : (n.archivo ? cs.primary : Colors.amber.shade700),
+          ),
           const SizedBox(width: 6),
           Expanded(
             child: InkWell(
               onTap: heredada ? null : () => _cambiar(n, valor != true),
-              onDoubleTap: () => n.abierto ? setState(() => n.abierto = false) : _abrir(n),
+              onDoubleTap: n.archivo ? null : () => n.abierto ? setState(() => n.abierto = false) : _abrir(n),
               child: Text(
                 n.error != null ? '${n.nombre}  (no se puede leer)' : n.nombre,
                 overflow: TextOverflow.ellipsis,
@@ -247,6 +291,19 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
               ),
             ),
           ),
+          if (n.archivo)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Text(tamanoLegible(n.tamano), style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+            )
+          else if (!heredada)
+            IconButton(
+              iconSize: 18,
+              visualDensity: VisualDensity.compact,
+              tooltip: 'Marcar todos los archivos de esta carpeta (sin sus subcarpetas)',
+              icon: const Icon(Icons.playlist_add_check),
+              onPressed: () => _marcarArchivos(n),
+            ),
         ],
       ),
     );

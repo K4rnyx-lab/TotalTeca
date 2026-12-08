@@ -748,8 +748,10 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                       RadioListTile(
                         dense: true,
                         value: true,
-                        title: const Text('Solo algunas carpetas…'),
-                        subtitle: const Text('Las eliges con casillas; cada una entra con todo su contenido'),
+                        title: const Text('Solo algunas carpetas o archivos…'),
+                        subtitle: const Text(
+                          'Los eliges con casillas: cada carpeta entra con todo su contenido; también archivos o pistas sueltas',
+                        ),
                         secondary: _solo.isEmpty
                             ? null
                             : TextButton(

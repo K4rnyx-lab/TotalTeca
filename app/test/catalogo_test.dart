@@ -306,6 +306,17 @@ void main() {
     actual.cerrar();
   });
 
+  test('añadir archivos sueltos (no solo carpetas)', () async {
+    final c = await Catalogo.abrir(p.join(trabajo.path, 'Sueltos.tteca'));
+    final id = await c.anadirUnidad(datos.path, solo: ['Música/Queen/01 Bohemian Rhapsody.flac', 'léeme.txt']);
+    final u = c.unidades().firstWhere((u) => u.id == id);
+    expect(u.archivos, 2);
+    final raiz = c.contenido(id, null).map((e) => e.nombre).toList();
+    expect(raiz, containsAll(['Música', 'léeme.txt']));
+    expect(raiz, isNot(contains('Juegos')));
+    c.cerrar();
+  });
+
   test('no permite dos tareas a la vez en el mismo catálogo', () async {
     final c = await Catalogo.abrir(p.join(trabajo.path, 'Ocupado.tteca'));
     final f = c.anadirUnidad(datos.path);
