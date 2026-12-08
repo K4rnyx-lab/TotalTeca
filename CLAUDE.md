@@ -185,3 +185,6 @@ Búsquedas guardadas y aviso de unidades sin actualizar hechos (08/12/2026): Bus
 «Búsquedas guardadas (N)» (`util/busquedas_guardadas.dart`, ajustes `busquedas_guardadas`); aviso «Sin actualizar desde
 hace…» en el aviso de conexión y en el panel (`util/antiguedad.dart`; menú de tema: Nunca/1/3/6 (defecto)/12 meses y
 casilla para las unidades sin fecha, desactivada). Arreglado: buscar sin texto solo con filtros ya no da error.
+Estadísticas hechas (08/12/2026): módulo «Estadísticas» (pantallas/estadisticas.dart, núcleo stats.cpp `tt_stats_detail`
+y `tt_report_stats` en 8 formatos): totales, anillo por tipo, extensiones, soportes (Blu-ray aparte), grupos, años y
+unidades más grandes; selector Archivos/Tamaño; CustomPaint con paleta apta para daltonismo.
