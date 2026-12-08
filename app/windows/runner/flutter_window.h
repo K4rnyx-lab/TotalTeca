@@ -3,6 +3,8 @@
 
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
+#include <flutter/method_channel.h>
+#include <flutter/encodable_value.h>
 
 #include <memory>
 
@@ -28,6 +30,15 @@ class FlutterWindow : public Win32Window {
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  // Canal con la aplicación para preguntar antes de cerrar (cambios sin guardar).
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> canal_ventana_;
+
+  // La aplicación ya ha dado permiso para cerrar.
+  bool cerrar_permitido_ = false;
+
+  // Hay una pregunta de cierre en curso (no se repite si se pulsa otra vez la X).
+  bool preguntando_cierre_ = false;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

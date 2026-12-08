@@ -1,5 +1,7 @@
 #include "flutter_window.h"
 
+#include <flutter/standard_method_codec.h>
+
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -25,6 +27,9 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  canal_ventana_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(), "totalteca/ventana",
+      &flutter::StandardMethodCodec::GetInstance());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -51,6 +56,33 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // Al cerrar la ventana (X, Alt+F4…), TotalTeca pregunta primero si hay cambios sin
+  // guardar; solo se cierra si la aplicación responde que sí (o si no puede responder).
+  if (message == WM_CLOSE && !cerrar_permitido_ && canal_ventana_) {
+    if (preguntando_cierre_) return 0;
+    preguntando_cierre_ = true;
+    auto cerrar = [this, hwnd](bool si) {
+      preguntando_cierre_ = false;
+      if (!si) return;
+      cerrar_permitido_ = true;
+      PostMessage(hwnd, WM_CLOSE, 0, 0);
+    };
+    canal_ventana_->InvokeMethod(
+        "cerrar", nullptr,
+        std::make_unique<flutter::MethodResultFunctions<flutter::EncodableValue>>(
+            [cerrar](const flutter::EncodableValue* r) {
+              const bool* si = r ? std::get_if<bool>(r) : nullptr;
+              cerrar(si == nullptr || *si);
+            },
+            [cerrar](const std::string&, const std::string&, const flutter::EncodableValue*) { cerrar(true); },
+            [cerrar]() { cerrar(true); }));
+    return 0;
+  }
+  if (message == WM_CLOSE && cerrar_permitido_) {
+    // Ya se preguntó: se cierra sin volver a pasar por Flutter.
+    return Win32Window::MessageHandler(hwnd, message, wparam, lparam);
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

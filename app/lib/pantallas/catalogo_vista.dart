@@ -8,6 +8,7 @@ import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import 'iconos.dart';
 import 'menus.dart';
+import 'nombre_en_linea.dart';
 import 'propiedades.dart';
 
 class VistaCatalogo extends StatefulWidget {
@@ -152,6 +153,21 @@ class ArbolCatalogo extends StatefulWidget {
 }
 
 class _ArbolCatalogoState extends State<ArbolCatalogo> {
+  /// Fila cuyo nombre se está cambiando en línea (su ruta en el árbol).
+  String? _editando;
+
+  void _editar(_FilaArbol f) {
+    if (nombreDeNodo(e, f.nodo) == null) return;
+    setState(() => _editando = f.ruta);
+  }
+
+  void _finEdicion(Nodo n, String? nombre) {
+    if (!mounted) return;
+    setState(() => _editando = null);
+    _foco.requestFocus();
+    if (nombre != null) aplicarNombreNodo(context, e, n, nombre);
+  }
+
   static const _alto = 28.0;
   final _scroll = ScrollController();
   final _foco = FocusNode(debugLabel: 'árbol');
@@ -291,7 +307,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
 
   KeyEventResult _tecla(FocusNode _, KeyEvent ev, List<_FilaArbol> filas) {
     if (ev is! KeyDownEvent && ev is! KeyRepeatEvent) return KeyEventResult.ignored;
-    if (filas.isEmpty) return KeyEventResult.ignored;
+    if (filas.isEmpty || _editando != null) return KeyEventResult.ignored;
     var i = _indiceSeleccion(filas);
     final k = ev.logicalKey;
     void ir(int j) {
@@ -324,7 +340,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     } else if (k == LogicalKeyboardKey.delete && i >= 0) {
       eliminarNodo(context, e, filas[i].nodo);
     } else if (k == LogicalKeyboardKey.f2 && i >= 0) {
-      renombrarNodo(context, e, filas[i].nodo);
+      _editar(filas[i]);
     } else if (k == LogicalKeyboardKey.contextMenu && i >= 0) {
       _menuTeclado(i, filas[i]);
     } else if (k == LogicalKeyboardKey.arrowLeft && i >= 0) {
@@ -377,10 +393,16 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                   color: elegido ? cs.secondaryContainer : Colors.transparent,
                   child: InkWell(
                     onTap: () {
+                      // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
+                      final yaElegido = elegido;
                       _foco.requestFocus();
                       _elegir(f);
+                      if (yaElegido) _editar(f);
                     },
-                    onDoubleTap: f.tieneHijos ? () => e.alternar(f.ruta) : null,
+                    // Siempre con doble clic, para que el clic no se confunda con el primero de un doble clic.
+                    onDoubleTap: () {
+                      if (f.tieneHijos) e.alternar(f.ruta);
+                    },
                     onSecondaryTapDown: (d) {
                       _foco.requestFocus();
                       _elegir(f);
@@ -406,8 +428,15 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                             color: f.nodo is NodoCarpeta ? colorCarpeta : cs.primary,
                           ),
                           const SizedBox(width: 6),
-                          Expanded(child: Text(f.texto, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                          if (f.detalle != null)
+                          Expanded(
+                            child: _editando == f.ruta
+                                ? NombreEnLinea(
+                                    inicial: nombreDeNodo(e, f.nodo) ?? f.texto,
+                                    alTerminar: (n) => _finEdicion(f.nodo, n),
+                                  )
+                                : Text(f.texto, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ),
+                          if (f.detalle != null && _editando != f.ruta)
                             Text(f.detalle!, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
                         ],
                       ),
@@ -435,6 +464,16 @@ class ListaContenido extends StatefulWidget {
 }
 
 class _ListaContenidoState extends State<ListaContenido> {
+  /// Archivo o carpeta cuyo nombre se está cambiando en línea.
+  int? _editando;
+
+  void _finEdicion(Entrada x, String? nombre) {
+    if (!mounted) return;
+    setState(() => _editando = null);
+    _foco.requestFocus();
+    if (nombre != null) aplicarNombreEntrada(context, e, x, nombre);
+  }
+
   static const _alto = 26.0;
   _Orden _orden = _Orden.nombre;
   bool _asc = true;
@@ -538,6 +577,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                   focusNode: _foco,
                   onKeyEvent: (_, ev) {
                     if (ev is! KeyDownEvent && ev is! KeyRepeatEvent) return KeyEventResult.ignored;
+                    if (_editando != null) return KeyEventResult.ignored;
                     final k = ev.logicalKey;
                     var i = iMarcada;
                     if (k == LogicalKeyboardKey.arrowDown) {
@@ -561,7 +601,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                       eliminarEntrada(context, e, entradas[i]);
                       return KeyEventResult.handled;
                     } else if (k == LogicalKeyboardKey.f2 && i >= 0) {
-                      renombrarEntrada(context, e, entradas[i]);
+                      setState(() => _editando = entradas[i].id);
                       return KeyEventResult.handled;
                     } else {
                       return KeyEventResult.ignored;
@@ -579,8 +619,11 @@ class _ListaContenidoState extends State<ListaContenido> {
                         elegida: i == iMarcada,
                         semantica: '${x.esCarpeta ? 'Carpeta' : 'Archivo'} ${x.nombre}',
                         onTap: () {
+                          // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
+                          final yaElegida = i == iMarcada;
                           _foco.requestFocus();
                           e.marcar(x);
+                          if (yaElegida) setState(() => _editando = x.id);
                         },
                         onDoubleTap: () => _abrir(x),
                         onSecondaryTapDown: (d) {
@@ -594,7 +637,15 @@ class _ListaContenidoState extends State<ListaContenido> {
                             children: [
                               Icon(iconoEntrada(x), size: 18, color: colorIcono(context, x)),
                               const SizedBox(width: 6),
-                              Expanded(child: Text(x.nombre, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                              Expanded(
+                                child: _editando == x.id
+                                    ? NombreEnLinea(
+                                        inicial: x.nombre,
+                                        sinExtension: !x.esCarpeta,
+                                        alTerminar: (n) => _finEdicion(x, n),
+                                      )
+                                    : Text(x.nombre, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              ),
                             ],
                           ),
                           Text(x.esCarpeta && x.tamano == 0 ? '' : tamanoLegible(x.tamano), textAlign: TextAlign.right),
