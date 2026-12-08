@@ -12,8 +12,13 @@ import '../util/formato.dart';
 import 'destino.dart';
 import 'elegir_carpetas.dart';
 
-const _tiposCatalogo = [XTypeGroup(label: 'Catálogos de TotalTeca', extensions: extensionesCatalogo)];
-const _tipoCba = XTypeGroup(label: 'Catálogos de CD Bank', extensions: ['cba']);
+/// «Todos los archivos (*.*)», al final de la lista de tipos como en todos los programas de Windows.
+const tipoTodos = XTypeGroup(label: 'Todos los archivos (*.*)');
+const _tiposCatalogo = [
+  XTypeGroup(label: 'Catálogos de TotalTeca (*.tteca; *.ttecaz)', extensions: extensionesCatalogo),
+  tipoTodos,
+];
+const _tipoCba = XTypeGroup(label: 'Catálogos de CD Bank (*.cba)', extensions: ['cba']);
 
 Future<void> mostrarError(BuildContext context, Object e) => showDialog<void>(
   context: context,
@@ -220,18 +225,21 @@ Future<void> guardarCatalogo(BuildContext context, EstadoApp estado) async {
 Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
   final c = estado.catalogo;
   if (c == null) return;
-  const comprimido = XTypeGroup(label: 'Comprimido (.ttecaz)', extensions: ['ttecaz']);
-  const normal = XTypeGroup(label: 'Sin comprimir (.tteca)', extensions: ['tteca']);
+  const comprimido = XTypeGroup(label: 'Catálogo comprimido (*.ttecaz)', extensions: ['ttecaz']);
+  const normal = XTypeGroup(label: 'Catálogo sin comprimir (*.tteca)', extensions: ['tteca']);
   // El nombre se propone sin extensión: la pone el tipo elegido en la lista (si escribes
   // una extensión de catálogo, se respeta). El tipo actual del catálogo sale primero.
   final r = await getSaveLocation(
-    acceptedTypeGroups: c.comprimido ? const [comprimido, normal] : const [normal, comprimido],
+    acceptedTypeGroups: c.comprimido ? const [comprimido, normal, tipoTodos] : const [normal, comprimido, tipoTodos],
     suggestedName: c.nombre,
     confirmButtonText: 'Guardar',
   );
   if (r == null || !context.mounted) return;
-  final elegidoComprimido = (r.activeFilter ?? (c.comprimido ? comprimido : normal)) == comprimido;
-  final destino = conExtensionCatalogo(r.path, comprimido: elegidoComprimido);
+  final filtro = r.activeFilter ?? (c.comprimido ? comprimido : normal);
+  // Con «Todos los archivos» se respeta la extensión escrita; sin extensión, .tteca.
+  final destino = filtro == tipoTodos
+      ? (p.extension(r.path).isEmpty ? '${r.path}$extCatalogo' : r.path)
+      : conExtensionCatalogo(r.path, comprimido: filtro == comprimido);
   if (p.equals(p.absolute(destino), p.absolute(c.rutaTrabajo))) {
     await mostrarError(context, 'Elige otro archivo.');
     return;
@@ -265,7 +273,7 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
 }
 
 Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
-  final cba = await openFile(acceptedTypeGroups: const [_tipoCba], confirmButtonText: 'Importar');
+  final cba = await openFile(acceptedTypeGroups: const [_tipoCba, tipoTodos], confirmButtonText: 'Importar');
   if (cba == null || !context.mounted) return;
   if (estado.catalogo == null) {
     final ok = await confirmar(
@@ -342,41 +350,44 @@ Future<void> nuevoGrupo(BuildContext context, EstadoApp estado) async {
 
 /// Añadir una unidad o carpeta (o actualizarla, si ya estaba catalogada).
 /// Con [rutaDada] (una unidad recién conectada) no se pregunta la carpeta.
-Future<void> anadirUnidad(BuildContext context, EstadoApp estado, [String? rutaDada]) async {
+/// Devuelve true si se llegó a leer (false si se canceló o falló).
+Future<bool> anadirUnidad(BuildContext context, EstadoApp estado, [String? rutaDada]) async {
   final c = estado.catalogo;
-  if (c == null) return;
+  if (c == null) return false;
   final ruta = rutaDada ?? await getDirectoryPath(confirmButtonText: 'Leer esta unidad o carpeta');
-  if (ruta == null || !context.mounted) return;
+  if (ruta == null || !context.mounted) return false;
   PlanLectura? plan;
   if (!await _intentar(
     context,
     () async => plan = await estado.enTarea('Examinando $ruta…', () => c.planLectura(ruta)),
   )) {
-    return;
+    return false;
   }
-  if (!context.mounted) return;
+  if (!context.mounted) return false;
   final sel = estado.seleccion;
   final eleccion = await showDialog<_EleccionLectura>(
     context: context,
     builder: (d) =>
         _DialogoLectura(estado: estado, ruta: ruta, plan: plan!, grupoInicial: sel is NodoGrupo ? sel.id : null),
   );
-  if (eleccion == null || !context.mounted) return;
-  await _leer(context, estado, ruta, eleccion);
+  if (eleccion == null || !context.mounted) return false;
+  return _leer(context, estado, ruta, eleccion);
 }
 
 /// Volver a leer la unidad seleccionada desde su ruta de origen.
-Future<void> actualizarUnidad(BuildContext context, EstadoApp estado) async {
+/// Con [rutaDada] (la unidad ya localizada) no se busca. Devuelve true si se llegó a leer.
+Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? unidad, String? rutaDada}) async {
   final c = estado.catalogo;
-  if (c == null) return;
-  final u = estado.ubicacion == null ? null : estado.unidad(estado.ubicacion!.unidad);
+  if (c == null) return false;
+  final u = unidad ?? (estado.ubicacion == null ? null : estado.unidad(estado.ubicacion!.unidad));
   if (u == null) {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Selecciona primero en el árbol la unidad que quieres actualizar.')));
-    return;
+    return false;
   }
-  var ruta = Catalogo.rutaConectada(u);
+  var ruta = rutaDada ?? await Catalogo.rutaConectadaAsync(u);
+  if (!context.mounted) return false;
   if (ruta == null) {
     final ok = await confirmar(
       context,
@@ -385,9 +396,9 @@ Future<void> actualizarUnidad(BuildContext context, EstadoApp estado) async {
           'Conéctala y elige su carpeta${u.rutaOrigen.isEmpty ? '' : ' «${u.rutaOrigen}»'}.',
       si: 'Elegir carpeta',
     );
-    if (!ok || !context.mounted) return;
+    if (!ok || !context.mounted) return false;
     final nueva = await getDirectoryPath(confirmButtonText: 'Actualizar con esta carpeta');
-    if (nueva == null || !context.mounted) return;
+    if (nueva == null || !context.mounted) return false;
     ruta = nueva;
   }
   final rutaFinal = ruta;
@@ -397,18 +408,18 @@ Future<void> actualizarUnidad(BuildContext context, EstadoApp estado) async {
     () async =>
         plan = await estado.enTarea('Examinando $rutaFinal…', () => c.planLectura(rutaFinal, solo: u.soloCarpetas)),
   )) {
-    return;
+    return false;
   }
-  if (!context.mounted) return;
+  if (!context.mounted) return false;
   final eleccion = await showDialog<_EleccionLectura>(
     context: context,
     builder: (d) => _DialogoLectura(estado: estado, ruta: rutaFinal, plan: plan!, actualizar: u),
   );
-  if (eleccion == null || !context.mounted) return;
-  await _leer(context, estado, rutaFinal, eleccion);
+  if (eleccion == null || !context.mounted) return false;
+  return _leer(context, estado, rutaFinal, eleccion);
 }
 
-Future<void> _leer(BuildContext context, EstadoApp estado, String ruta, _EleccionLectura e) async {
+Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _EleccionLectura e) async {
   final c = estado.catalogo!;
   final dest = e.destino;
   // Lecturas que hay que hacer: una unidad (entera o con las carpetas elegidas) o una por carpeta.
@@ -441,7 +452,7 @@ Future<void> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
           SnackBar(content: Text('$que añadida${lecturas.length == 1 ? '' : 's'} a $nombreDestino (guardado).')),
         );
     }
-    return;
+    return ok;
   }
   int? nueva;
   final ok = await _intentar(context, () async {
@@ -458,7 +469,7 @@ Future<void> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
     }
   });
   estado.recargar();
-  if (!ok || !context.mounted) return;
+  if (!ok || !context.mounted) return ok;
   final id = e.actualizar ?? nueva;
   if (id != null) {
     estado.desplegarHasta(estado.rutaUnidad(id));
@@ -478,6 +489,7 @@ Future<void> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
         ),
       ),
     );
+  return true;
 }
 
 class _EleccionLectura {

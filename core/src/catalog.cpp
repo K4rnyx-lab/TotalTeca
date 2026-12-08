@@ -202,7 +202,8 @@ void Catalog::create_schema() {
         exec(kSchemaAfterMigration);
         if (version == 0) {
             exec(("PRAGMA application_id=" + std::to_string(kApplicationId)).c_str());
-            exec("INSERT OR REPLACE INTO meta VALUES('app','TotalTeca 2026'),('created_by','K4rNyX con Claude (Anthropic)');");
+            exec("INSERT OR REPLACE INTO meta VALUES('app','TotalTeca 2026'),('created_by','K4rNyX con Claude (Anthropic)'),"
+                 "('created',strftime('%Y-%m-%dT%H:%M:%SZ','now'));");
         }
         exec(("PRAGMA user_version=" + std::to_string(kSchemaVersion)).c_str());
         exec("COMMIT");

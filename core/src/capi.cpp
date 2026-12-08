@@ -186,6 +186,8 @@ TTCatalog* tt_open_compressed(const char* ttcz_path, const char* work_path) {
 
 void tt_close(TTCatalog* c) { delete c; }
 
+int tt_open_progress(void) { return totalteca::decompress_progress(); }
+
 int tt_save_as(TTCatalog* c, const char* dest, int compressed) {
     if (!check(c)) return -1;
     return guard_int([&] {
@@ -213,7 +215,12 @@ int64_t tt_group_add(TTCatalog* c, const char* name, int64_t parent_id) {
 
 int tt_group_add_unit(TTCatalog* c, int64_t unit_id, int64_t group_id) {
     if (!check(c)) return -1;
-    return guard_int([&] { c->cat->add_unit_to_group(unit_id, group_id); });
+    return guard_int([&] {
+        c->cat->add_unit_to_group(unit_id, group_id);
+        const std::string sql = "UPDATE groups SET modified=strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id=" +
+                                std::to_string(group_id);
+        sqlite3_exec(c->cat->handle(), sql.c_str(), nullptr, nullptr, nullptr);
+    });
 }
 
 // --- cambios: nombres, borrar y mover ------------------------------------------
@@ -241,6 +248,10 @@ struct Sql {
     }
     int64_t run() { row(); return sqlite3_changes(db); }
     int64_t col(int n) { return sqlite3_column_int64(st, n); }
+    std::string text(int n) {
+        auto* t = sqlite3_column_text(st, n);
+        return t ? reinterpret_cast<const char*>(t) : "";
+    }
 };
 
 // Todo o nada: si algo falla a mitad, el catálogo queda como estaba.
@@ -265,8 +276,20 @@ std::string clean_name(const char* name, const char* what) {
     return n;
 }
 
+// «Último cambio» de los grupos que contienen la unidad (al añadirla, quitarla, moverla o actualizarla).
+void tocar_grupos_de_unidad(sqlite3* db, int64_t unit_id) {
+    Sql(db, "UPDATE groups SET modified=strftime('%Y-%m-%dT%H:%M:%SZ','now') "
+            "WHERE id IN (SELECT group_id FROM unit_groups WHERE unit_id=?)")
+        .i(1, unit_id).run();
+}
+
+void tocar_grupo(sqlite3* db, int64_t group_id) {
+    Sql(db, "UPDATE groups SET modified=strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id=?").i(1, group_id).run();
+}
+
 void delete_units(sqlite3* db, const std::vector<int64_t>& ids) {
     for (int64_t id : ids) {
+        tocar_grupos_de_unidad(db, id);
         // El índice de búsqueda es externo: hay que quitar sus filas antes que las entradas.
         Sql(db, "INSERT INTO entries_fts(entries_fts,rowid,name) SELECT 'delete',id,name FROM entries WHERE unit_id=?")
             .i(1, id).run();
@@ -329,9 +352,24 @@ char* tt_folder_totals(TTCatalog* c, int64_t entry_id) {
               "WITH RECURSIVE sub(id) AS (SELECT id FROM entries WHERE parent_id=? UNION ALL "
               "SELECT e.id FROM entries e JOIN sub ON e.parent_id=sub.id) "
               "SELECT COALESCE(SUM(e.is_dir),0), COALESCE(SUM(1-e.is_dir),0), "
-              "COALESCE(SUM(CASE WHEN e.is_dir THEN 0 ELSE e.size END),0) FROM sub JOIN entries e ON e.id=sub.id");
+              "COALESCE(SUM(CASE WHEN e.is_dir THEN 0 ELSE e.size END),0), "
+              "COALESCE(MAX(CASE WHEN e.is_dir THEN 0 ELSE e.mtime END),0) FROM sub JOIN entries e ON e.id=sub.id");
         q.i(1, entry_id).row();
-        return Obj().num("folders", q.col(0)).num("files", q.col(1)).num("bytes", q.col(2)).done();
+        return Obj().num("folders", q.col(0)).num("files", q.col(1)).num("bytes", q.col(2)).num("newest", q.col(3))
+            .done();
+    });
+}
+
+char* tt_unit_newest(TTCatalog* c, int64_t unit_id) {
+    if (!check(c)) return nullptr;
+    return guard([&] {
+        // Se recorre solo esa unidad, desde sus raíces (índices entries_roots y entries_children).
+        Sql q(c->cat->handle(),
+              "WITH RECURSIVE sub(id) AS (SELECT id FROM entries WHERE unit_id=? AND parent_id IS NULL UNION ALL "
+              "SELECT e.id FROM entries e JOIN sub ON e.parent_id=sub.id) "
+              "SELECT COALESCE(MAX(CASE WHEN e.is_dir THEN 0 ELSE e.mtime END),0) FROM sub JOIN entries e ON e.id=sub.id");
+        q.i(1, unit_id).row();
+        return Obj().num("newest", q.col(0)).done();
     });
 }
 
@@ -443,7 +481,10 @@ int64_t tt_copy_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t fo
                 dst->cat->add_entry(ne);
             }
             dst->cat->index_entries_from(base);
-            if (group_id > 0) dst->cat->add_unit_to_group(new_id, group_id);
+            if (group_id > 0) {
+                dst->cat->add_unit_to_group(new_id, group_id);
+                tocar_grupo(dst->cat->handle(), group_id);
+            }
         });
         return new_id;
     } catch (const std::exception& e) {
@@ -456,8 +497,12 @@ int tt_unit_set_group(TTCatalog* c, int64_t unit_id, int64_t group_id) {
     if (!check(c)) return -1;
     return guard_int([&] {
         in_transaction(*c->cat, [&](sqlite3* db) {
+            tocar_grupos_de_unidad(db, unit_id);
             Sql(db, "DELETE FROM unit_groups WHERE unit_id=?").i(1, unit_id).run();
-            if (group_id > 0) c->cat->add_unit_to_group(unit_id, group_id);
+            if (group_id > 0) {
+                c->cat->add_unit_to_group(unit_id, group_id);
+                tocar_grupo(db, group_id);
+            }
         });
     });
 }
@@ -486,8 +531,13 @@ char* tt_stats(TTCatalog* c) {
     if (!check(c)) return nullptr;
     return guard([&] {
         auto s = c->cat->stats();
+        std::string creado;
+        {
+            Sql q(c->cat->handle(), "SELECT value FROM meta WHERE key='created'");
+            if (q.row()) creado = q.text(0);
+        }
         return Obj().num("groups", s.groups).num("units", s.units).num("folders", s.folders).num("files", s.files)
-            .num("bytes", s.bytes).done();
+            .num("bytes", s.bytes).str("created", creado).done();
     });
 }
 
@@ -661,8 +711,10 @@ int64_t tt_scan_add_ex(TTCatalog* c, const char* path, const char* name, int64_t
         g_error.clear();
         auto s = totalteca::scan(path, only_options(only));
         std::string n = name && *name ? name : (s.source_path.empty() ? s.volume.label : s.source_path);
-        return totalteca::add_scan_as_unit(*c->cat, s, n,
-                                           group_id > 0 ? std::optional<int64_t>(group_id) : std::nullopt);
+        auto id = totalteca::add_scan_as_unit(*c->cat, s, n,
+                                              group_id > 0 ? std::optional<int64_t>(group_id) : std::nullopt);
+        if (group_id > 0) tocar_grupo(c->cat->handle(), group_id);
+        return id;
     } catch (const std::exception& e) {
         g_error = e.what();
         return -1;
@@ -676,6 +728,7 @@ int tt_scan_update(TTCatalog* c, const char* path, int64_t unit_id) {
         auto u = c->cat->unit(unit_id);
         auto opt = only_options(u ? u->only_paths.c_str() : nullptr);
         totalteca::apply_update(*c->cat, unit_id, totalteca::scan(path, opt));
+        tocar_grupos_de_unidad(c->cat->handle(), unit_id);
     });
 }
 

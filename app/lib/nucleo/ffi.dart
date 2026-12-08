@@ -94,6 +94,7 @@ class Nucleo {
       free = l.lookupFunction<FreeC, FreeD>('tt_free'),
       open = l.lookupFunction<OpenC, OpenC>('tt_open'),
       openCompressed = l.lookupFunction<OpenCompC, OpenCompC>('tt_open_compressed'),
+      openProgress = l.lookupFunction<Int32 Function(), int Function()>('tt_open_progress'),
       close = l.lookupFunction<CloseC, CloseD>('tt_close'),
       saveAs = l.lookupFunction<SaveAsC, SaveAsD>('tt_save_as'),
       groupAdd = l.lookupFunction<GroupAddC, GroupAddD>('tt_group_add'),
@@ -112,6 +113,7 @@ class Nucleo {
       pathOf = l.lookupFunction<PathOfC, PathOfD>('tt_path_of'),
       entry = l.lookupFunction<PathOfC, PathOfD>('tt_entry'),
       folderTotals = l.lookupFunction<PathOfC, PathOfD>('tt_folder_totals'),
+      unitNewest = l.lookupFunction<PathOfC, PathOfD>('tt_unit_newest'),
       search = l.lookupFunction<SearchExC, SearchExD>('tt_search_ex'),
       importCdbank = l.lookupFunction<JsonPathC, JsonPathC>('tt_import_cdbank'),
       scanPlan = l.lookupFunction<JsonPath2C, JsonPath2C>('tt_scan_plan_ex'),
@@ -125,6 +127,7 @@ class Nucleo {
   final FreeD free;
   final Pointer<TTCatalog> Function(Pointer<Utf8>) open;
   final Pointer<TTCatalog> Function(Pointer<Utf8>, Pointer<Utf8>) openCompressed;
+  final int Function() openProgress;
   final CloseD close;
   final SaveAsD saveAs;
   final GroupAddD groupAdd;
@@ -143,6 +146,7 @@ class Nucleo {
   final PathOfD pathOf;
   final PathOfD entry;
   final PathOfD folderTotals;
+  final PathOfD unitNewest;
   final SearchExD search;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>) importCdbank;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>) scanPlan;

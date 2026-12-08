@@ -22,6 +22,18 @@ String clase(Nodo n, EstadoApp e) => switch (n) {
 /// «Unidad · Disco duro», o solo «Unidad» si no se sabe el soporte.
 String claseUnidad(int soporte) => soporte == 0 ? 'Unidad' : 'Unidad · ${nombreSoporte(soporte)}';
 
+/// Fecha que no existe: lo creado por TotalTeca siempre la tiene, así que viene de CD Bank.
+const _sinFecha = 'Sin fecha (importado de CD Bank)';
+
+/// La unidad añadida al catálogo más recientemente (null si ninguna tiene fecha).
+Unidad? _masReciente(List<Unidad> us) {
+  Unidad? r;
+  for (final u in us) {
+    if (u.catalogada.isNotEmpty && (r == null || u.catalogada.compareTo(r.catalogada) > 0)) r = u;
+  }
+  return r;
+}
+
 String _bytes(int n) => n < 1000 ? tamanoLegible(n) : '${tamanoLegible(n)} (${miles(n)} bytes)';
 
 /// «Catálogo › Discos › Externos» (grupos que contienen a [grupo], incluido).
@@ -51,7 +63,14 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
         ('Formato', c.comprimido ? 'Comprimido' : 'Normal'),
         ('Cambios', c.cambiosSinGuardar ? 'Hay cambios sin guardar' : 'Todo guardado'),
         if (f.existsSync()) ('Tamaño del archivo', _bytes(f.lengthSync())),
-        if (f.existsSync()) ('Modificado', fechaLegible(f.lastModifiedSync().millisecondsSinceEpoch ~/ 1000)),
+        (
+          'Creado',
+          s.creado.isEmpty ? 'Sin fecha (catálogo anterior a esta versión o importado)' : fechaIsoLegible(s.creado),
+        ),
+        (
+          'Último guardado',
+          f.existsSync() ? fechaLegible(f.lastModifiedSync().millisecondsSinceEpoch ~/ 1000) : 'Aún no se ha guardado',
+        ),
         ('Grupos', miles(s.grupos)),
         ('Unidades', miles(s.unidades)),
         ('Carpetas', miles(s.carpetas)),
@@ -83,8 +102,10 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
         ('Carpetas', miles(todas.fold<int>(0, (s, u) => s + u.carpetas))),
         ('Archivos', miles(todas.fold<int>(0, (s, u) => s + u.archivos))),
         ('Tamaño usado', _bytes(todas.fold<int>(0, (s, u) => s + u.usado))),
-        if (g.creado.isNotEmpty) ('Creado', fechaIsoLegible(g.creado)),
-        if (g.modificado.isNotEmpty && g.modificado != g.creado) ('Último cambio', fechaIsoLegible(g.modificado)),
+        ('Creado', g.creado.isEmpty ? _sinFecha : fechaIsoLegible(g.creado)),
+        ('Último cambio', g.modificado.isEmpty ? _sinFecha : fechaIsoLegible(g.modificado)),
+        if (_masReciente(todas) case final u?)
+          ('Unidad añadida más reciente', '${u.nombre} (${fechaIsoLegible(u.catalogada)})'),
         if (g.descripcion.isNotEmpty) ('Descripción', g.descripcion),
       ]);
     case NodoUnidad(:final id):
@@ -94,7 +115,7 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
         for (final g in e.grupos)
           if (g.unidadesDirectas.contains(u.id)) _rutaGrupos(e, g.id),
       ];
-      final conectada = Catalogo.rutaConectada(u);
+      final conectada = Catalogo.rutaConectadaAsync(u).then((r) => r ?? 'No (no se encuentra su número de serie)');
       String pct(int a) => u.capacidad > 0 ? ' (${(a * 100 / u.capacidad).toStringAsFixed(0)} %)' : '';
       return _dialogo(context, iconoSoporte(u.tipoSoporte), u.nombre, claseUnidad(u.tipoSoporte), [
         ('Grupo', grupos.isEmpty ? 'Sin grupo' : grupos.join('\n')),
@@ -103,13 +124,18 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
         if (u.sistemaArchivos.isNotEmpty) ('Sistema de archivos', u.sistemaArchivos),
         if (u.rutaOrigen.isNotEmpty) ('Carpeta leída', u.rutaOrigen),
         if (u.soloCarpetas.isNotEmpty) ('Solo las carpetas', u.soloCarpetas.join('\n')),
-        ('Conectada ahora', conectada ?? 'No (no se encuentra su número de serie)'),
+        ('Conectada ahora', conectada),
         if (u.capacidad > 0) ('Capacidad', _bytes(u.capacidad)),
         ('Usado', '${_bytes(u.usado)}${pct(u.usado)}'),
         if (u.capacidad > 0) ('Libre', '${_bytes(u.libre)}${pct(u.libre)}'),
         ('Contenido', '${cuenta(u.carpetas, 'carpeta', 'carpetas')}, ${cuenta(u.archivos, 'archivo', 'archivos')}'),
-        if (u.catalogada.isNotEmpty) ('Añadida al catálogo', fechaIsoLegible(u.catalogada)),
-        if (u.modificada.isNotEmpty) ('Última actualización', fechaIsoLegible(u.modificada)),
+        ('Añadida al catálogo', u.catalogada.isEmpty ? _sinFecha : fechaIsoLegible(u.catalogada)),
+        ('Última actualización', u.modificada.isEmpty ? _sinFecha : fechaIsoLegible(u.modificada)),
+        if (e.tarea == null)
+          (
+            'Archivo más reciente',
+            c.archivoMasReciente(u.id).then((t) => t > 0 ? fechaLegible(t) : 'Sin archivos con fecha'),
+          ),
         if (u.ubicacion.isNotEmpty) ('Ubicación física', u.ubicacion),
         if (u.codigo.isNotEmpty) ('Código', u.codigo),
         if (u.codigoBarras.isNotEmpty) ('Código de barras', u.codigoBarras),
@@ -138,8 +164,8 @@ Future<void> mostrarPropiedadesEntrada(BuildContext context, EstadoApp e, Entrad
       ('Unidad', u == null ? x.nombreUnidad : u.nombre),
       if (!x.esCarpeta) ('Tamaño', _bytes(x.tamano)),
       if (x.fecha > 0) (x.esCarpeta ? 'Fecha de la carpeta' : 'Fecha del archivo', fechaLegible(x.fecha)),
-      if (u != null && u.catalogada.isNotEmpty) ('Añadido al catálogo', fechaIsoLegible(u.catalogada)),
-      if (u != null && u.modificada.isNotEmpty) ('Última actualización', fechaIsoLegible(u.modificada)),
+      if (u != null) ('Unidad añadida al catálogo', u.catalogada.isEmpty ? _sinFecha : fechaIsoLegible(u.catalogada)),
+      if (u != null) ('Unidad actualizada', u.modificada.isEmpty ? _sinFecha : fechaIsoLegible(u.modificada)),
     ],
     colorIcono: colorIcono(context, x),
     extra: totales == null
@@ -153,14 +179,16 @@ Future<void> mostrarPropiedadesEntrada(BuildContext context, EstadoApp e, Entrad
                   : t == null
                   ? 'Calculando…'
                   : '${cuenta(t.carpetas, 'carpeta', 'carpetas')}, ${cuenta(t.archivos, 'archivo', 'archivos')}\n'
-                        '${_bytes(t.bytes)}';
+                        '${_bytes(t.bytes)}'
+                        '${t.reciente > 0 ? '\nArchivo más reciente: ${fechaLegible(t.reciente)}' : ''}';
               return _fila(context, 'Contenido', texto);
             },
           ),
   );
 }
 
-Widget _fila(BuildContext context, String etiqueta, String valor) {
+/// [valor] es un texto o un `Future<String>` (lo que tarda, p. ej. buscar si la unidad está conectada).
+Widget _fila(BuildContext context, String etiqueta, Object valor) {
   final cs = Theme.of(context).colorScheme;
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 5),
@@ -171,7 +199,11 @@ Widget _fila(BuildContext context, String etiqueta, String valor) {
           width: 170,
           child: Text(etiqueta, style: TextStyle(color: cs.onSurfaceVariant)),
         ),
-        Expanded(child: SelectableText(valor)),
+        Expanded(
+          child: valor is Future<String>
+              ? FutureBuilder<String>(future: valor, builder: (_, f) => SelectableText(f.data ?? 'Comprobando…'))
+              : SelectableText('$valor'),
+        ),
       ],
     ),
   );
@@ -182,7 +214,7 @@ Future<void> _dialogo(
   IconData icono,
   String titulo,
   String subtitulo,
-  List<(String, String)> filas, {
+  List<(String, Object)> filas, {
   Color? colorIcono,
   Widget? extra,
 }) => showDialog<void>(

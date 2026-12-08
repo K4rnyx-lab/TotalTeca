@@ -128,11 +128,11 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
               if (u.serie == v.serie) u,
           ];
     void cerrar() => _quitarAviso(raiz);
+    // El aviso solo se quita si de verdad se lee la unidad (cancelar lo deja).
     Future<void> anadir() async {
       if (!_libre) return;
       if (!_hayCatalogo) return;
-      cerrar();
-      await anadirUnidad(context, estado, raiz);
+      if (await anadirUnidad(context, estado, raiz)) cerrar();
     }
 
     final String texto;
@@ -187,11 +187,10 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
           icon: const Icon(Icons.sync),
           onPressed: !_libre
               ? null
-              : () {
-                  cerrar();
+              : () async {
                   estado.verCatalogo();
                   estado.irA(ya.first.id, null);
-                  actualizarUnidad(context, estado);
+                  if (await actualizarUnidad(context, estado, unidad: ya.first)) cerrar();
                 },
           label: const Text('Actualizar…'),
         ),
@@ -271,9 +270,49 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
               if (_hayCatalogo && !estado.enInicio) _barraHerramientas(context),
               const Divider(),
               for (final a in _avisos) ...[_aviso(context, a), const Divider()],
-              Expanded(child: _cuerpo()),
+              Expanded(
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: _cuerpo()),
+                    if (estado.progreso case final v?) Positioned.fill(child: _progresoGrande(context, v)),
+                  ],
+                ),
+              ),
               _BarraEstado(estado: estado),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Progreso bien visible en el centro (p. ej. al abrir un catálogo).
+  Widget _progresoGrande(BuildContext context, double v) {
+    final cs = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    return ColoredBox(
+      color: cs.surface.withValues(alpha: 0.75),
+      child: Center(
+        child: Card(
+          elevation: 6,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(32, 24, 32, 28),
+            child: SizedBox(
+              width: 440,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(estado.tarea ?? 'Un momento…', style: t.titleMedium, textAlign: TextAlign.center),
+                  const SizedBox(height: 18),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(value: v, minHeight: 16),
+                  ),
+                  const SizedBox(height: 12),
+                  Text('${(v * 100).floor()} %', style: t.headlineMedium?.copyWith(color: cs.primary)),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -565,7 +604,7 @@ class _BarraEstadoState extends State<_BarraEstado> {
         child: Row(
           children: [
             if (e.tarea != null) ...[
-              const SizedBox(width: 140, child: LinearProgressIndicator()),
+              SizedBox(width: 140, child: LinearProgressIndicator(value: e.progreso)),
               const SizedBox(width: 10),
               Expanded(
                 child: Semantics(

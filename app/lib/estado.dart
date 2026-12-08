@@ -248,6 +248,9 @@ class EstadoApp extends ChangeNotifier {
 
   /// Texto de la tarea larga en curso (null = ninguna).
   String? tarea;
+
+  /// Avance de la tarea (0 a 1) cuando se sabe; null si no.
+  double? progreso;
   DateTime? inicioTarea;
 
   /// Búsqueda (se conserva al cambiar de módulo).
@@ -266,7 +269,29 @@ class EstadoApp extends ChangeNotifier {
   // --- catálogo -------------------------------------------------------------
 
   Future<void> abrir(String ruta) async {
-    final nuevo = await Catalogo.abrir(ruta);
+    final propia = tarea == null;
+    if (propia) {
+      tarea = 'Abriendo ${p.basename(ruta)}…';
+      inicioTarea = DateTime.now();
+    }
+    progreso = 0;
+    notifyListeners();
+    final Catalogo nuevo;
+    try {
+      nuevo = await Catalogo.abrir(
+        ruta,
+        progreso: (v) {
+          progreso = v;
+          notifyListeners();
+        },
+      );
+    } finally {
+      progreso = null;
+      if (propia) {
+        tarea = null;
+        inicioTarea = null;
+      }
+    }
     cerrar(avisar: false);
     catalogo = nuevo;
     enInicio = false;
