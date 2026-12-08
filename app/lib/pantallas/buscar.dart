@@ -171,7 +171,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
   int? _bytes(String t) {
     final v = double.tryParse(t.trim().replaceAll(',', '.'));
     if (v == null || v < 0) return null;
-    const f = {'KB': 1024, 'MB': 1024 * 1024, 'GB': 1024 * 1024 * 1024};
+    const f = {'KB': 1000, 'MB': 1000000, 'GB': 1000000000}; // decimales, como en pantalla e informes
     return (v * f[_unidadTamano]!).round();
   }
 
