@@ -14,6 +14,7 @@ import '../util/formato.dart';
 import '../util/papelera.dart';
 import 'destino.dart';
 import 'elegir_carpetas.dart';
+import 'iconos.dart';
 
 /// «Todos los archivos (*.*)», al final de la lista de tipos como en todos los programas de Windows.
 const tipoTodos = XTypeGroup(label: 'Todos los archivos (*.*)');
@@ -775,10 +776,11 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
     final esRaiz = widget.plan.rutaOrigen.isEmpty || base.length <= 1;
     if (!esRaiz && base.isNotEmpty) return base;
     // Disco sin etiqueta (muchos CD/DVD): un nombre provisional que se puede cambiar.
-    final soporte = Catalogo.volumen(widget.ruta)?.tipoSoporte ?? 0;
+    final soporte = Catalogo.volumen(widget.ruta)?.soporteMostrado ?? 0;
     final que = switch (soporte) {
       1 => 'CD',
       2 => 'DVD',
+      soporteBluRay => 'Blu-ray',
       3 => 'Unidad extraíble',
       _ => 'Disco',
     };

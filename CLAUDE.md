@@ -155,3 +155,10 @@ Decisión del usuario (08/12/2026): todo lo pendiente (propuestas 1-7, mejoras a
 inglés) entra ANTES de la versión 1.0. Orden: terminar todo → portable para pruebas (no pasar enlaces de prueba
 hasta entonces) → cuando pase las pruebas, instalador. Audio/vídeo: también etiquetas (título, artista, álbum,
 año, género) como el Explorador de Windows; núcleo en `core/include/totalteca/media.hpp` (en curso).
+Hecho 08/12/2026 (tarde): iconos y colores por soporte (Blu-ray solo en pantalla, `soporteVisible`), aviso «Casi
+lleno» y orden por espacio libre en Unidades conectadas; núcleo: lectura de cabeceras de audio/vídeo y etiquetas
+(`media.cpp`, esquema v5 `entries.media` "clave=valor" por líneas, `tt_set_read_media`, JSON "media"; prueba
+test_media con archivos de tests/media). PENDIENTE en Flutter: leer "media" en `Entrada`, rellenar columnas
+Multimedia (Duración, Resolución, Códec vídeo/audio, Canales, Frecuencia, Bitrate, Título, Artista, Álbum, Año,
+Género), recuadro al pasar el ratón, Propiedades, y casilla «Leer propiedades de audio y vídeo» al añadir.
+La pantalla de duplicados la estaba haciendo un ayudante en un worktree (.claude/worktrees/agent-a5f0…).

@@ -21,3 +21,4 @@ cmake-build-*/
 *.user
 .DS_Store
 Thumbs.db
+.claude/worktrees/

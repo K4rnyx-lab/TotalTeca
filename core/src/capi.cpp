@@ -124,12 +124,13 @@ std::string entry_json(const totalteca::Entry& e) {
     o.num("id", e.id).num("unit_id", e.unit_id).add("parent_id", e.parent_id ? jn(*e.parent_id) : "null");
     o.boolean("is_dir", e.is_dir).str("name", e.name).str("ext", e.ext).num("size", e.size).num("mtime", e.mtime);
     o.num("attr", e.attr).num("duration", e.duration_ms).str("comment", e.comment).str("aliases", e.aliases);
+    o.str("media", e.media);
     o.str("type", totalteca::type_label(e.ext, e.is_dir));
     return o.done();
 }
 
 // Lee las entradas que devuelve una consulta (columnas id,unit_id,parent_id,is_dir,name,ext,size,mtime,
-// attr,duration,comment).
+// attr,duration,comment,media y, opcionalmente, los alias).
 std::string entries_json(sqlite3* db, const char* sql, int64_t a, int64_t b, bool single) {
     sqlite3_stmt* st = nullptr;
     if (sqlite3_prepare_v2(db, sql, -1, &st, nullptr) != SQLITE_OK) throw std::runtime_error(sqlite3_errmsg(db));
@@ -150,7 +151,9 @@ std::string entries_json(sqlite3* db, const char* sql, int64_t a, int64_t b, boo
         e.duration_ms = sqlite3_column_int64(st, 9);
         if (auto* t = sqlite3_column_text(st, 10)) e.comment = reinterpret_cast<const char*>(t);
         if (sqlite3_column_count(st) > 11)
-            if (auto* t = sqlite3_column_text(st, 11)) e.aliases = reinterpret_cast<const char*>(t);
+            if (auto* t = sqlite3_column_text(st, 11)) e.media = reinterpret_cast<const char*>(t);
+        if (sqlite3_column_count(st) > 12)
+            if (auto* t = sqlite3_column_text(st, 12)) e.aliases = reinterpret_cast<const char*>(t);
         if (single) {
             sqlite3_finalize(st);
             return entry_json(e);
@@ -332,6 +335,8 @@ void delete_units(sqlite3* db, const std::vector<int64_t>& ids) {
 // Lectura en curso: cuántos elementos van y si se ha pedido cancelar.
 std::atomic<long long> g_leidos{-1};
 std::atomic<bool> g_cancelar_lectura{false};
+// Leer propiedades y etiquetas de audio y vídeo al leer unidades (se puede desactivar).
+std::atomic<bool> g_leer_multimedia{true};
 
 totalteca::ScanResult escanear(const char* path, const totalteca::ScanOptions& opt) {
     g_cancelar_lectura = false;
@@ -347,6 +352,7 @@ totalteca::ScanResult escanear(const char* path, const totalteca::ScanOptions& o
 // Lista de carpetas separadas por saltos de línea → ScanOptions.
 totalteca::ScanOptions only_options(const char* only) {
     totalteca::ScanOptions o;
+    o.media = g_leer_multimedia.load();
     o.progress = [](int64_t n, const std::string&) {
         g_leidos = n;
         return !g_cancelar_lectura.load();
@@ -676,10 +682,10 @@ char* tt_children(TTCatalog* c, int64_t unit_id, int64_t parent_id) {
     if (!check(c)) return nullptr;
     return guard([&] {
         const char* sql = parent_id < 0
-            ? "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,"
+            ? "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,media,"
               "(SELECT group_concat(alias,'; ') FROM aliases a WHERE a.entry_id=entries.id) FROM entries WHERE unit_id=?1 AND parent_id IS NULL "
               "ORDER BY is_dir DESC, name COLLATE NOCASE"
-            : "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,"
+            : "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,media,"
               "(SELECT group_concat(alias,'; ') FROM aliases a WHERE a.entry_id=entries.id) FROM entries WHERE parent_id=?2 "
               "ORDER BY is_dir DESC, name COLLATE NOCASE";
         return entries_json(c->cat->handle(), sql, unit_id, parent_id, false);
@@ -690,7 +696,7 @@ char* tt_entry(TTCatalog* c, int64_t entry_id) {
     if (!check(c)) return nullptr;
     return guard([&] {
         return entries_json(c->cat->handle(),
-                            "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,"
+                            "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,media,"
               "(SELECT group_concat(alias,'; ') FROM aliases a WHERE a.entry_id=entries.id) FROM entries WHERE id=?1", entry_id,
                             0, true);
     });
@@ -905,6 +911,8 @@ int tt_report_ex(TTCatalog* c, const char* kind, const char* format, const char*
 }
 
 long long tt_scan_progress(void) { return g_leidos.load(); }
+
+void tt_set_read_media(int on) { g_leer_multimedia = on != 0; }
 void tt_cancel_scan(void) { g_cancelar_lectura = true; }
 
 }  // extern "C"

@@ -15,7 +15,7 @@ String clase(Nodo n, SesionCatalogo e) => switch (n) {
   NodoRaiz() => 'Catálogo',
   NodoGrupo() => 'Grupo',
   NodoSinGrupo() => 'Unidades sin grupo',
-  NodoUnidad(:final id) => claseUnidad(e.unidad(id)?.tipoSoporte ?? 0),
+  NodoUnidad(:final id) => claseUnidad(e.unidad(id)?.soporteMostrado ?? 0),
   NodoCarpeta() => 'Carpeta',
 };
 
@@ -120,10 +120,10 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
       final pistas = u.tipoSoporte == 5 ? e.contenido(u.id, null).where((x) => x.duracion > 0).toList() : null;
       return _dialogo(
         context,
-        iconoSoporte(u.tipoSoporte),
+        iconoSoporte(u.soporteMostrado),
         u.nombre,
-        claseUnidad(u.tipoSoporte),
-        colorIcono: colorSoporte(context, u.tipoSoporte),
+        claseUnidad(u.soporteMostrado),
+        colorIcono: colorSoporte(context, u.soporteMostrado),
         [
           if (pistas != null)
             ('Pistas', '${pistas.length} · ${duracionLegible(pistas.fold<int>(0, (s, x) => s + x.duracion))}'),

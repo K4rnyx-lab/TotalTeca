@@ -188,7 +188,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     final cs = Theme.of(context).colorScheme;
     final nombre = v.etiqueta.isEmpty || v.etiqueta == '/' ? raiz : '«${v.etiqueta}» ($raiz)';
     final datos = [
-      if (v.tipoSoporte != 0) nombreSoporte(v.tipoSoporte),
+      if (v.soporteMostrado != 0) nombreSoporte(v.soporteMostrado),
       if (v.capacidad > 0) tamanoLegible(v.capacidad),
       if (v.sistemaArchivos.isNotEmpty) v.sistemaArchivos,
     ].join(' · ');
@@ -270,7 +270,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
         child: Row(
           children: [
-            Icon(iconoSoporte(v.tipoSoporte), color: cs.onSecondaryContainer),
+            Icon(iconoSoporte(v.soporteMostrado), color: cs.onSecondaryContainer),
             const SizedBox(width: 12),
             Expanded(
               child: Text(texto, style: TextStyle(color: cs.onSecondaryContainer)),

@@ -101,7 +101,7 @@ static void test_collection() {
     remove_db(path);
     {
         Catalog cat(path);
-        CHECK_EQ(scalar(cat, "PRAGMA user_version"), 4);
+        CHECK_EQ(scalar(cat, "PRAGMA user_version"), 5);
 
         Group g;
         g.name = "Copias";
@@ -261,7 +261,7 @@ static void test_collection() {
     }
     {
         Catalog again(path);  // reabrir un catálogo de la versión 2 no cambia nada
-        CHECK_EQ(scalar(again, "PRAGMA user_version"), 4);
+        CHECK_EQ(scalar(again, "PRAGMA user_version"), 5);
         CHECK_EQ(locations(again).size(), size_t(1));
         CHECK_EQ(active_loans(again).size(), size_t(2));
     }
@@ -316,7 +316,7 @@ static void test_migration() {
     }
     {
         Catalog cat(path);
-        CHECK_EQ(scalar(cat, "PRAGMA user_version"), 4);
+        CHECK_EQ(scalar(cat, "PRAGMA user_version"), 5);
         for (const char* t : {"locations", "borrowers", "loans", "aliases", "aliases_fts"}) {
             std::string sql = std::string("SELECT COUNT(*) FROM sqlite_master WHERE name='") + t + "'";
             CHECK_EQ(scalar(cat, sql.c_str()), 1);
@@ -351,7 +351,7 @@ static void test_migration() {
     }
     {
         Catalog cat(path);  // segunda apertura: ya es versión 2
-        CHECK_EQ(scalar(cat, "PRAGMA user_version"), 4);
+        CHECK_EQ(scalar(cat, "PRAGMA user_version"), 5);
         CHECK_EQ(cat.unit(1)->location_id.value_or(0), int64_t(1));
     }
     {

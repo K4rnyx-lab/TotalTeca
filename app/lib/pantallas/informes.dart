@@ -630,11 +630,11 @@ class _ListaMarcasState extends State<_ListaMarcas> {
       final m = _Marca(
         'u${u.id}',
         nivel,
-        iconoSoporte(u.tipoSoporte),
+        iconoSoporte(u.soporteMostrado),
         'Unidad: ${u.nombre}',
-        colorSoporte(context, u.tipoSoporte),
+        colorSoporte(context, u.soporteMostrado),
         tamano: u.usado,
-        tipo: nombreSoporte(u.tipoSoporte),
+        tipo: nombreSoporte(u.soporteMostrado),
         desplegable: true,
       );
       filas.add(m);

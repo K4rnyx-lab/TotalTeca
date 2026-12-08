@@ -13,6 +13,33 @@ import 'iconos.dart';
 /// Unidad elegida en el panel (con un clic o con el botón derecho), para que se vea cuál es.
 final _elegida = ValueNotifier<String?>(null);
 
+/// Tiene sentido mostrar su espacio libre: las que se pueden escribir y dicen su capacidad
+/// (no los discos de los lectores de CD/DVD, que siempre están «llenos»).
+bool conEspacio(UnidadConectada u) => !u.esLector && (u.volumen?.capacidad ?? 0) > 0;
+
+/// Queda menos del 10 % libre o, en unidades de más de 10 GB, menos de 1 GB (unidades decimales).
+/// Así un pendrive pequeño vacío no sale como «casi lleno».
+bool casiLleno(int libre, int capacidad) =>
+    capacidad > 0 && (libre * 10 < capacidad || (capacidad > 10000000000 && libre < 1000000000));
+
+/// «23 %» o, por debajo del 1 %, «0,4 %».
+String porcentajeLibre(int libre, int capacidad) {
+  if (capacidad <= 0) return '';
+  final p = libre * 100 / capacidad;
+  return p >= 1 || p == 0 ? '${p.round()} %' : '${p.toStringAsFixed(1).replaceAll('.', ',')} %';
+}
+
+/// De más espacio libre a menos; las que no lo dicen (lectores, discos de solo lectura,
+/// unidades sin capacidad) van al final, en el orden de antes (por letra o ruta).
+List<UnidadConectada> ordenarPorEspacioLibre(List<UnidadConectada> lista) {
+  final orden = {for (final (i, u) in lista.indexed) u.raiz: i};
+  int libre(UnidadConectada u) => conEspacio(u) ? u.volumen!.libre : -1;
+  return [...lista]..sort((a, b) {
+    final c = libre(b).compareTo(libre(a));
+    return c != 0 ? c : orden[a.raiz]!.compareTo(orden[b.raiz]!);
+  });
+}
+
 class PanelUnidades extends StatelessWidget {
   const PanelUnidades({super.key, required this.estado, this.altoMaximo = 220});
   final EstadoApp estado;
@@ -24,7 +51,8 @@ class PanelUnidades extends StatelessWidget {
       listenable: Listenable.merge([estado, estado.conectadas, _elegida]),
       builder: (context, _) {
         final cs = Theme.of(context).colorScheme;
-        final lista = estado.conectadas.lista;
+        final porLibre = estado.ajustes.unidadesPorEspacioLibre;
+        final lista = porLibre ? ordenarPorEspacioLibre(estado.conectadas.lista) : estado.conectadas.lista;
         final abierto = estado.ajustes.panelUnidades;
         return Material(
           color: cs.surfaceContainerLow,
@@ -47,6 +75,22 @@ class PanelUnidades extends StatelessWidget {
                           'Unidades conectadas (${lista.length})',
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
+                      ),
+                      PopupMenuButton<bool>(
+                        tooltip: porLibre ? 'Ordenadas por espacio libre' : 'Ordenadas por letra o ruta',
+                        iconSize: 18,
+                        icon: const Icon(Icons.sort),
+                        style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                        initialValue: porLibre,
+                        onSelected: estado.cambiarOrdenUnidades,
+                        itemBuilder: (_) => [
+                          CheckedPopupMenuItem(value: false, checked: !porLibre, child: const Text('Letra o ruta')),
+                          CheckedPopupMenuItem(
+                            value: true,
+                            checked: porLibre,
+                            child: const Text('Espacio libre (de más a menos)'),
+                          ),
+                        ],
                       ),
                       IconButton(
                         tooltip: 'Volver a mirar',
@@ -83,7 +127,11 @@ class PanelUnidades extends StatelessWidget {
   Widget _fila(BuildContext context, UnidadConectada u) {
     final cs = Theme.of(context).colorScheme;
     final v = u.volumen, l = u.lector;
-    final soporte = v?.tipoSoporte ?? (l != null ? 1 : 0);
+    final soporte = soporteVisible(
+      v?.tipoSoporte ?? (l != null ? 1 : 0),
+      v?.capacidad ?? 0,
+      tipoDisco: l?.tipoDisco ?? '',
+    );
     final libre = estado.tarea == null;
     final hay = estado.catalogo != null;
     final ya = v == null || !hay ? const <({SesionCatalogo s, Unidad u})>[] : estado.unidadesConSerie(v.serie);
@@ -119,6 +167,8 @@ class PanelUnidades extends StatelessWidget {
     final icono = u.sinDisco || u.enBlanco ? Icons.album_outlined : iconoSoporte(soporte);
     final color = u.sinDisco ? cs.outline : colorSoporte(context, soporte) ?? cs.primary;
     final quitar = !u.esLector;
+    final espacio = conEspacio(u);
+    final lleno = espacio && casiLleno(v!.libre, v.capacidad);
 
     // Lo mismo sirve para los botones de la fila y para su menú del botón derecho.
     final acciones = <(IconData, String, VoidCallback?)>[
@@ -194,7 +244,9 @@ class PanelUnidades extends StatelessWidget {
       if (detalle.isNotEmpty) detalle,
       if (v != null && v.sistemaArchivos.isNotEmpty) 'Sistema de archivos: ${v.sistemaArchivos}',
       if (v != null && v.serie.isNotEmpty) 'Número de serie: ${v.serie}',
-      if (v != null && v.capacidad > 0) 'Libre: ${tamanoLegible(v.libre)} de ${tamanoLegible(v.capacidad)}',
+      if (v != null && v.capacidad > 0)
+        'Libre: ${tamanoLegible(v.libre)} de ${tamanoLegible(v.capacidad)} (${porcentajeLibre(v.libre, v.capacidad)})',
+      if (lleno) 'Casi lleno: quedan ${tamanoLegible(v.libre)}',
       if (u.expulsable) (quitar ? 'Se puede quitar con seguridad' : 'Se puede expulsar'),
       'Botón derecho: más opciones',
     ].join('\n');
@@ -230,6 +282,27 @@ class PanelUnidades extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                     ),
+                    if (lleno)
+                      Text(
+                        'Casi lleno: quedan ${tamanoLegible(v.libre)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.error),
+                      ),
+                    if (espacio)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3, bottom: 2, right: 4),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: LinearProgressIndicator(
+                            // Parte llena = espacio usado.
+                            value: (1 - v!.libre / v.capacidad).clamp(0.0, 1.0),
+                            minHeight: 4,
+                            color: lleno ? cs.error : cs.primary,
+                            backgroundColor: cs.surfaceContainerHighest,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),

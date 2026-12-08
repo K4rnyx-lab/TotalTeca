@@ -273,10 +273,10 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           NodoUnidad(u.id),
           nivel,
           u.nombre,
-          iconoSoporte(u.tipoSoporte),
+          iconoSoporte(u.soporteMostrado),
           u.carpetas > 0,
           detalle: u.usado > 0 ? tamanoLegible(u.usado) : null,
-          soporte: u.tipoSoporte,
+          soporte: u.soporteMostrado,
         ),
       );
       if (abiertos.contains(r)) carpetas(r, u.id, null, nivel + 1);
@@ -809,10 +809,10 @@ class _ListaContenidoState extends State<ListaContenido> {
       u.nombre,
       u.usado,
       u.archivos,
-      nombreSoporte(u.tipoSoporte),
+      nombreSoporte(u.soporteMostrado),
       u.catalogada,
-      iconoSoporte(u.tipoSoporte),
-      colorSoporte(context, u.tipoSoporte) ?? cs.primary,
+      iconoSoporte(u.soporteMostrado),
+      colorSoporte(context, u.soporteMostrado) ?? cs.primary,
       null,
     );
 
@@ -1515,7 +1515,7 @@ String ayudaNodo(SesionCatalogo e, Nodo n) {
           if (g.unidadesDirectas.contains(u.id)) g.nombre,
       ];
       return [
-        '${nombreSoporte(u.tipoSoporte)}: ${u.nombre}',
+        '${nombreSoporte(u.soporteMostrado)}: ${u.nombre}',
         if (u.etiqueta.isNotEmpty && u.etiqueta != u.nombre) 'Etiqueta: ${u.etiqueta}',
         if (u.alias.isNotEmpty) 'Otros nombres: ${u.alias}',
         if (grupos.isNotEmpty) 'Grupo: ${grupos.join(', ')}',
@@ -1780,7 +1780,7 @@ class FichaRapida extends StatelessWidget {
         if (u == null) return const [];
         return [
           ('Unidad', u.nombre),
-          ('Soporte', nombreSoporte(u.tipoSoporte)),
+          ('Soporte', nombreSoporte(u.soporteMostrado)),
           ('Etiqueta', u.etiqueta),
           ('Número de serie', u.serie),
           ('Sistema de archivos', u.sistemaArchivos),

@@ -63,6 +63,7 @@ struct Entry {
     int32_t attr = 0;
     int64_t duration_ms = 0;  // pistas de Audio CD (y más adelante audio y vídeo)
     std::string comment;      // comentario del usuario
+    std::string media;        // propiedades de audio y vídeo (ver media.hpp: media_to_string)
     std::string aliases;      // nombres alternativos, separados por "; " (solo al mostrar)
 };
 

@@ -12,7 +12,7 @@ namespace totalteca {
 
 namespace {
 
-constexpr int kSchemaVersion = 4;
+constexpr int kSchemaVersion = 5;
 constexpr int kApplicationId = 0x54546361;  // "TTca"
 
 struct Stmt {
@@ -92,7 +92,8 @@ CREATE TABLE IF NOT EXISTS entries(
   mtime INTEGER NOT NULL DEFAULT 0,
   attr INTEGER NOT NULL DEFAULT 0,
   duration INTEGER NOT NULL DEFAULT 0,
-  comment TEXT NOT NULL DEFAULT '');
+  comment TEXT NOT NULL DEFAULT '',
+  media TEXT NOT NULL DEFAULT '');
 -- Navegación del árbol: hijos de una carpeta, y raíz de cada unidad.
 CREATE INDEX IF NOT EXISTS entries_children ON entries(parent_id) WHERE parent_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS entries_roots ON entries(unit_id) WHERE parent_id IS NULL;
@@ -231,6 +232,10 @@ void Catalog::migrate(int from_version) {
         exec("ALTER TABLE entries ADD COLUMN duration INTEGER NOT NULL DEFAULT 0;"
              "ALTER TABLE entries ADD COLUMN comment TEXT NOT NULL DEFAULT '';");
     }
+    if (from_version < 5) {
+        // Versión 5: propiedades y etiquetas de audio y vídeo (resolución, códecs, artista…).
+        exec("ALTER TABLE entries ADD COLUMN media TEXT NOT NULL DEFAULT '';");
+    }
 }
 
 void Catalog::begin() { exec("BEGIN IMMEDIATE"); }
@@ -298,7 +303,7 @@ int64_t Catalog::next_entry_id() {
 
 void Catalog::add_entry(const Entry& e) {
     if (!ins_entry_) {
-        const char* sql = "INSERT INTO entries(id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment) VALUES(?,?,?,?,?,?,?,?,?,?,?)";
+        const char* sql = "INSERT INTO entries(id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,media) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)";
         if (sqlite3_prepare_v2(db_, sql, -1, &ins_entry_, nullptr) != SQLITE_OK)
             throw std::runtime_error(sqlite3_errmsg(db_));
     }
@@ -314,6 +319,7 @@ void Catalog::add_entry(const Entry& e) {
     sqlite3_bind_int(s, 9, e.attr);
     sqlite3_bind_int64(s, 10, e.duration_ms);
     sqlite3_bind_text(s, 11, e.comment.c_str(), static_cast<int>(e.comment.size()), SQLITE_TRANSIENT);
+    sqlite3_bind_text(s, 12, e.media.c_str(), static_cast<int>(e.media.size()), SQLITE_TRANSIENT);
     int rc = sqlite3_step(s);
     sqlite3_reset(s);
     if (rc != SQLITE_DONE) throw std::runtime_error(std::string("SQL: ") + sqlite3_errmsg(db_));
@@ -321,7 +327,7 @@ void Catalog::add_entry(const Entry& e) {
 
 std::vector<Entry> Catalog::unit_entries(int64_t unit_id) {
     std::vector<Entry> out;
-    Stmt s(db_, "SELECT id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment FROM entries WHERE unit_id=?");
+    Stmt s(db_, "SELECT id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,media FROM entries WHERE unit_id=?");
     s.i64(1, unit_id);
     while (s.step()) {
         Entry e;
@@ -336,6 +342,7 @@ std::vector<Entry> Catalog::unit_entries(int64_t unit_id) {
         e.attr = static_cast<int32_t>(s.col_i64(7));
         e.duration_ms = s.col_i64(8);
         e.comment = s.col_text(9);
+        e.media = s.col_text(10);
         out.push_back(std::move(e));
     }
     return out;
@@ -506,7 +513,7 @@ std::string Catalog::path_of(int64_t entry_id) {
 std::vector<SearchHit> Catalog::search(const SearchOptions& opt) {
     std::string match = to_fts5(opt.query);
     std::string sql =
-        "SELECT e.id,e.unit_id,e.parent_id,e.is_dir,e.name,e.ext,e.size,e.mtime,e.attr,u.name,e.duration,e.comment "
+        "SELECT e.id,e.unit_id,e.parent_id,e.is_dir,e.name,e.ext,e.size,e.mtime,e.attr,u.name,e.duration,e.comment,e.media "
         "FROM entries e JOIN units u ON u.id=e.unit_id "
         // Por nombre o por alias: UNION quita los duplicados (una carpeta cuyo
         // nombre y alias coinciden sale una sola vez).
@@ -554,6 +561,7 @@ std::vector<SearchHit> Catalog::search(const SearchOptions& opt) {
         h.unit_name = s.col_text(9);
         h.entry.duration_ms = s.col_i64(10);
         h.entry.comment = s.col_text(11);
+        h.entry.media = s.col_text(12);
         out.push_back(std::move(h));
     }
     for (auto& h : out) h.path = path_of(h.entry.id);
