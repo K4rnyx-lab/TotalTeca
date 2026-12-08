@@ -175,19 +175,27 @@ String? carpetaDocumentos() {
   return casa;
 }
 
-Future<String?> _elegirDestinoCatalogo(String nombreSugerido) async {
+const _tipoComprimido = XTypeGroup(label: 'Catálogo de TotalTeca (*.tteca)', extensions: ['tteca']);
+const _tipoSinComprimir = XTypeGroup(label: 'Catálogo sin comprimir (*.ttecadb)', extensions: ['ttecadb']);
+
+/// Dónde crear un catálogo nuevo y en qué formato: el de la lista «Tipo» del diálogo
+/// (comprimido .tteca, el normal, o sin comprimir .ttecadb).
+Future<String?> elegirDestinoCatalogo(String nombreSugerido, {String? carpeta, String boton = 'Crear'}) async {
   final r = await getSaveLocation(
-    acceptedTypeGroups: _tiposCatalogo,
-    suggestedName: nombreSugerido,
-    confirmButtonText: 'Crear',
+    acceptedTypeGroups: const [_tipoComprimido, _tipoSinComprimir, tipoTodos],
+    initialDirectory: carpeta,
+    suggestedName: p.basenameWithoutExtension(nombreSugerido),
+    confirmButtonText: boton,
   );
   if (r == null) return null;
-  return conExtensionCatalogo(r.path);
+  final filtro = r.activeFilter ?? _tipoComprimido;
+  if (filtro == tipoTodos) return p.extension(r.path).isEmpty ? '${r.path}$extCatalogo' : r.path;
+  return conExtensionCatalogo(r.path, comprimido: filtro != _tipoSinComprimir);
 }
 
 Future<void> nuevoCatalogo(BuildContext context, EstadoApp estado) async {
   if (!await puedeCerrarCatalogo(context, estado) || !context.mounted) return;
-  final ruta = await _elegirDestinoCatalogo('Mi catálogo$extCatalogo');
+  final ruta = await elegirDestinoCatalogo('Mi catálogo$extCatalogo');
   if (ruta == null || !context.mounted) return;
   if (File(ruta).existsSync()) {
     final ok = await confirmar(
@@ -235,8 +243,7 @@ Future<void> guardarCatalogo(BuildContext context, EstadoApp estado) async {
 Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
   final c = estado.catalogo;
   if (c == null) return;
-  const comprimido = XTypeGroup(label: 'Catálogo de TotalTeca (*.tteca)', extensions: ['tteca']);
-  const normal = XTypeGroup(label: 'Catálogo sin comprimir (*.ttecadb)', extensions: ['ttecadb']);
+  const comprimido = _tipoComprimido, normal = _tipoSinComprimir;
   // El nombre se propone sin extensión: la pone el tipo elegido en la lista (si escribes
   // una extensión de catálogo, se respeta). El tipo actual del catálogo sale primero.
   final r = await getSaveLocation(
@@ -312,7 +319,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
   }
   if (nuevo) {
     if (!await puedeCerrarCatalogo(context, estado) || !context.mounted) return;
-    final destino = await _elegirDestinoCatalogo('${p.basenameWithoutExtension(cba.path)}$extCatalogo');
+    final destino = await elegirDestinoCatalogo('${p.basenameWithoutExtension(cba.path)}$extCatalogo');
     if (destino == null || !context.mounted) return;
     if (!await _intentar(context, () => estado.abrir(destino)) || !context.mounted) return;
   }

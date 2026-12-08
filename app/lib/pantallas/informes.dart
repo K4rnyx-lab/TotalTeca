@@ -118,17 +118,12 @@ class _VistaInformesState extends State<VistaInformes> {
       confirmButtonText: 'Convertir y añadir',
     );
     if (cba == null || !mounted) return;
-    final destino = await getSaveLocation(
-      initialDirectory: p.dirname(cba.path),
-      suggestedName: '${p.basenameWithoutExtension(cba.path)}$extCatalogo',
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'Catálogo de TotalTeca (*.tteca)', extensions: ['tteca']),
-        tipoTodos,
-      ],
-      confirmButtonText: 'Guardar el catálogo convertido',
+    final ruta = await elegirDestinoCatalogo(
+      cba.path,
+      carpeta: p.dirname(cba.path),
+      boton: 'Guardar el catálogo convertido',
     );
-    if (destino == null || !mounted) return;
-    final ruta = conExtensionCatalogo(destino.path);
+    if (ruta == null || !mounted) return;
     if (File(ruta).existsSync()) {
       await mostrarError(context, '«${p.basename(ruta)}» ya existe. Elige otro nombre.');
       return;
