@@ -89,6 +89,9 @@ class Entrada {
       tamano = _i(j['size']),
       fecha = _i(j['mtime']),
       tipo = _s(j['type']),
+      atributos = _i(j['attr']),
+      duracion = _i(j['duration']),
+      comentario = _s(j['comment']),
       nombreUnidad = _s(j['unit_name']),
       ruta = _s(j['path']);
   final int id, unidad;
@@ -100,6 +103,13 @@ class Entrada {
   /// Segundos desde 1970 (0 = sin fecha).
   final int fecha;
   final String tipo;
+
+  /// Atributos (1 solo lectura, 2 oculto, 4 sistema, 16 carpeta, 32 archivo), como en Windows.
+  final int atributos;
+
+  /// Milisegundos (pistas de Audio CD; 0 si no se sabe).
+  final int duracion;
+  final String comentario;
 
   /// Solo en resultados de búsqueda.
   final String nombreUnidad, ruta;
@@ -170,4 +180,25 @@ class Volumen {
       libre = _i(j['free']);
   final String raiz, etiqueta, serie, sistemaArchivos;
   final int tipoSoporte, capacidad, libre;
+}
+
+/// Un lector de CD/DVD/Blu-ray y lo que tiene dentro.
+class Lector {
+  Lector.desdeJson(Map<String, dynamic> j)
+    : raiz = _s(j['root']),
+      conDisco = j['media'] == true,
+      enBlanco = j['blank'] == true,
+      tipoDisco = _s(j['profile_name']),
+      capacidadEnBlanco = _i(j['blank_capacity']),
+      pistasAudio = _i(j['audio_tracks']),
+      conDatos = j['data_tracks'] == true,
+      duracionAudio = _i(j['audio_ms']),
+      etiqueta = _s(j['label']);
+  final String raiz;
+  final bool conDisco, enBlanco, conDatos;
+
+  /// «CD-R», «DVD+RW»… (vacío si no se sabe).
+  final String tipoDisco;
+  final int capacidadEnBlanco, pistasAudio, duracionAudio;
+  final String etiqueta;
 }

@@ -11,14 +11,28 @@ String nombreSoporte(int t) => switch (t) {
   2 => 'DVD',
   3 => 'Extraíble',
   4 => 'Disco duro',
+  5 => 'Audio CD',
+  6 => 'CD mixto',
   _ => 'Sin indicar',
 };
 
 IconData iconoSoporte(int t) => switch (t) {
   1 || 2 => Icons.album_outlined,
   3 => Icons.usb_outlined,
+  5 => Icons.library_music_outlined,
+  6 => Icons.album,
   _ => Icons.storage_outlined,
 };
+
+/// Color del icono de cada soporte (null = el color principal del tema).
+Color? colorSoporte(BuildContext context, int t) {
+  final oscuro = Theme.of(context).brightness == Brightness.dark;
+  return switch (t) {
+    5 => oscuro ? const Color(0xFFFBBF24) : const Color(0xFFB45309), // Audio CD: ámbar
+    6 => oscuro ? const Color(0xFFC084FC) : const Color(0xFF7E22CE), // CD mixto: morado
+    _ => null,
+  };
+}
 
 /// Categorías de la búsqueda (las de CD Bank, más juegos).
 const categorias = <String, List<String>>{

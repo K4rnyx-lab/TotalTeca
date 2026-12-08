@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import '../estado.dart';
 import 'acciones.dart';
 import 'logo.dart';
+import 'panel_unidades.dart';
 
 class Inicio extends StatelessWidget {
   const Inicio({
@@ -184,6 +185,14 @@ class Inicio extends StatelessWidget {
                 ),
               ),
             ],
+            const SizedBox(height: 24),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 714),
+              child: Card(
+                clipBehavior: Clip.antiAlias,
+                child: PanelUnidades(estado: estado, altoMaximo: 260),
+              ),
+            ),
             const SizedBox(height: 24),
             Text('Creado por K4rNyX, junto con Claude (Anthropic).', style: t.bodySmall),
           ],

@@ -896,3 +896,18 @@ Future<void> mostrarAyuda(BuildContext context) => showDialog<void>(
     actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Cerrar'))],
   ),
 );
+
+/// Expulsa un CD/DVD o quita con seguridad un pendrive o disco USB.
+Future<void> expulsarUnidad(BuildContext context, EstadoApp estado, String raiz) async {
+  final quitar = !(estado.conectadas.lista.where((u) => u.raiz == raiz).firstOrNull?.esLector ?? false);
+  final error = await Catalogo.expulsar(raiz);
+  await estado.conectadas.refrescar();
+  if (!context.mounted) return;
+  if (error != null) {
+    await mostrarError(context, error);
+    return;
+  }
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(quitar ? 'Ya puedes quitar $raiz con seguridad.' : 'Lector $raiz abierto.')));
+}
