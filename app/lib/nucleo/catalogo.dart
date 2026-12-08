@@ -573,7 +573,7 @@ class Catalogo {
       if (copia != null) {
         try {
           if (File(destino).existsSync()) File(destino).deleteSync();
-          File(copia).renameSync(destino);
+          File(copia).copySync(destino);
         } catch (_) {}
       }
       rethrow;
@@ -584,8 +584,12 @@ class Catalogo {
   /// Cuántas versiones anteriores se guardan de cada catálogo.
   static int copiasDeSeguridad = 1;
 
-  /// Carpeta de las copias de seguridad: junto al catálogo, para verlas y abrirlas fácilmente.
-  static String carpetaCopias(String catalogo) => p.join(p.dirname(catalogo), 'Copias de seguridad de TotalTeca');
+  /// Carpeta fija de las copias (la del programa en la portable, Documentos\TotalTeca en la instalada);
+  /// sin ella, junto al catálogo.
+  static String? carpetaCopiasFija;
+
+  static String carpetaCopias(String catalogo) =>
+      carpetaCopiasFija ?? p.join(p.dirname(catalogo), 'Copias de seguridad de TotalTeca');
 
   String? _apartarVersionAnterior(String destino) {
     final f = File(destino);
@@ -596,7 +600,11 @@ class Catalogo {
       String dos(int n) => n.toString().padLeft(2, '0');
       final sello = '${t.year}-${dos(t.month)}-${dos(t.day)} ${dos(t.hour)}.${dos(t.minute)}.${dos(t.second)}';
       final copia = p.join(dir.path, '${p.basenameWithoutExtension(destino)} ($sello)${p.extension(destino)}');
-      f.renameSync(copia);
+      try {
+        f.renameSync(copia); // instantáneo si está en el mismo disco
+      } on FileSystemException {
+        f.copySync(copia); // en otro disco: se copia y el original sigue en su sitio
+      }
       return copia;
     } catch (_) {
       return null; // sin copia (p. ej., carpeta de solo lectura): se guarda igual

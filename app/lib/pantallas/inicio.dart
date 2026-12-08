@@ -115,107 +115,129 @@ class Inicio extends StatelessWidget {
                 ),
               ],
             ),
-            if (recientes.isNotEmpty) ...[
-              const SizedBox(height: 28),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 714),
-                child: Row(
-                  children: [
-                    const SizedBox(width: 48),
-                    Expanded(
-                      child: Center(child: Text('Catálogos recientes', style: t.titleSmall)),
-                    ),
-                    MenuAnchor(
-                      menuChildren: [
-                        MenuItemButton(
-                          leadingIcon: const Icon(Icons.cleaning_services_outlined),
-                          onPressed: recientes.any((r) => !File(r).existsSync())
-                              ? () => quitarRecientesQueFaltan(context, estado)
-                              : null,
-                          child: const Text('Quitar los que ya no se encuentran'),
-                        ),
-                        MenuItemButton(
-                          leadingIcon: const Icon(Icons.delete_sweep_outlined),
-                          onPressed: () => vaciarRecientes(context, estado),
-                          child: const Text('Vaciar la lista…'),
-                        ),
+            const SizedBox(height: 28),
+            // Recientes y unidades conectadas: uno al lado del otro si cabe (así se ve todo sin
+            // desplazar); si no, uno debajo del otro.
+            LayoutBuilder(
+              builder: (context, caja) {
+                final recientesW = recientes.isEmpty ? null : _recientes(context, abierto);
+                final panel = Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: PanelUnidades(estado: estado, altoMaximo: 300),
+                );
+                if (caja.maxWidth >= 1100 && recientesW != null) {
+                  return ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1300),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: recientesW),
+                        const SizedBox(width: 16),
+                        Expanded(child: panel),
                       ],
-                      builder: (context, ctl, _) => IconButton(
-                        tooltip: 'Limpiar la lista de recientes',
-                        icon: const Icon(Icons.more_vert),
-                        onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
-                      ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 6),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 714),
-                child: Card(
-                  child: Column(
-                    children: [
-                      for (final r in recientes)
-                        Builder(
-                          builder: (context) {
-                            final existe = File(r).existsSync();
-                            final cs = Theme.of(context).colorScheme;
-                            final esElAbierto = abierto != null && p.equals(abierto.ruta, r);
-                            var info = '';
-                            if (existe) {
-                              try {
-                                final st = File(r).statSync();
-                                info = [
-                                  r,
-                                  'Tamaño: ${tamanoLegible(st.size)}',
-                                  'Guardado: ${fechaLegible(st.modified.millisecondsSinceEpoch ~/ 1000)}',
-                                  'Formato: ${esCatalogoComprimido(r) ? 'comprimido' : 'sin comprimir'}',
-                                ].join('\n');
-                              } catch (_) {}
-                            }
-                            return AyudaRaton(
-                              mensaje: info.isEmpty ? r : info,
-                              child: ListTile(
-                                dense: true,
-                                leading: Icon(existe ? Icons.history : Icons.link_off, color: existe ? null : cs.error),
-                                title: Text(esElAbierto ? '${p.basename(r)}  (abierto)' : p.basename(r)),
-                                subtitle: Text(
-                                  existe ? p.dirname(r) : '${p.dirname(r)} · no se encuentra (¿disco desconectado?)',
-                                  overflow: TextOverflow.ellipsis,
-                                  style: existe ? null : TextStyle(color: cs.error),
-                                ),
-                                onTap: esElAbierto
-                                    ? estado.verCatalogo
-                                    : abrirReciente == null
-                                    ? null
-                                    : () => abrirReciente!(r),
-                                trailing: IconButton(
-                                  tooltip: 'Quitar de la lista (el archivo no se borra)',
-                                  icon: const Icon(Icons.close, size: 18),
-                                  onPressed: () => quitarReciente(context, estado, r),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            const SizedBox(height: 24),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 714),
-              child: Card(
-                clipBehavior: Clip.antiAlias,
-                child: PanelUnidades(estado: estado, altoMaximo: 260),
-              ),
+                  );
+                }
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 714),
+                  child: Column(children: [?recientesW, if (recientesW != null) const SizedBox(height: 24), panel]),
+                );
+              },
             ),
             const SizedBox(height: 24),
             Text('Creado por K4rNyX, junto con Claude (Anthropic).', style: t.bodySmall),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _recientes(BuildContext context, Catalogo? abierto) {
+    final t = Theme.of(context).textTheme;
+    final recientes = estado.ajustes.recientes;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            const SizedBox(width: 48),
+            Expanded(
+              child: Center(child: Text('Catálogos recientes', style: t.titleSmall)),
+            ),
+            MenuAnchor(
+              menuChildren: [
+                MenuItemButton(
+                  leadingIcon: const Icon(Icons.cleaning_services_outlined),
+                  onPressed: recientes.any((r) => !File(r).existsSync())
+                      ? () => quitarRecientesQueFaltan(context, estado)
+                      : null,
+                  child: const Text('Quitar los que ya no se encuentran'),
+                ),
+                MenuItemButton(
+                  leadingIcon: const Icon(Icons.delete_sweep_outlined),
+                  onPressed: () => vaciarRecientes(context, estado),
+                  child: const Text('Vaciar la lista…'),
+                ),
+              ],
+              builder: (context, ctl, _) => IconButton(
+                tooltip: 'Limpiar la lista de recientes',
+                icon: const Icon(Icons.more_vert),
+                onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Card(
+          child: Column(
+            children: [
+              for (final r in recientes)
+                Builder(
+                  builder: (context) {
+                    final existe = File(r).existsSync();
+                    final cs = Theme.of(context).colorScheme;
+                    final esElAbierto = abierto != null && p.equals(abierto.ruta, r);
+                    var info = '';
+                    if (existe) {
+                      try {
+                        final st = File(r).statSync();
+                        info = [
+                          r,
+                          'Tamaño: ${tamanoLegible(st.size)}',
+                          'Guardado: ${fechaLegible(st.modified.millisecondsSinceEpoch ~/ 1000)}',
+                          'Formato: ${esCatalogoComprimido(r) ? 'comprimido' : 'sin comprimir'}',
+                        ].join('\n');
+                      } catch (_) {}
+                    }
+                    return AyudaRaton(
+                      mensaje: info.isEmpty ? r : info,
+                      child: ListTile(
+                        dense: true,
+                        leading: Icon(existe ? Icons.history : Icons.link_off, color: existe ? null : cs.error),
+                        title: Text(esElAbierto ? '${p.basename(r)}  (abierto)' : p.basename(r)),
+                        subtitle: Text(
+                          existe ? p.dirname(r) : '${p.dirname(r)} · no se encuentra (¿disco desconectado?)',
+                          overflow: TextOverflow.ellipsis,
+                          style: existe ? null : TextStyle(color: cs.error),
+                        ),
+                        onTap: esElAbierto
+                            ? estado.verCatalogo
+                            : abrirReciente == null
+                            ? null
+                            : () => abrirReciente!(r),
+                        trailing: IconButton(
+                          tooltip: 'Quitar de la lista (el archivo no se borra)',
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () => quitarReciente(context, estado, r),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

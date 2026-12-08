@@ -483,6 +483,27 @@ class _VistaInformesState extends State<VistaInformes> {
                         style: TextStyle(color: cs.onSurfaceVariant),
                       ),
                     ),
+                    if (_tipo == 'seleccion') ...[
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
+                        onPressed: e.marcados.isEmpty && _otros.isEmpty
+                            ? null
+                            : () => setState(() {
+                                e.quitarMarcas();
+                                _otros.clear();
+                              }),
+                        icon: const Icon(Icons.clear_all),
+                        label: const Text('Limpiar'),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
+                      onPressed: e.verCatalogo,
+                      icon: const Icon(Icons.close),
+                      label: const Text('Cerrar'),
+                    ),
+                    const SizedBox(width: 8),
                     FilledButton.icon(
                       style: FilledButton.styleFrom(minimumSize: const Size(200, 48)),
                       onPressed: e.tarea == null && !faltaUnidad ? _crear : null,
@@ -773,7 +794,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
         textScaler: escala,
         maxLines: 1,
       )..layout()).width;
-      var w = 60.0;
+      var w = 30.0;
       for (final x in filas) {
         final m = switch (id) {
           'nombre' => medir(x.texto) + 4 + x.nivel * 20 + 22 + 40 + 24,
@@ -845,7 +866,10 @@ class _ListaMarcasState extends State<_ListaMarcas> {
               final x = filas[i];
               final por = _incluidaPor(filas, i);
               final heredada = por != null && por != i;
-              final tieneDentro = !x.suelta && (x.desplegable || _dentro(filas, i).isNotEmpty);
+              // Plegada, no se ven sus filas, pero sigue teniendo dentro: se puede volver a desplegar
+              // (y lo que estaba desplegado más abajo se recuerda).
+              final tieneDentro =
+                  !x.suelta && (x.desplegable || _plegados.contains(x.clave) || _dentro(filas, i).isNotEmpty);
               final abierta = _desplegada(x);
               void plegar() => setState(() {
                 if (x.desplegable) {

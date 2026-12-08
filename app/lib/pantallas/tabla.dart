@@ -135,9 +135,12 @@ class _TablaState<T> extends State<Tabla<T>> {
       textScaler: escala,
       maxLines: 1,
     )..layout()).width;
-    var w = medir(c.titulo, peso: FontWeight.w600) + 18;
-    for (final x in widget.filas) {
-      final m = medir(c.texto(x)) + (c.conIcono ? 28 : 0);
+    // Al contenido de las filas, no al título (solo si la columna está vacía).
+    final textos = [for (final x in widget.filas) c.texto(x)];
+    var w = textos.every((t) => t.isEmpty) ? medir(c.titulo, peso: FontWeight.w600) + 18 : 30.0;
+    for (final t in textos) {
+      if (t.isEmpty) continue;
+      final m = medir(t) + (c.conIcono ? 28 : 0) + (c.celda != null && !c.conIcono ? 16 : 0);
       if (m > w) w = m;
     }
     setState(() => _anchos['${widget.prefijo}.${c.id}'] = (w + 14).clamp(40, 1200).toDouble());

@@ -643,6 +643,7 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
         int64_t s_cat = 0;
         bool hecho_catalogo = false, hecho_sin_grupo = false;
         std::set<int64_t> hechos;
+        std::vector<int64_t> sueltas;
         for (const SelectionItem* it : mine) {
             const std::string& kind = it->kind;
             if (kind == "catalog") {
@@ -671,16 +672,88 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
             } else if (k == "unit") {
                 s_cat += unidad(it->id, cats[ci].name, 1);
             } else if (k == "folder" || k == "file") {
-                int64_t u = unit_of_entry(it->id);
+                sueltas.push_back(it->id);
+            }
+        }
+
+        // Carpetas y archivos marcados sueltos: cada uno sale debajo de su unidad y de todas sus
+        // carpetas de origen (en negrita, una sola vez aunque haya varios en la misma carpeta),
+        // para ver de dónde viene.
+        {
+            struct Suelta { int64_t unit; std::string orden; int64_t id; };
+            std::vector<Suelta> lista;
+            for (int64_t id : sueltas) {
+                int64_t u = unit_of_entry(id);
                 if (!u) continue;
                 Arbol& a = arbol(u);
-                auto e = a.by_id.find(it->id);
-                if (e == a.by_id.end()) continue;
-                std::string ruta = cat.path_of(it->id);
-                auto barra = ruta.find_last_of('\\');
-                ruta = barra == std::string::npos ? ruta : ruta.substr(0, barra);
-                s_cat += contenido(a, {e->second}, ruta, 1);
+                if (!a.by_id.count(id)) continue;
+                // Orden como en el Explorador: en cada nivel, primero las carpetas y luego los archivos.
+                std::string orden = std::string(a.by_id[id]->is_dir ? "0" : "1") + lower(a.by_id[id]->name);
+                for (auto p = a.by_id[id]->parent_id; p && a.by_id.count(*p); p = a.by_id[*p]->parent_id)
+                    orden = "0" + lower(a.by_id[*p]->name) + std::string(1, '\x01') + orden;
+                lista.push_back({u, orden, id});
             }
+            std::stable_sort(lista.begin(), lista.end(), [&](const Suelta& x, const Suelta& y) {
+                if (x.unit != y.unit) {
+                    auto nx = unit_by_id.count(x.unit) ? lower(unit_by_id[x.unit]->name) : "";
+                    auto ny = unit_by_id.count(y.unit) ? lower(unit_by_id[y.unit]->name) : "";
+                    return nx != ny ? nx < ny : x.unit < y.unit;
+                }
+                return x.orden < y.orden;
+            });
+            int64_t unidad_abierta = 0;
+            size_t r_unidad = 0;
+            int64_t s_unidad = 0;
+            std::string ruta_unidad;
+            std::vector<int64_t> pila;                       // carpetas de origen abiertas
+            std::vector<std::pair<size_t, int64_t>> filas;   // su fila y lo que suman
+            auto cerrar_hasta = [&](size_t n) {
+                while (pila.size() > n) {
+                    set_size(filas.back().first, filas.back().second);
+                    pila.pop_back();
+                    filas.pop_back();
+                }
+            };
+            auto cerrar_unidad = [&] {
+                cerrar_hasta(0);
+                if (unidad_abierta) set_size(r_unidad, s_unidad);
+                s_cat += s_unidad;
+                s_unidad = 0;
+                unidad_abierta = 0;
+            };
+            for (const Suelta& x : lista) {
+                Arbol& a = arbol(x.unit);
+                if (x.unit != unidad_abierta) {
+                    cerrar_unidad();
+                    unidad_abierta = x.unit;
+                    const Unit* u = unit_by_id.count(x.unit) ? unit_by_id[x.unit] : nullptr;
+                    std::string nombre = u ? u->name : "";
+                    r_unidad = add("Unidad: " + txtf(nombre, txt), cats[ci].name, 1, true, -1, "Unidad", "");
+                    ruta_unidad = nombre + ":";
+                }
+                // Carpetas desde la raíz de la unidad hasta la que contiene a esta.
+                std::vector<const Entry*> cadena;
+                for (auto p = a.by_id[x.id]->parent_id; p && a.by_id.count(*p); p = a.by_id[*p]->parent_id)
+                    cadena.insert(cadena.begin(), a.by_id[*p]);
+                size_t comun = 0;
+                while (comun < pila.size() && comun < cadena.size() && pila[comun] == cadena[comun]->id) ++comun;
+                cerrar_hasta(comun);
+                std::string ruta = ruta_unidad;
+                for (size_t i = 0; i < cadena.size(); ++i) {
+                    if (i >= comun) {
+                        ++nfolders;
+                        size_t r = add("Carpeta: " + txtf(cadena[i]->name, txt), ruta, static_cast<int>(2 + i), true, -1,
+                                       "Carpeta", format_date(cadena[i]->mtime, txt.date_format));
+                        pila.push_back(cadena[i]->id);
+                        filas.push_back({r, 0});
+                    }
+                    ruta += "\\" + cadena[i]->name;
+                }
+                int64_t sz = contenido(a, {a.by_id[x.id]}, ruta, static_cast<int>(2 + cadena.size()));
+                for (auto& f : filas) f.second += sz;
+                s_unidad += sz;
+            }
+            cerrar_unidad();
         }
         set_size(r_cat, s_cat);
     }

@@ -538,7 +538,7 @@ class _ListaContenidoState extends State<ListaContenido> {
 
   /// Ctrl+clic alterna la marca; Mayús+clic marca desde la última fila pulsada.
   /// Devuelve true si el clic era para marcar.
-  bool _clicDeMarca(int i, List<String> claves) {
+  bool _clicDeMarca(int i, List<String> claves, {String? elegida}) {
     final teclado = HardwareKeyboard.instance;
     if (teclado.isShiftPressed && _ancla != null && _ancla! < claves.length) {
       final a = _ancla! < i ? _ancla! : i, b = _ancla! < i ? i : _ancla!;
@@ -553,6 +553,8 @@ class _ListaContenidoState extends State<ListaContenido> {
     }
     _ancla = i;
     if (teclado.isControlPressed) {
+      // Como en Windows: la fila que ya estaba elegida con un clic normal cuenta como seleccionada.
+      if (e.marcados.isEmpty && elegida != null && elegida != claves[i]) e.ponerMarcas([elegida], true);
       e.alternarMarca(claves[i]);
       return true;
     }
@@ -947,7 +949,13 @@ class _ListaContenidoState extends State<ListaContenido> {
                               semantica: '${x.esCarpeta ? 'Carpeta' : 'Archivo'} ${x.nombre}',
                               ayuda: ayudaEntrada(e, x),
                               onTap: () {
-                                if (_clicDeMarca(i, claves)) return;
+                                if (_clicDeMarca(
+                                  i,
+                                  claves,
+                                  elegida: iMarcada >= 0 && iMarcada < claves.length ? claves[iMarcada] : null,
+                                )) {
+                                  return;
+                                }
                                 // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
                                 final yaElegida = i == iMarcada;
                                 _foco.requestFocus();
@@ -1095,7 +1103,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                         semantica: '${u.nodo is NodoUnidad ? 'Unidad' : 'Grupo'} ${u.nombre}',
                         ayuda: ayudaNodo(e, u.nodo),
                         onTap: () {
-                          if (_clicDeMarca(i, claves)) return;
+                          if (_clicDeMarca(i, claves, elegida: _unidadMarcada)) return;
                           setState(() => _unidadMarcada = u.nodo.clave);
                         },
                         onDoubleTap: () => _entrar(u),
@@ -1314,8 +1322,11 @@ double anchoJusto(
     return tp.width;
   }
 
-  var w = medir(titulo, FontWeight.w600) + 18; // título y flecha de orden
+  // Se ajusta a lo que hay en las filas (archivos, carpetas…), no al título de la columna;
+  // solo si la columna está vacía se usa el título.
+  var w = textos.every((t) => t.isEmpty) ? medir(titulo, FontWeight.w600) + 18 : 30.0;
   for (final t in textos) {
+    if (t.isEmpty) continue;
     final m = medir(t, negrita ? FontWeight.w600 : null) + (icono ? 24 : 0);
     if (m > w) w = m;
   }
