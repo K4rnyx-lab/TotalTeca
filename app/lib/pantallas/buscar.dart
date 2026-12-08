@@ -538,7 +538,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
         },
         colorTexto: (context, x) => colorTexto(context, x),
         ayuda: (x) => [
-          ayudaEntrada(e, x),
+          ayudaEntrada(e.sesion, x),
           if (nCopias(x) > 1) 'Hay ${nCopias(x)} copias de este archivo en los resultados.',
         ].join('\n'),
         columnas: [

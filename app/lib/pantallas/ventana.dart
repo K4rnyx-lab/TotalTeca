@@ -51,12 +51,22 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       ..alCambiar = _alCambiarUnidades
       ..alDiscoEnBlanco = _alDiscoEnBlanco
       ..empezar();
-    // Al arrancar: el catálogo que se pasa al programa o, si no, el último que estaba abierto.
-    final r =
-        widget.abrirAlEmpezar ??
-        (estado.ajustes.abrirUltimos ? estado.ajustes.abiertos.where((x) => File(x).existsSync()).firstOrNull : null);
-    if (r != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => abrirCatalogo(context, estado, r));
+    // Al arrancar: el catálogo que se pasa al programa o, si no, todos los que estaban abiertos.
+    final rutas = widget.abrirAlEmpezar != null
+        ? [widget.abrirAlEmpezar!]
+        : estado.ajustes.abrirUltimos
+        ? estado.ajustes.abiertos.where((x) => File(x).existsSync()).toList()
+        : <String>[];
+    if (rutas.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        // Se queda activo el primero, como estaba.
+        for (final r in rutas) {
+          if (!mounted) return;
+          await abrirCatalogo(context, estado, r);
+        }
+        final primero = estado.sesionDe(rutas.first);
+        if (primero != null) estado.activar(primero);
+      });
     }
   }
 
@@ -66,7 +76,13 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     if (!mounted) return true;
     // Si hay un cuadro abierto (p. ej. otra pregunta), se cierra primero para poder preguntar.
     Navigator.of(context).popUntil((r) => r.isFirst);
-    return puedeCerrarCatalogo(context, estado);
+    // Se pregunta por cada catálogo abierto con cambios sin guardar.
+    for (final s in estado.conCambios.toList()) {
+      if (!mounted) return true;
+      estado.activar(s);
+      if (!await puedeCerrarCatalogo(context, estado, s)) return false;
+    }
+    return true;
   }
 
   bool _teclaGlobal(KeyEvent ev) {
@@ -91,7 +107,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       ..alCambiar = null
       ..alDiscoEnBlanco = null
       ..parar();
-    estado.cerrar(avisar: false);
+    estado.cerrarTodos();
     super.dispose();
   }
 
@@ -176,12 +192,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       if (v.capacidad > 0) tamanoLegible(v.capacidad),
       if (v.sistemaArchivos.isNotEmpty) v.sistemaArchivos,
     ].join(' · ');
-    final ya = v.serie.isEmpty || !_hayCatalogo
-        ? <Unidad>[]
-        : [
-            for (final u in estado.unidades)
-              if (u.serie == v.serie) u,
-          ];
+    final ya = _hayCatalogo ? estado.unidadesConSerie(v.serie) : const <({SesionCatalogo s, Unidad u})>[];
     void cerrar() => _quitarAviso(raiz);
     // El aviso solo se quita si de verdad se lee la unidad (cancelar lo deja).
     Future<void> anadir() async {
@@ -225,15 +236,16 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       ];
     } else {
       texto =
-          'Se ha conectado $nombre. Ya está en el catálogo como «${ya.first.nombre}»'
+          'Se ha conectado $nombre. Ya está en el catálogo como ${estado.nombreConCatalogo(ya.first)}'
           '${ya.length > 1 ? ' y ${cuenta(ya.length - 1, 'unidad más', 'unidades más')}' : ''}'
-          '${ya.first.modificada.isNotEmpty ? ', leída el ${fechaIsoLegible(ya.first.modificada)}' : ''}.';
+          '${ya.first.u.modificada.isNotEmpty ? ', leída el ${fechaIsoLegible(ya.first.u.modificada)}' : ''}.';
       botones = [
         TextButton(
           onPressed: () {
+            estado.activar(ya.first.s);
             estado.verCatalogo();
-            estado.desplegarHasta(estado.rutaUnidad(ya.first.id));
-            estado.irA(ya.first.id, null);
+            estado.desplegarHasta(estado.rutaUnidad(ya.first.u.id));
+            estado.irA(ya.first.u.id, null);
           },
           child: const Text('Ver en el catálogo'),
         ),
@@ -243,9 +255,10 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
           onPressed: !_libre
               ? null
               : () async {
+                  estado.activar(ya.first.s);
                   estado.verCatalogo();
-                  estado.irA(ya.first.id, null);
-                  if (await actualizarUnidad(context, estado, unidad: ya.first)) cerrar();
+                  estado.irA(ya.first.u.id, null);
+                  if (await actualizarUnidad(context, estado, unidad: ya.first.u)) cerrar();
                 },
           label: const Text('Actualizar…'),
         ),

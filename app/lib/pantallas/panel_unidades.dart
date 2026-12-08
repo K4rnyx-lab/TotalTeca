@@ -86,12 +86,7 @@ class PanelUnidades extends StatelessWidget {
     final soporte = v?.tipoSoporte ?? (l != null ? 1 : 0);
     final libre = estado.tarea == null;
     final hay = estado.catalogo != null;
-    final ya = v == null || v.serie.isEmpty || !hay
-        ? const <Unidad>[]
-        : [
-            for (final x in estado.unidades)
-              if (x.serie == v.serie) x,
-          ];
+    final ya = v == null || !hay ? const <({SesionCatalogo s, Unidad u})>[] : estado.unidadesConSerie(v.serie);
 
     final String nombre;
     final String detalle;
@@ -117,7 +112,7 @@ class PanelUnidades extends StatelessWidget {
           ? ''
           : ya.isEmpty
           ? 'No está en el catálogo'
-          : 'En el catálogo: «${ya.first.nombre}»${ya.length > 1 ? ' y ${ya.length - 1} más' : ''}';
+          : 'En el catálogo: ${estado.nombreConCatalogo(ya.first)}${ya.length > 1 ? ' y ${ya.length - 1} más' : ''}';
       detalle = [tipo, if (u.enLaNube) 'En la nube', if (estadoCatalogo.isNotEmpty) estadoCatalogo].join(' · ');
     }
 
@@ -136,12 +131,13 @@ class PanelUnidades extends StatelessWidget {
       if (u.legible && ya.isNotEmpty)
         (
           Icons.sync,
-          'Actualizar «${ya.first.nombre}»…',
+          'Actualizar «${ya.first.u.nombre}»…',
           libre
               ? () {
+                  estado.activar(ya.first.s);
                   estado.verCatalogo();
-                  estado.irA(ya.first.id, null);
-                  actualizarUnidad(context, estado, unidad: ya.first);
+                  estado.irA(ya.first.u.id, null);
+                  actualizarUnidad(context, estado, unidad: ya.first.u);
                 }
               : null,
         ),
@@ -150,9 +146,10 @@ class PanelUnidades extends StatelessWidget {
           Icons.visibility_outlined,
           'Ver en el catálogo',
           () {
+            estado.activar(ya.first.s);
             estado.verCatalogo();
-            estado.desplegarHasta(estado.rutaUnidad(ya.first.id));
-            estado.irA(ya.first.id, null);
+            estado.desplegarHasta(estado.rutaUnidad(ya.first.u.id));
+            estado.irA(ya.first.u.id, null);
           },
         ),
       if (u.expulsable)
