@@ -451,6 +451,46 @@ class Catalogo {
     return [for (final e in jsonDecode(texto) as List) Entrada.desdeJson(e as Map<String, dynamic>)];
   }
 
+  /// Qué duplicados buscar (suma de bits, como tt_duplicates).
+  static const dupNombreYTamano = 1, dupSoloTamano = 2, dupCarpetas = 4;
+
+  /// Busca duplicados (no borra nada). [que]: suma de [dupNombreYTamano], [dupSoloTamano] y
+  /// [dupCarpetas]. [tamanoMin]: tamaño mínimo de archivos y carpetas; [tamanoMinSoloTamano]: el de
+  /// «solo mismo tamaño» (null = 100 MB). [unidades]: vacío = todas. [limite]: 0 = sin límite.
+  Future<ResultadoDuplicados> duplicados({
+    int que = dupNombreYTamano,
+    int? tamanoMin,
+    int? tamanoMinSoloTamano,
+    List<int> unidades = const [],
+    int limite = 0,
+  }) async {
+    final texto = await _tarea(
+      (n, c) => conCadenas([
+        unidades.join(','),
+      ], (s) => n.tomar(n.duplicates(c, que, tamanoMin ?? -1, tamanoMinSoloTamano ?? -1, s[0], limite))),
+    );
+    return ResultadoDuplicados.desdeJson(jsonDecode(texto) as Map<String, dynamic>);
+  }
+
+  /// Informe de duplicados con las mismas opciones que [duplicados] (sin límite de grupos).
+  /// [arbol]: cada grupo con sus copias debajo; si no, una fila por copia (en CSV, siempre así).
+  Future<void> informeDuplicados(
+    String formato,
+    String destino, {
+    int que = dupNombreYTamano,
+    int? tamanoMin,
+    int? tamanoMinSoloTamano,
+    List<int> unidades = const [],
+    bool arbol = true,
+  }) => _tarea((n, c) {
+    final r = conCadenas([
+      unidades.join(','),
+      formato,
+      destino,
+    ], (s) => n.reportDuplicates(c, que, tamanoMin ?? -1, tamanoMinSoloTamano ?? -1, s[0], s[1], s[2], arbol ? 1 : 0));
+    if (r != 0) throw ErrorNucleo(n.ultimoError());
+  });
+
   Future<ResultadoImportacion> importarCdBank(String cba) async {
     final texto = await _tarea((n, c) => conCadenas([cba], (s) => n.tomar(n.importCdbank(c, s[0]))));
     _cambio();

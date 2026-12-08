@@ -358,6 +358,13 @@ final _porExtension = {
 
 TipoArchivo tipoDe(Entrada e) => e.esCarpeta ? tipoCarpeta : _porExtension[e.extension.toLowerCase()] ?? tipoOtro;
 
+/// Tipo de un archivo por su nombre (para lo que no es una [Entrada], como las copias de Duplicados).
+TipoArchivo tipoPorNombre(String nombre, {bool carpeta = false}) {
+  if (carpeta) return tipoCarpeta;
+  final k = nombre.lastIndexOf('.');
+  return k <= 0 ? tipoOtro : _porExtension[nombre.substring(k + 1).toLowerCase()] ?? tipoOtro;
+}
+
 IconData iconoEntrada(Entrada e) => tipoDe(e).icono;
 
 /// Color del icono de una entrada (las carpetas, en su ámbar de siempre).

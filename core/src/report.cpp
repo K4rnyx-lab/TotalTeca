@@ -788,6 +788,79 @@ ReportTable report_space(Catalog& cat, const TextOptions& txt) {
     return t;
 }
 
+ReportTable report_duplicates(Catalog& cat, const DuplicateReport& rep, const DuplicatesReportOptions& opt,
+                              const TextOptions& txt) {
+    ReportTable t;
+    t.title = "Informe de duplicados";
+    t.subtitle = "Generado el " + today_label(txt) + " por TotalTeca 2026" +
+                 (opt.scope.empty() ? " · todo el catálogo" : " · " + opt.scope);
+    if (opt.tree) {
+        t.headers = {"Nombre", "Tipo", "Copias", "Tamaño", "Se liberaría", "Unidad", "Ruta", "Fecha"};
+        t.right_align = {false, false, true, true, true, false, false, false};
+    } else {
+        t.headers = {"Grupo", "Nombre", "Tipo", "Copias", "Tamaño", "Se liberaría", "Unidad", "Ruta", "Fecha"};
+        t.right_align = {true, false, false, true, true, true, false, false, false};
+    }
+    std::map<int64_t, std::string> unit_name;
+    for (auto& u : cat.units()) unit_name[u.id] = u.name;
+    auto kind_label = [](DuplicateKind k) {
+        switch (k) {
+            case DuplicateKind::NameAndSize: return std::string("Mismo nombre y tamaño");
+            case DuplicateKind::SizeOnly: return std::string("Mismo tamaño");
+            default: return std::string("Carpeta duplicada");
+        }
+    };
+    auto size = [&](int64_t b) { return human_size(b, txt.size_base, txt.numbers); };
+    // Ruta dentro de la unidad: «Disco:\Música\01.flac» -> «\Música\01.flac».
+    auto relative = [&](const DuplicateItem& it) {
+        auto u = unit_name.find(it.unit_id);
+        const std::string pre = (u == unit_name.end() ? std::string() : u->second) + ":";
+        return it.path.compare(0, pre.size(), pre) == 0 ? it.path.substr(pre.size()) : it.path;
+    };
+    auto base_name = [](const std::string& path) {
+        auto k = path.find_last_of('\\');
+        return k == std::string::npos ? path : path.substr(k + 1);
+    };
+    size_t n = 0;
+    for (auto& g : rep.groups) {
+        ++n;
+        const std::string copies = group_thousands(static_cast<int64_t>(g.items.size()), txt.numbers);
+        std::string size_cell = size(g.size);
+        if (g.kind == DuplicateKind::Folder)
+            size_cell += " (" + group_thousands(g.files, txt.numbers) + (g.files == 1 ? " archivo)" : " archivos)");
+        if (opt.tree) {
+            t.rows.push_back({txtf(g.name, txt), kind_label(g.kind), copies, size_cell, size(g.wasted), "", "", ""});
+            t.row_levels.push_back(0);
+            t.row_bold.push_back(true);
+        }
+        for (auto& it : g.items) {
+            auto u = unit_name.find(it.unit_id);
+            const std::string unit = u == unit_name.end() ? "" : txtf(u->second, txt);
+            const std::string date = it.mtime ? format_date(it.mtime, txt.date_format) : "";
+            const std::string rel = txtf(relative(it), txt);
+            if (opt.tree) {
+                t.rows.push_back({txtf(base_name(it.path), txt), "", "", size(it.size), "", unit, rel, date});
+                t.row_levels.push_back(1);
+                t.row_bold.push_back(false);
+            } else {
+                t.rows.push_back({std::to_string(n), txtf(base_name(it.path), txt), kind_label(g.kind), copies,
+                                  size_cell, size(g.wasted), unit, rel, date});
+            }
+        }
+    }
+    t.totals.assign(t.headers.size(), "");
+    const int64_t ng = static_cast<int64_t>(rep.groups.size());
+    t.totals[0] = "Total: " + group_thousands(ng, txt.numbers) + (ng == 1 ? " grupo, " : " grupos, ") +
+                  group_thousands(rep.duplicate_items, txt.numbers) +
+                  (rep.duplicate_items == 1 ? " copia de más" : " copias de más");
+    t.totals[opt.tree ? 4 : 5] = size(rep.total_wasted);
+    t.notes.push_back("«Se liberaría»: espacio que quedaría libre dejando una sola copia de cada grupo.");
+    t.notes.push_back("«Mismo tamaño»: archivos con distinto nombre e igual tamaño; compruébalos antes de borrar nada.");
+    t.notes.push_back("Este informe no borra nada: los discos y el catálogo quedan como estaban.");
+    t.notes.push_back(size_note(txt));
+    return t;
+}
+
 // --- Excel, Word y LibreOffice ---------------------------------------------
 
 namespace {

@@ -162,4 +162,4 @@ test_media con archivos de tests/media). En Flutter: `Entrada.multimedia`, colum
 Álbum, Año, Género, Resolución, Códec de vídeo/audio, Bitrate, Frecuencia, Canales), recuadro al pasar el ratón,
 Propiedades y casilla «Leer propiedades de audio y vídeo» al añadir (`ajustes.leerMultimedia`).
 Descartado por el usuario (08/12/2026): miniaturas de imágenes (propuesta 3), porque el catálogo crecería mucho.
-La pantalla de duplicados la estaba haciendo un ayudante en un worktree (.claude/worktrees/agent-a5f0…).
+Pantalla de duplicados hecha (08/12/2026): módulo «Duplicados» con informe (núcleo `tt_duplicates`/`tt_report_duplicates`); sus tamaños mínimos usan unidades decimales (Buscar usa 1024: avisar al usuario).

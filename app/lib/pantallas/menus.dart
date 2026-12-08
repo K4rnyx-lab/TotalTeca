@@ -82,6 +82,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           si(true, () => anadirUnidad(context, e)),
           atajo: 'Ctrl+D',
         ),
+        _opcion(Icons.file_copy_outlined, 'Buscar duplicados…', si(true, () => e.verDuplicados(unidades: const []))),
         const PopupMenuDivider(),
         _opcion(
           Icons.edit_outlined,
@@ -129,6 +130,14 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
             e.seleccionar(n);
             anadirUnidad(context, e);
           }),
+        ),
+        _opcion(
+          Icons.file_copy_outlined,
+          'Buscar duplicados en este grupo…',
+          si(
+            e.unidadesDeGrupo(id, conSubgrupos: true).isNotEmpty,
+            () => e.verDuplicados(unidades: [for (final u in e.unidadesDeGrupo(id, conSubgrupos: true)) u.id]),
+          ),
         ),
         const PopupMenuDivider(),
         _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(true, () => renombrarNodo(context, e, n)), atajo: 'F2'),
