@@ -11,6 +11,7 @@
 #include <unordered_map>
 
 #include "totalteca/collection.hpp"
+#include "totalteca/optical.hpp"
 #include "totalteca/text.hpp"
 
 #include <sqlite3.h>
@@ -117,10 +118,11 @@ void insert_scan(Catalog& cat, int64_t unit_id, const ScanResult& scan, std::opt
             e.parent_id = it != dir_ids.end() ? std::optional<int64_t>(it->second) : parent_root;
         }
         e.is_dir = se.is_dir;
-        e.ext = se.is_dir ? "" : extension_of(e.name);
+        e.ext = se.is_dir ? "" : (se.ext.empty() ? extension_of(e.name) : se.ext);
         e.size = se.size;
         e.mtime = se.mtime;
         e.attr = se.attr;
+        e.duration_ms = se.duration_ms;
         cat.add_entry(e);
         if (se.is_dir) dir_ids[se.rel_path] = e.id;
     }
@@ -264,7 +266,16 @@ VolumeInfo volume_of(const std::string& path) {
             v.free_space = static_cast<int64_t>(freeb.QuadPart);
         }
         switch (GetDriveTypeW(root)) {
-            case DRIVE_CDROM: v.media_type = v.capacity > 900000000 ? 2 : 1; break;  // más de 900 MB: DVD
+            case DRIVE_CDROM: {
+                v.media_type = v.capacity > 900000000 ? 2 : 1;  // más de 900 MB: DVD
+                // Audio CD o CD mixto: según las pistas de su tabla de contenidos.
+                auto toc = read_toc(v.root);
+                bool audio = false, datos = false;
+                for (auto& t : toc)
+                    if (t.track != 0xAA) (t.data ? datos : audio) = true;
+                if (audio) v.media_type = datos ? 6 : 5;
+                break;
+            }
             case DRIVE_REMOVABLE: v.media_type = 3; break;
             case DRIVE_FIXED: v.media_type = 4; break;  // también los discos USB externos
             default: break;
@@ -311,6 +322,26 @@ ScanResult scan(const std::string& path, const ScanOptions& opt) {
     if (!r.source_path.empty()) {
         for (auto& ch : r.source_path)
             if (ch == '\\') ch = '/';
+    }
+
+    // Audio CD (o la parte de audio de un CD mixto): las pistas, con su duración, en vez de los
+    // archivos .cda que muestra Windows (accesos de 44 bytes que no dicen nada).
+    std::vector<ScannedEntry> pistas;
+    if ((r.volume.media_type == 5 || r.volume.media_type == 6) && r.source_path.empty()) {
+        char nombre[32];
+        for (auto& a : audio_tracks_from_toc(read_toc(r.volume.root))) {
+            ScannedEntry se;
+            std::snprintf(nombre, sizeof nombre, "Pista %02d", a.number);
+            se.rel_path = nombre;
+            se.size = a.bytes();
+            se.duration_ms = a.duration_ms();
+            se.ext = "cda";
+            pistas.push_back(std::move(se));
+        }
+    }
+    if (r.volume.media_type == 5 && !pistas.empty()) {
+        r.entries = std::move(pistas);
+        return r;
     }
 
     auto it = fs::recursive_directory_iterator(base, fs::directory_options::skip_permission_denied, ec);
@@ -374,6 +405,18 @@ ScanResult scan(const std::string& path, const ScanOptions& opt) {
         if (is_dir) se.attr |= 16;
         r.entries.push_back(std::move(se));
         if (opt.progress && (++count % 2000 == 0) && !opt.progress(count, r.entries.back().rel_path)) break;
+    }
+    // CD mixto: las pistas de audio en una carpeta aparte.
+    if (!pistas.empty()) {
+        ScannedEntry carpeta;
+        carpeta.rel_path = "Pistas de audio";
+        carpeta.is_dir = true;
+        carpeta.attr = 16;
+        r.entries.push_back(carpeta);
+        for (auto& p : pistas) {
+            p.rel_path = carpeta.rel_path + "/" + p.rel_path;
+            r.entries.push_back(std::move(p));
+        }
     }
     // Carpetas antes que su contenido (orden estable para insertar).
     std::stable_sort(r.entries.begin(), r.entries.end(), [](const ScannedEntry& a, const ScannedEntry& b) {

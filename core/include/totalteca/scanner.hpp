@@ -25,7 +25,7 @@ struct VolumeInfo {
     int64_t capacity = 0;
     int64_t free_space = 0;
     // Tipo de soporte, como Unit::media_type: 0 desconocido, 1 CD, 2 DVD,
-    // 3 extraíble (pendrive, tarjeta), 4 disco duro.
+    // 3 extraíble (pendrive, tarjeta), 4 disco duro, 5 Audio CD, 6 CD mixto (audio y datos).
     int media_type = 0;
 };
 
@@ -38,6 +38,8 @@ struct ScannedEntry {
     int64_t size = 0;
     int64_t mtime = 0;
     int32_t attr = 0;
+    int64_t duration_ms = 0;  // pistas de Audio CD
+    std::string ext;          // si no está vacío, en lugar de la extensión del nombre («Pista 01» → "cda")
 };
 
 struct ScanResult {

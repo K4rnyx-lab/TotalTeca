@@ -34,6 +34,14 @@ TT_API TTCatalog* tt_open(const char* path);
 TT_API TTCatalog* tt_open_compressed(const char* ttcz_path, const char* work_path);
 /* Progreso de la descompresión en curso (0–1000) o -1 si no hay ninguna; se puede llamar desde otro hilo. */
 TT_API int tt_open_progress(void);
+
+/* Lectores de CD/DVD/Blu-ray: [{"root","media","blank","profile","profile_name","blank_capacity",
+   "audio_tracks","data_tracks","audio_ms","label"}] (vacío fuera de Windows). */
+TT_API char* tt_optical_drives(void);
+/* Expulsa un CD/DVD o quita con seguridad un pendrive o disco USB ("E:\"). 0 = bien; -1 = ver tt_last_error. */
+TT_API int tt_eject(const char* root);
+/* Comentario de un archivo o carpeta. */
+TT_API int tt_set_comment(TTCatalog* c, int64_t entry_id, const char* comment);
 TT_API void tt_close(TTCatalog* c);
 /* Guardar copia: compressed = 0 (.ttc) o 1 (.ttcz). Devuelve 0 si va bien. */
 TT_API int tt_save_as(TTCatalog* c, const char* dest_path, int compressed);
