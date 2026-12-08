@@ -151,3 +151,7 @@ reenvía al activo). Abrir, crear o importar no cierra los demás; todos salen e
 al arrancar se abren todos los que estaban abiertos; informes «Lo que elijas» con marcas de todos (botones por
 catálogo); Copiar/Mover y Añadir a otro catálogo abierto usan el mismo (sin guardar solo); unidades conectadas se
 buscan en todos. Buscar sigue siendo del catálogo activo. Prueba: app/test/varios_catalogos_test.dart.
+Decisión del usuario (08/12/2026): todo lo pendiente (propuestas 1-7, mejoras aceptadas, MusicBrainz, bloques 2 y 4,
+inglés) entra ANTES de la versión 1.0. Orden: terminar todo → portable para pruebas (no pasar enlaces de prueba
+hasta entonces) → cuando pase las pruebas, instalador. Audio/vídeo: también etiquetas (título, artista, álbum,
+año, género) como el Explorador de Windows; núcleo en `core/include/totalteca/media.hpp` (en curso).
