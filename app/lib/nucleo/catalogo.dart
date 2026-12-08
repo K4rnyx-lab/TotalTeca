@@ -150,6 +150,9 @@ class Catalogo {
   /// Elementos leídos en la lectura de unidad en curso (-1 si no se está leyendo).
   static int leidos() => _n.scanProgress();
 
+  /// Al leer unidades, leer también las propiedades y etiquetas de audio y vídeo.
+  static set leerMultimedia(bool v) => _n.setReadMedia(v ? 1 : 0);
+
   /// Cancela la lectura en curso: termina con «Lectura cancelada.» y el catálogo no cambia.
   static void cancelarLectura() => _n.cancelScan();
 

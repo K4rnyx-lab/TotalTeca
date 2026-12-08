@@ -92,6 +92,9 @@ class Ajustes {
   /// Avisar al conectar una unidad o meter un disco.
   bool avisarUnidades = true;
 
+  /// Al añadir o actualizar unidades, leer las propiedades y etiquetas de audio y vídeo.
+  bool leerMultimedia = true;
+
   /// Panel «Unidades conectadas» desplegado.
   bool panelUnidades = true;
 
@@ -143,6 +146,7 @@ class Ajustes {
       a.tema = ThemeMode.values.byName(j['tema'] as String? ?? 'system');
       a.escalaTexto = (j['escala_texto'] as num?)?.toDouble() ?? 1.0;
       a.avisarUnidades = j['avisar_unidades'] as bool? ?? true;
+      a.leerMultimedia = j['leer_multimedia'] as bool? ?? true;
       a.panelUnidades = j['panel_unidades'] as bool? ?? true;
       a.unidadesPorEspacioLibre = j['unidades_por_espacio_libre'] as bool? ?? false;
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
@@ -227,6 +231,7 @@ class Ajustes {
           'tema': tema.name,
           'escala_texto': escalaTexto,
           'avisar_unidades': avisarUnidades,
+          'leer_multimedia': leerMultimedia,
           'panel_unidades': panelUnidades,
           'unidades_por_espacio_libre': unidadesPorEspacioLibre,
           'abrir_ultimos': abrirUltimos,
