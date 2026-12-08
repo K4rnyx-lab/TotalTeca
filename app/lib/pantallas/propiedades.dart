@@ -8,6 +8,7 @@ import '../estado.dart';
 import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
+import '../util/musicbrainz.dart';
 import 'iconos.dart';
 
 /// Qué es cada elemento del árbol, en palabras (también para la cabecera).
@@ -117,15 +118,23 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
       ];
       final conectada = Catalogo.rutaConectadaAsync(u).then((r) => r ?? 'No (no se encuentra su número de serie)');
       String pct(int a) => u.capacidad > 0 ? ' (${(a * 100 / u.capacidad).toStringAsFixed(0)} %)' : '';
-      final pistas = u.tipoSoporte == 5 ? e.contenido(u.id, null).where((x) => x.duracion > 0).toList() : null;
+      final pistas = _pistasCd(e, u);
+      final album = pistas?.map((x) => x.multimedia).where((m) => m.album.isNotEmpty).firstOrNull;
       return _dialogo(
         context,
         iconoSoporte(u.soporteMostrado),
         u.nombre,
         claseUnidad(u.soporteMostrado),
         colorIcono: colorSoporte(context, u.soporteMostrado),
+        portada: album == null || album.idMusicBrainz.isEmpty ? null : DiscoMB.caratula(album.idMusicBrainz),
         [
-          if (pistas != null)
+          if (album != null) ...[
+            ('Álbum', album.album),
+            if (album.artista.isNotEmpty) ('Artista', album.artista),
+            if (album.anio.isNotEmpty) ('Año', album.anio),
+            if (album.genero.isNotEmpty) ('Género', album.genero),
+          ],
+          if (pistas != null && pistas.isNotEmpty)
             ('Pistas', '${pistas.length} · ${duracionLegible(pistas.fold<int>(0, (s, x) => s + x.duracion))}'),
           ('Grupo', grupos.isEmpty ? 'Sin grupo' : grupos.join('\n')),
           if (u.etiqueta.isNotEmpty) ('Etiqueta del volumen', u.etiqueta),
@@ -180,6 +189,7 @@ Future<void> mostrarPropiedadesEntrada(BuildContext context, EstadoApp e, Entrad
       if (u != null) ('Unidad actualizada', u.modificada.isEmpty ? _sinFecha : fechaIsoLegible(u.modificada)),
     ],
     colorIcono: colorIcono(context, x),
+    portada: x.multimedia.idMusicBrainz.isEmpty ? null : DiscoMB.caratula(x.multimedia.idMusicBrainz),
     extra: totales == null
         ? null
         : FutureBuilder(
@@ -229,6 +239,7 @@ Future<void> _dialogo(
   List<(String, Object)> filas, {
   Color? colorIcono,
   Widget? extra,
+  String? portada,
 }) => showDialog<void>(
   context: context,
   builder: (d) {
@@ -255,7 +266,12 @@ Future<void> _dialogo(
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: [const Divider(), for (final (k, v) in filas) _fila(d, k, v), ?extra],
+            children: [
+              if (portada != null) _Portada(portada),
+              const Divider(),
+              for (final (k, v) in filas) _fila(d, k, v),
+              ?extra,
+            ],
           ),
         ),
       ),
@@ -263,6 +279,34 @@ Future<void> _dialogo(
     );
   },
 );
+
+/// Pistas de un CD de audio (en los CD mixtos, las de la carpeta «Pistas de audio»); null si no es un CD de audio.
+List<Entrada>? _pistasCd(EstadoApp e, Unidad u) {
+  if (u.tipoSoporte == 5) return e.contenido(u.id, null).where((x) => x.duracion > 0).toList();
+  if (u.tipoSoporte != 6) return null;
+  final carpeta = e.contenido(u.id, null).where((x) => x.esCarpeta && x.nombre == 'Pistas de audio').firstOrNull;
+  return carpeta == null ? null : e.contenido(u.id, carpeta.id).where((x) => x.duracion > 0).toList();
+}
+
+/// Carátula del disco desde Cover Art Archive (no se guarda en el catálogo; sin conexión no sale).
+class _Portada extends StatelessWidget {
+  const _Portada(this.url);
+  final String url;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: Image.network(
+        url,
+        height: 180,
+        fit: BoxFit.contain,
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        loadingBuilder: (_, hijo, progreso) => progreso == null ? hijo : const SizedBox(height: 180),
+      ),
+    ),
+  );
+}
 
 /// Líneas «Dato: valor» de audio y vídeo (recuadro al pasar el ratón y Propiedades).
 List<String> lineasMultimedia(Multimedia m) => [for (final (k, v) in datosMultimedia(m)) '$k: $v'];
