@@ -50,6 +50,13 @@ TT_API char* tt_optical_drives(void);
 TT_API int tt_eject(const char* root);
 /* Comentario de un archivo o carpeta. */
 TT_API int tt_set_comment(TTCatalog* c, int64_t entry_id, const char* comment);
+/* Propiedades de audio/vídeo de un archivo ("clave=valor" por líneas, como en el JSON "media"). */
+TT_API int tt_set_media(TTCatalog* c, int64_t entry_id, const char* media);
+/* Código de barras de una unidad. */
+TT_API int tt_unit_set_barcode(TTCatalog* c, int64_t unit_id, const char* barcode);
+/* Identificador de MusicBrainz del CD de audio de la unidad ("E:\"); "" si no hay CD de audio
+   (o fuera de Windows). Liberar con tt_free. */
+TT_API char* tt_disc_id(const char* root);
 /* Nombres alternativos de un archivo o carpeta, uno por línea (sustituyen a los que tuviera). */
 TT_API int tt_set_aliases(TTCatalog* c, int64_t entry_id, const char* aliases);
 TT_API void tt_close(TTCatalog* c);

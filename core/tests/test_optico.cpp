@@ -33,6 +33,23 @@ int main() {
     CHECK(audio_tracks_from_toc({}).empty());
     CHECK(audio_tracks_from_toc({{1, true, 0}, {0xAA, true, 1000}}).empty());
 
+    // Identificador de MusicBrainz: el ejemplo de la prueba oficial de libdiscid (22 pistas).
+    {
+        const int64_t d[] = {150,    9700,   25887,  39297,  53795,  63735,  77517,  94877,
+                             107270, 123552, 135522, 148422, 161197, 174790, 192022, 205545,
+                             218010, 228700, 239590, 255470, 266932, 288750};
+        std::vector<TocEntry> t;
+        for (int i = 0; i < 22; ++i) t.push_back({i + 1, false, d[i] - 150});
+        t.push_back({0xAA, false, 303602 - 150});
+        CHECK(musicbrainz_disc_id(t) == "xUp1F2NkfP8s8jaeFn_Av3jNEI4-");
+        // El mismo audio con una sesión de datos detrás (CD Extra) da el mismo identificador.
+        t.back() = {23, true, 303602 - 150 + 11400};
+        t.push_back({0xAA, true, 400000});
+        CHECK(musicbrainz_disc_id(t) == "xUp1F2NkfP8s8jaeFn_Av3jNEI4-");
+        CHECK(musicbrainz_disc_id({}).empty());
+        CHECK(musicbrainz_disc_id({{1, true, 0}, {0xAA, true, 1000}}).empty());
+    }
+
     CHECK(profile_name(0x09) == "CD-R");
     CHECK(profile_name(0x1B) == "DVD+R");
     CHECK(blank_capacity(0x09) == 700000000LL);

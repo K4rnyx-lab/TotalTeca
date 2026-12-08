@@ -153,6 +153,19 @@ class Multimedia {
   String get anio => _d['y'] ?? '';
   String get genero => _d['g'] ?? '';
 
+  /// Edición de MusicBrainz (CD de audio), para mostrar la carátula.
+  String get idMusicBrainz => _d['mb'] ?? '';
+
+  /// Copia con estos valores (los vacíos no cambian nada).
+  Multimedia con(Map<String, String> v) => Multimedia._({
+    ..._d,
+    for (final e in v.entries)
+      if (e.value.trim().isNotEmpty) e.key: e.value.replaceAll(RegExp(r'[\r\n]+'), ' ').trim(),
+  });
+
+  /// Como lo guarda el núcleo: «clave=valor» por líneas.
+  String aTexto() => [for (final e in _d.entries) '${e.key}=${e.value}'].join('\n');
+
   String get resolucion => ancho > 0 && alto > 0 ? '$ancho × $alto' : '';
   String get canalesLegible => switch (canales) {
     0 => '',

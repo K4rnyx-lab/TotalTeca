@@ -1,6 +1,10 @@
 // TotalTeca 2026 – lectores ópticos (ver optical.hpp).
 #include "totalteca/optical.hpp"
 
+#include <cstdio>
+
+#include "totalteca/hashing.hpp"
+
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -26,6 +30,42 @@ std::vector<AudioTrack> audio_tracks_from_toc(const std::vector<TocEntry>& toc) 
         if (next.data && next.track != 0xAA) fin -= 11400;
         if (fin <= t.lba) continue;
         out.push_back({t.track, fin - t.lba});
+    }
+    return out;
+}
+
+std::string musicbrainz_disc_id(const std::vector<TocEntry>& toc) {
+    // Pistas de audio y final del audio (lead-out o principio de la sesión de datos - 11 400).
+    int primera = 0, ultima = 0;
+    int64_t fin = 0;
+    int64_t desplaz[100] = {};
+    for (size_t i = 0; i + 1 < toc.size(); ++i) {
+        const auto& t = toc[i];
+        if (t.data || t.track < 1 || t.track > 99) continue;
+        if (primera == 0) primera = t.track;
+        ultima = t.track;
+        desplaz[t.track] = t.lba + 150;
+        const auto& sig = toc[i + 1];
+        fin = sig.lba + 150 - ((sig.data && sig.track != 0xAA) ? 11400 : 0);
+    }
+    if (primera == 0 || fin <= 0) return "";
+    desplaz[0] = fin;
+    char texto[4 + 100 * 8 + 1];
+    std::snprintf(texto, 5, "%02X%02X", primera, ultima);
+    for (int i = 0; i < 100; ++i)
+        std::snprintf(texto + 4 + i * 8, 9, "%08X", static_cast<unsigned>(i == 0 || (i >= primera && i <= ultima) ? desplaz[i] : 0));
+    Sha1 h;
+    h.update(texto, 4 + 100 * 8);
+    const auto d = h.finish();
+    // Base64 con «.», «_» y «-» en lugar de «+», «/» y «=».
+    static const char* abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._";
+    std::string out;
+    for (size_t i = 0; i < d.size(); i += 3) {
+        const uint32_t v = (d[i] << 16) | ((i + 1 < d.size() ? d[i + 1] : 0) << 8) | (i + 2 < d.size() ? d[i + 2] : 0);
+        out += abc[(v >> 18) & 63];
+        out += abc[(v >> 12) & 63];
+        out += i + 1 < d.size() ? abc[(v >> 6) & 63] : '-';
+        out += i + 2 < d.size() ? abc[v & 63] : '-';
     }
     return out;
 }
