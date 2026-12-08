@@ -23,8 +23,8 @@ https://claude.ai/artifact/6GnNF1fVU1ToMgZExbnsoN
 - Windows: instalador y versión portable (el usuario prefiere «portable», no «portátil»).
 - Interfaz amigable al estilo Easy CD-DA, no al de CD Bank.
 - Icono: cuadrado redondeado verde azulado (#0F766E), disco claro, «T» ámbar (#F59E0B) en el centro, triángulo de reproducción rojo teja (#B5574E).
-- Extensiones de catálogo: .tteca (normal) y .ttecaz (comprimido), decisión del usuario el 07/12/2026
-  porque .ttc es de las fuentes TrueType en Windows; los antiguos .ttc/.ttcz se siguen abriendo.
+- Extensiones de catálogo (08/12/2026): .tteca (comprimido, el principal) y .ttecadb (sin comprimir);
+  se siguen abriendo .ttecaz, .ttc, .ttcz y los .tteca de antes sin comprimir (se mira el contenido).
 - Versión: TotalTeca 2026, versión interna 1.0.0 (20261207).
 - No se incluye descifrado de DVD/Blu-ray protegidos ni se recomiendan programas para ello: solo aviso y alternativas legales.
 - Desarrollo en 6 fases: 1 catálogo · 2 etiquetado · 3 audio · 4 juegos · 5 vídeo · 6 móvil y extras.
@@ -100,6 +100,12 @@ Decisión del usuario (08/12/2026): dos versiones compiladas del mismo código. 
 versión de solo catalogación; la completa (ripeo, conversión, etiquetado, juegos, vídeo) llevará otro nombre
 (pendiente de elegir). Sin macOS. Propuesto, pendiente de confirmar: inglés tras los arreglos del bloque actual,
 Linux como tercer sistema y Android empezando por consultar y buscar.
+Decisiones del 08/12/2026 (pruebas de 13 puntos): .tteca = comprimido (formato principal) y .ttecadb = sin
+comprimir; el formato se reconoce por el contenido. CD de audio: datos de MusicBrainz (título, artista, año,
+pistas, código de barras, carátula) automáticos y desactivables; solo los discos que estén en su base. Sin
+aviso al conectar un lector vacío. El bloque 3 (varios catálogos en el árbol) se adelanta tras los arreglos.
+Nombre de la completa: el usuario prefiere «Suite Multimedia»/«Multimedia Suite»/Full/Complete (pendiente).
+Idioma: se elige en el primer arranque y se cambia en Inicio, junto con el color del tema; inglés antes que Android.
 
 ## Formato .cba de CD Bank (resumen)
 

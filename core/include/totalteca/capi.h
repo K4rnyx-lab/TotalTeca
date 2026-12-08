@@ -35,6 +35,11 @@ TT_API TTCatalog* tt_open_compressed(const char* ttcz_path, const char* work_pat
 /* Progreso de la descompresión en curso (0–1000) o -1 si no hay ninguna; se puede llamar desde otro hilo. */
 TT_API int tt_open_progress(void);
 
+/* Lectura de unidades en curso: elementos leídos hasta ahora (-1 si no se está leyendo) y
+   cancelarla (la función que lee termina con el error «Lectura cancelada.» sin cambiar nada). */
+TT_API long long tt_scan_progress(void);
+TT_API void tt_cancel_scan(void);
+
 /* Lectores de CD/DVD/Blu-ray: [{"root","media","blank","profile","profile_name","blank_capacity",
    "audio_tracks","data_tracks","audio_ms","label"}] (vacío fuera de Windows). */
 TT_API char* tt_optical_drives(void);

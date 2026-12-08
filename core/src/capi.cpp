@@ -1,6 +1,7 @@
 // TotalTeca 2026 – interfaz en C del núcleo (ver capi.h).
 #include "totalteca/capi.h"
 
+#include <atomic>
 #include <sqlite3.h>
 
 #include <cstdio>
@@ -328,9 +329,28 @@ void delete_units(sqlite3* db, const std::vector<int64_t>& ids) {
     }
 }
 
+// Lectura en curso: cuántos elementos van y si se ha pedido cancelar.
+std::atomic<long long> g_leidos{-1};
+std::atomic<bool> g_cancelar_lectura{false};
+
+totalteca::ScanResult escanear(const char* path, const totalteca::ScanOptions& opt) {
+    g_cancelar_lectura = false;
+    g_leidos = 0;
+    struct Fin {
+        ~Fin() { g_leidos = -1; }
+    } fin;
+    auto r = totalteca::scan(path, opt);
+    if (g_cancelar_lectura.exchange(false)) throw std::runtime_error("Lectura cancelada.");
+    return r;
+}
+
 // Lista de carpetas separadas por saltos de línea → ScanOptions.
 totalteca::ScanOptions only_options(const char* only) {
     totalteca::ScanOptions o;
+    o.progress = [](int64_t n, const std::string&) {
+        g_leidos = n;
+        return !g_cancelar_lectura.load();
+    };
     std::string all = only ? only : "", line;
     for (size_t i = 0; i <= all.size(); ++i) {
         if (i == all.size() || all[i] == '\n') {
@@ -731,7 +751,7 @@ char* tt_scan_plan(TTCatalog* c, const char* path) { return tt_scan_plan_ex(c, p
 char* tt_scan_plan_ex(TTCatalog* c, const char* path, const char* only) {
     if (!check(c)) return nullptr;
     return guard([&] {
-        auto s = totalteca::scan(path, only_options(only));
+        auto s = escanear(path, only_options(only));
         Obj o;
         o.str("label", s.volume.label).str("serial", s.volume.serial).str("filesystem", s.volume.filesystem)
             .str("source_path", s.source_path).str("only_paths", s.only_paths)
@@ -772,7 +792,7 @@ int64_t tt_scan_add_ex(TTCatalog* c, const char* path, const char* name, int64_t
     if (!check(c)) return -1;
     try {
         g_error.clear();
-        auto s = totalteca::scan(path, only_options(only));
+        auto s = escanear(path, only_options(only));
         std::string n = name && *name ? name : (s.source_path.empty() ? s.volume.label : s.source_path);
         auto id = totalteca::add_scan_as_unit(*c->cat, s, n,
                                               group_id > 0 ? std::optional<int64_t>(group_id) : std::nullopt);
@@ -790,7 +810,7 @@ int tt_scan_update(TTCatalog* c, const char* path, int64_t unit_id) {
         // Si la unidad solo incluía algunas carpetas, se vuelven a leer solo esas.
         auto u = c->cat->unit(unit_id);
         auto opt = only_options(u ? u->only_paths.c_str() : nullptr);
-        totalteca::apply_update(*c->cat, unit_id, totalteca::scan(path, opt));
+        totalteca::apply_update(*c->cat, unit_id, escanear(path, opt));
         tocar_grupos_de_unidad(c->cat->handle(), unit_id);
     });
 }
@@ -876,5 +896,8 @@ int tt_report_ex(TTCatalog* c, const char* kind, const char* format, const char*
         save_report(t, rf, out_path);
     });
 }
+
+long long tt_scan_progress(void) { return g_leidos.load(); }
+void tt_cancel_scan(void) { g_cancelar_lectura = true; }
 
 }  // extern "C"
