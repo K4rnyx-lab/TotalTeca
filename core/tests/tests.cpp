@@ -137,6 +137,20 @@ static void test_catalog() {
         o.within_folder.reset();
         o.extensions = {"flac"};
         CHECK_EQ(cat.search(o).size(), size_t(1));
+        // Sin texto: solo por extensión o tamaño (búsquedas guardadas como «todos los .flac»).
+        o.query = "  ";
+        CHECK_EQ(cat.search(o).size(), size_t(1));
+        o.extensions.clear();
+        o.min_size = 300;
+        CHECK_EQ(cat.search(o).size(), size_t(2));
+        o.min_size.reset();
+        bool sin_nada = false;  // sin texto ni filtros sigue siendo un error
+        try {
+            cat.search(o);
+        } catch (const std::exception&) {
+            sin_nada = true;
+        }
+        CHECK(sin_nada);
 
         // Guardar comprimido y volver a abrir.
         save_catalog_as(cat, "tt_test.ttcz", SaveFormat::Compressed);

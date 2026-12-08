@@ -169,6 +169,8 @@ class PanelUnidades extends StatelessWidget {
     final quitar = !u.esLector;
     final espacio = conEspacio(u);
     final lleno = espacio && casiLleno(v!.libre, v.capacidad);
+    // «Sin actualizar desde hace 7 meses» (según el ajuste del menú de tema y avisos).
+    final antigua = u.legible && ya.isNotEmpty ? estado.avisoSinActualizar(ya.first.u) : null;
 
     // Lo mismo sirve para los botones de la fila y para su menú del botón derecho.
     final acciones = <(IconData, String, VoidCallback?)>[
@@ -247,6 +249,7 @@ class PanelUnidades extends StatelessWidget {
       if (v != null && v.capacidad > 0)
         'Libre: ${tamanoLegible(v.libre)} de ${tamanoLegible(v.capacidad)} (${porcentajeLibre(v.libre, v.capacidad)})',
       if (lleno) 'Casi lleno: quedan ${tamanoLegible(v.libre)}',
+      if (antigua != null) '$antigua: conviene actualizarla',
       if (u.expulsable) (quitar ? 'Se puede quitar con seguridad' : 'Se puede expulsar'),
       'Botón derecho: más opciones',
     ].join('\n');
@@ -288,6 +291,21 @@ class PanelUnidades extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.error),
+                      ),
+                    if (antigua != null)
+                      Row(
+                        children: [
+                          Icon(Icons.update, size: 14, color: cs.error),
+                          const SizedBox(width: 3),
+                          Expanded(
+                            child: Text(
+                              antigua,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.error),
+                            ),
+                          ),
+                        ],
                       ),
                     if (espacio)
                       Padding(

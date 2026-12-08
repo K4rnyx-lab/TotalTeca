@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 
 import '../estado.dart';
 import '../nucleo/modelos.dart';
+import '../util/ayuda_raton.dart';
+import '../util/busquedas_guardadas.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
 import 'catalogo_vista.dart' show ayudaEntrada;
@@ -12,8 +14,6 @@ import 'iconos.dart';
 import 'menus.dart';
 import 'propiedades.dart';
 import 'tabla.dart';
-
-enum _Ambito { todo, unidad, carpeta }
 
 class VistaBuscar extends StatefulWidget {
   const VistaBuscar({super.key, required this.estado});
@@ -30,7 +30,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
   final _focoConsulta = FocusNode();
   final _historial = OverlayPortalController();
   final _enlace = LayerLink();
-  _Ambito _ambito = _Ambito.todo;
+  AmbitoBusqueda _ambito = AmbitoBusqueda.todo;
   int? _unidad;
   int _que = 0;
   int _limite = 1000;
@@ -38,6 +38,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
   final Set<String> _categorias = {};
   int _elegido = -1;
   final _scroll = ScrollController();
+  final _menuGuardadas = MenuController();
 
   EstadoApp get e => widget.estado;
 
@@ -170,6 +171,220 @@ class _VistaBuscarState extends State<VistaBuscar> {
     );
   }
 
+  /// La búsqueda tal como está ahora en pantalla, con el nombre dado.
+  BusquedaGuardada _actual(String nombre) => BusquedaGuardada(
+    nombre: nombre,
+    texto: _consulta.text.trim(),
+    ambito: _ambito,
+    unidad: _ambito == AmbitoBusqueda.unidad ? e.unidad(_unidad ?? -1)?.nombre ?? '' : '',
+    que: _que,
+    categorias: [
+      for (final c in categorias.keys)
+        if (_categorias.contains(c)) c,
+    ],
+    extensiones: _extensiones.text.trim(),
+    tamanoMin: _min.text.trim(),
+    tamanoMax: _max.text.trim(),
+    unidadTamano: _unidadTamano,
+    limite: _limite,
+  );
+
+  bool get _hayAlgoQueBuscar =>
+      _consulta.text.trim().isNotEmpty ||
+      _categorias.isNotEmpty ||
+      _extensiones.text.trim().isNotEmpty ||
+      _min.text.trim().isNotEmpty ||
+      _max.text.trim().isNotEmpty;
+
+  void _aviso(String t) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(t)));
+
+  /// Rellena el texto y todos los filtros con los de [b] y busca.
+  void _aplicar(BusquedaGuardada b) {
+    _historial.hide();
+    String? nota;
+    setState(() {
+      _consulta.text = b.texto;
+      _extensiones.text = b.extensiones;
+      _min.text = b.tamanoMin;
+      _max.text = b.tamanoMax;
+      _unidadTamano = b.unidadTamano;
+      _que = b.que;
+      _limite = const [200, 1000, 5000, 20000].contains(b.limite) ? b.limite : 1000;
+      _categorias
+        ..clear()
+        ..addAll(b.categorias.where(categorias.containsKey));
+      _ambito = b.ambito;
+      if (b.ambito == AmbitoBusqueda.unidad) {
+        final u = e.unidades.where((u) => u.nombre.toLowerCase() == b.unidad.toLowerCase()).firstOrNull;
+        if (u == null) {
+          _ambito = AmbitoBusqueda.todo;
+          nota = 'La unidad «${b.unidad}» no está en este catálogo: se busca en todo el catálogo.';
+        } else {
+          _unidad = u.id;
+        }
+      } else if (b.ambito == AmbitoBusqueda.carpeta && e.ubicacion?.carpeta == null) {
+        _ambito = AmbitoBusqueda.todo;
+        nota = 'No hay ninguna carpeta abierta: se busca en todo el catálogo.';
+      }
+    });
+    _buscar().then((_) {
+      if (nota != null && mounted) _aviso(nota!);
+    });
+  }
+
+  /// Pide un nombre (con [actual] escrito) para guardar o renombrar una búsqueda.
+  Future<String?> _pedirNombre(String titulo, String actual, String boton) async {
+    final ctl = TextEditingController(text: actual)
+      ..selection = TextSelection(baseOffset: 0, extentOffset: actual.length);
+    final n = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: Text(titulo),
+        content: SizedBox(
+          width: 380,
+          child: TextField(
+            controller: ctl,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'Nombre', hintText: 'Por ejemplo: Películas grandes'),
+            onSubmitted: (v) => Navigator.pop(d, v),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(d, ctl.text), child: Text(boton)),
+        ],
+      ),
+    );
+    final t = n?.trim() ?? '';
+    return t.isEmpty ? null : t;
+  }
+
+  /// Si ya hay otra búsqueda con ese nombre, pregunta si reemplazarla.
+  Future<bool> _puedeUsarNombre(String nombre, {BusquedaGuardada? salvo}) async {
+    final i = indiceBusqueda(e.ajustes.busquedasGuardadas, nombre);
+    if (i < 0 || identical(e.ajustes.busquedasGuardadas[i], salvo)) return true;
+    return confirmar(
+      context,
+      'Reemplazar búsqueda guardada',
+      'Ya hay una búsqueda guardada que se llama «${e.ajustes.busquedasGuardadas[i].nombre}».\n\n'
+          '¿Reemplazarla por esta?',
+      si: 'Reemplazar',
+    );
+  }
+
+  Future<void> _guardarBusqueda() async {
+    if (!_hayAlgoQueBuscar) {
+      _aviso('No hay nada que guardar: escribe qué buscar, o elige una categoría, extensiones o un tamaño.');
+      return;
+    }
+    final nombre = await _pedirNombre('Guardar búsqueda', _consulta.text.trim(), 'Guardar');
+    if (nombre == null || !mounted || !await _puedeUsarNombre(nombre)) return;
+    setState(() => e.ajustes.busquedasGuardadas = conBusqueda(e.ajustes.busquedasGuardadas, _actual(nombre)));
+    e.ajustes.guardar();
+    if (mounted) _aviso('Búsqueda guardada como «$nombre».');
+  }
+
+  Future<void> _renombrarBusqueda(BusquedaGuardada b) async {
+    final nombre = await _pedirNombre('Cambiar nombre', b.nombre, 'Aceptar');
+    if (nombre == null || nombre == b.nombre || !mounted || !await _puedeUsarNombre(nombre, salvo: b)) return;
+    setState(() {
+      final sinOtra = [
+        for (final x in e.ajustes.busquedasGuardadas)
+          if (identical(x, b) || x.nombre.toLowerCase() != nombre.toLowerCase()) x,
+      ];
+      e.ajustes.busquedasGuardadas = [for (final x in sinOtra) identical(x, b) ? b.conNombre(nombre) : x];
+    });
+    e.ajustes.guardar();
+  }
+
+  Future<void> _eliminarBusqueda(BusquedaGuardada b) async {
+    final ok = await confirmar(
+      context,
+      'Eliminar búsqueda guardada',
+      '¿Eliminar la búsqueda guardada «${b.nombre}»?\n\nSolo se quita de la lista; los catálogos no cambian.',
+      si: 'Eliminar',
+    );
+    if (!ok || !mounted) return;
+    setState(() => e.ajustes.busquedasGuardadas = [...e.ajustes.busquedasGuardadas]..remove(b));
+    e.ajustes.guardar();
+  }
+
+  /// Botón «Búsquedas guardadas» (menú: un clic aplica; lápiz cambia el nombre; papelera
+  /// elimina) y botón «Guardar búsqueda».
+  Widget _guardadas(BuildContext context) {
+    final lista = e.ajustes.busquedasGuardadas;
+    void cerrarY(VoidCallback f) {
+      _menuGuardadas.close();
+      f();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MenuAnchor(
+          controller: _menuGuardadas,
+          menuChildren: [
+            if (lista.isEmpty) const MenuItemButton(child: Text('Aún no hay búsquedas guardadas')),
+            for (final b in lista)
+              MenuItemButton(
+                leadingIcon: const Icon(Icons.bookmark_outline),
+                onPressed: () => _aplicar(b),
+                trailingIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Cambiar nombre',
+                      iconSize: 18,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () => cerrarY(() => _renombrarBusqueda(b)),
+                    ),
+                    IconButton(
+                      tooltip: 'Eliminar',
+                      iconSize: 18,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () => cerrarY(() => _eliminarBusqueda(b)),
+                    ),
+                  ],
+                ),
+                child: AyudaRaton(
+                  mensaje: '${b.resumen}\n\nClic: aplicar y buscar',
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 160, maxWidth: 320),
+                    child: Text(b.nombre, overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+              ),
+          ],
+          builder: (context, ctl, _) => OutlinedButton.icon(
+            onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
+            icon: const Icon(Icons.bookmarks_outlined),
+            label: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    lista.isEmpty ? 'Búsquedas guardadas' : 'Búsquedas guardadas (${lista.length})',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const Icon(Icons.arrow_drop_down),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        OutlinedButton.icon(
+          onPressed: e.tarea == null ? _guardarBusqueda : null,
+          icon: const Icon(Icons.bookmark_add_outlined),
+          label: const Text('Guardar búsqueda…'),
+        ),
+      ],
+    );
+  }
+
   @override
   void dispose() {
     for (final c in [_consulta, _extensiones, _min, _max]) {
@@ -210,8 +425,8 @@ class _VistaBuscarState extends State<VistaBuscar> {
         'Buscando…',
         () => c.buscar(
           texto,
-          unidad: _ambito == _Ambito.unidad ? _unidad : null,
-          dentroDe: _ambito == _Ambito.carpeta ? ubic?.carpeta?.id : null,
+          unidad: _ambito == AmbitoBusqueda.unidad ? _unidad : null,
+          dentroDe: _ambito == AmbitoBusqueda.carpeta ? ubic?.carpeta?.id : null,
           extensiones: exts.isEmpty ? null : exts.join(','),
           que: _que,
           limite: _limite,
@@ -259,16 +474,18 @@ class _VistaBuscarState extends State<VistaBuscar> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              _guardadas(context),
+              const SizedBox(height: 16),
               Text('Dónde buscar', style: Theme.of(context).textTheme.titleSmall),
-              RadioGroup<_Ambito>(
+              RadioGroup<AmbitoBusqueda>(
                 groupValue: _ambito,
-                onChanged: (v) => setState(() => _ambito = v ?? _Ambito.todo),
+                onChanged: (v) => setState(() => _ambito = v ?? AmbitoBusqueda.todo),
                 child: Column(
                   children: [
-                    const RadioListTile(dense: true, value: _Ambito.todo, title: Text('Todo el catálogo')),
+                    const RadioListTile(dense: true, value: AmbitoBusqueda.todo, title: Text('Todo el catálogo')),
                     RadioListTile(
                       dense: true,
-                      value: _Ambito.unidad,
+                      value: AmbitoBusqueda.unidad,
                       enabled: e.unidades.isNotEmpty,
                       title: DropdownButton<int>(
                         isExpanded: true,
@@ -277,13 +494,13 @@ class _VistaBuscarState extends State<VistaBuscar> {
                         items: [for (final u in e.unidades) DropdownMenuItem(value: u.id, child: Text(u.nombre))],
                         onChanged: (v) => setState(() {
                           _unidad = v;
-                          _ambito = _Ambito.unidad;
+                          _ambito = AmbitoBusqueda.unidad;
                         }),
                       ),
                     ),
                     RadioListTile(
                       dense: true,
-                      value: _Ambito.carpeta,
+                      value: AmbitoBusqueda.carpeta,
                       enabled: carpetaActual != null,
                       title: const Text('Dentro de la carpeta abierta'),
                       subtitle: Text(
@@ -364,7 +581,8 @@ class _VistaBuscarState extends State<VistaBuscar> {
                 ],
               ),
               const SizedBox(height: 16),
-              Row(
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   const Text('Mostrar como máximo'),
                   const SizedBox(width: 8),
@@ -633,7 +851,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
     _min.clear();
     _max.clear();
     _categorias.clear();
-    _ambito = _Ambito.todo;
+    _ambito = AmbitoBusqueda.todo;
     _que = 0;
     _elegido = -1;
     _vista = const [];

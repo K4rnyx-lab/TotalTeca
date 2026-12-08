@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import '../estado.dart';
 import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
+import '../util/antiguedad.dart';
 import '../util/formato.dart';
 import '../util/conectadas.dart';
 import 'acciones.dart';
@@ -204,6 +205,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
 
     final String texto;
     final List<Widget> botones;
+    String? antigua; // «Sin actualizar desde hace 7 meses»
     if (!_hayCatalogo) {
       texto = 'Se ha conectado $nombre${datos.isEmpty ? '' : ' · $datos'}. Abre o crea un catálogo para añadirla.';
       botones = [
@@ -236,6 +238,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         ),
       ];
     } else {
+      antigua = estado.avisoSinActualizar(ya.first.u);
       texto =
           'Se ha conectado $nombre. Ya está en el catálogo como ${estado.nombreConCatalogo(ya.first)}'
           '${ya.length > 1 ? ' y ${cuenta(ya.length - 1, 'unidad más', 'unidades más')}' : ''}'
@@ -274,7 +277,29 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
             Icon(iconoSoporte(v.soporteMostrado), color: cs.onSecondaryContainer),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(texto, style: TextStyle(color: cs.onSecondaryContainer)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(texto, style: TextStyle(color: cs.onSecondaryContainer)),
+                  if (antigua != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Row(
+                        children: [
+                          Icon(Icons.update, size: 18, color: cs.error),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              '$antigua: conviene actualizarla.',
+                              style: TextStyle(color: cs.error, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(width: 8),
             Wrap(
@@ -616,6 +641,8 @@ class _BarraModulos extends StatelessWidget {
                   estado.ajustes.guardar();
                   estado.avisar();
                 }
+                if (v is (int,)) estado.cambiarMesesSinActualizar(v.$1);
+                if (v == 'sinfecha') estado.cambiarAvisarSinFecha(!estado.ajustes.avisarSinFecha);
                 if (v == 'ultimo') {
                   estado.ajustes.abrirUltimos = !estado.ajustes.abrirUltimos;
                   estado.ajustes.guardar();
@@ -653,6 +680,24 @@ class _BarraModulos extends StatelessWidget {
                 const PopupMenuItem(enabled: false, height: 32, child: Text('Copias de seguridad al guardar')),
                 for (final (n, t) in [(0, 'Ninguna'), (1, 'La última'), (2, 'Las 2 últimas'), (3, 'Las 3 últimas')])
                   CheckedPopupMenuItem(value: n, checked: estado.ajustes.copiasSeguridad == n, child: Text(t)),
+                const PopupMenuDivider(),
+                const PopupMenuItem(
+                  enabled: false,
+                  height: 32,
+                  child: Text('Avisar de unidades sin actualizar desde hace'),
+                ),
+                for (final (n, t) in opcionesSinActualizar)
+                  CheckedPopupMenuItem<Object>(
+                    value: (n,),
+                    checked: estado.ajustes.mesesSinActualizar == n,
+                    child: Text(t),
+                  ),
+                CheckedPopupMenuItem(
+                  value: 'sinfecha',
+                  enabled: estado.ajustes.mesesSinActualizar > 0,
+                  checked: estado.ajustes.avisarSinFecha,
+                  child: const Text('Avisar también si no consta cuándo se leyó'),
+                ),
               ],
             ),
             IconButton(

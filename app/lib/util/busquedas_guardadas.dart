@@ -1,0 +1,121 @@
+// TotalTeca 2026 – búsquedas guardadas de la pantalla Buscar (con nombre y todos sus filtros).
+// Se guardan en los ajustes, así que sirven para todos los catálogos. No tienen nada que ver
+// con el historial de búsquedas recientes (que solo guarda el texto).
+
+/// Dónde buscar.
+enum AmbitoBusqueda { todo, unidad, carpeta }
+
+class BusquedaGuardada {
+  const BusquedaGuardada({
+    required this.nombre,
+    this.texto = '',
+    this.ambito = AmbitoBusqueda.todo,
+    this.unidad = '',
+    this.que = 0,
+    this.categorias = const [],
+    this.extensiones = '',
+    this.tamanoMin = '',
+    this.tamanoMax = '',
+    this.unidadTamano = 'MB',
+    this.limite = 1000,
+  });
+
+  final String nombre;
+
+  /// Lo escrito en la barra de búsqueda.
+  final String texto;
+  final AmbitoBusqueda ambito;
+
+  /// Nombre de la unidad (con [AmbitoBusqueda.unidad]): se guarda el nombre y no el número
+  /// interno, porque la búsqueda sirve para cualquier catálogo.
+  final String unidad;
+
+  /// 0 = todo, 1 = archivos, 2 = carpetas.
+  final int que;
+  final List<String> categorias;
+  final String extensiones;
+
+  /// Tamaños tal como se escribieron («1,5») y su unidad (KB, MB o GB).
+  final String tamanoMin, tamanoMax, unidadTamano;
+  final int limite;
+
+  BusquedaGuardada conNombre(String n) => BusquedaGuardada(
+    nombre: n,
+    texto: texto,
+    ambito: ambito,
+    unidad: unidad,
+    que: que,
+    categorias: categorias,
+    extensiones: extensiones,
+    tamanoMin: tamanoMin,
+    tamanoMax: tamanoMax,
+    unidadTamano: unidadTamano,
+    limite: limite,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'nombre': nombre,
+    'texto': texto,
+    'ambito': ambito.name,
+    if (unidad.isNotEmpty) 'unidad': unidad,
+    'que': que,
+    'categorias': categorias,
+    'extensiones': extensiones,
+    'tamano_min': tamanoMin,
+    'tamano_max': tamanoMax,
+    'unidad_tamano': unidadTamano,
+    'limite': limite,
+  };
+
+  static BusquedaGuardada? fromJson(Object? o) {
+    if (o is! Map) return null;
+    final nombre = o['nombre'];
+    if (nombre is! String || nombre.trim().isEmpty) return null;
+    final ut = o['unidad_tamano'];
+    final que = (o['que'] as num?)?.toInt() ?? 0;
+    return BusquedaGuardada(
+      nombre: nombre,
+      texto: o['texto'] as String? ?? '',
+      ambito: AmbitoBusqueda.values.asNameMap()[o['ambito']] ?? AmbitoBusqueda.todo,
+      unidad: o['unidad'] as String? ?? '',
+      que: que < 0 || que > 2 ? 0 : que,
+      categorias: [
+        for (final c in o['categorias'] as List? ?? const [])
+          if (c is String) c,
+      ],
+      extensiones: o['extensiones'] as String? ?? '',
+      tamanoMin: o['tamano_min'] as String? ?? '',
+      tamanoMax: o['tamano_max'] as String? ?? '',
+      unidadTamano: const ['KB', 'MB', 'GB'].contains(ut) ? ut as String : 'MB',
+      limite: (o['limite'] as num?)?.toInt() ?? 1000,
+    );
+  }
+
+  /// Resumen de una línea por filtro, para la ayuda al pasar el ratón.
+  String get resumen => [
+    if (texto.isNotEmpty) 'Texto: $texto',
+    switch (ambito) {
+      AmbitoBusqueda.todo => 'Dónde: todo el catálogo',
+      AmbitoBusqueda.unidad => 'Dónde: la unidad «$unidad»',
+      AmbitoBusqueda.carpeta => 'Dónde: dentro de la carpeta abierta',
+    },
+    if (que == 1) 'Solo archivos',
+    if (que == 2) 'Solo carpetas',
+    if (categorias.isNotEmpty) 'Categorías: ${categorias.join(', ')}',
+    if (extensiones.trim().isNotEmpty) 'Extensiones: ${extensiones.trim()}',
+    if (tamanoMin.trim().isNotEmpty) 'Desde ${tamanoMin.trim()} $unidadTamano',
+    if (tamanoMax.trim().isNotEmpty) 'Hasta ${tamanoMax.trim()} $unidadTamano',
+  ].join('\n');
+}
+
+/// Posición de la búsqueda con ese nombre (sin distinguir mayúsculas), o -1.
+int indiceBusqueda(List<BusquedaGuardada> lista, String nombre) {
+  final n = nombre.trim().toLowerCase();
+  return lista.indexWhere((b) => b.nombre.toLowerCase() == n);
+}
+
+/// Añade [b] al final o, si ya hay una con el mismo nombre, la reemplaza en su sitio.
+List<BusquedaGuardada> conBusqueda(List<BusquedaGuardada> lista, BusquedaGuardada b) {
+  final i = indiceBusqueda(lista, b.nombre);
+  return i < 0 ? [...lista, b] : ([...lista]..[i] = b);
+}
