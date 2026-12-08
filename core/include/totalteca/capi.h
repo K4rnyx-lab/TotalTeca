@@ -32,6 +32,8 @@ TT_API void tt_free(char* p);
 /* Abrir y cerrar. Abre .ttc directamente; un .ttcz se descomprime a work_path. */
 TT_API TTCatalog* tt_open(const char* path);
 TT_API TTCatalog* tt_open_compressed(const char* ttcz_path, const char* work_path);
+/* Progreso de la descompresión en curso (0–1000) o -1 si no hay ninguna; se puede llamar desde otro hilo. */
+TT_API int tt_open_progress(void);
 TT_API void tt_close(TTCatalog* c);
 /* Guardar copia: compressed = 0 (.ttc) o 1 (.ttcz). Devuelve 0 si va bien. */
 TT_API int tt_save_as(TTCatalog* c, const char* dest_path, int compressed);
@@ -62,7 +64,7 @@ TT_API int tt_unit_set_group(TTCatalog* c, int64_t unit_id, int64_t group_id);
 TT_API int tt_group_set_parent(TTCatalog* c, int64_t group_id, int64_t parent_id);
 
 /* Consultas (JSON). */
-TT_API char* tt_stats(TTCatalog* c);   /* {"groups","units","folders","files","bytes"} */
+TT_API char* tt_stats(TTCatalog* c);   /* {"groups","units","folders","files","bytes","created"} */
 /* [{"id","parent_id","name","description","units":[ids],"direct_units":[ids]}]
  * units = las del grupo y sus subgrupos; direct_units = solo las puestas en ese grupo. */
 TT_API char* tt_groups(TTCatalog* c);
@@ -72,7 +74,9 @@ TT_API char* tt_children(TTCatalog* c, int64_t unit_id, int64_t parent_id);
 /* Un archivo o carpeta por su id: {"id","unit_id","parent_id","is_dir","name",...} (para subir a sus padres). */
 TT_API char* tt_entry(TTCatalog* c, int64_t entry_id);
 /* Contenido de una carpeta con todas sus subcarpetas: {"folders","files","bytes"}. */
-TT_API char* tt_folder_totals(TTCatalog* c, int64_t entry_id);
+TT_API char* tt_folder_totals(TTCatalog* c, int64_t entry_id); /* {"folders","files","bytes","newest"} */
+/* Fecha (Unix) del archivo más reciente de una unidad: {"newest"}. */
+TT_API char* tt_unit_newest(TTCatalog* c, int64_t unit_id);
 TT_API char* tt_path_of(TTCatalog* c, int64_t entry_id); /* "\"Unidad:\\\\carpeta\\\\archivo\"" */
 
 /* Búsqueda. unit_id/within_folder < 0 = sin filtro; extensions = "flac,mp3" o NULL;

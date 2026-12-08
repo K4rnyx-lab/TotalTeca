@@ -467,6 +467,9 @@ class _ListaContenidoState extends State<ListaContenido> {
   /// Archivo o carpeta cuyo nombre se está cambiando en línea.
   int? _editando;
 
+  /// Unidad marcada en la lista de unidades (un clic marca; doble clic entra).
+  int? _unidadMarcada;
+
   void _finEdicion(Entrada x, String? nombre) {
     if (!mounted) return;
     setState(() => _editando = null);
@@ -699,11 +702,14 @@ class _ListaContenidoState extends State<ListaContenido> {
                   itemBuilder: (context, i) {
                     final u = us[i];
                     return _Fila(
-                      elegida: false,
+                      elegida: _unidadMarcada == u.id,
                       semantica: 'Unidad ${u.nombre}',
-                      onTap: () => e.irA(u.id, null),
+                      onTap: () => setState(() => _unidadMarcada = u.id),
                       onDoubleTap: () => e.irA(u.id, null),
-                      onSecondaryTapDown: (d) => menuNodo(context, e, NodoUnidad(u.id), d.globalPosition),
+                      onSecondaryTapDown: (d) {
+                        setState(() => _unidadMarcada = u.id);
+                        menuNodo(context, e, NodoUnidad(u.id), d.globalPosition);
+                      },
                       celdas: [
                         Row(
                           children: [

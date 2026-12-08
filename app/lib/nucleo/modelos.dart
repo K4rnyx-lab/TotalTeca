@@ -9,9 +9,13 @@ class Estadisticas {
       unidades = _i(j['units']),
       carpetas = _i(j['folders']),
       archivos = _i(j['files']),
-      bytes = _i(j['bytes']);
-  const Estadisticas.vacias() : grupos = 0, unidades = 0, carpetas = 0, archivos = 0, bytes = 0;
+      bytes = _i(j['bytes']),
+      creado = _s(j['created']);
+  const Estadisticas.vacias() : grupos = 0, unidades = 0, carpetas = 0, archivos = 0, bytes = 0, creado = '';
   final int grupos, unidades, carpetas, archivos, bytes;
+
+  /// Cuándo se creó el catálogo (vacío en los creados antes de anotarlo).
+  final String creado;
 }
 
 class Grupo {

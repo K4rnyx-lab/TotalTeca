@@ -182,7 +182,9 @@ int main() {
         // Borrar una carpeta con su contenido.
         auto mus = take(tt_search(k, "musica", u1, -1, nullptr, 0, 10));
         int64_t carpeta = std::stoll(mus.substr(mus.find("\"id\":") + 5));
-        CHECK(take(tt_folder_totals(k, carpeta)) == "{\"folders\":0,\"files\":1,\"bytes\":300}");
+        CHECK(take(tt_folder_totals(k, carpeta)).rfind("{\"folders\":0,\"files\":1,\"bytes\":300,\"newest\":", 0) == 0);
+        CHECK(take(tt_unit_newest(k, u1)).rfind("{\"newest\":", 0) == 0);
+        CHECK(take(tt_stats(k)).find("\"created\":\"20") != std::string::npos);
         CHECK(tt_delete_entry(k, carpeta) == 0);
         CHECK(take(tt_search(k, "cancion", u1, -1, nullptr, 0, 10)) == "[]");
         CHECK(tt_delete_entry(k, carpeta) != 0);

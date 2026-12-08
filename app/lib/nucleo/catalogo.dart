@@ -4,6 +4,7 @@
 // leer unidades, informes, búsquedas) van en otro isolate para que la ventana
 // no se congele. capi.h pide no usar un catálogo desde dos hilos a la vez:
 // [_ocupado] lo garantiza (una tarea cada vez).
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
@@ -107,10 +108,22 @@ class Catalogo {
     return null;
   }
 
+  /// Como [rutaConectada], pero en segundo plano (un lector vacío o una unidad de red
+  /// lenta no bloquean la ventana) y con un límite de tiempo.
+  static Future<String?> rutaConectadaAsync(Unidad u, {Duration limite = const Duration(seconds: 15)}) async {
+    if (u.serie.isEmpty) return null;
+    try {
+      return await Isolate.run(() => rutaConectada(u)).timeout(limite);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Abre (o crea, si no existe) un catálogo.
   /// Abre un catálogo para trabajar en una copia (como un documento de Word):
   /// el archivo elegido no cambia hasta [guardar]. Si [ruta] no existe, se crea vacío.
-  static Future<Catalogo> abrir(String ruta) async {
+  /// [progreso] recibe de 0 a 1 mientras se prepara la copia de trabajo.
+  static Future<Catalogo> abrir(String ruta, {void Function(double)? progreso}) async {
     final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
     _limpiarCopiasViejas(dir);
     final trabajo = p.join(
@@ -118,6 +131,24 @@ class Catalogo {
       '${p.basenameWithoutExtension(ruta)}-${DateTime.now().millisecondsSinceEpoch}.tteca',
     );
     final comprimido = esCatalogoComprimido(ruta);
+    // Progreso: en los comprimidos lo dice el núcleo; en los normales, lo que ya ocupa la copia.
+    final total = File(ruta).existsSync() ? File(ruta).lengthSync() : 0;
+    Timer? reloj;
+    if (progreso != null) {
+      reloj = Timer.periodic(const Duration(milliseconds: 120), (_) {
+        double v;
+        if (comprimido) {
+          final n = _n.openProgress();
+          if (n < 0) return;
+          v = n / 1000;
+        } else {
+          final f = File(trabajo);
+          if (total <= 0 || !f.existsSync()) return;
+          v = f.lengthSync() / total;
+        }
+        progreso(v.clamp(0, 0.99).toDouble());
+      });
+    }
     final addr = await Isolate.run(
       () => conCadenas([ruta, trabajo], (s) {
         final n = Nucleo.cargar();
@@ -137,7 +168,8 @@ class Catalogo {
         if (c == nullptr) throw ErrorNucleo(n.ultimoError());
         return c.address;
       }),
-    );
+    ).whenComplete(() => reloj?.cancel());
+    progreso?.call(1);
     return Catalogo._(Pointer.fromAddress(addr), ruta: ruta, rutaTrabajo: trabajo);
   }
 
@@ -268,14 +300,22 @@ class Catalogo {
 
   /// Carpetas, archivos y bytes de una carpeta con todas sus subcarpetas
   /// (en segundo plano: en carpetas enormes tarda algo).
-  Future<({int carpetas, int archivos, int bytes})> totalesCarpeta(int carpeta) async {
+  /// [reciente]: fecha (Unix) del archivo más nuevo que contiene (0 si no hay).
+  Future<({int carpetas, int archivos, int bytes, int reciente})> totalesCarpeta(int carpeta) async {
     final texto = await _tarea((n, c) => n.tomar(n.folderTotals(c, carpeta)));
     final j = jsonDecode(texto) as Map<String, dynamic>;
     return (
       carpetas: (j['folders'] as num).toInt(),
       archivos: (j['files'] as num).toInt(),
       bytes: (j['bytes'] as num).toInt(),
+      reciente: (j['newest'] as num? ?? 0).toInt(),
     );
+  }
+
+  /// Fecha (Unix) del archivo más nuevo de una unidad (0 si no tiene archivos).
+  Future<int> archivoMasReciente(int unidad) async {
+    final texto = await _tarea((n, c) => n.tomar(n.unitNewest(c, unidad)));
+    return ((jsonDecode(texto) as Map<String, dynamic>)['newest'] as num? ?? 0).toInt();
   }
 
   // Borrar puede tardar con millones de archivos (también se quitan de la búsqueda).

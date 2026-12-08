@@ -238,6 +238,13 @@ VolumeInfo volume_of(const std::string& path) {
     std::error_code ec;
     p = fs::absolute(p, ec);
 #ifdef _WIN32
+    // Un lector vacío no debe abrir la ventana «No hay ningún disco en la unidad».
+    DWORD modo_anterior = 0;
+    SetThreadErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, &modo_anterior);
+    struct Restaurar {
+        DWORD m;
+        ~Restaurar() { SetThreadErrorMode(m, nullptr); }
+    } restaurar{modo_anterior};
     std::wstring wp = p.wstring();
     wchar_t root[MAX_PATH] = {};
     if (GetVolumePathNameW(wp.c_str(), root, MAX_PATH)) {

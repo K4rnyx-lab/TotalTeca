@@ -82,7 +82,12 @@ class _VistaInformesState extends State<VistaInformes> {
       initialDirectory: ultima != null && Directory(ultima).existsSync() ? ultima : carpetaDocumentos(),
       suggestedName: '$base.$_formato',
       acceptedTypeGroups: [
-        XTypeGroup(label: _formatos.firstWhere((f) => f.$1 == _formato).$2, extensions: [_formato]),
+        XTypeGroup(
+          label:
+              '${_formatos.firstWhere((f) => f.$1 == _formato).$2.replaceAll(RegExp(r' \(.*\)$'), '')} (*.$_formato)',
+          extensions: [_formato],
+        ),
+        tipoTodos,
       ],
       confirmButtonText: 'Crear informe',
     );

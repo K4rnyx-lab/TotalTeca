@@ -5,6 +5,7 @@
 #include <zlib.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <fstream>
 #include <stdexcept>
@@ -86,9 +87,20 @@ void save_catalog_as(Catalog& cat, const std::string& dest, SaveFormat fmt) {
     replace_file(tmp_z, dest);
 }
 
+namespace {
+std::atomic<int> g_progreso_descompresion{-1};
+}
+
+int decompress_progress() { return g_progreso_descompresion.load(); }
+
 void decompress_catalog(const std::string& src, const std::string& work) {
     if (!is_compressed_catalog(src)) throw std::runtime_error("No es un catálogo comprimido de TotalTeca.");
-    std::ifstream in(src, std::ios::binary);
+    std::ifstream in(src, std::ios::binary | std::ios::ate);
+    const double total = static_cast<double>(in.tellg());
+    g_progreso_descompresion = 0;
+    struct Fin {
+        ~Fin() { g_progreso_descompresion = -1; }
+    } fin;
     in.seekg(sizeof kMagic);
     const std::string tmp = work + ".tmp";
     std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
@@ -101,6 +113,8 @@ void decompress_catalog(const std::string& src, const std::string& work) {
         zs.next_in = reinterpret_cast<Bytef*>(ibuf.data());
         zs.avail_in = static_cast<uInt>(in.gcount());
         if (zs.avail_in == 0) break;
+        if (total > 0 && in.good())
+            g_progreso_descompresion = static_cast<int>(1000.0 * static_cast<double>(in.tellg()) / total);
         do {
             zs.next_out = reinterpret_cast<Bytef*>(obuf.data());
             zs.avail_out = static_cast<uInt>(obuf.size());

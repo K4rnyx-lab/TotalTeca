@@ -17,6 +17,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
+  // Sin la ventana de Windows «No hay ningún disco en la unidad»: al mirar un lector de
+  // CD/DVD vacío, la consulta simplemente falla (esa ventana dejaba el programa esperando).
+  ::SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
+
   flutter::DartProject project(L"data");
 
   std::vector<std::string> command_line_arguments =
