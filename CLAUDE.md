@@ -203,3 +203,7 @@ Regla del usuario (08/12/2026), para todas las pantallas, menús y sistemas: nin
 pantalla (como pasó en Inicio con muchos recientes y unidades conectadas). Todo lo que pueda crecer va en zonas con
 desplazamiento; los menús y diálogos se ajustan al alto/ancho disponible. Antes de la portable de pruebas: revisar todas
 las pantallas con ventana pequeña (p. ej. 1024×600 y 800×600) y con muchos elementos.
+Préstamos y ubicaciones hechos (08/12/2026): módulo «Préstamos» (pantallas/prestamos.dart: Ubicaciones/Préstamos/Personas),
+botón derecho de unidad «Prestar…/Devolver» y «Ubicación ▸», aviso al abrir si hay vencidos; exportar/importar a .xlsx y
+CSV con vista previa (core/src/loans_io.cpp; unidades por nombre); «Comparar con lo catalogado…» (pantallas/comparar.dart,
+`tt_compare_unit`, sin cambiar el catálogo).
