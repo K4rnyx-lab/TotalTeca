@@ -52,7 +52,8 @@ const _tipos = [
   ),
 ];
 
-const _formatos = <(String, String)>[
+/// Formatos de informe (extensión y nombre), en el orden en que se ofrecen.
+const formatosInforme = <(String, String)>[
   ('xlsx', 'Excel (.xlsx)'),
   ('docx', 'Word (.docx)'),
   ('txt', 'Texto (.txt)'),
@@ -62,6 +63,64 @@ const _formatos = <(String, String)>[
   ('ods', 'LibreOffice Calc (.ods)'),
   ('odt', 'LibreOffice Writer (.odt)'),
 ];
+
+/// Pide dónde guardar un informe (en la última carpeta usada) con el nombre [base] y la extensión
+/// de [formato]. Devuelve la ruta (con la extensión puesta) o null si se cancela.
+Future<String?> elegirDestinoInforme(EstadoApp e, String base, String formato) async {
+  final ultima = e.ajustes.carpetaInformes;
+  final destino = await getSaveLocation(
+    initialDirectory: ultima != null && Directory(ultima).existsSync() ? ultima : carpetaDocumentos(),
+    suggestedName: '${base.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')}.$formato',
+    acceptedTypeGroups: [
+      XTypeGroup(
+        label:
+            '${formatosInforme.firstWhere((f) => f.$1 == formato).$2.replaceAll(RegExp(r' \(.*\)$'), '')} (*.$formato)',
+        extensions: [formato],
+      ),
+      tipoTodos,
+    ],
+    confirmButtonText: 'Crear informe',
+  );
+  if (destino == null) return null;
+  var ruta = destino.path;
+  if (p.extension(ruta).toLowerCase() != '.$formato') ruta = '$ruta.$formato';
+  return ruta;
+}
+
+/// Tras crear un informe: recuerda la carpeta, lo abre (si [abrir]) y muestra «Informe creado».
+Future<void> avisarInformeCreado(BuildContext context, EstadoApp e, String ruta, {required bool abrir}) async {
+  e.ajustes.carpetaInformes = p.dirname(ruta);
+  e.ajustes.guardar();
+  if (!context.mounted) return;
+  if (abrir) {
+    try {
+      await abrirConElSistema(ruta);
+    } catch (_) {}
+  }
+  if (!context.mounted) return;
+  // Se queda a la vista hasta que la cierres (antes era un aviso que se iba solo).
+  await showDialog<void>(
+    context: context,
+    builder: (d) => AlertDialog(
+      icon: const Icon(Icons.check_circle_outline, color: Colors.green),
+      title: const Text('Informe creado'),
+      content: SelectableText(ruta),
+      actions: [
+        TextButton.icon(
+          icon: const Icon(Icons.folder_open_outlined),
+          onPressed: () => mostrarEnCarpeta(ruta),
+          label: const Text('Abrir carpeta'),
+        ),
+        TextButton.icon(
+          icon: const Icon(Icons.open_in_new),
+          onPressed: () => abrirConElSistema(ruta),
+          label: const Text('Abrir informe'),
+        ),
+        FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Cerrar')),
+      ],
+    ),
+  );
+}
 
 class VistaInformes extends StatefulWidget {
   const VistaInformes({super.key, required this.estado});
@@ -155,24 +214,8 @@ class _VistaInformesState extends State<VistaInformes> {
   Future<void> _crearSeleccion() async {
     final elementos = e.elementosMarcados();
     if (elementos.isEmpty && _otros.isEmpty) return;
-    final ultima = e.ajustes.carpetaInformes;
-    final base = '${e.catalogo!.nombre} - Seleccion'.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-    final destino = await getSaveLocation(
-      initialDirectory: ultima != null && Directory(ultima).existsSync() ? ultima : carpetaDocumentos(),
-      suggestedName: '$base.$_formato',
-      acceptedTypeGroups: [
-        XTypeGroup(
-          label:
-              '${_formatos.firstWhere((f) => f.$1 == _formato).$2.replaceAll(RegExp(r' \(.*\)$'), '')} (*.$_formato)',
-          extensions: [_formato],
-        ),
-        tipoTodos,
-      ],
-      confirmButtonText: 'Crear informe',
-    );
-    if (destino == null || !mounted) return;
-    var ruta = destino.path;
-    if (p.extension(ruta).toLowerCase() != '.$_formato') ruta = '$ruta.$_formato';
+    final ruta = await elegirDestinoInforme(e, '${e.catalogo!.nombre} - Seleccion', _formato);
+    if (ruta == null || !mounted) return;
     final abiertos = <Catalogo>[];
     try {
       await e.enTarea('Creando el informe de lo seleccionado…', () async {
@@ -209,24 +252,8 @@ class _VistaInformesState extends State<VistaInformes> {
       final u = e.unidad(ubic!.unidad);
       base = '${u?.nombre ?? 'Unidad'}${ubic.carpeta == null ? '' : ' - ${ubic.carpeta!.nombre}'} - Lista';
     }
-    base = base.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-    final ultima = e.ajustes.carpetaInformes;
-    final destino = await getSaveLocation(
-      initialDirectory: ultima != null && Directory(ultima).existsSync() ? ultima : carpetaDocumentos(),
-      suggestedName: '$base.$_formato',
-      acceptedTypeGroups: [
-        XTypeGroup(
-          label:
-              '${_formatos.firstWhere((f) => f.$1 == _formato).$2.replaceAll(RegExp(r' \(.*\)$'), '')} (*.$_formato)',
-          extensions: [_formato],
-        ),
-        tipoTodos,
-      ],
-      confirmButtonText: 'Crear informe',
-    );
-    if (destino == null || !mounted) return;
-    var ruta = destino.path;
-    if (p.extension(ruta).toLowerCase() != '.$_formato') ruta = '$ruta.$_formato';
+    final ruta = await elegirDestinoInforme(e, base, _formato);
+    if (ruta == null || !mounted) return;
     try {
       await e.enTarea(
         'Creando ${tipo.titulo.toLowerCase()}…',
@@ -247,39 +274,7 @@ class _VistaInformesState extends State<VistaInformes> {
     await _terminado(ruta);
   }
 
-  Future<void> _terminado(String ruta) async {
-    e.ajustes.carpetaInformes = p.dirname(ruta);
-    e.ajustes.guardar();
-    if (!mounted) return;
-    if (_abrirAlTerminar) {
-      try {
-        await abrirConElSistema(ruta);
-      } catch (_) {}
-    }
-    if (!mounted) return;
-    // Se queda a la vista hasta que la cierres (antes era un aviso que se iba solo).
-    await showDialog<void>(
-      context: context,
-      builder: (d) => AlertDialog(
-        icon: const Icon(Icons.check_circle_outline, color: Colors.green),
-        title: const Text('Informe creado'),
-        content: SelectableText(ruta),
-        actions: [
-          TextButton.icon(
-            icon: const Icon(Icons.folder_open_outlined),
-            onPressed: () => mostrarEnCarpeta(ruta),
-            label: const Text('Abrir carpeta'),
-          ),
-          TextButton.icon(
-            icon: const Icon(Icons.open_in_new),
-            onPressed: () => abrirConElSistema(ruta),
-            label: const Text('Abrir informe'),
-          ),
-          FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Cerrar')),
-        ],
-      ),
-    );
-  }
+  Future<void> _terminado(String ruta) => avisarInformeCreado(context, e, ruta, abrir: _abrirAlTerminar);
 
   @override
   Widget build(BuildContext context) {
@@ -313,6 +308,19 @@ class _VistaInformesState extends State<VistaInformes> {
                     onTap: () => setState(() => _tipo = x.clave),
                   ),
                 ),
+              // Los duplicados se buscan y revisan en su propia pantalla; el informe se crea desde allí.
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.file_copy_outlined),
+                  title: const Text('Duplicados'),
+                  subtitle: const Text(
+                    'Archivos y carpetas repetidos y el espacio que ocupan de más. '
+                    'Se abre la pantalla Duplicados: busca y crea el informe desde allí.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => e.verDuplicados(),
+                ),
+              ),
             ],
           ),
         ),
@@ -331,7 +339,7 @@ class _VistaInformesState extends State<VistaInformes> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        for (final (k, nombre) in _formatos)
+                        for (final (k, nombre) in formatosInforme)
                           ChoiceChip(
                             label: Text(nombre),
                             selected: _formato == k,

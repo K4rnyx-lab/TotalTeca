@@ -98,6 +98,20 @@ typedef ReportSelD = int Function(
 );
 typedef ReportD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, int, int, int, int);
 
+typedef DupC = Pointer<Utf8> Function(Pointer<TTCatalog>, Int32, Int64, Int64, Pointer<Utf8>, Int32);
+typedef DupD = Pointer<Utf8> Function(Pointer<TTCatalog>, int, int, int, Pointer<Utf8>, int);
+typedef ReportDupC = Int32 Function(
+  Pointer<TTCatalog>,
+  Int32,
+  Int64,
+  Int64,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Int32,
+);
+typedef ReportDupD = int Function(Pointer<TTCatalog>, int, int, int, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, int);
+
 /// Error del núcleo, con el mensaje en castellano que da tt_last_error().
 class ErrorNucleo implements Exception {
   ErrorNucleo(this.mensaje);
@@ -148,7 +162,9 @@ class Nucleo {
       scanAdd = l.lookupFunction<ScanAddExC, ScanAddExD>('tt_scan_add_ex'),
       scanUpdate = l.lookupFunction<ScanUpdC, ScanUpdD>('tt_scan_update'),
       report = l.lookupFunction<ReportC, ReportD>('tt_report_ex'),
-      reportSelection = l.lookupFunction<ReportSelC, ReportSelD>('tt_report_selection');
+      reportSelection = l.lookupFunction<ReportSelC, ReportSelD>('tt_report_selection'),
+      duplicates = l.lookupFunction<DupC, DupD>('tt_duplicates'),
+      reportDuplicates = l.lookupFunction<ReportDupC, ReportDupD>('tt_report_duplicates');
 
   final Pointer<Utf8> Function() version;
   final Pointer<Utf8> Function() lastError;
@@ -189,6 +205,8 @@ class Nucleo {
   final ScanUpdD scanUpdate;
   final ReportD report;
   final ReportSelD reportSelection;
+  final DupD duplicates;
+  final ReportDupD reportDuplicates;
 
   static Nucleo? _instancia;
 

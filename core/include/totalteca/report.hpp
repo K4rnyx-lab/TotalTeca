@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "totalteca/analysis.hpp"
 #include "totalteca/catalog.hpp"
 #include "totalteca/text.hpp"
 
@@ -91,6 +92,18 @@ struct SelectionReportOptions {
 };
 ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const std::vector<SelectionItem>& items,
                              const SelectionReportOptions& opt, const TextOptions& txt);
+
+// Informe de duplicados (ver find_duplicates en analysis.hpp).
+// En árbol: cada grupo en negrita con su nombre, tipo, nº de copias, tamaño y espacio que se
+// liberaría dejando una sola copia; debajo, con sangría, cada copia con su unidad, ruta y fecha.
+// En lista (y siempre en CSV): una fila por copia, con los datos del grupo repetidos (para
+// filtrar y ordenar en una hoja de cálculo).
+struct DuplicatesReportOptions {
+    bool tree = true;
+    std::string scope;  // p. ej. «Unidades: Disco 1, Disco 2» (vacío = todo el catálogo)
+};
+ReportTable report_duplicates(Catalog& cat, const DuplicateReport& rep, const DuplicatesReportOptions& opt,
+                              const TextOptions& txt);
 
 // Xlsx (Excel), Docx (Word), Ods y Odt (LibreOffice) son archivos ZIP: render_report
 // devuelve sus bytes en el std::string y save_report los escribe en binario.

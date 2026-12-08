@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:totalteca/nucleo/catalogo.dart';
 import 'package:totalteca/nucleo/ffi.dart';
+import 'package:totalteca/nucleo/modelos.dart';
 import 'package:totalteca/util/formato.dart';
 
 /// Crea una carpeta de prueba con música y una ROM.
@@ -240,6 +241,49 @@ void main() {
     expect(a.unidades(), hasLength(2));
     a.cerrar();
     b.cerrar();
+  });
+
+  test('duplicados: grupos, copias, filtros e informe', () async {
+    final c = await Catalogo.abrir(p.join(trabajo.path, 'Dup.tteca'));
+    final u1 = await c.anadirUnidad(datos.path, nombre: 'USB');
+    final u2 = await c.anadirUnidad(datos.path, nombre: 'Copia');
+    final r = await c.duplicados();
+    expect(r.encontrados, 4);
+    expect(r.copiasDeMas, 4);
+    expect(r.ahorroTotal, 3000 + 1500 + 8000 + 4);
+    final mario = r.grupos.first; // el que más espacio libera
+    expect(mario.nombre, 'Super Mario 64 (Europe).z64');
+    expect(mario.tipo, TipoDuplicado.nombreYTamano);
+    expect(mario.copias.map((x) => x.nombreUnidad), unorderedEquals(['USB', 'Copia']));
+    final copia = mario.copias.first;
+    expect(copia.rutaEnUnidad, r'\Juegos\Super Mario 64 (Europe).z64');
+    expect(copia.ubicacion, r'\Juegos');
+    expect(c.entrada(copia.padre!).nombre, 'Juegos');
+    final leeme = r.grupos.firstWhere((g) => g.nombre == 'léeme.txt');
+    expect(leeme.copias.first.padre, isNull);
+    expect(leeme.copias.first.ubicacion, r'\');
+    // Tamaño mínimo, unidades y límite.
+    expect((await c.duplicados(tamanoMin: 2000)).grupos, hasLength(2));
+    expect((await c.duplicados(unidades: [u1])).grupos, isEmpty);
+    final dos = await c.duplicados(unidades: [u1, u2], limite: 1);
+    expect(dos.encontrados, 4);
+    expect(dos.grupos.single.ahorro, 8000);
+    // Carpetas duplicadas: «Música» y «Queen» (2 archivos) en las dos unidades.
+    final carpetas = await c.duplicados(que: Catalogo.dupCarpetas);
+    expect(carpetas.grupos.every((g) => g.tipo == TipoDuplicado.carpeta), isTrue);
+    expect(carpetas.grupos, isNotEmpty);
+    expect(carpetas.grupos.first.copias, hasLength(2));
+    await expectLater(c.duplicados(que: 0), throwsA(isA<ErrorNucleo>()));
+    // Informe.
+    for (final f in ['xlsx', 'csv', 'html', 'txt']) {
+      final destino = p.join(trabajo.path, 'Duplicados.$f');
+      await c.informeDuplicados(f, destino, unidades: [u1, u2]);
+      expect(File(destino).lengthSync(), greaterThan(0));
+    }
+    final txt = File(p.join(trabajo.path, 'Duplicados.txt')).readAsStringSync();
+    expect(txt, contains('Informe de duplicados'));
+    expect(txt, contains('Unidades: USB, Copia'));
+    c.cerrar();
   });
 
   test('añadir solo algunas carpetas y actualizar solo esas', () async {

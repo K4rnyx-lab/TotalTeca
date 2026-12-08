@@ -15,6 +15,7 @@ import '../util/formato.dart';
 import '../util/conectadas.dart';
 import 'acciones.dart';
 import 'buscar.dart';
+import 'duplicados.dart';
 import 'catalogo_vista.dart';
 import 'iconos.dart';
 import 'informes.dart';
@@ -415,6 +416,8 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     return switch (estado.modulo) {
       Modulo.catalogo => VistaCatalogo(estado: estado),
       Modulo.buscar => VistaBuscar(estado: estado),
+      // Con otro catálogo activo, la pantalla empieza con las opciones de ese catálogo.
+      Modulo.duplicados => VistaDuplicados(key: ObjectKey(estado.sesion), estado: estado),
       Modulo.informes => VistaInformes(estado: estado),
     };
   }
@@ -585,6 +588,7 @@ class _BarraModulos extends StatelessWidget {
                     ),
                     modulo(Icons.library_books_outlined, 'Catálogo', m: Modulo.catalogo),
                     modulo(Icons.search, 'Buscar', m: Modulo.buscar),
+                    modulo(Icons.file_copy_outlined, 'Duplicados', m: Modulo.duplicados),
                     // Solo en «TotalTeca 2026 Multimedia Suite» (--dart-define=SUITE_MULTIMEDIA=true).
                     if (suiteMultimedia) ...[
                       modulo(Icons.album_outlined, 'Ripear CD', fase: 'fase 3'),

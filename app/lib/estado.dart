@@ -10,7 +10,7 @@ import 'util/columnas.dart';
 import 'util/conectadas.dart';
 import 'nucleo/modelos.dart';
 
-enum Modulo { catalogo, buscar, informes }
+enum Modulo { catalogo, buscar, duplicados, informes }
 
 /// Un elemento del árbol de la izquierda.
 sealed class Nodo {
@@ -292,6 +292,49 @@ class Ajustes {
 
 /// Un catálogo abierto, con su árbol, su selección, sus marcas y su búsqueda.
 /// Puede haber varios abiertos a la vez; uno de ellos es el activo (el de la lista).
+/// Opciones y resultado de la pantalla Duplicados de un catálogo.
+class BusquedaDuplicados {
+  bool nombreYTamano = true, soloTamano = false, carpetas = false;
+
+  /// Tamaños mínimos tal como se escriben (en [unidadTamano]); el de «solo mismo tamaño», en MB.
+  String minimo = '', minimoSoloTamano = '100';
+  String unidadTamano = 'MB';
+
+  /// Buscar solo en las unidades de [unidades] (si no, en todas).
+  bool soloAlgunasUnidades = false;
+  final Set<int> unidades = {};
+  int limite = 5000;
+  String orden = 'ahorro';
+  ResultadoDuplicados? resultado;
+
+  /// Opciones con las que se buscó [resultado] (para el informe): que, mínimos y unidades.
+  ({int que, int? minimo, int? minimoSoloTamano, List<int> unidades})? buscado;
+
+  /// Grupos plegados (por defecto se ven todos desplegados).
+  final Set<GrupoDuplicados> plegados = Set.identity();
+
+  /// Últimas opciones del informe.
+  String formatoInforme = 'xlsx';
+  bool arbolInforme = true, abrirInforme = true;
+
+  /// Vuelve a las opciones de siempre y quita el resultado (las del informe se mantienen).
+  void limpiar() {
+    nombreYTamano = true;
+    soloTamano = false;
+    carpetas = false;
+    minimo = '';
+    minimoSoloTamano = '100';
+    unidadTamano = 'MB';
+    soloAlgunasUnidades = false;
+    unidades.clear();
+    limite = 5000;
+    orden = 'ahorro';
+    resultado = null;
+    buscado = null;
+    plegados.clear();
+  }
+}
+
 class SesionCatalogo {
   SesionCatalogo(this.catalogo);
 
@@ -317,6 +360,9 @@ class SesionCatalogo {
   /// Búsqueda (se conserva al cambiar de módulo).
   String consulta = '';
   List<Entrada>? resultados;
+
+  /// Pantalla Duplicados: opciones y resultado (se conservan al cambiar de módulo).
+  final duplicados = BusquedaDuplicados();
 
   /// ¿Es el catálogo de [ruta]?
   bool esDe(String ruta) {
@@ -761,6 +807,22 @@ class EstadoApp extends ChangeNotifier {
       inicioTarea = null;
       notifyListeners();
     }
+  }
+
+  /// Opciones y resultado de la pantalla Duplicados del catálogo activo.
+  BusquedaDuplicados get duplicados => sesion.duplicados;
+
+  /// Abre la pantalla Duplicados. Con [unidades], buscando solo en esas (vacío = en todas);
+  /// sin él, con las opciones de la última vez.
+  void verDuplicados({Iterable<int>? unidades}) {
+    if (unidades != null) {
+      final d = duplicados;
+      d.unidades
+        ..clear()
+        ..addAll(unidades);
+      d.soloAlgunasUnidades = d.unidades.isNotEmpty;
+    }
+    cambiarModulo(Modulo.duplicados);
   }
 
   void cambiarModulo(Modulo m) {

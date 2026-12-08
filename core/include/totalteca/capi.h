@@ -145,6 +145,22 @@ TT_API int tt_report_selection(TTCatalog** cats, const char* names, int ncats, c
 TT_API int tt_report_ex(TTCatalog* c, const char* kind, const char* format, const char* out_path,
                         int64_t unit_id, int64_t folder_id, int recursive, int layout);
 
+/* Duplicados (solo los busca: no borra nada).
+ * what: suma de 1 = mismo nombre y tamaño, 2 = solo mismo tamaño, 4 = carpetas duplicadas.
+ * min_size: tamaño mínimo en bytes de archivos y carpetas (<= 0 = cualquiera, sin contar los de 0 bytes).
+ * size_only_min: con «solo mismo tamaño», tamaño mínimo de esos archivos (< 0 = 100 MB).
+ * unit_ids: "3,7,9" (NULL o "" = todas las unidades). max_groups: 0 = sin límite (se quedan los
+ * grupos que más espacio liberan).
+ * Devuelve {"groups_found","total_wasted","duplicate_items","groups":[{"kind" ("name_size", "size" o
+ * "folder"),"name","size","files","wasted","items":[{"entry_id","unit_id","unit_name","parent_id",
+ * "path","relative","size","mtime","files"}]}]}. */
+TT_API char* tt_duplicates(TTCatalog* c, int what, int64_t min_size, int64_t size_only_min, const char* unit_ids,
+                           int max_groups);
+/* Informe de duplicados con las mismas opciones (sin límite de grupos). layout 1 = en árbol (cada
+ * grupo en negrita y sus copias debajo), 0 = una fila por copia; en CSV siempre 0. */
+TT_API int tt_report_duplicates(TTCatalog* c, int what, int64_t min_size, int64_t size_only_min,
+                                const char* unit_ids, const char* format, const char* out_path, int layout);
+
 #ifdef __cplusplus
 }
 #endif

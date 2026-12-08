@@ -271,6 +271,59 @@ int main() {
         fs::remove_all(sel);
     }
 
+    // Duplicados: la misma carpeta leída dos veces (dos unidades) y su informe.
+    {
+        const char* p5 = "tt_capi_dup.ttc";
+        std::remove(p5);
+        TTCatalog* k = tt_open(p5);
+        int64_t u1 = tt_scan_add(k, b8.c_str(), "USB", -1);
+        int64_t u2 = tt_scan_add(k, b8.c_str(), "Copia", -1);
+        CHECK(u1 > 0 && u2 > 0);
+        auto d = take(tt_duplicates(k, 1, -1, -1, nullptr, 0));
+        CHECK(d.rfind("{\"groups_found\":2,\"total_wasted\":304,\"duplicate_items\":2,", 0) == 0);
+        CHECK(d.find("\"kind\":\"name_size\"") != std::string::npos);
+        CHECK(d.find("\"unit_name\":\"Copia\"") != std::string::npos);
+        CHECK(d.find("\"relative\":\"\\\\M\xC3\xBAsica\\\\01 Canci\xC3\xB3n.flac\"") != std::string::npos);
+        // El de más espacio primero; el archivo de la raíz no tiene carpeta.
+        CHECK(d.find("01 Canci") < d.find("notas.txt"));
+        CHECK(d.find("\"parent_id\":null,\"path\":\"Copia:\\\\notas.txt\"") != std::string::npos);
+        // Tamaño mínimo y unidades.
+        CHECK(take(tt_duplicates(k, 1, 100, -1, nullptr, 0)).rfind("{\"groups_found\":1,", 0) == 0);
+        CHECK(take(tt_duplicates(k, 1, -1, -1, std::to_string(u1).c_str(), 0)).rfind("{\"groups_found\":0,", 0) == 0);
+        const std::string ambas = std::to_string(u1) + "," + std::to_string(u2);
+        CHECK(take(tt_duplicates(k, 3, -1, 0, ambas.c_str(), 1)).rfind("{\"groups_found\":2,\"total_wasted\":300,", 0) ==
+              0);  // como mucho 1 grupo: el que más libera
+        CHECK(tt_duplicates(k, 0, -1, -1, nullptr, 0) == nullptr);
+        auto read_all = [](const char* f) {
+            std::ifstream in(f, std::ios::binary);
+            return std::string(std::istreambuf_iterator<char>(in), {});
+        };
+        CHECK(tt_report_duplicates(k, 1, -1, -1, nullptr, "txt", "tt_capi_d.txt", 1) == 0);
+        {
+            auto txt = read_all("tt_capi_d.txt");
+            CHECK(txt.find("Informe de duplicados") != std::string::npos);
+            CHECK(txt.find("Mismo nombre y tama\xC3\xB1o") != std::string::npos);
+            auto pg = txt.find("\r\n01 Canci\xC3\xB3n.flac ");
+            auto pc = txt.find("\r\n    01 Canci\xC3\xB3n.flac ");
+            CHECK(pg != std::string::npos && pc != std::string::npos && pg < pc);
+            CHECK(txt.find("Total: 2 grupos, 2 copias de m\xC3\xA1s") != std::string::npos);
+        }
+        CHECK(tt_report_duplicates(k, 1, -1, -1, std::to_string(u2).c_str(), "txt", "tt_capi_d2.txt", 1) == 0);
+        CHECK(read_all("tt_capi_d2.txt").find("Unidad: Copia") != std::string::npos);
+        CHECK(tt_report_duplicates(k, 1, -1, -1, nullptr, "csv", "tt_capi_d.csv", 1) == 0);
+        CHECK(read_all("tt_capi_d.csv").find("Grupo;Nombre;Tipo;Copias") != std::string::npos);
+        for (const char* f : {"xlsx", "html", "docx", "ods", "odt", "rtf"}) {
+            const std::string out = std::string("tt_capi_d.") + f;
+            CHECK(tt_report_duplicates(k, 7, -1, -1, nullptr, f, out.c_str(), 1) == 0);
+            CHECK(fs::file_size(out) > 0);
+            std::remove(out.c_str());
+        }
+        tt_close(k);
+        for (const char* f : {"tt_capi_dup.ttc", "tt_capi_dup.ttc-wal", "tt_capi_dup.ttc-shm", "tt_capi_d.txt",
+                              "tt_capi_d2.txt", "tt_capi_d.csv"})
+            std::remove(f);
+    }
+
     CHECK(tt_save_as(c, "tt_capi.ttcz", 1) == 0);
     tt_close(c);
     TTCatalog* c2 = tt_open_compressed("tt_capi.ttcz", "tt_capi_abierto.ttc");

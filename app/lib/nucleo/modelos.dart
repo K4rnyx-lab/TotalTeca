@@ -259,3 +259,88 @@ class Lector {
   final int capacidadEnBlanco, pistasAudio, duracionAudio;
   final String etiqueta;
 }
+
+/// Tipo de duplicado (ver tt_duplicates).
+enum TipoDuplicado {
+  nombreYTamano('Mismo nombre y tamaño'),
+  tamano('Mismo tamaño'),
+  carpeta('Carpeta duplicada');
+
+  const TipoDuplicado(this.nombre);
+  final String nombre;
+
+  static TipoDuplicado desdeClave(String k) => switch (k) {
+    'size' => tamano,
+    'folder' => carpeta,
+    _ => nombreYTamano,
+  };
+}
+
+/// Una copia de un grupo de duplicados.
+class CopiaDuplicada {
+  CopiaDuplicada.desdeJson(Map<String, dynamic> j)
+    : entrada = _i(j['entry_id']),
+      unidad = _i(j['unit_id']),
+      nombreUnidad = _s(j['unit_name']),
+      padre = j['parent_id'] == null ? null : _i(j['parent_id']),
+      ruta = _s(j['path']),
+      rutaEnUnidad = _s(j['relative']),
+      tamano = _i(j['size']),
+      fecha = _i(j['mtime']),
+      archivos = _i(j['files']);
+  final int entrada, unidad, tamano, fecha, archivos;
+
+  /// Carpeta que la contiene (null = raíz de la unidad).
+  final int? padre;
+
+  /// «Unidad:\carpeta\archivo» y, sin la unidad, «\carpeta\archivo».
+  final String nombreUnidad, ruta, rutaEnUnidad;
+
+  String get nombre {
+    final k = ruta.lastIndexOf('\\');
+    return k < 0 ? ruta : ruta.substring(k + 1);
+  }
+
+  /// Carpeta en la que está, dentro de la unidad («\» si está en la raíz).
+  String get ubicacion {
+    final k = rutaEnUnidad.lastIndexOf('\\');
+    return k <= 0 ? '\\' : rutaEnUnidad.substring(0, k);
+  }
+}
+
+/// Archivos o carpetas iguales en varios sitios.
+class GrupoDuplicados {
+  GrupoDuplicados.desdeJson(Map<String, dynamic> j)
+    : tipo = TipoDuplicado.desdeClave(_s(j['kind'])),
+      nombre = _s(j['name']),
+      tamano = _i(j['size']),
+      archivos = _i(j['files']),
+      ahorro = _i(j['wasted']),
+      copias = [for (final c in (j['items'] as List? ?? const [])) CopiaDuplicada.desdeJson(c as Map<String, dynamic>)];
+  final TipoDuplicado tipo;
+  final String nombre;
+
+  /// Tamaño de cada copia; en carpetas, también cuántos archivos tiene cada una.
+  final int tamano, archivos;
+
+  /// Espacio que se liberaría dejando una sola copia.
+  final int ahorro;
+  final List<CopiaDuplicada> copias;
+}
+
+class ResultadoDuplicados {
+  ResultadoDuplicados.desdeJson(Map<String, dynamic> j)
+    : encontrados = _i(j['groups_found']),
+      ahorroTotal = _i(j['total_wasted']),
+      copiasDeMas = _i(j['duplicate_items']),
+      grupos = [
+        for (final g in (j['groups'] as List? ?? const [])) GrupoDuplicados.desdeJson(g as Map<String, dynamic>),
+      ];
+
+  /// Grupos encontrados (puede haber más que en [grupos] si se puso un límite).
+  final int encontrados;
+
+  /// Espacio que se liberaría y copias que sobran, de los grupos de [grupos].
+  final int ahorroTotal, copiasDeMas;
+  final List<GrupoDuplicados> grupos;
+}

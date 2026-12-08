@@ -14,6 +14,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "totalteca/analysis.hpp"
 #include "totalteca/archive.hpp"
 #include "totalteca/optical.hpp"
 #include "totalteca/catalog.hpp"
@@ -828,6 +829,107 @@ int tt_scan_update(TTCatalog* c, const char* path, int64_t unit_id) {
     });
 }
 
+}  // extern "C"
+
+namespace {
+
+totalteca::ReportFormat formato_informe(const char* format) {
+    using totalteca::ReportFormat;
+    const std::string f = format ? format : "html";
+    return f == "csv"    ? ReportFormat::Csv
+           : f == "txt"  ? ReportFormat::Text
+           : f == "rtf"  ? ReportFormat::Rtf
+           : f == "xlsx" ? ReportFormat::Xlsx
+           : f == "docx" ? ReportFormat::Docx
+           : f == "ods"  ? ReportFormat::Ods
+           : f == "odt"  ? ReportFormat::Odt
+                         : ReportFormat::Html;
+}
+
+totalteca::DuplicateOptions opciones_duplicados(int what, int64_t min_size, int64_t size_only_min,
+                                                const char* unit_ids) {
+    if (!(what & 7)) throw std::runtime_error("Elige qué duplicados buscar.");
+    totalteca::DuplicateOptions o;
+    o.by_name_and_size = (what & 1) != 0;
+    o.by_size_only = (what & 2) != 0;
+    o.folders = (what & 4) != 0;
+    if (min_size > 0) {
+        o.min_file_size = min_size;
+        o.folder_min_bytes = min_size;
+    }
+    if (size_only_min >= 0) o.size_only_min_bytes = size_only_min;
+    std::stringstream ss(unit_ids ? unit_ids : "");
+    std::string id;
+    while (std::getline(ss, id, ','))
+        if (!id.empty()) o.unit_ids.push_back(std::stoll(id));
+    return o;
+}
+
+}  // namespace
+
+extern "C" {
+
+char* tt_duplicates(TTCatalog* c, int what, int64_t min_size, int64_t size_only_min, const char* unit_ids,
+                    int max_groups) {
+    if (!check(c)) return nullptr;
+    return guard([&] {
+        using namespace totalteca;
+        auto o = opciones_duplicados(what, min_size, size_only_min, unit_ids);
+        if (max_groups > 0) o.max_groups = static_cast<size_t>(max_groups);
+        auto r = find_duplicates(*c->cat, o);
+        std::unordered_map<int64_t, std::string> unidades;
+        for (auto& u : c->cat->units()) unidades[u.id] = u.name;
+        Sql padre(c->cat->handle(), "SELECT parent_id FROM entries WHERE id=?");
+        std::string grupos = "[";
+        for (auto& g : r.groups) {
+            std::string items = "[";
+            for (auto& it : g.items) {
+                std::string pid = "null";
+                sqlite3_reset(padre.st);
+                if (padre.i(1, it.entry_id).row() && sqlite3_column_type(padre.st, 0) != SQLITE_NULL)
+                    pid = jn(sqlite3_column_int64(padre.st, 0));
+                const std::string& un = unidades[it.unit_id];
+                const std::string pre = un + ":";
+                std::string rel = it.path.compare(0, pre.size(), pre) == 0 ? it.path.substr(pre.size()) : it.path;
+                Obj o;
+                o.num("entry_id", it.entry_id).num("unit_id", it.unit_id).str("unit_name", un).add("parent_id", pid)
+                    .str("path", it.path).str("relative", rel).num("size", it.size).num("mtime", it.mtime)
+                    .num("files", it.files);
+                items += (items.size() > 1 ? "," : "") + o.done();
+            }
+            Obj o;
+            o.str("kind", g.kind == DuplicateKind::NameAndSize ? "name_size"
+                          : g.kind == DuplicateKind::SizeOnly  ? "size"
+                                                               : "folder")
+                .str("name", g.name).num("size", g.size).num("files", g.files).num("wasted", g.wasted)
+                .add("items", items + "]");
+            grupos += (grupos.size() > 1 ? "," : "") + o.done();
+        }
+        return Obj().num("groups_found", static_cast<int64_t>(r.groups_found)).num("total_wasted", r.total_wasted)
+            .num("duplicate_items", r.duplicate_items).add("groups", grupos + "]").done();
+    });
+}
+
+int tt_report_duplicates(TTCatalog* c, int what, int64_t min_size, int64_t size_only_min, const char* unit_ids,
+                         const char* format, const char* out_path, int layout) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        using namespace totalteca;
+        auto o = opciones_duplicados(what, min_size, size_only_min, unit_ids);
+        auto r = find_duplicates(*c->cat, o);
+        DuplicatesReportOptions ro;
+        ro.tree = layout == 1 && std::string(format ? format : "") != "csv";
+        if (!o.unit_ids.empty()) {
+            std::unordered_map<int64_t, std::string> unidades;
+            for (auto& u : c->cat->units()) unidades[u.id] = u.name;
+            ro.scope = o.unit_ids.size() == 1 ? "Unidad: " : "Unidades: ";
+            for (size_t i = 0; i < o.unit_ids.size(); ++i) ro.scope += (i ? ", " : "") + unidades[o.unit_ids[i]];
+        }
+        TextOptions txt;
+        save_report(report_duplicates(*c->cat, r, ro, txt), formato_informe(format), out_path);
+    });
+}
+
 int tt_report_selection(TTCatalog** cats, const char* names, int ncats, const char* items, const char* format,
                         const char* out_path, int layout) {
     return guard_int([&] {
@@ -858,16 +960,7 @@ int tt_report_selection(TTCatalog** cats, const char* names, int ncats, const ch
         o.tree = layout == 1 && std::string(format ? format : "") != "csv";
         TextOptions txt;
         auto t = report_selection(cs, sel, o, txt);
-        std::string f = format ? format : "html";
-        ReportFormat rf = f == "csv"    ? ReportFormat::Csv
-                          : f == "txt"  ? ReportFormat::Text
-                          : f == "rtf"  ? ReportFormat::Rtf
-                          : f == "xlsx" ? ReportFormat::Xlsx
-                          : f == "docx" ? ReportFormat::Docx
-                          : f == "ods"  ? ReportFormat::Ods
-                          : f == "odt"  ? ReportFormat::Odt
-                                        : ReportFormat::Html;
-        save_report(t, rf, out_path);
+        save_report(t, formato_informe(format), out_path);
     });
 }
 
@@ -897,16 +990,7 @@ int tt_report_ex(TTCatalog* c, const char* kind, const char* format, const char*
             else if (lo.recursive) lo.col_path = true;
             t = report_listing(*c->cat, lo, txt);
         } else throw std::runtime_error("Tipo de informe desconocido: " + k);
-        std::string f = format ? format : "html";
-        ReportFormat rf = f == "csv"    ? ReportFormat::Csv
-                          : f == "txt"  ? ReportFormat::Text
-                          : f == "rtf"  ? ReportFormat::Rtf
-                          : f == "xlsx" ? ReportFormat::Xlsx
-                          : f == "docx" ? ReportFormat::Docx
-                          : f == "ods"  ? ReportFormat::Ods
-                          : f == "odt"  ? ReportFormat::Odt
-                                        : ReportFormat::Html;
-        save_report(t, rf, out_path);
+        save_report(t, formato_informe(format), out_path);
     });
 }
 
