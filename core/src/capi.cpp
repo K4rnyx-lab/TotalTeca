@@ -431,6 +431,28 @@ int tt_set_comment(TTCatalog* c, int64_t entry_id, const char* comment) {
     });
 }
 
+int tt_set_media(TTCatalog* c, int64_t entry_id, const char* media) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        if (Sql(c->cat->handle(), "UPDATE entries SET media=? WHERE id=?").t(1, media ? media : "").i(2, entry_id)
+                .run() == 0)
+            throw std::runtime_error("Ya no está en el catálogo.");
+    });
+}
+
+int tt_unit_set_barcode(TTCatalog* c, int64_t unit_id, const char* barcode) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        if (Sql(c->cat->handle(), "UPDATE units SET barcode=? WHERE id=?").t(1, barcode ? barcode : "").i(2, unit_id)
+                .run() == 0)
+            throw std::runtime_error("Ya no está en el catálogo.");
+    });
+}
+
+char* tt_disc_id(const char* root) {
+    return guard([&] { return totalteca::musicbrainz_disc_id(totalteca::read_toc(root ? root : "")); });
+}
+
 char* tt_folder_totals(TTCatalog* c, int64_t entry_id) {
     if (!check(c)) return nullptr;
     return guard([&] {

@@ -11,6 +11,7 @@ import '../nucleo/catalogo.dart';
 import '../nucleo/ffi.dart' show ErrorNucleo;
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
+import '../util/musicbrainz.dart';
 import '../util/papelera.dart';
 import 'destino.dart';
 import 'elegir_carpetas.dart';
@@ -604,11 +605,12 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
       final otro = dest.otro!;
       final grupo = dest.grupoFinal();
       for (final l in lecturas) {
-        await estado.enTarea(
+        final id = await estado.enTarea(
           'Leyendo ${l.ruta}…',
           () => otro.anadirUnidad(l.ruta, nombre: l.nombre, grupo: grupo, solo: l.solo),
           lectura: true,
         );
+        if (e.discoMB != null && lecturas.length == 1) aplicarDiscoMB(otro, id, e.discoMB!);
       }
       await estado.enTarea('Guardando $nombreDestino…', dest.terminar);
     });
@@ -642,9 +644,16 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
       }
     }
   });
+  final id = e.actualizar ?? nueva;
+  if (ok && id != null && e.discoMB != null && lecturas.length == 1) {
+    try {
+      aplicarDiscoMB(c, id, e.discoMB!, codigoBarrasActual: estado.unidad(id)?.codigoBarras ?? '');
+    } catch (_) {
+      // Sin datos de MusicBrainz la unidad sigue bien leída.
+    }
+  }
   estado.recargar();
   if (!ok || !context.mounted) return ok;
-  final id = e.actualizar ?? nueva;
   if (id != null) {
     estado.desplegarHasta(estado.rutaUnidad(id));
     estado.irA(id, null);
@@ -674,8 +683,12 @@ class _EleccionLectura {
     this.destino,
     this.solo = const [],
     this.porSeparado = false,
+    this.discoMB,
   });
   final String nombre;
+
+  /// Datos del CD de audio elegidos en MusicBrainz (se ponen en las pistas al terminar).
+  final DiscoMB? discoMB;
   final int? grupo;
 
   /// Catálogo y grupo de destino al añadir.
@@ -722,6 +735,83 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
   bool _porSeparado = false;
   bool _examinando = false;
   late String _sugerido;
+
+  // CD de audio: datos de MusicBrainz.
+  late final bool _cdAudio = const {5, 6}.contains(Catalogo.volumen(widget.ruta)?.tipoSoporte);
+  bool _buscandoMB = false;
+  ConsultaMB? _consultaMB;
+  DiscoMB? _discoMB;
+
+  Future<void> _buscarMB() async {
+    setState(() => _buscandoMB = true);
+    final r = await buscarEnMusicBrainz(Catalogo.idDisco(widget.ruta));
+    if (!mounted) return;
+    setState(() {
+      _buscandoMB = false;
+      _consultaMB = r;
+      _elegirDiscoMB(r.discos.isEmpty ? null : r.discos.first);
+    });
+  }
+
+  void _elegirDiscoMB(DiscoMB? d) {
+    _discoMB = d;
+    // Si el nombre es el sugerido (o el de otra edición), pasa a «Artista - Álbum».
+    if (d != null && widget.actualizar == null && _nombre.text == _sugerido) {
+      _nombre.text = d.nombre;
+      _sugerido = d.nombre;
+    }
+  }
+
+  Widget _musicBrainz() {
+    final aj = widget.estado.ajustes;
+    final r = _consultaMB;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: aj.musicBrainz,
+          onChanged: (v) {
+            setState(() {
+              aj
+                ..musicBrainz = v ?? true
+                ..guardar();
+              if (!aj.musicBrainz) _discoMB = null;
+            });
+            if (aj.musicBrainz && _consultaMB == null) _buscarMB();
+            if (aj.musicBrainz && _consultaMB != null) setState(() => _elegirDiscoMB(_consultaMB!.discos.firstOrNull));
+          },
+          title: const Text('Buscar los datos del disco en MusicBrainz (Internet)'),
+          subtitle: const Text('Título, artista, año, género, nombres de las pistas y código de barras.'),
+        ),
+        if (aj.musicBrainz)
+          Padding(
+            padding: const EdgeInsets.only(left: 40, bottom: 4),
+            child: _buscandoMB
+                ? const Row(
+                    children: [
+                      SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+                      SizedBox(width: 8),
+                      Text('Buscando el disco en MusicBrainz…'),
+                    ],
+                  )
+                : r == null
+                ? const SizedBox.shrink()
+                : r.discos.isEmpty
+                ? Text(r.problema)
+                : r.discos.length == 1
+                ? Text('Encontrado: ${r.discos.first.descripcion}')
+                : DropdownButton<DiscoMB>(
+                    isExpanded: true,
+                    value: _discoMB,
+                    items: [for (final d in r.discos) DropdownMenuItem(value: d, child: Text(d.descripcion))],
+                    onChanged: (d) => setState(() => _elegirDiscoMB(d)),
+                  ),
+          ),
+      ],
+    );
+  }
 
   @override
   void dispose() {
@@ -797,6 +887,7 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
     _grupo = widget.grupoInicial;
     _actualizar = _destino != null;
     _dest.addListener(_alCambiarDestino);
+    if (_cdAudio && widget.estado.ajustes.musicBrainz) _buscarMB();
   }
 
   void _alCambiarDestino() => setState(() {});
@@ -956,6 +1047,7 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                   'Solo se lee el principio de cada archivo.',
                 ),
               ),
+              if (_cdAudio) _musicBrainz(),
             ],
           ),
         ),
@@ -982,6 +1074,7 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                           destino: actualizar ? null : _dest,
                           solo: _solo,
                           porSeparado: _porSeparado,
+                          discoMB: widget.estado.ajustes.musicBrainz ? _discoMB : null,
                         ),
                       );
                     },

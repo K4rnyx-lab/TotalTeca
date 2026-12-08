@@ -163,3 +163,7 @@ test_media con archivos de tests/media). En Flutter: `Entrada.multimedia`, colum
 Propiedades y casilla «Leer propiedades de audio y vídeo» al añadir (`ajustes.leerMultimedia`).
 Descartado por el usuario (08/12/2026): miniaturas de imágenes (propuesta 3), porque el catálogo crecería mucho.
 Pantalla de duplicados hecha (08/12/2026): módulo «Duplicados» con informe (núcleo `tt_duplicates`/`tt_report_duplicates`). Decidido 08/12/2026: Buscar y Duplicados usan unidades decimales (1 MB = 1000 KB), como pantalla e informes. El punto de KINGSTON queda cerrado (detecta bien las unidades).
+Apuntado (pedido por el usuario el 08/12/2026, sobre todo para Android, pero para todos los sistemas): abrir e importar
+catálogos de TotalTeca (.tteca/.ttecadb) y de CD Bank (.cba) guardados en Google Drive (cuentas de Gmail). En Windows ya
+sirve Google Drive para escritorio (letra de unidad); en Android, selector de archivos del sistema (Drive aparece en él)
+y, si hace falta, acceso directo a Drive con la cuenta de Google. Consultar con el usuario antes de hacerlo.

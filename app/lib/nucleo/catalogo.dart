@@ -337,6 +337,27 @@ class Catalogo {
     _comprobar(conCadenas([comentario], (s) => _n.setComment(_ptr, entrada, s[0])));
   }
 
+  /// Propiedades de audio/vídeo de un archivo (ver [Multimedia.aTexto]).
+  void ponerMultimedia(int entrada, String media) {
+    _comprobarLibre();
+    _comprobar(conCadenas([media], (s) => _n.setMedia(_ptr, entrada, s[0])));
+  }
+
+  /// Código de barras de una unidad.
+  void ponerCodigoBarras(int unidad, String codigo) {
+    _comprobarLibre();
+    _comprobar(conCadenas([codigo], (s) => _n.unitSetBarcode(_ptr, unidad, s[0])));
+  }
+
+  /// Identificador de MusicBrainz del CD de audio de [raiz] ("E:\"), o "" si no hay.
+  static String idDisco(String raiz) {
+    try {
+      return conCadenas([raiz], (s) => _n.tomar(_n.discId(s[0])));
+    } catch (_) {
+      return '';
+    }
+  }
+
   /// Nombres alternativos de un archivo o carpeta (sustituyen a los que tuviera).
   void ponerNombresAlternativos(int entrada, List<String> nombres) {
     _comprobarLibre();

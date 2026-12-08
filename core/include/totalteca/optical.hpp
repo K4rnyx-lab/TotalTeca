@@ -27,6 +27,11 @@ struct AudioTrack {
 // (CD Extra) la última pista de audio acaba 11 400 sectores antes de la sesión de datos.
 std::vector<AudioTrack> audio_tracks_from_toc(const std::vector<TocEntry>& toc);
 
+// Identificador de disco de MusicBrainz (28 caracteres, p. ej. "xUp1F2NkfP8s8jaeFn_Av3jNEI4-")
+// calculado con la TOC; solo cuenta las pistas de audio (en los CD Extra el final del audio es
+// el principio de la sesión de datos menos 11 400 sectores). "" si no hay pistas de audio.
+std::string musicbrainz_disc_id(const std::vector<TocEntry>& toc);
+
 // Nombre del perfil de un disco (MMC «current profile»): 0x09 → "CD-R"…
 std::string profile_name(int profile);
 

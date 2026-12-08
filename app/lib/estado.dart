@@ -95,6 +95,9 @@ class Ajustes {
   /// Al añadir o actualizar unidades, leer las propiedades y etiquetas de audio y vídeo.
   bool leerMultimedia = true;
 
+  /// Al añadir o actualizar un CD de audio, buscar sus datos en MusicBrainz (Internet).
+  bool musicBrainz = true;
+
   /// Panel «Unidades conectadas» desplegado.
   bool panelUnidades = true;
 
@@ -148,6 +151,7 @@ class Ajustes {
       a.escalaTexto = (j['escala_texto'] as num?)?.toDouble() ?? 1.0;
       a.avisarUnidades = j['avisar_unidades'] as bool? ?? true;
       a.leerMultimedia = j['leer_multimedia'] as bool? ?? true;
+      a.musicBrainz = j['musicbrainz'] as bool? ?? true;
       a.panelUnidades = j['panel_unidades'] as bool? ?? true;
       a.unidadesPorEspacioLibre = j['unidades_por_espacio_libre'] as bool? ?? false;
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
@@ -233,6 +237,7 @@ class Ajustes {
           'escala_texto': escalaTexto,
           'avisar_unidades': avisarUnidades,
           'leer_multimedia': leerMultimedia,
+          'musicbrainz': musicBrainz,
           'panel_unidades': panelUnidades,
           'unidades_por_espacio_libre': unidadesPorEspacioLibre,
           'abrir_ultimos': abrirUltimos,
