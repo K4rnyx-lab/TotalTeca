@@ -167,3 +167,10 @@ Apuntado (pedido por el usuario el 08/12/2026, sobre todo para Android, pero par
 catálogos de TotalTeca (.tteca/.ttecadb) y de CD Bank (.cba) guardados en Google Drive (cuentas de Gmail). En Windows ya
 sirve Google Drive para escritorio (letra de unidad); en Android, selector de archivos del sistema (Drive aparece en él)
 y, si hace falta, acceso directo a Drive con la cuenta de Google. Consultar con el usuario antes de hacerlo.
+MusicBrainz hecho (08/12/2026): el núcleo calcula el identificador del disco (`musicbrainz_disc_id` en optical.cpp,
+probado con el ejemplo oficial de libdiscid; `tt_disc_id`); al añadir/actualizar un CD de audio o mixto, la ventana
+busca en musicbrainz.org (casilla «Buscar los datos del disco en MusicBrainz», `ajustes.musicBrainz`), elige edición si
+hay varias, sugiere «Artista - Álbum» como nombre y al terminar pone en cada «Pista NN» título, artista, álbum, año,
+género y `mb`=id de la edición (`tt_set_media`), y el código de barras (`tt_unit_set_barcode`). La carátula no se
+guarda: Propiedades la muestra desde coverartarchive.org si hay conexión. (musicbrainz.org está bloqueado en este
+entorno: solo se puede probar en el PC del usuario.)
