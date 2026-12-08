@@ -188,3 +188,10 @@ casilla para las unidades sin fecha, desactivada). Arreglado: buscar sin texto s
 Estadísticas hechas (08/12/2026): módulo «Estadísticas» (pantallas/estadisticas.dart, núcleo stats.cpp `tt_stats_detail`
 y `tt_report_stats` en 8 formatos): totales, anillo por tipo, extensiones, soportes (Blu-ray aparte), grupos, años y
 unidades más grandes; selector Archivos/Tamaño; CustomPaint con paleta apta para daltonismo.
+Etiquetas, estrellas y notas hechas (08/12/2026, esquema v6): tablas tags/entry_tags/unit_tags, rating en units y entries,
+notas = units.description; botón derecho «Etiquetas»/«Valoración» (también varios marcados), columnas, Propiedades
+(pantallas/marcas.dart), filtros en Buscar; copiar/mover y actualizar los conservan. Pendiente pequeño: que las búsquedas
+guardadas recuerden también los filtros de etiquetas y valoración.
+Apuntado (pedido por el usuario el 08/12/2026, antes de la 1.0): ayuda completa dentro del programa, como en los programas
+profesionales (índice, buscar en la ayuda, ayuda de cada pantalla con F1), y un manual en PDF con todas las funciones que
+se incluya con el programa (portable e instalador).
