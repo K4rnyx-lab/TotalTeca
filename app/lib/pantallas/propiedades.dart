@@ -174,6 +174,8 @@ Future<void> mostrarPropiedadesEntrada(BuildContext context, EstadoApp e, Entrad
       ('Unidad', u == null ? x.nombreUnidad : u.nombre),
       if (!x.esCarpeta) ('Tamaño', _bytes(x.tamano)),
       if (x.fecha > 0) (x.esCarpeta ? 'Fecha de la carpeta' : 'Fecha del archivo', fechaLegible(x.fecha)),
+      if (x.duracion > 0) ('Duración', duracionLegible(x.duracion)),
+      ...datosMultimedia(x.multimedia),
       if (u != null) ('Unidad añadida al catálogo', u.catalogada.isEmpty ? _sinFecha : fechaIsoLegible(u.catalogada)),
       if (u != null) ('Unidad actualizada', u.modificada.isEmpty ? _sinFecha : fechaIsoLegible(u.modificada)),
     ],
@@ -261,3 +263,19 @@ Future<void> _dialogo(
     );
   },
 );
+
+/// Líneas «Dato: valor» de audio y vídeo (recuadro al pasar el ratón y Propiedades).
+List<String> lineasMultimedia(Multimedia m) => [for (final (k, v) in datosMultimedia(m)) '$k: $v'];
+
+List<(String, String)> datosMultimedia(Multimedia m) => [
+  if (m.titulo.isNotEmpty) ('Título', m.titulo),
+  if (m.artista.isNotEmpty) ('Artista', m.artista),
+  if (m.album.isNotEmpty) ('Álbum', m.album),
+  if (m.anio.isNotEmpty) ('Año', m.anio),
+  if (m.genero.isNotEmpty) ('Género', m.genero),
+  if (m.resolucion.isNotEmpty) ('Resolución', m.resolucion),
+  if (m.codecVideo.isNotEmpty) ('Vídeo', m.codecVideo),
+  if (m.codecAudio.isNotEmpty)
+    ('Audio', [m.codecAudio, m.canalesLegible, m.frecuenciaLegible].where((t) => t.isNotEmpty).join(' · ')),
+  if (m.bitrate > 0) ('Bitrate', m.bitrateLegible),
+];

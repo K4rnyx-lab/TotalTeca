@@ -92,6 +92,7 @@ class Entrada {
       atributos = _i(j['attr']),
       duracion = _i(j['duration']),
       comentario = _s(j['comment']),
+      multimedia = Multimedia.desdeTexto(_s(j['media'])),
       nombresAlternativos = _s(j['aliases']),
       nombreUnidad = _s(j['unit_name']),
       ruta = _s(j['path']);
@@ -112,11 +113,59 @@ class Entrada {
   final int duracion;
   final String comentario;
 
+  /// Propiedades y etiquetas de audio y vídeo (vacío si no es multimedia o no se leyeron).
+  final Multimedia multimedia;
+
   /// Nombres alternativos, separados por «; ».
   final String nombresAlternativos;
 
   /// Solo en resultados de búsqueda.
   final String nombreUnidad, ruta;
+}
+
+/// Propiedades de un archivo de audio o vídeo leídas de su cabecera al catalogar
+/// (núcleo: media.hpp; se guardan como líneas «clave=valor»).
+class Multimedia {
+  const Multimedia._(this._d);
+  factory Multimedia.desdeTexto(String t) {
+    if (t.isEmpty) return const Multimedia._({});
+    final d = <String, String>{};
+    for (final l in t.split('\n')) {
+      final i = l.indexOf('=');
+      if (i > 0) d[l.substring(0, i)] = l.substring(i + 1);
+    }
+    return Multimedia._(d);
+  }
+  final Map<String, String> _d;
+
+  bool get vacia => _d.isEmpty;
+  int _n(String k) => int.tryParse(_d[k] ?? '') ?? 0;
+  int get ancho => _n('w');
+  int get alto => _n('h');
+  String get codecVideo => _d['v'] ?? '';
+  String get codecAudio => _d['a'] ?? '';
+  int get canales => _n('ch');
+  int get frecuencia => _n('hz');
+  int get bitrate => _n('br');
+  String get titulo => _d['ti'] ?? '';
+  String get artista => _d['ar'] ?? '';
+  String get album => _d['al'] ?? '';
+  String get anio => _d['y'] ?? '';
+  String get genero => _d['g'] ?? '';
+
+  String get resolucion => ancho > 0 && alto > 0 ? '$ancho × $alto' : '';
+  String get canalesLegible => switch (canales) {
+    0 => '',
+    1 => 'Mono',
+    2 => 'Estéreo',
+    6 => '5.1',
+    8 => '7.1',
+    _ => '$canales canales',
+  };
+  String get frecuenciaLegible => frecuencia <= 0
+      ? ''
+      : '${(frecuencia / 1000).toStringAsFixed(frecuencia % 1000 == 0 ? 0 : 1).replaceAll('.', ',')} kHz';
+  String get bitrateLegible => bitrate <= 0 ? '' : '$bitrate kbps';
 }
 
 class ResultadoImportacion {

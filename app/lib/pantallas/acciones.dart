@@ -586,6 +586,7 @@ Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? u
 
 Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _EleccionLectura e) async {
   final c = estado.catalogo!;
+  Catalogo.leerMultimedia = estado.ajustes.leerMultimedia;
   final dest = e.destino;
   // Lecturas que hay que hacer: una unidad (entera o con las carpetas elegidas) o una por carpeta.
   final lecturas = e.porSeparado
@@ -939,6 +940,22 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                 ],
                 SelectorDestino(destino: _dest),
               ],
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: widget.estado.ajustes.leerMultimedia,
+                onChanged: (v) => setState(() {
+                  widget.estado.ajustes
+                    ..leerMultimedia = v ?? true
+                    ..guardar();
+                }),
+                title: const Text('Leer propiedades de audio y vídeo'),
+                subtitle: const Text(
+                  'Duración, resolución, códecs, bitrate y etiquetas (título, artista, álbum, año, género). '
+                  'Solo se lee el principio de cada archivo.',
+                ),
+              ),
             ],
           ),
         ),

@@ -13,8 +13,6 @@ class ColumnaArchivos {
   final String? pendiente;
 }
 
-const _etiquetas = 'vacía hasta las fases 2 y 3';
-
 const columnasDisponibles = <ColumnaArchivos>[
   ColumnaArchivos('nombre', 'Nombre', 'Básicas', ancho: 280),
   ColumnaArchivos('ext', 'Extensión', 'Básicas', ancho: 80),
@@ -26,14 +24,17 @@ const columnasDisponibles = <ColumnaArchivos>[
   ColumnaArchivos('unidad', 'Unidad', 'Ubicación', ancho: 150),
   ColumnaArchivos('grupo', 'Grupo', 'Ubicación', ancho: 150),
   ColumnaArchivos('duracion', 'Duración', 'Multimedia', ancho: 80, derecha: true),
-  ColumnaArchivos('artista', 'Artista', 'Multimedia', ancho: 160, pendiente: _etiquetas),
-  ColumnaArchivos('album', 'Álbum', 'Multimedia', ancho: 160, pendiente: _etiquetas),
-  ColumnaArchivos('titulo', 'Título', 'Multimedia', ancho: 160, pendiente: _etiquetas),
-  ColumnaArchivos('anio', 'Año', 'Multimedia', ancho: 60, derecha: true, pendiente: _etiquetas),
-  ColumnaArchivos('genero', 'Género', 'Multimedia', ancho: 110, pendiente: _etiquetas),
-  ColumnaArchivos('bitrate', 'Bitrate', 'Multimedia', ancho: 80, derecha: true, pendiente: _etiquetas),
-  ColumnaArchivos('frecuencia', 'Frecuencia', 'Multimedia', ancho: 90, derecha: true, pendiente: _etiquetas),
-  ColumnaArchivos('canales', 'Canales', 'Multimedia', ancho: 70, derecha: true, pendiente: _etiquetas),
+  ColumnaArchivos('titulo', 'Título', 'Multimedia', ancho: 160),
+  ColumnaArchivos('artista', 'Artista', 'Multimedia', ancho: 160),
+  ColumnaArchivos('album', 'Álbum', 'Multimedia', ancho: 160),
+  ColumnaArchivos('anio', 'Año', 'Multimedia', ancho: 60, derecha: true),
+  ColumnaArchivos('genero', 'Género', 'Multimedia', ancho: 110),
+  ColumnaArchivos('resolucion', 'Resolución', 'Multimedia', ancho: 100, derecha: true),
+  ColumnaArchivos('video', 'Códec de vídeo', 'Multimedia', ancho: 110),
+  ColumnaArchivos('audio', 'Códec de audio', 'Multimedia', ancho: 110),
+  ColumnaArchivos('bitrate', 'Bitrate', 'Multimedia', ancho: 90, derecha: true),
+  ColumnaArchivos('frecuencia', 'Frecuencia', 'Multimedia', ancho: 90, derecha: true),
+  ColumnaArchivos('canales', 'Canales', 'Multimedia', ancho: 80),
   ColumnaArchivos('anadido', 'Añadido al catálogo', 'Del catálogo', ancho: 150),
   ColumnaArchivos('alias', 'Nombres alternativos', 'Del catálogo', ancho: 180),
   ColumnaArchivos('comentario', 'Comentario', 'Del catálogo', ancho: 200),
