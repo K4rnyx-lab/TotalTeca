@@ -77,6 +77,7 @@ class Unidad {
       modificada = _s(j['modified_at']),
       descripcion = _s(j['description']),
       ubicacion = _s(j['location']),
+      ubicacionId = _i(j['location_id']),
       codigoBarras = _s(j['barcode']),
       codigo = _s(j['code']),
       alias = _s(j['alias']),
@@ -101,6 +102,9 @@ class Unidad {
   String get notas => descripcion;
   final int tipoSoporte, capacidad, usado, libre;
   final String catalogada, modificada, descripcion, ubicacion, codigoBarras, codigo, alias;
+
+  /// Ubicación asignada (0 = ninguna; [ubicacion] es su nombre).
+  final int ubicacionId;
 
   /// Si no está vacía, la unidad solo incluye estas carpetas de [rutaOrigen] (con '/').
   final List<String> soloCarpetas;
@@ -395,4 +399,192 @@ class ResultadoDuplicados {
   /// Espacio que se liberaría y copias que sobran, de los grupos de [grupos].
   final int ahorroTotal, copiasDeMas;
   final List<GrupoDuplicados> grupos;
+}
+
+// --- Préstamos y ubicaciones -----------------------------------------------------
+
+/// Dónde está guardado un disco («Estantería 2», «Caja azul»…).
+class Ubicacion {
+  Ubicacion.desdeJson(Map<String, dynamic> j)
+    : id = _i(j['id']),
+      nombre = _s(j['name']),
+      descripcion = _s(j['description']),
+      unidades = _i(j['units']);
+  final int id;
+  final String nombre, descripcion;
+
+  /// Cuántas unidades hay en ella.
+  final int unidades;
+}
+
+/// Una persona a la que se prestan discos.
+class Persona {
+  Persona.desdeJson(Map<String, dynamic> j)
+    : id = _i(j['id']),
+      nombre = _s(j['name']),
+      contacto = _s(j['contact']),
+      notas = _s(j['notes']),
+      activos = _i(j['active']),
+      prestamos = _i(j['loans']);
+  final int id;
+  final String nombre, contacto, notas;
+
+  /// Préstamos sin devolver y en total.
+  final int activos, prestamos;
+}
+
+/// Un préstamo de una unidad. Fechas «aaaa-mm-dd».
+class Prestamo {
+  Prestamo.desdeJson(Map<String, dynamic> j)
+    : id = _i(j['id']),
+      unidad = _i(j['unit_id']),
+      nombreUnidad = _s(j['unit_name']),
+      persona = _i(j['borrower_id']),
+      nombrePersona = _s(j['borrower_name']),
+      prestadoEl = _s(j['lent_at']),
+      devolverEl = _s(j['due_at']),
+      devueltoEl = j['returned_at'] == null ? null : _s(j['returned_at']),
+      notas = _s(j['notes']),
+      vencido = j['overdue'] == true;
+  final int id, unidad, persona;
+  final String nombreUnidad, nombrePersona, prestadoEl, devolverEl, notas;
+
+  /// null = sigue prestado.
+  final String? devueltoEl;
+
+  /// Sigue prestado y ya pasó la fecha de devolución.
+  final bool vencido;
+  bool get activo => devueltoEl == null;
+}
+
+/// Qué préstamos pedir a `Catalogo.prestamos`.
+enum ConsultaPrestamos { activos, vencidos, deUnidad, todos }
+
+/// Una fila de la vista previa (o del resultado) de importar préstamos y ubicaciones.
+class AccionImportacion {
+  AccionImportacion.desdeJson(Map<String, dynamic> j)
+    : tipo = _s(j['kind']),
+      accion = _s(j['action']),
+      nombre = _s(j['name']),
+      detalle = _s(j['detail']),
+      fila = _i(j['row']);
+
+  /// location, borrower, unit o loan.
+  final String tipo;
+
+  /// add, update, same o skip.
+  final String accion;
+  final String nombre, detalle;
+
+  /// Fila de la hoja (0 = deducida de otra fila).
+  final int fila;
+
+  String get tipoLegible => switch (tipo) {
+    'location' => 'Ubicación',
+    'borrower' => 'Persona',
+    'unit' => 'Unidad',
+    'loan' => 'Préstamo',
+    _ => '—',
+  };
+
+  String get accionLegible => switch (accion) {
+    'add' => 'Se añade',
+    'update' => 'Se actualiza',
+    'same' => 'Ya está igual',
+    _ => 'No se importa',
+  };
+}
+
+class ResultadoImportacionPrestamos {
+  ResultadoImportacionPrestamos.desdeJson(Map<String, dynamic> j)
+    : anadir = _i(j['add']),
+      actualizar = _i(j['update']),
+      iguales = _i(j['same']),
+      omitir = _i(j['skip']),
+      acciones = [
+        for (final a in (j['actions'] as List? ?? const [])) AccionImportacion.desdeJson(a as Map<String, dynamic>),
+      ];
+  final int anadir, actualizar, iguales, omitir;
+  final List<AccionImportacion> acciones;
+
+  /// Hay algo que cambiar en el catálogo.
+  bool get hayCambios => anadir + actualizar > 0;
+}
+
+// --- Comparar una unidad con lo catalogado -----------------------------------------
+
+/// Qué le pasa a un elemento al comparar.
+enum Diferencia { nuevo, eliminado, cambiado }
+
+/// Un archivo o carpeta distinto en el disco y en el catálogo. Ruta relativa con «/».
+class ElementoComparado {
+  ElementoComparado.desdeJson(Map<String, dynamic> j, this.diferencia)
+    : ruta = _s(j['path']),
+      esCarpeta = j['is_dir'] == true,
+      tamanoAntes = diferencia == Diferencia.nuevo ? 0 : _i(j['size_before'] ?? j['size']),
+      tamanoAhora = diferencia == Diferencia.eliminado ? 0 : _i(j['size_now'] ?? j['size']),
+      fechaAntes = diferencia == Diferencia.nuevo ? 0 : _i(j['mtime_before'] ?? j['mtime']),
+      fechaAhora = diferencia == Diferencia.eliminado ? 0 : _i(j['mtime_now'] ?? j['mtime']);
+  final Diferencia diferencia;
+  final String ruta;
+  final bool esCarpeta;
+
+  /// En el catálogo (antes) y en el disco (ahora). Fechas en segundos desde 1970.
+  final int tamanoAntes, tamanoAhora, fechaAntes, fechaAhora;
+
+  String get nombre => ruta.split('/').last;
+
+  /// Carpeta en la que está («\» si está en la raíz), con «\» como en Windows.
+  String get carpeta {
+    final k = ruta.lastIndexOf('/');
+    return k <= 0 ? '\\' : '\\${ruta.substring(0, k).replaceAll('/', '\\')}';
+  }
+
+  bool get cambiaTamano => diferencia == Diferencia.cambiado && tamanoAntes != tamanoAhora;
+  bool get cambiaFecha => diferencia == Diferencia.cambiado && (fechaAntes - fechaAhora).abs() > 2;
+}
+
+/// Resultado de comparar una unidad conectada con su versión del catálogo.
+class Comparacion {
+  Comparacion.desdeJson(Map<String, dynamic> j)
+    : unidad = _i(j['unit_id']),
+      nombreUnidad = _s(j['unit_name']),
+      ruta = _s(j['path']),
+      leidos = _i(j['items']),
+      errores = _i(j['errors']),
+      otroOrigen = j['scope_mismatch'] == true,
+      aviso = _s(j['warning']),
+      iguales = _i(j['unchanged']),
+      bytesIguales = _i(j['unchanged_bytes']),
+      nNuevos = _i(j['added_count']),
+      nEliminados = _i(j['removed_count']),
+      nCambiados = _i(j['changed_count']),
+      recortada = j['truncated'] == true,
+      nuevos = [
+        for (final x in (j['added'] as List? ?? const []))
+          ElementoComparado.desdeJson(x as Map<String, dynamic>, Diferencia.nuevo),
+      ],
+      eliminados = [
+        for (final x in (j['removed'] as List? ?? const []))
+          ElementoComparado.desdeJson(x as Map<String, dynamic>, Diferencia.eliminado),
+      ],
+      cambiados = [
+        for (final x in (j['changed'] as List? ?? const []))
+          ElementoComparado.desdeJson(x as Map<String, dynamic>, Diferencia.cambiado),
+      ];
+  final int unidad;
+  final String nombreUnidad, ruta;
+  final int leidos, errores;
+
+  /// Se ha leído otra carpeta distinta de la que se catalogó ([aviso] lo explica).
+  final bool otroOrigen;
+  final String aviso;
+  final int iguales, bytesIguales;
+
+  /// Totales (las listas se recortan a 100.000 si hay más: [recortada]).
+  final int nNuevos, nEliminados, nCambiados;
+  final bool recortada;
+  final List<ElementoComparado> nuevos, eliminados, cambiados;
+
+  bool get sinCambios => nNuevos + nEliminados + nCambiados == 0;
 }

@@ -13,7 +13,7 @@ import 'util/columnas.dart';
 import 'util/conectadas.dart';
 import 'nucleo/modelos.dart';
 
-enum Modulo { catalogo, buscar, duplicados, estadisticas, informes }
+enum Modulo { catalogo, buscar, duplicados, estadisticas, prestamos, informes }
 
 /// Un elemento del árbol de la izquierda.
 sealed class Nodo {
@@ -884,6 +884,15 @@ class EstadoApp extends ChangeNotifier {
       d.soloAlgunasUnidades = d.unidades.isNotEmpty;
     }
     cambiarModulo(Modulo.duplicados);
+  }
+
+  /// Pestaña de «Préstamos y ubicaciones»: 0 Ubicaciones, 1 Préstamos, 2 Personas.
+  int pestanaPrestamos = 1;
+
+  /// Abre «Préstamos y ubicaciones» (en [pestana], si se da).
+  void verPrestamos({int? pestana}) {
+    if (pestana != null) pestanaPrestamos = pestana;
+    cambiarModulo(Modulo.prestamos);
   }
 
   void cambiarModulo(Modulo m) {

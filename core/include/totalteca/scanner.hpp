@@ -91,6 +91,28 @@ int64_t add_scan_as_unit(Catalog& cat, const ScanResult& scan, const std::string
 // Calcula qué cambiaría al actualizar la entrada unit_id con este escaneo.
 UpdatePlan plan_update(Catalog& cat, int64_t unit_id, const ScanResult& scan);
 
+// Comparación detallada de una unidad catalogada con lo que hay ahora en el disco, sin
+// cambiar el catálogo («Comparar con lo catalogado»).
+struct ComparedItem {
+    std::string path;  // ruta relativa con '/'
+    bool is_dir = false;
+    int64_t size_before = 0, size_now = 0;    // en el catálogo y en el disco
+    int64_t mtime_before = 0, mtime_now = 0;
+};
+
+struct UnitComparison {
+    // Nuevos (solo en el disco), eliminados (solo en el catálogo) y archivos cambiados
+    // (tamaño o fecha distintos), ordenados por ruta.
+    std::vector<ComparedItem> added, removed, changed;
+    int64_t unchanged = 0;        // carpetas y archivos iguales
+    int64_t unchanged_bytes = 0;  // tamaño de los archivos iguales
+    bool scope_mismatch = false;  // ver UpdatePlan
+    std::string warning;
+};
+
+// Diferencias en la fecha de hasta 2 segundos no cuentan (FAT guarda la hora de 2 en 2 segundos).
+UnitComparison compare_with_catalog(Catalog& cat, int64_t unit_id, const ScanResult& scan);
+
 // Sustituye el contenido de la entrada unit_id por el del escaneo (tras confirmar el plan).
 void apply_update(Catalog& cat, int64_t unit_id, const ScanResult& scan);
 

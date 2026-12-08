@@ -148,6 +148,26 @@ typedef ReportStatsC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer
 typedef ReportStatsD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>);
 typedef ReportDupD = int Function(Pointer<TTCatalog>, int, int, int, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, int);
 
+// Ubicaciones, personas y préstamos; comparar una unidad con lo catalogado.
+typedef TxtTxtIdC = Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>);
+typedef TxtTxtIdD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>);
+typedef IdTxtTxtC = Int32 Function(Pointer<TTCatalog>, Int64, Pointer<Utf8>, Pointer<Utf8>);
+typedef IdTxtTxtD = int Function(Pointer<TTCatalog>, int, Pointer<Utf8>, Pointer<Utf8>);
+typedef Txt3IdC = Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>);
+typedef Txt3IdD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>);
+typedef IdTxt3C = Int32 Function(Pointer<TTCatalog>, Int64, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>);
+typedef IdTxt3D = int Function(Pointer<TTCatalog>, int, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>);
+typedef LendC = Int64 Function(Pointer<TTCatalog>, Int64, Int64, Pointer<Utf8>, Int32, Pointer<Utf8>);
+typedef LendD = int Function(Pointer<TTCatalog>, int, int, Pointer<Utf8>, int, Pointer<Utf8>);
+typedef LoansC = Pointer<Utf8> Function(Pointer<TTCatalog>, Int32, Int64, Pointer<Utf8>);
+typedef LoansD = Pointer<Utf8> Function(Pointer<TTCatalog>, int, int, Pointer<Utf8>);
+typedef ExportC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>);
+typedef ExportD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>);
+typedef ImportC = Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, Int32);
+typedef ImportD = Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, int);
+typedef CompareC = Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64);
+typedef CompareD = Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, int);
+
 /// Error del núcleo, con el mensaje en castellano que da tt_last_error().
 class ErrorNucleo implements Exception {
   ErrorNucleo(this.mensaje);
@@ -213,7 +233,24 @@ class Nucleo {
       duplicates = l.lookupFunction<DupC, DupD>('tt_duplicates'),
       reportDuplicates = l.lookupFunction<ReportDupC, ReportDupD>('tt_report_duplicates'),
       statsDetail = l.lookupFunction<JsonC, JsonC>('tt_stats_detail'),
-      reportStats = l.lookupFunction<ReportStatsC, ReportStatsD>('tt_report_stats');
+      reportStats = l.lookupFunction<ReportStatsC, ReportStatsD>('tt_report_stats'),
+      locations = l.lookupFunction<JsonC, JsonC>('tt_locations'),
+      locationAdd = l.lookupFunction<TxtTxtIdC, TxtTxtIdD>('tt_location_add'),
+      locationUpdate = l.lookupFunction<IdTxtTxtC, IdTxtTxtD>('tt_location_update'),
+      locationDelete = l.lookupFunction<IdC, IdD>('tt_location_delete'),
+      unitSetLocation = l.lookupFunction<GroupUnitC, GroupUnitD>('tt_unit_set_location'),
+      borrowers = l.lookupFunction<JsonC, JsonC>('tt_borrowers'),
+      borrowerAdd = l.lookupFunction<Txt3IdC, Txt3IdD>('tt_borrower_add'),
+      borrowerUpdate = l.lookupFunction<IdTxt3C, IdTxt3D>('tt_borrower_update'),
+      borrowerDelete = l.lookupFunction<IdC, IdD>('tt_borrower_delete'),
+      lend = l.lookupFunction<LendC, LendD>('tt_lend'),
+      loanReturn = l.lookupFunction<RenameComC, RenameComD>('tt_loan_return'),
+      loanUpdate = l.lookupFunction<IdTxtTxtC, IdTxtTxtD>('tt_loan_update'),
+      loanDelete = l.lookupFunction<IdC, IdD>('tt_loan_delete'),
+      loans = l.lookupFunction<LoansC, LoansD>('tt_loans'),
+      loansExport = l.lookupFunction<ExportC, ExportD>('tt_loans_export'),
+      loansImport = l.lookupFunction<ImportC, ImportD>('tt_loans_import'),
+      compareUnit = l.lookupFunction<CompareC, CompareD>('tt_compare_unit');
 
   final Pointer<Utf8> Function() version;
   final Pointer<Utf8> Function() lastError;
@@ -269,6 +306,19 @@ class Nucleo {
   final ReportDupD reportDuplicates;
   final Pointer<Utf8> Function(Pointer<TTCatalog>) statsDetail;
   final ReportStatsD reportStats;
+  final Pointer<Utf8> Function(Pointer<TTCatalog>) locations, borrowers;
+  final TxtTxtIdD locationAdd;
+  final IdTxtTxtD locationUpdate, loanUpdate;
+  final IdD locationDelete, borrowerDelete, loanDelete;
+  final GroupUnitD unitSetLocation;
+  final Txt3IdD borrowerAdd;
+  final IdTxt3D borrowerUpdate;
+  final LendD lend;
+  final RenameComD loanReturn;
+  final LoansD loans;
+  final ExportD loansExport;
+  final ImportD loansImport;
+  final CompareD compareUnit;
 
   static Nucleo? _instancia;
 

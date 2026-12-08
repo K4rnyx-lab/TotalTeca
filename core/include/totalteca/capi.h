@@ -202,6 +202,58 @@ TT_API int tt_report_duplicates(TTCatalog* c, int what, int64_t min_size, int64_
 TT_API char* tt_stats_detail(TTCatalog* c);
 /* Informe de estadísticas (todos los apartados) en el formato pedido. */
 TT_API int tt_report_stats(TTCatalog* c, const char* format, const char* out_path);
+/* Ubicaciones (dónde está guardado cada disco). Solo cambian el catálogo. tt_units da
+ * "location" (nombre) y "location_id" (0 = sin ubicación) de cada unidad.
+ * tt_locations: [{"id","name","description","units"}] (units = cuántas unidades hay en ella), por nombre. */
+TT_API char* tt_locations(TTCatalog* c);
+TT_API int64_t tt_location_add(TTCatalog* c, const char* name, const char* description); /* id o -1 */
+TT_API int tt_location_update(TTCatalog* c, int64_t id, const char* name, const char* description);
+/* Borra la ubicación; sus unidades se quedan sin ubicación. */
+TT_API int tt_location_delete(TTCatalog* c, int64_t id);
+/* Pone la unidad en esa ubicación (location_id <= 0 = sin ubicación). */
+TT_API int tt_unit_set_location(TTCatalog* c, int64_t unit_id, int64_t location_id);
+
+/* Personas a las que se prestan discos.
+ * tt_borrowers: [{"id","name","contact","notes","active","loans"}] (préstamos activos y en total). */
+TT_API char* tt_borrowers(TTCatalog* c);
+TT_API int64_t tt_borrower_add(TTCatalog* c, const char* name, const char* contact, const char* notes);
+TT_API int tt_borrower_update(TTCatalog* c, int64_t id, const char* name, const char* contact, const char* notes);
+/* Falla si la persona tiene préstamos (activos o en el historial). */
+TT_API int tt_borrower_delete(TTCatalog* c, int64_t id);
+
+/* Préstamos. Fechas "aaaa-mm-dd"; lent_at NULL o "" = hoy. Devuelve el id del préstamo o -1
+ * (p. ej. si la unidad ya está prestada). */
+TT_API int64_t tt_lend(TTCatalog* c, int64_t unit_id, int64_t borrower_id, const char* lent_at, int days,
+                       const char* notes);
+/* Marca el préstamo como devuelto (returned_at NULL o "" = hoy). */
+TT_API int tt_loan_return(TTCatalog* c, int64_t loan_id, const char* returned_at);
+/* Cambia la fecha de devolución prevista y las notas. */
+TT_API int tt_loan_update(TTCatalog* c, int64_t loan_id, const char* due_at, const char* notes);
+/* Borra un préstamo (también del historial). */
+TT_API int tt_loan_delete(TTCatalog* c, int64_t loan_id);
+/* which: 0 = activos (por fecha de devolución), 1 = vencidos (activos con plazo anterior a as_of;
+ * as_of NULL o "" = hoy), 2 = historial de unit_id, 3 = todos (del más reciente al más antiguo).
+ * [{"id","unit_id","unit_name","borrower_id","borrower_name","lent_at","due_at","returned_at" (null si
+ * sigue prestado),"notes","overdue"}] (overdue = activo y con el plazo vencido hoy). */
+TT_API char* tt_loans(TTCatalog* c, int which, int64_t unit_id, const char* as_of);
+
+/* Exporta ubicaciones, personas, la ubicación de cada unidad y los préstamos a Excel o CSV
+ * (format "xlsx" o "csv"): una hoja con columna «Tipo» que se puede editar y volver a importar. */
+TT_API int tt_loans_export(TTCatalog* c, const char* format, const char* out_path);
+/* Importa un .xlsx o .csv así (se reconoce por el contenido). apply = 0: solo dice qué haría, sin
+ * cambiar nada; 1: lo hace (todo o nada). Las unidades se asocian por nombre y número de serie.
+ * {"add","update","same","skip","actions":[{"kind" ("location","borrower","unit","loan"),
+ *  "action" ("add","update","same","skip"),"name","detail","row"}]} */
+TT_API char* tt_loans_import(TTCatalog* c, const char* path, int apply);
+
+/* Compara una unidad catalogada con lo que hay ahora en path (solo sus carpetas elegidas, si las
+ * tiene), sin cambiar el catálogo. Se puede cancelar con tt_cancel_scan.
+ * {"unit_id","unit_name","path","items","errors","scope_mismatch","warning","unchanged","unchanged_bytes",
+ *  "added":[{"path","is_dir","size","mtime"}] (lo del disco),"removed":[igual, con lo del catálogo],
+ *  "changed":[{"path","size_before","size_now","mtime_before","mtime_now"}],
+ *  "added_count","removed_count","changed_count","truncated"}
+ * Cada lista llega como mucho a 100.000 elementos (truncated = true si hay más). */
+TT_API char* tt_compare_unit(TTCatalog* c, const char* path, int64_t unit_id);
 
 #ifdef __cplusplus
 }

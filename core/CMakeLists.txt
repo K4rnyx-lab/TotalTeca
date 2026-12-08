@@ -84,7 +84,7 @@ file(GLOB TT_EXTRA_TESTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/tes
 foreach(src ${TT_EXTRA_TESTS})
   get_filename_component(name ${src} NAME_WE)
   add_executable(${name} ${src})
-  if(name STREQUAL "test_capi" OR name STREQUAL "test_etiquetas")
+  if(name MATCHES "^test_capi" OR name STREQUAL "test_etiquetas")
     target_link_libraries(${name} PRIVATE totalteca)
   else()
     target_link_libraries(${name} PRIVATE totalteca_core)

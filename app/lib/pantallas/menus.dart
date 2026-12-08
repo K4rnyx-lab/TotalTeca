@@ -12,6 +12,8 @@ import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import '../util/papelera.dart';
 import 'acciones.dart';
+import 'comparar.dart';
+import 'prestamos.dart';
 import 'catalogo_vista.dart' show subirNivel;
 import 'destino.dart';
 import 'marcas.dart';
@@ -167,6 +169,16 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           atajo: 'F5',
         ),
         _opcion(
+          Icons.compare_arrows,
+          'Comparar con lo catalogado…',
+          si(true, () {
+            e.seleccionar(n);
+            compararUnidad(context, e, unidad: u);
+          }),
+        ),
+        const PopupMenuDivider(),
+        ..._opcionesPrestamo(context, e, u, pos, libre),
+        _opcion(
           Icons.summarize_outlined,
           'Crear informe de esta unidad…',
           si(true, () {
@@ -208,6 +220,35 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
     ]);
   }
   await _mostrar(context, pos, items);
+}
+
+/// «Prestar…» o «Devolver», y «Ubicación ▸», de una unidad.
+List<PopupMenuEntry<VoidCallback>> _opcionesPrestamo(
+  BuildContext context,
+  EstadoApp e,
+  Unidad u,
+  Offset pos,
+  bool libre,
+) {
+  Prestamo? prestada;
+  try {
+    if (libre) prestada = e.catalogo?.prestamoActivo(u.id);
+  } catch (_) {}
+  return [
+    if (prestada == null)
+      _opcion(Icons.handshake_outlined, 'Prestar…', libre ? () => prestarUnidad(context, e, unidad: u) : null)
+    else
+      _opcion(
+        Icons.assignment_return_outlined,
+        'Devolver (prestada a ${prestada.nombrePersona})…',
+        libre ? () => devolverUnidad(context, e, u) : null,
+      ),
+    _opcion(
+      Icons.place_outlined,
+      u.ubicacion.isEmpty ? 'Ubicación ▸' : 'Ubicación: ${u.ubicacion} ▸',
+      libre ? () => menuUbicacion(context, e, u, pos) : null,
+    ),
+  ];
 }
 
 /// Menú de una carpeta o archivo de la lista de contenido o de los resultados de búsqueda.

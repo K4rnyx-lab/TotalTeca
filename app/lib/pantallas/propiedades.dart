@@ -11,6 +11,7 @@ import '../util/formato.dart';
 import '../util/musicbrainz.dart';
 import 'iconos.dart';
 import 'marcas.dart';
+import 'prestamos.dart' show textoPrestamo;
 
 /// Qué es cada elemento del árbol, en palabras (también para la cabecera).
 String clase(Nodo n, SesionCatalogo e) => switch (n) {
@@ -156,6 +157,8 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
               c.archivoMasReciente(u.id).then((t) => t > 0 ? fechaLegible(t) : 'Sin archivos con fecha'),
             ),
           if (u.ubicacion.isNotEmpty) ('Ubicación física', u.ubicacion),
+          if (e.tarea == null)
+            if (_prestamo(c, u.id) case final x?) ('Prestada', textoPrestamo(x)),
           if (u.codigo.isNotEmpty) ('Código', u.codigo),
           if (u.codigoBarras.isNotEmpty) ('Código de barras', u.codigoBarras),
           // La descripción (también la de CD Bank) se ve y se cambia en «Notas», abajo.
@@ -329,3 +332,12 @@ List<(String, String)> datosMultimedia(Multimedia m) => [
     ('Audio', [m.codecAudio, m.canalesLegible, m.frecuenciaLegible].where((t) => t.isNotEmpty).join(' · ')),
   if (m.bitrate > 0) ('Bitrate', m.bitrateLegible),
 ];
+
+/// El préstamo sin devolver de la unidad (null si no está prestada o no se puede saber ahora).
+Prestamo? _prestamo(Catalogo c, int unidad) {
+  try {
+    return c.prestamoActivo(unidad);
+  } catch (_) {
+    return null;
+  }
+}

@@ -384,6 +384,33 @@ std::optional<Loan> active_loan_of_unit(Catalog& cat, int64_t unit_id) {
     return v.front();
 }
 
+std::vector<Loan> all_loans(Catalog& cat) {
+    return query_loans(cat.handle(), "ORDER BY l.lent_at DESC, l.id DESC", std::nullopt, std::nullopt);
+}
+
+void update_loan(Catalog& cat, int64_t loan_id, const std::string& due_at, const std::string& notes) {
+    sqlite3* db = cat.handle();
+    std::string due = checked_date(due_at, "devolución prevista");
+    Stmt q(db, "SELECT lent_at FROM loans WHERE id=?");
+    q.i64(1, loan_id);
+    if (!q.step()) throw std::runtime_error("No existe el préstamo " + std::to_string(loan_id) + ".");
+    if (due.substr(0, 10) < q.col_text(0).substr(0, 10))
+        throw std::runtime_error("La fecha de devolución es anterior a la del préstamo.");
+    Stmt s(db, "UPDATE loans SET due_at=?,notes=? WHERE id=?");
+    s.text(1, due);
+    s.text(2, notes);
+    s.i64(3, loan_id);
+    s.step();
+}
+
+void delete_loan(Catalog& cat, int64_t loan_id) {
+    Stmt s(cat.handle(), "DELETE FROM loans WHERE id=?");
+    s.i64(1, loan_id);
+    s.step();
+    if (sqlite3_changes(cat.handle()) == 0)
+        throw std::runtime_error("No existe el préstamo " + std::to_string(loan_id) + ".");
+}
+
 // ================================================================ Plantillas
 
 std::string expand_template(const std::string& tpl, const std::map<std::string, std::string>& vars) {
