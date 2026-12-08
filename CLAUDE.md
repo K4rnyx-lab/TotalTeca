@@ -181,3 +181,7 @@ hay varias, sugiere «Artista - Álbum» como nombre y al terminar pone en cada 
 género y `mb`=id de la edición (`tt_set_media`), y el código de barras (`tt_unit_set_barcode`). La carátula no se
 guarda: Propiedades la muestra desde coverartarchive.org si hay conexión. (musicbrainz.org está bloqueado en este
 entorno: solo se puede probar en el PC del usuario.)
+Búsquedas guardadas y aviso de unidades sin actualizar hechos (08/12/2026): Buscar con «Guardar búsqueda…» y menú
+«Búsquedas guardadas (N)» (`util/busquedas_guardadas.dart`, ajustes `busquedas_guardadas`); aviso «Sin actualizar desde
+hace…» en el aviso de conexión y en el panel (`util/antiguedad.dart`; menú de tema: Nunca/1/3/6 (defecto)/12 meses y
+casilla para las unidades sin fecha, desactivada). Arreglado: buscar sin texto solo con filtros ya no da error.
