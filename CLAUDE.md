@@ -195,3 +195,7 @@ guardadas recuerden también los filtros de etiquetas y valoración.
 Apuntado (pedido por el usuario el 08/12/2026, antes de la 1.0): ayuda completa dentro del programa, como en los programas
 profesionales (índice, buscar en la ayuda, ayuda de cada pantalla con F1), y un manual en PDF con todas las funciones que
 se incluya con el programa (portable e instalador).
+Apuntado para Android (08/12/2026, pedido por el usuario): la pantalla debe adaptarse al tamaño y la proporción de cada
+aparato (móvil vertical/horizontal, tableta). Las pantallas actuales están pensadas para escritorio (árbol + lista lado a
+lado, botón derecho, ayuda al pasar el ratón): en móvil, un panel cada vez con navegación hacia atrás; en tableta, dos
+paneles; pulsación larga en vez de botón derecho; menús y tablas adaptados al dedo.
