@@ -437,7 +437,7 @@ ScanResult scan(const std::string& path, const ScanOptions& opt) {
         if (!se.rel_path.empty() && se.rel_path[0] == '.') se.attr |= 2;
         if (is_dir) se.attr |= 16;
         r.entries.push_back(std::move(se));
-        if (opt.progress && (++count % 2000 == 0) && !opt.progress(count, r.entries.back().rel_path)) break;
+        if (opt.progress && (++count % 100 == 0) && !opt.progress(count, r.entries.back().rel_path)) break;
     }
     // CD mixto: las pistas de audio en una carpeta aparte.
     if (!pistas.empty()) {
