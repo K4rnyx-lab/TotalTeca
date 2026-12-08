@@ -72,6 +72,16 @@ independientes, avisándole antes con el gasto estimado. Medido el 07/12/2026
 (plan Pro): unos 7 % de la sesión por ayudante en tareas pequeñas y unos 13 %
 en tareas grandes; dos ayudantes = +14 %, tres ayudantes grandes = +39 %.
 
+Bloque 1 de correcciones (08/12/2026): aviso de unidad persistente (también en Inicio), abrir el último
+catálogo al arrancar (desactivable), botón «Inicio» siempre disponible, menú de la raíz (cambiar nombre,
+cerrar, eliminar el archivo a la papelera con doble confirmación), informes con carpeta elegida y diálogo
+«Informe creado», carpetas en negrita en informes en lista, copiar/mover con casilla «Quitar del origen»,
+fechas en Propiedades, nombre sugerido para discos sin etiqueta. El ZIP portable lleva versión, fecha y
+número de compilación en el nombre; la portable nueva hereda los ajustes de la carpeta TotalTeca* vecina.
+Plan acordado: bloque 2 arrastrar y ordenar (alfabético, manual, tamaño, fecha, tipo); bloque 3 varios
+catálogos en el mismo árbol; bloque 4 expulsar/quitar con seguridad e iconos por tipo de disco; bloque 5
+mejoras (consultar antes). El usuario pide que se le consulte paso a paso qué probar y cada propuesta.
+
 ## Formato .cba de CD Bank (resumen)
 
 zlib → contenedor «CBA This file is a cdbank archive.» con archivos internos

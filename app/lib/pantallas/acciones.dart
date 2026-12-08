@@ -139,6 +139,27 @@ Future<void> abrirConElSistema(String ruta) async {
   }
 }
 
+/// Abre el Explorador en la carpeta de [ruta], con el archivo seleccionado.
+Future<void> mostrarEnCarpeta(String ruta) async {
+  if (Platform.isWindows) {
+    await Process.start('explorer', ['/select,', ruta]);
+  } else {
+    await abrirConElSistema(p.dirname(ruta));
+  }
+}
+
+/// Carpeta «Documentos» del usuario (o su carpeta personal si no existe).
+String? carpetaDocumentos() {
+  final env = Platform.environment;
+  final casa = Platform.isWindows ? env['USERPROFILE'] : env['HOME'];
+  if (casa == null) return null;
+  for (final n in ['Documents', 'Documentos']) {
+    final d = p.join(casa, n);
+    if (Directory(d).existsSync()) return d;
+  }
+  return casa;
+}
+
 Future<String?> _elegirDestinoCatalogo(String nombreSugerido) async {
   final r = await getSaveLocation(
     acceptedTypeGroups: _tiposCatalogo,
@@ -175,6 +196,13 @@ Future<void> abrirCatalogo(BuildContext context, EstadoApp estado, [String? ruta
   }
   final r = ruta;
   await _intentar(context, () => estado.enTarea('Abriendo ${p.basename(r)}…', () => estado.abrir(r)));
+}
+
+/// Cerrar el catálogo abierto (pregunta si hay cambios sin guardar). Ya no se abrirá solo al arrancar.
+Future<void> cerrarCatalogo(BuildContext context, EstadoApp estado) async {
+  if (estado.catalogo == null) return;
+  if (!await puedeCerrarCatalogo(context, estado) || !context.mounted) return;
+  estado.cerrar(olvidar: true);
 }
 
 Future<void> guardarCatalogo(BuildContext context, EstadoApp estado) async {
@@ -223,7 +251,11 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
     context,
     () => estado.enTarea('Guardando ${p.basename(destino)}…', () => c.guardarComo(destino)),
   );
-  if (ok) estado.ajustes.anotarReciente(destino);
+  if (ok) {
+    estado.ajustes.anotarReciente(destino);
+    estado.ajustes.abiertos = [destino];
+    estado.ajustes.guardar();
+  }
   estado.avisar();
   if (ok && context.mounted) {
     ScaffoldMessenger.of(context)
@@ -552,7 +584,23 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
     }
   }
 
-  String get _sugeridoBase => widget.plan.etiqueta.isNotEmpty ? widget.plan.etiqueta : p.basename(widget.ruta);
+  String get _sugeridoBase {
+    final etiqueta = widget.plan.etiqueta;
+    if (etiqueta.isNotEmpty && etiqueta != '/') return etiqueta;
+    final base = p.basename(widget.ruta).replaceAll(RegExp(r'[:\\/]'), '');
+    final esRaiz = widget.plan.rutaOrigen.isEmpty || base.length <= 1;
+    if (!esRaiz && base.isNotEmpty) return base;
+    // Disco sin etiqueta (muchos CD/DVD): un nombre provisional que se puede cambiar.
+    final soporte = Catalogo.volumen(widget.ruta)?.tipoSoporte ?? 0;
+    final que = switch (soporte) {
+      1 => 'CD',
+      2 => 'DVD',
+      3 => 'Unidad extraíble',
+      _ => 'Disco',
+    };
+    final serie = widget.plan.serie;
+    return '$que sin etiqueta${serie.isEmpty ? '' : ' ($serie)'}';
+  }
 
   @override
   void initState() {
@@ -690,7 +738,14 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                   TextField(
                     controller: _nombre,
                     autofocus: true,
-                    decoration: const InputDecoration(labelText: 'Nombre en el catálogo'),
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: 'Nombre en el catálogo',
+                      helperText: plan.etiqueta.isEmpty || plan.etiqueta == '/'
+                          ? 'El disco no tiene etiqueta: escribe aquí el nombre con el que quieres verlo.'
+                          : null,
+                      errorText: _nombre.text.trim().isEmpty ? 'Escribe un nombre' : null,
+                    ),
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -709,7 +764,7 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
             return FilledButton.icon(
               icon: Icon(actualizar ? Icons.sync : Icons.add),
               label: Text(actualizar ? 'Actualizar' : 'Añadir'),
-              onPressed: _dest.cargando || _examinando
+              onPressed: _dest.cargando || _examinando || (!actualizar && !_porSeparado && _nombre.text.trim().isEmpty)
                   ? null
                   : () {
                       _entregado = !actualizar;

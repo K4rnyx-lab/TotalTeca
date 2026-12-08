@@ -1,5 +1,7 @@
 // TotalTeca 2026 – módulo Informes: las tres pestañas del cuadro «Informes» de
 // CD Bank como plantillas, en 8 formatos.
+import 'dart:io';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -75,7 +77,9 @@ class _VistaInformesState extends State<VistaInformes> {
       base = '${u?.nombre ?? 'Unidad'}${ubic.carpeta == null ? '' : ' - ${ubic.carpeta!.nombre}'} - Lista';
     }
     base = base.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    final ultima = e.ajustes.carpetaInformes;
     final destino = await getSaveLocation(
+      initialDirectory: ultima != null && Directory(ultima).existsSync() ? ultima : carpetaDocumentos(),
       suggestedName: '$base.$_formato',
       acceptedTypeGroups: [
         XTypeGroup(label: _formatos.firstWhere((f) => f.$1 == _formato).$2, extensions: [_formato]),
@@ -102,20 +106,37 @@ class _VistaInformesState extends State<VistaInformes> {
       if (mounted) await mostrarError(context, err);
       return;
     }
+    e.ajustes.carpetaInformes = p.dirname(ruta);
+    e.ajustes.guardar();
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('Informe guardado en $ruta'),
-          action: SnackBarAction(label: 'Abrir', onPressed: () => abrirConElSistema(ruta)),
-        ),
-      );
     if (_abrirAlTerminar) {
       try {
         await abrirConElSistema(ruta);
       } catch (_) {}
     }
+    if (!mounted) return;
+    // Se queda a la vista hasta que la cierres (antes era un aviso que se iba solo).
+    await showDialog<void>(
+      context: context,
+      builder: (d) => AlertDialog(
+        icon: const Icon(Icons.check_circle_outline, color: Colors.green),
+        title: const Text('Informe creado'),
+        content: SelectableText(ruta),
+        actions: [
+          TextButton.icon(
+            icon: const Icon(Icons.folder_open_outlined),
+            onPressed: () => mostrarEnCarpeta(ruta),
+            label: const Text('Abrir carpeta'),
+          ),
+          TextButton.icon(
+            icon: const Icon(Icons.open_in_new),
+            onPressed: () => abrirConElSistema(ruta),
+            label: const Text('Abrir informe'),
+          ),
+          FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Cerrar')),
+        ],
+      ),
+    );
   }
 
   @override

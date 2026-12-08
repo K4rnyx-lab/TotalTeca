@@ -83,6 +83,8 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
         ('Carpetas', miles(todas.fold<int>(0, (s, u) => s + u.carpetas))),
         ('Archivos', miles(todas.fold<int>(0, (s, u) => s + u.archivos))),
         ('Tamaño usado', _bytes(todas.fold<int>(0, (s, u) => s + u.usado))),
+        if (g.creado.isNotEmpty) ('Creado', fechaIsoLegible(g.creado)),
+        if (g.modificado.isNotEmpty && g.modificado != g.creado) ('Último cambio', fechaIsoLegible(g.modificado)),
         if (g.descripcion.isNotEmpty) ('Descripción', g.descripcion),
       ]);
     case NodoUnidad(:final id):
@@ -106,8 +108,8 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
         ('Usado', '${_bytes(u.usado)}${pct(u.usado)}'),
         if (u.capacidad > 0) ('Libre', '${_bytes(u.libre)}${pct(u.libre)}'),
         ('Contenido', '${cuenta(u.carpetas, 'carpeta', 'carpetas')}, ${cuenta(u.archivos, 'archivo', 'archivos')}'),
-        if (u.catalogada.isNotEmpty) ('Catalogada', fechaIsoLegible(u.catalogada)),
-        if (u.modificada.isNotEmpty && u.modificada != u.catalogada) ('Actualizada', fechaIsoLegible(u.modificada)),
+        if (u.catalogada.isNotEmpty) ('Añadida al catálogo', fechaIsoLegible(u.catalogada)),
+        if (u.modificada.isNotEmpty) ('Última actualización', fechaIsoLegible(u.modificada)),
         if (u.ubicacion.isNotEmpty) ('Ubicación física', u.ubicacion),
         if (u.codigo.isNotEmpty) ('Código', u.codigo),
         if (u.codigoBarras.isNotEmpty) ('Código de barras', u.codigoBarras),
@@ -135,7 +137,9 @@ Future<void> mostrarPropiedadesEntrada(BuildContext context, EstadoApp e, Entrad
       ('Ruta completa', ruta),
       ('Unidad', u == null ? x.nombreUnidad : u.nombre),
       if (!x.esCarpeta) ('Tamaño', _bytes(x.tamano)),
-      if (x.fecha > 0) ('Modificado', fechaLegible(x.fecha)),
+      if (x.fecha > 0) (x.esCarpeta ? 'Fecha de la carpeta' : 'Fecha del archivo', fechaLegible(x.fecha)),
+      if (u != null && u.catalogada.isNotEmpty) ('Añadido al catálogo', fechaIsoLegible(u.catalogada)),
+      if (u != null && u.modificada.isNotEmpty) ('Última actualización', fechaIsoLegible(u.modificada)),
     ],
     colorIcono: colorIcono(context, x),
     extra: totales == null

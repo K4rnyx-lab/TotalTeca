@@ -33,6 +33,31 @@ void main() {
     expect(b.recientes, [p.join(otro.path, 'Catálogos', 'Mi catálogo.ttc')]);
   });
 
+  test('versión portable nueva junto a la anterior: hereda sus ajustes', () {
+    final pendrive = Directory.systemTemp.createTempSync('tt_versiones_');
+    addTearDown(() => pendrive.deleteSync(recursive: true));
+    Directory carpeta(String n) {
+      final d = Directory(p.join(pendrive.path, n))..createSync();
+      File(p.join(d.path, 'portable.txt')).writeAsStringSync('');
+      return d;
+    }
+
+    final vieja = carpeta('TotalTeca-1.0.0-20261207-2300-n10');
+    final a = Ajustes.cargar(carpetaPrograma: vieja.path);
+    final dentro = p.join(vieja.path, 'Mío.tteca'); // un catálogo guardado dentro de la carpeta vieja
+    final fuera = p.join(pendrive.path, 'Catálogos', 'Mar25.tteca');
+    a.anotarReciente(dentro);
+    a.anotarReciente(fuera);
+    a.abiertos = [fuera];
+    a.guardar();
+
+    final nueva = carpeta('TotalTeca-1.0.0-20261208-1200-n11');
+    final b = Ajustes.cargar(carpetaPrograma: nueva.path);
+    expect(b.recientes, [fuera, dentro]);
+    expect(b.abiertos, [fuera]);
+    expect(File(p.join(nueva.path, 'ajustes', 'ajustes.json')).existsSync(), isTrue);
+  });
+
   test('sin portable.txt no es portable', () {
     final dir = Directory.systemTemp.createTempSync('tt_inst_');
     addTearDown(() => dir.deleteSync(recursive: true));

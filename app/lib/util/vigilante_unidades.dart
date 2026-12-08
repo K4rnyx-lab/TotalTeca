@@ -1,5 +1,5 @@
 // TotalTeca 2026 – vigila qué unidades hay conectadas (pendrives, discos USB,
-// tarjetas y discos metidos en el lector) y avisa cuando aparece una nueva.
+// tarjetas y discos metidos en el lector) y avisa cuando aparece o desaparece una.
 //
 // Basta con mirar cada pocos segundos qué raíces existen: en Windows, las letras
 // de unidad (un lector de CD/DVD sin disco no cuenta como «existente»); en Linux,
@@ -10,11 +10,20 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-class VigilanteUnidades {
-  VigilanteUnidades(this.alConectar, {this.cada = const Duration(seconds: 3)});
+import '../nucleo/modelos.dart';
 
-  /// Se llama con la raíz de cada unidad nueva ("E:\" o "/media/usuario/KINGSTON").
-  final void Function(String raiz) alConectar;
+/// Unidades de la nube que se montan solas al iniciar sesión (Google Drive para escritorio,
+/// etc.): no avisan al conectarse.
+bool esUnidadEnLaNube(Volumen v) {
+  final t = '${v.etiqueta} ${v.sistemaArchivos}'.toLowerCase();
+  return ['google drive', 'googledrivefs', 'onedrive', 'dropbox', 'icloud'].any(t.contains);
+}
+
+class VigilanteUnidades {
+  VigilanteUnidades(this.alCambiar, {this.cada = const Duration(seconds: 3)});
+
+  /// Se llama con las raíces nuevas y las que se han quitado ("E:\" o "/media/usuario/KINGSTON").
+  final void Function(Set<String> nuevas, Set<String> quitadas) alCambiar;
   final Duration cada;
 
   Timer? _reloj;
@@ -39,9 +48,8 @@ class VigilanteUnidades {
       final antes = _antes;
       _antes = ahora;
       if (antes == null) return; // primera vez: solo se toma nota
-      for (final r in ahora.difference(antes)) {
-        alConectar(r);
-      }
+      final nuevas = ahora.difference(antes), quitadas = antes.difference(ahora);
+      if (nuevas.isNotEmpty || quitadas.isNotEmpty) alCambiar(nuevas, quitadas);
     } finally {
       _mirando = false;
     }
