@@ -683,6 +683,117 @@ class Catalogo {
     }
   }
 
+  // --- ubicaciones, personas y préstamos ----------------------------------------
+
+  /// Ubicaciones, por nombre, con cuántas unidades hay en cada una.
+  List<Ubicacion> ubicaciones() => [
+    for (final u in _json(() => _n.locations(_ptr)) as List) Ubicacion.desdeJson(u as Map<String, dynamic>),
+  ];
+
+  int _id(int r) {
+    if (r < 0) throw ErrorNucleo(_n.ultimoError());
+    _cambio();
+    return r;
+  }
+
+  int crearUbicacion(String nombre, {String descripcion = ''}) {
+    _comprobarLibre();
+    return _id(conCadenas([nombre, descripcion], (s) => _n.locationAdd(_ptr, s[0], s[1])));
+  }
+
+  void editarUbicacion(int id, String nombre, {String descripcion = ''}) {
+    _comprobarLibre();
+    _comprobar(conCadenas([nombre, descripcion], (s) => _n.locationUpdate(_ptr, id, s[0], s[1])));
+  }
+
+  /// Borra la ubicación; sus unidades se quedan sin ubicación.
+  void eliminarUbicacion(int id) {
+    _comprobarLibre();
+    _comprobar(_n.locationDelete(_ptr, id));
+  }
+
+  /// Pone la unidad en esa ubicación (null = sin ubicación).
+  void ponerUbicacion(int unidad, int? ubicacion) {
+    _comprobarLibre();
+    _comprobar(_n.unitSetLocation(_ptr, unidad, ubicacion ?? 0));
+  }
+
+  List<Persona> personas() => [
+    for (final p in _json(() => _n.borrowers(_ptr)) as List) Persona.desdeJson(p as Map<String, dynamic>),
+  ];
+
+  int crearPersona(String nombre, {String contacto = '', String notas = ''}) {
+    _comprobarLibre();
+    return _id(conCadenas([nombre, contacto, notas], (s) => _n.borrowerAdd(_ptr, s[0], s[1], s[2])));
+  }
+
+  void editarPersona(int id, String nombre, {String contacto = '', String notas = ''}) {
+    _comprobarLibre();
+    _comprobar(conCadenas([nombre, contacto, notas], (s) => _n.borrowerUpdate(_ptr, id, s[0], s[1], s[2])));
+  }
+
+  /// Falla si la persona tiene préstamos (activos o en el historial).
+  void eliminarPersona(int id) {
+    _comprobarLibre();
+    _comprobar(_n.borrowerDelete(_ptr, id));
+  }
+
+  /// Presta la unidad. [prestadoEl] «aaaa-mm-dd» (null = hoy). Devuelve el id del préstamo.
+  int prestar(int unidad, int persona, {String? prestadoEl, int dias = 30, String notas = ''}) {
+    _comprobarLibre();
+    return _id(conCadenas([prestadoEl, notas], (s) => _n.lend(_ptr, unidad, persona, s[0], dias, s[1])));
+  }
+
+  /// Marca el préstamo como devuelto ([el] «aaaa-mm-dd»; null = hoy).
+  void devolver(int prestamo, {String? el}) {
+    _comprobarLibre();
+    _comprobar(conCadenas([el], (s) => _n.loanReturn(_ptr, prestamo, s[0])));
+  }
+
+  /// Cambia la fecha de devolución prevista («aaaa-mm-dd») y las notas.
+  void editarPrestamo(int prestamo, String devolverEl, String notas) {
+    _comprobarLibre();
+    _comprobar(conCadenas([devolverEl, notas], (s) => _n.loanUpdate(_ptr, prestamo, s[0], s[1])));
+  }
+
+  /// Borra un préstamo, también del historial.
+  void eliminarPrestamo(int prestamo) {
+    _comprobarLibre();
+    _comprobar(_n.loanDelete(_ptr, prestamo));
+  }
+
+  /// Préstamos activos, vencidos (a [aFecha], «aaaa-mm-dd»; null = hoy), el historial de [unidad] o todos.
+  List<Prestamo> prestamos(ConsultaPrestamos que, {int unidad = 0, String? aFecha}) => [
+    for (final x in _json(() => conCadenas([aFecha], (s) => _n.loans(_ptr, que.index, unidad, s[0]))) as List)
+      Prestamo.desdeJson(x as Map<String, dynamic>),
+  ];
+
+  /// El préstamo sin devolver de [unidad], si lo tiene.
+  Prestamo? prestamoActivo(int unidad) =>
+      prestamos(ConsultaPrestamos.deUnidad, unidad: unidad).where((x) => x.activo).firstOrNull;
+
+  /// Exporta ubicaciones, personas y préstamos a Excel o CSV ([formato] «xlsx» o «csv»).
+  Future<void> exportarPrestamos(String formato, String destino) => _tarea((n, c) {
+    if (conCadenas([formato, destino], (s) => n.loansExport(c, s[0], s[1])) != 0) throw ErrorNucleo(n.ultimoError());
+  });
+
+  /// Importa un .xlsx o .csv de préstamos y ubicaciones. Sin [aplicar], solo dice qué haría.
+  Future<ResultadoImportacionPrestamos> importarPrestamos(String archivo, {bool aplicar = false}) async {
+    final texto = await _tarea(
+      (n, c) => conCadenas([archivo], (s) => n.tomar(n.loansImport(c, s[0], aplicar ? 1 : 0))),
+    );
+    final r = ResultadoImportacionPrestamos.desdeJson(jsonDecode(texto) as Map<String, dynamic>);
+    if (aplicar && r.hayCambios) _cambio();
+    return r;
+  }
+
+  /// Compara [unidad] con lo que hay ahora en [ruta] (solo sus carpetas elegidas, si las tiene),
+  /// sin cambiar el catálogo. Se cancela con [cancelarLectura].
+  Future<Comparacion> comparar(String ruta, int unidad) async {
+    final texto = await _tarea((n, c) => conCadenas([ruta], (s) => n.tomar(n.compareUnit(c, s[0], unidad))));
+    return Comparacion.desdeJson(jsonDecode(texto) as Map<String, dynamic>);
+  }
+
   /// Escribe el catálogo en [destino] (normal o comprimido según la extensión) y, como en
   /// Word, a partir de ahí el catálogo abierto es ese archivo.
   Future<void> guardarComo(String destino) async {

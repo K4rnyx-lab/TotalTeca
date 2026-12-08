@@ -19,6 +19,8 @@
 #include "totalteca/optical.hpp"
 #include "totalteca/catalog.hpp"
 #include "totalteca/cdbank.hpp"
+#include "totalteca/collection.hpp"
+#include "totalteca/loans_io.hpp"
 #include "totalteca/report.hpp"
 #include "totalteca/stats.hpp"
 #include "totalteca/scanner.hpp"
@@ -744,6 +746,7 @@ char* tt_units(TTCatalog* c) {
                 .str("description", u.description).str("location", u.location).str("barcode", u.barcode)
                 .str("code", u.code).str("alias", u.alias).str("only_paths", u.only_paths)
                 .num("rating", u.rating).add("tags", ids_json(u.tags))
+                .num("location_id", u.location_id.value_or(0))
                 .num("folders", counts.count(u.id) ? counts[u.id].first : 0)
                 .num("files", counts.count(u.id) ? counts[u.id].second : 0);
             out += (out.size() > 1 ? "," : "") + o.done();
@@ -1173,6 +1176,223 @@ int tt_report_stats(TTCatalog* c, const char* format, const char* out_path) {
         if (!out_path || !*out_path) throw std::runtime_error("Falta el archivo del informe.");
         TextOptions txt;
         save_report(report_stats(detailed_stats(*c->cat), txt), formato_informe(format), out_path);
+    });
+}
+
+}  // extern "C"
+
+
+// --- ubicaciones y préstamos -------------------------------------------------------
+
+namespace {
+
+std::string opt_text(const char* s) { return s ? s : ""; }
+
+std::string loan_json(const totalteca::Loan& l, const std::string& today) {
+    Obj o;
+    o.num("id", l.id).num("unit_id", l.unit_id).str("unit_name", l.unit_name).num("borrower_id", l.borrower_id)
+        .str("borrower_name", l.borrower_name).str("lent_at", l.lent_at).str("due_at", l.due_at)
+        .add("returned_at", l.returned_at ? js(*l.returned_at) : "null").str("notes", l.notes)
+        .boolean("overdue", !l.returned_at && l.due_at.substr(0, 10) < today);
+    return o.done();
+}
+
+}  // namespace
+
+extern "C" {
+
+char* tt_locations(TTCatalog* c) {
+    if (!check(c)) return nullptr;
+    return guard([&] {
+        std::unordered_map<int64_t, int64_t> n;
+        Sql q(c->cat->handle(), "SELECT location_id,count(*) FROM units WHERE location_id IS NOT NULL GROUP BY location_id");
+        while (q.row()) n[q.col(0)] = q.col(1);
+        std::string out = "[";
+        for (auto& l : totalteca::locations(*c->cat)) {
+            Obj o;
+            o.num("id", l.id).str("name", l.name).str("description", l.description).num("units", n[l.id]);
+            out += (out.size() > 1 ? "," : "") + o.done();
+        }
+        return out + "]";
+    });
+}
+
+int64_t tt_location_add(TTCatalog* c, const char* name, const char* description) {
+    if (!check(c)) return -1;
+    try {
+        g_error.clear();
+        return totalteca::add_location(*c->cat, {0, clean_name(name, "La ubicación"), opt_text(description)});
+    } catch (const std::exception& e) {
+        g_error = e.what();
+        return -1;
+    }
+}
+
+int tt_location_update(TTCatalog* c, int64_t id, const char* name, const char* description) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        totalteca::update_location(*c->cat, {id, clean_name(name, "La ubicación"), opt_text(description)});
+    });
+}
+
+int tt_location_delete(TTCatalog* c, int64_t id) {
+    if (!check(c)) return -1;
+    return guard_int([&] { totalteca::delete_location(*c->cat, id); });
+}
+
+int tt_unit_set_location(TTCatalog* c, int64_t unit_id, int64_t location_id) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        totalteca::set_unit_location(*c->cat, unit_id,
+                                     location_id > 0 ? std::optional<int64_t>(location_id) : std::nullopt);
+    });
+}
+
+char* tt_borrowers(TTCatalog* c) {
+    if (!check(c)) return nullptr;
+    return guard([&] {
+        std::unordered_map<int64_t, std::pair<int64_t, int64_t>> n;
+        Sql q(c->cat->handle(), "SELECT borrower_id,sum(returned_at IS NULL),count(*) FROM loans GROUP BY borrower_id");
+        while (q.row()) n[q.col(0)] = {q.col(1), q.col(2)};
+        std::string out = "[";
+        for (auto& b : totalteca::borrowers(*c->cat)) {
+            Obj o;
+            o.num("id", b.id).str("name", b.name).str("contact", b.contact).str("notes", b.notes)
+                .num("active", n[b.id].first).num("loans", n[b.id].second);
+            out += (out.size() > 1 ? "," : "") + o.done();
+        }
+        return out + "]";
+    });
+}
+
+int64_t tt_borrower_add(TTCatalog* c, const char* name, const char* contact, const char* notes) {
+    if (!check(c)) return -1;
+    try {
+        g_error.clear();
+        return totalteca::add_borrower(*c->cat,
+                                       {0, clean_name(name, "La persona"), opt_text(contact), opt_text(notes)});
+    } catch (const std::exception& e) {
+        g_error = e.what();
+        return -1;
+    }
+}
+
+int tt_borrower_update(TTCatalog* c, int64_t id, const char* name, const char* contact, const char* notes) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        totalteca::update_borrower(*c->cat, {id, clean_name(name, "La persona"), opt_text(contact), opt_text(notes)});
+    });
+}
+
+int tt_borrower_delete(TTCatalog* c, int64_t id) {
+    if (!check(c)) return -1;
+    return guard_int([&] { totalteca::delete_borrower(*c->cat, id); });
+}
+
+int64_t tt_lend(TTCatalog* c, int64_t unit_id, int64_t borrower_id, const char* lent_at, int days, const char* notes) {
+    if (!check(c)) return -1;
+    try {
+        g_error.clear();
+        return totalteca::lend_unit(*c->cat, unit_id, borrower_id, opt_text(lent_at), days, opt_text(notes));
+    } catch (const std::exception& e) {
+        g_error = e.what();
+        return -1;
+    }
+}
+
+int tt_loan_return(TTCatalog* c, int64_t loan_id, const char* returned_at) {
+    if (!check(c)) return -1;
+    return guard_int([&] { totalteca::return_loan(*c->cat, loan_id, opt_text(returned_at)); });
+}
+
+int tt_loan_update(TTCatalog* c, int64_t loan_id, const char* due_at, const char* notes) {
+    if (!check(c)) return -1;
+    return guard_int([&] { totalteca::update_loan(*c->cat, loan_id, opt_text(due_at), opt_text(notes)); });
+}
+
+int tt_loan_delete(TTCatalog* c, int64_t loan_id) {
+    if (!check(c)) return -1;
+    return guard_int([&] { totalteca::delete_loan(*c->cat, loan_id); });
+}
+
+char* tt_loans(TTCatalog* c, int which, int64_t unit_id, const char* as_of) {
+    if (!check(c)) return nullptr;
+    return guard([&] {
+        using namespace totalteca;
+        const std::string today = today_iso();
+        std::vector<Loan> v;
+        switch (which) {
+            case 0: v = active_loans(*c->cat); break;
+            case 1: v = overdue_loans(*c->cat, as_of && *as_of ? std::string(as_of) : today); break;
+            case 2: v = unit_loan_history(*c->cat, unit_id); break;
+            case 3: v = all_loans(*c->cat); break;
+            default: throw std::runtime_error("Consulta de préstamos desconocida.");
+        }
+        std::string out = "[";
+        for (auto& l : v) out += (out.size() > 1 ? "," : "") + loan_json(l, today);
+        return out + "]";
+    });
+}
+
+int tt_loans_export(TTCatalog* c, const char* format, const char* out_path) {
+    if (!check(c)) return -1;
+    return guard_int([&] { totalteca::export_loans(*c->cat, opt_text(format), opt_text(out_path)); });
+}
+
+char* tt_loans_import(TTCatalog* c, const char* path, int apply) {
+    if (!check(c)) return nullptr;
+    return guard([&] {
+        auto r = totalteca::import_loans(*c->cat, totalteca::read_sheet(opt_text(path)), apply != 0);
+        std::string acts = "[";
+        for (auto& a : r.actions) {
+            Obj o;
+            o.str("kind", a.kind).str("action", a.action).str("name", a.name).str("detail", a.detail).num("row", a.row);
+            acts += (acts.size() > 1 ? "," : "") + o.done();
+        }
+        return Obj().num("add", r.add).num("update", r.update).num("same", r.same).num("skip", r.skip)
+            .add("actions", acts + "]").done();
+    });
+}
+
+char* tt_compare_unit(TTCatalog* c, const char* path, int64_t unit_id) {
+    if (!check(c)) return nullptr;
+    return guard([&] {
+        auto u = c->cat->unit(unit_id);
+        if (!u) throw std::runtime_error("La unidad no existe en el catálogo.");
+        auto s = escanear(path, only_options(u->only_paths.c_str()));
+        auto r = totalteca::compare_with_catalog(*c->cat, unit_id, s);
+        const size_t kMax = 100000;
+        bool truncated = false;
+        auto list = [&](const std::vector<totalteca::ComparedItem>& v, int which) {
+            std::string out = "[";
+            size_t n = 0;
+            for (auto& it : v) {
+                if (n++ == kMax) {
+                    truncated = true;
+                    break;
+                }
+                Obj o;
+                o.str("path", it.path).boolean("is_dir", it.is_dir);
+                if (which == 0) o.num("size", it.size_now).num("mtime", it.mtime_now);
+                else if (which == 1) o.num("size", it.size_before).num("mtime", it.mtime_before);
+                else
+                    o.num("size_before", it.size_before).num("size_now", it.size_now)
+                        .num("mtime_before", it.mtime_before).num("mtime_now", it.mtime_now);
+                out += (out.size() > 1 ? "," : "") + o.done();
+            }
+            return out + "]";
+        };
+        Obj o;
+        o.num("unit_id", unit_id).str("unit_name", u->name).str("path", opt_text(path))
+            .num("items", static_cast<int64_t>(s.entries.size())).num("errors", s.errors)
+            .boolean("scope_mismatch", r.scope_mismatch).str("warning", r.warning)
+            .num("unchanged", r.unchanged).num("unchanged_bytes", r.unchanged_bytes)
+            .add("added", list(r.added, 0)).add("removed", list(r.removed, 1)).add("changed", list(r.changed, 2))
+            .num("added_count", static_cast<int64_t>(r.added.size()))
+            .num("removed_count", static_cast<int64_t>(r.removed.size()))
+            .num("changed_count", static_cast<int64_t>(r.changed.size()))
+            .boolean("truncated", truncated);
+        return o.done();
     });
 }
 

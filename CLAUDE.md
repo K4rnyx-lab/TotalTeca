@@ -199,3 +199,7 @@ Apuntado para Android (08/12/2026, pedido por el usuario): la pantalla debe adap
 aparato (móvil vertical/horizontal, tableta). Las pantallas actuales están pensadas para escritorio (árbol + lista lado a
 lado, botón derecho, ayuda al pasar el ratón): en móvil, un panel cada vez con navegación hacia atrás; en tableta, dos
 paneles; pulsación larga en vez de botón derecho; menús y tablas adaptados al dedo.
+Regla del usuario (08/12/2026), para todas las pantallas, menús y sistemas: ningún elemento puede quedarse fuera de la
+pantalla (como pasó en Inicio con muchos recientes y unidades conectadas). Todo lo que pueda crecer va en zonas con
+desplazamiento; los menús y diálogos se ajustan al alto/ancho disponible. Antes de la portable de pruebas: revisar todas
+las pantallas con ventana pequeña (p. ej. 1024×600 y 800×600) y con muchos elementos.

@@ -8,6 +8,7 @@ import '../util/conectadas.dart';
 import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
+import 'comparar.dart';
 import 'iconos.dart';
 
 /// Unidad elegida en el panel (con un clic o con el botón derecho), para que se vea cuál es.
@@ -213,6 +214,17 @@ class PanelUnidades extends StatelessWidget {
     ];
     final menu = <(IconData, String, VoidCallback?)>[
       ...acciones,
+      if (u.legible && ya.isNotEmpty)
+        (
+          Icons.compare_arrows,
+          'Comparar con lo catalogado…',
+          libre
+              ? () {
+                  estado.activar(ya.first.s);
+                  compararUnidad(context, estado, unidad: ya.first.u);
+                }
+              : null,
+        ),
       if (u.legible && hay && ya.isNotEmpty)
         (
           Icons.add_to_drive_outlined,

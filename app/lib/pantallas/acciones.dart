@@ -16,6 +16,7 @@ import '../util/papelera.dart';
 import 'destino.dart';
 import 'elegir_carpetas.dart';
 import 'iconos.dart';
+import 'prestamos.dart' show avisarPrestamosVencidos;
 
 /// «Todos los archivos (*.*)», al final de la lista de tipos como en todos los programas de Windows.
 const tipoTodos = XTypeGroup(label: 'Todos los archivos (*.*)');
@@ -220,7 +221,10 @@ Future<void> abrirCatalogo(BuildContext context, EstadoApp estado, [String? ruta
     return;
   }
   final r = ruta;
-  await _intentar(context, () => estado.enTarea('Abriendo ${p.basename(r)}…', () => estado.abrir(r)));
+  if (await _intentar(context, () => estado.enTarea('Abriendo ${p.basename(r)}…', () => estado.abrir(r))) &&
+      context.mounted) {
+    avisarPrestamosVencidos(context, estado);
+  }
 }
 
 /// Cerrar el catálogo abierto (pregunta si hay cambios sin guardar). Ya no se abrirá solo al arrancar.
@@ -503,18 +507,16 @@ Future<bool> anadirUnidad(BuildContext context, EstadoApp estado, [String? rutaD
   return _leer(context, estado, ruta, eleccion);
 }
 
-/// Volver a leer la unidad seleccionada desde su ruta de origen.
-/// Con [rutaDada] (la unidad ya localizada) no se busca. Devuelve true si se llegó a leer.
-Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? unidad, String? rutaDada}) async {
-  final c = estado.catalogo;
-  if (c == null) return false;
-  final u = unidad ?? (estado.ubicacion == null ? null : estado.unidad(estado.ubicacion!.unidad));
-  if (u == null) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Selecciona primero en el árbol la unidad que quieres actualizar.')));
-    return false;
-  }
+/// Dónde está conectada ahora la unidad [u] (la carpeta desde la que se catalogó): entre las
+/// unidades conectadas, buscándola por su número de serie o, si no aparece, pidiendo la carpeta.
+/// Con [rutaDada] no se busca. Comprueba que estén sus carpetas elegidas. null = no se encontró.
+Future<String?> localizarUnidad(
+  BuildContext context,
+  EstadoApp estado,
+  Unidad u, {
+  String? rutaDada,
+  String boton = 'Actualizar con esta carpeta',
+}) async {
   // Primero, entre las unidades conectadas que ya conoce el panel (rápido y fiable); si no, buscándola.
   String? enUnidad(String raiz) {
     final partes = u.rutaOrigen.split(RegExp(r'[\\/]')).where((x) => x.isNotEmpty);
@@ -529,7 +531,7 @@ Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? u
     }
   }
   ruta ??= await Catalogo.rutaConectadaAsync(u, limite: const Duration(seconds: 30));
-  if (!context.mounted) return false;
+  if (!context.mounted) return null;
   if (ruta == null) {
     final ok = await confirmar(
       context,
@@ -538,14 +540,14 @@ Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? u
           'Conéctala y elige su carpeta${u.rutaOrigen.isEmpty ? '' : ' «${u.rutaOrigen}»'}.',
       si: 'Elegir carpeta',
     );
-    if (!ok || !context.mounted) return false;
-    final nueva = await getDirectoryPath(confirmButtonText: 'Actualizar con esta carpeta');
-    if (nueva == null || !context.mounted) return false;
+    if (!ok || !context.mounted) return null;
+    final nueva = await getDirectoryPath(confirmButtonText: boton);
+    if (nueva == null || !context.mounted) return null;
     ruta = nueva;
     // Si eliges una carpeta de la misma unidad (por número de serie), se usa el sitio desde el que
     // se catalogó: así da igual elegir la raíz o una de sus carpetas.
     final v = await Isolate.run(() => Catalogo.volumen(nueva));
-    if (!context.mounted) return false;
+    if (!context.mounted) return null;
     if (v != null && u.serie.isNotEmpty && v.serie == u.serie) ruta = enUnidad(v.raiz) ?? ruta;
   }
   // Una unidad hecha con algunas carpetas: tienen que estar dentro de lo que se va a leer.
@@ -561,9 +563,26 @@ Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? u
         'En «$base» no están las carpetas de esta unidad (${u.soloCarpetas.map((f) => '«$f»').join(', ')}). '
         'Elige la carpeta que las contiene (normalmente, la raíz de la unidad${u.rutaOrigen.isEmpty ? '' : ' y luego «${u.rutaOrigen}»'}).',
       );
-      return false;
+      return null;
     }
   }
+  return ruta;
+}
+
+/// Volver a leer la unidad seleccionada desde su ruta de origen.
+/// Con [rutaDada] (la unidad ya localizada) no se busca. Devuelve true si se llegó a leer.
+Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? unidad, String? rutaDada}) async {
+  final c = estado.catalogo;
+  if (c == null) return false;
+  final u = unidad ?? (estado.ubicacion == null ? null : estado.unidad(estado.ubicacion!.unidad));
+  if (u == null) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Selecciona primero en el árbol la unidad que quieres actualizar.')));
+    return false;
+  }
+  final ruta = await localizarUnidad(context, estado, u, rutaDada: rutaDada);
+  if (ruta == null || !context.mounted) return false;
   final rutaFinal = ruta;
   PlanLectura? plan;
   if (!await _intentar(

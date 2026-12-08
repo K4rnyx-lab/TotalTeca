@@ -71,6 +71,11 @@ std::vector<Loan> active_loans(Catalog& cat);                     // por fecha d
 std::vector<Loan> overdue_loans(Catalog& cat, const std::string& as_of);  // activos con plazo vencido
 std::vector<Loan> unit_loan_history(Catalog& cat, int64_t unit_id);       // del más reciente al más antiguo
 std::optional<Loan> active_loan_of_unit(Catalog& cat, int64_t unit_id);
+std::vector<Loan> all_loans(Catalog& cat);                        // todos, del más reciente al más antiguo
+// Cambia la fecha de devolución prevista ("aaaa-mm-dd") y las notas de un préstamo.
+void update_loan(Catalog& cat, int64_t loan_id, const std::string& due_at, const std::string& notes);
+// Borra un préstamo (también del historial).
+void delete_loan(Catalog& cat, int64_t loan_id);
 
 // Fecha ISO "aaaa-mm-dd" + días (calendario gregoriano). Falla si la fecha no es válida.
 std::string add_days(const std::string& iso_date, int days);

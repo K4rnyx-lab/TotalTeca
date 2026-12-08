@@ -612,6 +612,66 @@ UpdatePlan plan_update(Catalog& cat, int64_t unit_id, const ScanResult& s) {
     return plan;
 }
 
+UnitComparison compare_with_catalog(Catalog& cat, int64_t unit_id, const ScanResult& s) {
+    auto u = cat.unit(unit_id);
+    if (!u) throw std::runtime_error("La unidad no existe en el catálogo.");
+    UnitComparison r;
+    auto existing = catalog_by_path(cat, unit_id);
+    std::unordered_map<std::string, const ScannedEntry*> now;
+    for (auto& e : s.entries) now[e.rel_path] = &e;
+    for (auto& [p, se] : now) {
+        auto it = existing.find(p);
+        ComparedItem c;
+        c.path = p;
+        c.is_dir = se->is_dir;
+        c.size_now = se->size;
+        c.mtime_now = se->mtime;
+        if (it == existing.end()) {
+            r.added.push_back(std::move(c));
+            continue;
+        }
+        const Entry& e = it->second;
+        c.size_before = e.size;
+        c.mtime_before = e.mtime;
+        const int64_t dt = e.mtime > se->mtime ? e.mtime - se->mtime : se->mtime - e.mtime;
+        if (!se->is_dir && !e.is_dir && (e.size != se->size || dt > 2)) {
+            r.changed.push_back(std::move(c));
+        } else if (se->is_dir != e.is_dir) {
+            // Donde había una carpeta ahora hay un archivo (o al revés): se quitó uno y se puso otro.
+            ComparedItem antes = c;
+            antes.is_dir = e.is_dir;
+            antes.size_now = antes.mtime_now = 0;
+            r.removed.push_back(std::move(antes));
+            c.size_before = c.mtime_before = 0;
+            r.added.push_back(std::move(c));
+        } else {
+            ++r.unchanged;
+            if (!e.is_dir) r.unchanged_bytes += e.size;
+        }
+    }
+    for (auto& [p, e] : existing) {
+        if (now.count(p)) continue;
+        ComparedItem c;
+        c.path = p;
+        c.is_dir = e.is_dir;
+        c.size_before = e.size;
+        c.mtime_before = e.mtime;
+        r.removed.push_back(std::move(c));
+    }
+    auto by_path = [](const ComparedItem& a, const ComparedItem& b) { return a.path < b.path; };
+    std::sort(r.added.begin(), r.added.end(), by_path);
+    std::sort(r.removed.begin(), r.removed.end(), by_path);
+    std::sort(r.changed.begin(), r.changed.end(), by_path);
+    if (u->source_path != s.source_path) {
+        r.scope_mismatch = true;
+        r.warning = "La unidad «" + u->name + "» se catalogó desde «" +
+                    (u->source_path.empty() ? std::string("la unidad completa") : u->source_path) +
+                    "», pero ahora se ha leído «" +
+                    (s.source_path.empty() ? std::string("la unidad completa") : s.source_path) + "».";
+    }
+    return r;
+}
+
 void apply_update(Catalog& cat, int64_t unit_id, const ScanResult& s) {
     cat.begin();
     try {
