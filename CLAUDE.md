@@ -167,6 +167,9 @@ Apuntado (pedido por el usuario el 08/12/2026, sobre todo para Android, pero par
 catálogos de TotalTeca (.tteca/.ttecadb) y de CD Bank (.cba) guardados en Google Drive (cuentas de Gmail). En Windows ya
 sirve Google Drive para escritorio (letra de unidad); en Android, selector de archivos del sistema (Drive aparece en él)
 y, si hace falta, acceso directo a Drive con la cuenta de Google. Consultar con el usuario antes de hacerlo.
+Aclarado por el usuario: se trata de abrir/importar ARCHIVOS de catálogo guardados en Drive (botón tipo «Abrir desde
+Google Drive»), no de catalogar Drive como unidad. El acceso directo con la cuenta necesita registrar el programa en
+Google Cloud (identificador de cliente OAuth y API de Drive): pendiente de decidir con el usuario.
 MusicBrainz hecho (08/12/2026): el núcleo calcula el identificador del disco (`musicbrainz_disc_id` en optical.cpp,
 probado con el ejemplo oficial de libdiscid; `tt_disc_id`); al añadir/actualizar un CD de audio o mixto, la ventana
 busca en musicbrainz.org (casilla «Buscar los datos del disco en MusicBrainz», `ajustes.musicBrainz`), elige edición si
