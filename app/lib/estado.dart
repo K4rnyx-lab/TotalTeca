@@ -102,6 +102,9 @@ class Ajustes {
   /// Copias de la versión anterior que se guardan al guardar (0 a 3).
   int copiasSeguridad = 1;
 
+  /// Si la tecla Esc deja en blanco la búsqueda (desactivado salvo que se elija).
+  bool escLimpiaBusqueda = false;
+
   /// Últimas búsquedas (la más reciente primero), como mucho 10.
   List<String> busquedas = [];
 
@@ -142,6 +145,7 @@ class Ajustes {
       a.panelUnidades = j['panel_unidades'] as bool? ?? true;
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
       a.copiasSeguridad = ((j['copias_seguridad'] as num?)?.toInt() ?? 1).clamp(0, 3);
+      a.escLimpiaBusqueda = j['esc_limpia_busqueda'] as bool? ?? false;
       a.busquedas = [for (final b in j['busquedas'] as List? ?? const []) b as String];
       final cols = [
         for (final c in j['columnas_archivos'] as List? ?? const [])
@@ -226,6 +230,7 @@ class Ajustes {
           'abrir_ultimos': abrirUltimos,
           'copias_seguridad': copiasSeguridad,
           'busquedas': busquedas,
+          'esc_limpia_busqueda': escLimpiaBusqueda,
           'columnas_archivos': columnasArchivos,
           'anchos_columnas': anchosColumnas,
           'orden_archivos': ordenArchivos,
