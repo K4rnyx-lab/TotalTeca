@@ -106,6 +106,10 @@ pistas, código de barras, carátula) automáticos y desactivables; solo los dis
 aviso al conectar un lector vacío. El bloque 3 (varios catálogos en el árbol) se adelanta tras los arreglos.
 Nombre de la versión completa, elegido por el usuario: «TotalTeca 2026 Multimedia Suite».
 Idioma: se elige en el primer arranque y se cambia en Inicio, junto con el color del tema; inglés antes que Android.
+Mejoras aceptadas por el usuario (08/12/2026): copia de seguridad automática al guardar (hecha: 3 últimas en
+«Copias de seguridad de TotalTeca» junto al catálogo); estadísticas con gráficos; aviso de unidades sin actualizar
+hace tiempo al conectarlas; búsquedas guardadas. En las búsquedas deben salir todas las copias de un archivo
+(ya salen; se marcan con «N copias»).
 
 ## Formato .cba de CD Bank (resumen)
 
