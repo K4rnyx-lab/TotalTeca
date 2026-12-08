@@ -1,0 +1,53 @@
+// TotalTeca 2026 – columnas de la lista de archivos (al estilo Easy CD-DA): cuáles hay,
+// su ancho inicial y a qué grupo pertenecen en el menú para mostrarlas u ocultarlas.
+
+class ColumnaArchivos {
+  const ColumnaArchivos(this.id, this.titulo, this.grupo, {this.ancho = 130, this.derecha = false, this.pendiente});
+  final String id, titulo, grupo;
+  final double ancho;
+
+  /// Texto alineado a la derecha (números).
+  final bool derecha;
+
+  /// Si aún no tiene datos: cuándo los tendrá (se dice en el menú).
+  final String? pendiente;
+}
+
+const _etiquetas = 'vacía hasta las fases 2 y 3';
+
+const columnasDisponibles = <ColumnaArchivos>[
+  ColumnaArchivos('nombre', 'Nombre', 'Básicas', ancho: 280),
+  ColumnaArchivos('ext', 'Extensión', 'Básicas', ancho: 80),
+  ColumnaArchivos('tipo', 'Tipo', 'Básicas', ancho: 160),
+  ColumnaArchivos('tamano', 'Tamaño', 'Básicas', ancho: 100, derecha: true),
+  ColumnaArchivos('fecha', 'Fecha de modificación', 'Básicas', ancho: 150),
+  ColumnaArchivos('atributos', 'Atributos', 'Básicas', ancho: 80),
+  ColumnaArchivos('carpeta', 'Carpeta', 'Ubicación', ancho: 220),
+  ColumnaArchivos('unidad', 'Unidad', 'Ubicación', ancho: 150),
+  ColumnaArchivos('grupo', 'Grupo', 'Ubicación', ancho: 150),
+  ColumnaArchivos('duracion', 'Duración', 'Multimedia', ancho: 80, derecha: true),
+  ColumnaArchivos('artista', 'Artista', 'Multimedia', ancho: 160, pendiente: _etiquetas),
+  ColumnaArchivos('album', 'Álbum', 'Multimedia', ancho: 160, pendiente: _etiquetas),
+  ColumnaArchivos('titulo', 'Título', 'Multimedia', ancho: 160, pendiente: _etiquetas),
+  ColumnaArchivos('anio', 'Año', 'Multimedia', ancho: 60, derecha: true, pendiente: _etiquetas),
+  ColumnaArchivos('genero', 'Género', 'Multimedia', ancho: 110, pendiente: _etiquetas),
+  ColumnaArchivos('bitrate', 'Bitrate', 'Multimedia', ancho: 80, derecha: true, pendiente: _etiquetas),
+  ColumnaArchivos('frecuencia', 'Frecuencia', 'Multimedia', ancho: 90, derecha: true, pendiente: _etiquetas),
+  ColumnaArchivos('canales', 'Canales', 'Multimedia', ancho: 70, derecha: true, pendiente: _etiquetas),
+  ColumnaArchivos('anadido', 'Añadido al catálogo', 'Del catálogo', ancho: 150),
+  ColumnaArchivos('alias', 'Nombres alternativos', 'Del catálogo', ancho: 180),
+  ColumnaArchivos('comentario', 'Comentario', 'Del catálogo', ancho: 200),
+];
+
+const columnasPorDefecto = ['nombre', 'tamano', 'tipo', 'fecha'];
+
+ColumnaArchivos? columnaArchivos(String id) {
+  for (final c in columnasDisponibles) {
+    if (c.id == id) return c;
+  }
+  return null;
+}
+
+/// «RHSA» como en las propiedades de Windows (solo lectura, oculto, sistema, archivo).
+String atributosLegibles(int a) =>
+    [if (a & 1 != 0) 'R', if (a & 2 != 0) 'H', if (a & 4 != 0) 'S', if (a & 32 != 0) 'A'].join();
