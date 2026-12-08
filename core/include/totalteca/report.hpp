@@ -74,6 +74,24 @@ ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOp
 
 ReportTable report_space(Catalog& cat, const TextOptions& txt);
 
+// Informe de lo seleccionado: catálogos, grupos, unidades, carpetas y archivos, de uno o varios
+// catálogos. Cada contenedor sale en negrita, con su tipo delante («Grupo: Discos duros») y,
+// en árbol, con sangría; debajo, todo su contenido.
+struct SelectionItem {
+    size_t catalog = 0;  // índice en la lista de catálogos
+    std::string kind;    // "catalog", "group", "ungrouped", "unit", "folder" o "file"
+    int64_t id = 0;
+};
+struct SelectionCatalog {
+    Catalog* cat = nullptr;
+    std::string name;
+};
+struct SelectionReportOptions {
+    bool tree = true;  // con sangría por niveles; si no, en lista con columna «Ruta»
+};
+ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const std::vector<SelectionItem>& items,
+                             const SelectionReportOptions& opt, const TextOptions& txt);
+
 // Xlsx (Excel), Docx (Word), Ods y Odt (LibreOffice) son archivos ZIP: render_report
 // devuelve sus bytes en el std::string y save_report los escribe en binario.
 enum class ReportFormat { Html, Csv, Text, Rtf, Xlsx, Docx, Ods, Odt };

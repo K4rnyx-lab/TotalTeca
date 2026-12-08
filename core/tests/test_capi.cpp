@@ -120,6 +120,20 @@ int main() {
     CHECK(tt_report_ex(c, "lista", "rtf", "tt_capi_a.rtf", uid, -1, 1, 1) == 0);
     CHECK(tt_report_ex(c, "lista", "html", "tt_capi_a.html", uid, -1, 1, 1) == 0);
     CHECK(read_all("tt_capi_a.html").find("<tr class=\"b\">") != std::string::npos);
+    // Informe de lo seleccionado: contenedores con su tipo, sangrados.
+    {
+        TTCatalog* cs[] = {c};
+        const std::string sel = "0 catalog 0\n0 unit " + std::to_string(uid) + "\n";
+        CHECK(tt_report_selection(cs, "Prueba", 1, sel.c_str(), "txt", "tt_capi_s.txt", 1) == 0);
+        auto txt = read_all("tt_capi_s.txt");
+        CHECK(txt.find("Cat\xC3\xA1logo: Prueba") != std::string::npos);
+        CHECK(txt.find("\r\n    Unidad: ") != std::string::npos);
+        CHECK(txt.find("Carpeta: M\xC3\xBAsica") != std::string::npos);
+        CHECK(tt_report_selection(cs, "Prueba", 1, "0 unit " "1\n", "csv", "tt_capi_s.csv", 0) == 0);
+        CHECK(read_all("tt_capi_s.csv").find("Ruta") != std::string::npos);
+        CHECK(tt_report_selection(cs, "Prueba", 1, "", "txt", "tt_capi_s2.txt", 1) != 0);
+        for (const char* f : {"tt_capi_s.txt", "tt_capi_s.csv"}) std::remove(f);
+    }
     CHECK(tt_report(c, "otro", "html", "tt_capi_x.html", -1, -1, 0) != 0);
     CHECK(std::string(tt_last_error()).find("desconocido") != std::string::npos);
 

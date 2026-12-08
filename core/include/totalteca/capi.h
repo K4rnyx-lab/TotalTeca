@@ -129,6 +129,11 @@ TT_API int tt_report(TTCatalog* c, const char* kind, const char* format, const c
 /* Igual que tt_report, con la forma de la «lista» con subcarpetas. layout 0: lista con
  * una columna «Carpeta» en cada fila; 1: en árbol (cada carpeta en negrita con el tamaño
  * de su contenido y, debajo y con sangría, sus archivos y subcarpetas). En CSV siempre 0. */
+/* Informe de lo seleccionado en uno o varios catálogos. [names]: nombre de cada catálogo, uno por línea.
+   [items]: una línea por elemento: «índice_catálogo tipo id», con tipo catalog, group, ungrouped, unit,
+   folder o file. layout 1 = en árbol (con sangría), 0 = en lista con columna «Ruta». */
+TT_API int tt_report_selection(TTCatalog** cats, const char* names, int ncats, const char* items, const char* format,
+                               const char* out_path, int layout);
 TT_API int tt_report_ex(TTCatalog* c, const char* kind, const char* format, const char* out_path,
                         int64_t unit_id, int64_t folder_id, int recursive, int layout);
 

@@ -794,6 +794,49 @@ int tt_scan_update(TTCatalog* c, const char* path, int64_t unit_id) {
     });
 }
 
+int tt_report_selection(TTCatalog** cats, const char* names, int ncats, const char* items, const char* format,
+                        const char* out_path, int layout) {
+    return guard_int([&] {
+        using namespace totalteca;
+        std::vector<SelectionCatalog> cs;
+        std::string ns = names ? names : "";
+        size_t pos = 0;
+        for (int i = 0; i < ncats; ++i) {
+            if (!cats || !cats[i] || !cats[i]->cat) throw std::runtime_error("Catálogo no válido.");
+            size_t f = ns.find('\n', pos);
+            std::string n = ns.substr(pos, f == std::string::npos ? std::string::npos : f - pos);
+            pos = f == std::string::npos ? ns.size() : f + 1;
+            cs.push_back({cats[i]->cat.get(), n});
+        }
+        std::vector<SelectionItem> sel;
+        std::istringstream in(items ? items : "");
+        std::string linea;
+        while (std::getline(in, linea)) {
+            std::istringstream l(linea);
+            SelectionItem it;
+            if (l >> it.catalog >> it.kind >> it.id) {
+                if (it.catalog >= cs.size()) throw std::runtime_error("Selección no válida.");
+                sel.push_back(it);
+            }
+        }
+        if (sel.empty()) throw std::runtime_error("No hay nada seleccionado para el informe.");
+        SelectionReportOptions o;
+        o.tree = layout == 1 && std::string(format ? format : "") != "csv";
+        TextOptions txt;
+        auto t = report_selection(cs, sel, o, txt);
+        std::string f = format ? format : "html";
+        ReportFormat rf = f == "csv"    ? ReportFormat::Csv
+                          : f == "txt"  ? ReportFormat::Text
+                          : f == "rtf"  ? ReportFormat::Rtf
+                          : f == "xlsx" ? ReportFormat::Xlsx
+                          : f == "docx" ? ReportFormat::Docx
+                          : f == "ods"  ? ReportFormat::Ods
+                          : f == "odt"  ? ReportFormat::Odt
+                                        : ReportFormat::Html;
+        save_report(t, rf, out_path);
+    });
+}
+
 int tt_report(TTCatalog* c, const char* kind, const char* format, const char* out_path, int64_t unit_id,
               int64_t folder_id, int recursive) {
     return tt_report_ex(c, kind, format, out_path, unit_id, folder_id, recursive, 0);

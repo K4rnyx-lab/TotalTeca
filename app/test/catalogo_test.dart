@@ -114,6 +114,19 @@ void main() {
     expect(File(lista).readAsStringSync(), contains('Bohemian'));
     await expectLater(c.informe('otro', 'html', p.join(trabajo.path, 'x.html')), throwsA(isA<ErrorNucleo>()));
 
+    // Informe de lo seleccionado: este catálogo (un grupo y una carpeta) y otro catálogo entero.
+    final otro = await Catalogo.abrir(p.join(trabajo.path, 'Otro.tteca'));
+    otro.crearGrupo('Grupo del otro');
+    final sel = p.join(trabajo.path, 'seleccion.txt');
+    await Catalogo.informeSeleccion([c, otro], ['0 group $sub', '0 folder ${musica2.id}', '1 catalog 0'], 'txt', sel);
+    final texto = File(sel).readAsStringSync();
+    expect(texto, contains('Grupo: Externos'));
+    expect(texto, contains('Carpeta: Música'));
+    expect(texto, contains('Catálogo: Otro'));
+    expect(texto, contains('Grupo: Grupo del otro'));
+    otro.cerrar();
+    await expectLater(Catalogo.informeSeleccion([c], [], 'txt', sel), throwsA(isA<ErrorNucleo>()));
+
     final comprimido = p.join(trabajo.path, 'Copia.ttecaz');
     await c.guardarComo(comprimido);
     c.cerrar();

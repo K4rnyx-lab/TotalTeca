@@ -281,6 +281,62 @@ class EstadoApp extends ChangeNotifier {
   /// Unidades y lectores conectados ahora (panel «Unidades conectadas» y avisos).
   final conectadas = Conectadas();
 
+  /// Lo marcado para crear informes: 'r' (catálogo), 's' (sin grupo), 'g12' (grupo),
+  /// 'u5' (unidad), 'c123' (carpeta) y 'f456' (archivo).
+  final Set<String> marcados = {};
+
+  /// Casillas a la vista en el árbol y en la lista (botón «Seleccionar»).
+  bool modoSeleccion = false;
+
+  void alternarModoSeleccion() {
+    modoSeleccion = !modoSeleccion;
+    notifyListeners();
+  }
+
+  void alternarMarca(String clave) {
+    if (!marcados.remove(clave)) marcados.add(clave);
+    notifyListeners();
+  }
+
+  void ponerMarcas(Iterable<String> claves, bool marcar) {
+    if (marcar) {
+      marcados.addAll(claves);
+    } else {
+      marcados.removeAll(claves);
+    }
+    notifyListeners();
+  }
+
+  void quitarMarcas() {
+    marcados.clear();
+    notifyListeners();
+  }
+
+  /// Las líneas que necesita el informe de lo seleccionado (catálogo 0 = el abierto).
+  List<String> elementosMarcados() => [
+    for (final k in marcados)
+      switch (k[0]) {
+        'r' => '0 catalog 0',
+        's' => '0 ungrouped 0',
+        'g' => '0 group ${k.substring(1)}',
+        'u' => '0 unit ${k.substring(1)}',
+        'c' => '0 folder ${k.substring(1)}',
+        _ => '0 file ${k.substring(1)}',
+      },
+  ];
+
+  /// Clave de marca de una carpeta o archivo de la lista.
+  static String claveEntrada(Entrada x) => x.esCarpeta ? 'c${x.id}' : 'f${x.id}';
+
+  /// Abre el módulo Informes con «Lo seleccionado» ya elegido.
+  bool informeSeleccionPedido = false;
+
+  void pedirInformeSeleccion([Iterable<String> claves = const []]) {
+    marcados.addAll(claves);
+    informeSeleccionPedido = true;
+    cambiarModulo(Modulo.informes);
+  }
+
   /// Avance de la tarea (0 a 1) cuando se sabe; null si no.
   double? progreso;
   DateTime? inicioTarea;
@@ -342,6 +398,7 @@ class EstadoApp extends ChangeNotifier {
     }
     catalogo?.cerrar();
     catalogo = null;
+    marcados.clear();
     grupos = [];
     unidades = [];
     estadisticas = const Estadisticas.vacias();
