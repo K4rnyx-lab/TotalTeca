@@ -129,7 +129,11 @@ class _VistaBuscarState extends State<VistaBuscar> {
     final libre = e.tarea == null;
     // Esc en cualquier parte de Buscar (también escribiendo): deja la búsqueda en blanco.
     return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.escape): _limpiar},
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          if (e.ajustes.escLimpiaBusqueda) _limpiar();
+        },
+      },
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -259,6 +263,18 @@ class _VistaBuscarState extends State<VistaBuscar> {
                     ),
                     const Text(' resultados'),
                   ],
+                ),
+                const SizedBox(height: 8),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  value: e.ajustes.escLimpiaBusqueda,
+                  onChanged: (v) => setState(() {
+                    e.ajustes.escLimpiaBusqueda = v ?? false;
+                    e.ajustes.guardar();
+                  }),
+                  title: const Text('La tecla Esc limpia la búsqueda'),
+                  subtitle: const Text('Si no, se limpia con el botón «Limpiar».'),
                 ),
               ],
             ),
