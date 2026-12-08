@@ -94,6 +94,8 @@ casillas por grupos Básicas/Ubicación/Multimedia/Del catálogo, anchos guardad
 botón «Seleccionar» (casillas solo en ese modo), Ctrl+clic, Mayús+clic y botón derecho, e informe «Lo que
 elijas» (`tt_report_selection`, varios catálogos, contenedores en negrita con «Catálogo:/Grupo:/Unidad:/Carpeta:»).
 Pendiente de respuesta del usuario: pasos del fallo del grupo que desaparece y el punto de KINGSTON.
+Mejora futura acordada (08/12/2026): un tercer modo de casillas como «Casillas de elementos» del Explorador
+de Windows (la casilla sale al pasar el ratón por la fila o en las filas ya marcadas).
 
 ## Formato .cba de CD Bank (resumen)
 
