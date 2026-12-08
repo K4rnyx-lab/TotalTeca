@@ -6,13 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import 'nucleo/catalogo.dart';
+import 'nucleo/estadisticas.dart';
 import 'util/antiguedad.dart';
 import 'util/busquedas_guardadas.dart';
 import 'util/columnas.dart';
 import 'util/conectadas.dart';
 import 'nucleo/modelos.dart';
 
-enum Modulo { catalogo, buscar, duplicados, informes }
+enum Modulo { catalogo, buscar, duplicados, estadisticas, informes }
 
 /// Un elemento del árbol de la izquierda.
 sealed class Nodo {
@@ -389,6 +390,12 @@ class SesionCatalogo {
 
   /// Pantalla Duplicados: opciones y resultado (se conservan al cambiar de módulo).
   final duplicados = BusquedaDuplicados();
+
+  /// Pantalla Estadísticas: lo calculado la última vez (se vuelve a calcular si el catálogo cambia)
+  /// y qué se mide en los gráficos.
+  EstadisticasDetalle? estadisticasDetalle;
+  Medida medidaEstadisticas = Medida.tamano;
+  String formatoInformeEstadisticas = 'xlsx';
 
   /// ¿Es el catálogo de [ruta]?
   bool esDe(String ruta) {

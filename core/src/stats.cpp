@@ -1,0 +1,366 @@
+// TotalTeca 2026 – estadísticas detalladas del catálogo.
+#include "totalteca/stats.hpp"
+
+#include <sqlite3.h>
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <ctime>
+#include <map>
+#include <set>
+#include <stdexcept>
+#include <unordered_map>
+
+namespace totalteca {
+
+namespace {
+
+struct Q {
+    sqlite3* db;
+    sqlite3_stmt* st = nullptr;
+    Q(sqlite3* d, const char* sql) : db(d) {
+        if (sqlite3_prepare_v2(db, sql, -1, &st, nullptr) != SQLITE_OK)
+            throw std::runtime_error(std::string("Error de la base de datos: ") + sqlite3_errmsg(db));
+    }
+    ~Q() { sqlite3_finalize(st); }
+    bool row() {
+        int r = sqlite3_step(st);
+        if (r == SQLITE_ROW) return true;
+        if (r != SQLITE_DONE) throw std::runtime_error(std::string("Error de la base de datos: ") + sqlite3_errmsg(db));
+        return false;
+    }
+    int64_t i(int n) { return sqlite3_column_int64(st, n); }
+    std::string t(int n) {
+        auto* p = sqlite3_column_text(st, n);
+        return p ? reinterpret_cast<const char*>(p) : "";
+    }
+};
+
+// Más de 9 GB en un disco óptico: Blu-ray (los DVD de doble capa llegan a 8,5 GB).
+constexpr int64_t kDvdLimit = 9000000000LL;
+
+std::string lower(std::string s) {
+    for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+std::string js(const std::string& s) {
+    std::string o = "\"";
+    for (unsigned char c : s) {
+        if (c == '"') o += "\\\"";
+        else if (c == '\\') o += "\\\\";
+        else if (c < 0x20) {
+            char b[8];
+            std::snprintf(b, sizeof b, "\\u%04x", c);
+            o += b;
+        } else o += static_cast<char>(c);
+    }
+    return o + "\"";
+}
+
+std::string bucket_json(const StatsBucket& b) {
+    std::string o = "{\"key\":" + js(b.key) + ",\"id\":" + std::to_string(b.id) +
+                    ",\"bluray\":" + (b.bluray ? "true" : "false") + ",\"units\":" + std::to_string(b.units) +
+                    ",\"files\":" + std::to_string(b.files) + ",\"bytes\":" + std::to_string(b.bytes) +
+                    ",\"capacity\":" + std::to_string(b.capacity) + "}";
+    return o;
+}
+
+std::string list_json(const std::vector<StatsBucket>& v) {
+    std::string o = "[";
+    for (size_t k = 0; k < v.size(); ++k) o += (k ? "," : "") + bucket_json(v[k]);
+    return o + "]";
+}
+
+std::string media_label(int t, bool bluray) {
+    if (bluray) return "Blu-ray";
+    switch (t) {
+        case 1: return "CD";
+        case 2: return "DVD";
+        case 3: return "Extraíble";
+        case 4: return "Disco duro";
+        case 5: return "Audio CD";
+        case 6: return "CD mixto";
+        default: return "Sin indicar";
+    }
+}
+
+bool by_bytes(const StatsBucket& a, const StatsBucket& b) {
+    if (a.bytes != b.bytes) return a.bytes > b.bytes;
+    if (a.files != b.files) return a.files > b.files;
+    return a.key < b.key;
+}
+
+}  // namespace
+
+const char* stats_category_key(StatsCategory c) {
+    switch (c) {
+        case StatsCategory::Video: return "video";
+        case StatsCategory::Audio: return "audio";
+        case StatsCategory::Image: return "image";
+        case StatsCategory::Document: return "document";
+        case StatsCategory::Archive: return "archive";
+        case StatsCategory::Program: return "program";
+        default: return "other";
+    }
+}
+
+const char* stats_category_label(StatsCategory c) {
+    switch (c) {
+        case StatsCategory::Video: return "Vídeo";
+        case StatsCategory::Audio: return "Audio";
+        case StatsCategory::Image: return "Imágenes";
+        case StatsCategory::Document: return "Documentos";
+        case StatsCategory::Archive: return "Comprimidos";
+        case StatsCategory::Program: return "Programas";
+        default: return "Otros";
+    }
+}
+
+StatsCategory stats_category_of(const std::string& ext) {
+    switch (category_of(lower(ext))) {
+        case FileCategory::Video: return StatsCategory::Video;
+        case FileCategory::Music: return StatsCategory::Audio;
+        case FileCategory::Image: return StatsCategory::Image;
+        case FileCategory::Document:
+        case FileCategory::Text:
+        case FileCategory::Source: return StatsCategory::Document;
+        case FileCategory::Archive: return StatsCategory::Archive;
+        case FileCategory::Executable: return StatsCategory::Program;
+        default: return StatsCategory::Other;
+    }
+}
+
+DetailedStats detailed_stats(Catalog& cat) {
+    DetailedStats s;
+    sqlite3* db = cat.handle();
+    {
+        Q q(db, "SELECT COUNT(*) FROM groups");
+        if (q.row()) s.groups = q.i(0);
+    }
+
+    // 1) Por unidad: carpetas, archivos y bytes (una sola pasada por la tabla de archivos).
+    struct PerUnit {
+        StatsBucket b;
+        int media = 0;
+    };
+    std::vector<PerUnit> units;
+    std::unordered_map<int64_t, size_t> unit_index;
+    {
+        Q q(db,
+            "SELECT u.id,u.name,u.media_type,u.capacity,COALESCE(e.folders,0),COALESCE(e.files,0),COALESCE(e.bytes,0) "
+            "FROM units u LEFT JOIN (SELECT unit_id,SUM(is_dir) AS folders,SUM(1-is_dir) AS files,"
+            "SUM(CASE WHEN is_dir THEN 0 ELSE size END) AS bytes FROM entries GROUP BY unit_id) e ON e.unit_id=u.id");
+        while (q.row()) {
+            PerUnit p;
+            p.b.id = q.i(0);
+            p.b.key = q.t(1);
+            p.media = static_cast<int>(q.i(2));
+            p.b.capacity = q.i(3);
+            p.b.units = 1;
+            p.b.files = q.i(5);
+            p.b.bytes = q.i(6);
+            s.units += 1;
+            s.folders += q.i(4);
+            s.files += p.b.files;
+            s.bytes += p.b.bytes;
+            unit_index[p.b.id] = units.size();
+            units.push_back(p);
+        }
+    }
+
+    // 2) Por extensión (y de ahí, por categoría).
+    s.categories.resize(kStatsCategories);
+    for (int k = 0; k < kStatsCategories; ++k) {
+        s.categories[k].key = stats_category_key(static_cast<StatsCategory>(k));
+        s.categories[k].id = k;
+    }
+    std::map<std::string, StatsBucket> exts;
+    {
+        Q q(db, "SELECT ext,COUNT(*),SUM(size) FROM entries WHERE is_dir=0 GROUP BY ext");
+        while (q.row()) {
+            const std::string e = lower(q.t(0));
+            auto& b = exts[e];
+            b.key = e;
+            b.files += q.i(1);
+            b.bytes += q.i(2);
+        }
+    }
+    for (auto& [e, b] : exts) {
+        auto& c = s.categories[static_cast<int>(stats_category_of(e))];
+        c.files += b.files;
+        c.bytes += b.bytes;
+    }
+    {
+        std::vector<StatsBucket> all;
+        for (auto& [e, b] : exts) all.push_back(b);
+        std::set<std::string> chosen;
+        std::sort(all.begin(), all.end(), by_bytes);
+        for (size_t k = 0; k < all.size() && k < 15; ++k) chosen.insert(all[k].key);
+        std::sort(all.begin(), all.end(), [](const StatsBucket& a, const StatsBucket& b) {
+            if (a.files != b.files) return a.files > b.files;
+            return by_bytes(a, b);
+        });
+        for (size_t k = 0; k < all.size() && k < 15; ++k) chosen.insert(all[k].key);
+        for (auto& k : chosen) s.extensions.push_back(exts[k]);
+        std::sort(s.extensions.begin(), s.extensions.end(), by_bytes);
+    }
+
+    // 3) Por soporte.
+    {
+        std::map<std::pair<int, bool>, StatsBucket> m;
+        for (auto& u : units) {
+            const bool br = (u.media == 1 || u.media == 2) && u.b.capacity > kDvdLimit;
+            auto& b = m[{u.media, br}];
+            b.id = u.media;
+            b.bluray = br;
+            b.key = media_label(u.media, br);
+            b.units += 1;
+            b.files += u.b.files;
+            b.bytes += u.b.bytes;
+        }
+        for (auto& [k, b] : m) s.media.push_back(b);
+        std::sort(s.media.begin(), s.media.end(), by_bytes);
+    }
+
+    // 4) Por grupo de primer nivel (cada unidad cuenta una vez en cada grupo en que esté).
+    {
+        std::vector<std::pair<int64_t, std::string>> top;
+        {
+            Q q(db, "SELECT id,name FROM groups WHERE parent_id IS NULL ORDER BY name COLLATE NOCASE");
+            while (q.row()) top.push_back({q.i(0), q.t(1)});
+        }
+        for (auto& [gid, name] : top) {
+            StatsBucket b;
+            b.id = gid;
+            b.key = name;
+            for (auto uid : cat.units_in_group(gid)) {
+                auto it = unit_index.find(uid);
+                if (it == unit_index.end()) continue;
+                b.units += 1;
+                b.files += units[it->second].b.files;
+                b.bytes += units[it->second].b.bytes;
+            }
+            s.groups_top.push_back(b);
+        }
+        StatsBucket sin;
+        sin.key = "Sin grupo";
+        Q q(db, "SELECT id FROM units WHERE id NOT IN (SELECT unit_id FROM unit_groups)");
+        while (q.row()) {
+            auto it = unit_index.find(q.i(0));
+            if (it == unit_index.end()) continue;
+            sin.units += 1;
+            sin.files += units[it->second].b.files;
+            sin.bytes += units[it->second].b.bytes;
+        }
+        if (sin.units) s.groups_top.push_back(sin);
+        std::sort(s.groups_top.begin(), s.groups_top.end(), by_bytes);
+    }
+
+    // 5) Por año de modificación ("0" = sin fecha).
+    {
+        Q q(db,
+            "SELECT CASE WHEN mtime>0 THEN CAST(strftime('%Y',mtime,'unixepoch') AS INTEGER) ELSE 0 END AS y,"
+            "COUNT(*),SUM(size) FROM entries WHERE is_dir=0 GROUP BY y ORDER BY y");
+        while (q.row()) {
+            StatsBucket b;
+            b.id = q.i(0);
+            b.key = std::to_string(b.id);
+            b.files = q.i(1);
+            b.bytes = q.i(2);
+            s.years.push_back(b);
+        }
+    }
+
+    // 6) Las 10 unidades con más bytes.
+    {
+        for (auto& u : units) {
+            StatsBucket b = u.b;
+            b.bluray = (u.media == 1 || u.media == 2) && u.b.capacity > kDvdLimit;
+            b.units = u.media;  // aquí «units» no tiene sentido: se guarda el soporte
+            s.largest_units.push_back(b);
+        }
+        std::sort(s.largest_units.begin(), s.largest_units.end(), by_bytes);
+        if (s.largest_units.size() > 10) s.largest_units.resize(10);
+    }
+    return s;
+}
+
+std::string detailed_stats_json(const DetailedStats& s) {
+    std::string units = "[";
+    for (size_t k = 0; k < s.largest_units.size(); ++k) {
+        auto& b = s.largest_units[k];
+        units += std::string(k ? "," : "") + "{\"id\":" + std::to_string(b.id) + ",\"name\":" + js(b.key) +
+                 ",\"media_type\":" + std::to_string(b.units) + ",\"bluray\":" + (b.bluray ? "true" : "false") +
+                 ",\"files\":" + std::to_string(b.files) + ",\"bytes\":" + std::to_string(b.bytes) +
+                 ",\"capacity\":" + std::to_string(b.capacity) + "}";
+    }
+    units += "]";
+    return "{\"groups\":" + std::to_string(s.groups) + ",\"units\":" + std::to_string(s.units) +
+           ",\"folders\":" + std::to_string(s.folders) + ",\"files\":" + std::to_string(s.files) +
+           ",\"bytes\":" + std::to_string(s.bytes) + ",\"categories\":" + list_json(s.categories) +
+           ",\"extensions\":" + list_json(s.extensions) + ",\"media\":" + list_json(s.media) +
+           ",\"by_group\":" + list_json(s.groups_top) + ",\"years\":" + list_json(s.years) +
+           ",\"largest_units\":" + units + "}";
+}
+
+ReportTable report_stats(const DetailedStats& s, const TextOptions& txt) {
+    ReportTable t;
+    t.title = "Estadísticas del catálogo";
+    t.subtitle = "Generado el " + format_date(std::time(nullptr), txt.date_format) + " por TotalTeca 2026";
+    t.headers = {"Apartado", "Unidades", "Archivos", "Tamaño", "% del tamaño", "% de archivos"};
+    t.right_align = {false, true, true, true, true, true};
+    auto num = [&](int64_t n) { return group_thousands(n, txt.numbers); };
+    auto size = [&](int64_t b) { return human_size(b, txt.size_base, txt.numbers); };
+    auto pct = [&](int64_t part, int64_t total) {
+        if (total <= 0) return std::string("0") + txt.numbers.decimal_sep + "0 %";
+        char b[32];
+        std::snprintf(b, sizeof b, "%.1f %%", 100.0 * static_cast<double>(part) / static_cast<double>(total));
+        std::string o = b;
+        for (auto& c : o)
+            if (c == '.') c = txt.numbers.decimal_sep;
+        return o;
+    };
+    auto section = [&](const std::string& name) {
+        t.rows.push_back({name, "", "", "", "", ""});
+        t.row_levels.push_back(0);
+        t.row_bold.push_back(true);
+    };
+    auto row = [&](const std::string& name, const std::string& units, const StatsBucket& b) {
+        t.rows.push_back({name, units, num(b.files), size(b.bytes), pct(b.bytes, s.bytes), pct(b.files, s.files)});
+        t.row_levels.push_back(1);
+        t.row_bold.push_back(false);
+    };
+
+    section("Totales");
+    t.rows.push_back({"Grupos: " + num(s.groups) + " · Carpetas: " + num(s.folders), num(s.units), num(s.files),
+                      size(s.bytes), "", ""});
+    t.row_levels.push_back(1);
+    t.row_bold.push_back(false);
+
+    section("Por tipo de archivo");
+    for (int k = 0; k < kStatsCategories; ++k)
+        row(stats_category_label(static_cast<StatsCategory>(k)), "", s.categories[k]);
+
+    section("Extensiones con más tamaño");
+    for (size_t k = 0; k < s.extensions.size() && k < 15; ++k)
+        row(s.extensions[k].key.empty() ? "(sin extensión)" : "." + s.extensions[k].key, "", s.extensions[k]);
+
+    section("Por soporte");
+    for (auto& b : s.media) row(b.key, num(b.units), b);
+
+    section("Por grupo");
+    for (auto& b : s.groups_top) row(b.key, num(b.units), b);
+
+    section("Por año de modificación");
+    for (auto& b : s.years) row(b.id == 0 ? "Sin fecha" : b.key, "", b);
+
+    section("Unidades más grandes");
+    for (auto& b : s.largest_units) row(b.key + " (" + media_label(static_cast<int>(b.units), b.bluray) + ")", "", b);
+
+    t.notes.push_back("Tamaños en unidades decimales (1 KB = 1000 bytes).");
+    return t;
+}
+
+}  // namespace totalteca

@@ -13,6 +13,7 @@ import 'dart:isolate';
 import 'package:ffi/ffi.dart';
 import 'package:path/path.dart' as p;
 
+import 'estadisticas.dart';
 import 'ffi.dart';
 import 'modelos.dart';
 
@@ -509,6 +510,18 @@ class Catalogo {
       formato,
       destino,
     ], (s) => n.reportDuplicates(c, que, tamanoMin ?? -1, tamanoMinSoloTamano ?? -1, s[0], s[1], s[2], arbol ? 1 : 0));
+    if (r != 0) throw ErrorNucleo(n.ultimoError());
+  });
+
+  /// Estadísticas detalladas para la pantalla Estadísticas (consultas agregadas en el núcleo).
+  Future<EstadisticasDetalle> estadisticasDetalle() async {
+    final texto = await _tarea((n, c) => n.tomar(n.statsDetail(c)));
+    return EstadisticasDetalle.desdeJson(jsonDecode(texto) as Map<String, dynamic>);
+  }
+
+  /// Informe de estadísticas (todos los apartados) en [formato] ('xlsx', 'html'…).
+  Future<void> informeEstadisticas(String formato, String destino) => _tarea((n, c) {
+    final r = conCadenas([formato, destino], (s) => n.reportStats(c, s[0], s[1]));
     if (r != 0) throw ErrorNucleo(n.ultimoError());
   });
 
