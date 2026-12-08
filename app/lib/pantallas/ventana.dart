@@ -36,11 +36,15 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   @override
   void initState() {
     super.initState();
-    // Al cerrar la ventana: si hay cambios sin guardar , se pregunta.
+    // Al cerrar la ventana: si hay cambios sin guardar, se pregunta. En Windows lo avisa
+    // la propia ventana (windows/runner/flutter_window.cpp) por el canal «totalteca/ventana».
     _ciclo = AppLifecycleListener(
-      onExitRequested: () async =>
-          await puedeCerrarCatalogo(context, estado) ? AppExitResponse.exit : AppExitResponse.cancel,
+      onExitRequested: () async => await _puedeSalir() ? AppExitResponse.exit : AppExitResponse.cancel,
     );
+    _canalVentana.setMethodCallHandler((llamada) async {
+      if (llamada.method == 'cerrar') return _puedeSalir();
+      throw MissingPluginException();
+    });
     // Atajos globales: funcionan aunque el foco se haya perdido (p. ej. tras cambiar de módulo).
     HardwareKeyboard.instance.addHandler(_teclaGlobal);
     _vigilante.empezar();
@@ -48,6 +52,15 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     if (r != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => abrirCatalogo(context, estado, r));
     }
+  }
+
+  static const _canalVentana = MethodChannel('totalteca/ventana');
+
+  Future<bool> _puedeSalir() async {
+    if (!mounted) return true;
+    // Si hay un cuadro abierto (p. ej. otra pregunta), se cierra primero para poder preguntar.
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    return puedeCerrarCatalogo(context, estado);
   }
 
   bool _teclaGlobal(KeyEvent ev) {
@@ -66,6 +79,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_teclaGlobal);
+    _canalVentana.setMethodCallHandler(null);
     _ciclo.dispose();
     _vigilante.parar();
     estado.cerrar(avisar: false);

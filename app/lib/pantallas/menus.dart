@@ -295,19 +295,13 @@ Future<void> renombrarNodo(BuildContext context, EstadoApp e, Nodo n) async {
       if (g == null) return;
       final nombre = await _pedirNombre(context, 'Cambiar el nombre del grupo', g.nombre);
       if (nombre == null || nombre.trim() == g.nombre || !context.mounted) return;
-      await _hacer(context, () async {
-        c.renombrar('grupo', id, nombre);
-        e.recargar(conservarCarpeta: true);
-      });
+      await aplicarNombreNodo(context, e, n, nombre);
     case NodoUnidad(:final id):
       final u = e.unidad(id);
       if (u == null) return;
       final nombre = await _pedirNombre(context, 'Cambiar el nombre de la unidad', u.nombre);
       if (nombre == null || nombre.trim() == u.nombre || !context.mounted) return;
-      await _hacer(context, () async {
-        c.renombrar('unidad', id, nombre);
-        e.recargar(conservarCarpeta: true);
-      });
+      await aplicarNombreNodo(context, e, n, nombre);
     case NodoCarpeta(:final carpeta):
       await renombrarEntrada(context, e, carpeta);
     case NodoRaiz() || NodoSinGrupo():
@@ -324,6 +318,43 @@ Future<void> renombrarEntrada(BuildContext context, EstadoApp e, Entrada x) asyn
     x.nombre,
   );
   if (nombre == null || nombre.trim() == x.nombre || !context.mounted) return;
+  await aplicarNombreEntrada(context, e, x, nombre);
+}
+
+/// Nombre actual de lo que se puede renombrar en el árbol (null = no se puede).
+String? nombreDeNodo(EstadoApp e, Nodo n) => switch (n) {
+  NodoGrupo(:final id) => e.grupo(id)?.nombre,
+  NodoUnidad(:final id) => e.unidad(id)?.nombre,
+  NodoCarpeta(:final carpeta) => carpeta.nombre,
+  NodoRaiz() || NodoSinGrupo() => null,
+};
+
+/// Pone el nombre nuevo a un grupo, unidad o carpeta del árbol.
+Future<void> aplicarNombreNodo(BuildContext context, EstadoApp e, Nodo n, String nombre) async {
+  final c = e.catalogo;
+  if (c == null) return;
+  switch (n) {
+    case NodoGrupo(:final id):
+      await _hacer(context, () async {
+        c.renombrar('grupo', id, nombre);
+        e.recargar(conservarCarpeta: true);
+      });
+    case NodoUnidad(:final id):
+      await _hacer(context, () async {
+        c.renombrar('unidad', id, nombre);
+        e.recargar(conservarCarpeta: true);
+      });
+    case NodoCarpeta(:final carpeta):
+      await aplicarNombreEntrada(context, e, carpeta, nombre);
+    case NodoRaiz() || NodoSinGrupo():
+      break;
+  }
+}
+
+/// Pone el nombre nuevo a un archivo o carpeta.
+Future<void> aplicarNombreEntrada(BuildContext context, EstadoApp e, Entrada x, String nombre) async {
+  final c = e.catalogo;
+  if (c == null) return;
   await _hacer(context, () async {
     c.renombrar('entrada', x.id, nombre);
     final marcada = e.entradaMarcada?.id == x.id;

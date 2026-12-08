@@ -43,10 +43,11 @@ ficha rápida), búsqueda avanzada, importar CD Bank, añadir/actualizar unidade
 formatos (orden: Excel, Word, Texto, CSV, HTML, RTF, LibreOffice; la «Lista de archivos»
 con subcarpetas sale en árbol por niveles o como lista con columna «Carpeta»), iconos y
 colores de texto por tipo de archivo, tema claro/oscuro, atajos de teclado. Botón derecho en
-grupos/unidades/carpetas/archivos: cambiar nombre (F2), mover a otro grupo, eliminar del catálogo
+grupos/unidades/carpetas/archivos: cambiar nombre (F2 o clic sobre lo ya seleccionado, en la misma fila como en Windows), mover a otro grupo, eliminar del catálogo
 (Supr, siempre con confirmación) y Propiedades (Alt+Intro); guardado manual
 (decisión del usuario, 07/12/2026: se trabaja en una copia en %TEMP%\TotalTeca y el catálogo
-solo cambia al pulsar Guardar; al cerrar pregunta; «Guardar como» pasa a ese archivo, como Word);
+solo cambia al pulsar Guardar; al cerrar pregunta (en Windows, el runner intercepta WM_CLOSE y pregunta por
+el canal «totalteca/ventana», porque el aviso de cierre de Flutter no llegaba); «Guardar como» pasa a ese archivo, como Word);
 limpieza de recientes.
 Añadir: se elige catálogo (este, otro o uno nuevo) y grupo (o se crea uno); con casillas se
 eligen una o varias carpetas de la unidad (cada una con todo su contenido), como una sola unidad
