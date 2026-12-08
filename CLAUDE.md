@@ -109,7 +109,9 @@ Idioma: se elige en el primer arranque y se cambia en Inicio, junto con el color
 Mejoras aceptadas por el usuario (08/12/2026): copia de seguridad automática al guardar (hecha: 3 últimas en
 «Copias de seguridad de TotalTeca» junto al catálogo); estadísticas con gráficos; aviso de unidades sin actualizar
 hace tiempo al conectarlas; búsquedas guardadas. En las búsquedas deben salir todas las copias de un archivo
-(ya salen; se marcan con «N copias»).
+(ya salen; se marcan con «N copias»). También aceptada la pantalla de duplicados (con informe).
+Pedido por el usuario (08/12/2026): al catalogar vídeos, leer sus propiedades (duración, códecs usados, etc.)
+para las columnas Multimedia.
 
 ## Formato .cba de CD Bank (resumen)
 
