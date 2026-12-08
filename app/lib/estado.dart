@@ -505,14 +505,19 @@ class EstadoApp extends ChangeNotifier {
   void avisar() => notifyListeners();
 
   /// Ejecuta una tarea larga mostrando la barra de progreso.
-  Future<T> enTarea<T>(String texto, Future<T> Function() f) async {
+  /// La tarea en curso lee una unidad: se puede cancelar y se ve cuánto lleva.
+  bool tareaDeLectura = false;
+
+  Future<T> enTarea<T>(String texto, Future<T> Function() f, {bool lectura = false}) async {
     tarea = texto;
+    tareaDeLectura = lectura;
     inicioTarea = DateTime.now();
     notifyListeners();
     try {
       return await f();
     } finally {
       tarea = null;
+      tareaDeLectura = false;
       inicioTarea = null;
       notifyListeners();
     }

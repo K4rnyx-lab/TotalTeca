@@ -870,6 +870,31 @@ class _ListaContenidoState extends State<ListaContenido> {
                 setState(() => e.ajustes.anchosColumnas[id] = w.clamp(50, 900).toDouble());
               },
               alSoltar: e.ajustes.guardar,
+              alAjustar: (c) {
+                final id = c.clave as String;
+                final estilo = DefaultTextStyle.of(context).style;
+                double medir(String t, {FontWeight? peso}) {
+                  final tp = TextPainter(
+                    text: TextSpan(
+                      text: t,
+                      style: estilo.copyWith(fontWeight: peso),
+                    ),
+                    textDirection: TextDirection.ltr,
+                    textScaler: MediaQuery.textScalerOf(context),
+                    maxLines: 1,
+                  )..layout();
+                  return tp.width;
+                }
+
+                var w = medir(c.titulo, peso: FontWeight.w600) + 18; // título y flecha de orden
+                for (final x in entradas) {
+                  final t = id == 'nombre' ? x.nombre : ctx.texto(id, x);
+                  w = w > medir(t) ? w : medir(t);
+                }
+                if (id == 'nombre') w += 24; // icono
+                setState(() => e.ajustes.anchosColumnas[id] = (w + 14).clamp(50, 900).toDouble());
+                e.ajustes.guardar();
+              },
               delante: e.modoSeleccion ? _casillaTodas(claves) : null,
             ),
             Expanded(
@@ -1101,6 +1126,7 @@ class _ListaContenidoState extends State<ListaContenido> {
     void Function(_Col?, Offset)? alMenu,
     void Function(_Col, double)? alRedimensionar,
     VoidCallback? alSoltar,
+    void Function(_Col)? alAjustar,
     Widget? delante,
   }) {
     final cs = Theme.of(context).colorScheme;
@@ -1155,6 +1181,8 @@ class _ListaContenidoState extends State<ListaContenido> {
                               behavior: HitTestBehavior.opaque,
                               onHorizontalDragUpdate: (d) => alRedimensionar(c, (c.ancho ?? 100) + d.delta.dx),
                               onHorizontalDragEnd: (_) => alSoltar?.call(),
+                              // Doble clic en la separación: el ancho justo para lo más largo de la columna.
+                              onDoubleTap: alAjustar == null ? null : () => alAjustar(c),
                               child: Center(child: Container(width: 1, color: cs.outlineVariant)),
                             ),
                           ),
