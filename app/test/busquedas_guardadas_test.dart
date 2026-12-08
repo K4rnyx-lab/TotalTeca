@@ -201,4 +201,12 @@ void main() {
     expect(e.ajustes.busquedasGuardadas, isEmpty);
     await tester.runAsync(() async => e.cerrarTodos());
   });
+  test('guarda también las etiquetas (por nombre) y las estrellas mínimas', () {
+    const b = BusquedaGuardada(nombre: 'Favoritas', etiquetas: ['Favoritos'], valoracionMin: 4);
+    final c = BusquedaGuardada.fromJson(b.toJson())!;
+    expect(c.etiquetas, ['Favoritos']);
+    expect(c.valoracionMin, 4);
+    expect(c.resumen, contains('Etiquetas: Favoritos'));
+    expect(BusquedaGuardada.fromJson({'nombre': 'x', 'valoracion_min': 9})!.valoracionMin, 5);
+  });
 }

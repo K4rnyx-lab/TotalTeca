@@ -18,6 +18,8 @@ class BusquedaGuardada {
     this.tamanoMax = '',
     this.unidadTamano = 'MB',
     this.limite = 1000,
+    this.etiquetas = const [],
+    this.valoracionMin = 0,
   });
 
   final String nombre;
@@ -39,6 +41,10 @@ class BusquedaGuardada {
   final String tamanoMin, tamanoMax, unidadTamano;
   final int limite;
 
+  /// Etiquetas que deben llevar (por nombre, para servir en cualquier catálogo) y estrellas mínimas.
+  final List<String> etiquetas;
+  final int valoracionMin;
+
   BusquedaGuardada conNombre(String n) => BusquedaGuardada(
     nombre: n,
     texto: texto,
@@ -51,6 +57,8 @@ class BusquedaGuardada {
     tamanoMax: tamanoMax,
     unidadTamano: unidadTamano,
     limite: limite,
+    etiquetas: etiquetas,
+    valoracionMin: valoracionMin,
   );
 
   Map<String, dynamic> toJson() => {
@@ -65,6 +73,8 @@ class BusquedaGuardada {
     'tamano_max': tamanoMax,
     'unidad_tamano': unidadTamano,
     'limite': limite,
+    if (etiquetas.isNotEmpty) 'etiquetas': etiquetas,
+    if (valoracionMin > 0) 'valoracion_min': valoracionMin,
   };
 
   static BusquedaGuardada? fromJson(Object? o) {
@@ -88,6 +98,11 @@ class BusquedaGuardada {
       tamanoMax: o['tamano_max'] as String? ?? '',
       unidadTamano: const ['KB', 'MB', 'GB'].contains(ut) ? ut as String : 'MB',
       limite: (o['limite'] as num?)?.toInt() ?? 1000,
+      etiquetas: [
+        for (final t in o['etiquetas'] as List? ?? const [])
+          if (t is String) t,
+      ],
+      valoracionMin: ((o['valoracion_min'] as num?)?.toInt() ?? 0).clamp(0, 5),
     );
   }
 
@@ -105,6 +120,8 @@ class BusquedaGuardada {
     if (extensiones.trim().isNotEmpty) 'Extensiones: ${extensiones.trim()}',
     if (tamanoMin.trim().isNotEmpty) 'Desde ${tamanoMin.trim()} $unidadTamano',
     if (tamanoMax.trim().isNotEmpty) 'Hasta ${tamanoMax.trim()} $unidadTamano',
+    if (etiquetas.isNotEmpty) 'Etiquetas: ${etiquetas.join(', ')}',
+    if (valoracionMin > 0) 'Valoración: $valoracionMin ${valoracionMin == 1 ? 'estrella' : 'estrellas'} o más',
   ].join('\n');
 }
 

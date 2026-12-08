@@ -192,6 +192,11 @@ class _VistaBuscarState extends State<VistaBuscar> {
     tamanoMax: _max.text.trim(),
     unidadTamano: _unidadTamano,
     limite: _limite,
+    etiquetas: [
+      for (final id in _etiquetas)
+        if (e.sesion.etiqueta(id) case final t?) t.nombre,
+    ],
+    valoracionMin: _valoracionMin,
   );
 
   bool get _hayAlgoQueBuscar =>
@@ -199,7 +204,9 @@ class _VistaBuscarState extends State<VistaBuscar> {
       _categorias.isNotEmpty ||
       _extensiones.text.trim().isNotEmpty ||
       _min.text.trim().isNotEmpty ||
-      _max.text.trim().isNotEmpty;
+      _max.text.trim().isNotEmpty ||
+      _etiquetas.isNotEmpty ||
+      _valoracionMin > 0;
 
   void _aviso(String t) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -220,6 +227,16 @@ class _VistaBuscarState extends State<VistaBuscar> {
       _categorias
         ..clear()
         ..addAll(b.categorias.where(categorias.containsKey));
+      _valoracionMin = b.valoracionMin;
+      _etiquetas.clear();
+      final faltan = <String>[];
+      for (final n in b.etiquetas) {
+        final t = e.sesion.etiquetas.where((t) => t.nombre.toLowerCase() == n.toLowerCase()).firstOrNull;
+        t == null ? faltan.add(n) : _etiquetas.add(t.id);
+      }
+      if (faltan.isNotEmpty) {
+        nota = 'Este catálogo no tiene la etiqueta ${faltan.map((n) => '«$n»').join(', ')}: se busca sin ella.';
+      }
       _ambito = b.ambito;
       if (b.ambito == AmbitoBusqueda.unidad) {
         final u = e.unidades.where((u) => u.nombre.toLowerCase() == b.unidad.toLowerCase()).firstOrNull;

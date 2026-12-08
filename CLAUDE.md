@@ -190,8 +190,8 @@ y `tt_report_stats` en 8 formatos): totales, anillo por tipo, extensiones, sopor
 unidades más grandes; selector Archivos/Tamaño; CustomPaint con paleta apta para daltonismo.
 Etiquetas, estrellas y notas hechas (08/12/2026, esquema v6): tablas tags/entry_tags/unit_tags, rating en units y entries,
 notas = units.description; botón derecho «Etiquetas»/«Valoración» (también varios marcados), columnas, Propiedades
-(pantallas/marcas.dart), filtros en Buscar; copiar/mover y actualizar los conservan. Pendiente pequeño: que las búsquedas
-guardadas recuerden también los filtros de etiquetas y valoración.
+(pantallas/marcas.dart), filtros en Buscar; copiar/mover y actualizar los conservan. Las búsquedas
+guardadas recuerden también las etiquetas (por nombre) y la valoración mínima (hecho).
 Apuntado (pedido por el usuario el 08/12/2026, antes de la 1.0): ayuda completa dentro del programa, como en los programas
 profesionales (índice, buscar en la ayuda, ayuda de cada pantalla con F1), y un manual en PDF con todas las funciones que
 se incluya con el programa (portable e instalador).
@@ -207,3 +207,6 @@ Préstamos y ubicaciones hechos (08/12/2026): módulo «Préstamos» (pantallas/
 botón derecho de unidad «Prestar…/Devolver» y «Ubicación ▸», aviso al abrir si hay vencidos; exportar/importar a .xlsx y
 CSV con vista previa (core/src/loans_io.cpp; unidades por nombre); «Comparar con lo catalogado…» (pantallas/comparar.dart,
 `tt_compare_unit`, sin cambiar el catálogo).
+Siguiente sesión (orden): bloque 2 arrastrar y ordenar en el árbol → revisar que nada quede fuera de pantalla →
+ayuda completa y manual PDF → portable de pruebas con lista paso a paso (incluir las decisiones de los ayudantes:
+préstamos por nombre de unidad, etiquetas no heredadas por el contenido, estadísticas: Documentos incluye textos).
