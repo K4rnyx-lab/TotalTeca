@@ -168,6 +168,18 @@ TT_API char* tt_duplicates(TTCatalog* c, int what, int64_t min_size, int64_t siz
 TT_API int tt_report_duplicates(TTCatalog* c, int what, int64_t min_size, int64_t size_only_min,
                                 const char* unit_ids, const char* format, const char* out_path, int layout);
 
+/* Estadísticas detalladas para la pantalla «Estadísticas» (consultas agregadas):
+ * {"groups","units","folders","files","bytes",
+ *  "categories":[{"key":"video|audio|image|document|archive|program|other","files","bytes",...}],
+ *  "extensions":[...hasta 30: las 15 con más bytes y las 15 con más archivos; "key" = extensión],
+ *  "media":[{"id"=tipo de soporte,"bluray","key","units","files","bytes"}],
+ *  "by_group":[{"id","key"=nombre,"units","files","bytes"}] (grupos de primer nivel; id 0 = «Sin grupo»),
+ *  "years":[{"id"=año (0 = sin fecha),"files","bytes"}],
+ *  "largest_units":[{"id","name","media_type","bluray","files","bytes","capacity"}] (las 10 mayores)} */
+TT_API char* tt_stats_detail(TTCatalog* c);
+/* Informe de estadísticas (todos los apartados) en el formato pedido. */
+TT_API int tt_report_stats(TTCatalog* c, const char* format, const char* out_path);
+
 #ifdef __cplusplus
 }
 #endif

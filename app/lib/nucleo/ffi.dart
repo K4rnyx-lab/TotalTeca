@@ -110,6 +110,8 @@ typedef ReportDupC = Int32 Function(
   Pointer<Utf8>,
   Int32,
 );
+typedef ReportStatsC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>);
+typedef ReportStatsD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>);
 typedef ReportDupD = int Function(Pointer<TTCatalog>, int, int, int, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, int);
 
 /// Error del núcleo, con el mensaje en castellano que da tt_last_error().
@@ -167,7 +169,9 @@ class Nucleo {
       report = l.lookupFunction<ReportC, ReportD>('tt_report_ex'),
       reportSelection = l.lookupFunction<ReportSelC, ReportSelD>('tt_report_selection'),
       duplicates = l.lookupFunction<DupC, DupD>('tt_duplicates'),
-      reportDuplicates = l.lookupFunction<ReportDupC, ReportDupD>('tt_report_duplicates');
+      reportDuplicates = l.lookupFunction<ReportDupC, ReportDupD>('tt_report_duplicates'),
+      statsDetail = l.lookupFunction<JsonC, JsonC>('tt_stats_detail'),
+      reportStats = l.lookupFunction<ReportStatsC, ReportStatsD>('tt_report_stats');
 
   final Pointer<Utf8> Function() version;
   final Pointer<Utf8> Function() lastError;
@@ -213,6 +217,8 @@ class Nucleo {
   final ReportSelD reportSelection;
   final DupD duplicates;
   final ReportDupD reportDuplicates;
+  final Pointer<Utf8> Function(Pointer<TTCatalog>) statsDetail;
+  final ReportStatsD reportStats;
 
   static Nucleo? _instancia;
 

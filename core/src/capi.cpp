@@ -20,6 +20,7 @@
 #include "totalteca/catalog.hpp"
 #include "totalteca/cdbank.hpp"
 #include "totalteca/report.hpp"
+#include "totalteca/stats.hpp"
 #include "totalteca/scanner.hpp"
 #include "totalteca/text.hpp"
 
@@ -1020,5 +1021,20 @@ long long tt_scan_progress(void) { return g_leidos.load(); }
 
 void tt_set_read_media(int on) { g_leer_multimedia = on != 0; }
 void tt_cancel_scan(void) { g_cancelar_lectura = true; }
+
+char* tt_stats_detail(TTCatalog* c) {
+    if (!check(c)) return nullptr;
+    return guard([&] { return totalteca::detailed_stats_json(totalteca::detailed_stats(*c->cat)); });
+}
+
+int tt_report_stats(TTCatalog* c, const char* format, const char* out_path) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        using namespace totalteca;
+        if (!out_path || !*out_path) throw std::runtime_error("Falta el archivo del informe.");
+        TextOptions txt;
+        save_report(report_stats(detailed_stats(*c->cat), txt), formato_informe(format), out_path);
+    });
+}
 
 }  // extern "C"

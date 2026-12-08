@@ -83,6 +83,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           atajo: 'Ctrl+D',
         ),
         _opcion(Icons.file_copy_outlined, 'Buscar duplicados…', si(true, () => e.verDuplicados(unidades: const []))),
+        _opcion(Icons.bar_chart, 'Estadísticas…', si(true, () => e.cambiarModulo(Modulo.estadisticas))),
         const PopupMenuDivider(),
         _opcion(
           Icons.edit_outlined,

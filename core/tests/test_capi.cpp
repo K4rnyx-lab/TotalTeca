@@ -89,6 +89,14 @@ int main() {
     CHECK(again.find("\"plan\"") != std::string::npos);
     CHECK(tt_scan_update(c, b8.c_str(), uid) == 0);
 
+    {
+        const std::string st = take(tt_stats_detail(c));
+        CHECK(st.find("\"categories\":[") != std::string::npos && st.find("\"largest_units\":[") != std::string::npos);
+        CHECK(st.find("\"key\":\"flac\"") != std::string::npos);
+        CHECK(tt_report_stats(c, "html", "tt_capi_est.html") == 0);
+        std::remove("tt_capi_est.html");
+        CHECK(tt_stats_detail(nullptr) == nullptr);
+    }
     CHECK(tt_report(c, "unidades", "xlsx", "tt_capi.xlsx", -1, -1, 0) == 0);
     CHECK(tt_report(c, "lista", "html", "tt_capi.html", uid, -1, 1) == 0);
     auto read_all = [](const char* f) {
