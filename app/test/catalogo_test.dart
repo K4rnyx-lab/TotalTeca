@@ -257,12 +257,32 @@ void main() {
     c.cerrar();
   });
 
-  test('extensiones: .tteca/.ttecaz nuevas; las antiguas .ttc/.ttcz se siguen abriendo', () {
+  test('extensiones: .tteca comprimido y .ttecadb; los de antes se abren por su contenido', () async {
     expect(conExtensionCatalogo('/x/Mi catálogo'), '/x/Mi catálogo.tteca');
-    expect(conExtensionCatalogo('/x/Mi catálogo', comprimido: true), '/x/Mi catálogo.ttecaz');
+    expect(conExtensionCatalogo('/x/Mi catálogo', comprimido: false), '/x/Mi catálogo.ttecadb');
     expect(conExtensionCatalogo('/x/viejo.TTCZ'), '/x/viejo.TTCZ');
-    expect(esCatalogoComprimido('a.ttecaz') && esCatalogoComprimido('a.ttcz'), isTrue);
-    expect(esCatalogoComprimido('a.tteca') || esCatalogoComprimido('a.ttc'), isFalse);
+    expect(guardaComprimido('a.tteca') && guardaComprimido('a.ttecaz') && guardaComprimido('a.ttcz'), isTrue);
+    expect(guardaComprimido('a.ttecadb') || guardaComprimido('a.ttc'), isFalse);
+    // Un .tteca de antes (sin comprimir) se reconoce por su contenido y se sigue abriendo.
+    final viejo = p.join(trabajo.path, 'Viejo.tteca');
+    final c0 = await Catalogo.abrir(p.join(trabajo.path, 'Base.ttecadb'));
+    c0.crearGrupo('De antes');
+    await c0.guardar();
+    expect(esCatalogoComprimido(c0.ruta), isFalse);
+    File(c0.ruta).copySync(viejo);
+    c0.cerrar();
+    expect(esCatalogoComprimido(viejo), isFalse);
+    final c = await Catalogo.abrir(viejo);
+    expect(c.comprimido, isFalse);
+    expect(c.grupos().single.nombre, 'De antes');
+    // Al guardarlo pasa al formato principal (comprimido).
+    await c.guardar();
+    expect(c.comprimido, isTrue);
+    expect(esCatalogoComprimido(viejo), isTrue);
+    c.cerrar();
+    final c2 = await Catalogo.abrir(viejo);
+    expect(c2.grupos().single.nombre, 'De antes');
+    c2.cerrar();
   });
 
   test('no permite dos tareas a la vez en el mismo catálogo', () async {

@@ -197,6 +197,7 @@ std::string quitar_dispositivo(const std::string& root) {
     HDEVINFO lista = SetupDiGetClassDevsW(clase, nullptr, nullptr, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
     if (lista == INVALID_HANDLE_VALUE) return "No se pueden listar los discos del equipo.";
     std::string error = "No se encuentra el dispositivo de la unidad.";
+    DEVINST encontrado = 0;
     SP_DEVICE_INTERFACE_DATA interfaz{};
     interfaz.cbSize = sizeof interfaz;
     for (DWORD i = 0; SetupDiEnumDeviceInterfaces(lista, nullptr, clase, i, &interfaz); ++i) {
@@ -208,25 +209,58 @@ std::string quitar_dispositivo(const std::string& root) {
         SP_DEVINFO_DATA info{};
         info.cbSize = sizeof info;
         if (!SetupDiGetDeviceInterfaceDetailW(lista, &interfaz, detalle, tam, nullptr, &info)) continue;
-        Manejador h(CreateFileW(detalle->DevicePath, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
-                                0, nullptr));
-        if (!h.ok()) continue;
         STORAGE_DEVICE_NUMBER otro{};
-        DWORD n = 0;
-        if (!DeviceIoControl(h.h, IOCTL_STORAGE_GET_DEVICE_NUMBER, nullptr, 0, &otro, sizeof otro, &n, nullptr))
-            continue;
+        {
+            // El disco se cierra enseguida: si siguiera abierto al pedir que se quite, Windows
+            // se negaría por culpa del propio TotalTeca.
+            Manejador h(CreateFileW(detalle->DevicePath, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                                    OPEN_EXISTING, 0, nullptr));
+            if (!h.ok()) continue;
+            DWORD n = 0;
+            if (!DeviceIoControl(h.h, IOCTL_STORAGE_GET_DEVICE_NUMBER, nullptr, 0, &otro, sizeof otro, &n, nullptr))
+                continue;
+        }
         if (otro.DeviceNumber != numero.DeviceNumber || otro.DeviceType != numero.DeviceType) continue;
-        DEVINST padre = 0;
-        if (CM_Get_Parent(&padre, info.DevInst, 0) != CR_SUCCESS) padre = info.DevInst;
-        PNP_VETO_TYPE veto = PNP_VetoTypeUnknown;
-        wchar_t motivo[MAX_PATH] = {};
-        error.clear();
-        if (CM_Request_Device_EjectW(padre, &veto, motivo, MAX_PATH, 0) != CR_SUCCESS || veto != PNP_VetoTypeUnknown)
-            error = "Windows no deja quitarla ahora: puede que algún programa tenga abierto un archivo de la unidad.";
+        encontrado = info.DevInst;
         break;
     }
     SetupDiDestroyDeviceInfoList(lista);
-    return error;
+    if (!encontrado) return error;
+    // Se pide al dispositivo USB (el padre del disco); si no lo hay, al propio disco.
+    DEVINST padre = 0;
+    if (CM_Get_Parent(&padre, encontrado, 0) != CR_SUCCESS) padre = encontrado;
+    PNP_VETO_TYPE veto = PNP_VetoTypeUnknown;
+    wchar_t motivo[MAX_PATH] = {};
+    // Varios intentos: el Explorador u otro programa puede soltar la unidad un momento después.
+    for (int intento = 0; intento < 3; ++intento) {
+        veto = PNP_VetoTypeUnknown;
+        motivo[0] = 0;
+        if (CM_Request_Device_EjectW(padre, &veto, motivo, MAX_PATH, 0) == CR_SUCCESS && veto == PNP_VetoTypeUnknown)
+            return "";
+        Sleep(700);
+    }
+    std::string quien;
+    if (veto == PNP_VetoOutstandingOpen || veto == PNP_VetoTypeUnknown) {
+        // A veces Windows dice el programa (p. ej. «explorer.exe»); si es una ruta de dispositivo, no.
+        std::wstring m(motivo);
+        if (!m.empty() && m.find(L'\\') == std::wstring::npos && m.find(L'#') == std::wstring::npos)
+        {
+            std::string nombre;
+            for (wchar_t c : m) nombre += c < 128 ? static_cast<char>(c) : '?';
+            quien = " (" + nombre + ")";
+        }
+    }
+    switch (veto) {
+        case PNP_VetoOutstandingOpen:
+            return "Windows no deja quitarla: hay archivos o carpetas de la unidad abiertos en otro programa" + quien +
+                   ". Ciérralos e inténtalo otra vez.";
+        case PNP_VetoNonDisableable:
+        case PNP_VetoIllegalDeviceRequest:
+            return "Windows no permite quitar esta unidad con seguridad (puede que sea un disco del sistema).";
+        default:
+            return "Windows no deja quitarla ahora" + quien +
+                   ": puede que algún programa esté usando la unidad. Ciérralo e inténtalo otra vez.";
+    }
 }
 
 }  // namespace

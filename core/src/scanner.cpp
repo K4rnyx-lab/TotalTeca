@@ -21,6 +21,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <winioctl.h>
 #else
 #include <sys/stat.h>
 #include <sys/statvfs.h>
@@ -234,6 +235,36 @@ int64_t total_bytes(const ScanResult& s) {
 
 }  // namespace
 
+#ifdef _WIN32
+// ¿Está conectada por USB, FireWire o un lector de tarjetas? (Los discos internos no.)
+static bool es_externa(const std::string& raiz) {
+    std::wstring dispositivo = L"\\\\.\\";
+    dispositivo += static_cast<wchar_t>(raiz.empty() ? L'C' : raiz[0]);
+    dispositivo += L':';
+    HANDLE h = CreateFileW(dispositivo.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0,
+                           nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    bool externa = false;
+    STORAGE_PROPERTY_QUERY q{};
+    q.PropertyId = StorageDeviceProperty;
+    q.QueryType = PropertyStandardQuery;
+    unsigned char buf[1024] = {};
+    DWORD n = 0;
+    if (DeviceIoControl(h, IOCTL_STORAGE_QUERY_PROPERTY, &q, sizeof q, buf, sizeof buf, &n, nullptr)) {
+        auto* d = reinterpret_cast<STORAGE_DEVICE_DESCRIPTOR*>(buf);
+        externa = d->RemovableMedia || d->BusType == BusTypeUsb || d->BusType == BusType1394 ||
+                  d->BusType == BusTypeSd || d->BusType == BusTypeMmc;
+    }
+    if (!externa) {
+        STORAGE_HOTPLUG_INFO hp{};
+        if (DeviceIoControl(h, IOCTL_STORAGE_GET_HOTPLUG_INFO, nullptr, 0, &hp, sizeof hp, &n, nullptr))
+            externa = hp.DeviceHotplug || hp.MediaRemovable;
+    }
+    CloseHandle(h);
+    return externa;
+}
+#endif
+
 VolumeInfo volume_of(const std::string& path) {
     VolumeInfo v;
     fs::path p = from_utf8(path);
@@ -280,6 +311,7 @@ VolumeInfo volume_of(const std::string& path) {
             case DRIVE_FIXED: v.media_type = 4; break;  // también los discos USB externos
             default: break;
         }
+        if (v.media_type == 3 || v.media_type == 4) v.external = es_externa(v.root);
     }
 #else
     // Raíz = punto de montaje: subir mientras no cambie el dispositivo.
@@ -298,6 +330,7 @@ VolumeInfo volume_of(const std::string& path) {
         // Lo montado por el escritorio (/media, /run/media) suele ser extraíble.
         const std::string r = to_utf8(cur);
         v.media_type = (r.rfind("/media/", 0) == 0 || r.rfind("/run/media/", 0) == 0) ? 3 : 4;
+        v.external = v.media_type == 3;
     }
     struct statvfs sv {};
     if (::statvfs(cur.c_str(), &sv) == 0) {

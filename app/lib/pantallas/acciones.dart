@@ -1,5 +1,6 @@
 // TotalTeca 2026 – órdenes de la barra de herramientas y sus cuadros de diálogo.
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,7 +16,7 @@ import 'elegir_carpetas.dart';
 /// «Todos los archivos (*.*)», al final de la lista de tipos como en todos los programas de Windows.
 const tipoTodos = XTypeGroup(label: 'Todos los archivos (*.*)');
 const _tiposCatalogo = [
-  XTypeGroup(label: 'Catálogos de TotalTeca (*.tteca; *.ttecaz)', extensions: extensionesCatalogo),
+  XTypeGroup(label: 'Catálogos de TotalTeca (*.tteca; *.ttecadb)', extensions: extensionesCatalogo),
   tipoTodos,
 ];
 const _tipoCba = XTypeGroup(label: 'Catálogos de CD Bank (*.cba)', extensions: ['cba']);
@@ -225,8 +226,8 @@ Future<void> guardarCatalogo(BuildContext context, EstadoApp estado) async {
 Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
   final c = estado.catalogo;
   if (c == null) return;
-  const comprimido = XTypeGroup(label: 'Catálogo comprimido (*.ttecaz)', extensions: ['ttecaz']);
-  const normal = XTypeGroup(label: 'Catálogo sin comprimir (*.tteca)', extensions: ['tteca']);
+  const comprimido = XTypeGroup(label: 'Catálogo de TotalTeca (*.tteca)', extensions: ['tteca']);
+  const normal = XTypeGroup(label: 'Catálogo sin comprimir (*.ttecadb)', extensions: ['ttecadb']);
   // El nombre se propone sin extensión: la pone el tipo elegido en la lista (si escribes
   // una extensión de catálogo, se respeta). El tipo actual del catálogo sale primero.
   final r = await getSaveLocation(
@@ -275,14 +276,33 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
 Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
   final cba = await openFile(acceptedTypeGroups: const [_tipoCba, tipoTodos], confirmButtonText: 'Importar');
   if (cba == null || !context.mounted) return;
-  if (estado.catalogo == null) {
-    final ok = await confirmar(
-      context,
-      'Importar catálogo de CD Bank',
-      'Primero elige dónde crear el catálogo de TotalTeca que recibirá los datos de «${cba.name}».',
-      si: 'Elegir destino',
+  // Lo normal es convertirlo en un catálogo nuevo de TotalTeca; también se puede añadir al abierto.
+  var nuevo = true;
+  if (estado.catalogo != null) {
+    final donde = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        icon: const Icon(Icons.download_outlined),
+        title: const Text('Importar catálogo de CD Bank'),
+        content: Text(
+          '¿Dónde quieres los datos de «${cba.name}»?\n\n'
+          'En los dos casos el catálogo se guarda al terminar.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: Text('Añadirlos a «${estado.catalogo!.nombre}»'),
+          ),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('En un catálogo nuevo')),
+        ],
+      ),
     );
-    if (!ok || !context.mounted) return;
+    if (donde == null || !context.mounted) return;
+    nuevo = donde;
+  }
+  if (nuevo) {
+    if (!await puedeCerrarCatalogo(context, estado) || !context.mounted) return;
     final destino = await _elegirDestinoCatalogo('${p.basenameWithoutExtension(cba.path)}$extCatalogo');
     if (destino == null || !context.mounted) return;
     if (!await _intentar(context, () => estado.abrir(destino)) || !context.mounted) return;
@@ -291,6 +311,8 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
   ResultadoImportacion? r;
   final ok = await _intentar(context, () async {
     r = await estado.enTarea('Importando ${cba.name}…', () => c.importarCdBank(cba.path));
+    // Se guarda ya en el formato de TotalTeca: si no, al abrirlo desde Recientes saldría vacío.
+    await estado.enTarea('Guardando ${c.nombre}…', c.guardar);
   });
   estado.recargar();
   if (!ok || !context.mounted) return;
@@ -306,6 +328,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
         ('Carpetas', miles(res.carpetas)),
         ('Archivos', miles(res.archivos)),
         ('Tamaño total', tamanoLegible(res.bytes)),
+        ('Guardado en', c.ruta),
         if (res.conDiferencias > 0)
           (
             'Aviso',
@@ -386,7 +409,20 @@ Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? u
     ).showSnackBar(const SnackBar(content: Text('Selecciona primero en el árbol la unidad que quieres actualizar.')));
     return false;
   }
-  var ruta = rutaDada ?? await Catalogo.rutaConectadaAsync(u);
+  // Primero, entre las unidades conectadas que ya conoce el panel (rápido y fiable); si no, buscándola.
+  String? enUnidad(String raiz) {
+    final partes = u.rutaOrigen.split(RegExp(r'[\\/]')).where((x) => x.isNotEmpty);
+    final r = partes.isEmpty ? raiz : p.joinAll([raiz, ...partes]);
+    return Directory(r).existsSync() ? r : null;
+  }
+
+  var ruta = rutaDada;
+  if (ruta == null && u.serie.isNotEmpty) {
+    for (final x in estado.conectadas.lista) {
+      if (x.volumen?.serie == u.serie) ruta ??= enUnidad(x.volumen!.raiz.isEmpty ? x.raiz : x.volumen!.raiz);
+    }
+  }
+  ruta ??= await Catalogo.rutaConectadaAsync(u, limite: const Duration(seconds: 30));
   if (!context.mounted) return false;
   if (ruta == null) {
     final ok = await confirmar(
@@ -400,6 +436,27 @@ Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? u
     final nueva = await getDirectoryPath(confirmButtonText: 'Actualizar con esta carpeta');
     if (nueva == null || !context.mounted) return false;
     ruta = nueva;
+    // Si eliges una carpeta de la misma unidad (por número de serie), se usa el sitio desde el que
+    // se catalogó: así da igual elegir la raíz o una de sus carpetas.
+    final v = await Isolate.run(() => Catalogo.volumen(nueva));
+    if (!context.mounted) return false;
+    if (v != null && u.serie.isNotEmpty && v.serie == u.serie) ruta = enUnidad(v.raiz) ?? ruta;
+  }
+  // Una unidad hecha con algunas carpetas: tienen que estar dentro de lo que se va a leer.
+  if (u.soloCarpetas.isNotEmpty) {
+    final base = ruta;
+    final faltan = [
+      for (final f in u.soloCarpetas)
+        if (!Directory(p.joinAll([base, ...f.split('/')])).existsSync()) f,
+    ];
+    if (faltan.length == u.soloCarpetas.length) {
+      await mostrarError(
+        context,
+        'En «$base» no están las carpetas de esta unidad (${u.soloCarpetas.map((f) => '«$f»').join(', ')}). '
+        'Elige la carpeta que las contiene (normalmente, la raíz de la unidad${u.rutaOrigen.isEmpty ? '' : ' y luego «${u.rutaOrigen}»'}).',
+      );
+      return false;
+    }
   }
   final rutaFinal = ruta;
   PlanLectura? plan;
@@ -900,7 +957,7 @@ Future<void> mostrarAyuda(BuildContext context) => showDialog<void>(
 /// Expulsa un CD/DVD o quita con seguridad un pendrive o disco USB.
 Future<void> expulsarUnidad(BuildContext context, EstadoApp estado, String raiz) async {
   final quitar = !(estado.conectadas.lista.where((u) => u.raiz == raiz).firstOrNull?.esLector ?? false);
-  final error = await Catalogo.expulsar(raiz);
+  final error = await estado.conectadas.enPausa(() => Catalogo.expulsar(raiz));
   await estado.conectadas.refrescar();
   if (!context.mounted) return;
   if (error != null) {

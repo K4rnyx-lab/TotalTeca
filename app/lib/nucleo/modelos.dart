@@ -181,9 +181,13 @@ class Volumen {
       sistemaArchivos = _s(j['filesystem']),
       tipoSoporte = _i(j['media_type']),
       capacidad = _i(j['capacity']),
-      libre = _i(j['free']);
+      libre = _i(j['free']),
+      externa = j['external'] == true;
   final String raiz, etiqueta, serie, sistemaArchivos;
   final int tipoSoporte, capacidad, libre;
+
+  /// Conectada por USB, FireWire o lector de tarjetas: se puede quitar con seguridad.
+  final bool externa;
 }
 
 /// Un lector de CD/DVD/Blu-ray y lo que tiene dentro.

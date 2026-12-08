@@ -530,8 +530,8 @@ class _ListaContenidoState extends State<ListaContenido> {
   /// Archivo o carpeta cuyo nombre se está cambiando en línea.
   int? _editando;
 
-  /// Unidad marcada en la lista de unidades (un clic marca; doble clic entra).
-  int? _unidadMarcada;
+  /// Grupo o unidad elegido en la lista (un clic elige; doble clic entra). Su clave de nodo.
+  String? _unidadMarcada;
 
   /// Fila desde la que cuenta Mayús+clic.
   int? _ancla;
@@ -717,20 +717,97 @@ class _ListaContenidoState extends State<ListaContenido> {
     setState(() {});
   }
 
-  List<Unidad> _unidades() {
-    final l = [...e.unidadesVisibles()];
-    int cmp(Unidad a, Unidad b) {
+  /// Lo que hay en el nivel elegido del árbol, como en el Explorador: en el catálogo, sus
+  /// grupos y «Sin grupo»; en un grupo, sus subgrupos y sus unidades; en «Sin grupo», sus unidades.
+  List<_Elemento> _elementos(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    _Elemento deGrupo(Grupo g) {
+      final us = e.unidadesDeGrupo(g.id, conSubgrupos: true);
+      final hijos = e.gruposHijos(g.id).length;
+      return _Elemento(
+        NodoGrupo(g.id),
+        g.nombre,
+        us.fold(0, (s, u) => s + u.usado),
+        us.fold(0, (s, u) => s + u.archivos),
+        hijos > 0
+            ? 'Grupo · ${cuenta(hijos, 'grupo', 'grupos')}, ${cuenta(us.length, 'unidad', 'unidades')}'
+            : 'Grupo · ${cuenta(us.length, 'unidad', 'unidades')}',
+        g.modificado.isNotEmpty ? g.modificado : g.creado,
+        Icons.folder_special_outlined,
+        cs.primary,
+        e.rutaGrupo(g.id),
+      );
+    }
+
+    _Elemento deUnidad(Unidad u) => _Elemento(
+      NodoUnidad(u.id),
+      u.nombre,
+      u.usado,
+      u.archivos,
+      nombreSoporte(u.tipoSoporte),
+      u.catalogada,
+      iconoSoporte(u.tipoSoporte),
+      colorSoporte(context, u.tipoSoporte) ?? cs.primary,
+      null,
+    );
+
+    final contenedores = <_Elemento>[];
+    final unidades = <_Elemento>[];
+    switch (e.seleccion) {
+      case NodoRaiz():
+        contenedores.addAll(e.gruposHijos(null).map(deGrupo));
+        final sueltas = e.unidadesSinGrupo();
+        if (sueltas.isNotEmpty) {
+          contenedores.add(
+            _Elemento(
+              const NodoSinGrupo(),
+              'Sin grupo',
+              sueltas.fold(0, (s, u) => s + u.usado),
+              sueltas.fold(0, (s, u) => s + u.archivos),
+              'Grupo · ${cuenta(sueltas.length, 'unidad', 'unidades')}',
+              '',
+              Icons.inventory_2_outlined,
+              cs.primary,
+              'r/s',
+            ),
+          );
+        }
+      case NodoGrupo(:final id):
+        contenedores.addAll(e.gruposHijos(id).map(deGrupo));
+        unidades.addAll(e.unidadesDeGrupo(id).map(deUnidad));
+      case NodoSinGrupo():
+        unidades.addAll(e.unidadesSinGrupo().map(deUnidad));
+      default:
+        break;
+    }
+    int cmp(_Elemento a, _Elemento b) {
       final r = switch (_orden) {
         _Orden.nombre => _cmpTexto(a.nombre, b.nombre),
         _Orden.tamano => a.usado.compareTo(b.usado),
-        _Orden.tipo => _cmpTexto(nombreSoporte(a.tipoSoporte), nombreSoporte(b.tipoSoporte)),
-        _Orden.fecha => a.catalogada.compareTo(b.catalogada),
+        _Orden.tipo => _cmpTexto(a.tipo, b.tipo),
+        _Orden.fecha => a.fecha.compareTo(b.fecha),
       };
       return _asc ? r : -r;
     }
 
-    l.sort(cmp);
-    return l;
+    // Los grupos, siempre delante (como las carpetas en el Explorador); «Sin grupo», al final.
+    contenedores.sort((a, b) {
+      if ((a.nodo is NodoSinGrupo) != (b.nodo is NodoSinGrupo)) return a.nodo is NodoSinGrupo ? 1 : -1;
+      return cmp(a, b);
+    });
+    unidades.sort(cmp);
+    return [...contenedores, ...unidades];
+  }
+
+  /// Entrar en un elemento de la lista (doble clic o Intro).
+  void _entrar(_Elemento x) {
+    switch (x.nodo) {
+      case NodoUnidad(:final id):
+        e.irA(id, null);
+      default:
+        e.desplegarHasta('${x.rutaArbol}/x');
+        e.seleccionar(x.nodo);
+    }
   }
 
   void _abrir(Entrada x) {
@@ -920,16 +997,18 @@ class _ListaContenidoState extends State<ListaContenido> {
   }
 
   Widget _listaUnidades(BuildContext context) {
-    final us = _unidades();
+    final us = _elementos(context);
     final columnas = [
-      _Col('Unidad', _Orden.nombre, flex: 4),
+      _Col('Nombre', _Orden.nombre, flex: 4),
       _Col('Usado', _Orden.tamano, ancho: 100, derecha: true),
-      _Col('Soporte', _Orden.tipo, ancho: 120),
-      _Col('Catalogada', _Orden.fecha, ancho: 150),
+      _Col('Tipo', _Orden.tipo, ancho: 220),
+      _Col('Catalogada / cambio', _Orden.fecha, ancho: 170),
     ];
     final total = us.fold<int>(0, (s, u) => s + u.usado);
     final archivos = us.fold<int>(0, (s, u) => s + u.archivos);
-    final claves = [for (final u in us) 'u${u.id}'];
+    final claves = [for (final u in us) u.nodo.clave];
+    final nGrupos = us.where((x) => x.nodo is! NodoUnidad).length;
+    final nUnidades = us.length - nGrupos;
     return Column(
       children: [
         _encabezado(
@@ -946,7 +1025,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                   child: Text(
                     e.unidades.isEmpty
                         ? 'El catálogo está vacío. Usa «Añadir unidad» o «Importar CD Bank» para empezar.'
-                        : 'Este grupo no tiene unidades.',
+                        : 'Este grupo está vacío.',
                   ),
                 )
               : ListView.builder(
@@ -956,35 +1035,38 @@ class _ListaContenidoState extends State<ListaContenido> {
                   itemBuilder: (context, i) {
                     final u = us[i];
                     return _Fila(
-                      elegida: _unidadMarcada == u.id,
+                      elegida: _unidadMarcada == u.nodo.clave,
                       marcada: e.marcados.contains(claves[i]),
                       conCasilla: e.modoSeleccion,
                       alMarcar: () => e.alternarMarca(claves[i]),
-                      semantica: 'Unidad ${u.nombre}',
+                      semantica: '${u.nodo is NodoUnidad ? 'Unidad' : 'Grupo'} ${u.nombre}',
                       onTap: () {
                         if (_clicDeMarca(i, claves)) return;
-                        setState(() => _unidadMarcada = u.id);
+                        setState(() => _unidadMarcada = u.nodo.clave);
                       },
-                      onDoubleTap: () => e.irA(u.id, null),
+                      onDoubleTap: () => _entrar(u),
                       onSecondaryTapDown: (d) {
-                        setState(() => _unidadMarcada = u.id);
-                        menuNodo(context, e, NodoUnidad(u.id), d.globalPosition);
+                        setState(() => _unidadMarcada = u.nodo.clave);
+                        menuNodo(context, e, u.nodo, d.globalPosition);
                       },
                       celdas: [
                         Row(
                           children: [
-                            Icon(
-                              iconoSoporte(u.tipoSoporte),
-                              size: 18,
-                              color: colorSoporte(context, u.tipoSoporte) ?? Theme.of(context).colorScheme.primary,
-                            ),
+                            Icon(u.icono, size: 18, color: u.color),
                             const SizedBox(width: 6),
-                            Expanded(child: Text(u.nombre, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                            Expanded(
+                              child: Text(
+                                u.nombre,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: u.nodo is NodoUnidad ? null : const TextStyle(fontWeight: FontWeight.w600),
+                              ),
+                            ),
                           ],
                         ),
                         Text(tamanoLegible(u.usado), textAlign: TextAlign.right),
-                        Text(nombreSoporte(u.tipoSoporte)),
-                        Text(fechaIsoLegible(u.catalogada), maxLines: 1, softWrap: false),
+                        Text(u.tipo, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(u.fecha.isEmpty ? '' : fechaIsoLegible(u.fecha), maxLines: 1, softWrap: false),
                       ],
                       columnas: columnas,
                     );
@@ -993,7 +1075,11 @@ class _ListaContenidoState extends State<ListaContenido> {
         ),
         _pie(
           context,
-          '${cuenta(us.length, 'unidad', 'unidades')} · ${cuenta(archivos, 'archivo', 'archivos')} · ${tamanoLegible(total)}',
+          [
+            if (nGrupos > 0) cuenta(nGrupos, 'grupo', 'grupos'),
+            if (nUnidades > 0) cuenta(nUnidades, 'unidad', 'unidades'),
+            '${cuenta(archivos, 'archivo', 'archivos')} · ${tamanoLegible(total)}',
+          ].join(' · '),
         ),
       ],
     );
@@ -1197,6 +1283,29 @@ class _Fila extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Un grupo, «Sin grupo» o una unidad en la lista de la derecha.
+class _Elemento {
+  const _Elemento(
+    this.nodo,
+    this.nombre,
+    this.usado,
+    this.archivos,
+    this.tipo,
+    this.fecha,
+    this.icono,
+    this.color,
+    this.rutaArbol,
+  );
+  final Nodo nodo;
+  final String nombre, tipo, fecha;
+  final int usado, archivos;
+  final IconData icono;
+  final Color? color;
+
+  /// Ruta en el árbol de los grupos (para desplegarlo al entrar).
+  final String? rutaArbol;
 }
 
 /// Casilla pequeña para marcar filas del árbol y de la lista.

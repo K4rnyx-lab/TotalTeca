@@ -27,6 +27,9 @@ struct VolumeInfo {
     // Tipo de soporte, como Unit::media_type: 0 desconocido, 1 CD, 2 DVD,
     // 3 extraíble (pendrive, tarjeta), 4 disco duro, 5 Audio CD, 6 CD mixto (audio y datos).
     int media_type = 0;
+    // Se conecta por USB, FireWire o lector de tarjetas (se puede quitar con seguridad).
+    // Los lectores de CD/DVD se expulsan aparte; los discos internos y las particiones, no.
+    bool external = false;
 };
 
 // Información de la unidad que contiene la ruta.

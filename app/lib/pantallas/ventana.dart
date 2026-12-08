@@ -453,7 +453,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
           _Boton(
             Icons.save_as_outlined,
             'Guardar como',
-            'Guardar con otro nombre, normal (.tteca) o comprimido (.ttecaz) (Ctrl+Mayús+S)',
+            'Guardar con otro nombre, comprimido (.tteca) o sin comprimir (.ttecadb) (Ctrl+Mayús+S)',
             _con(guardarCatalogoComo),
           ),
           const _Separador(),
