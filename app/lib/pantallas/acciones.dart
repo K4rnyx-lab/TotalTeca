@@ -192,19 +192,32 @@ Future<void> guardarCatalogo(BuildContext context, EstadoApp estado) async {
 Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
   final c = estado.catalogo;
   if (c == null) return;
+  const comprimido = XTypeGroup(label: 'Comprimido (.ttecaz)', extensions: ['ttecaz']);
+  const normal = XTypeGroup(label: 'Sin comprimir (.tteca)', extensions: ['tteca']);
+  // El nombre se propone sin extensión: la pone el tipo elegido en la lista (si escribes
+  // una extensión de catálogo, se respeta). El tipo actual del catálogo sale primero.
   final r = await getSaveLocation(
-    acceptedTypeGroups: const [
-      XTypeGroup(label: 'Comprimido (.ttecaz)', extensions: ['ttecaz']),
-      XTypeGroup(label: 'Sin comprimir (.tteca)', extensions: ['tteca']),
-    ],
-    suggestedName: '${c.nombre}${c.comprimido ? extComprimido : extCatalogo}',
+    acceptedTypeGroups: c.comprimido ? const [comprimido, normal] : const [normal, comprimido],
+    suggestedName: c.nombre,
     confirmButtonText: 'Guardar',
   );
   if (r == null || !context.mounted) return;
-  final destino = conExtensionCatalogo(r.path, comprimido: true);
+  final elegidoComprimido = (r.activeFilter ?? (c.comprimido ? comprimido : normal)) == comprimido;
+  final destino = conExtensionCatalogo(r.path, comprimido: elegidoComprimido);
   if (p.equals(p.absolute(destino), p.absolute(c.rutaTrabajo))) {
     await mostrarError(context, 'Elige otro archivo.');
     return;
+  }
+  // Windows solo avisa si existe el nombre tal como se escribió; con la extensión añadida se pregunta aquí.
+  if (destino != r.path && !p.equals(p.absolute(destino), p.absolute(c.ruta)) && File(destino).existsSync()) {
+    final si = await confirmar(
+      context,
+      'Reemplazar archivo',
+      'Ya existe «${p.basename(destino)}» en esa carpeta. ¿Quieres reemplazarlo por este catálogo? '
+          'Se perderá lo que contenga ahora.',
+      si: 'Reemplazar',
+    );
+    if (!si || !context.mounted) return;
   }
   final ok = await _intentar(
     context,
