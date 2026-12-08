@@ -115,6 +115,15 @@ para las columnas Multimedia: el núcleo lee solo la cabecera (MP4/MOV, MKV/WebM
 de vídeo y audio, canales, bitrate; desactivable al añadir. También para audio (MP3, FLAC, M4A…): duración, bitrate,
 frecuencia y canales (las etiquetas siguen siendo del módulo de Etiquetado). Aprobado por el usuario.
 
+Bloque 1d (08/12/2026, pruebas de 20 puntos): copias de seguridad 1 por defecto, ajustable 0-3 en el menú de tema;
+módulos de la versión completa ocultos (`--dart-define=SUITE_MULTIMEDIA=true` los muestra; `nombrePrograma`);
+unidad elegida resaltada en el panel; desmarcar algo dentro de una carpeta marcada (se marcan por separado las demás);
+cancelar la importación de CD Bank; ayuda al pasar el ratón junto al cursor (`AyudaRaton`, como Windows);
+todas las columnas (también «Nombre» y la lista de grupos) se estrechan y ajustan con doble clic; selección como
+Windows (clic simple o en el hueco desmarca, Mayús reemplaza, botón derecho fuera de lo marcado lo deja solo);
+Buscar con tabla `Tabla<T>` (ordenar, ajustar columnas, Ubicación/Unidad/Tipo/Extensión/Copias) y botones Limpiar/Cerrar;
+«Lo que elijas» hasta archivos, casillas a medias, columnas ajustables y alto fijo.
+
 ## Formato .cba de CD Bank (resumen)
 
 zlib → contenedor «CBA This file is a cdbank archive.» con archivos internos

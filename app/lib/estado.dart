@@ -18,6 +18,11 @@ sealed class Nodo {
   String get clave;
 }
 
+/// Compilación completa «TotalTeca 2026 Multimedia Suite» (con --dart-define=SUITE_MULTIMEDIA=true);
+/// sin ella, «TotalTeca 2026», solo de catalogación.
+const suiteMultimedia = bool.fromEnvironment('SUITE_MULTIMEDIA');
+const nombrePrograma = suiteMultimedia ? 'TotalTeca 2026 Multimedia Suite' : 'TotalTeca 2026';
+
 class NodoRaiz extends Nodo {
   const NodoRaiz();
   @override
@@ -80,6 +85,9 @@ class Ajustes {
   bool abrirUltimos = true;
   List<String> abiertos = [];
 
+  /// Copias de la versión anterior que se guardan al guardar (0 a 3).
+  int copiasSeguridad = 1;
+
   /// Última carpeta donde se guardó un informe.
   String? carpetaInformes;
 
@@ -106,6 +114,7 @@ class Ajustes {
       a.avisarUnidades = j['avisar_unidades'] as bool? ?? true;
       a.panelUnidades = j['panel_unidades'] as bool? ?? true;
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
+      a.copiasSeguridad = ((j['copias_seguridad'] as num?)?.toInt() ?? 1).clamp(0, 3);
       final cols = [
         for (final c in j['columnas_archivos'] as List? ?? const [])
           if (columnaArchivos(c as String) != null) c,
@@ -187,6 +196,7 @@ class Ajustes {
           'avisar_unidades': avisarUnidades,
           'panel_unidades': panelUnidades,
           'abrir_ultimos': abrirUltimos,
+          'copias_seguridad': copiasSeguridad,
           'columnas_archivos': columnasArchivos,
           'anchos_columnas': anchosColumnas,
           'orden_archivos': ordenArchivos,
@@ -241,7 +251,9 @@ class Ajustes {
 }
 
 class EstadoApp extends ChangeNotifier {
-  EstadoApp(this.ajustes);
+  EstadoApp(this.ajustes) {
+    Catalogo.copiasDeSeguridad = ajustes.copiasSeguridad;
+  }
 
   final Ajustes ajustes;
   Catalogo? catalogo;
@@ -516,9 +528,18 @@ class EstadoApp extends ChangeNotifier {
   /// La tarea en curso lee una unidad: se puede cancelar y se ve cuánto lleva.
   bool tareaDeLectura = false;
 
-  Future<T> enTarea<T>(String texto, Future<T> Function() f, {bool lectura = false}) async {
+  /// Cómo se cuenta lo leído en la barra de abajo (singular, plural).
+  (String, String) unidadesDeLectura = ('elemento leído', 'elementos leídos');
+
+  Future<T> enTarea<T>(
+    String texto,
+    Future<T> Function() f, {
+    bool lectura = false,
+    (String, String) cuenta = ('elemento leído', 'elementos leídos'),
+  }) async {
     tarea = texto;
     tareaDeLectura = lectura;
+    unidadesDeLectura = cuenta;
     inicioTarea = DateTime.now();
     notifyListeners();
     try {

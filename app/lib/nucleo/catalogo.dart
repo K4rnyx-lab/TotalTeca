@@ -582,7 +582,7 @@ class Catalogo {
   }
 
   /// Cuántas versiones anteriores se guardan de cada catálogo.
-  static int copiasDeSeguridad = 3;
+  static int copiasDeSeguridad = 1;
 
   /// Carpeta de las copias de seguridad: junto al catálogo, para verlas y abrirlas fácilmente.
   static String carpetaCopias(String catalogo) => p.join(p.dirname(catalogo), 'Copias de seguridad de TotalTeca');

@@ -319,7 +319,12 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
   final c = estado.catalogo!;
   ResultadoImportacion? r;
   final ok = await _intentar(context, () async {
-    r = await estado.enTarea('Importando ${cba.name}…', () => c.importarCdBank(cba.path));
+    r = await estado.enTarea(
+      'Importando ${cba.name}…',
+      () => c.importarCdBank(cba.path),
+      lectura: true,
+      cuenta: ('disco importado', 'discos importados'),
+    );
     // Se guarda ya en el formato de TotalTeca: si no, al abrirlo desde Recientes saldría vacío.
     await estado.enTarea('Guardando ${c.nombre}…', c.guardar);
   });

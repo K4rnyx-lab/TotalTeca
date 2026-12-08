@@ -516,31 +516,92 @@ class _ListaMarcas extends StatefulWidget {
 }
 
 class _Marca {
-  const _Marca(this.clave, this.nivel, this.icono, this.texto, this.color);
+  const _Marca(
+    this.clave,
+    this.nivel,
+    this.icono,
+    this.texto,
+    this.color, {
+    this.tamano,
+    this.tipo = '',
+    this.desplegable = false,
+    this.suelta = false,
+    this.negrita = true,
+  });
   final String clave;
   final int nivel;
   final IconData icono;
   final String texto;
   final Color? color;
+  final int? tamano;
+  final String tipo;
+
+  /// Unidad o carpeta: se despliega para ver (y marcar) lo que tiene dentro.
+  final bool desplegable;
+
+  /// Carpeta o archivo marcado en el catálogo que no está a la vista en el árbol.
+  final bool suelta;
+  final bool negrita;
 }
 
 class _ListaMarcasState extends State<_ListaMarcas> {
+  /// Grupos plegados (empiezan desplegados) y unidades o carpetas desplegadas (empiezan plegadas).
   final _plegados = <String>{};
+  final _abiertos = <String>{};
+  final _lados = ScrollController();
   EstadoApp get e => widget.estado;
+
+  static const _alto = 30.0;
+  static const _altoLista = 360.0;
+
+  @override
+  void dispose() {
+    _lados.dispose();
+    super.dispose();
+  }
+
+  bool _desplegada(_Marca x) => x.desplegable ? _abiertos.contains(x.clave) : !_plegados.contains(x.clave);
 
   List<_Marca> _todas(BuildContext context) {
     final filas = <_Marca>[_Marca('r', 0, Icons.library_books_outlined, 'Catálogo: ${e.catalogo?.nombre ?? ''}', null)];
-    void unidad(Unidad u, int nivel) => filas.add(
-      _Marca(
+    final enArbol = <String>{};
+    void entradas(int unidad, int? carpeta, int nivel) {
+      for (final x in e.contenido(unidad, carpeta)) {
+        final m = _Marca(
+          x.esCarpeta ? 'c${x.id}' : 'f${x.id}',
+          nivel,
+          iconoEntrada(x),
+          x.nombre,
+          colorIcono(context, x),
+          tamano: x.esCarpeta && x.tamano == 0 ? null : x.tamano,
+          tipo: x.esCarpeta ? 'Carpeta' : (x.tipo.isEmpty ? tipoDe(x).nombre : x.tipo),
+          desplegable: x.esCarpeta,
+          negrita: x.esCarpeta,
+        );
+        filas.add(m);
+        enArbol.add(m.clave);
+        if (x.esCarpeta && _abiertos.contains(m.clave)) entradas(unidad, x.id, nivel + 1);
+      }
+    }
+
+    void unidad(Unidad u, int nivel) {
+      final m = _Marca(
         'u${u.id}',
         nivel,
         iconoSoporte(u.tipoSoporte),
         'Unidad: ${u.nombre}',
         colorSoporte(context, u.tipoSoporte),
-      ),
-    );
+        tamano: u.usado,
+        tipo: nombreSoporte(u.tipoSoporte),
+        desplegable: true,
+      );
+      filas.add(m);
+      if (_abiertos.contains(m.clave)) entradas(u.id, null, nivel + 1);
+    }
+
     void grupo(Grupo g, int nivel) {
-      filas.add(_Marca('g${g.id}', nivel, Icons.folder_special_outlined, 'Grupo: ${g.nombre}', null));
+      filas.add(_Marca('g${g.id}', nivel, Icons.folder_special_outlined, 'Grupo: ${g.nombre}', null, tipo: 'Grupo'));
+      if (_plegados.contains('g${g.id}')) return;
       for (final h in e.gruposHijos(g.id)) {
         grupo(h, nivel + 1);
       }
@@ -549,19 +610,23 @@ class _ListaMarcasState extends State<_ListaMarcas> {
       }
     }
 
-    for (final g in e.gruposHijos(null)) {
-      grupo(g, 1);
-    }
-    final sueltas = e.unidadesSinGrupo();
-    if (sueltas.isNotEmpty) {
-      filas.add(const _Marca('s', 1, Icons.inventory_2_outlined, 'Sin grupo', null));
-      for (final u in sueltas) {
-        unidad(u, 2);
+    if (!_plegados.contains('r')) {
+      for (final g in e.gruposHijos(null)) {
+        grupo(g, 1);
+      }
+      final sueltas = e.unidadesSinGrupo();
+      if (sueltas.isNotEmpty) {
+        filas.add(const _Marca('s', 1, Icons.inventory_2_outlined, 'Sin grupo', null, tipo: 'Grupo'));
+        if (!_plegados.contains('s')) {
+          for (final u in sueltas) {
+            unidad(u, 2);
+          }
+        }
       }
     }
-    // Carpetas y archivos marcados en el catálogo (no se listan todos: serían demasiados).
+    // Carpetas y archivos marcados en el catálogo que no están a la vista en el árbol.
     for (final k in e.marcados) {
-      if (!k.startsWith('c') && !k.startsWith('f')) continue;
+      if ((!k.startsWith('c') && !k.startsWith('f')) || enArbol.contains(k)) continue;
       String ruta = '?';
       try {
         ruta = e.catalogo!.rutaDe(int.parse(k.substring(1)));
@@ -573,140 +638,315 @@ class _ListaMarcasState extends State<_ListaMarcas> {
           k.startsWith('c') ? Icons.folder_outlined : Icons.insert_drive_file_outlined,
           '${k.startsWith('c') ? 'Carpeta' : 'Archivo'}: $ruta',
           null,
+          suelta: true,
+          negrita: k.startsWith('c'),
         ),
       );
     }
     return filas;
   }
 
-  /// Índices de lo que hay dentro de la fila [i] (las filas siguientes con más sangría).
+  /// Índices de lo que hay dentro de la fila [i] y está a la vista (las filas siguientes con más sangría).
   Iterable<int> _dentro(List<_Marca> filas, int i) sync* {
-    if (filas[i].clave.startsWith('c') || filas[i].clave.startsWith('f')) return;
-    for (var j = i + 1; j < filas.length && filas[j].nivel > filas[i].nivel; j++) {
-      if (filas[j].clave.startsWith('c') || filas[j].clave.startsWith('f')) break;
+    if (filas[i].suelta) return;
+    for (var j = i + 1; j < filas.length && filas[j].nivel > filas[i].nivel && !filas[j].suelta; j++) {
       yield j;
     }
   }
 
+  /// Índices de las filas que contienen a la [i], de la más cercana a la más lejana.
+  List<int> _ancestros(List<_Marca> filas, int i) {
+    final out = <int>[];
+    if (filas[i].suelta) return out;
+    var nivel = filas[i].nivel;
+    for (var j = i - 1; j >= 0 && nivel > 0; j--) {
+      if (filas[j].nivel < nivel) {
+        out.add(j);
+        nivel = filas[j].nivel;
+      }
+    }
+    return out;
+  }
+
+  /// Marcada ella o algo que la contiene (entonces va incluida entera).
+  int? _incluidaPor(List<_Marca> filas, int i) {
+    if (e.marcados.contains(filas[i].clave)) return i;
+    for (final j in _ancestros(filas, i)) {
+      if (e.marcados.contains(filas[j].clave)) return j;
+    }
+    return null;
+  }
+
   void _alternar(List<_Marca> filas, int i) {
-    final marcar = !e.marcados.contains(filas[i].clave);
-    e.ponerMarcas([filas[i].clave, for (final j in _dentro(filas, i)) filas[j].clave], marcar);
+    final dentro = [for (final j in _dentro(filas, i)) filas[j].clave];
+    if (_incluidaPor(filas, i) == null) {
+      // Marcar: basta con ella (lo de dentro va incluido); se quitan las marcas sueltas de dentro.
+      e.ponerMarcas(dentro, false);
+      e.ponerMarcas([filas[i].clave], true);
+      return;
+    }
+    e.ponerMarcas([filas[i].clave, ...dentro], false);
+    final por = _ancestros(filas, i).where((j) => e.marcados.contains(filas[j].clave)).firstOrNull;
+    if (por == null) return;
+    // Desmarcar algo que iba dentro de una marcada: esa deja de ir entera y se marca por
+    // separado todo lo demás que tenía dentro (como con las casillas de Windows).
+    final camino = [i, ..._ancestros(filas, i).takeWhile((j) => j != por), por].reversed.toList();
+    final poner = <String>[];
+    for (var k = 0; k < camino.length - 1; k++) {
+      final padre = camino[k], siguiente = camino[k + 1];
+      for (final j in _dentro(filas, padre)) {
+        if (filas[j].nivel == filas[padre].nivel + 1 && j != siguiente) poner.add(filas[j].clave);
+      }
+    }
+    e.ponerMarcas([filas[por].clave], false);
+    e.ponerMarcas(poner, true);
   }
 
   Future<void> _menu(Offset pos, List<_Marca> filas) async {
     final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
+    PopupMenuItem<VoidCallback> item(IconData i, String t, VoidCallback f) => PopupMenuItem(
+      value: f,
+      child: Row(
+        children: [
+          Icon(i, size: 20),
+          const SizedBox(width: 12),
+          Flexible(child: Text(t)),
+        ],
+      ),
+    );
     final f = await showMenu<VoidCallback>(
       context: context,
+      // Ancho suficiente para que ningún texto se salga del menú.
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 440),
       position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
       items: [
-        PopupMenuItem(
-          value: widget.alAnadirCatalogo,
-          child: const Row(
-            children: [Icon(Icons.library_add_outlined, size: 20), SizedBox(width: 12), Text('Añadir otro catálogo…')],
-          ),
-        ),
-        PopupMenuItem(
-          value: widget.alAnadirCba,
-          child: const Row(
-            children: [
-              Icon(Icons.download_outlined, size: 20),
-              SizedBox(width: 12),
-              Text('Añadir un catálogo de CD Bank (.cba)…'),
-            ],
-          ),
-        ),
+        item(Icons.library_add_outlined, 'Añadir otro catálogo…', widget.alAnadirCatalogo),
+        item(Icons.download_outlined, 'Añadir un catálogo de CD Bank (.cba)…', widget.alAnadirCba),
         const PopupMenuDivider(),
-        PopupMenuItem(
-          value: () => e.ponerMarcas([for (final x in filas) x.clave], true),
-          child: const Row(children: [Icon(Icons.select_all, size: 20), SizedBox(width: 12), Text('Marcar todo')]),
-        ),
-        PopupMenuItem(
-          value: e.quitarMarcas,
-          child: const Row(children: [Icon(Icons.deselect, size: 20), SizedBox(width: 12), Text('Desmarcar todo')]),
-        ),
-        PopupMenuItem(
-          value: () => setState(() {
-            for (var i = 0; i < filas.length; i++) {
-              if (_dentro(filas, i).isNotEmpty && filas[i].clave != 'r') _plegados.add(filas[i].clave);
+        item(Icons.select_all, 'Marcar todo', () => e.ponerMarcas(['r'], true)),
+        item(Icons.deselect, 'Desmarcar todo', e.quitarMarcas),
+        item(
+          Icons.unfold_less,
+          'Plegar todo',
+          () => setState(() {
+            _abiertos.clear();
+            for (final x in filas) {
+              if (!x.desplegable && x.clave != 'r' && !x.suelta) _plegados.add(x.clave);
             }
           }),
-          child: const Row(children: [Icon(Icons.unfold_less, size: 20), SizedBox(width: 12), Text('Plegar todo')]),
         ),
-        PopupMenuItem(
-          value: () => setState(_plegados.clear),
-          child: const Row(children: [Icon(Icons.unfold_more, size: 20), SizedBox(width: 12), Text('Desplegar todo')]),
-        ),
+        item(Icons.unfold_more, 'Desplegar todos los grupos', () => setState(_plegados.clear)),
       ],
     );
     f?.call();
   }
 
+  double _ancho(String id, double inicial) => e.ajustes.anchosColumnas['m.$id'] ?? inicial;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final todas = _todas(context);
-    // Lo que se ve: se ocultan las filas que están dentro de una plegada.
-    final visibles = <int>[];
-    for (var i = 0; i < todas.length; i++) {
-      visibles.add(i);
-      if (_plegados.contains(todas[i].clave)) {
-        final d = _dentro(todas, i).toList();
-        if (d.isNotEmpty) i = d.last;
+    final filas = _todas(context);
+    final columnas = [('nombre', 'Nombre', 380.0), ('tamano', 'Tamaño', 100.0), ('tipo', 'Tipo', 150.0)];
+    final anchoTotal = 8 + columnas.fold<double>(0, (s, c) => s + _ancho(c.$1, c.$3));
+
+    void ajustar(String id) {
+      final estilo = DefaultTextStyle.of(context).style.copyWith(fontWeight: FontWeight.w600);
+      final escala = MediaQuery.textScalerOf(context);
+      double medir(String t) => (TextPainter(
+        text: TextSpan(text: t, style: estilo),
+        textDirection: TextDirection.ltr,
+        textScaler: escala,
+        maxLines: 1,
+      )..layout()).width;
+      var w = 60.0;
+      for (final x in filas) {
+        final m = switch (id) {
+          'nombre' => medir(x.texto) + 4 + x.nivel * 20 + 22 + 40 + 24,
+          'tamano' => x.tamano == null ? 0.0 : medir(tamanoLegible(x.tamano!)),
+          _ => medir(x.tipo),
+        };
+        if (m > w) w = m;
       }
+      setState(() => e.ajustes.anchosColumnas['m.$id'] = (w + 16).clamp(50, 1200).toDouble());
+      e.ajustes.guardar();
     }
+
+    final encabezado = Material(
+      color: cs.surfaceContainer,
+      child: SizedBox(
+        height: 28,
+        child: Row(
+          children: [
+            for (final (id, titulo, inicial) in columnas)
+              SizedBox(
+                width: _ancho(id, inicial),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Align(
+                          alignment: id == 'tamano' ? Alignment.centerRight : Alignment.centerLeft,
+                          child: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 0,
+                      top: 4,
+                      bottom: 4,
+                      width: 8,
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.resizeColumn,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onHorizontalDragUpdate: (d) => setState(
+                            () =>
+                                e.ajustes.anchosColumnas['m.$id'] = (_ancho(id, inicial) + d.delta.dx).clamp(50, 1200),
+                          ),
+                          onHorizontalDragEnd: (_) => e.ajustes.guardar(),
+                          onDoubleTap: () => ajustar(id),
+                          child: Center(child: Container(width: 1, color: cs.outlineVariant)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    final lista = Column(
+      children: [
+        encabezado,
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            itemExtent: _alto,
+            itemCount: filas.length,
+            itemBuilder: (context, i) {
+              final x = filas[i];
+              final por = _incluidaPor(filas, i);
+              final heredada = por != null && por != i;
+              final tieneDentro = !x.suelta && (x.desplegable || _dentro(filas, i).isNotEmpty);
+              final abierta = _desplegada(x);
+              void plegar() => setState(() {
+                if (x.desplegable) {
+                  abierta ? _abiertos.remove(x.clave) : _abiertos.add(x.clave);
+                } else {
+                  abierta ? _plegados.add(x.clave) : _plegados.remove(x.clave);
+                }
+              });
+              return InkWell(
+                onTap: () => _alternar(filas, i),
+                onDoubleTap: tieneDentro ? plegar : null,
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: _ancho('nombre', 380),
+                      child: Padding(
+                        padding: EdgeInsets.only(left: 4.0 + x.nivel * 20),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 22,
+                              child: tieneDentro
+                                  ? InkResponse(
+                                      radius: 14,
+                                      onTap: plegar,
+                                      child: Icon(abierta ? Icons.expand_more : Icons.chevron_right, size: 18),
+                                    )
+                                  : null,
+                            ),
+                            Tooltip(
+                              message: heredada
+                                  ? 'Incluido con «${filas[por].texto}». Quita la marca para dejarlo fuera.'
+                                  : '',
+                              child: Checkbox(
+                                visualDensity: VisualDensity.compact,
+                                tristate: true,
+                                // A medias si no va entera pero hay algo marcado dentro.
+                                value: por != null
+                                    ? true
+                                    : _dentro(filas, i).any((j) => e.marcados.contains(filas[j].clave))
+                                    ? null
+                                    : false,
+                                onChanged: (_) => _alternar(filas, i),
+                              ),
+                            ),
+                            Icon(x.icono, size: 18, color: x.color ?? cs.primary),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                x.texto,
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontWeight: x.negrita ? FontWeight.w600 : null),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: _ancho('tamano', 100),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          x.tamano == null ? '' : tamanoLegible(x.tamano!),
+                          textAlign: TextAlign.right,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: _ancho('tipo', 150),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          x.tipo,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+
+    // Alto fijo, como en cualquier lista de Windows: si hay pocas filas, queda espacio en blanco.
     return GestureDetector(
-      onSecondaryTapDown: (d) => _menu(d.globalPosition, todas),
+      onSecondaryTapDown: (d) => _menu(d.globalPosition, filas),
       child: Container(
-        height: (visibles.length * 34.0 + 8).clamp(120, 360),
+        height: _altoLista,
         decoration: BoxDecoration(
           border: Border.all(color: cs.outlineVariant),
           borderRadius: BorderRadius.circular(6),
         ),
-        child: ListView.builder(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          itemExtent: 34,
-          itemCount: visibles.length,
-          itemBuilder: (context, n) {
-            final i = visibles[n];
-            final x = todas[i];
-            final tieneDentro = _dentro(todas, i).isNotEmpty;
-            final plegada = _plegados.contains(x.clave);
-            void plegar() => setState(() => plegada ? _plegados.remove(x.clave) : _plegados.add(x.clave));
-            return InkWell(
-              onTap: () => _alternar(todas, i),
-              onDoubleTap: tieneDentro ? plegar : null,
-              child: Padding(
-                padding: EdgeInsets.only(left: 4.0 + x.nivel * 20, right: 8),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 22,
-                      child: tieneDentro
-                          ? InkResponse(
-                              radius: 14,
-                              onTap: plegar,
-                              child: Icon(plegada ? Icons.chevron_right : Icons.expand_more, size: 18),
-                            )
-                          : null,
-                    ),
-                    Checkbox(value: e.marcados.contains(x.clave), onChanged: (_) => _alternar(todas, i)),
-                    Icon(x.icono, size: 18, color: x.color ?? cs.primary),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        x.texto,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontWeight: x.clave.startsWith('f') ? null : FontWeight.w600),
-                      ),
-                    ),
-                    if (x.clave.startsWith('u'))
-                      Text(
-                        tamanoLegible(e.unidad(int.parse(x.clave.substring(1)))?.usado ?? 0),
-                        style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                      ),
-                  ],
-                ),
+        clipBehavior: Clip.antiAlias,
+        child: LayoutBuilder(
+          builder: (context, caja) {
+            if (anchoTotal <= caja.maxWidth) return lista;
+            return Scrollbar(
+              controller: _lados,
+              thumbVisibility: true,
+              child: SingleChildScrollView(
+                controller: _lados,
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(width: anchoTotal, child: lista),
               ),
             );
           },

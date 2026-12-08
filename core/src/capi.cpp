@@ -739,7 +739,14 @@ char* tt_search_ex(TTCatalog* c, const char* query, int64_t unit_id, int64_t wit
 char* tt_import_cdbank(TTCatalog* c, const char* cba_path) {
     if (!check(c)) return nullptr;
     return guard([&] {
-        auto r = totalteca::import_cdbank(cba_path, *c->cat);
+        g_cancelar_lectura = false;
+        g_leidos = 0;
+        struct Fin { ~Fin() { g_leidos = -1; g_cancelar_lectura = false; } } fin;
+        // Se cuenta por discos; al cancelar se lanza una excepción y la importación se deshace entera.
+        auto r = totalteca::import_cdbank(cba_path, *c->cat, [](const std::string&, int i, int) {
+            if (g_cancelar_lectura) throw std::runtime_error("Lectura cancelada.");
+            g_leidos = i;
+        });
         return Obj().num("groups", r.groups).num("units", r.units).num("folders", r.folders).num("files", r.files)
             .num("bytes", r.bytes).num("mismatches", r.units_with_mismatch).done();
     });

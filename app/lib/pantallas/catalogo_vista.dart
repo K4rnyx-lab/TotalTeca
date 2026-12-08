@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../estado.dart';
 import '../nucleo/modelos.dart';
+import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import 'iconos.dart';
 import '../util/columnas.dart';
@@ -428,9 +429,8 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
               selected: elegido,
               expanded: f.tieneHijos ? abierto : null,
               label: '${clase(f.nodo, e)}: ${f.texto}',
-              child: Tooltip(
-                message: ayudaNodo(e, f.nodo),
-                waitDuration: const Duration(milliseconds: 900),
+              child: AyudaRaton(
+                mensaje: ayudaNodo(e, f.nodo),
                 child: Material(
                   color: e.marcados.contains(f.nodo.clave)
                       ? cs.tertiaryContainer
@@ -540,7 +540,13 @@ class _ListaContenidoState extends State<ListaContenido> {
     final teclado = HardwareKeyboard.instance;
     if (teclado.isShiftPressed && _ancla != null && _ancla! < claves.length) {
       final a = _ancla! < i ? _ancla! : i, b = _ancla! < i ? i : _ancla!;
-      e.ponerMarcas(claves.sublist(a, b + 1), true);
+      // Mayús: de la fila de partida a esta (con Ctrl además, se suma a lo que ya había).
+      final rango = claves.sublist(a, b + 1);
+      if (teclado.isControlPressed || e.modoSeleccion) {
+        e.ponerMarcas(rango, true);
+      } else {
+        e.fijarMarcas(rango.toSet());
+      }
       return true;
     }
     _ancla = i;
@@ -548,7 +554,16 @@ class _ListaContenidoState extends State<ListaContenido> {
       e.alternarMarca(claves[i]);
       return true;
     }
+    // Un clic normal deja solo esa fila elegida, como en Windows: se quitan las demás marcas
+    // (en el modo «Seleccionar», las casillas se cambian con su propia casilla).
+    if (!e.modoSeleccion && e.marcados.isNotEmpty) e.quitarMarcas();
     return false;
+  }
+
+  /// Botón derecho: sobre una fila marcada se mantiene la selección (el menú actúa sobre todo lo
+  /// marcado); sobre otra, se quitan las marcas y queda solo esa, como en Windows.
+  void _derechoSobre(String clave) {
+    if (!e.modoSeleccion && e.marcados.isNotEmpty && !e.marcados.contains(clave)) e.quitarMarcas();
   }
 
   /// Casilla de la cabecera: marca o desmarca todas las filas a la vista.
@@ -840,18 +855,12 @@ class _ListaContenidoState extends State<ListaContenido> {
     final total = entradas.fold<int>(0, (s, x) => s + x.tamano);
     return LayoutBuilder(
       builder: (context, caja) {
-        // Anchos: los guardados o los iniciales; «Nombre» ocupa lo que sobre.
+        // Anchos: los guardados o los iniciales (también «Nombre», que se puede estrechar y ajustar
+        // como las demás; si sobra sitio queda en blanco a la derecha, como en el Explorador).
         double ancho(String id) => e.ajustes.anchosColumnas[id] ?? columnaArchivos(id)!.ancho;
-        final otros = ids.where((x) => x != 'nombre').fold<double>(0, (s, x) => s + ancho(x));
-        final disponible = caja.maxWidth - 16 - (e.modoSeleccion ? 30 : 0);
         final columnas = [
           for (final id in ids)
-            _Col(
-              columnaArchivos(id)!.titulo,
-              id,
-              ancho: id == 'nombre' ? (disponible - otros).clamp(ancho('nombre'), double.infinity) : ancho(id),
-              derecha: columnaArchivos(id)!.derecha,
-            ),
+            _Col(columnaArchivos(id)!.titulo, id, ancho: ancho(id), derecha: columnaArchivos(id)!.derecha),
         ];
         final anchoTotal = columnas.fold<double>(16 + (e.modoSeleccion ? 30 : 0), (s, c) => s + c.ancho!);
         final lista = Column(
@@ -870,27 +879,10 @@ class _ListaContenidoState extends State<ListaContenido> {
               alSoltar: e.ajustes.guardar,
               alAjustar: (c) {
                 final id = c.clave as String;
-                final estilo = DefaultTextStyle.of(context).style;
-                double medir(String t, {FontWeight? peso}) {
-                  final tp = TextPainter(
-                    text: TextSpan(
-                      text: t,
-                      style: estilo.copyWith(fontWeight: peso),
-                    ),
-                    textDirection: TextDirection.ltr,
-                    textScaler: MediaQuery.textScalerOf(context),
-                    maxLines: 1,
-                  )..layout();
-                  return tp.width;
-                }
-
-                var w = medir(c.titulo, peso: FontWeight.w600) + 18; // título y flecha de orden
-                for (final x in entradas) {
-                  final t = id == 'nombre' ? x.nombre : ctx.texto(id, x);
-                  w = w > medir(t) ? w : medir(t);
-                }
-                if (id == 'nombre') w += 24; // icono
-                setState(() => e.ajustes.anchosColumnas[id] = (w + 14).clamp(50, 900).toDouble());
+                final w = anchoJusto(context, c.titulo, [
+                  for (final x in entradas) id == 'nombre' ? x.nombre : ctx.texto(id, x),
+                ], icono: id == 'nombre');
+                setState(() => e.ajustes.anchosColumnas[id] = w);
                 e.ajustes.guardar();
               },
               delante: e.modoSeleccion ? _casillaTodas(claves) : null,
@@ -971,6 +963,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                               onDoubleTap: () => _abrir(x),
                               onSecondaryTapDown: (d) {
                                 _foco.requestFocus();
+                                _derechoSobre(claves[i]);
                                 e.marcar(x);
                                 menuEntrada(context, e, x, d.globalPosition);
                               },
@@ -1036,18 +1029,27 @@ class _ListaContenidoState extends State<ListaContenido> {
 
   Widget _listaUnidades(BuildContext context) {
     final us = _elementos(context);
+    double ancho(String id, double inicial) => e.ajustes.anchosColumnas['u.$id'] ?? inicial;
     final columnas = [
-      _Col('Nombre', _Orden.nombre, flex: 4),
-      _Col('Usado', _Orden.tamano, ancho: 100, derecha: true),
-      _Col('Tipo', _Orden.tipo, ancho: 220),
-      _Col('Catalogada / cambio', _Orden.fecha, ancho: 170),
+      _Col('Nombre', _Orden.nombre, ancho: ancho('nombre', 340)),
+      _Col('Usado', _Orden.tamano, ancho: ancho('tamano', 100), derecha: true),
+      _Col('Tipo', _Orden.tipo, ancho: ancho('tipo', 220)),
+      _Col('Catalogada / cambio', _Orden.fecha, ancho: ancho('fecha', 170)),
     ];
+    String idCol(_Col c) => (c.clave as _Orden).name;
+    List<String> textos(_Col c) => switch (c.clave as _Orden) {
+      _Orden.nombre => [for (final u in us) u.nombre],
+      _Orden.tamano => [for (final u in us) tamanoLegible(u.usado)],
+      _Orden.tipo => [for (final u in us) u.tipo],
+      _Orden.fecha => [for (final u in us) u.fecha.isEmpty ? '' : fechaIsoLegible(u.fecha)],
+    };
     final total = us.fold<int>(0, (s, u) => s + u.usado);
     final archivos = us.fold<int>(0, (s, u) => s + u.archivos);
     final claves = [for (final u in us) u.nodo.clave];
     final nGrupos = us.where((x) => x.nodo is! NodoUnidad).length;
     final nUnidades = us.length - nGrupos;
-    return Column(
+    final anchoTotal = columnas.fold<double>(16 + (e.modoSeleccion ? 30 : 0), (s, c) => s + c.ancho!);
+    final lista = Column(
       children: [
         _encabezado(
           context,
@@ -1055,6 +1057,20 @@ class _ListaContenidoState extends State<ListaContenido> {
           actual: _orden,
           asc: _asc,
           alPulsar: (c) => _ordenar(c.clave as _Orden),
+          alRedimensionar: (c, w) => setState(() => e.ajustes.anchosColumnas['u.${idCol(c)}'] = w.clamp(50, 900)),
+          alSoltar: e.ajustes.guardar,
+          alAjustar: (c) {
+            setState(
+              () => e.ajustes.anchosColumnas['u.${idCol(c)}'] = anchoJusto(
+                context,
+                c.titulo,
+                textos(c),
+                icono: c.clave == _Orden.nombre,
+                negrita: c.clave == _Orden.nombre,
+              ),
+            );
+            e.ajustes.guardar();
+          },
           delante: e.modoSeleccion ? _casillaTodas(claves) : null,
         ),
         Expanded(
@@ -1090,6 +1106,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                         },
                         onDoubleTap: () => _entrar(u),
                         onSecondaryTapDown: (d) {
+                          _derechoSobre(claves[i]);
                           setState(() => _unidadMarcada = u.nodo.clave);
                           menuNodo(context, e, u.nodo, d.globalPosition);
                         },
@@ -1127,6 +1144,20 @@ class _ListaContenidoState extends State<ListaContenido> {
           ].join(' · '),
         ),
       ],
+    );
+    return LayoutBuilder(
+      builder: (context, caja) {
+        if (anchoTotal <= caja.maxWidth + 0.5) return lista;
+        return Scrollbar(
+          controller: _scrollLados,
+          thumbVisibility: true,
+          child: SingleChildScrollView(
+            controller: _scrollLados,
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(width: anchoTotal, child: lista),
+          ),
+        );
+      },
     );
   }
 
@@ -1256,18 +1287,48 @@ class _ContextoCeldas {
 }
 
 class _Col {
-  _Col(this.titulo, this.clave, {this.flex, this.ancho, this.derecha = false});
+  _Col(this.titulo, this.clave, {this.ancho, this.derecha = false});
   final String titulo;
 
   /// Por qué se ordena al pulsar el título (_Orden en la lista de unidades; id de columna en la de archivos).
   final Object clave;
-  final int? flex;
   final double? ancho;
   final bool derecha;
 }
 
-Widget _envolver(_Col c, Widget w) =>
-    c.flex != null ? Expanded(flex: c.flex!, child: w) : SizedBox(width: c.ancho, child: w);
+/// Ancho justo de una columna para que quepan su título y el texto más largo (doble clic en la
+/// separación del encabezado, como en Windows).
+double anchoJusto(
+  BuildContext context,
+  String titulo,
+  Iterable<String> textos, {
+  bool icono = false,
+  bool negrita = false,
+}) {
+  final estilo = DefaultTextStyle.of(context).style;
+  final escala = MediaQuery.textScalerOf(context);
+  double medir(String t, FontWeight? peso) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: t,
+        style: estilo.copyWith(fontWeight: peso),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: escala,
+      maxLines: 1,
+    )..layout();
+    return tp.width;
+  }
+
+  var w = medir(titulo, FontWeight.w600) + 18; // título y flecha de orden
+  for (final t in textos) {
+    final m = medir(t, negrita ? FontWeight.w600 : null) + (icono ? 24 : 0);
+    if (m > w) w = m;
+  }
+  return (w + 14).clamp(50, 900).toDouble();
+}
+
+Widget _envolver(_Col c, Widget w) => SizedBox(width: c.ancho, child: w);
 
 class _Fila extends StatelessWidget {
   const _Fila({
@@ -1338,7 +1399,7 @@ class _Fila extends StatelessWidget {
       ),
     );
     if (ayuda == null || ayuda!.isEmpty) return fila;
-    return Tooltip(message: ayuda!, waitDuration: const Duration(milliseconds: 800), child: fila);
+    return AyudaRaton(mensaje: ayuda!, child: fila);
   }
 }
 
@@ -1438,6 +1499,15 @@ class _RecuadroSeleccionState extends State<_RecuadroSeleccion> {
 
   void _abajo(PointerDownEvent ev) {
     if (ev.kind != PointerDeviceKind.mouse || ev.buttons != kPrimaryMouseButton) return;
+    final teclado = HardwareKeyboard.instance;
+    // Clic en el hueco que queda debajo de las filas: se quita la selección (como en Windows).
+    if (ev.localPosition.dy + _desp >= widget.claves.length * widget.alto &&
+        !teclado.isControlPressed &&
+        !teclado.isShiftPressed &&
+        widget.estado.marcados.isNotEmpty &&
+        !widget.estado.modoSeleccion) {
+      widget.estado.quitarMarcas();
+    }
     _inicioY = ev.localPosition.dy + _desp;
     _inicio = ev.localPosition;
     _actual = ev.localPosition;
@@ -1451,7 +1521,9 @@ class _RecuadroSeleccionState extends State<_RecuadroSeleccion> {
     if (!_activo) {
       if ((ev.localPosition.dy + _desp - y0).abs() < 8) return;
       _activo = true;
-      _antes = {...widget.estado.marcados};
+      // Arrastrar sin Ctrl empieza una selección nueva; con Ctrl se añade a la que había.
+      final sumar = HardwareKeyboard.instance.isControlPressed || widget.estado.modoSeleccion;
+      _antes = sumar ? {...widget.estado.marcados} : {};
     }
     // Si el ratón sale por arriba o por abajo, la lista se desplaza.
     final caja = context.size;
