@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import 'nucleo/catalogo.dart';
+import 'util/antiguedad.dart';
+import 'util/busquedas_guardadas.dart';
 import 'util/columnas.dart';
 import 'util/conectadas.dart';
 import 'nucleo/modelos.dart';
@@ -126,6 +128,15 @@ class Ajustes {
     guardar();
   }
 
+  /// Búsquedas guardadas con nombre y todos sus filtros (pantalla Buscar), para todos los catálogos.
+  List<BusquedaGuardada> busquedasGuardadas = [];
+
+  /// Avisar al conectar una unidad que lleva estos meses o más sin actualizar (0 = nunca).
+  int mesesSinActualizar = 6;
+
+  /// Avisar también de las unidades de las que no consta cuándo se leyeron (importadas de CD Bank).
+  bool avisarSinFecha = false;
+
   /// Última carpeta donde se guardó un informe.
   String? carpetaInformes;
 
@@ -157,6 +168,12 @@ class Ajustes {
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
       a.copiasSeguridad = ((j['copias_seguridad'] as num?)?.toInt() ?? 1).clamp(0, 3);
       a.busquedas = [for (final b in j['busquedas'] as List? ?? const []) b as String];
+      a.busquedasGuardadas = [
+        for (final b in j['busquedas_guardadas'] as List? ?? const []) ?BusquedaGuardada.fromJson(b),
+      ];
+      final meses = (j['meses_sin_actualizar'] as num?)?.toInt() ?? 6;
+      a.mesesSinActualizar = meses < 0 ? 0 : meses;
+      a.avisarSinFecha = j['avisar_sin_fecha'] as bool? ?? false;
       final cols = [
         for (final c in j['columnas_archivos'] as List? ?? const [])
           if (columnaArchivos(c as String) != null) c,
@@ -243,6 +260,9 @@ class Ajustes {
           'abrir_ultimos': abrirUltimos,
           'copias_seguridad': copiasSeguridad,
           'busquedas': busquedas,
+          'busquedas_guardadas': [for (final b in busquedasGuardadas) b.toJson()],
+          'meses_sin_actualizar': mesesSinActualizar,
+          'avisar_sin_fecha': avisarSinFecha,
           'columnas_archivos': columnasArchivos,
           'anchos_columnas': anchosColumnas,
           'orden_archivos': ordenArchivos,
@@ -494,6 +514,23 @@ class EstadoApp extends ChangeNotifier {
         for (final u in s.unidades)
           if (u.serie == serie) (s: s, u: u),
     ];
+  }
+
+  /// «Sin actualizar desde hace 7 meses» si la unidad lleva más tiempo del elegido en los
+  /// ajustes sin actualizar; null si no toca avisar.
+  String? avisoSinActualizar(Unidad u) =>
+      avisoSinActualizarUnidad(u, meses: ajustes.mesesSinActualizar, avisarSinFecha: ajustes.avisarSinFecha);
+
+  void cambiarMesesSinActualizar(int meses) {
+    ajustes.mesesSinActualizar = meses;
+    ajustes.guardar();
+    notifyListeners();
+  }
+
+  void cambiarAvisarSinFecha(bool v) {
+    ajustes.avisarSinFecha = v;
+    ajustes.guardar();
+    notifyListeners();
   }
 
   /// Nombre de la unidad para los avisos; con varios catálogos abiertos, también el del catálogo.

@@ -511,15 +511,20 @@ std::string Catalog::path_of(int64_t entry_id) {
 }
 
 std::vector<SearchHit> Catalog::search(const SearchOptions& opt) {
-    std::string match = to_fts5(opt.query);
+    // Sin texto se puede buscar solo por extensiones o tamaño (todo lo demás son filtros);
+    // sin texto ni ningún filtro, to_fts5 da el error «Escribe algo que buscar.».
+    const bool con_texto = opt.query.find_first_not_of(" \t\r\n") != std::string::npos;
+    const bool con_filtro = !opt.extensions.empty() || opt.min_size || opt.max_size;
+    std::string match = con_texto || !con_filtro ? to_fts5(opt.query) : std::string();
     std::string sql =
         "SELECT e.id,e.unit_id,e.parent_id,e.is_dir,e.name,e.ext,e.size,e.mtime,e.attr,u.name,e.duration,e.comment,e.media "
-        "FROM entries e JOIN units u ON u.id=e.unit_id "
-        // Por nombre o por alias: UNION quita los duplicados (una carpeta cuyo
-        // nombre y alias coinciden sale una sola vez).
-        "WHERE e.id IN (SELECT rowid FROM entries_fts WHERE entries_fts MATCH ?1"
-        " UNION SELECT a.entry_id FROM aliases_fts JOIN aliases a ON a.id=aliases_fts.rowid"
-        " WHERE aliases_fts MATCH ?1)";
+        "FROM entries e JOIN units u ON u.id=e.unit_id ";
+    // Por nombre o por alias: UNION quita los duplicados (una carpeta cuyo
+    // nombre y alias coinciden sale una sola vez).
+    sql += match.empty() ? "WHERE 1"
+                         : "WHERE e.id IN (SELECT rowid FROM entries_fts WHERE entries_fts MATCH ?1"
+                           " UNION SELECT a.entry_id FROM aliases_fts JOIN aliases a ON a.id=aliases_fts.rowid"
+                           " WHERE aliases_fts MATCH ?1)";
     if (!opt.files) sql += " AND e.is_dir=1";
     if (!opt.folders) sql += " AND e.is_dir=0";
     if (opt.min_size) sql += " AND e.size>=" + std::to_string(*opt.min_size);
@@ -542,7 +547,7 @@ std::vector<SearchHit> Catalog::search(const SearchOptions& opt) {
     sql += " ORDER BY e.is_dir DESC, e.name COLLATE NOCASE LIMIT " + std::to_string(opt.limit);
 
     Stmt s(db_, sql);
-    s.text(1, match);
+    if (!match.empty()) s.text(1, match);
     if (opt.within_folder) s.i64(2, *opt.within_folder);
     for (size_t i = 0; i < opt.extensions.size(); ++i) s.text(static_cast<int>(i + 3), opt.extensions[i]);
 
