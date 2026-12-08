@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
 import '../estado.dart';
+import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import '../util/conectadas.dart';
@@ -659,7 +660,7 @@ class _BarraEstadoState extends State<_BarraEstado> {
     final c = e.catalogo;
     final s = e.estadisticas;
     if (e.tarea != null) {
-      _reloj ??= Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+      _reloj ??= Timer.periodic(const Duration(milliseconds: 500), (_) => setState(() {}));
     } else {
       _reloj?.cancel();
       _reloj = null;
@@ -679,11 +680,18 @@ class _BarraEstadoState extends State<_BarraEstado> {
                 child: Semantics(
                   liveRegion: true,
                   child: Text(
-                    '${e.tarea}  ${dosCifras(transcurrido.inMinutes)}:${dosCifras(transcurrido.inSeconds % 60)}',
+                    '${e.tarea}  ${dosCifras(transcurrido.inMinutes)}:${dosCifras(transcurrido.inSeconds % 60)}'
+                    '${e.tareaDeLectura && Catalogo.leidos() > 0 ? ' · ${cuenta(Catalogo.leidos(), 'elemento leído', 'elementos leídos')}' : ''}',
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),
+              if (e.tareaDeLectura)
+                TextButton.icon(
+                  icon: const Icon(Icons.stop_circle_outlined, size: 18),
+                  label: const Text('Cancelar'),
+                  onPressed: Catalogo.cancelarLectura,
+                ),
             ] else
               Expanded(
                 child: Text(

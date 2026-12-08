@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 
 import '../estado.dart';
 import '../nucleo/catalogo.dart';
+import '../nucleo/ffi.dart' show ErrorNucleo;
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import 'destino.dart';
@@ -57,7 +58,15 @@ Future<bool> _intentar(BuildContext context, Future<void> Function() f) async {
     await f();
     return true;
   } catch (e) {
-    if (context.mounted) await mostrarError(context, e);
+    if (!context.mounted) return false;
+    // Cancelar una lectura no es un error: basta con un aviso breve.
+    if (e is ErrorNucleo && e.mensaje == 'Lectura cancelada.') {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Lectura cancelada. El catálogo no ha cambiado.')));
+    } else {
+      await mostrarError(context, e);
+    }
     return false;
   }
 }
@@ -382,7 +391,7 @@ Future<bool> anadirUnidad(BuildContext context, EstadoApp estado, [String? rutaD
   PlanLectura? plan;
   if (!await _intentar(
     context,
-    () async => plan = await estado.enTarea('Examinando $ruta…', () => c.planLectura(ruta)),
+    () async => plan = await estado.enTarea('Examinando $ruta…', () => c.planLectura(ruta), lectura: true),
   )) {
     return false;
   }
@@ -462,8 +471,11 @@ Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? u
   PlanLectura? plan;
   if (!await _intentar(
     context,
-    () async =>
-        plan = await estado.enTarea('Examinando $rutaFinal…', () => c.planLectura(rutaFinal, solo: u.soloCarpetas)),
+    () async => plan = await estado.enTarea(
+      'Examinando $rutaFinal…',
+      () => c.planLectura(rutaFinal, solo: u.soloCarpetas),
+      lectura: true,
+    ),
   )) {
     return false;
   }
@@ -497,6 +509,7 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
         await estado.enTarea(
           'Leyendo ${l.ruta}…',
           () => otro.anadirUnidad(l.ruta, nombre: l.nombre, grupo: grupo, solo: l.solo),
+          lectura: true,
         );
       }
       await estado.enTarea('Guardando $nombreDestino…', dest.terminar);
@@ -514,13 +527,14 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
   int? nueva;
   final ok = await _intentar(context, () async {
     if (e.actualizar != null) {
-      await estado.enTarea('Actualizando ${e.nombre}…', () => c.actualizarUnidad(ruta, e.actualizar!));
+      await estado.enTarea('Actualizando ${e.nombre}…', () => c.actualizarUnidad(ruta, e.actualizar!), lectura: true);
     } else {
       final grupo = dest?.grupoFinal() ?? e.grupo;
       for (final l in lecturas) {
         nueva = await estado.enTarea(
           'Leyendo ${l.ruta}…',
           () => c.anadirUnidad(l.ruta, nombre: l.nombre, grupo: grupo, solo: l.solo),
+          lectura: true,
         );
       }
     }

@@ -97,14 +97,14 @@ Pendiente de respuesta del usuario: pasos del fallo del grupo que desaparece y e
 Mejora futura acordada (08/12/2026): un tercer modo de casillas como «Casillas de elementos» del Explorador
 de Windows (la casilla sale al pasar el ratón por la fila o en las filas ya marcadas).
 Decisión del usuario (08/12/2026): dos versiones compiladas del mismo código. «TotalTeca 2026» pasa a ser la
-versión de solo catalogación; la completa (ripeo, conversión, etiquetado, juegos, vídeo) llevará otro nombre
-(pendiente de elegir). Sin macOS. Propuesto, pendiente de confirmar: inglés tras los arreglos del bloque actual,
+versión de solo catalogación; la completa (ripeo, conversión, etiquetado, juegos, vídeo) se llamará
+«TotalTeca 2026 Multimedia Suite». Sin macOS. Propuesto, pendiente de confirmar: inglés tras los arreglos del bloque actual,
 Linux como tercer sistema y Android empezando por consultar y buscar.
 Decisiones del 08/12/2026 (pruebas de 13 puntos): .tteca = comprimido (formato principal) y .ttecadb = sin
 comprimir; el formato se reconoce por el contenido. CD de audio: datos de MusicBrainz (título, artista, año,
 pistas, código de barras, carátula) automáticos y desactivables; solo los discos que estén en su base. Sin
 aviso al conectar un lector vacío. El bloque 3 (varios catálogos en el árbol) se adelanta tras los arreglos.
-Nombre de la completa: el usuario prefiere «Suite Multimedia»/«Multimedia Suite»/Full/Complete (pendiente).
+Nombre de la versión completa, elegido por el usuario: «TotalTeca 2026 Multimedia Suite».
 Idioma: se elige en el primer arranque y se cambia en Inicio, junto con el color del tema; inglés antes que Android.
 
 ## Formato .cba de CD Bank (resumen)

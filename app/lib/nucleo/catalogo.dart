@@ -147,6 +147,12 @@ class Catalogo {
     return null;
   }
 
+  /// Elementos leídos en la lectura de unidad en curso (-1 si no se está leyendo).
+  static int leidos() => _n.scanProgress();
+
+  /// Cancela la lectura en curso: termina con «Lectura cancelada.» y el catálogo no cambia.
+  static void cancelarLectura() => _n.cancelScan();
+
   /// Como [rutaConectada], pero en segundo plano (un lector vacío o una unidad de red
   /// lenta no bloquean la ventana) y con un límite de tiempo.
   static Future<String?> rutaConectadaAsync(Unidad u, {Duration limite = const Duration(seconds: 15)}) async {
@@ -554,10 +560,63 @@ class Catalogo {
     cambiosSinGuardar = false;
   }
 
-  Future<void> _escribir(String destino) {
+  Future<void> _escribir(String destino) async {
     final comp = guardaComprimido(destino);
-    return _tarea((n, c) {
-      if (conCadenas([destino], (s) => n.saveAs(c, s[0], comp ? 1 : 0)) != 0) throw ErrorNucleo(n.ultimoError());
-    });
+    // Copia de seguridad: la versión anterior se aparta (mover es instantáneo) antes de escribir
+    // la nueva; si la escritura falla, se devuelve a su sitio.
+    final copia = _apartarVersionAnterior(destino);
+    try {
+      await _tarea((n, c) {
+        if (conCadenas([destino], (s) => n.saveAs(c, s[0], comp ? 1 : 0)) != 0) throw ErrorNucleo(n.ultimoError());
+      });
+    } catch (_) {
+      if (copia != null) {
+        try {
+          if (File(destino).existsSync()) File(destino).deleteSync();
+          File(copia).renameSync(destino);
+        } catch (_) {}
+      }
+      rethrow;
+    }
+    if (copia != null) _limpiarCopias(destino);
+  }
+
+  /// Cuántas versiones anteriores se guardan de cada catálogo.
+  static int copiasDeSeguridad = 3;
+
+  /// Carpeta de las copias de seguridad: junto al catálogo, para verlas y abrirlas fácilmente.
+  static String carpetaCopias(String catalogo) => p.join(p.dirname(catalogo), 'Copias de seguridad de TotalTeca');
+
+  String? _apartarVersionAnterior(String destino) {
+    final f = File(destino);
+    if (copiasDeSeguridad <= 0 || !f.existsSync()) return null;
+    try {
+      final dir = Directory(carpetaCopias(destino))..createSync(recursive: true);
+      final t = DateTime.now();
+      String dos(int n) => n.toString().padLeft(2, '0');
+      final sello = '${t.year}-${dos(t.month)}-${dos(t.day)} ${dos(t.hour)}.${dos(t.minute)}.${dos(t.second)}';
+      final copia = p.join(dir.path, '${p.basenameWithoutExtension(destino)} ($sello)${p.extension(destino)}');
+      f.renameSync(copia);
+      return copia;
+    } catch (_) {
+      return null; // sin copia (p. ej., carpeta de solo lectura): se guarda igual
+    }
+  }
+
+  /// Deja solo las [copiasDeSeguridad] más recientes de este catálogo.
+  static void _limpiarCopias(String destino) {
+    try {
+      final base = '${p.basenameWithoutExtension(destino)} (';
+      final copias =
+          Directory(carpetaCopias(destino))
+              .listSync()
+              .whereType<File>()
+              .where((f) => p.basename(f.path).startsWith(base))
+              .toList()
+            ..sort((a, b) => p.basename(b.path).compareTo(p.basename(a.path)));
+      for (final f in copias.skip(copiasDeSeguridad)) {
+        f.deleteSync();
+      }
+    } catch (_) {}
   }
 }

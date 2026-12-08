@@ -320,6 +320,12 @@ class _VistaBuscarState extends State<VistaBuscar> {
     }
     if (r.isEmpty) return const Center(child: Text('No se ha encontrado nada.'));
     final cs = Theme.of(context).colorScheme;
+    // Copias: el mismo archivo (nombre y tamaño) en varios sitios de los resultados.
+    String claveCopia(Entrada x) => '${x.nombre.toLowerCase()}|${x.tamano}';
+    final copias = <String, int>{};
+    for (final x in r) {
+      if (!x.esCarpeta) copias.update(claveCopia(x), (n) => n + 1, ifAbsent: () => 1);
+    }
     return Focus(
       onKeyEvent: (_, ev) {
         if (ev is! KeyDownEvent && ev is! KeyRepeatEvent) return KeyEventResult.ignored;
@@ -388,6 +394,22 @@ class _VistaBuscarState extends State<VistaBuscar> {
                           ],
                         ),
                       ),
+                      if (!x.esCarpeta && (copias[claveCopia(x)] ?? 0) > 1)
+                        Tooltip(
+                          message: 'El mismo archivo (nombre y tamaño) está en varios sitios: mira sus rutas.',
+                          child: Container(
+                            margin: const EdgeInsets.only(left: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: cs.tertiaryContainer,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '${copias[claveCopia(x)]} copias',
+                              style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer),
+                            ),
+                          ),
+                        ),
                       const SizedBox(width: 12),
                       SizedBox(
                         width: 90,

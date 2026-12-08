@@ -285,6 +285,27 @@ void main() {
     c2.cerrar();
   });
 
+  test('copias de seguridad al guardar: se guardan las 3 últimas versiones', () async {
+    final ruta = p.join(trabajo.path, 'ConCopias.tteca');
+    final c = await Catalogo.abrir(ruta);
+    for (var i = 0; i < 5; i++) {
+      c.crearGrupo('Grupo $i');
+      await c.guardar();
+      await Future<void>.delayed(const Duration(milliseconds: 1100)); // nombres con segundos distintos
+    }
+    c.cerrar();
+    final copias = Directory(Catalogo.carpetaCopias(ruta)).listSync().whereType<File>().toList();
+    expect(copias.length, 3);
+    // La copia más reciente es la versión anterior a la última: 4 grupos.
+    copias.sort((a, b) => b.path.compareTo(a.path));
+    final anterior = await Catalogo.abrir(copias.first.path);
+    expect(anterior.grupos().length, 4);
+    anterior.cerrar();
+    final actual = await Catalogo.abrir(ruta);
+    expect(actual.grupos().length, 5);
+    actual.cerrar();
+  });
+
   test('no permite dos tareas a la vez en el mismo catálogo', () async {
     final c = await Catalogo.abrir(p.join(trabajo.path, 'Ocupado.tteca'));
     final f = c.anadirUnidad(datos.path);
