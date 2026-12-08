@@ -10,6 +10,7 @@ import 'acciones.dart';
 import 'iconos.dart';
 import 'menus.dart';
 import 'propiedades.dart';
+import 'tabla.dart';
 
 enum _Ambito { todo, unidad, carpeta }
 
@@ -273,10 +274,20 @@ class _VistaBuscarState extends State<VistaBuscar> {
                     border: const OutlineInputBorder(),
                     labelText: 'Buscar',
                     hintText: '"frase exacta"  palabra -excluir  una O otra  comodín*',
-                    suffixIcon: IconButton(
-                      tooltip: 'Ayuda de búsqueda (F1)',
-                      icon: const Icon(Icons.help_outline),
-                      onPressed: () => mostrarAyuda(context),
+                    suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Borrar el texto',
+                          icon: const Icon(Icons.backspace_outlined),
+                          onPressed: () => setState(_consulta.clear),
+                        ),
+                        IconButton(
+                          tooltip: 'Ayuda de búsqueda (F1)',
+                          icon: const Icon(Icons.help_outline),
+                          onPressed: () => mostrarAyuda(context),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -297,6 +308,20 @@ class _VistaBuscarState extends State<VistaBuscar> {
                         style: TextStyle(color: cs.onSurfaceVariant),
                       ),
                     ),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
+                      onPressed: _limpiar,
+                      icon: const Icon(Icons.clear_all),
+                      label: const Text('Limpiar'),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
+                      onPressed: e.verCatalogo,
+                      icon: const Icon(Icons.close),
+                      label: const Text('Cerrar'),
+                    ),
+                    const SizedBox(width: 8),
                     FilledButton.icon(
                       style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
                       onPressed: libre ? _buscar : null,
@@ -313,12 +338,19 @@ class _VistaBuscarState extends State<VistaBuscar> {
     );
   }
 
+  /// Resultados en el orden en que se ven (cambia al pulsar el título de una columna).
+  List<Entrada> _vista = const [];
+
   Widget _resultados(BuildContext context) {
     final r = e.resultados;
     if (r == null) {
       return const Center(child: Text('Los resultados aparecerán aquí. Doble clic en uno para verlo en el catálogo.'));
     }
     if (r.isEmpty) return const Center(child: Text('No se ha encontrado nada.'));
+    if (!identical(_vistaDe, r)) {
+      _vista = r;
+      _vistaDe = r;
+    }
     final cs = Theme.of(context).colorScheme;
     // Copias: el mismo archivo (nombre y tamaño) en varios sitios de los resultados.
     String claveCopia(Entrada x) => '${x.nombre.toLowerCase()}|${x.tamano}';
@@ -326,113 +358,151 @@ class _VistaBuscarState extends State<VistaBuscar> {
     for (final x in r) {
       if (!x.esCarpeta) copias.update(claveCopia(x), (n) => n + 1, ifAbsent: () => 1);
     }
+    int nCopias(Entrada x) => x.esCarpeta ? 0 : copias[claveCopia(x)] ?? 0;
+    String ubicacion(Entrada x) {
+      final k = x.ruta.lastIndexOf('\\');
+      return k <= 0 ? x.ruta : x.ruta.substring(0, k);
+    }
+
+    final elegida = _elegido >= 0 && _elegido < _vista.length ? _vista[_elegido] : null;
     return Focus(
       onKeyEvent: (_, ev) {
         if (ev is! KeyDownEvent && ev is! KeyRepeatEvent) return KeyEventResult.ignored;
         final k = ev.logicalKey;
+        final v = _vista;
         if (k == LogicalKeyboardKey.arrowDown) {
-          setState(() => _elegido = (_elegido + 1).clamp(0, r.length - 1));
+          setState(() => _elegido = (_elegido + 1).clamp(0, v.length - 1));
         } else if (k == LogicalKeyboardKey.arrowUp) {
-          setState(() => _elegido = (_elegido - 1).clamp(0, r.length - 1));
+          setState(() => _elegido = (_elegido - 1).clamp(0, v.length - 1));
         } else if (k == LogicalKeyboardKey.enter &&
             HardwareKeyboard.instance.isAltPressed &&
             _elegido >= 0 &&
-            _elegido < r.length) {
-          mostrarPropiedadesEntrada(context, e, r[_elegido]);
-        } else if (k == LogicalKeyboardKey.enter && _elegido >= 0 && _elegido < r.length) {
-          _irA(r[_elegido]);
-        } else if (k == LogicalKeyboardKey.delete && _elegido >= 0 && _elegido < r.length) {
-          eliminarEntrada(context, e, r[_elegido]);
-        } else if (k == LogicalKeyboardKey.f2 && _elegido >= 0 && _elegido < r.length) {
-          renombrarEntrada(context, e, r[_elegido]);
+            _elegido < v.length) {
+          mostrarPropiedadesEntrada(context, e, v[_elegido]);
+        } else if (k == LogicalKeyboardKey.enter && _elegido >= 0 && _elegido < v.length) {
+          _irA(v[_elegido]);
+        } else if (k == LogicalKeyboardKey.delete && _elegido >= 0 && _elegido < v.length) {
+          eliminarEntrada(context, e, v[_elegido]);
+        } else if (k == LogicalKeyboardKey.f2 && _elegido >= 0 && _elegido < v.length) {
+          renombrarEntrada(context, e, v[_elegido]);
+        } else if (k == LogicalKeyboardKey.escape) {
+          _limpiar();
         } else {
           return KeyEventResult.ignored;
         }
         return KeyEventResult.handled;
       },
-      child: ListView.builder(
-        controller: _scroll,
-        itemCount: r.length,
-        itemExtent: 46,
-        itemBuilder: (context, i) {
-          final x = r[i];
-          return Semantics(
-            selected: i == _elegido,
-            label: '${x.nombre}, en ${x.ruta}',
-            child: Material(
-              color: i == _elegido ? cs.secondaryContainer : Colors.transparent,
-              child: InkWell(
-                onTap: () => setState(() => _elegido = i),
-                onDoubleTap: () => _irA(x),
-                onSecondaryTapDown: (d) {
-                  setState(() => _elegido = i);
-                  menuEntrada(context, e, x, d.globalPosition, enBusqueda: true);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    children: [
-                      Icon(iconoEntrada(x), color: colorIcono(context, x)),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              x.nombre,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: colorTexto(context, x)),
-                            ),
-                            Text(
-                              x.ruta,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (!x.esCarpeta && (copias[claveCopia(x)] ?? 0) > 1)
-                        Tooltip(
-                          message: 'El mismo archivo (nombre y tamaño) está en varios sitios: mira sus rutas.',
-                          child: Container(
-                            margin: const EdgeInsets.only(left: 8),
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: cs.tertiaryContainer,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              '${copias[claveCopia(x)]} copias',
-                              style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer),
-                            ),
-                          ),
-                        ),
-                      const SizedBox(width: 12),
-                      SizedBox(
-                        width: 90,
-                        child: Text(
-                          x.esCarpeta && x.tamano == 0 ? '' : tamanoLegible(x.tamano),
-                          textAlign: TextAlign.right,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      SizedBox(width: 150, child: Text(fechaLegible(x.fecha), maxLines: 1, softWrap: false)),
-                      IconButton(
-                        tooltip: 'Ver en el catálogo',
-                        icon: const Icon(Icons.open_in_new, size: 18),
-                        onPressed: () => _irA(x),
-                      ),
-                    ],
+      child: Tabla<Entrada>(
+        estado: e,
+        prefijo: 'b',
+        filas: r,
+        elegida: (x) => identical(x, elegida),
+        alOrdenar: (v) => setState(() {
+          _vista = v;
+          _vistaDe = r;
+          _elegido = elegida == null ? -1 : v.indexOf(elegida);
+        }),
+        alPulsar: (x) => setState(() => _elegido = _vista.indexOf(x)),
+        alDobleClic: _irA,
+        alBotonDerecho: (x, pos) {
+          setState(() => _elegido = _vista.indexOf(x));
+          menuEntrada(context, e, x, pos, enBusqueda: true);
+        },
+        colorTexto: (context, x) => colorTexto(context, x),
+        ayuda: (x) => [
+          x.nombre,
+          'En: ${ubicacion(x)}',
+          'Tipo: ${x.esCarpeta ? 'Carpeta' : (x.tipo.isEmpty ? tipoDe(x).nombre : x.tipo)}',
+          if (!x.esCarpeta || x.tamano > 0) 'Tamaño: ${tamanoLegible(x.tamano)}',
+          if (x.fecha > 0) 'Modificado: ${fechaLegible(x.fecha)}',
+          if (nCopias(x) > 1) 'Hay ${nCopias(x)} copias de este archivo en los resultados.',
+        ].join('\n'),
+        columnas: [
+          ColumnaTabla(
+            'nombre',
+            'Nombre',
+            ancho: 300,
+            conIcono: true,
+            texto: (x) => x.nombre,
+            celda: (context, x) => Row(
+              children: [
+                Icon(iconoEntrada(x), size: 18, color: colorIcono(context, x)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    x.nombre,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: colorTexto(context, x)),
                   ),
                 ),
-              ),
+              ],
             ),
-          );
-        },
+          ),
+          ColumnaTabla(
+            'copias',
+            'Copias',
+            ancho: 80,
+            texto: (x) => nCopias(x) > 1 ? '${nCopias(x)} copias' : '',
+            orden: (x) => nCopias(x),
+            celda: (context, x) => nCopias(x) <= 1
+                ? const SizedBox()
+                : Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(color: cs.tertiaryContainer, borderRadius: BorderRadius.circular(10)),
+                      child: Text(
+                        '${nCopias(x)} copias',
+                        style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer),
+                      ),
+                    ),
+                  ),
+          ),
+          ColumnaTabla('ubicacion', 'Ubicación', ancho: 300, texto: ubicacion),
+          ColumnaTabla('unidad', 'Unidad', ancho: 150, texto: (x) => x.nombreUnidad),
+          ColumnaTabla(
+            'tamano',
+            'Tamaño',
+            ancho: 100,
+            derecha: true,
+            texto: (x) => x.esCarpeta && x.tamano == 0 ? '' : tamanoLegible(x.tamano),
+            orden: (x) => x.tamano,
+          ),
+          ColumnaTabla(
+            'tipo',
+            'Tipo',
+            ancho: 150,
+            texto: (x) => x.esCarpeta ? 'Carpeta' : (x.tipo.isEmpty ? tipoDe(x).nombre : x.tipo),
+          ),
+          ColumnaTabla('ext', 'Extensión', ancho: 80, texto: (x) => x.extension),
+          ColumnaTabla(
+            'fecha',
+            'Fecha de modificación',
+            ancho: 150,
+            texto: (x) => fechaLegible(x.fecha),
+            orden: (x) => x.fecha,
+          ),
+        ],
       ),
     );
   }
+
+  List<Entrada>? _vistaDe;
+
+  /// Deja la búsqueda en blanco: texto, opciones y resultados.
+  void _limpiar() => setState(() {
+    _consulta.clear();
+    _extensiones.clear();
+    _min.clear();
+    _max.clear();
+    _categorias.clear();
+    _ambito = _Ambito.todo;
+    _que = 0;
+    _elegido = -1;
+    _vista = const [];
+    e.consulta = '';
+    e.resultados = null;
+    _focoConsulta.requestFocus();
+  });
 }

@@ -143,6 +143,25 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
     }
   });
 
+  /// Desmarca [n], que iba incluido con la carpeta [por]: [por] deja de ir entera y se marcan
+  /// por separado todo lo demás que tenía dentro (como en las copias de seguridad de Windows).
+  void _excluir(_Nodo n, String por) => setState(() {
+    _marcadas.remove(por);
+    var actual = _raiz;
+    while (actual.rel != n.rel) {
+      final hijos = actual.hijos ?? const <_Nodo>[];
+      final siguiente = hijos.where((h) => n.rel == h.rel || n.rel.startsWith('${h.rel}/')).firstOrNull;
+      if (siguiente == null) break;
+      // Dentro de la carpeta que iba entera: los hermanos del camino siguen marcados.
+      if (actual.rel == por || actual.rel.startsWith('$por/')) {
+        for (final h in hijos) {
+          if (h != siguiente) _marcadas.add(h.rel);
+        }
+      }
+      actual = siguiente;
+    }
+  });
+
   List<_Nodo> _visibles() {
     final out = <_Nodo>[];
     void rec(_Nodo n) {
@@ -267,27 +286,26 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
                   ),
           ),
           Tooltip(
-            message: heredada ? 'Incluida con «$por»' : '',
+            message: heredada ? 'Incluido con «$por». Quita la marca para dejarlo fuera.' : '',
             child: Checkbox(
               tristate: true,
               value: valor,
-              onChanged: heredada ? null : (_) => _cambiar(n, valor != true),
+              onChanged: (_) => heredada ? _excluir(n, por) : _cambiar(n, valor != true),
             ),
           ),
           Icon(
             n.archivo ? Icons.insert_drive_file_outlined : Icons.folder,
             size: 18,
-            color: heredada ? cs.onSurfaceVariant : (n.archivo ? cs.primary : Colors.amber.shade700),
+            color: n.archivo ? cs.primary : Colors.amber.shade700,
           ),
           const SizedBox(width: 6),
           Expanded(
             child: InkWell(
-              onTap: heredada ? null : () => _cambiar(n, valor != true),
+              onTap: () => heredada ? _excluir(n, por) : _cambiar(n, valor != true),
               onDoubleTap: n.archivo ? null : () => n.abierto ? setState(() => n.abierto = false) : _abrir(n),
               child: Text(
                 n.error != null ? '${n.nombre}  (no se puede leer)' : n.nombre,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: heredada ? cs.onSurfaceVariant : null),
               ),
             ),
           ),

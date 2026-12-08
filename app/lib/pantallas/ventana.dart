@@ -572,13 +572,16 @@ class _BarraModulos extends StatelessWidget {
                     ),
                     modulo(Icons.library_books_outlined, 'Catálogo', m: Modulo.catalogo),
                     modulo(Icons.search, 'Buscar', m: Modulo.buscar),
-                    modulo(Icons.album_outlined, 'Ripear CD', fase: 'fase 3'),
-                    modulo(Icons.movie_outlined, 'Ripear DVD', fase: 'fase 5'),
-                    modulo(Icons.graphic_eq, 'Convertir audio', fase: 'fase 3'),
-                    modulo(Icons.video_settings_outlined, 'Convertir vídeo', fase: 'fase 5'),
-                    modulo(Icons.sell_outlined, 'Etiquetar', fase: 'fase 2'),
-                    modulo(Icons.sports_esports_outlined, 'Juegos', fase: 'fase 4'),
-                    modulo(Icons.local_fire_department_outlined, 'Grabar', fase: 'fase 6'),
+                    // Solo en «TotalTeca 2026 Multimedia Suite» (--dart-define=SUITE_MULTIMEDIA=true).
+                    if (suiteMultimedia) ...[
+                      modulo(Icons.album_outlined, 'Ripear CD', fase: 'fase 3'),
+                      modulo(Icons.movie_outlined, 'Ripear DVD', fase: 'fase 5'),
+                      modulo(Icons.graphic_eq, 'Convertir audio', fase: 'fase 3'),
+                      modulo(Icons.video_settings_outlined, 'Convertir vídeo', fase: 'fase 5'),
+                      modulo(Icons.sell_outlined, 'Etiquetar', fase: 'fase 2'),
+                      modulo(Icons.sports_esports_outlined, 'Juegos', fase: 'fase 4'),
+                      modulo(Icons.local_fire_department_outlined, 'Grabar', fase: 'fase 6'),
+                    ],
                     modulo(Icons.summarize_outlined, 'Informes', m: Modulo.informes),
                   ],
                 ),
@@ -590,6 +593,12 @@ class _BarraModulos extends StatelessWidget {
               onSelected: (v) {
                 if (v is ThemeMode) estado.cambiarTema(v);
                 if (v == 'avisar') estado.cambiarAvisarUnidades(!estado.ajustes.avisarUnidades);
+                if (v is int) {
+                  estado.ajustes.copiasSeguridad = v;
+                  Catalogo.copiasDeSeguridad = v;
+                  estado.ajustes.guardar();
+                  estado.avisar();
+                }
                 if (v == 'ultimo') {
                   estado.ajustes.abrirUltimos = !estado.ajustes.abrirUltimos;
                   estado.ajustes.guardar();
@@ -623,6 +632,10 @@ class _BarraModulos extends StatelessWidget {
                   checked: estado.ajustes.abrirUltimos,
                   child: const Text('Abrir el último catálogo al arrancar'),
                 ),
+                const PopupMenuDivider(),
+                const PopupMenuItem(enabled: false, height: 32, child: Text('Copias de seguridad al guardar')),
+                for (final (n, t) in [(0, 'Ninguna'), (1, 'La última'), (2, 'Las 2 últimas'), (3, 'Las 3 últimas')])
+                  CheckedPopupMenuItem(value: n, checked: estado.ajustes.copiasSeguridad == n, child: Text(t)),
               ],
             ),
             IconButton(
@@ -681,7 +694,7 @@ class _BarraEstadoState extends State<_BarraEstado> {
                   liveRegion: true,
                   child: Text(
                     '${e.tarea}  ${dosCifras(transcurrido.inMinutes)}:${dosCifras(transcurrido.inSeconds % 60)}'
-                    '${e.tareaDeLectura && Catalogo.leidos() > 0 ? ' · ${cuenta(Catalogo.leidos(), 'elemento leído', 'elementos leídos')}' : ''}',
+                    '${e.tareaDeLectura && Catalogo.leidos() > 0 ? ' · ${cuenta(Catalogo.leidos(), e.unidadesDeLectura.$1, e.unidadesDeLectura.$2)}' : ''}',
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

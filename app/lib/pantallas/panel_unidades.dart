@@ -9,6 +9,9 @@ import '../util/formato.dart';
 import 'acciones.dart';
 import 'iconos.dart';
 
+/// Unidad elegida en el panel (con un clic o con el botón derecho), para que se vea cuál es.
+final _elegida = ValueNotifier<String?>(null);
+
 class PanelUnidades extends StatelessWidget {
   const PanelUnidades({super.key, required this.estado, this.altoMaximo = 220});
   final EstadoApp estado;
@@ -17,7 +20,7 @@ class PanelUnidades extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([estado, estado.conectadas]),
+      listenable: Listenable.merge([estado, estado.conectadas, _elegida]),
       builder: (context, _) {
         final cs = Theme.of(context).colorScheme;
         final lista = estado.conectadas.lista;
@@ -171,6 +174,7 @@ class PanelUnidades extends StatelessWidget {
     ];
 
     Future<void> mostrarMenu(Offset pos) async {
+      _elegida.value = u.raiz;
       final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
       final f = await showMenu<VoidCallback>(
         context: context,
@@ -191,8 +195,17 @@ class PanelUnidades extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onSecondaryTapDown: (d) => mostrarMenu(d.globalPosition),
       onLongPressStart: (d) => mostrarMenu(d.globalPosition),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 2, 4, 2),
+      onTapDown: (_) => _elegida.value = u.raiz,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+        decoration: _elegida.value == u.raiz
+            ? BoxDecoration(
+                color: cs.secondaryContainer,
+                borderRadius: BorderRadius.circular(6),
+                border: Border(left: BorderSide(color: cs.secondary, width: 4)),
+              )
+            : null,
+        padding: const EdgeInsets.fromLTRB(6, 2, 0, 2),
         child: Row(
           children: [
             Icon(icono, size: 20, color: color),

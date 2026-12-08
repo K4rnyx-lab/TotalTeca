@@ -1,0 +1,280 @@
+// TotalTeca 2026 – tabla con columnas al estilo de Windows: clic en el título para ordenar (otra vez,
+// al revés), arrastrar la separación para cambiar el ancho y doble clic en ella para ajustarlo al
+// contenido. Los anchos se guardan en los ajustes con un prefijo propio de cada pantalla.
+import 'package:material_ui/material_ui.dart';
+
+import '../estado.dart';
+import '../util/ayuda_raton.dart';
+
+class ColumnaTabla<T> {
+  const ColumnaTabla(
+    this.id,
+    this.titulo, {
+    required this.texto,
+    this.ancho = 130,
+    this.derecha = false,
+    this.orden,
+    this.celda,
+    this.conIcono = false,
+  });
+  final String id, titulo;
+  final double ancho;
+  final bool derecha;
+
+  /// Texto de la celda (también se usa para ajustar el ancho y, sin [orden], para ordenar).
+  final String Function(T) texto;
+
+  /// Valor por el que se ordena (números, fechas…).
+  final Comparable<Object?> Function(T)? orden;
+
+  /// Celda a medida (icono, etiquetas…); si no, el texto.
+  final Widget Function(BuildContext, T)? celda;
+
+  /// La celda lleva un icono delante (se suma al ajustar el ancho).
+  final bool conIcono;
+}
+
+class Tabla<T> extends StatefulWidget {
+  const Tabla({
+    super.key,
+    required this.estado,
+    required this.prefijo,
+    required this.columnas,
+    required this.filas,
+    this.elegida,
+    this.alPulsar,
+    this.alDobleClic,
+    this.alBotonDerecho,
+    this.ayuda,
+    this.colorTexto,
+    this.alto = 30,
+    this.vacia = 'No hay nada.',
+    this.ordenInicial,
+    this.alOrdenar,
+  });
+  final EstadoApp estado;
+  final String prefijo;
+  final List<ColumnaTabla<T>> columnas;
+  final List<T> filas;
+  final bool Function(T)? elegida;
+  final void Function(T)? alPulsar, alDobleClic;
+  final void Function(T, Offset)? alBotonDerecho;
+  final String Function(T)? ayuda;
+  final Color? Function(BuildContext, T)? colorTexto;
+  final double alto;
+  final String vacia;
+  final String? ordenInicial;
+
+  /// Avisa del orden nuevo con las filas ya ordenadas (para moverse con el teclado).
+  final void Function(List<T>)? alOrdenar;
+
+  @override
+  State<Tabla<T>> createState() => _TablaState<T>();
+}
+
+class _TablaState<T> extends State<Tabla<T>> {
+  late String? _orden = widget.ordenInicial;
+  bool _asc = true;
+  final _scroll = ScrollController();
+  final _lados = ScrollController();
+
+  Map<String, double> get _anchos => widget.estado.ajustes.anchosColumnas;
+  double _ancho(ColumnaTabla<T> c) => _anchos['${widget.prefijo}.${c.id}'] ?? c.ancho;
+
+  @override
+  void didUpdateWidget(Tabla<T> old) {
+    super.didUpdateWidget(old);
+    // Filas nuevas con un orden elegido: se avisa del orden en que se ven.
+    if (!identical(old.filas, widget.filas) && _orden != null && widget.alOrdenar != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.alOrdenar!(ordenadas);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _lados.dispose();
+    super.dispose();
+  }
+
+  List<T> get ordenadas {
+    final f = [...widget.filas];
+    final c = widget.columnas.where((x) => x.id == _orden).firstOrNull;
+    if (c == null) return f;
+    final clave = c.orden ?? (T x) => c.texto(x).toLowerCase();
+    f.sort((a, b) {
+      final r = clave(a).compareTo(clave(b));
+      return _asc ? r : -r;
+    });
+    return f;
+  }
+
+  void _ordenar(ColumnaTabla<T> c) {
+    setState(() {
+      if (_orden == c.id) {
+        _asc = !_asc;
+      } else {
+        _orden = c.id;
+        _asc = true;
+      }
+    });
+    widget.alOrdenar?.call(ordenadas);
+  }
+
+  void _ajustar(ColumnaTabla<T> c) {
+    final estilo = DefaultTextStyle.of(context).style;
+    final escala = MediaQuery.textScalerOf(context);
+    double medir(String t, {FontWeight? peso}) => (TextPainter(
+      text: TextSpan(
+        text: t,
+        style: estilo.copyWith(fontWeight: peso),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: escala,
+      maxLines: 1,
+    )..layout()).width;
+    var w = medir(c.titulo, peso: FontWeight.w600) + 18;
+    for (final x in widget.filas) {
+      final m = medir(c.texto(x)) + (c.conIcono ? 28 : 0);
+      if (m > w) w = m;
+    }
+    setState(() => _anchos['${widget.prefijo}.${c.id}'] = (w + 14).clamp(40, 1200).toDouble());
+    widget.estado.ajustes.guardar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final filas = ordenadas;
+    final anchoTotal = widget.columnas.fold<double>(16, (s, c) => s + _ancho(c));
+    final tabla = Column(
+      children: [
+        Material(
+          color: cs.surfaceContainer,
+          child: SizedBox(
+            height: 30,
+            child: Row(
+              children: [
+                const SizedBox(width: 8),
+                for (final c in widget.columnas)
+                  SizedBox(
+                    width: _ancho(c),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: InkWell(
+                            onTap: () => _ordenar(c),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                              child: Row(
+                                mainAxisAlignment: c.derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      c.titulo,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                  if (_orden == c.id)
+                                    Icon(_asc ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          right: 0,
+                          top: 4,
+                          bottom: 4,
+                          width: 8,
+                          child: MouseRegion(
+                            cursor: SystemMouseCursors.resizeColumn,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onHorizontalDragUpdate: (d) => setState(
+                                () => _anchos['${widget.prefijo}.${c.id}'] = (_ancho(c) + d.delta.dx).clamp(40, 1200),
+                              ),
+                              onHorizontalDragEnd: (_) => widget.estado.ajustes.guardar(),
+                              onDoubleTap: () => _ajustar(c),
+                              child: Center(child: Container(width: 1, color: cs.outlineVariant)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(width: 8),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: filas.isEmpty
+              ? Center(child: Text(widget.vacia))
+              : ListView.builder(
+                  controller: _scroll,
+                  itemExtent: widget.alto,
+                  itemCount: filas.length,
+                  itemBuilder: (context, i) {
+                    final x = filas[i];
+                    final elegida = widget.elegida?.call(x) ?? false;
+                    final color = widget.colorTexto?.call(context, x);
+                    Widget fila = Material(
+                      color: elegida ? cs.secondaryContainer : Colors.transparent,
+                      child: InkWell(
+                        onTap: widget.alPulsar == null ? null : () => widget.alPulsar!(x),
+                        onDoubleTap: widget.alDobleClic == null ? null : () => widget.alDobleClic!(x),
+                        onSecondaryTapDown: widget.alBotonDerecho == null
+                            ? null
+                            : (d) => widget.alBotonDerecho!(x, d.globalPosition),
+                        child: Row(
+                          children: [
+                            const SizedBox(width: 8),
+                            for (final c in widget.columnas)
+                              SizedBox(
+                                width: _ancho(c),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                                  child: c.celda != null
+                                      ? c.celda!(context, x)
+                                      : Text(
+                                          c.texto(x),
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: c.derecha ? TextAlign.right : TextAlign.left,
+                                          style: color == null ? null : TextStyle(color: color),
+                                        ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                    final ayuda = widget.ayuda?.call(x);
+                    if (ayuda != null && ayuda.isNotEmpty) fila = AyudaRaton(mensaje: ayuda, child: fila);
+                    return fila;
+                  },
+                ),
+        ),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, caja) {
+        if (anchoTotal <= caja.maxWidth + 0.5) return tabla;
+        return Scrollbar(
+          controller: _lados,
+          thumbVisibility: true,
+          child: SingleChildScrollView(
+            controller: _lados,
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(width: anchoTotal, child: tabla),
+          ),
+        );
+      },
+    );
+  }
+}

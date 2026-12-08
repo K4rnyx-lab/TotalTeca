@@ -39,7 +39,7 @@ class TotalTecaApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: estado,
     builder: (context, _) => MaterialApp(
-      title: 'TotalTeca 2026',
+      title: nombrePrograma,
       debugShowCheckedModeBanner: false,
       theme: tema(Brightness.light),
       darkTheme: tema(Brightness.dark),

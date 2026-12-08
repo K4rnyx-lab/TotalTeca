@@ -286,6 +286,7 @@ void main() {
   });
 
   test('copias de seguridad al guardar: se guardan las 3 últimas versiones', () async {
+    Catalogo.copiasDeSeguridad = 3;
     final ruta = p.join(trabajo.path, 'ConCopias.tteca');
     final c = await Catalogo.abrir(ruta);
     for (var i = 0; i < 5; i++) {
