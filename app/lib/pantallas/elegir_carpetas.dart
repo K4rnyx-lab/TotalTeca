@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 
 /// Lo elegido: carpetas relativas a la ruta (con '/') y si van juntas en una unidad.
@@ -267,62 +268,71 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
     final heredada = por != null && por != n.rel; // la incluye una carpeta de más arriba
     final bool? valor = por != null ? true : (_tieneMarcadasDentro(n.rel) ? null : false);
     final sinHijos = n.archivo || (n.hijos != null && n.hijos!.isEmpty);
-    return Padding(
-      padding: EdgeInsets.only(left: 4.0 + n.nivel * 20),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 28,
-            child: sinHijos
-                ? null
-                : n.cargando
-                ? const Padding(padding: EdgeInsets.all(6), child: CircularProgressIndicator(strokeWidth: 2))
-                : IconButton(
-                    iconSize: 18,
-                    padding: EdgeInsets.zero,
-                    tooltip: n.abierto ? 'Cerrar' : 'Ver subcarpetas',
-                    icon: Icon(n.abierto ? Icons.expand_more : Icons.chevron_right),
-                    onPressed: () => n.abierto ? setState(() => n.abierto = false) : _abrir(n),
-                  ),
-          ),
-          Tooltip(
-            message: heredada ? 'Incluido con «$por». Quita la marca para dejarlo fuera.' : '',
-            child: Checkbox(
-              tristate: true,
-              value: valor,
-              onChanged: (_) => heredada ? _excluir(n, por) : _cambiar(n, valor != true),
+    return AyudaRaton(
+      mensaje: [
+        '${n.archivo ? 'Archivo' : 'Carpeta'}: ${n.nombre}',
+        p.joinAll([widget.raiz, ...n.rel.split('/')]),
+        if (n.archivo) 'Tamaño: ${tamanoLegible(n.tamano)}',
+        if (!n.archivo && n.hijos != null) cuenta(n.hijos!.length, 'elemento', 'elementos'),
+        if (heredada) 'Incluido con «$por»',
+      ].join('\n'),
+      child: Padding(
+        padding: EdgeInsets.only(left: 4.0 + n.nivel * 20),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 28,
+              child: sinHijos
+                  ? null
+                  : n.cargando
+                  ? const Padding(padding: EdgeInsets.all(6), child: CircularProgressIndicator(strokeWidth: 2))
+                  : IconButton(
+                      iconSize: 18,
+                      padding: EdgeInsets.zero,
+                      tooltip: n.abierto ? 'Cerrar' : 'Ver subcarpetas',
+                      icon: Icon(n.abierto ? Icons.expand_more : Icons.chevron_right),
+                      onPressed: () => n.abierto ? setState(() => n.abierto = false) : _abrir(n),
+                    ),
             ),
-          ),
-          Icon(
-            n.archivo ? Icons.insert_drive_file_outlined : Icons.folder,
-            size: 18,
-            color: n.archivo ? cs.primary : Colors.amber.shade700,
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: InkWell(
-              onTap: () => heredada ? _excluir(n, por) : _cambiar(n, valor != true),
-              onDoubleTap: n.archivo ? null : () => n.abierto ? setState(() => n.abierto = false) : _abrir(n),
-              child: Text(
-                n.error != null ? '${n.nombre}  (no se puede leer)' : n.nombre,
-                overflow: TextOverflow.ellipsis,
+            Tooltip(
+              message: heredada ? 'Incluido con «$por». Quita la marca para dejarlo fuera.' : '',
+              child: Checkbox(
+                tristate: true,
+                value: valor,
+                onChanged: (_) => heredada ? _excluir(n, por) : _cambiar(n, valor != true),
               ),
             ),
-          ),
-          if (n.archivo)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Text(tamanoLegible(n.tamano), style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-            )
-          else if (!heredada)
-            IconButton(
-              iconSize: 18,
-              visualDensity: VisualDensity.compact,
-              tooltip: 'Marcar todos los archivos de esta carpeta (sin sus subcarpetas)',
-              icon: const Icon(Icons.playlist_add_check),
-              onPressed: () => _marcarArchivos(n),
+            Icon(
+              n.archivo ? Icons.insert_drive_file_outlined : Icons.folder,
+              size: 18,
+              color: n.archivo ? cs.primary : Colors.amber.shade700,
             ),
-        ],
+            const SizedBox(width: 6),
+            Expanded(
+              child: InkWell(
+                onTap: () => heredada ? _excluir(n, por) : _cambiar(n, valor != true),
+                onDoubleTap: n.archivo ? null : () => n.abierto ? setState(() => n.abierto = false) : _abrir(n),
+                child: Text(
+                  n.error != null ? '${n.nombre}  (no se puede leer)' : n.nombre,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            if (n.archivo)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Text(tamanoLegible(n.tamano), style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+              )
+            else if (!heredada)
+              IconButton(
+                iconSize: 18,
+                visualDensity: VisualDensity.compact,
+                tooltip: 'Marcar todos los archivos de esta carpeta (sin sus subcarpetas)',
+                icon: const Icon(Icons.playlist_add_check),
+                onPressed: () => _marcarArchivos(n),
+              ),
+          ],
+        ),
       ),
     );
   }

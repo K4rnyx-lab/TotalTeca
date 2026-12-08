@@ -1,5 +1,7 @@
 // TotalTeca 2026 – módulo Catálogo: árbol de grupos, unidades y carpetas a la
 // izquierda; contenido a la derecha; ficha rápida abajo.
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -943,15 +945,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                               conCasilla: e.modoSeleccion,
                               alMarcar: () => e.alternarMarca(claves[i]),
                               semantica: '${x.esCarpeta ? 'Carpeta' : 'Archivo'} ${x.nombre}',
-                              ayuda: [
-                                x.nombre,
-                                'Tipo: ${ctx.texto('tipo', x)}',
-                                if (!x.esCarpeta || x.tamano > 0) 'Tamaño: ${tamanoLegible(x.tamano)}',
-                                if (x.fecha > 0) 'Modificado: ${fechaLegible(x.fecha)}',
-                                if (x.duracion > 0) 'Duración: ${duracionLegible(x.duracion)}',
-                                if (x.comentario.isNotEmpty) 'Comentario: ${x.comentario}',
-                                'En: ${ctx.texto('unidad', x)}${ctx.rutaCarpeta.isEmpty ? '' : ' › ${ctx.rutaCarpeta}'}',
-                              ].join('\n'),
+                              ayuda: ayudaEntrada(e, x),
                               onTap: () {
                                 if (_clicDeMarca(i, claves)) return;
                                 // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
@@ -1404,47 +1398,112 @@ class _Fila extends StatelessWidget {
 }
 
 /// Lo que se ve al dejar el ratón sobre un catálogo, grupo, unidad o carpeta (árbol y lista).
+/// Información de un grupo, unidad, carpeta… para el recuadro al pasar el ratón: todo lo que
+/// haya guardado en el catálogo (lo que está vacío no se muestra).
 String ayudaNodo(EstadoApp e, Nodo n) {
   String tam(List<Unidad> us) => tamanoLegible(us.fold<int>(0, (s, u) => s + u.usado));
   String archivos(List<Unidad> us) => cuenta(us.fold<int>(0, (s, u) => s + u.archivos), 'archivo', 'archivos');
+  String carpetas(List<Unidad> us) => cuenta(us.fold<int>(0, (s, u) => s + u.carpetas), 'carpeta', 'carpetas');
   switch (n) {
     case NodoRaiz():
+      final c = e.catalogo;
+      var enDisco = '';
+      var guardado = '';
+      try {
+        final f = File(c!.ruta);
+        if (f.existsSync()) {
+          enDisco = tamanoLegible(f.lengthSync());
+          guardado = fechaLegible(f.lastModifiedSync().millisecondsSinceEpoch ~/ 1000);
+        }
+      } catch (_) {}
       return [
-        'Catálogo: ${e.catalogo?.nombre ?? ''}',
-        e.catalogo?.ruta ?? '',
-        '${cuenta(e.unidades.length, 'unidad', 'unidades')} · ${archivos(e.unidades)} · ${tam(e.unidades)}',
+        'Catálogo: ${c?.nombre ?? ''}',
+        c?.ruta ?? '',
+        if (c != null) 'Formato: ${c.comprimido ? 'comprimido (.tteca)' : 'sin comprimir'}',
+        '${cuenta(e.gruposHijos(null).length, 'grupo', 'grupos')} · ${cuenta(e.unidades.length, 'unidad', 'unidades')}',
+        '${carpetas(e.unidades)} · ${archivos(e.unidades)} · ${tam(e.unidades)}',
+        if (enDisco.isNotEmpty) 'Ocupa en disco: $enDisco',
+        if (guardado.isNotEmpty) 'Guardado: $guardado',
+        if (c != null && c.cambiosSinGuardar) 'Hay cambios sin guardar',
       ].join('\n');
     case NodoGrupo(:final id):
       final g = e.grupo(id);
       final us = e.unidadesDeGrupo(id, conSubgrupos: true);
+      final sub = e.gruposHijos(id).length;
+      final padre = g?.padre == null ? null : e.grupo(g!.padre!);
       return [
         'Grupo: ${g?.nombre ?? ''}',
-        '${cuenta(us.length, 'unidad', 'unidades')} · ${archivos(us)} · ${tam(us)}',
-        if (g != null && g.modificado.isNotEmpty) 'Último cambio: ${fechaIsoLegible(g.modificado)}',
-        if (g != null && g.descripcion.isNotEmpty) g.descripcion,
+        if (padre != null) 'Dentro de: ${padre.nombre}',
+        [if (sub > 0) cuenta(sub, 'subgrupo', 'subgrupos'), cuenta(us.length, 'unidad', 'unidades')].join(' · '),
+        '${carpetas(us)} · ${archivos(us)} · ${tam(us)}',
+        if (g != null && g.creado.isNotEmpty) 'Creado: ${fechaIsoLegible(g.creado)}',
+        if (g != null && g.modificado.isNotEmpty && g.modificado != g.creado)
+          'Último cambio: ${fechaIsoLegible(g.modificado)}',
+        if (g != null && g.descripcion.isNotEmpty) 'Descripción: ${g.descripcion}',
       ].join('\n');
     case NodoSinGrupo():
       final us = e.unidadesSinGrupo();
-      return 'Unidades que no están en ningún grupo\n${cuenta(us.length, 'unidad', 'unidades')} · ${archivos(us)} · ${tam(us)}';
+      return [
+        'Sin grupo: unidades que no están en ningún grupo',
+        cuenta(us.length, 'unidad', 'unidades'),
+        '${carpetas(us)} · ${archivos(us)} · ${tam(us)}',
+      ].join('\n');
     case NodoUnidad(:final id):
       final u = e.unidad(id);
       if (u == null) return '';
+      final grupos = [
+        for (final g in e.grupos)
+          if (g.unidadesDirectas.contains(u.id)) g.nombre,
+      ];
       return [
         '${nombreSoporte(u.tipoSoporte)}: ${u.nombre}',
         if (u.etiqueta.isNotEmpty && u.etiqueta != u.nombre) 'Etiqueta: ${u.etiqueta}',
-        'Usado: ${tamanoLegible(u.usado)}${u.capacidad > 0 ? ' de ${tamanoLegible(u.capacidad)}' : ''}',
+        if (u.alias.isNotEmpty) 'Otros nombres: ${u.alias}',
+        if (grupos.isNotEmpty) 'Grupo: ${grupos.join(', ')}',
+        'Usado: ${tamanoLegible(u.usado)}${u.capacidad > 0 ? ' de ${tamanoLegible(u.capacidad)}' : ''}'
+            '${u.libre > 0 ? ' · libre: ${tamanoLegible(u.libre)}' : ''}',
         '${cuenta(u.carpetas, 'carpeta', 'carpetas')} · ${cuenta(u.archivos, 'archivo', 'archivos')}',
+        if (u.sistemaArchivos.isNotEmpty) 'Sistema de archivos: ${u.sistemaArchivos}',
+        if (u.serie.isNotEmpty) 'Número de serie: ${u.serie}',
+        if (u.rutaOrigen.isNotEmpty) 'Leída de: ${u.rutaOrigen}',
+        if (u.soloCarpetas.isNotEmpty)
+          'Solo: ${u.soloCarpetas.take(5).join(', ')}${u.soloCarpetas.length > 5 ? ' y ${u.soloCarpetas.length - 5} más' : ''}',
         if (u.catalogada.isNotEmpty) 'Catalogada: ${fechaIsoLegible(u.catalogada)}',
         if (u.modificada.isNotEmpty && u.modificada != u.catalogada) 'Actualizada: ${fechaIsoLegible(u.modificada)}',
         if (u.ubicacion.isNotEmpty) 'Ubicación: ${u.ubicacion}',
+        if (u.codigo.isNotEmpty) 'Código: ${u.codigo}',
+        if (u.codigoBarras.isNotEmpty) 'Código de barras: ${u.codigoBarras}',
+        if (u.descripcion.isNotEmpty) 'Descripción: ${u.descripcion}',
       ].join('\n');
     case NodoCarpeta(:final carpeta):
-      return [
-        'Carpeta: ${carpeta.nombre}',
-        e.catalogo?.rutaDe(carpeta.id) ?? '',
-        if (carpeta.fecha > 0) 'Modificada: ${fechaLegible(carpeta.fecha)}',
-      ].join('\n');
+      return ayudaEntrada(e, carpeta);
   }
+}
+
+/// Información de un archivo o carpeta del catálogo para el recuadro al pasar el ratón.
+String ayudaEntrada(EstadoApp e, Entrada x) {
+  var ruta = x.ruta;
+  if (ruta.isEmpty) {
+    try {
+      ruta = e.catalogo?.rutaDe(x.id) ?? '';
+    } catch (_) {}
+  }
+  final unidad = x.nombreUnidad.isNotEmpty ? x.nombreUnidad : (e.unidad(x.unidad)?.nombre ?? '');
+  final k = ruta.lastIndexOf('\\');
+  final dentro = k > 0 ? ruta.substring(0, k) : ruta;
+  final atributos = atributosLegibles(x.atributos);
+  return [
+    '${x.esCarpeta ? 'Carpeta' : 'Archivo'}: ${x.nombre}',
+    if (!x.esCarpeta) 'Tipo: ${x.tipo.isNotEmpty ? x.tipo : tipoDe(x).nombre}',
+    if (!x.esCarpeta || x.tamano > 0) 'Tamaño: ${tamanoLegible(x.tamano)}',
+    if (x.fecha > 0) 'Modificado: ${fechaLegible(x.fecha)}',
+    if (x.duracion > 0) 'Duración: ${duracionLegible(x.duracion)}',
+    if (atributos.isNotEmpty) 'Atributos: $atributos',
+    if (x.nombresAlternativos.isNotEmpty) 'Otros nombres: ${x.nombresAlternativos}',
+    if (x.comentario.isNotEmpty) 'Comentario: ${x.comentario}',
+    if (unidad.isNotEmpty) 'Unidad: $unidad',
+    if (dentro.isNotEmpty) 'En: $dentro',
+  ].join('\n');
 }
 
 /// Un grupo, «Sin grupo» o una unidad en la lista de la derecha.

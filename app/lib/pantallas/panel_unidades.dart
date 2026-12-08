@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../estado.dart';
 import '../nucleo/modelos.dart';
 import '../util/conectadas.dart';
+import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
 import 'iconos.dart';
@@ -191,47 +192,59 @@ class PanelUnidades extends StatelessWidget {
       f?.call();
     }
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onSecondaryTapDown: (d) => mostrarMenu(d.globalPosition),
-      onLongPressStart: (d) => mostrarMenu(d.globalPosition),
-      onTapDown: (_) => _elegida.value = u.raiz,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-        decoration: _elegida.value == u.raiz
-            ? BoxDecoration(
-                color: cs.secondaryContainer,
-                borderRadius: BorderRadius.circular(6),
-                border: Border(left: BorderSide(color: cs.secondary, width: 4)),
-              )
-            : null,
-        padding: const EdgeInsets.fromLTRB(6, 2, 0, 2),
-        child: Row(
-          children: [
-            Icon(icono, size: 20, color: color),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('${u.letra}  $nombre', maxLines: 1, overflow: TextOverflow.ellipsis),
-                  Text(
-                    detalle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                  ),
-                ],
+    final ayuda = [
+      '${u.letra}  $nombre',
+      if (detalle.isNotEmpty) detalle,
+      if (v != null && v.sistemaArchivos.isNotEmpty) 'Sistema de archivos: ${v.sistemaArchivos}',
+      if (v != null && v.serie.isNotEmpty) 'Número de serie: ${v.serie}',
+      if (v != null && v.capacidad > 0) 'Libre: ${tamanoLegible(v.libre)} de ${tamanoLegible(v.capacidad)}',
+      if (u.expulsable) (quitar ? 'Se puede quitar con seguridad' : 'Se puede expulsar'),
+      'Botón derecho: más opciones',
+    ].join('\n');
+    return AyudaRaton(
+      mensaje: ayuda,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onSecondaryTapDown: (d) => mostrarMenu(d.globalPosition),
+        onLongPressStart: (d) => mostrarMenu(d.globalPosition),
+        onTapDown: (_) => _elegida.value = u.raiz,
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+          decoration: _elegida.value == u.raiz
+              ? BoxDecoration(
+                  color: cs.secondaryContainer,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border(left: BorderSide(color: cs.secondary, width: 4)),
+                )
+              : null,
+          padding: const EdgeInsets.fromLTRB(6, 2, 0, 2),
+          child: Row(
+            children: [
+              Icon(icono, size: 20, color: color),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${u.letra}  $nombre', maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(
+                      detalle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            for (final (i, t, f) in acciones)
-              IconButton(
-                tooltip: t.replaceAll('…', ''),
-                visualDensity: VisualDensity.compact,
-                icon: Icon(i, size: 20),
-                onPressed: f,
-              ),
-          ],
+              for (final (i, t, f) in acciones)
+                IconButton(
+                  tooltip: t.replaceAll('…', ''),
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(i, size: 20),
+                  onPressed: f,
+                ),
+            ],
+          ),
         ),
       ),
     );
