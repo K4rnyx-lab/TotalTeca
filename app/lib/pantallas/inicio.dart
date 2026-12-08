@@ -1,4 +1,4 @@
-// TotalTeca 2026 – pantalla de bienvenida (sin catálogo abierto).
+// TotalTeca 2026 – pantalla de inicio (con o sin catálogo abierto).
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +25,7 @@ class Inicio extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final recientes = estado.ajustes.recientes;
+    final abierto = estado.catalogo;
     Widget grande(IconData i, String titulo, String texto, VoidCallback? f) => SizedBox(
       width: 230,
       child: Card(
@@ -58,6 +59,38 @@ class Inicio extends StatelessWidget {
             Text('TotalTeca 2026', style: t.headlineMedium),
             Text('Catalogador Y Gestor Multimedia', style: t.titleMedium),
             const SizedBox(height: 28),
+            if (abierto != null) ...[
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 714),
+                child: Card(
+                  color: Theme.of(context).colorScheme.secondaryContainer,
+                  child: ListTile(
+                    leading: const Icon(Icons.library_books_outlined, size: 32),
+                    title: Text('Continuar con «${abierto.nombre}»', style: t.titleMedium),
+                    subtitle: Text(
+                      '${abierto.ruta}${abierto.cambiosSinGuardar ? ' · cambios sin guardar' : ''}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onTap: estado.verCatalogo,
+                    trailing: Wrap(
+                      spacing: 4,
+                      children: [
+                        FilledButton.icon(
+                          icon: const Icon(Icons.arrow_forward),
+                          onPressed: estado.verCatalogo,
+                          label: const Text('Continuar'),
+                        ),
+                        OutlinedButton(
+                          onPressed: estado.tarea != null ? null : () => cerrarCatalogo(context, estado),
+                          child: const Text('Cerrar catálogo'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
             Wrap(
               spacing: 12,
               runSpacing: 12,
@@ -123,16 +156,21 @@ class Inicio extends StatelessWidget {
                           builder: (context) {
                             final existe = File(r).existsSync();
                             final cs = Theme.of(context).colorScheme;
+                            final esElAbierto = abierto != null && p.equals(abierto.ruta, r);
                             return ListTile(
                               dense: true,
                               leading: Icon(existe ? Icons.history : Icons.link_off, color: existe ? null : cs.error),
-                              title: Text(p.basename(r)),
+                              title: Text(esElAbierto ? '${p.basename(r)}  (abierto)' : p.basename(r)),
                               subtitle: Text(
                                 existe ? p.dirname(r) : '${p.dirname(r)} · no se encuentra (¿disco desconectado?)',
                                 overflow: TextOverflow.ellipsis,
                                 style: existe ? null : TextStyle(color: cs.error),
                               ),
-                              onTap: abrirReciente == null ? null : () => abrirReciente!(r),
+                              onTap: esElAbierto
+                                  ? estado.verCatalogo
+                                  : abrirReciente == null
+                                  ? null
+                                  : () => abrirReciente!(r),
                               trailing: IconButton(
                                 tooltip: 'Quitar de la lista (el archivo no se borra)',
                                 icon: const Icon(Icons.close, size: 18),

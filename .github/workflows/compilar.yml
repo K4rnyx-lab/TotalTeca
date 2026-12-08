@@ -81,7 +81,13 @@ jobs:
       - name: Preparar versión portable
         shell: pwsh
         run: |
-          $dest = "portable/TotalTeca"
+          # Nombre con versión, fecha y hora (de España) y número de compilación, para que cada
+          # descarga y su carpeta tengan un nombre distinto y no se sobrescriban al extraerlas.
+          $version = ((Select-String -Path app/pubspec.yaml -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value)
+          $hora = [System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId((Get-Date), 'Romance Standard Time')
+          $nombre = "TotalTeca-$version-$($hora.ToString('yyyyMMdd-HHmm'))-n${{ github.run_number }}"
+          "NOMBRE_PORTABLE=$nombre-Windows-x64-portable" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          $dest = "portable/$nombre"
           New-Item -ItemType Directory -Force $dest | Out-Null
           Copy-Item -Recurse app/build/windows/x64/runner/Release/* $dest
           $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -property installationPath
@@ -94,6 +100,6 @@ jobs:
       - name: Guardar versión portable
         uses: actions/upload-artifact@v4
         with:
-          name: TotalTeca-Windows-x64-portable
+          name: ${{ env.NOMBRE_PORTABLE }}
           path: portable/
           retention-days: 14

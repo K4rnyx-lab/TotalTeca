@@ -9,6 +9,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <ctime>
 #include <unordered_map>
 #include <vector>
 
@@ -24,6 +25,21 @@ struct TTCatalog {
 };
 
 namespace {
+
+// Fecha y hora actuales en UTC, como las demás fechas del catálogo ("2026-12-08T10:30:00").
+std::string ahora_utc() {
+    std::time_t t = std::time(nullptr);
+    std::tm tm{};
+#ifdef _WIN32
+    gmtime_s(&tm, &t);
+#else
+    gmtime_r(&t, &tm);
+#endif
+    char buf[32];
+    std::strftime(buf, sizeof buf, "%Y-%m-%dT%H:%M:%SZ", &tm);
+    return buf;
+}
+
 
 thread_local std::string g_error;
 
@@ -187,6 +203,7 @@ int64_t tt_group_add(TTCatalog* c, const char* name, int64_t parent_id) {
         totalteca::Group g;
         g.name = n;
         if (parent_id > 0) g.parent_id = parent_id;
+        g.created = g.modified = ahora_utc();
         return c->cat->add_group(g);
     } catch (const std::exception& e) {
         g_error = e.what();
@@ -285,7 +302,7 @@ int tt_rename(TTCatalog* c, const char* kind, int64_t id, const char* name) {
         in_transaction(*c->cat, [&](sqlite3* db) {
             int64_t n = 0;
             if (k == "grupo") {
-                n = Sql(db, "UPDATE groups SET name=? WHERE id=?").t(1, clean_name(name, "El grupo")).i(2, id).run();
+                n = Sql(db, "UPDATE groups SET name=?, modified=strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id=?").t(1, clean_name(name, "El grupo")).i(2, id).run();
             } else if (k == "unidad") {
                 n = Sql(db, "UPDATE units SET name=? WHERE id=?").t(1, clean_name(name, "La unidad")).i(2, id).run();
             } else if (k == "entrada") {
@@ -457,7 +474,7 @@ int tt_group_set_parent(TTCatalog* c, int64_t group_id, int64_t parent_id) {
                 q.i(1, group_id).i(2, parent_id);
                 if (q.row()) throw std::runtime_error("Un grupo no puede ir dentro de sí mismo ni de sus subgrupos.");
             }
-            Sql u(db, "UPDATE groups SET parent_id=? WHERE id=?");
+            Sql u(db, "UPDATE groups SET parent_id=?, modified=strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id=?");
             if (parent_id > 0) u.i(1, parent_id);
             else sqlite3_bind_null(u.st, 1);
             if (u.i(2, group_id).run() == 0) throw std::runtime_error("El grupo no existe en el catálogo.");
@@ -497,7 +514,7 @@ char* tt_groups(TTCatalog* c) {
             direct += "]";
             Obj o;
             o.num("id", g.id).add("parent_id", g.parent_id ? jn(*g.parent_id) : "null").str("name", g.name)
-                .str("description", g.description).str("created", g.created).add("units", ids)
+                .str("description", g.description).str("created", g.created).str("modified", g.modified).add("units", ids)
                 .add("direct_units", direct);
             out += (out.size() > 1 ? "," : "") + o.done();
         }

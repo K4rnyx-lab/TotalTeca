@@ -262,51 +262,57 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
   final que = carpeta == null ? '«${u.nombre}»' : 'la carpeta «${carpeta.nombre}»';
   final destino = Destino(e);
   final nombre = TextEditingController(text: carpeta?.nombre ?? u.nombre);
+  var quitarOrigen = mover; // se puede cambiar en el cuadro: mover = copiar y quitar del origen
   final ok = await showDialog<bool>(
     context: context,
-    builder: (dlg) => AlertDialog(
-      title: Text('${mover ? 'Mover' : 'Copiar'} $que a…'),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (carpeta != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text('La carpeta, con todo su contenido, pasa a ser una unidad nueva en el destino.'),
+    builder: (dlg) => StatefulBuilder(
+      builder: (dlg, setD) => AlertDialog(
+        title: Text('${quitarOrigen ? 'Mover' : 'Copiar'} $que a…'),
+        content: SizedBox(
+          width: 520,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (carpeta != null)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: Text('La carpeta, con todo su contenido, pasa a ser una unidad nueva en el destino.'),
+                  ),
+                TextField(
+                  controller: nombre,
+                  decoration: const InputDecoration(labelText: 'Nombre en el destino'),
                 ),
-              TextField(
-                controller: nombre,
-                decoration: const InputDecoration(labelText: 'Nombre en el destino'),
-              ),
-              const SizedBox(height: 12),
-              SelectorDestino(destino: destino),
-              if (mover) ...[
-                const SizedBox(height: 16),
-                Text(
-                  'Después se quitará de aquí ${carpeta == null ? 'la unidad' : 'la carpeta'} (te lo preguntaré antes). '
-                  'Los archivos de tus discos no se tocan.',
-                  style: TextStyle(color: Theme.of(dlg).colorScheme.onSurfaceVariant),
+                const SizedBox(height: 12),
+                SelectorDestino(destino: destino),
+                const SizedBox(height: 8),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: quitarOrigen,
+                  onChanged: (v) => setD(() => quitarOrigen = v ?? false),
+                  title: Text('Quitar ${carpeta == null ? 'la unidad' : 'la carpeta'} del origen (mover)'),
+                  subtitle: const Text(
+                    'Sin marcar, se copia y se mantiene también aquí. Los archivos de tus discos no se tocan.',
+                  ),
                 ),
               ],
-            ],
+            ),
           ),
         ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dlg, false), child: const Text('Cancelar')),
+          ListenableBuilder(
+            listenable: destino,
+            builder: (_, _) => FilledButton.icon(
+              icon: Icon(quitarOrigen ? Icons.drive_file_move_outline : Icons.copy_all_outlined),
+              onPressed: destino.cargando ? null : () => Navigator.pop(dlg, true),
+              label: Text(quitarOrigen ? 'Mover' : 'Copiar'),
+            ),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dlg, false), child: const Text('Cancelar')),
-        ListenableBuilder(
-          listenable: destino,
-          builder: (_, _) => FilledButton.icon(
-            icon: Icon(mover ? Icons.drive_file_move_outline : Icons.copy_all_outlined),
-            onPressed: destino.cargando ? null : () => Navigator.pop(dlg, true),
-            label: Text(mover ? 'Mover' : 'Copiar'),
-          ),
-        ),
-      ],
     ),
   );
   if (ok != true || !context.mounted) {
@@ -319,7 +325,7 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
   try {
     final grupo = destino.grupoFinal();
     nueva = await e.enTarea(
-      '${mover ? 'Moviendo' : 'Copiando'} $que…',
+      '${quitarOrigen ? 'Moviendo' : 'Copiando'} $que…',
       () => c.copiarA(destino.catalogo, u.id, carpeta: carpeta?.id, grupo: grupo, nombre: nombre.text.trim()),
     );
     if (eraOtro) await e.enTarea('Guardando $nombreDestino…', destino.terminar);
@@ -331,7 +337,7 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
   e.recargar(conservarCarpeta: true);
   if (!context.mounted) return;
   final dondeTexto = eraOtro ? 'en $nombreDestino' : 'en este catálogo';
-  if (mover) {
+  if (quitarOrigen) {
     final quitar = await confirmar(
       context,
       'Quitar de aquí',

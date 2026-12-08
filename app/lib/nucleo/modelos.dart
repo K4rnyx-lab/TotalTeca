@@ -20,11 +20,16 @@ class Grupo {
       padre = j['parent_id'] == null ? null : _i(j['parent_id']),
       nombre = _s(j['name']),
       descripcion = _s(j['description']),
+      creado = _s(j['created']),
+      modificado = _s(j['modified']),
       unidades = [for (final u in (j['units'] as List? ?? const [])) _i(u)],
       unidadesDirectas = [for (final u in (j['direct_units'] as List? ?? const [])) _i(u)];
   final int id;
   final int? padre;
   final String nombre, descripcion;
+
+  /// Fechas (ISO) de creación y último cambio; vacías en grupos de catálogos antiguos.
+  final String creado, modificado;
 
   /// Unidades del grupo y de sus subgrupos (para totales).
   final List<int> unidades;

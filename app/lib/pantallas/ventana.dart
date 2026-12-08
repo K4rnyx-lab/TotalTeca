@@ -1,6 +1,7 @@
 // TotalTeca 2026 – ventana principal, al estilo de Easy CD-DA: barra de módulos
 // arriba, barra de herramientas, módulo en el centro y barra de estado abajo.
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' show AppExitResponse;
 
 import 'package:material_ui/material_ui.dart';
@@ -31,7 +32,7 @@ class VentanaPrincipal extends StatefulWidget {
 class _VentanaPrincipalState extends State<VentanaPrincipal> {
   EstadoApp get estado => widget.estado;
   late final AppLifecycleListener _ciclo;
-  late final VigilanteUnidades _vigilante = VigilanteUnidades(_alConectar);
+  late final VigilanteUnidades _vigilante = VigilanteUnidades(_alCambiarUnidades);
 
   @override
   void initState() {
@@ -48,7 +49,10 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     // Atajos globales: funcionan aunque el foco se haya perdido (p. ej. tras cambiar de módulo).
     HardwareKeyboard.instance.addHandler(_teclaGlobal);
     _vigilante.empezar();
-    final r = widget.abrirAlEmpezar;
+    // Al arrancar: el catálogo que se pasa al programa o, si no, el último que estaba abierto.
+    final r =
+        widget.abrirAlEmpezar ??
+        (estado.ajustes.abrirUltimos ? estado.ajustes.abiertos.where((x) => File(x).existsSync()).firstOrNull : null);
     if (r != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => abrirCatalogo(context, estado, r));
     }
@@ -86,86 +90,135 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     super.dispose();
   }
 
-  /// Aviso al conectar una unidad o meter un disco: si ya está en el catálogo,
-  /// ofrece verla o actualizarla; si no, añadirla.
-  void _alConectar(String raiz) {
-    if (!mounted || !estado.ajustes.avisarUnidades) return;
-    final c = estado.catalogo;
-    if (c == null) return; // sin catálogo abierto no hay dónde añadirla
-    final v = Catalogo.volumen(raiz);
-    if (v == null) return;
+  /// Avisos de unidades conectadas: se quedan hasta que los cierras o quitas la unidad.
+  final List<({String raiz, Volumen v})> _avisos = [];
+
+  void _alCambiarUnidades(Set<String> nuevas, Set<String> quitadas) {
+    if (!mounted) return;
+    setState(() {
+      _avisos.removeWhere((a) => quitadas.contains(a.raiz));
+      if (!estado.ajustes.avisarUnidades) return;
+      for (final r in nuevas) {
+        final v = Catalogo.volumen(r);
+        if (v == null || esUnidadEnLaNube(v)) continue;
+        _avisos
+          ..removeWhere((a) => a.raiz == r)
+          ..add((raiz: r, v: v));
+      }
+    });
+  }
+
+  void _quitarAviso(String raiz) => setState(() => _avisos.removeWhere((a) => a.raiz == raiz));
+
+  /// Aviso de una unidad conectada: si ya está en el catálogo, ofrece verla o actualizarla;
+  /// si no, añadirla (y si no hay catálogo abierto, abrir o crear uno para añadirla).
+  Widget _aviso(BuildContext context, ({String raiz, Volumen v}) a) {
+    final v = a.v, raiz = a.raiz;
+    final cs = Theme.of(context).colorScheme;
     final nombre = v.etiqueta.isEmpty || v.etiqueta == '/' ? raiz : '«${v.etiqueta}» ($raiz)';
     final datos = [
       if (v.tipoSoporte != 0) nombreSoporte(v.tipoSoporte),
       if (v.capacidad > 0) tamanoLegible(v.capacidad),
       if (v.sistemaArchivos.isNotEmpty) v.sistemaArchivos,
     ].join(' · ');
-    final ya = v.serie.isEmpty
+    final ya = v.serie.isEmpty || !_hayCatalogo
         ? <Unidad>[]
         : [
             for (final u in estado.unidades)
               if (u.serie == v.serie) u,
           ];
-    final m = ScaffoldMessenger.of(context);
-    void cerrar() => m.hideCurrentMaterialBanner();
-    final cs = Theme.of(context).colorScheme;
-    m
-      ..hideCurrentMaterialBanner()
-      ..showMaterialBanner(
-        MaterialBanner(
-          backgroundColor: cs.secondaryContainer,
-          leading: Icon(iconoSoporte(v.tipoSoporte), color: cs.onSecondaryContainer),
-          content: Text(
-            ya.isEmpty
-                ? 'Se ha conectado $nombre${datos.isEmpty ? '' : ' · $datos'}. No está en el catálogo.'
-                : 'Se ha conectado $nombre. Ya está en el catálogo como «${ya.first.nombre}»'
-                      '${ya.length > 1 ? ' y ${cuenta(ya.length - 1, 'unidad más', 'unidades más')}' : ''}'
-                      '${ya.first.modificada.isNotEmpty ? ', leída el ${fechaIsoLegible(ya.first.modificada)}' : ''}.',
-            style: TextStyle(color: cs.onSecondaryContainer),
-          ),
-          actions: [
-            if (ya.isEmpty)
-              FilledButton.icon(
-                icon: const Icon(Icons.add_to_drive_outlined),
-                onPressed: () {
-                  cerrar();
-                  if (_libre) anadirUnidad(context, estado, raiz);
+    void cerrar() => _quitarAviso(raiz);
+    Future<void> anadir() async {
+      if (!_libre) return;
+      if (!_hayCatalogo) return;
+      cerrar();
+      await anadirUnidad(context, estado, raiz);
+    }
+
+    final String texto;
+    final List<Widget> botones;
+    if (!_hayCatalogo) {
+      texto = 'Se ha conectado $nombre${datos.isEmpty ? '' : ' · $datos'}. Abre o crea un catálogo para añadirla.';
+      botones = [
+        TextButton(
+          onPressed: !_libre
+              ? null
+              : () async {
+                  await abrirCatalogo(context, estado);
+                  if (mounted && _hayCatalogo) await anadir();
                 },
-                label: const Text('Añadir al catálogo…'),
-              )
-            else ...[
-              TextButton(
-                onPressed: () {
-                  cerrar();
-                  estado.cambiarModulo(Modulo.catalogo);
-                  estado.desplegarHasta(estado.rutaUnidad(ya.first.id));
-                  estado.irA(ya.first.id, null);
+          child: const Text('Abrir catálogo y añadir…'),
+        ),
+        TextButton(
+          onPressed: !_libre
+              ? null
+              : () async {
+                  await nuevoCatalogo(context, estado);
+                  if (mounted && _hayCatalogo) await anadir();
                 },
-                child: const Text('Ver en el catálogo'),
-              ),
-              TextButton(
-                onPressed: () {
+          child: const Text('Catálogo nuevo y añadir…'),
+        ),
+      ];
+    } else if (ya.isEmpty) {
+      texto = 'Se ha conectado $nombre${datos.isEmpty ? '' : ' · $datos'}. No está en el catálogo.';
+      botones = [
+        FilledButton.icon(
+          icon: const Icon(Icons.add_to_drive_outlined),
+          onPressed: _libre ? anadir : null,
+          label: const Text('Añadir al catálogo…'),
+        ),
+      ];
+    } else {
+      texto =
+          'Se ha conectado $nombre. Ya está en el catálogo como «${ya.first.nombre}»'
+          '${ya.length > 1 ? ' y ${cuenta(ya.length - 1, 'unidad más', 'unidades más')}' : ''}'
+          '${ya.first.modificada.isNotEmpty ? ', leída el ${fechaIsoLegible(ya.first.modificada)}' : ''}.';
+      botones = [
+        TextButton(
+          onPressed: () {
+            estado.verCatalogo();
+            estado.desplegarHasta(estado.rutaUnidad(ya.first.id));
+            estado.irA(ya.first.id, null);
+          },
+          child: const Text('Ver en el catálogo'),
+        ),
+        TextButton(onPressed: _libre ? anadir : null, child: const Text('Añadir otras carpetas…')),
+        FilledButton.icon(
+          icon: const Icon(Icons.sync),
+          onPressed: !_libre
+              ? null
+              : () {
                   cerrar();
-                  if (_libre) anadirUnidad(context, estado, raiz);
-                },
-                child: const Text('Añadir otras carpetas…'),
-              ),
-              FilledButton.icon(
-                icon: const Icon(Icons.sync),
-                onPressed: () {
-                  cerrar();
-                  if (!_libre) return;
-                  estado.cambiarModulo(Modulo.catalogo);
+                  estado.verCatalogo();
                   estado.irA(ya.first.id, null);
                   actualizarUnidad(context, estado);
                 },
-                label: const Text('Actualizar…'),
-              ),
-            ],
-            TextButton(onPressed: cerrar, child: const Text('Cerrar')),
+          label: const Text('Actualizar…'),
+        ),
+      ];
+    }
+    return Material(
+      color: cs.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+        child: Row(
+          children: [
+            Icon(iconoSoporte(v.tipoSoporte), color: cs.onSecondaryContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(texto, style: TextStyle(color: cs.onSecondaryContainer)),
+            ),
+            const SizedBox(width: 8),
+            Wrap(spacing: 4, children: botones),
+            IconButton(
+              tooltip: 'Cerrar este aviso',
+              icon: Icon(Icons.close, color: cs.onSecondaryContainer),
+              onPressed: cerrar,
+            ),
           ],
         ),
-      );
+      ),
+    );
   }
 
   bool get _hayCatalogo => estado.catalogo != null;
@@ -215,8 +268,9 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
           body: Column(
             children: [
               _BarraModulos(estado: estado),
-              if (_hayCatalogo) _barraHerramientas(context),
+              if (_hayCatalogo && !estado.enInicio) _barraHerramientas(context),
               const Divider(),
+              for (final a in _avisos) ...[_aviso(context, a), const Divider()],
               Expanded(child: _cuerpo()),
               _BarraEstado(estado: estado),
             ],
@@ -227,7 +281,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   }
 
   Widget _cuerpo() {
-    if (!_hayCatalogo) {
+    if (!_hayCatalogo || estado.enInicio) {
       return Inicio(
         estado: estado,
         nuevo: _con(nuevoCatalogo, necesitaCatalogo: false),
@@ -348,9 +402,9 @@ class _BarraModulos extends StatelessWidget {
     final fondo = oscuro ? cs.primaryContainer : cs.primary;
     final frente = oscuro ? cs.onPrimaryContainer : cs.onPrimary;
     final hay = estado.catalogo != null;
-    Widget modulo(IconData i, String t, {Modulo? m, String? fase}) {
-      final activo = m != null && estado.modulo == m && hay;
-      final habilitado = m != null && hay;
+    Widget modulo(IconData i, String t, {Modulo? m, String? fase, VoidCallback? accion, bool? activoSiempre}) {
+      final activo = activoSiempre ?? (m != null && estado.modulo == m && hay && !estado.enInicio);
+      final habilitado = accion != null || (m != null && hay);
       return Tooltip(
         message: fase != null ? '$t: llegará en la $fase' : t,
         child: Semantics(
@@ -359,7 +413,7 @@ class _BarraModulos extends StatelessWidget {
           label: t,
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
-            onTap: habilitado ? () => estado.cambiarModulo(m) : null,
+            onTap: !habilitado ? null : accion ?? () => estado.cambiarModulo(m!),
             child: Container(
               width: 106,
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -401,6 +455,12 @@ class _BarraModulos extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
+                    modulo(
+                      Icons.home_outlined,
+                      'Inicio',
+                      accion: estado.verInicio,
+                      activoSiempre: !hay || estado.enInicio,
+                    ),
                     modulo(Icons.library_books_outlined, 'Catálogo', m: Modulo.catalogo),
                     modulo(Icons.search, 'Buscar', m: Modulo.buscar),
                     modulo(Icons.album_outlined, 'Ripear CD', fase: 'fase 3'),
@@ -421,6 +481,11 @@ class _BarraModulos extends StatelessWidget {
               onSelected: (v) {
                 if (v is ThemeMode) estado.cambiarTema(v);
                 if (v == 'avisar') estado.cambiarAvisarUnidades(!estado.ajustes.avisarUnidades);
+                if (v == 'ultimo') {
+                  estado.ajustes.abrirUltimos = !estado.ajustes.abrirUltimos;
+                  estado.ajustes.guardar();
+                  estado.avisar();
+                }
               },
               itemBuilder: (_) => [
                 CheckedPopupMenuItem(
@@ -443,6 +508,11 @@ class _BarraModulos extends StatelessWidget {
                   value: 'avisar',
                   checked: estado.ajustes.avisarUnidades,
                   child: const Text('Avisar al conectar una unidad'),
+                ),
+                CheckedPopupMenuItem(
+                  value: 'ultimo',
+                  checked: estado.ajustes.abrirUltimos,
+                  child: const Text('Abrir el último catálogo al arrancar'),
                 ),
               ],
             ),

@@ -71,11 +71,19 @@ class Ajustes {
   /// Avisar al conectar una unidad o meter un disco.
   bool avisarUnidades = true;
 
+  /// Al arrancar, abrir los catálogos que estaban abiertos al cerrar (como CD Bank).
+  bool abrirUltimos = true;
+  List<String> abiertos = [];
+
+  /// Última carpeta donde se guardó un informe.
+  String? carpetaInformes;
+
   /// [carpetaPrograma] solo se indica en las pruebas; por defecto, la del .exe.
   static Ajustes cargar({String? carpetaPrograma}) {
     final prog = carpetaPrograma ?? File(Platform.resolvedExecutable).parent.path;
     final portable = File(p.join(prog, 'portable.txt')).existsSync();
     final dir = portable ? p.join(prog, 'ajustes') : _carpetaAjustes();
+    if (portable) _traerAjustesDeOtraVersion(prog);
     final a = Ajustes._(
       dir == null ? null : File(p.join(dir, 'ajustes.json')),
       carpetaPortable: portable ? prog : null,
@@ -85,9 +93,46 @@ class Ajustes {
       a.tema = ThemeMode.values.byName(j['tema'] as String? ?? 'system');
       a.escalaTexto = (j['escala_texto'] as num?)?.toDouble() ?? 1.0;
       a.avisarUnidades = j['avisar_unidades'] as bool? ?? true;
+      a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
+      final ci = j['carpeta_informes'] as String?;
+      a.carpetaInformes = ci == null ? null : a._desdeGuardada(ci);
+      a.abiertos = [for (final r in j['abiertos'] as List? ?? const []) a._desdeGuardada(r as String)];
       a.recientes = [for (final r in j['recientes'] as List? ?? const []) a._desdeGuardada(r as String)];
     } catch (_) {}
     return a;
+  }
+
+  /// Versión portable nueva (cada una en su carpeta «TotalTeca-versión-fecha…»): si aún no tiene
+  /// ajustes, copia los de la versión portable más reciente que esté en la misma carpeta, para
+  /// conservar los recientes y el último catálogo abierto.
+  static void _traerAjustesDeOtraVersion(String prog) {
+    final propio = File(p.join(prog, 'ajustes', 'ajustes.json'));
+    if (propio.existsSync()) return;
+    try {
+      File? mejor;
+      for (final d in Directory(p.dirname(prog)).listSync(followLinks: false)) {
+        if (d is! Directory || p.equals(d.path, prog)) continue;
+        if (!p.basename(d.path).toLowerCase().startsWith('totalteca')) continue;
+        final f = File(p.join(d.path, 'ajustes', 'ajustes.json'));
+        if (f.existsSync() && (mejor == null || f.lastModifiedSync().isAfter(mejor.lastModifiedSync()))) mejor = f;
+      }
+      if (mejor == null) return;
+      final antes = mejor.parent.parent.path;
+      final j = jsonDecode(mejor.readAsStringSync()) as Map<String, dynamic>;
+      // Las rutas guardadas son relativas a la carpeta del programa: se pasan a la nueva.
+      String mover(String r) {
+        final abs = p.isAbsolute(r) ? r : p.normalize(p.join(antes, r));
+        final misma = p.rootPrefix(abs).toLowerCase() == p.rootPrefix(prog).toLowerCase();
+        return misma ? p.relative(abs, from: prog) : abs;
+      }
+
+      for (final k in ['recientes', 'abiertos']) {
+        if (j[k] is List) j[k] = [for (final r in j[k] as List) mover(r as String)];
+      }
+      if (j['carpeta_informes'] is String) j['carpeta_informes'] = mover(j['carpeta_informes'] as String);
+      propio.parent.createSync(recursive: true);
+      propio.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(j));
+    } catch (_) {}
   }
 
   /// Sin ajustes guardados (pruebas).
@@ -116,6 +161,9 @@ class Ajustes {
           'tema': tema.name,
           'escala_texto': escalaTexto,
           'avisar_unidades': avisarUnidades,
+          'abrir_ultimos': abrirUltimos,
+          if (carpetaInformes != null) 'carpeta_informes': _aGuardar(carpetaInformes!),
+          'abiertos': [for (final r in abiertos) _aGuardar(r)],
           'recientes': [for (final r in recientes) _aGuardar(r)],
         }),
       );
@@ -170,6 +218,20 @@ class EstadoApp extends ChangeNotifier {
   Catalogo? catalogo;
   Modulo modulo = Modulo.catalogo;
 
+  /// Mostrando la pantalla de inicio aunque haya un catálogo abierto.
+  bool enInicio = false;
+
+  void verInicio() {
+    enInicio = true;
+    notifyListeners();
+  }
+
+  void verCatalogo() {
+    enInicio = false;
+    modulo = Modulo.catalogo;
+    notifyListeners();
+  }
+
   List<Grupo> grupos = [];
   List<Unidad> unidades = [];
   Estadisticas estadisticas = const Estadisticas.vacias();
@@ -207,11 +269,20 @@ class EstadoApp extends ChangeNotifier {
     final nuevo = await Catalogo.abrir(ruta);
     cerrar(avisar: false);
     catalogo = nuevo;
+    enInicio = false;
     ajustes.anotarReciente(ruta);
+    ajustes.abiertos = [ruta];
+    ajustes.guardar();
     recargar();
   }
 
-  void cerrar({bool avisar = true}) {
+  /// Cierra el catálogo. Con [olvidar], ya no se abrirá solo al arrancar (al salir del
+  /// programa no se olvida: así se abre la próxima vez).
+  void cerrar({bool avisar = true, bool olvidar = false}) {
+    if (olvidar && catalogo != null) {
+      ajustes.abiertos.remove(catalogo!.ruta);
+      ajustes.guardar();
+    }
     catalogo?.cerrar();
     catalogo = null;
     grupos = [];
@@ -335,6 +406,7 @@ class EstadoApp extends ChangeNotifier {
 
   void cambiarModulo(Modulo m) {
     modulo = m;
+    enInicio = false;
     notifyListeners();
   }
 

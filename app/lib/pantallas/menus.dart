@@ -1,12 +1,16 @@
 // TotalTeca 2026 – menús del botón derecho (grupos, unidades, carpetas y archivos)
 // y las órdenes de cambiar nombre, mover y eliminar, siempre con confirmación.
 // Todo esto cambia solo el catálogo: nunca toca los archivos de los discos.
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 import '../estado.dart';
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
+import '../util/papelera.dart';
 import 'acciones.dart';
 import 'catalogo_vista.dart' show subirNivel;
 import 'destino.dart';
@@ -77,6 +81,22 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           'Añadir unidad…',
           si(true, () => anadirUnidad(context, e)),
           atajo: 'Ctrl+D',
+        ),
+        const PopupMenuDivider(),
+        _opcion(
+          Icons.edit_outlined,
+          'Cambiar nombre del catálogo…',
+          si(true, () => renombrarArchivoCatalogo(context, e)),
+          atajo: 'F2',
+        ),
+        _opcion(Icons.close, 'Cerrar catálogo', si(true, () => cerrarCatalogo(context, e))),
+        const PopupMenuDivider(),
+        _opcion(
+          Icons.delete_forever_outlined,
+          'Eliminar el archivo del catálogo…',
+          si(true, () => eliminarArchivoCatalogo(context, e)),
+          atajo: 'Supr',
+          peligro: true,
         ),
       ]);
     case NodoSinGrupo():
@@ -153,7 +173,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         ),
         _opcion(
           Icons.move_up_outlined,
-          'Mover a otro catálogo…',
+          'Mover a otro catálogo o grupo…',
           si(true, () => copiarOMover(context, e, u, mover: true)),
         ),
         const PopupMenuDivider(),
@@ -304,7 +324,9 @@ Future<void> renombrarNodo(BuildContext context, EstadoApp e, Nodo n) async {
       await aplicarNombreNodo(context, e, n, nombre);
     case NodoCarpeta(:final carpeta):
       await renombrarEntrada(context, e, carpeta);
-    case NodoRaiz() || NodoSinGrupo():
+    case NodoRaiz():
+      await renombrarArchivoCatalogo(context, e);
+    case NodoSinGrupo():
       break;
   }
 }
@@ -323,10 +345,11 @@ Future<void> renombrarEntrada(BuildContext context, EstadoApp e, Entrada x) asyn
 
 /// Nombre actual de lo que se puede renombrar en el árbol (null = no se puede).
 String? nombreDeNodo(EstadoApp e, Nodo n) => switch (n) {
+  NodoRaiz() => e.catalogo?.nombre,
   NodoGrupo(:final id) => e.grupo(id)?.nombre,
   NodoUnidad(:final id) => e.unidad(id)?.nombre,
   NodoCarpeta(:final carpeta) => carpeta.nombre,
-  NodoRaiz() || NodoSinGrupo() => null,
+  NodoSinGrupo() => null,
 };
 
 /// Pone el nombre nuevo a un grupo, unidad o carpeta del árbol.
@@ -346,7 +369,9 @@ Future<void> aplicarNombreNodo(BuildContext context, EstadoApp e, Nodo n, String
       });
     case NodoCarpeta(:final carpeta):
       await aplicarNombreEntrada(context, e, carpeta, nombre);
-    case NodoRaiz() || NodoSinGrupo():
+    case NodoRaiz():
+      await renombrarArchivoCatalogo(context, e, nombre);
+    case NodoSinGrupo():
       break;
   }
 }
@@ -611,9 +636,97 @@ Future<void> eliminarNodo(BuildContext context, EstadoApp e, Nodo n) async {
       });
     case NodoCarpeta(:final carpeta):
       await eliminarEntrada(context, e, carpeta);
-    case NodoRaiz() || NodoSinGrupo():
+    case NodoRaiz():
+      await eliminarArchivoCatalogo(context, e);
+    case NodoSinGrupo():
       break;
   }
+}
+
+/// Cambia el nombre del archivo del catálogo (en el disco, en la misma carpeta).
+Future<void> renombrarArchivoCatalogo(BuildContext context, EstadoApp e, [String? nuevo]) async {
+  final c = e.catalogo;
+  if (c == null) return;
+  final nombre = (nuevo ?? await _pedirNombre(context, 'Cambiar el nombre del catálogo', c.nombre))?.trim();
+  if (nombre == null || nombre.isEmpty || nombre == c.nombre || !context.mounted) return;
+  if (RegExp(r'[\\/:*?"<>|]').hasMatch(nombre)) {
+    await mostrarError(context, 'El nombre no puede llevar estos caracteres: \\ / : * ? " < > |');
+    return;
+  }
+  final antes = c.ruta;
+  final destino = p.join(p.dirname(antes), '$nombre${p.extension(antes)}');
+  if (File(destino).existsSync()) {
+    await mostrarError(context, 'Ya hay un archivo «${p.basename(destino)}» en esa carpeta.');
+    return;
+  }
+  await _hacer(context, () async {
+    if (File(antes).existsSync()) await File(antes).rename(destino);
+    c.ruta = destino;
+    final a = e.ajustes;
+    a.recientes = [for (final r in a.recientes) p.equals(r, antes) ? destino : r];
+    a.abiertos = [for (final r in a.abiertos) p.equals(r, antes) ? destino : r];
+    a.guardar();
+    e.avisar();
+  });
+}
+
+/// Envía el archivo del catálogo a la papelera, con doble confirmación. Es lo único del
+/// programa que borra algo del disco (y se puede recuperar desde la papelera).
+Future<void> eliminarArchivoCatalogo(BuildContext context, EstadoApp e) async {
+  final c = e.catalogo;
+  if (c == null || e.tarea != null) return;
+  final ruta = c.ruta;
+  final existe = File(ruta).existsSync();
+  final cs = Theme.of(context).colorScheme;
+  final uno = await showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      icon: Icon(Icons.delete_forever_outlined, color: cs.error),
+      title: Text('Eliminar el catálogo «${c.nombre}»'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SelectableText(ruta),
+          const SizedBox(height: 12),
+          Text(
+            existe
+                ? 'El archivo del catálogo se enviará a la papelera de Windows, con todos sus grupos y unidades. '
+                      'Los discos y sus archivos no se tocan. Podrás recuperarlo desde la papelera.'
+                : 'Este catálogo aún no se ha guardado: se cerrará sin guardar y se perderá.',
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: cs.error, foregroundColor: cs.onError),
+          onPressed: () => Navigator.pop(d, true),
+          child: const Text('Eliminar…'),
+        ),
+      ],
+    ),
+  );
+  if (uno != true || !context.mounted) return;
+  final dos = await confirmar(
+    context,
+    '¿Seguro?',
+    'Última confirmación: se eliminará «${p.basename(ruta)}». ¿Continuar?',
+    si: 'Sí, eliminarlo',
+  );
+  if (!dos || !context.mounted) return;
+  e.cerrar(olvidar: true);
+  if (!existe) return;
+  await _hacer(context, () async {
+    await enviarAPapelera(ruta);
+    e.ajustes.quitarReciente(ruta);
+    e.avisar();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('«${p.basename(ruta)}» está en la papelera.')));
+    }
+  });
 }
 
 Future<void> eliminarEntrada(BuildContext context, EstadoApp e, Entrada x) async {

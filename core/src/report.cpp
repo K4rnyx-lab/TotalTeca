@@ -397,10 +397,8 @@ ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOp
                     if (opt.col_type) row.push_back(type_label(e->ext, e->is_dir));
                     if (opt.col_date) row.push_back(format_date(e->mtime, txt.date_format));
                     t.rows.push_back(std::move(row));
-                    if (opt.tree) {
-                        t.row_levels.push_back(depth);
-                        t.row_bold.push_back(e->is_dir);
-                    }
+                    if (opt.tree) t.row_levels.push_back(depth);
+                    t.row_bold.push_back(e->is_dir);  // carpetas en negrita (en árbol y en lista)
                     if (e->is_dir) ++nfolders;
                     else { ++nfiles; total += e->size; }
                 }
