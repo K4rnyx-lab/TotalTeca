@@ -108,7 +108,10 @@ class _VistaBuscarState extends State<VistaBuscar> {
                       children: [
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
-                          child: Text('Últimas búsquedas', style: Theme.of(context).textTheme.labelMedium),
+                          child: Text(
+                            'Búsquedas recientes (${lista.length})',
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
                         ),
                         for (final b in lista)
                           ListTile(
@@ -121,8 +124,10 @@ class _VistaBuscarState extends State<VistaBuscar> {
                               _buscar();
                             },
                             trailing: IconButton(
-                              tooltip: 'Quitar de la lista',
-                              iconSize: 16,
+                              tooltip: 'Quitar esta búsqueda de la lista',
+                              iconSize: 18,
+                              visualDensity: VisualDensity.compact,
+                              color: c.onSurfaceVariant,
                               icon: const Icon(Icons.close),
                               onPressed: () => setState(() {
                                 e.ajustes.busquedas = [...e.ajustes.busquedas]..remove(b);
@@ -133,11 +138,18 @@ class _VistaBuscarState extends State<VistaBuscar> {
                           ),
                         const Divider(height: 8),
                         InkWell(
-                          onTap: () => setState(() {
-                            e.ajustes.busquedas = [];
-                            e.ajustes.guardar();
+                          onTap: () async {
                             _historial.hide();
-                          }),
+                            final ok = await confirmar(
+                              context,
+                              'Borrar el historial de búsquedas',
+                              '¿Borrar las ${e.ajustes.busquedas.length} búsquedas recientes?\n\n'
+                                  'Solo se borra la lista; los catálogos no cambian.',
+                              si: 'Borrar',
+                            );
+                            if (ok) setState(() => e.ajustes.busquedas = []);
+                            if (ok) e.ajustes.guardar();
+                          },
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
                             child: Text(

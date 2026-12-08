@@ -109,8 +109,9 @@ class Ajustes {
   /// Copias de la versión anterior que se guardan al guardar (0 a 3).
   int copiasSeguridad = 1;
 
-  /// Últimas búsquedas (la más reciente primero), como mucho 10.
+  /// Últimas búsquedas (la más reciente primero), como mucho [maxBusquedas].
   List<String> busquedas = [];
+  static const maxBusquedas = 50;
 
   void anotarBusqueda(String t) {
     t = t.trim();
@@ -118,7 +119,7 @@ class Ajustes {
     busquedas
       ..removeWhere((b) => b.toLowerCase() == t.toLowerCase())
       ..insert(0, t);
-    if (busquedas.length > 10) busquedas = busquedas.sublist(0, 10);
+    if (busquedas.length > maxBusquedas) busquedas = busquedas.sublist(0, maxBusquedas);
     guardar();
   }
 

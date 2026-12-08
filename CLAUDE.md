@@ -143,8 +143,8 @@ Bloque 1e (08/12/2026, pruebas de 21 puntos): copias de seguridad junto al progr
 en la carpeta del programa; instalada: `Documentos\TotalTeca\Copias de seguridad`); al importar un .cba con un
 catálogo del mismo nombre se pregunta (Cancelar / Añadir igualmente / Reemplazar, el antiguo a la papelera) y se
 importa en un catálogo temporal (cancelar no deja nada); Buscar: X dentro de la barra para limpiar, Esc no borra
-nada, lista desplegable de las 10 últimas búsquedas bajo la barra (X por búsqueda y «Borrar el historial de
-búsquedas»), como Chrome/Explorador/Spotify; informe «Lo que elijas» con niveles de carpeta en negrita.
+nada, lista desplegable de las 50 últimas búsquedas bajo la barra (X a la derecha de cada una, sin confirmar, como Amazon; «Borrar el historial de
+búsquedas» con confirmación), como Chrome/Explorador/Spotify; informe «Lo que elijas» con niveles de carpeta en negrita.
 Bloque 3 hecho (08/12/2026): varios catálogos abiertos a la vez (`SesionCatalogo` en estado.dart; EstadoApp
 reenvía al activo). Abrir, crear o importar no cierra los demás; todos salen en el árbol (nombre en negrita,
 «sin guardar»); clic en una fila de otro catálogo lo hace el activo; al salir pregunta por cada uno con cambios;
