@@ -82,6 +82,19 @@ Plan acordado: bloque 2 arrastrar y ordenar (alfabético, manual, tamaño, fecha
 catálogos en el mismo árbol; bloque 4 expulsar/quitar con seguridad e iconos por tipo de disco; bloque 5
 mejoras (consultar antes). El usuario pide que se le consulte paso a paso qué probar y cada propuesta.
 
+Bloque 1b (08/12/2026, tras las pruebas del usuario): esquema v4 (`entries.duration`, `entries.comment`);
+SetErrorMode para que un lector sin disco no bloquee; en la lista de la derecha un clic selecciona y doble
+clic entra (el árbol sigue igual); más fechas en Propiedades («Sin fecha (importado de CD Bank)» si falta);
+barra grande de progreso al abrir (se mantiene la copia de trabajo: el usuario dijo NO a la apertura rápida);
+Audio CD (soporte 5) y CD mixto (6) con pistas y duración en vez de .cda (sin CD-Text ni MusicBrainz: eso es
+del módulo de ripeo); aviso de disco en blanco (luego ofrecerá «Grabar…»); panel «Unidades conectadas» bajo el
+árbol y en Inicio con Añadir/Actualizar/Ver/Expulsar o quitar con seguridad; «Todos los archivos (*.*)» en
+todos los diálogos; columnas de la lista al estilo Easy CD-DA (ordenar con un clic, menú del encabezado con
+casillas por grupos Básicas/Ubicación/Multimedia/Del catálogo, anchos guardados); selección múltiple con el
+botón «Seleccionar» (casillas solo en ese modo), Ctrl+clic, Mayús+clic y botón derecho, e informe «Lo que
+elijas» (`tt_report_selection`, varios catálogos, contenedores en negrita con «Catálogo:/Grupo:/Unidad:/Carpeta:»).
+Pendiente de respuesta del usuario: pasos del fallo del grupo que desaparece y el punto de KINGSTON.
+
 ## Formato .cba de CD Bank (resumen)
 
 zlib → contenedor «CBA This file is a cdbank archive.» con archivos internos

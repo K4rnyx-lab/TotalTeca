@@ -78,6 +78,24 @@ typedef ReportC = Int32 Function(
   Int32,
   Int32,
 );
+typedef ReportSelC = Int32 Function(
+  Pointer<Pointer<TTCatalog>>,
+  Pointer<Utf8>,
+  Int32,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Int32,
+);
+typedef ReportSelD = int Function(
+  Pointer<Pointer<TTCatalog>>,
+  Pointer<Utf8>,
+  int,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  Pointer<Utf8>,
+  int,
+);
 typedef ReportD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, int, int, int, int);
 
 /// Error del núcleo, con el mensaje en castellano que da tt_last_error().
@@ -126,7 +144,8 @@ class Nucleo {
       volumeOf = l.lookupFunction<OpenVolC, OpenVolC>('tt_volume_of'),
       scanAdd = l.lookupFunction<ScanAddExC, ScanAddExD>('tt_scan_add_ex'),
       scanUpdate = l.lookupFunction<ScanUpdC, ScanUpdD>('tt_scan_update'),
-      report = l.lookupFunction<ReportC, ReportD>('tt_report_ex');
+      report = l.lookupFunction<ReportC, ReportD>('tt_report_ex'),
+      reportSelection = l.lookupFunction<ReportSelC, ReportSelD>('tt_report_selection');
 
   final Pointer<Utf8> Function() version;
   final Pointer<Utf8> Function() lastError;
@@ -164,6 +183,7 @@ class Nucleo {
   final ScanAddExD scanAdd;
   final ScanUpdD scanUpdate;
   final ReportD report;
+  final ReportSelD reportSelection;
 
   static Nucleo? _instancia;
 

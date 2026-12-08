@@ -188,6 +188,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
     case NodoCarpeta(:final carpeta):
       items.addAll(_opcionesEntrada(context, e, carpeta, libre, enArbol: true));
   }
+  if (n is! NodoCarpeta) items.addAll(_opcionesInforme(e, n.clave));
   if (n is! NodoCarpeta) {
     items.addAll([
       const PopupMenuDivider(),
@@ -233,6 +234,7 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
         si(() => copiarOMover(context, e, e.unidad(x.unidad)!, carpeta: x, mover: true)),
       ),
     ],
+    ..._opcionesInforme(e, enArbol ? 'c${x.id}' : EstadoApp.claveEntrada(x), enBusqueda: enBusqueda),
     const PopupMenuDivider(),
     _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(() => renombrarEntrada(context, e, x)), atajo: 'F2'),
     _opcion(Icons.notes_outlined, 'Comentario y nombres alternativos…', si(() => editarNotasEntrada(context, e, x))),
@@ -246,6 +248,29 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
     ),
     const PopupMenuDivider(),
     _opcion(Icons.info_outline, 'Propiedades', () => mostrarPropiedadesEntrada(context, e, x), atajo: 'Alt+Intro'),
+  ];
+}
+
+/// «Marcar para informe» y «Crear informe de lo seleccionado» en los menús del botón derecho.
+List<PopupMenuEntry<VoidCallback>> _opcionesInforme(EstadoApp e, String clave, {bool enBusqueda = false}) {
+  if (enBusqueda) return const [];
+  final marcado = e.marcados.contains(clave);
+  final n = e.marcados.length + (marcado ? 0 : 1);
+  return [
+    const PopupMenuDivider(),
+    _opcion(
+      marcado ? Icons.check_box_outlined : Icons.check_box_outline_blank,
+      marcado ? 'Quitar la marca' : 'Marcar para informe',
+      () => e.alternarMarca(clave),
+      atajo: 'Ctrl+clic',
+    ),
+    _opcion(
+      Icons.summarize_outlined,
+      e.marcados.isEmpty || (e.marcados.length == 1 && marcado)
+          ? 'Crear informe de esto…'
+          : 'Crear informe de lo seleccionado ($n)…',
+      e.tarea == null ? () => e.pedirInformeSeleccion([clave]) : null,
+    ),
   ];
 }
 

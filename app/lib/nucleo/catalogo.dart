@@ -458,6 +458,50 @@ class Catalogo {
     if (r != 0) throw ErrorNucleo(n.ultimoError());
   });
 
+  /// Informe de lo seleccionado en uno o varios catálogos. [elementos]: líneas
+  /// «índice_catálogo tipo id» (ver tt_report_selection). Los catálogos deben estar libres.
+  static Future<void> informeSeleccion(
+    List<Catalogo> catalogos,
+    List<String> elementos,
+    String formato,
+    String destino, {
+    bool arbol = true,
+  }) async {
+    for (final c in catalogos) {
+      c._comprobarLibre();
+    }
+    for (final c in catalogos) {
+      c._ocupado = true;
+    }
+    final direcciones = [for (final c in catalogos) c._ptr.address];
+    final nombres = [for (final c in catalogos) c.nombre].join('\n');
+    final lineas = elementos.join('\n');
+    try {
+      await Isolate.run(() {
+        final n = Nucleo.cargar();
+        final arr = calloc<Pointer<TTCatalog>>(direcciones.length);
+        try {
+          for (var i = 0; i < direcciones.length; i++) {
+            arr[i] = Pointer<TTCatalog>.fromAddress(direcciones[i]);
+          }
+          final r = conCadenas([
+            nombres,
+            lineas,
+            formato,
+            destino,
+          ], (s) => n.reportSelection(arr, s[0], direcciones.length, s[1], s[2], s[3], arbol ? 1 : 0));
+          if (r != 0) throw ErrorNucleo(n.ultimoError());
+        } finally {
+          calloc.free(arr);
+        }
+      });
+    } finally {
+      for (final c in catalogos) {
+        c._ocupado = false;
+      }
+    }
+  }
+
   /// Escribe el catálogo en [destino] (normal o comprimido según la extensión) y, como en
   /// Word, a partir de ahí el catálogo abierto es ese archivo.
   Future<void> guardarComo(String destino) async {

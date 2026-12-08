@@ -2,6 +2,8 @@
 #include "totalteca/report.hpp"
 #include "totalteca/zipwriter.hpp"
 
+#include <sqlite3.h>
+
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -416,6 +418,219 @@ ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOp
         size_t idx = 1 + (opt.col_path ? 1 : 0);
         t.totals[idx] = human_size(total, txt.size_base, txt.numbers);
     }
+    t.notes.push_back(size_note(txt));
+    return t;
+}
+
+ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const std::vector<SelectionItem>& items,
+                             const SelectionReportOptions& opt, const TextOptions& txt) {
+    ReportTable t;
+    t.title = "Informe de lo seleccionado";
+    t.subtitle = "Generado el " + today_label(txt) + " por TotalTeca 2026" + (opt.tree ? " · en árbol" : " · en lista");
+    t.headers.push_back("Nombre");
+    t.right_align.push_back(false);
+    if (!opt.tree) { t.headers.push_back("Ruta"); t.right_align.push_back(false); }
+    t.headers.insert(t.headers.end(), {"Tamaño", "Tipo", "Fecha"});
+    t.right_align.insert(t.right_align.end(), {true, false, false});
+    const size_t col_size = opt.tree ? 1 : 2;
+
+    auto lower = [](std::string s) {
+        for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return s;
+    };
+    int64_t nfiles = 0, nfolders = 0, total = 0;
+
+    // Añade una fila; devuelve su posición (para poner luego el tamaño de los contenedores).
+    auto add = [&](const std::string& name, const std::string& path, int level, bool bold, int64_t size,
+                   const std::string& type, const std::string& date) {
+        std::vector<std::string> row{name};
+        if (!opt.tree) row.push_back(path);
+        row.push_back(size < 0 ? "" : human_size(size, txt.size_base, txt.numbers));
+        row.push_back(type);
+        row.push_back(date);
+        t.rows.push_back(std::move(row));
+        if (opt.tree) t.row_levels.push_back(level);
+        t.row_bold.push_back(bold);
+        return t.rows.size() - 1;
+    };
+    auto set_size = [&](size_t row, int64_t size) { t.rows[row][col_size] = human_size(size, txt.size_base, txt.numbers); };
+
+    for (size_t ci = 0; ci < cats.size(); ++ci) {
+        Catalog& cat = *cats[ci].cat;
+        std::vector<const SelectionItem*> mine;
+        for (auto& it : items)
+            if (it.catalog == ci) mine.push_back(&it);
+        if (mine.empty()) continue;
+
+        // Datos del catálogo que hacen falta.
+        auto groups = cat.groups();
+        std::map<int64_t, const Group*> group_by_id;
+        std::map<int64_t, std::vector<const Group*>> subgroups;
+        std::vector<const Group*> top_groups;
+        for (auto& g : groups) {
+            group_by_id[g.id] = &g;
+            if (g.parent_id) subgroups[*g.parent_id].push_back(&g);
+            else top_groups.push_back(&g);
+        }
+        auto by_name = [&](std::vector<const Group*>& v) {
+            std::sort(v.begin(), v.end(), [&](const Group* a, const Group* b) { return lower(a->name) < lower(b->name); });
+        };
+        by_name(top_groups);
+        for (auto& [k, v] : subgroups) by_name(v);
+        auto units = cat.units();
+        std::map<int64_t, const Unit*> unit_by_id;
+        for (auto& u : units) unit_by_id[u.id] = &u;
+        std::map<int64_t, std::vector<int64_t>> units_of_group;
+        std::set<int64_t> grouped;
+        {
+            sqlite3_stmt* st = nullptr;
+            sqlite3_prepare_v2(cat.handle(), "SELECT group_id, unit_id FROM unit_groups", -1, &st, nullptr);
+            while (st && sqlite3_step(st) == SQLITE_ROW) {
+                units_of_group[sqlite3_column_int64(st, 0)].push_back(sqlite3_column_int64(st, 1));
+                grouped.insert(sqlite3_column_int64(st, 1));
+            }
+            sqlite3_finalize(st);
+        }
+        auto sort_units = [&](std::vector<int64_t>& v) {
+            std::sort(v.begin(), v.end(), [&](int64_t a, int64_t b) {
+                return lower(unit_by_id.count(a) ? unit_by_id[a]->name : "") <
+                       lower(unit_by_id.count(b) ? unit_by_id[b]->name : "");
+            });
+        };
+        auto unit_of_entry = [&](int64_t entry_id) -> int64_t {
+            sqlite3_stmt* st = nullptr;
+            int64_t u = 0;
+            sqlite3_prepare_v2(cat.handle(), "SELECT unit_id FROM entries WHERE id=?", -1, &st, nullptr);
+            sqlite3_bind_int64(st, 1, entry_id);
+            if (st && sqlite3_step(st) == SQLITE_ROW) u = sqlite3_column_int64(st, 0);
+            sqlite3_finalize(st);
+            return u;
+        };
+
+        // Contenido de una unidad (se carga una sola vez por unidad).
+        struct Arbol {
+            std::vector<Entry> entries;
+            std::unordered_map<int64_t, const Entry*> by_id;
+            std::unordered_map<int64_t, std::vector<const Entry*>> children;
+            std::vector<const Entry*> roots;
+        };
+        std::map<int64_t, Arbol> arboles;
+        auto arbol = [&](int64_t unit_id) -> Arbol& {
+            auto it = arboles.find(unit_id);
+            if (it != arboles.end()) return it->second;
+            Arbol& a = arboles[unit_id];
+            a.entries = cat.unit_entries(unit_id);
+            for (auto& e : a.entries) a.by_id[e.id] = &e;
+            for (auto& e : a.entries) {
+                if (e.parent_id) a.children[*e.parent_id].push_back(&e);
+                else a.roots.push_back(&e);
+            }
+            auto ordenar = [&](std::vector<const Entry*>& v) {
+                std::sort(v.begin(), v.end(), [&](const Entry* x, const Entry* y) {
+                    if (x->is_dir != y->is_dir) return x->is_dir;
+                    return lower(x->name) < lower(y->name);
+                });
+            };
+            ordenar(a.roots);
+            for (auto& [k, v] : a.children) ordenar(v);
+            return a;
+        };
+
+        const std::string cat_label = "Catálogo: " + cats[ci].name;
+        // Recorridos: cada uno devuelve el tamaño de lo que ha listado.
+        std::function<int64_t(Arbol&, const std::vector<const Entry*>&, const std::string&, int)> contenido =
+            [&](Arbol& a, const std::vector<const Entry*>& nivel, const std::string& ruta, int level) -> int64_t {
+            int64_t s = 0;
+            for (const Entry* e : nivel) {
+                if (e->is_dir) {
+                    ++nfolders;
+                    size_t r = add("Carpeta: " + txtf(e->name, txt), ruta, level, true, -1, "Carpeta",
+                                   format_date(e->mtime, txt.date_format));
+                    auto it = a.children.find(e->id);
+                    int64_t sub = it == a.children.end() ? 0 : contenido(a, it->second, ruta + "\\" + e->name, level + 1);
+                    set_size(r, sub);
+                    s += sub;
+                } else {
+                    ++nfiles;
+                    total += e->size;
+                    s += e->size;
+                    add(txtf(e->name, txt), ruta, level, false, e->size, type_label(e->ext, false),
+                        format_date(e->mtime, txt.date_format));
+                }
+            }
+            return s;
+        };
+        auto unidad = [&](int64_t unit_id, const std::string& ruta, int level) -> int64_t {
+            auto it = unit_by_id.find(unit_id);
+            if (it == unit_by_id.end()) return 0;
+            const Unit& u = *it->second;
+            size_t r = add("Unidad: " + txtf(u.name, txt), ruta, level, true, -1, "Unidad",
+                           u.cataloged_at.size() >= 10 ? u.cataloged_at.substr(8, 2) + "/" + u.cataloged_at.substr(5, 2) +
+                                                             "/" + u.cataloged_at.substr(0, 4)
+                                                       : "");
+            Arbol& a = arbol(unit_id);
+            int64_t s = contenido(a, a.roots, ruta.empty() ? u.name + ":" : ruta + " › " + u.name + ":", level + 1);
+            set_size(r, s);
+            return s;
+        };
+        std::function<int64_t(const Group&, const std::string&, int)> grupo = [&](const Group& g, const std::string& ruta,
+                                                                                  int level) -> int64_t {
+            size_t r = add("Grupo: " + txtf(g.name, txt), ruta, level, true, -1, "Grupo", "");
+            const std::string dentro = ruta + " › " + g.name;
+            int64_t s = 0;
+            if (auto it = subgroups.find(g.id); it != subgroups.end())
+                for (const Group* sg : it->second) s += grupo(*sg, dentro, level + 1);
+            auto us = units_of_group[g.id];
+            sort_units(us);
+            for (int64_t u : us) s += unidad(u, dentro, level + 1);
+            set_size(r, s);
+            return s;
+        };
+        auto sin_grupo = [&](const std::string& ruta, int level) -> int64_t {
+            std::vector<int64_t> us;
+            for (auto& u : units)
+                if (!grouped.count(u.id)) us.push_back(u.id);
+            if (us.empty()) return 0;
+            sort_units(us);
+            size_t r = add("Grupo: Sin grupo", ruta, level, true, -1, "Grupo", "");
+            int64_t s = 0;
+            for (int64_t u : us) s += unidad(u, ruta + " › Sin grupo", level + 1);
+            set_size(r, s);
+            return s;
+        };
+
+        size_t r_cat = add(cat_label, "", 0, true, -1, "Catálogo", "");
+        int64_t s_cat = 0;
+        for (const SelectionItem* it : mine) {
+            const std::string& k = it->kind;
+            if (k == "catalog") {
+                for (const Group* g : top_groups) s_cat += grupo(*g, cats[ci].name, 1);
+                s_cat += sin_grupo(cats[ci].name, 1);
+            } else if (k == "group") {
+                if (group_by_id.count(it->id)) s_cat += grupo(*group_by_id[it->id], cats[ci].name, 1);
+            } else if (k == "ungrouped") {
+                s_cat += sin_grupo(cats[ci].name, 1);
+            } else if (k == "unit") {
+                s_cat += unidad(it->id, cats[ci].name, 1);
+            } else if (k == "folder" || k == "file") {
+                int64_t u = unit_of_entry(it->id);
+                if (!u) continue;
+                Arbol& a = arbol(u);
+                auto e = a.by_id.find(it->id);
+                if (e == a.by_id.end()) continue;
+                std::string ruta = cat.path_of(it->id);
+                auto barra = ruta.find_last_of('\\');
+                ruta = barra == std::string::npos ? ruta : ruta.substr(0, barra);
+                s_cat += contenido(a, {e->second}, ruta, 1);
+            }
+        }
+        set_size(r_cat, s_cat);
+    }
+
+    t.totals.assign(t.headers.size(), "");
+    t.totals[0] = "Total: " + group_thousands(nfolders, txt.numbers) + (nfolders == 1 ? " carpeta, " : " carpetas, ") +
+                  group_thousands(nfiles, txt.numbers) + (nfiles == 1 ? " archivo" : " archivos");
+    t.totals[col_size] = human_size(total, txt.size_base, txt.numbers);
     t.notes.push_back(size_note(txt));
     return t;
 }

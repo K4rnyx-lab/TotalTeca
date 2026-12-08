@@ -104,6 +104,32 @@ class _Cabecera extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
+          if (estado.marcados.isNotEmpty) ...[
+            Text(
+              cuenta(estado.marcados.length, 'marcado', 'marcados'),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(width: 4),
+            TextButton.icon(
+              icon: const Icon(Icons.summarize_outlined, size: 18),
+              label: const Text('Crear informe'),
+              onPressed: estado.tarea == null ? () => estado.pedirInformeSeleccion() : null,
+            ),
+            IconButton(tooltip: 'Desmarcar todo', icon: const Icon(Icons.deselect), onPressed: estado.quitarMarcas),
+          ],
+          const SizedBox(width: 4),
+          Tooltip(
+            message:
+                'Muestra casillas para marcar varios elementos con el ratón '
+                '(también Ctrl+clic y, en la lista, Mayús+clic).',
+            child: FilterChip(
+              avatar: const Icon(Icons.checklist, size: 18),
+              label: const Text('Seleccionar'),
+              selected: estado.modoSeleccion,
+              showCheckmark: false,
+              onSelected: (_) => estado.alternarModoSeleccion(),
+            ),
+          ),
         ],
       ),
     );
@@ -411,9 +437,18 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                 },
                 waitDuration: const Duration(milliseconds: 900),
                 child: Material(
-                  color: elegido ? cs.secondaryContainer : Colors.transparent,
+                  color: elegido
+                      ? cs.secondaryContainer
+                      : e.marcados.contains(f.nodo.clave)
+                      ? cs.tertiaryContainer.withValues(alpha: 0.45)
+                      : Colors.transparent,
                   child: InkWell(
                     onTap: () {
+                      // Ctrl+clic marca o desmarca (para informes de varios elementos).
+                      if (HardwareKeyboard.instance.isControlPressed) {
+                        e.alternarMarca(f.nodo.clave);
+                        return;
+                      }
                       // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
                       final yaElegido = elegido;
                       _foco.requestFocus();
@@ -443,6 +478,11 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                                   )
                                 : null,
                           ),
+                          if (e.modoSeleccion)
+                            _Casilla(
+                              marcada: e.marcados.contains(f.nodo.clave),
+                              alCambiar: () => e.alternarMarca(f.nodo.clave),
+                            ),
                           Icon(
                             f.icono == Icons.folder_outlined && abierto ? Icons.folder_open_outlined : f.icono,
                             size: 18,
@@ -492,6 +532,39 @@ class _ListaContenidoState extends State<ListaContenido> {
 
   /// Unidad marcada en la lista de unidades (un clic marca; doble clic entra).
   int? _unidadMarcada;
+
+  /// Fila desde la que cuenta Mayús+clic.
+  int? _ancla;
+
+  /// Ctrl+clic alterna la marca; Mayús+clic marca desde la última fila pulsada.
+  /// Devuelve true si el clic era para marcar.
+  bool _clicDeMarca(int i, List<String> claves) {
+    final teclado = HardwareKeyboard.instance;
+    if (teclado.isShiftPressed && _ancla != null && _ancla! < claves.length) {
+      final a = _ancla! < i ? _ancla! : i, b = _ancla! < i ? i : _ancla!;
+      e.ponerMarcas(claves.sublist(a, b + 1), true);
+      return true;
+    }
+    _ancla = i;
+    if (teclado.isControlPressed) {
+      e.alternarMarca(claves[i]);
+      return true;
+    }
+    return false;
+  }
+
+  /// Casilla de la cabecera: marca o desmarca todas las filas a la vista.
+  Widget _casillaTodas(List<String> claves) {
+    final n = claves.where(e.marcados.contains).length;
+    return SizedBox(
+      width: 30,
+      child: Checkbox(
+        tristate: true,
+        value: n == 0 ? false : (n == claves.length ? true : null),
+        onChanged: (_) => e.ponerMarcas(claves, n != claves.length),
+      ),
+    );
+  }
 
   void _finEdicion(Entrada x, String? nombre) {
     if (!mounted) return;
@@ -687,6 +760,7 @@ class _ListaContenidoState extends State<ListaContenido> {
       });
     }
     final ids = e.ajustes.columnasArchivos;
+    final claves = [for (final x in entradas) EstadoApp.claveEntrada(x)];
     final ctx = _ContextoCeldas(e, ubic.unidad, ubic.carpeta);
     final total = entradas.fold<int>(0, (s, x) => s + x.tamano);
     return LayoutBuilder(
@@ -694,7 +768,7 @@ class _ListaContenidoState extends State<ListaContenido> {
         // Anchos: los guardados o los iniciales; «Nombre» ocupa lo que sobre.
         double ancho(String id) => e.ajustes.anchosColumnas[id] ?? columnaArchivos(id)!.ancho;
         final otros = ids.where((x) => x != 'nombre').fold<double>(0, (s, x) => s + ancho(x));
-        final disponible = caja.maxWidth - 16;
+        final disponible = caja.maxWidth - 16 - (e.modoSeleccion ? 30 : 0);
         final columnas = [
           for (final id in ids)
             _Col(
@@ -704,7 +778,7 @@ class _ListaContenidoState extends State<ListaContenido> {
               derecha: columnaArchivos(id)!.derecha,
             ),
         ];
-        final anchoTotal = columnas.fold<double>(16, (s, c) => s + c.ancho!);
+        final anchoTotal = columnas.fold<double>(16 + (e.modoSeleccion ? 30 : 0), (s, c) => s + c.ancho!);
         final lista = Column(
           children: [
             _encabezado(
@@ -719,6 +793,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                 setState(() => e.ajustes.anchosColumnas[id] = w.clamp(50, 900).toDouble());
               },
               alSoltar: e.ajustes.guardar,
+              delante: e.modoSeleccion ? _casillaTodas(claves) : null,
             ),
             Expanded(
               child: entradas.isEmpty
@@ -767,8 +842,12 @@ class _ListaContenidoState extends State<ListaContenido> {
                           final x = entradas[i];
                           return _Fila(
                             elegida: i == iMarcada,
+                            marcada: e.marcados.contains(claves[i]),
+                            conCasilla: e.modoSeleccion,
+                            alMarcar: () => e.alternarMarca(claves[i]),
                             semantica: '${x.esCarpeta ? 'Carpeta' : 'Archivo'} ${x.nombre}',
                             onTap: () {
+                              if (_clicDeMarca(i, claves)) return;
                               // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
                               final yaElegida = i == iMarcada;
                               _foco.requestFocus();
@@ -850,9 +929,17 @@ class _ListaContenidoState extends State<ListaContenido> {
     ];
     final total = us.fold<int>(0, (s, u) => s + u.usado);
     final archivos = us.fold<int>(0, (s, u) => s + u.archivos);
+    final claves = [for (final u in us) 'u${u.id}'];
     return Column(
       children: [
-        _encabezado(context, columnas, actual: _orden, asc: _asc, alPulsar: (c) => _ordenar(c.clave as _Orden)),
+        _encabezado(
+          context,
+          columnas,
+          actual: _orden,
+          asc: _asc,
+          alPulsar: (c) => _ordenar(c.clave as _Orden),
+          delante: e.modoSeleccion ? _casillaTodas(claves) : null,
+        ),
         Expanded(
           child: us.isEmpty
               ? Center(
@@ -870,8 +957,14 @@ class _ListaContenidoState extends State<ListaContenido> {
                     final u = us[i];
                     return _Fila(
                       elegida: _unidadMarcada == u.id,
+                      marcada: e.marcados.contains(claves[i]),
+                      conCasilla: e.modoSeleccion,
+                      alMarcar: () => e.alternarMarca(claves[i]),
                       semantica: 'Unidad ${u.nombre}',
-                      onTap: () => setState(() => _unidadMarcada = u.id),
+                      onTap: () {
+                        if (_clicDeMarca(i, claves)) return;
+                        setState(() => _unidadMarcada = u.id);
+                      },
                       onDoubleTap: () => e.irA(u.id, null),
                       onSecondaryTapDown: (d) {
                         setState(() => _unidadMarcada = u.id);
@@ -922,6 +1015,7 @@ class _ListaContenidoState extends State<ListaContenido> {
     void Function(_Col?, Offset)? alMenu,
     void Function(_Col, double)? alRedimensionar,
     VoidCallback? alSoltar,
+    Widget? delante,
   }) {
     final cs = Theme.of(context).colorScheme;
     return Material(
@@ -933,6 +1027,7 @@ class _ListaContenidoState extends State<ListaContenido> {
           child: Row(
             children: [
               const SizedBox(width: 8),
+              ?delante,
               for (final c in columnas)
                 _envolver(
                   c,
@@ -1050,9 +1145,16 @@ class _Fila extends StatelessWidget {
     required this.columnas,
     this.onSecondaryTapDown,
     this.color,
+    this.marcada = false,
+    this.conCasilla = false,
+    this.alMarcar,
   });
   final GestureTapDownCallback? onSecondaryTapDown;
   final bool elegida;
+
+  /// Marcada para un informe; con [conCasilla] se ve su casilla.
+  final bool marcada, conCasilla;
+  final VoidCallback? alMarcar;
 
   /// Color del texto de toda la fila (el del tipo de archivo); null = el normal.
   final Color? color;
@@ -1064,9 +1166,14 @@ class _Fila extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     selected: elegida,
+    checked: conCasilla ? marcada : null,
     label: semantica,
     child: Material(
-      color: elegida ? Theme.of(context).colorScheme.secondaryContainer : Colors.transparent,
+      color: elegida
+          ? Theme.of(context).colorScheme.secondaryContainer
+          : marcada
+          ? Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.45)
+          : Colors.transparent,
       child: InkWell(
         onTap: onTap,
         onDoubleTap: onDoubleTap,
@@ -1076,12 +1183,38 @@ class _Fila extends StatelessWidget {
           child: Row(
             children: [
               const SizedBox(width: 8),
+              if (conCasilla)
+                SizedBox(
+                  width: 30,
+                  child: _Casilla(marcada: marcada, alCambiar: alMarcar),
+                ),
               for (var i = 0; i < celdas.length; i++)
                 _envolver(columnas[i], Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: celdas[i])),
               const SizedBox(width: 8),
             ],
           ),
         ),
+      ),
+    ),
+  );
+}
+
+/// Casilla pequeña para marcar filas del árbol y de la lista.
+class _Casilla extends StatelessWidget {
+  const _Casilla({required this.marcada, required this.alCambiar});
+  final bool marcada;
+  final VoidCallback? alCambiar;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 26,
+    height: 26,
+    child: Transform.scale(
+      scale: 0.85,
+      child: Checkbox(
+        value: marcada,
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        onChanged: alCambiar == null ? null : (_) => alCambiar!(),
       ),
     ),
   );

@@ -7,7 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../estado.dart';
+import '../nucleo/catalogo.dart';
+import '../nucleo/modelos.dart';
+import '../util/formato.dart';
 import 'acciones.dart';
+import 'iconos.dart';
 
 class _Tipo {
   const _Tipo(this.clave, this.titulo, this.texto, this.icono, this.archivo);
@@ -37,6 +41,13 @@ const _tipos = [
     Icons.pie_chart_outline,
     'Espacio',
   ),
+  _Tipo(
+    'seleccion',
+    'Lo que elijas',
+    'Uno o varios catálogos, grupos, unidades, carpetas o archivos, marcados con casillas.',
+    Icons.checklist,
+    'Seleccion',
+  ),
 ];
 
 const _formatos = <(String, String)>[
@@ -64,9 +75,86 @@ class _VistaInformesState extends State<VistaInformes> {
   bool _arbol = true;
   bool _abrirAlTerminar = true;
 
+  /// Otros catálogos que se añaden enteros al informe de lo seleccionado.
+  final List<String> _otros = [];
+
   EstadoApp get e => widget.estado;
 
+  @override
+  void initState() {
+    super.initState();
+    if (e.informeSeleccionPedido) {
+      e.informeSeleccionPedido = false;
+      _tipo = 'seleccion';
+    }
+  }
+
+  Future<void> _anadirOtro() async {
+    final f = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'Catálogos de TotalTeca (*.tteca; *.ttecaz)', extensions: extensionesCatalogo),
+        tipoTodos,
+      ],
+      confirmButtonText: 'Añadir',
+    );
+    if (f == null || !mounted) return;
+    final actual = e.catalogo?.ruta;
+    if (actual != null && p.equals(p.canonicalize(f.path), p.canonicalize(actual))) {
+      await mostrarError(context, 'Ese catálogo es el que tienes abierto: márcalo en la lista.');
+      return;
+    }
+    if (_otros.any((x) => p.equals(p.canonicalize(x), p.canonicalize(f.path)))) return;
+    setState(() => _otros.add(f.path));
+  }
+
+  Future<void> _crearSeleccion() async {
+    final elementos = e.elementosMarcados();
+    if (elementos.isEmpty && _otros.isEmpty) return;
+    final ultima = e.ajustes.carpetaInformes;
+    final base = '${e.catalogo!.nombre} - Seleccion'.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    final destino = await getSaveLocation(
+      initialDirectory: ultima != null && Directory(ultima).existsSync() ? ultima : carpetaDocumentos(),
+      suggestedName: '$base.$_formato',
+      acceptedTypeGroups: [
+        XTypeGroup(
+          label:
+              '${_formatos.firstWhere((f) => f.$1 == _formato).$2.replaceAll(RegExp(r' \(.*\)$'), '')} (*.$_formato)',
+          extensions: [_formato],
+        ),
+        tipoTodos,
+      ],
+      confirmButtonText: 'Crear informe',
+    );
+    if (destino == null || !mounted) return;
+    var ruta = destino.path;
+    if (p.extension(ruta).toLowerCase() != '.$_formato') ruta = '$ruta.$_formato';
+    final abiertos = <Catalogo>[];
+    try {
+      await e.enTarea('Creando el informe de lo seleccionado…', () async {
+        for (final o in _otros) {
+          abiertos.add(await Catalogo.abrir(o));
+        }
+        await Catalogo.informeSeleccion(
+          [e.catalogo!, ...abiertos],
+          [...elementos, for (var i = 0; i < abiertos.length; i++) '${i + 1} catalog 0'],
+          _formato,
+          ruta,
+          arbol: _arbol,
+        );
+      });
+    } catch (err) {
+      if (mounted) await mostrarError(context, err);
+      return;
+    } finally {
+      for (final c in abiertos) {
+        c.cerrar();
+      }
+    }
+    await _terminado(ruta);
+  }
+
   Future<void> _crear() async {
+    if (_tipo == 'seleccion') return _crearSeleccion();
     final c = e.catalogo!;
     final tipo = _tipos.firstWhere((t) => t.clave == _tipo);
     final ubic = e.ubicacion;
@@ -111,6 +199,10 @@ class _VistaInformesState extends State<VistaInformes> {
       if (mounted) await mostrarError(context, err);
       return;
     }
+    await _terminado(ruta);
+  }
+
+  Future<void> _terminado(String ruta) async {
     e.ajustes.carpetaInformes = p.dirname(ruta);
     e.ajustes.guardar();
     if (!mounted) return;
@@ -149,7 +241,8 @@ class _VistaInformesState extends State<VistaInformes> {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     final ubic = e.ubicacion;
-    final faltaUnidad = _tipo == 'lista' && ubic == null;
+    final faltaUnidad =
+        (_tipo == 'lista' && ubic == null) || (_tipo == 'seleccion' && e.marcados.isEmpty && _otros.isEmpty);
     final listaDe = ubic == null
         ? null
         : ubic.carpeta == null
@@ -202,6 +295,69 @@ class _VistaInformesState extends State<VistaInformes> {
                           ),
                       ],
                     ),
+                    if (_tipo == 'seleccion') ...[
+                      const SizedBox(height: 24),
+                      Text('Qué incluir', style: t.titleSmall),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Marca lo que quieras. También puedes marcar en el catálogo con el botón «Seleccionar», '
+                        'con Ctrl+clic o con el botón derecho.',
+                        style: TextStyle(color: cs.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 8),
+                      _ListaMarcas(estado: e),
+                      const SizedBox(height: 8),
+                      for (final o in _otros)
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.library_books_outlined),
+                          title: Text('Catálogo: ${p.basenameWithoutExtension(o)} (entero)'),
+                          subtitle: Text(o, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          trailing: IconButton(
+                            tooltip: 'Quitar del informe',
+                            icon: const Icon(Icons.close),
+                            onPressed: () => setState(() => _otros.remove(o)),
+                          ),
+                        ),
+                      Row(
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: e.tarea == null ? _anadirOtro : null,
+                            icon: const Icon(Icons.library_add_outlined),
+                            label: const Text('Añadir otro catálogo…'),
+                          ),
+                          const SizedBox(width: 8),
+                          if (e.marcados.isNotEmpty)
+                            TextButton.icon(
+                              onPressed: e.quitarMarcas,
+                              icon: const Icon(Icons.deselect),
+                              label: const Text('Desmarcar todo'),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text('Cómo mostrarlo', style: t.titleSmall),
+                      const SizedBox(height: 8),
+                      SegmentedButton<bool>(
+                        segments: const [
+                          ButtonSegment(value: true, icon: Icon(Icons.account_tree_outlined), label: Text('En árbol')),
+                          ButtonSegment(
+                            value: false,
+                            icon: Icon(Icons.view_list_outlined),
+                            label: Text('Lista con columna «Ruta»'),
+                          ),
+                        ],
+                        selected: {_arbol},
+                        onSelectionChanged: (v) => setState(() => _arbol = v.first),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Cada catálogo, grupo, unidad y carpeta sale en negrita, con su tipo delante '
+                        '(«Catálogo:», «Grupo:», «Unidad:», «Carpeta:») y, en árbol, con sangría por niveles.',
+                        style: TextStyle(color: cs.onSurfaceVariant),
+                      ),
+                    ],
                     if (_tipo == 'lista') ...[
                       const SizedBox(height: 24),
                       Text('Qué listar', style: t.titleSmall),
@@ -294,6 +450,108 @@ class _VistaInformesState extends State<VistaInformes> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Lista con casillas del catálogo abierto: el catálogo, sus grupos (con sangría),
+/// «Sin grupo» y sus unidades. Está unida a lo marcado en el módulo Catálogo.
+class _ListaMarcas extends StatelessWidget {
+  const _ListaMarcas({required this.estado});
+  final EstadoApp estado;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = estado;
+    final cs = Theme.of(context).colorScheme;
+    final filas = <(String, int, IconData, String, Color?)>[];
+    filas.add(('r', 0, Icons.library_books_outlined, 'Catálogo: ${e.catalogo?.nombre ?? ''} (entero)', null));
+    void unidad(Unidad u, int nivel) => filas.add((
+      'u${u.id}',
+      nivel,
+      iconoSoporte(u.tipoSoporte),
+      'Unidad: ${u.nombre}',
+      colorSoporte(context, u.tipoSoporte),
+    ));
+    void grupo(Grupo g, int nivel) {
+      filas.add(('g${g.id}', nivel, Icons.folder_special_outlined, 'Grupo: ${g.nombre}', null));
+      for (final h in e.gruposHijos(g.id)) {
+        grupo(h, nivel + 1);
+      }
+      for (final u in e.unidadesDeGrupo(g.id)) {
+        unidad(u, nivel + 1);
+      }
+    }
+
+    for (final g in e.gruposHijos(null)) {
+      grupo(g, 1);
+    }
+    final sueltas = e.unidadesSinGrupo();
+    if (sueltas.isNotEmpty) {
+      filas.add(('s', 1, Icons.inventory_2_outlined, 'Sin grupo', null));
+      for (final u in sueltas) {
+        unidad(u, 2);
+      }
+    }
+    // Carpetas y archivos marcados en el catálogo (no se listan todos: serían demasiados).
+    final sueltos = [
+      for (final k in e.marcados)
+        if (k.startsWith('c') || k.startsWith('f')) k,
+    ];
+    for (final k in sueltos) {
+      Entrada? x;
+      try {
+        x = e.catalogo?.entrada(int.parse(k.substring(1)));
+      } catch (_) {}
+      filas.add((
+        k,
+        0,
+        k.startsWith('c') ? Icons.folder_outlined : Icons.insert_drive_file_outlined,
+        '${k.startsWith('c') ? 'Carpeta' : 'Archivo'}: ${x == null ? '?' : e.catalogo!.rutaDe(x.id)}',
+        null,
+      ));
+    }
+    return Container(
+      height: (filas.length * 34.0 + 8).clamp(80, 320),
+      decoration: BoxDecoration(
+        border: Border.all(color: cs.outlineVariant),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: ListView.builder(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        itemExtent: 34,
+        itemCount: filas.length,
+        itemBuilder: (context, i) {
+          final (clave, nivel, icono, texto, color) = filas[i];
+          final marcada = e.marcados.contains(clave);
+          return InkWell(
+            onTap: () => e.alternarMarca(clave),
+            child: Padding(
+              padding: EdgeInsets.only(left: 4.0 + nivel * 20, right: 8),
+              child: Row(
+                children: [
+                  Checkbox(value: marcada, onChanged: (_) => e.alternarMarca(clave)),
+                  Icon(icono, size: 18, color: color ?? cs.primary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      texto,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: clave.startsWith('f') ? null : FontWeight.w600),
+                    ),
+                  ),
+                  if (clave.startsWith('u'))
+                    Text(
+                      tamanoLegible(e.unidad(int.parse(clave.substring(1)))?.usado ?? 0),
+                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
