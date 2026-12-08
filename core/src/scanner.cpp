@@ -229,6 +229,56 @@ void restore_hashes(Catalog& cat, int64_t unit_id, std::optional<int64_t> under,
     sqlite3_finalize(st);
 }
 
+// Lo que pone el usuario a cada carpeta o archivo (comentario, valoración y etiquetas)
+// también se traslada por ruta al volver a leer la unidad.
+struct SavedMarks {
+    std::string comment;
+    int rating = 0;
+    std::vector<int64_t> tags;
+};
+using MarksMap = std::unordered_map<std::string, SavedMarks>;
+
+MarksMap save_marks(Catalog& cat, int64_t unit_id, std::optional<int64_t> under) {
+    MarksMap out;
+    auto tags = cat.entry_tags_of_unit(unit_id);
+    for (auto& [path, e] : catalog_by_path(cat, unit_id, under)) {
+        auto it = tags.find(e.id);
+        if (e.comment.empty() && e.rating == 0 && it == tags.end()) continue;
+        SavedMarks m;
+        m.comment = e.comment;
+        m.rating = e.rating;
+        if (it != tags.end()) m.tags = it->second;
+        out[path] = std::move(m);
+    }
+    return out;
+}
+
+void restore_marks(Catalog& cat, int64_t unit_id, std::optional<int64_t> under, const MarksMap& saved) {
+    if (saved.empty()) return;
+    sqlite3_stmt* up = nullptr;
+    sqlite3_prepare_v2(cat.handle(), "UPDATE entries SET comment=?,rating=? WHERE id=?", -1, &up, nullptr);
+    sqlite3_stmt* tg = nullptr;
+    sqlite3_prepare_v2(cat.handle(), "INSERT OR IGNORE INTO entry_tags(entry_id,tag_id) VALUES(?,?)", -1, &tg, nullptr);
+    for (auto& [path, e] : catalog_by_path(cat, unit_id, under)) {
+        auto it = saved.find(path);
+        if (it == saved.end()) continue;
+        const auto& m = it->second;
+        sqlite3_bind_text(up, 1, m.comment.c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_int(up, 2, m.rating);
+        sqlite3_bind_int64(up, 3, e.id);
+        sqlite3_step(up);
+        sqlite3_reset(up);
+        for (int64_t t : m.tags) {
+            sqlite3_bind_int64(tg, 1, e.id);
+            sqlite3_bind_int64(tg, 2, t);
+            sqlite3_step(tg);
+            sqlite3_reset(tg);
+        }
+    }
+    sqlite3_finalize(up);
+    sqlite3_finalize(tg);
+}
+
 int64_t total_bytes(const ScanResult& s) {
     int64_t t = 0;
     for (auto& e : s.entries)
@@ -567,12 +617,14 @@ void apply_update(Catalog& cat, int64_t unit_id, const ScanResult& s) {
     try {
         auto aliases = save_aliases(cat, unit_id, std::nullopt);
         auto hashes = save_hashes(cat, unit_id, std::nullopt);
+        auto marks = save_marks(cat, unit_id, std::nullopt);
         std::vector<int64_t> ids;
         for (auto& e : cat.unit_entries(unit_id)) ids.push_back(e.id);
         cat.delete_entries(ids);
         insert_scan(cat, unit_id, s, std::nullopt);
         restore_aliases(cat, unit_id, std::nullopt, aliases);
         restore_hashes(cat, unit_id, std::nullopt, hashes);
+        restore_marks(cat, unit_id, std::nullopt, marks);
         cat.update_unit_space(unit_id, total_bytes(s), s.volume.free_space, s.volume.capacity, now_iso());
         cat.set_media_type_if_unknown(unit_id, s.volume.media_type);
         cat.commit();
@@ -587,12 +639,14 @@ void update_subfolder(Catalog& cat, int64_t unit_id, int64_t folder_entry_id, co
     try {
         auto aliases = save_aliases(cat, unit_id, folder_entry_id);
         auto hashes = save_hashes(cat, unit_id, folder_entry_id);
+        auto marks = save_marks(cat, unit_id, folder_entry_id);
         auto ids = cat.subtree_ids(folder_entry_id);
         ids.erase(std::remove(ids.begin(), ids.end(), folder_entry_id), ids.end());  // la carpeta se conserva
         cat.delete_entries(ids);
         insert_scan(cat, unit_id, s, folder_entry_id);
         restore_aliases(cat, unit_id, folder_entry_id, aliases);
         restore_hashes(cat, unit_id, folder_entry_id, hashes);
+        restore_marks(cat, unit_id, folder_entry_id, marks);
         int64_t used = 0;
         for (auto& e : cat.unit_entries(unit_id))
             if (!e.is_dir) used += e.size;

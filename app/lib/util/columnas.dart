@@ -38,6 +38,8 @@ const columnasDisponibles = <ColumnaArchivos>[
   ColumnaArchivos('anadido', 'Añadido al catálogo', 'Del catálogo', ancho: 150),
   ColumnaArchivos('alias', 'Nombres alternativos', 'Del catálogo', ancho: 180),
   ColumnaArchivos('comentario', 'Comentario', 'Del catálogo', ancho: 200),
+  ColumnaArchivos('valoracion', 'Valoración', 'Del catálogo', ancho: 100),
+  ColumnaArchivos('etiquetas', 'Etiquetas', 'Del catálogo', ancho: 180),
 ];
 
 const columnasPorDefecto = ['nombre', 'tamano', 'tipo', 'fecha'];

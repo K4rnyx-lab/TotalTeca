@@ -112,6 +112,29 @@ TT_API char* tt_search(TTCatalog* c, const char* query, int64_t unit_id, int64_t
 TT_API char* tt_search_ex(TTCatalog* c, const char* query, int64_t unit_id, int64_t within_folder,
                           const char* extensions, int what, int limit, int64_t min_size, int64_t max_size);
 
+/* Igual, y además solo lo que lleve todas las etiquetas de tag_ids ("2,5"; NULL o "" = sin filtro)
+ * y una valoración de al menos min_rating estrellas (0 = sin filtro). Con alguno de esos dos
+ * filtros, query puede ir vacía: salen todas las carpetas y archivos que los cumplan. */
+TT_API char* tt_search_marks(TTCatalog* c, const char* query, int64_t unit_id, int64_t within_folder,
+                             const char* extensions, int what, int limit, int64_t min_size, int64_t max_size,
+                             const char* tag_ids, int min_rating);
+
+/* Etiquetas propias («Favoritos», «Revisar»…) de unidades, carpetas y archivos, y valoración.
+ * En tt_units, tt_children, tt_entry y las búsquedas cada elemento lleva "rating" (0 = sin
+ * valorar, 1–5 estrellas) y "tags" ([ids]). Las notas de una unidad son su "description".
+ * tt_tags: [{"id","name","color" (ARGB; 0 = por defecto),"uses"}], por nombre.
+ * tt_tag_add devuelve el id (o -1; falla si ya hay una con ese nombre, sin mirar mayúsculas).
+ * tt_tag_delete la quita también de todo lo que la llevaba.
+ * items: un elemento por línea, «unit id» o «entry id» (carpeta o archivo); varios a la vez.
+ * tt_set_tag: on = 1 la pone, 0 la quita. tt_set_rating: 0–5. Devuelven 0 si va bien. */
+TT_API char* tt_tags(TTCatalog* c);
+TT_API int64_t tt_tag_add(TTCatalog* c, const char* name, int64_t color);
+TT_API int tt_tag_update(TTCatalog* c, int64_t tag_id, const char* name, int64_t color);
+TT_API int tt_tag_delete(TTCatalog* c, int64_t tag_id);
+TT_API int tt_set_tag(TTCatalog* c, const char* items, int64_t tag_id, int on);
+TT_API int tt_set_rating(TTCatalog* c, const char* items, int rating);
+TT_API int tt_unit_set_notes(TTCatalog* c, int64_t unit_id, const char* notes);
+
 /* Importar un catálogo de CD Bank. Devuelve {"groups","units","folders","files","bytes","mismatches"}. */
 TT_API char* tt_import_cdbank(TTCatalog* c, const char* cba_path);
 

@@ -1,0 +1,702 @@
+// TotalTeca 2026 – etiquetas propias («Favoritos», «Revisar»…) y valoración con estrellas
+// de unidades, carpetas y archivos: menús del botón derecho (también para varios elementos
+// marcados a la vez), gestión de etiquetas, estrellas y etiquetas en la lista y en Propiedades.
+// Solo cambian el catálogo (que queda «sin guardar», como con las demás ediciones).
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../estado.dart';
+import '../nucleo/modelos.dart';
+import 'acciones.dart';
+
+/// Colores para elegir al crear o cambiar una etiqueta (ARGB). El primero es el de TotalTeca.
+const coloresEtiqueta = <int>[
+  0xFF0F766E, // verde azulado
+  0xFFF59E0B, // ámbar
+  0xFFB5574E, // rojo teja
+  0xFF2563EB, // azul
+  0xFF7C3AED, // morado
+  0xFFDB2777, // rosa
+  0xFF16A34A, // verde
+  0xFF64748B, // gris
+];
+
+Color colorDeEtiqueta(BuildContext context, Etiqueta t) =>
+    t.color == 0 ? Theme.of(context).colorScheme.primary : Color(t.color);
+
+/// Texto blanco o negro, el que mejor se lea sobre [fondo].
+Color _tintaSobre(Color fondo) => fondo.computeLuminance() > 0.5 ? Colors.black87 : Colors.white;
+
+/// «★★★» (para ordenar, ajustar columnas e informes en pantalla). Vacío = sin valorar.
+String estrellasTexto(int n) => n <= 0 ? '' : '★' * n.clamp(0, 5);
+
+/// Nombres de las etiquetas, separados por comas.
+String nombresEtiquetas(SesionCatalogo s, List<int> ids) => [for (final id in ids) ?s.etiqueta(id)?.nombre].join(', ');
+
+// --- a qué se aplica -------------------------------------------------------------
+
+/// Unidades y carpetas o archivos a los que se aplica una orden del menú.
+class Objetivos {
+  const Objetivos({this.unidades = const [], this.entradas = const []});
+  final List<int> unidades, entradas;
+  int get total => unidades.length + entradas.length;
+  bool get vacio => total == 0;
+}
+
+/// Lo que hay bajo el botón derecho ([clave] 'u5', 'c12' o 'f34'), o todo lo marcado si
+/// [clave] es una de las filas marcadas (como en el Explorador de Windows). Los grupos y
+/// el catálogo no llevan etiquetas ni estrellas.
+Objetivos objetivosDe(EstadoApp e, String clave, {bool conMarcados = true}) {
+  final claves = conMarcados && e.marcados.contains(clave) ? e.marcados : {clave};
+  final u = <int>[], x = <int>[];
+  for (final k in claves) {
+    final id = int.tryParse(k.substring(1));
+    if (id == null) continue;
+    if (k[0] == 'u') u.add(id);
+    if (k[0] == 'c' || k[0] == 'f') x.add(id);
+  }
+  return Objetivos(unidades: u, entradas: x);
+}
+
+/// Etiquetas y estrellas que tienen ahora los [o] (se leen del catálogo, al día).
+({List<List<int>> etiquetas, List<int> estrellas}) _actuales(EstadoApp e, Objetivos o) {
+  final c = e.catalogo!;
+  final etiquetas = <List<int>>[], estrellas = <int>[];
+  for (final id in o.unidades) {
+    final u = e.unidad(id);
+    if (u == null) continue;
+    etiquetas.add(u.etiquetas);
+    estrellas.add(u.valoracion);
+  }
+  for (final id in o.entradas) {
+    try {
+      final x = c.entrada(id);
+      etiquetas.add(x.etiquetas);
+      estrellas.add(x.valoracion);
+    } catch (_) {}
+  }
+  return (etiquetas: etiquetas, estrellas: estrellas);
+}
+
+/// Tras poner o quitar etiquetas o estrellas: se vuelven a leer unidades, etiquetas y el
+/// contenido de las carpetas, y se ponen al día los resultados de la búsqueda (sin perder
+/// la fila elegida ni la carpeta abierta).
+void refrescarMarcas(EstadoApp e) {
+  final c = e.catalogo;
+  if (c == null) return;
+  e.sesion.leer();
+  for (final r in e.resultados ?? const <Entrada>[]) {
+    try {
+      final n = c.entrada(r.id);
+      r
+        ..valoracion = n.valoracion
+        ..etiquetas = n.etiquetas;
+    } catch (_) {}
+  }
+  final m = e.entradaMarcada;
+  if (m != null) {
+    try {
+      final n = c.entrada(m.id);
+      m
+        ..valoracion = n.valoracion
+        ..etiquetas = n.etiquetas;
+    } catch (_) {}
+  }
+  e.avisar();
+}
+
+Future<void> _hacer(BuildContext context, EstadoApp e, void Function() f) async {
+  try {
+    f();
+  } catch (err) {
+    if (context.mounted) await mostrarError(context, err);
+  } finally {
+    refrescarMarcas(e);
+  }
+}
+
+Future<void> ponerEtiqueta(BuildContext context, EstadoApp e, Objetivos o, int etiqueta, bool poner) => _hacer(
+  context,
+  e,
+  () => e.catalogo!.marcarEtiqueta(etiqueta, unidades: o.unidades, entradas: o.entradas, poner: poner),
+);
+
+Future<void> ponerValoracion(BuildContext context, EstadoApp e, Objetivos o, int estrellas) =>
+    _hacer(context, e, () => e.catalogo!.valorar(estrellas, unidades: o.unidades, entradas: o.entradas));
+
+// --- menús -------------------------------------------------------------------------
+
+PopupMenuItem<VoidCallback> _item(Widget icono, String texto, VoidCallback? f, {Widget? detras}) =>
+    PopupMenuItem<VoidCallback>(
+      value: f,
+      enabled: f != null,
+      height: 38,
+      child: Row(
+        children: [
+          SizedBox(width: 20, child: Center(child: icono)),
+          const SizedBox(width: 12),
+          Expanded(child: Text(texto)),
+          if (detras != null) ...[const SizedBox(width: 16), detras],
+        ],
+      ),
+    );
+
+Future<void> _menu(BuildContext context, Offset pos, List<PopupMenuEntry<VoidCallback>> items) async {
+  final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
+  final f = await showMenu<VoidCallback>(
+    context: context,
+    position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
+    items: items,
+  );
+  f?.call();
+}
+
+/// «Etiquetas ▸» y «Valoración ▸» para el menú del botón derecho de [clave] ('u5', 'c12', 'f34').
+List<PopupMenuEntry<VoidCallback>> opcionesMarcas(
+  BuildContext context,
+  EstadoApp e,
+  String clave,
+  Offset pos, {
+  bool libre = true,
+  bool conMarcados = true,
+}) {
+  final o = objetivosDe(e, clave, conMarcados: conMarcados);
+  if (o.vacio) return const [];
+  final varios = o.total > 1 ? ' (${o.total})' : '';
+  const flecha = Icon(Icons.chevron_right, size: 18);
+  return [
+    const PopupMenuDivider(),
+    _item(
+      const Icon(Icons.label_outline, size: 20),
+      'Etiquetas$varios',
+      libre ? () => menuEtiquetas(context, e, o, pos) : null,
+      detras: flecha,
+    ),
+    _item(
+      const Icon(Icons.star_outline, size: 20),
+      'Valoración$varios',
+      libre ? () => menuValoracion(context, e, o, pos) : null,
+      detras: flecha,
+    ),
+  ];
+}
+
+/// Casillas de cada etiqueta (a medias si solo la llevan algunos de los elegidos),
+/// «Nueva etiqueta…» y «Gestionar etiquetas…».
+Future<void> menuEtiquetas(BuildContext context, EstadoApp e, Objetivos o, Offset pos) async {
+  if (e.catalogo == null) return;
+  final actuales = _actuales(e, o).etiquetas;
+  final items = <PopupMenuEntry<VoidCallback>>[];
+  for (final t in e.sesion.etiquetas) {
+    final n = actuales.where((l) => l.contains(t.id)).length;
+    final todas = actuales.isNotEmpty && n == actuales.length;
+    items.add(
+      _item(
+        Icon(
+          todas
+              ? Icons.check_box_outlined
+              : n > 0
+              ? Icons.indeterminate_check_box_outlined
+              : Icons.check_box_outline_blank,
+          size: 20,
+        ),
+        t.nombre,
+        () => ponerEtiqueta(context, e, o, t.id, !todas),
+        detras: Builder(
+          builder: (context) => Container(
+            width: 14,
+            height: 14,
+            decoration: BoxDecoration(color: colorDeEtiqueta(context, t), shape: BoxShape.circle),
+          ),
+        ),
+      ),
+    );
+  }
+  if (items.isEmpty) {
+    items.add(_item(const SizedBox(), 'Aún no hay etiquetas', null));
+  }
+  items.addAll([
+    const PopupMenuDivider(),
+    _item(const Icon(Icons.new_label_outlined, size: 20), 'Nueva etiqueta…', () async {
+      final id = await nuevaEtiqueta(context, e);
+      if (id != null && context.mounted) await ponerEtiqueta(context, e, o, id, true);
+    }),
+    _item(const Icon(Icons.settings_outlined, size: 20), 'Gestionar etiquetas…', () => gestionarEtiquetas(context, e)),
+  ]);
+  await _menu(context, pos, items);
+}
+
+/// ★★★★★ a ★ y «Sin valorar»; marcado el valor que tienen todos los elegidos, si es el mismo.
+Future<void> menuValoracion(BuildContext context, EstadoApp e, Objetivos o, Offset pos) async {
+  if (e.catalogo == null) return;
+  final est = _actuales(e, o).estrellas;
+  final igual = est.isNotEmpty && est.every((v) => v == est.first) ? est.first : -1;
+  Widget marca(int v) => Icon(igual == v ? Icons.check : null, size: 18);
+  await _menu(context, pos, [
+    for (var n = 5; n >= 1; n--)
+      _item(
+        marca(n),
+        cuantasEstrellas(n),
+        () => ponerValoracion(context, e, o, n),
+        detras: Estrellas(valor: n, tamano: 16),
+      ),
+    const PopupMenuDivider(),
+    _item(marca(0), 'Sin valorar', () => ponerValoracion(context, e, o, 0)),
+  ]);
+}
+
+String cuantasEstrellas(int n) => n == 1 ? '1 estrella' : '$n estrellas';
+
+// --- crear, cambiar y eliminar etiquetas -------------------------------------------------
+
+/// Pide nombre y color; devuelve el id de la etiqueta creada (null si se cancela).
+Future<int?> nuevaEtiqueta(BuildContext context, EstadoApp e) async {
+  final c = e.catalogo;
+  if (c == null) return null;
+  final usados = {for (final t in e.sesion.etiquetas) t.color};
+  final color = coloresEtiqueta.firstWhere((x) => !usados.contains(x), orElse: () => coloresEtiqueta.first);
+  final r = await _dialogoEtiqueta(context, 'Nueva etiqueta', '', color, 'Crear');
+  if (r == null) return null;
+  try {
+    final id = c.crearEtiqueta(r.nombre, color: r.color);
+    refrescarMarcas(e);
+    return id;
+  } catch (err) {
+    if (context.mounted) await mostrarError(context, err);
+    return null;
+  }
+}
+
+Future<({String nombre, int color})?> _dialogoEtiqueta(
+  BuildContext context,
+  String titulo,
+  String nombre,
+  int color,
+  String boton,
+) {
+  final ctl = TextEditingController(text: nombre)
+    ..selection = TextSelection(baseOffset: 0, extentOffset: nombre.length);
+  var elegido = color;
+  return showDialog<({String nombre, int color})>(
+    context: context,
+    builder: (d) => StatefulBuilder(
+      builder: (d, set) {
+        void aceptar() {
+          if (ctl.text.trim().isEmpty) return;
+          Navigator.pop(d, (nombre: ctl.text.trim(), color: elegido));
+        }
+
+        return AlertDialog(
+          title: Text(titulo),
+          content: SizedBox(
+            width: 380,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: ctl,
+                  autofocus: true,
+                  decoration: const InputDecoration(labelText: 'Nombre', hintText: 'Favoritos, Revisar…'),
+                  onChanged: (_) => set(() {}),
+                  onSubmitted: (_) => aceptar(),
+                ),
+                const SizedBox(height: 16),
+                const Text('Color'),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final x in coloresEtiqueta)
+                      Semantics(
+                        button: true,
+                        selected: x == elegido,
+                        label: 'Color',
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => set(() => elegido = x),
+                          child: Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: Color(x),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                width: 3,
+                                color: x == elegido ? Theme.of(d).colorScheme.onSurface : Colors.transparent,
+                              ),
+                            ),
+                            child: x == elegido ? Icon(Icons.check, size: 18, color: _tintaSobre(Color(x))) : null,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+            FilledButton(onPressed: ctl.text.trim().isEmpty ? null : aceptar, child: Text(boton)),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+/// Lista de etiquetas del catálogo: crear, cambiar nombre y color, y eliminar (con confirmación;
+/// se quita de todo lo que la llevaba).
+Future<void> gestionarEtiquetas(BuildContext context, EstadoApp e) async {
+  final c = e.catalogo;
+  if (c == null) return;
+  await showDialog<void>(
+    context: context,
+    builder: (d) => StatefulBuilder(
+      builder: (d, set) {
+        final etiquetas = c.etiquetas();
+        final cs = Theme.of(d).colorScheme;
+        return AlertDialog(
+          title: const Text('Etiquetas'),
+          content: SizedBox(
+            width: 460,
+            height: 360,
+            child: etiquetas.isEmpty
+                ? const Center(
+                    child: Text(
+                      'Aún no hay etiquetas.\nCon ellas puedes marcar unidades, carpetas y archivos\n'
+                      '(«Favoritos», «Revisar», «Copia de seguridad»…).',
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                : ListView(
+                    children: [
+                      for (final t in etiquetas)
+                        ListTile(
+                          dense: true,
+                          leading: ChipEtiqueta(etiqueta: t),
+                          title: Text(t.nombre),
+                          subtitle: Text(
+                            t.usos == 0 ? 'Sin usar' : (t.usos == 1 ? 'En 1 elemento' : 'En ${t.usos} elementos'),
+                            style: TextStyle(color: cs.onSurfaceVariant),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Cambiar nombre y color',
+                                icon: const Icon(Icons.edit_outlined),
+                                onPressed: () async {
+                                  final r = await _dialogoEtiqueta(
+                                    d,
+                                    'Cambiar etiqueta',
+                                    t.nombre,
+                                    t.color == 0 ? coloresEtiqueta.first : t.color,
+                                    'Cambiar',
+                                  );
+                                  if (r == null) return;
+                                  try {
+                                    c.cambiarEtiqueta(t.id, r.nombre, r.color);
+                                  } catch (err) {
+                                    if (d.mounted) await mostrarError(d, err);
+                                  }
+                                  refrescarMarcas(e);
+                                  set(() {});
+                                },
+                              ),
+                              IconButton(
+                                tooltip: 'Eliminar etiqueta',
+                                icon: Icon(Icons.delete_outline, color: cs.error),
+                                onPressed: () async {
+                                  final ok = await confirmar(
+                                    d,
+                                    'Eliminar etiqueta',
+                                    '¿Eliminar la etiqueta «${t.nombre}»?'
+                                        '${t.usos > 0 ? '\n\nSe quitará de ${t.usos == 1 ? 'el elemento que la lleva' : 'los ${t.usos} elementos que la llevan'}.' : ''}'
+                                        '\n\nSolo cambia el catálogo; los archivos de los discos no se tocan.',
+                                    si: 'Eliminar',
+                                  );
+                                  if (!ok) return;
+                                  try {
+                                    c.eliminarEtiqueta(t.id);
+                                  } catch (err) {
+                                    if (d.mounted) await mostrarError(d, err);
+                                  }
+                                  refrescarMarcas(e);
+                                  set(() {});
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+          actions: [
+            TextButton.icon(
+              onPressed: () async {
+                await nuevaEtiqueta(d, e);
+                set(() {});
+              },
+              icon: const Icon(Icons.new_label_outlined),
+              label: const Text('Nueva etiqueta…'),
+            ),
+            FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Cerrar')),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+// --- piezas para la lista y Propiedades --------------------------------------------
+
+/// Cinco estrellas; con [alCambiar] se pueden pulsar (pulsar la que ya está quita la valoración).
+class Estrellas extends StatelessWidget {
+  const Estrellas({super.key, required this.valor, this.tamano = 16, this.alCambiar});
+  final int valor;
+  final double tamano;
+  final void Function(int)? alCambiar;
+
+  @override
+  Widget build(BuildContext context) {
+    final llena = Theme.of(context).brightness == Brightness.dark ? const Color(0xFFFBBF24) : const Color(0xFFF59E0B);
+    final vacia = Theme.of(context).colorScheme.outlineVariant;
+    return Semantics(
+      label: valor == 0 ? 'Sin valorar' : cuantasEstrellas(valor),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 1; i <= 5; i++)
+            alCambiar == null
+                ? Icon(i <= valor ? Icons.star : Icons.star_border, size: tamano, color: i <= valor ? llena : vacia)
+                : InkResponse(
+                    radius: tamano,
+                    onTap: () => alCambiar!(i == valor ? 0 : i),
+                    child: Tooltip(
+                      message: i == valor ? 'Quitar la valoración' : cuantasEstrellas(i),
+                      child: Icon(
+                        i <= valor ? Icons.star : Icons.star_border,
+                        size: tamano,
+                        color: i <= valor ? llena : vacia,
+                      ),
+                    ),
+                  ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Etiqueta pequeña con su color.
+class ChipEtiqueta extends StatelessWidget {
+  const ChipEtiqueta({super.key, required this.etiqueta, this.pequena = false});
+  final Etiqueta etiqueta;
+  final bool pequena;
+
+  @override
+  Widget build(BuildContext context) {
+    final fondo = colorDeEtiqueta(context, etiqueta);
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: pequena ? 6 : 8, vertical: pequena ? 1 : 3),
+      decoration: BoxDecoration(color: fondo, borderRadius: BorderRadius.circular(8)),
+      child: Text(
+        etiqueta.nombre,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: pequena ? 11 : 12, color: _tintaSobre(fondo), height: 1.2),
+      ),
+    );
+  }
+}
+
+/// Las etiquetas de un elemento, en una sola línea (celdas de la lista).
+class EtiquetasEnLinea extends StatelessWidget {
+  const EtiquetasEnLinea({super.key, required this.sesion, required this.ids});
+  final SesionCatalogo sesion;
+  final List<int> ids;
+
+  @override
+  Widget build(BuildContext context) {
+    final ts = [for (final id in ids) ?sesion.etiqueta(id)];
+    if (ts.isEmpty) return const SizedBox();
+    return ClipRect(
+      child: Row(
+        children: [
+          for (final t in ts)
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: ChipEtiqueta(etiqueta: t, pequena: true),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// En Propiedades: valoración (estrellas que se pueden pulsar), etiquetas (con «Cambiar…»)
+/// y, en las unidades, las notas (texto libre; se guardan al cerrar o con «Guardar notas»).
+class EditorMarcas extends StatefulWidget {
+  const EditorMarcas({super.key, required this.estado, this.unidad, this.entrada});
+  final EstadoApp estado;
+  final int? unidad, entrada;
+
+  @override
+  State<EditorMarcas> createState() => _EditorMarcasState();
+}
+
+class _EditorMarcasState extends State<EditorMarcas> {
+  EstadoApp get e => widget.estado;
+  Objetivos get _solo =>
+      widget.unidad != null ? Objetivos(unidades: [widget.unidad!]) : Objetivos(entradas: [widget.entrada!]);
+  late final TextEditingController _notas = TextEditingController(text: _notasGuardadas);
+  String _notasGuardadas = '';
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.unidad != null) {
+      _notasGuardadas = e.unidad(widget.unidad!)?.notas ?? '';
+      _notas.text = _notasGuardadas;
+    }
+  }
+
+  /// Guarda [texto] como notas de la unidad. Devuelve false si no se pudo.
+  static bool _guardar(EstadoApp e, int unidad, String texto) {
+    final c = e.catalogo;
+    if (c == null) return false;
+    try {
+      c.ponerNotas(unidad, texto);
+      e.sesion.leer();
+      e.avisar();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _guardarNotas() {
+    final u = widget.unidad;
+    if (u == null || _notas.text == _notasGuardadas) return;
+    if (_guardar(e, u, _notas.text)) _notasGuardadas = _notas.text;
+  }
+
+  @override
+  void dispose() {
+    // Al cerrar Propiedades se guardan las notas cambiadas (justo después, fuera del cierre del cuadro).
+    final u = widget.unidad, texto = _notas.text, estado = e;
+    if (u != null && texto != _notasGuardadas) scheduleMicrotask(() => _guardar(estado, u, texto));
+    _notas.dispose();
+    super.dispose();
+  }
+
+  ({int estrellas, List<int> etiquetas}) _ahora() {
+    final a = _actuales(e, _solo);
+    return (
+      estrellas: a.estrellas.isEmpty ? 0 : a.estrellas.first,
+      etiquetas: a.etiquetas.isEmpty ? const <int>[] : a.etiquetas.first,
+    );
+  }
+
+  Widget _fila(String titulo, Widget valor) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 170,
+            child: Text(titulo, style: TextStyle(color: cs.onSurfaceVariant)),
+          ),
+          Expanded(child: valor),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (e.catalogo == null) return const SizedBox();
+    final a = _ahora();
+    final libre = e.tarea == null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _fila(
+          'Valoración',
+          Row(
+            children: [
+              Estrellas(
+                valor: a.estrellas,
+                tamano: 22,
+                alCambiar: libre
+                    ? (n) async {
+                        await ponerValoracion(context, e, _solo, n);
+                        if (mounted) setState(() {});
+                      }
+                    : null,
+              ),
+              const SizedBox(width: 8),
+              Text(a.estrellas == 0 ? 'Sin valorar' : cuantasEstrellas(a.estrellas)),
+            ],
+          ),
+        ),
+        _fila(
+          'Etiquetas',
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final id in a.etiquetas)
+                if (e.sesion.etiqueta(id) case final t?) ChipEtiqueta(etiqueta: t),
+              if (a.etiquetas.isEmpty) const Text('Ninguna'),
+              Builder(
+                builder: (bc) => TextButton.icon(
+                  onPressed: libre
+                      ? () async {
+                          final caja = bc.findRenderObject() as RenderBox;
+                          final pos = caja.localToGlobal(Offset(0, caja.size.height));
+                          await menuEtiquetas(context, e, _solo, pos);
+                          if (mounted) setState(() {});
+                        }
+                      : null,
+                  icon: const Icon(Icons.label_outline, size: 18),
+                  label: const Text('Cambiar…'),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (widget.unidad != null)
+          _fila(
+            'Notas',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                TextField(
+                  controller: _notas,
+                  minLines: 3,
+                  maxLines: 8,
+                  enabled: libre,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                    hintText: 'Lo que quieras apuntar de esta unidad: dónde está, qué contiene, estado…',
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+                if (_notas.text != _notasGuardadas)
+                  TextButton(onPressed: () => setState(_guardarNotas), child: const Text('Guardar notas')),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}

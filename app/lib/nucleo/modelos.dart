@@ -2,6 +2,25 @@
 
 int _i(Object? v) => v is int ? v : (v is num ? v.toInt() : 0);
 String _s(Object? v) => v is String ? v : '';
+List<int> _ids(Object? v) => [for (final x in (v is List ? v : const [])) _i(x)];
+
+/// Etiqueta propia del usuario («Favoritos», «Revisar»…) para unidades, carpetas y archivos.
+class Etiqueta {
+  const Etiqueta({required this.id, required this.nombre, this.color = 0, this.usos = 0});
+  Etiqueta.desdeJson(Map<String, dynamic> j)
+    : id = _i(j['id']),
+      nombre = _s(j['name']),
+      color = _i(j['color']),
+      usos = _i(j['uses']);
+  final int id;
+  final String nombre;
+
+  /// Color ARGB (0 = el de por defecto).
+  final int color;
+
+  /// Unidades, carpetas y archivos que la llevan.
+  final int usos;
+}
 
 class Estadisticas {
   Estadisticas.desdeJson(Map<String, dynamic> j)
@@ -66,9 +85,20 @@ class Unidad {
           if (l.isNotEmpty) l,
       ],
       carpetas = _i(j['folders']),
-      archivos = _i(j['files']);
+      archivos = _i(j['files']),
+      valoracion = _i(j['rating']),
+      etiquetas = _ids(j['tags']);
   final int id;
   final String nombre, etiqueta, serie, sistemaArchivos, rutaOrigen;
+
+  /// Estrellas que le ha puesto el usuario (0 = sin valorar, 1–5).
+  final int valoracion;
+
+  /// Etiquetas propias (ids de [Etiqueta]).
+  final List<int> etiquetas;
+
+  /// Notas de la unidad (texto libre; es la «Descripción», que también trae CD Bank).
+  String get notas => descripcion;
   final int tipoSoporte, capacidad, usado, libre;
   final String catalogada, modificada, descripcion, ubicacion, codigoBarras, codigo, alias;
 
@@ -95,8 +125,17 @@ class Entrada {
       multimedia = Multimedia.desdeTexto(_s(j['media'])),
       nombresAlternativos = _s(j['aliases']),
       nombreUnidad = _s(j['unit_name']),
-      ruta = _s(j['path']);
+      ruta = _s(j['path']),
+      valoracion = _i(j['rating']),
+      etiquetas = _ids(j['tags']);
   final int id, unidad;
+
+  /// Estrellas que le ha puesto el usuario (0 = sin valorar, 1–5). Se pueden poner al día
+  /// sin volver a leer la entrada (resultados de búsqueda tras valorar o etiquetar).
+  int valoracion;
+
+  /// Etiquetas propias (ids de [Etiqueta]).
+  List<int> etiquetas;
   final int? padre;
   final bool esCarpeta;
   final String nombre, extension;

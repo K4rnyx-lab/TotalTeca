@@ -121,6 +121,26 @@ bool check(TTCatalog* c) {
     return false;
 }
 
+std::string ids_json(const std::vector<int64_t>& ids) {
+    std::string o = "[";
+    for (auto id : ids) o += (o.size() > 1 ? "," : "") + jn(id);
+    return o + "]";
+}
+
+// "3,7,9" → {3, 7, 9}
+std::vector<int64_t> parse_ids(const std::string& s) {
+    std::vector<int64_t> out;
+    size_t i = 0;
+    while (i < s.size()) {
+        size_t c = s.find(',', i);
+        if (c == std::string::npos) c = s.size();
+        const std::string t = s.substr(i, c - i);
+        if (t.find_first_of("0123456789") != std::string::npos) out.push_back(std::stoll(t));
+        i = c + 1;
+    }
+    return out;
+}
+
 std::string entry_json(const totalteca::Entry& e) {
     Obj o;
     o.num("id", e.id).num("unit_id", e.unit_id).add("parent_id", e.parent_id ? jn(*e.parent_id) : "null");
@@ -128,6 +148,7 @@ std::string entry_json(const totalteca::Entry& e) {
     o.num("attr", e.attr).num("duration", e.duration_ms).str("comment", e.comment).str("aliases", e.aliases);
     o.str("media", e.media);
     o.str("type", totalteca::type_label(e.ext, e.is_dir));
+    o.num("rating", e.rating).add("tags", ids_json(e.tags));
     return o.done();
 }
 
@@ -156,6 +177,9 @@ std::string entries_json(sqlite3* db, const char* sql, int64_t a, int64_t b, boo
             if (auto* t = sqlite3_column_text(st, 11)) e.media = reinterpret_cast<const char*>(t);
         if (sqlite3_column_count(st) > 12)
             if (auto* t = sqlite3_column_text(st, 12)) e.aliases = reinterpret_cast<const char*>(t);
+        if (sqlite3_column_count(st) > 13) e.rating = sqlite3_column_int(st, 13);
+        if (sqlite3_column_count(st) > 14)
+            if (auto* t = sqlite3_column_text(st, 14)) e.tags = parse_ids(reinterpret_cast<const char*>(t));
         if (single) {
             sqlite3_finalize(st);
             return entry_json(e);
@@ -526,6 +550,11 @@ int64_t tt_copy_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t fo
         Unit nu = *u;
         nu.id = 0;
         nu.location_id.reset();  // las ubicaciones son de cada catálogo
+        // Etiquetas propias: se copian por nombre (y color), porque cada catálogo tiene las suyas.
+        std::unordered_map<int64_t, std::pair<std::string, int64_t>> src_tags;
+        for (auto& t : src->cat->tags()) src_tags[t.id] = {t.name, t.color};
+        const auto entry_tags = src->cat->entry_tags_of_unit(unit_id);
+        std::vector<int64_t> unit_tag_ids = u->tags;
         std::vector<const Entry*> chosen;
         std::optional<int64_t> top;  // carpeta copiada: sus hijos pasan a ser la raíz
         if (folder_id >= 0) {
@@ -541,6 +570,10 @@ int64_t tt_copy_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t fo
             }
             nu.source_path = nu.source_path.empty() ? rel : nu.source_path + "/" + rel;
             nu.name = it->second->name;
+            // La carpeta pasa a ser la unidad: lleva su valoración y sus etiquetas.
+            nu.rating = it->second->rating;
+            auto ft = entry_tags.find(folder_id);
+            unit_tag_ids = ft != entry_tags.end() ? ft->second : std::vector<int64_t>{};
             // Selección de carpetas relativa a la nueva raíz (las que quedan dentro de ella).
             std::string kept;
             size_t from = 0;
@@ -575,6 +608,16 @@ int64_t tt_copy_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t fo
         int64_t new_id = -1;
         in_transaction(*dst->cat, [&](sqlite3*) {
             new_id = dst->cat->add_unit(nu);
+            std::unordered_map<int64_t, int64_t> tag_map;  // id en src → id en dst
+            auto dst_tag = [&](int64_t t) -> int64_t {
+                auto it = tag_map.find(t);
+                if (it != tag_map.end()) return it->second;
+                auto st = src_tags.find(t);
+                if (st == src_tags.end()) return tag_map[t] = 0;
+                return tag_map[t] = dst->cat->ensure_tag(st->second.first, st->second.second);
+            };
+            for (int64_t t : unit_tag_ids)
+                if (int64_t d = dst_tag(t)) dst->cat->set_tag({new_id}, {}, d, true);
             const int64_t base = dst->cat->next_entry_id();
             std::unordered_map<int64_t, int64_t> new_ids;
             int64_t next = base;
@@ -588,6 +631,12 @@ int64_t tt_copy_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t fo
                 else
                     ne.parent_id.reset();
                 dst->cat->add_entry(ne);
+            }
+            for (const Entry* e : chosen) {
+                auto it = entry_tags.find(e->id);
+                if (it == entry_tags.end()) continue;
+                for (int64_t t : it->second)
+                    if (int64_t d = dst_tag(t)) dst->cat->set_tag({}, {new_ids[e->id]}, d, true);
             }
             dst->cat->index_entries_from(base);
             if (group_id > 0) {
@@ -694,6 +743,7 @@ char* tt_units(TTCatalog* c) {
                 .str("cataloged_at", u.cataloged_at).str("modified_at", u.modified_at)
                 .str("description", u.description).str("location", u.location).str("barcode", u.barcode)
                 .str("code", u.code).str("alias", u.alias).str("only_paths", u.only_paths)
+                .num("rating", u.rating).add("tags", ids_json(u.tags))
                 .num("folders", counts.count(u.id) ? counts[u.id].first : 0)
                 .num("files", counts.count(u.id) ? counts[u.id].second : 0);
             out += (out.size() > 1 ? "," : "") + o.done();
@@ -707,10 +757,12 @@ char* tt_children(TTCatalog* c, int64_t unit_id, int64_t parent_id) {
     return guard([&] {
         const char* sql = parent_id < 0
             ? "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,media,"
-              "(SELECT group_concat(alias,'; ') FROM aliases a WHERE a.entry_id=entries.id) FROM entries WHERE unit_id=?1 AND parent_id IS NULL "
+              "(SELECT group_concat(alias,'; ') FROM aliases a WHERE a.entry_id=entries.id),rating,"
+              "(SELECT group_concat(tag_id) FROM entry_tags t WHERE t.entry_id=entries.id) FROM entries WHERE unit_id=?1 AND parent_id IS NULL "
               "ORDER BY is_dir DESC, name COLLATE NOCASE"
             : "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,media,"
-              "(SELECT group_concat(alias,'; ') FROM aliases a WHERE a.entry_id=entries.id) FROM entries WHERE parent_id=?2 "
+              "(SELECT group_concat(alias,'; ') FROM aliases a WHERE a.entry_id=entries.id),rating,"
+              "(SELECT group_concat(tag_id) FROM entry_tags t WHERE t.entry_id=entries.id) FROM entries WHERE parent_id=?2 "
               "ORDER BY is_dir DESC, name COLLATE NOCASE";
         return entries_json(c->cat->handle(), sql, unit_id, parent_id, false);
     });
@@ -721,7 +773,8 @@ char* tt_entry(TTCatalog* c, int64_t entry_id) {
     return guard([&] {
         return entries_json(c->cat->handle(),
                             "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,media,"
-              "(SELECT group_concat(alias,'; ') FROM aliases a WHERE a.entry_id=entries.id) FROM entries WHERE id=?1", entry_id,
+              "(SELECT group_concat(alias,'; ') FROM aliases a WHERE a.entry_id=entries.id),rating,"
+              "(SELECT group_concat(tag_id) FROM entry_tags t WHERE t.entry_id=entries.id) FROM entries WHERE id=?1", entry_id,
                             0, true);
     });
 }
@@ -738,6 +791,11 @@ char* tt_search(TTCatalog* c, const char* query, int64_t unit_id, int64_t within
 
 char* tt_search_ex(TTCatalog* c, const char* query, int64_t unit_id, int64_t within_folder, const char* extensions,
                    int what, int limit, int64_t min_size, int64_t max_size) {
+    return tt_search_marks(c, query, unit_id, within_folder, extensions, what, limit, min_size, max_size, nullptr, 0);
+}
+
+char* tt_search_marks(TTCatalog* c, const char* query, int64_t unit_id, int64_t within_folder, const char* extensions,
+                      int what, int limit, int64_t min_size, int64_t max_size, const char* tag_ids, int min_rating) {
     if (!check(c)) return nullptr;
     return guard([&] {
         totalteca::SearchOptions o;
@@ -755,6 +813,8 @@ char* tt_search_ex(TTCatalog* c, const char* query, int64_t unit_id, int64_t wit
         o.limit = limit > 0 ? limit : 500;
         if (min_size >= 0) o.min_size = min_size;
         if (max_size >= 0) o.max_size = max_size;
+        o.tag_ids = parse_ids(tag_ids ? tag_ids : "");
+        o.min_rating = min_rating > 0 ? min_rating : 0;
         std::string out = "[";
         for (auto& h : c->cat->search(o)) {
             std::string e = entry_json(h.entry);
@@ -1016,6 +1076,85 @@ int tt_report_ex(TTCatalog* c, const char* kind, const char* format, const char*
         save_report(t, formato_informe(format), out_path);
     });
 }
+
+// --- Etiquetas propias, valoración y notas ------------------------------------
+
+}  // extern "C"
+
+namespace {
+// «unit 3», «entry 7» (también «folder»/«file»), una por línea → ids de unidades y de entradas.
+void parse_items(const char* items, std::vector<int64_t>& units, std::vector<int64_t>& entries) {
+    std::stringstream ss(items ? items : "");
+    std::string line;
+    while (std::getline(ss, line)) {
+        std::stringstream ls(line);
+        std::string kind;
+        int64_t id = 0;
+        if (!(ls >> kind >> id)) continue;
+        if (kind == "unit") units.push_back(id);
+        else if (kind == "entry" || kind == "folder" || kind == "file") entries.push_back(id);
+        else throw std::runtime_error("Tipo desconocido: " + kind);
+    }
+}
+}  // namespace
+
+extern "C" {
+
+char* tt_tags(TTCatalog* c) {
+    if (!check(c)) return nullptr;
+    return guard([&] {
+        std::string out = "[";
+        for (auto& t : c->cat->tags())
+            out += (out.size() > 1 ? "," : "") +
+                   Obj().num("id", t.id).str("name", t.name).num("color", t.color).num("uses", t.uses).done();
+        return out + "]";
+    });
+}
+
+int64_t tt_tag_add(TTCatalog* c, const char* name, int64_t color) {
+    if (!check(c)) return -1;
+    try {
+        g_error.clear();
+        return c->cat->add_tag(name ? name : "", color);
+    } catch (const std::exception& e) {
+        g_error = e.what();
+        return -1;
+    }
+}
+
+int tt_tag_update(TTCatalog* c, int64_t tag_id, const char* name, int64_t color) {
+    if (!check(c)) return -1;
+    return guard_int([&] { c->cat->update_tag(tag_id, name ? name : "", color); });
+}
+
+int tt_tag_delete(TTCatalog* c, int64_t tag_id) {
+    if (!check(c)) return -1;
+    return guard_int([&] { in_transaction(*c->cat, [&](sqlite3*) { c->cat->delete_tag(tag_id); }); });
+}
+
+int tt_set_tag(TTCatalog* c, const char* items, int64_t tag_id, int on) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        std::vector<int64_t> units, entries;
+        parse_items(items, units, entries);
+        in_transaction(*c->cat, [&](sqlite3*) { c->cat->set_tag(units, entries, tag_id, on != 0); });
+    });
+}
+
+int tt_set_rating(TTCatalog* c, const char* items, int rating) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        std::vector<int64_t> units, entries;
+        parse_items(items, units, entries);
+        in_transaction(*c->cat, [&](sqlite3*) { c->cat->set_rating(units, entries, rating); });
+    });
+}
+
+int tt_unit_set_notes(TTCatalog* c, int64_t unit_id, const char* notes) {
+    if (!check(c)) return -1;
+    return guard_int([&] { c->cat->set_unit_notes(unit_id, notes ? notes : ""); });
+}
+
 
 long long tt_scan_progress(void) { return g_leidos.load(); }
 

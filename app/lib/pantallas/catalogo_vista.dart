@@ -13,6 +13,7 @@ import '../util/formato.dart';
 import 'iconos.dart';
 import '../util/columnas.dart';
 import 'panel_unidades.dart';
+import 'marcas.dart';
 import 'menus.dart';
 import 'nombre_en_linea.dart';
 import 'propiedades.dart';
@@ -682,6 +683,7 @@ class _ListaContenidoState extends State<ListaContenido> {
         'canales' => a.multimedia.canales.compareTo(b.multimedia.canales),
         'resolucion' => (a.multimedia.ancho * a.multimedia.alto).compareTo(b.multimedia.ancho * b.multimedia.alto),
         'atributos' => a.atributos.compareTo(b.atributos),
+        'valoracion' => a.valoracion.compareTo(b.valoracion),
         _ => _cmpTexto(ctx.texto(id, a), ctx.texto(id, b)),
       };
       if (r == 0 && id != 'nombre') r = _cmpTexto(a.nombre, b.nombre);
@@ -1040,6 +1042,13 @@ class _ListaContenidoState extends State<ListaContenido> {
                                         ),
                                       ],
                                     )
+                                  else if (c.clave == 'valoracion')
+                                    Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: Estrellas(valor: x.valoracion, tamano: 14),
+                                    )
+                                  else if (c.clave == 'etiquetas')
+                                    EtiquetasEnLinea(sesion: e.sesion, ids: x.etiquetas)
                                   else
                                     Text(
                                       ctx.texto(c.clave as String, x),
@@ -1347,6 +1356,9 @@ class _ContextoCeldas {
     'anadido' => u == null || u!.catalogada.isEmpty ? '' : fechaIsoLegible(u!.catalogada),
     'alias' => x.nombresAlternativos,
     'comentario' => x.comentario,
+    // Para ajustar el ancho: en pantalla siempre se ven las cinco estrellas.
+    'valoracion' => '★★★★★',
+    'etiquetas' => nombresEtiquetas(e.sesion, x.etiquetas),
     _ => '',
   };
 }
@@ -1547,7 +1559,9 @@ String ayudaNodo(SesionCatalogo e, Nodo n) {
         if (u.ubicacion.isNotEmpty) 'Ubicación: ${u.ubicacion}',
         if (u.codigo.isNotEmpty) 'Código: ${u.codigo}',
         if (u.codigoBarras.isNotEmpty) 'Código de barras: ${u.codigoBarras}',
-        if (u.descripcion.isNotEmpty) 'Descripción: ${u.descripcion}',
+        if (u.valoracion > 0) 'Valoración: ${estrellasTexto(u.valoracion)}',
+        if (u.etiquetas.isNotEmpty) 'Etiquetas: ${nombresEtiquetas(e, u.etiquetas)}',
+        if (u.notas.isNotEmpty) 'Notas: ${u.notas}',
       ].join('\n');
     case NodoCarpeta(:final carpeta):
       return ayudaEntrada(e, carpeta);
@@ -1576,6 +1590,8 @@ String ayudaEntrada(SesionCatalogo e, Entrada x) {
     if (atributos.isNotEmpty) 'Atributos: $atributos',
     if (x.nombresAlternativos.isNotEmpty) 'Otros nombres: ${x.nombresAlternativos}',
     if (x.comentario.isNotEmpty) 'Comentario: ${x.comentario}',
+    if (x.valoracion > 0) 'Valoración: ${estrellasTexto(x.valoracion)}',
+    if (x.etiquetas.isNotEmpty) 'Etiquetas: ${nombresEtiquetas(e, x.etiquetas)}',
     if (unidad.isNotEmpty) 'Unidad: $unidad',
     if (dentro.isNotEmpty) 'En: $dentro',
   ].join('\n');
@@ -1810,7 +1826,9 @@ class FichaRapida extends StatelessWidget {
           ('Ubicación', u.ubicacion),
           ('Código', u.codigo),
           ('Nombre alternativo', u.alias),
-          ('Descripción', u.descripcion),
+          ('Valoración', estrellasTexto(u.valoracion)),
+          ('Etiquetas', nombresEtiquetas(estado.sesion, u.etiquetas)),
+          ('Notas', u.notas),
         ];
       case NodoGrupo(:final id):
         final g = estado.grupo(id);

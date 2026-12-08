@@ -259,6 +259,48 @@ std::string type_label(const std::string& ext, bool is_dir) {
 
 // --- Informes ---------------------------------------------------------------
 
+namespace {
+// Valoración en estrellas («★★★☆☆»; vacío = sin valorar) y nombres de las etiquetas propias.
+std::string stars_label(int rating) {
+    if (rating <= 0) return "";
+    std::string s;
+    for (int i = 0; i < 5; ++i) s += i < rating ? "\xE2\x98\x85" : "\xE2\x98\x86";  // ★ y ☆
+    return s;
+}
+
+std::string tags_label(const std::vector<int64_t>& ids, const std::map<int64_t, std::string>& names) {
+    std::string s;
+    for (int64_t id : ids) {
+        auto it = names.find(id);
+        if (it != names.end()) s += (s.empty() ? "" : ", ") + it->second;
+    }
+    return s;
+}
+
+std::map<int64_t, std::string> tag_names(Catalog& cat) {
+    std::map<int64_t, std::string> out;
+    for (auto& t : cat.tags()) out[t.id] = t.name;
+    return out;
+}
+
+// Añade las columnas «Valoración» y «Etiquetas» solo si alguna fila las usa.
+void add_marks_columns(ReportTable& t, const std::vector<std::string>& stars, const std::vector<std::string>& tags,
+                       const TextOptions& txt) {
+    bool any_stars = false, any_tags = false;
+    for (auto& v : stars) any_stars = any_stars || !v.empty();
+    for (auto& v : tags) any_tags = any_tags || !v.empty();
+    if (!any_stars && !any_tags) return;
+    for (int k = 0; k < 2; ++k) {
+        if ((k == 0 && !any_stars) || (k == 1 && !any_tags)) continue;
+        const auto& col = k == 0 ? stars : tags;
+        t.headers.push_back(k == 0 ? "Valoración" : "Etiquetas");
+        t.right_align.push_back(false);
+        for (size_t i = 0; i < t.rows.size() && i < col.size(); ++i) t.rows[i].push_back(txtf(col[i], txt));
+        if (!t.totals.empty()) t.totals.push_back("");
+    }
+}
+}  // namespace
+
 ReportTable report_units(Catalog& cat, const UnitsReportOptions& opt, const TextOptions& txt) {
     ReportTable t;
     t.title = "Informe por unidades";
@@ -280,6 +322,8 @@ ReportTable report_units(Catalog& cat, const UnitsReportOptions& opt, const Text
             if (!unit_group.count(uid)) unit_group[uid] = name;
 
     auto counts = cat.unit_counts();
+    const auto names = tag_names(cat);
+    std::vector<std::string> col_stars, col_tags;
     int64_t tc = 0, tu = 0, tf = 0, tfo = 0, tfi = 0;
     int n = 0;
     std::string last_group;
@@ -311,6 +355,8 @@ ReportTable report_units(Catalog& cat, const UnitsReportOptions& opt, const Text
                           human_size(u.free_space, txt.size_base, txt.numbers), pct(u.used, u.capacity, txt.numbers),
                           group_thousands(folders, txt.numbers), group_thousands(files, txt.numbers),
                           format_date(when, txt.date_format)});
+        col_stars.push_back(stars_label(u.rating));
+        col_tags.push_back(tags_label(u.tags, names));
         tc += u.capacity;
         tu += u.used;
         tf += u.free_space;
@@ -322,6 +368,7 @@ ReportTable report_units(Catalog& cat, const UnitsReportOptions& opt, const Text
                 human_size(tc, txt.size_base, txt.numbers), human_size(tu, txt.size_base, txt.numbers),
                 human_size(tf, txt.size_base, txt.numbers), pct(tu, tc, txt.numbers),
                 group_thousands(tfo, txt.numbers), group_thousands(tfi, txt.numbers), ""};
+    add_marks_columns(t, col_stars, col_tags, txt);
     t.notes.push_back(size_note(txt));
     return t;
 }
@@ -352,6 +399,9 @@ ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOp
         });
     };
     std::set<int64_t> only(opt.only_ids.begin(), opt.only_ids.end());
+    const auto names = tag_names(cat);
+    const auto entry_tags = cat.entry_tags_of_unit(opt.unit_id);
+    std::vector<std::string> col_stars, col_tags;
 
     std::string base_label = u->name + ":\\";
     if (opt.folder_id && by_id.count(*opt.folder_id)) base_label = cat.path_of(*opt.folder_id);
@@ -399,6 +449,9 @@ ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOp
                     if (opt.col_type) row.push_back(type_label(e->ext, e->is_dir));
                     if (opt.col_date) row.push_back(format_date(e->mtime, txt.date_format));
                     t.rows.push_back(std::move(row));
+                    col_stars.push_back(stars_label(e->rating));
+                    auto et = entry_tags.find(e->id);
+                    col_tags.push_back(et == entry_tags.end() ? "" : tags_label(et->second, names));
                     if (opt.tree) t.row_levels.push_back(depth);
                     t.row_bold.push_back(e->is_dir);  // carpetas en negrita (en árbol y en lista)
                     if (e->is_dir) ++nfolders;
@@ -418,6 +471,7 @@ ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOp
         size_t idx = 1 + (opt.col_path ? 1 : 0);
         t.totals[idx] = human_size(total, txt.size_base, txt.numbers);
     }
+    add_marks_columns(t, col_stars, col_tags, txt);
     t.notes.push_back(size_note(txt));
     return t;
 }

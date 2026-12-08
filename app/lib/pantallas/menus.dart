@@ -14,6 +14,7 @@ import '../util/papelera.dart';
 import 'acciones.dart';
 import 'catalogo_vista.dart' show subirNivel;
 import 'destino.dart';
+import 'marcas.dart';
 import 'propiedades.dart';
 
 // --- menús ----------------------------------------------------------------------
@@ -186,6 +187,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           'Mover a otro catálogo o grupo…',
           si(true, () => copiarOMover(context, e, u, mover: true)),
         ),
+        ...opcionesMarcas(context, e, 'u$id', pos, libre: libre),
         const PopupMenuDivider(),
         _opcion(
           Icons.delete_outline,
@@ -196,7 +198,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         ),
       ]);
     case NodoCarpeta(:final carpeta):
-      items.addAll(_opcionesEntrada(context, e, carpeta, libre, enArbol: true));
+      items.addAll(_opcionesEntrada(context, e, carpeta, libre, enArbol: true, pos: pos));
   }
   if (n is! NodoCarpeta) items.addAll(_opcionesInforme(e, n.clave));
   if (n is! NodoCarpeta) {
@@ -210,7 +212,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
 
 /// Menú de una carpeta o archivo de la lista de contenido o de los resultados de búsqueda.
 Future<void> menuEntrada(BuildContext context, EstadoApp e, Entrada x, Offset pos, {bool enBusqueda = false}) =>
-    _mostrar(context, pos, _opcionesEntrada(context, e, x, e.tarea == null, enBusqueda: enBusqueda));
+    _mostrar(context, pos, _opcionesEntrada(context, e, x, e.tarea == null, enBusqueda: enBusqueda, pos: pos));
 
 List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
   BuildContext context,
@@ -219,6 +221,7 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
   bool libre, {
   bool enArbol = false,
   bool enBusqueda = false,
+  Offset pos = Offset.zero,
 }) {
   VoidCallback? si(VoidCallback f) => libre ? f : null;
   return [
@@ -248,6 +251,14 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
     const PopupMenuDivider(),
     _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(() => renombrarEntrada(context, e, x)), atajo: 'F2'),
     _opcion(Icons.notes_outlined, 'Comentario y nombres alternativos…', si(() => editarNotasEntrada(context, e, x))),
+    ...opcionesMarcas(
+      context,
+      e,
+      enArbol ? 'c${x.id}' : EstadoApp.claveEntrada(x),
+      pos,
+      libre: libre,
+      conMarcados: !enBusqueda,
+    ),
     const PopupMenuDivider(),
     _opcion(
       Icons.delete_outline,

@@ -365,6 +365,54 @@ class Catalogo {
     _comprobar(conCadenas([nombres.join('\n')], (s) => _n.setAliases(_ptr, entrada, s[0])));
   }
 
+  // --- etiquetas propias, valoración y notas -------------------------------
+
+  /// Etiquetas propias del catálogo, por nombre.
+  List<Etiqueta> etiquetas() => [
+    for (final t in _json(() => _n.tags(_ptr)) as List) Etiqueta.desdeJson(t as Map<String, dynamic>),
+  ];
+
+  /// Crea una etiqueta y devuelve su id (falla si ya hay una con ese nombre).
+  int crearEtiqueta(String nombre, {int color = 0}) {
+    _comprobarLibre();
+    final id = conCadenas([nombre], (s) => _n.tagAdd(_ptr, s[0], color));
+    if (id < 0) throw ErrorNucleo(_n.ultimoError());
+    _cambio();
+    return id;
+  }
+
+  void cambiarEtiqueta(int id, String nombre, int color) {
+    _comprobarLibre();
+    _comprobar(conCadenas([nombre], (s) => _n.tagUpdate(_ptr, id, s[0], color)));
+  }
+
+  /// Elimina la etiqueta y la quita de todo lo que la llevaba.
+  void eliminarEtiqueta(int id) {
+    _comprobarLibre();
+    _comprobar(_n.tagDelete(_ptr, id));
+  }
+
+  static String _elementos(List<int> unidades, List<int> entradas) =>
+      [for (final u in unidades) 'unit $u', for (final e in entradas) 'entry $e'].join('\n');
+
+  /// Pone ([poner] = true) o quita una etiqueta a varias unidades y carpetas o archivos a la vez.
+  void marcarEtiqueta(int etiqueta, {List<int> unidades = const [], List<int> entradas = const [], bool poner = true}) {
+    _comprobarLibre();
+    _comprobar(conCadenas([_elementos(unidades, entradas)], (s) => _n.setTag(_ptr, s[0], etiqueta, poner ? 1 : 0)));
+  }
+
+  /// Valoración (0 = sin valorar, 1–5 estrellas) de varias unidades y carpetas o archivos a la vez.
+  void valorar(int estrellas, {List<int> unidades = const [], List<int> entradas = const []}) {
+    _comprobarLibre();
+    _comprobar(conCadenas([_elementos(unidades, entradas)], (s) => _n.setRating(_ptr, s[0], estrellas)));
+  }
+
+  /// Notas de una unidad (texto libre; vacío = sin notas).
+  void ponerNotas(int unidad, String notas) {
+    _comprobarLibre();
+    _comprobar(conCadenas([notas], (s) => _n.unitSetNotes(_ptr, unidad, s[0])));
+  }
+
   /// Deja la unidad solo en [grupo] (null = «Sin grupo»).
   void moverUnidad(int unidad, int? grupo) {
     _comprobarLibre();
@@ -461,12 +509,26 @@ class Catalogo {
     int limite = 1000,
     int? tamanoMin,
     int? tamanoMax,
+    List<int> etiquetas = const [],
+    int valoracionMin = 0,
   }) async {
     final texto = await _tarea(
       (n, c) => conCadenas(
-        [consulta, extensiones],
+        [consulta, extensiones, etiquetas.join(',')],
         (s) => n.tomar(
-          n.search(c, s[0], unidad ?? -1, dentroDe ?? -1, s[1], que, limite, tamanoMin ?? -1, tamanoMax ?? -1),
+          n.searchMarks(
+            c,
+            s[0],
+            unidad ?? -1,
+            dentroDe ?? -1,
+            s[1],
+            que,
+            limite,
+            tamanoMin ?? -1,
+            tamanoMax ?? -1,
+            s[2],
+            valoracionMin,
+          ),
         ),
       ),
     );
