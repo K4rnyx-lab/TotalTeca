@@ -11,6 +11,7 @@ import '../util/formato.dart';
 import 'acciones.dart';
 import 'catalogo_vista.dart' show ayudaEntrada;
 import 'iconos.dart';
+import 'marcas.dart';
 import 'menus.dart';
 import 'propiedades.dart';
 import 'tabla.dart';
@@ -36,6 +37,10 @@ class _VistaBuscarState extends State<VistaBuscar> {
   int _limite = 1000;
   String _unidadTamano = 'MB';
   final Set<String> _categorias = {};
+
+  /// Solo lo que lleve todas estas etiquetas propias, y al menos estas estrellas (0 = da igual).
+  final Set<int> _etiquetas = {};
+  int _valoracionMin = 0;
   int _elegido = -1;
   final _scroll = ScrollController();
   final _menuGuardadas = MenuController();
@@ -411,11 +416,20 @@ class _VistaBuscarState extends State<VistaBuscar> {
       for (final x in _extensiones.text.split(RegExp(r'[,;\s]+')))
         if (x.trim().isNotEmpty) x.trim().replaceFirst('.', '').toLowerCase(),
     };
-    if (texto.isEmpty && exts.isEmpty && _min.text.trim().isEmpty && _max.text.trim().isEmpty) {
+    // Etiquetas que ya no existen (eliminadas en «Gestionar etiquetas…») no cuentan.
+    _etiquetas.removeWhere((id) => e.sesion.etiqueta(id) == null);
+    if (texto.isEmpty &&
+        exts.isEmpty &&
+        _min.text.trim().isEmpty &&
+        _max.text.trim().isEmpty &&
+        _etiquetas.isEmpty &&
+        _valoracionMin == 0) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('Escribe qué buscar, o elige una categoría, extensiones o un tamaño.')),
+          const SnackBar(
+            content: Text('Escribe qué buscar, o elige una categoría, extensiones, un tamaño, etiquetas o estrellas.'),
+          ),
         );
       return;
     }
@@ -432,6 +446,8 @@ class _VistaBuscarState extends State<VistaBuscar> {
           limite: _limite,
           tamanoMin: _bytes(_min.text),
           tamanoMax: _bytes(_max.text),
+          etiquetas: _etiquetas.toList(),
+          valoracionMin: _valoracionMin,
         ),
       );
       e.ajustes.anotarBusqueda(texto);
@@ -579,6 +595,50 @@ class _VistaBuscarState extends State<VistaBuscar> {
                     onChanged: (v) => setState(() => _unidadTamano = v ?? 'MB'),
                   ),
                 ],
+              ),
+              const SizedBox(height: 16),
+              Text('Etiquetas', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 6),
+              if (e.sesion.etiquetas.isEmpty)
+                Text(
+                  'Aún no hay etiquetas. Ponlas con el botón derecho en unidades, carpetas y archivos.',
+                  style: TextStyle(color: cs.onSurfaceVariant),
+                )
+              else
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final t in e.sesion.etiquetas)
+                      FilterChip(
+                        avatar: CircleAvatar(backgroundColor: colorDeEtiqueta(context, t), radius: 6),
+                        label: Text(t.nombre),
+                        tooltip: 'Solo lo que lleve esta etiqueta (si eliges varias, todas)',
+                        selected: _etiquetas.contains(t.id),
+                        onSelected: (s) => setState(() => s ? _etiquetas.add(t.id) : _etiquetas.remove(t.id)),
+                      ),
+                  ],
+                ),
+              const SizedBox(height: 16),
+              Text('Valoración', style: Theme.of(context).textTheme.titleSmall),
+              DropdownButton<int>(
+                isExpanded: true,
+                value: _valoracionMin,
+                items: [
+                  const DropdownMenuItem(value: 0, child: Text('Con o sin estrellas')),
+                  for (var n = 1; n <= 5; n++)
+                    DropdownMenuItem(
+                      value: n,
+                      child: Row(
+                        children: [
+                          Estrellas(valor: n, tamano: 16),
+                          const SizedBox(width: 8),
+                          Text(n == 5 ? '5 estrellas' : 'o más'),
+                        ],
+                      ),
+                    ),
+                ],
+                onChanged: (v) => setState(() => _valoracionMin = v ?? 0),
               ),
               const SizedBox(height: 16),
               Wrap(
@@ -837,6 +897,24 @@ class _VistaBuscarState extends State<VistaBuscar> {
             texto: (x) => fechaLegible(x.fecha),
             orden: (x) => x.fecha,
           ),
+          ColumnaTabla(
+            'valoracion',
+            'Valoración',
+            ancho: 100,
+            texto: (x) => '★★★★★',
+            orden: (x) => x.valoracion,
+            celda: (context, x) => Align(
+              alignment: Alignment.centerLeft,
+              child: Estrellas(valor: x.valoracion, tamano: 14),
+            ),
+          ),
+          ColumnaTabla(
+            'etiquetas',
+            'Etiquetas',
+            ancho: 160,
+            texto: (x) => nombresEtiquetas(e.sesion, x.etiquetas),
+            celda: (context, x) => EtiquetasEnLinea(sesion: e.sesion, ids: x.etiquetas),
+          ),
         ],
       ),
     );
@@ -851,6 +929,8 @@ class _VistaBuscarState extends State<VistaBuscar> {
     _min.clear();
     _max.clear();
     _categorias.clear();
+    _etiquetas.clear();
+    _valoracionMin = 0;
     _ambito = AmbitoBusqueda.todo;
     _que = 0;
     _elegido = -1;

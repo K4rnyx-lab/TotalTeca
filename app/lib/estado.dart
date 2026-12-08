@@ -369,6 +369,9 @@ class SesionCatalogo {
 
   List<Grupo> grupos = [];
   List<Unidad> unidades = [];
+
+  /// Etiquetas propias del catálogo («Favoritos», «Revisar»…), por nombre.
+  List<Etiqueta> etiquetas = [];
   Estadisticas estadisticas = const Estadisticas.vacias();
   Nodo seleccion = const NodoRaiz();
 
@@ -414,6 +417,7 @@ class SesionCatalogo {
     if (c == null) return;
     grupos = c.grupos();
     unidades = c.unidades();
+    etiquetas = c.etiquetas();
     estadisticas = c.estadisticas();
     _subcarpetas.clear();
     _contenido.clear();
@@ -421,6 +425,13 @@ class SesionCatalogo {
 
   Map<int, Unidad> get _unidadesPorId => {for (final u in unidades) u.id: u};
   Unidad? unidad(int id) => _unidadesPorId[id];
+  Etiqueta? etiqueta(int id) {
+    for (final t in etiquetas) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
   Grupo? grupo(int id) {
     for (final g in grupos) {
       if (g.id == id) return g;

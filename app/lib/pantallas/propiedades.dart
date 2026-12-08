@@ -10,6 +10,7 @@ import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import '../util/musicbrainz.dart';
 import 'iconos.dart';
+import 'marcas.dart';
 
 /// Qué es cada elemento del árbol, en palabras (también para la cabecera).
 String clase(Nodo n, SesionCatalogo e) => switch (n) {
@@ -157,8 +158,9 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
           if (u.ubicacion.isNotEmpty) ('Ubicación física', u.ubicacion),
           if (u.codigo.isNotEmpty) ('Código', u.codigo),
           if (u.codigoBarras.isNotEmpty) ('Código de barras', u.codigoBarras),
-          if (u.descripcion.isNotEmpty) ('Descripción', u.descripcion),
+          // La descripción (también la de CD Bank) se ve y se cambia en «Notas», abajo.
         ],
+        extra: EditorMarcas(estado: e, unidad: u.id),
       );
   }
 }
@@ -190,9 +192,10 @@ Future<void> mostrarPropiedadesEntrada(BuildContext context, EstadoApp e, Entrad
     ],
     colorIcono: colorIcono(context, x),
     portada: x.multimedia.idMusicBrainz.isEmpty ? null : DiscoMB.caratula(x.multimedia.idMusicBrainz),
-    extra: totales == null
-        ? null
-        : FutureBuilder(
+    extra: Column(
+      children: [
+        if (totales != null)
+          FutureBuilder(
             future: totales,
             builder: (context, s) {
               final t = s.data;
@@ -206,6 +209,9 @@ Future<void> mostrarPropiedadesEntrada(BuildContext context, EstadoApp e, Entrad
               return _fila(context, 'Contenido', texto);
             },
           ),
+        EditorMarcas(estado: e, entrada: x.id),
+      ],
+    ),
   );
 }
 

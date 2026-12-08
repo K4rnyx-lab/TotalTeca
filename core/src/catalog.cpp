@@ -12,7 +12,7 @@ namespace totalteca {
 
 namespace {
 
-constexpr int kSchemaVersion = 5;
+constexpr int kSchemaVersion = 6;
 constexpr int kApplicationId = 0x54546361;  // "TTca"
 
 struct Stmt {
@@ -72,7 +72,8 @@ CREATE TABLE IF NOT EXISTS units(
   price REAL,
   location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL,
   alias TEXT NOT NULL DEFAULT '',
-  only_paths TEXT NOT NULL DEFAULT '');
+  only_paths TEXT NOT NULL DEFAULT '',
+  rating INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS units_identity ON units(serial, source_path);
 
 CREATE TABLE IF NOT EXISTS unit_groups(
@@ -93,7 +94,8 @@ CREATE TABLE IF NOT EXISTS entries(
   attr INTEGER NOT NULL DEFAULT 0,
   duration INTEGER NOT NULL DEFAULT 0,
   comment TEXT NOT NULL DEFAULT '',
-  media TEXT NOT NULL DEFAULT '');
+  media TEXT NOT NULL DEFAULT '',
+  rating INTEGER NOT NULL DEFAULT 0);
 -- Navegación del árbol: hijos de una carpeta, y raíz de cada unidad.
 CREATE INDEX IF NOT EXISTS entries_children ON entries(parent_id) WHERE parent_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS entries_roots ON entries(unit_id) WHERE parent_id IS NULL;
@@ -150,11 +152,30 @@ CREATE TRIGGER IF NOT EXISTS aliases_au AFTER UPDATE ON aliases BEGIN
   INSERT INTO aliases_fts(aliases_fts, rowid, alias) VALUES('delete', old.id, old.alias);
   INSERT INTO aliases_fts(rowid, alias) VALUES(new.id, new.alias);
 END;
+
+-- Versión 6: etiquetas propias del usuario («Favoritos», «Revisar»…), varias por elemento.
+-- Las tablas de enlace no tienen rowid y su clave empieza por el elemento (las etiquetas de
+-- cada fila de la lista); el índice inverso sirve para buscar y contar por etiqueta.
+CREATE TABLE IF NOT EXISTS tags(
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  color INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS entry_tags(
+  entry_id INTEGER NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+  tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+  PRIMARY KEY(entry_id, tag_id)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS entry_tags_tag ON entry_tags(tag_id, entry_id);
+CREATE TABLE IF NOT EXISTS unit_tags(
+  unit_id INTEGER NOT NULL REFERENCES units(id) ON DELETE CASCADE,
+  tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+  PRIMARY KEY(unit_id, tag_id)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS unit_tags_tag ON unit_tags(tag_id, unit_id);
 )SQL";
 
 // Índices sobre columnas que en la versión 1 no existían: se crean después de migrar.
 const char* kSchemaAfterMigration = R"SQL(
 CREATE INDEX IF NOT EXISTS units_location ON units(location_id) WHERE location_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS entries_rated ON entries(rating) WHERE rating>0;
 )SQL";
 
 }  // namespace
@@ -236,6 +257,12 @@ void Catalog::migrate(int from_version) {
         // Versión 5: propiedades y etiquetas de audio y vídeo (resolución, códecs, artista…).
         exec("ALTER TABLE entries ADD COLUMN media TEXT NOT NULL DEFAULT '';");
     }
+    if (from_version < 6) {
+        // Versión 6: valoración (estrellas) de unidades, carpetas y archivos; las etiquetas
+        // propias son tablas nuevas (kSchema). Las notas de la unidad usan units.description.
+        exec("ALTER TABLE units ADD COLUMN rating INTEGER NOT NULL DEFAULT 0;"
+             "ALTER TABLE entries ADD COLUMN rating INTEGER NOT NULL DEFAULT 0;");
+    }
 }
 
 void Catalog::begin() { exec("BEGIN IMMEDIATE"); }
@@ -270,8 +297,8 @@ void Catalog::set_group_parent(int64_t group_id, int64_t parent_id) {
 int64_t Catalog::add_unit(const Unit& u) {
     Stmt s(db_,
            "INSERT INTO units(name,label,serial,filesystem,source_path,media_type,capacity,used,"
-           "free_space,cataloged_at,modified_at,description,location,barcode,code,price,location_id,alias,only_paths) "
-           "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+           "free_space,cataloged_at,modified_at,description,location,barcode,code,price,location_id,alias,only_paths,rating) "
+           "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
     s.text(1, u.name);
     s.text(2, u.label);
     s.text(3, u.serial);
@@ -291,6 +318,7 @@ int64_t Catalog::add_unit(const Unit& u) {
     if (u.location_id) s.i64(17, *u.location_id); else s.null(17);
     s.text(18, u.alias);
     s.text(19, u.only_paths);
+    s.i64(20, u.rating);
     s.step();
     return sqlite3_last_insert_rowid(db_);
 }
@@ -303,7 +331,7 @@ int64_t Catalog::next_entry_id() {
 
 void Catalog::add_entry(const Entry& e) {
     if (!ins_entry_) {
-        const char* sql = "INSERT INTO entries(id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,media) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)";
+        const char* sql = "INSERT INTO entries(id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,media,rating) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)";
         if (sqlite3_prepare_v2(db_, sql, -1, &ins_entry_, nullptr) != SQLITE_OK)
             throw std::runtime_error(sqlite3_errmsg(db_));
     }
@@ -320,6 +348,7 @@ void Catalog::add_entry(const Entry& e) {
     sqlite3_bind_int64(s, 10, e.duration_ms);
     sqlite3_bind_text(s, 11, e.comment.c_str(), static_cast<int>(e.comment.size()), SQLITE_TRANSIENT);
     sqlite3_bind_text(s, 12, e.media.c_str(), static_cast<int>(e.media.size()), SQLITE_TRANSIENT);
+    sqlite3_bind_int(s, 13, e.rating);
     int rc = sqlite3_step(s);
     sqlite3_reset(s);
     if (rc != SQLITE_DONE) throw std::runtime_error(std::string("SQL: ") + sqlite3_errmsg(db_));
@@ -327,7 +356,7 @@ void Catalog::add_entry(const Entry& e) {
 
 std::vector<Entry> Catalog::unit_entries(int64_t unit_id) {
     std::vector<Entry> out;
-    Stmt s(db_, "SELECT id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,media FROM entries WHERE unit_id=?");
+    Stmt s(db_, "SELECT id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,media,rating FROM entries WHERE unit_id=?");
     s.i64(1, unit_id);
     while (s.step()) {
         Entry e;
@@ -343,6 +372,7 @@ std::vector<Entry> Catalog::unit_entries(int64_t unit_id) {
         e.duration_ms = s.col_i64(8);
         e.comment = s.col_text(9);
         e.media = s.col_text(10);
+        e.rating = static_cast<int>(s.col_i64(11));
         out.push_back(std::move(e));
     }
     return out;
@@ -439,7 +469,7 @@ std::vector<Unit> Catalog::units() {
     std::vector<Unit> out;
     Stmt s(db_,
            "SELECT id,name,label,serial,filesystem,source_path,media_type,capacity,used,free_space,"
-           "cataloged_at,modified_at,description,location,barcode,code,location_id,alias,price,only_paths "
+           "cataloged_at,modified_at,description,location,barcode,code,location_id,alias,price,only_paths,rating "
            "FROM units ORDER BY name COLLATE NOCASE");
     while (s.step()) {
         Unit u;
@@ -463,8 +493,12 @@ std::vector<Unit> Catalog::units() {
         u.alias = s.col_text(17);
         if (!s.col_null(18)) u.price = sqlite3_column_double(s.s, 18);
         u.only_paths = s.col_text(19);
+        u.rating = static_cast<int>(s.col_i64(20));
         out.push_back(std::move(u));
     }
+    auto tg = unit_tags();
+    for (auto& u : out)
+        if (auto it = tg.find(u.id); it != tg.end()) u.tags = it->second;
     return out;
 }
 
@@ -510,14 +544,153 @@ std::string Catalog::path_of(int64_t entry_id) {
     return unit + ":\\" + path;
 }
 
+// --- Etiquetas propias, valoración y notas ------------------------------------
+
+namespace {
+std::string clean_tag_name(const std::string& name) {
+    std::string n = name;
+    while (!n.empty() && (n.back() == ' ' || n.back() == '\t' || n.back() == '\n' || n.back() == '\r')) n.pop_back();
+    size_t i = 0;
+    while (i < n.size() && (n[i] == ' ' || n[i] == '\t')) ++i;
+    n.erase(0, i);
+    if (n.empty()) throw std::runtime_error("La etiqueta necesita un nombre.");
+    return n;
+}
+}  // namespace
+
+std::vector<Tag> Catalog::tags() {
+    std::vector<Tag> out;
+    Stmt s(db_,
+           "SELECT id,name,color,(SELECT COUNT(*) FROM entry_tags WHERE tag_id=tags.id)+"
+           "(SELECT COUNT(*) FROM unit_tags WHERE tag_id=tags.id) FROM tags ORDER BY name COLLATE NOCASE");
+    while (s.step()) out.push_back({s.col_i64(0), s.col_text(1), s.col_i64(2), s.col_i64(3)});
+    return out;
+}
+
+int64_t Catalog::add_tag(const std::string& name, int64_t color) {
+    const std::string n = clean_tag_name(name);
+    Stmt q(db_, "SELECT 1 FROM tags WHERE name=?");
+    q.text(1, n);
+    if (q.step()) throw std::runtime_error("Ya hay una etiqueta llamada «" + n + "».");
+    Stmt s(db_, "INSERT INTO tags(name,color) VALUES(?,?)");
+    s.text(1, n);
+    s.i64(2, color);
+    s.step();
+    return sqlite3_last_insert_rowid(db_);
+}
+
+int64_t Catalog::ensure_tag(const std::string& name, int64_t color) {
+    const std::string n = clean_tag_name(name);
+    {
+        Stmt q(db_, "SELECT id FROM tags WHERE name=?");
+        q.text(1, n);
+        if (q.step()) return q.col_i64(0);
+    }
+    return add_tag(n, color);
+}
+
+void Catalog::update_tag(int64_t id, const std::string& name, int64_t color) {
+    const std::string n = clean_tag_name(name);
+    {
+        Stmt q(db_, "SELECT 1 FROM tags WHERE name=? AND id<>?");
+        q.text(1, n);
+        q.i64(2, id);
+        if (q.step()) throw std::runtime_error("Ya hay una etiqueta llamada «" + n + "».");
+    }
+    Stmt s(db_, "UPDATE tags SET name=?,color=? WHERE id=?");
+    s.text(1, n);
+    s.i64(2, color);
+    s.i64(3, id);
+    s.step();
+    if (sqlite3_changes(db_) == 0) throw std::runtime_error("La etiqueta ya no existe.");
+}
+
+void Catalog::delete_tag(int64_t id) {
+    // Las claves ajenas quitan la etiqueta de unidades, carpetas y archivos (ON DELETE CASCADE).
+    Stmt s(db_, "DELETE FROM tags WHERE id=?");
+    s.i64(1, id);
+    s.step();
+    if (sqlite3_changes(db_) == 0) throw std::runtime_error("La etiqueta ya no existe.");
+}
+
+void Catalog::set_tag(const std::vector<int64_t>& unit_ids, const std::vector<int64_t>& entry_ids, int64_t tag_id,
+                      bool on) {
+    {
+        Stmt q(db_, "SELECT 1 FROM tags WHERE id=?");
+        q.i64(1, tag_id);
+        if (!q.step()) throw std::runtime_error("La etiqueta ya no existe.");
+    }
+    Stmt su(db_, on ? "INSERT OR IGNORE INTO unit_tags(unit_id,tag_id) SELECT id,?2 FROM units WHERE id=?1"
+                    : "DELETE FROM unit_tags WHERE unit_id=?1 AND tag_id=?2");
+    for (int64_t id : unit_ids) {
+        su.i64(1, id);
+        su.i64(2, tag_id);
+        su.step();
+        sqlite3_reset(su.s);
+    }
+    Stmt se(db_, on ? "INSERT OR IGNORE INTO entry_tags(entry_id,tag_id) SELECT id,?2 FROM entries WHERE id=?1"
+                    : "DELETE FROM entry_tags WHERE entry_id=?1 AND tag_id=?2");
+    for (int64_t id : entry_ids) {
+        se.i64(1, id);
+        se.i64(2, tag_id);
+        se.step();
+        sqlite3_reset(se.s);
+    }
+}
+
+void Catalog::set_rating(const std::vector<int64_t>& unit_ids, const std::vector<int64_t>& entry_ids, int rating) {
+    if (rating < 0 || rating > 5) throw std::runtime_error("La valoración va de 0 a 5 estrellas.");
+    Stmt su(db_, "UPDATE units SET rating=? WHERE id=?");
+    for (int64_t id : unit_ids) {
+        su.i64(1, rating);
+        su.i64(2, id);
+        su.step();
+        sqlite3_reset(su.s);
+    }
+    Stmt se(db_, "UPDATE entries SET rating=? WHERE id=?");
+    for (int64_t id : entry_ids) {
+        se.i64(1, rating);
+        se.i64(2, id);
+        se.step();
+        sqlite3_reset(se.s);
+    }
+}
+
+void Catalog::set_unit_notes(int64_t unit_id, const std::string& notes) {
+    Stmt s(db_, "UPDATE units SET description=? WHERE id=?");
+    s.text(1, notes);
+    s.i64(2, unit_id);
+    s.step();
+    if (sqlite3_changes(db_) == 0) throw std::runtime_error("La unidad ya no está en el catálogo.");
+}
+
+std::unordered_map<int64_t, std::vector<int64_t>> Catalog::entry_tags_of_unit(int64_t unit_id) {
+    std::unordered_map<int64_t, std::vector<int64_t>> out;
+    Stmt s(db_,
+           "SELECT t.entry_id,t.tag_id FROM entry_tags t JOIN entries e ON e.id=t.entry_id WHERE e.unit_id=? "
+           "ORDER BY t.entry_id,t.tag_id");
+    s.i64(1, unit_id);
+    while (s.step()) out[s.col_i64(0)].push_back(s.col_i64(1));
+    return out;
+}
+
+std::unordered_map<int64_t, std::vector<int64_t>> Catalog::unit_tags() {
+    std::unordered_map<int64_t, std::vector<int64_t>> out;
+    Stmt s(db_, "SELECT unit_id,tag_id FROM unit_tags ORDER BY unit_id,tag_id");
+    while (s.step()) out[s.col_i64(0)].push_back(s.col_i64(1));
+    return out;
+}
+
 std::vector<SearchHit> Catalog::search(const SearchOptions& opt) {
-    // Sin texto se puede buscar solo por extensiones o tamaño (todo lo demás son filtros);
+    // Sin texto se puede buscar solo con filtros (extensiones, tamaño, etiquetas o valoración);
     // sin texto ni ningún filtro, to_fts5 da el error «Escribe algo que buscar.».
     const bool con_texto = opt.query.find_first_not_of(" \t\r\n") != std::string::npos;
-    const bool con_filtro = !opt.extensions.empty() || opt.min_size || opt.max_size;
+    const bool con_filtro = !opt.extensions.empty() || opt.min_size || opt.max_size || !opt.tag_ids.empty() ||
+                            opt.min_rating > 0;
     std::string match = con_texto || !con_filtro ? to_fts5(opt.query) : std::string();
     std::string sql =
-        "SELECT e.id,e.unit_id,e.parent_id,e.is_dir,e.name,e.ext,e.size,e.mtime,e.attr,u.name,e.duration,e.comment,e.media "
+        "SELECT e.id,e.unit_id,e.parent_id,e.is_dir,e.name,e.ext,e.size,e.mtime,e.attr,u.name,e.duration,e.comment,e.media,"
+        "e.rating,(SELECT group_concat(tag_id) FROM entry_tags t WHERE t.entry_id=e.id) "
         "FROM entries e JOIN units u ON u.id=e.unit_id ";
     // Por nombre o por alias: UNION quita los duplicados (una carpeta cuyo
     // nombre y alias coinciden sale una sola vez).
@@ -525,6 +698,9 @@ std::vector<SearchHit> Catalog::search(const SearchOptions& opt) {
                          : "WHERE e.id IN (SELECT rowid FROM entries_fts WHERE entries_fts MATCH ?1"
                            " UNION SELECT a.entry_id FROM aliases_fts JOIN aliases a ON a.id=aliases_fts.rowid"
                            " WHERE aliases_fts MATCH ?1)";
+    for (int64_t t : opt.tag_ids)
+        sql += " AND e.id IN (SELECT entry_id FROM entry_tags WHERE tag_id=" + std::to_string(t) + ")";
+    if (opt.min_rating > 0) sql += " AND e.rating>=" + std::to_string(opt.min_rating);
     if (!opt.files) sql += " AND e.is_dir=1";
     if (!opt.folders) sql += " AND e.is_dir=0";
     if (opt.min_size) sql += " AND e.size>=" + std::to_string(*opt.min_size);
@@ -567,6 +743,14 @@ std::vector<SearchHit> Catalog::search(const SearchOptions& opt) {
         h.entry.duration_ms = s.col_i64(10);
         h.entry.comment = s.col_text(11);
         h.entry.media = s.col_text(12);
+        h.entry.rating = static_cast<int>(s.col_i64(13));
+        const std::string tg = s.col_text(14);
+        for (size_t i = 0; i < tg.size();) {
+            size_t c = tg.find(',', i);
+            if (c == std::string::npos) c = tg.size();
+            h.entry.tags.push_back(std::stoll(tg.substr(i, c - i)));
+            i = c + 1;
+        }
         out.push_back(std::move(h));
     }
     for (auto& h : out) h.path = path_of(h.entry.id);

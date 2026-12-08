@@ -59,6 +59,40 @@ typedef SearchExD = Pointer<Utf8> Function(
   int,
   int,
 );
+typedef SearchMarksC = Pointer<Utf8> Function(
+  Pointer<TTCatalog>,
+  Pointer<Utf8>,
+  Int64,
+  Int64,
+  Pointer<Utf8>,
+  Int32,
+  Int32,
+  Int64,
+  Int64,
+  Pointer<Utf8>,
+  Int32,
+);
+typedef SearchMarksD = Pointer<Utf8> Function(
+  Pointer<TTCatalog>,
+  Pointer<Utf8>,
+  int,
+  int,
+  Pointer<Utf8>,
+  int,
+  int,
+  int,
+  int,
+  Pointer<Utf8>,
+  int,
+);
+typedef TagAddC = Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64);
+typedef TagAddD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int);
+typedef TagUpdC = Int32 Function(Pointer<TTCatalog>, Int64, Pointer<Utf8>, Int64);
+typedef TagUpdD = int Function(Pointer<TTCatalog>, int, Pointer<Utf8>, int);
+typedef SetTagC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64, Int32);
+typedef SetTagD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int, int);
+typedef SetRatingC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int32);
+typedef SetRatingD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int);
 typedef OpenVolC = Pointer<Utf8> Function(Pointer<Utf8>);
 typedef JsonPathC = Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>);
 typedef JsonPath2C = Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>);
@@ -161,6 +195,14 @@ class Nucleo {
       unitSetBarcode = l.lookupFunction<RenameComC, RenameComD>('tt_unit_set_barcode'),
       discId = l.lookupFunction<OpenVolC, OpenVolC>('tt_disc_id'),
       search = l.lookupFunction<SearchExC, SearchExD>('tt_search_ex'),
+      searchMarks = l.lookupFunction<SearchMarksC, SearchMarksD>('tt_search_marks'),
+      tags = l.lookupFunction<JsonC, JsonC>('tt_tags'),
+      tagAdd = l.lookupFunction<TagAddC, TagAddD>('tt_tag_add'),
+      tagUpdate = l.lookupFunction<TagUpdC, TagUpdD>('tt_tag_update'),
+      tagDelete = l.lookupFunction<IdC, IdD>('tt_tag_delete'),
+      setTag = l.lookupFunction<SetTagC, SetTagD>('tt_set_tag'),
+      setRating = l.lookupFunction<SetRatingC, SetRatingD>('tt_set_rating'),
+      unitSetNotes = l.lookupFunction<RenameComC, RenameComD>('tt_unit_set_notes'),
       importCdbank = l.lookupFunction<JsonPathC, JsonPathC>('tt_import_cdbank'),
       scanPlan = l.lookupFunction<JsonPath2C, JsonPath2C>('tt_scan_plan_ex'),
       volumeOf = l.lookupFunction<OpenVolC, OpenVolC>('tt_volume_of'),
@@ -208,6 +250,14 @@ class Nucleo {
   final RenameComD unitSetBarcode;
   final Pointer<Utf8> Function(Pointer<Utf8>) discId;
   final SearchExD search;
+  final SearchMarksD searchMarks;
+  final Pointer<Utf8> Function(Pointer<TTCatalog>) tags;
+  final TagAddD tagAdd;
+  final TagUpdD tagUpdate;
+  final IdD tagDelete;
+  final SetTagD setTag;
+  final SetRatingD setRating;
+  final RenameComD unitSetNotes;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>) importCdbank;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>) scanPlan;
   final Pointer<Utf8> Function(Pointer<Utf8>) volumeOf;

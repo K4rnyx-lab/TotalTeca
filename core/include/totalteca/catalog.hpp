@@ -7,6 +7,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 struct sqlite3;
@@ -49,6 +50,8 @@ struct Unit {
     // Si no está vacío, la unidad solo incluye estas carpetas (rutas relativas a
     // source_path, con '/', una por línea); al actualizar se vuelven a leer solo ellas.
     std::string only_paths;
+    int rating = 0;               // valoración del usuario: 0 = sin valorar, 1–5 estrellas
+    std::vector<int64_t> tags;    // etiquetas propias (ids de la tabla tags); solo al leer
 };
 
 struct Entry {
@@ -65,6 +68,16 @@ struct Entry {
     std::string comment;      // comentario del usuario
     std::string media;        // propiedades de audio y vídeo (ver media.hpp: media_to_string)
     std::string aliases;      // nombres alternativos, separados por "; " (solo al mostrar)
+    int rating = 0;           // valoración del usuario: 0 = sin valorar, 1–5 estrellas
+    std::vector<int64_t> tags;  // etiquetas propias (ids de la tabla tags); solo en búsquedas
+};
+
+// Etiqueta propia del usuario («Favoritos», «Revisar»…) para unidades, carpetas y archivos.
+struct Tag {
+    int64_t id = 0;
+    std::string name;
+    int64_t color = 0;  // ARGB (0xFF0F766E); 0 = color por defecto
+    int64_t uses = 0;   // unidades + carpetas + archivos que la llevan
 };
 
 struct SearchOptions {
@@ -75,6 +88,8 @@ struct SearchOptions {
     bool files = true;
     bool folders = true;
     std::optional<int64_t> min_size, max_size;
+    std::vector<int64_t> tag_ids;  // solo lo que lleve todas estas etiquetas (vacío = sin filtro)
+    int min_rating = 0;            // solo lo valorado con al menos estas estrellas (0 = sin filtro)
     int limit = 500;
 };
 
@@ -134,6 +149,23 @@ public:
     std::vector<Unit> units();
     std::vector<int64_t> units_in_group(int64_t group_id);
     CatalogStats stats();
+
+    // Etiquetas propias. add_tag falla si ya hay una con ese nombre (sin distinguir
+    // mayúsculas); ensure_tag devuelve la que haya o la crea (copiar entre catálogos).
+    std::vector<Tag> tags();
+    int64_t add_tag(const std::string& name, int64_t color);
+    int64_t ensure_tag(const std::string& name, int64_t color);
+    void update_tag(int64_t id, const std::string& name, int64_t color);
+    void delete_tag(int64_t id);  // también la quita de todo lo que la llevaba
+    // Pone (on) o quita una etiqueta a unidades y entradas (carpetas y archivos).
+    void set_tag(const std::vector<int64_t>& unit_ids, const std::vector<int64_t>& entry_ids, int64_t tag_id, bool on);
+    // Valoración 0–5 de unidades y entradas.
+    void set_rating(const std::vector<int64_t>& unit_ids, const std::vector<int64_t>& entry_ids, int rating);
+    // Notas de una unidad (texto libre; es la «Descripción» que también trae CD Bank).
+    void set_unit_notes(int64_t unit_id, const std::string& notes);
+    // Etiquetas de cada entrada de una unidad y de cada unidad: {id: [tag_ids]}.
+    std::unordered_map<int64_t, std::vector<int64_t>> entry_tags_of_unit(int64_t unit_id);
+    std::unordered_map<int64_t, std::vector<int64_t>> unit_tags();
 
     // Busca por nombre y también por nombres alternativos (alias), sin duplicados.
     std::vector<SearchHit> search(const SearchOptions& opt);
