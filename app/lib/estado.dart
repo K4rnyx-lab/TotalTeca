@@ -307,6 +307,14 @@ class EstadoApp extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Deja marcado exactamente [claves] (lo usa el recuadro de selección al arrastrar).
+  void fijarMarcas(Set<String> claves) {
+    marcados
+      ..clear()
+      ..addAll(claves);
+    notifyListeners();
+  }
+
   void quitarMarcas() {
     marcados.clear();
     notifyListeners();

@@ -1,6 +1,7 @@
 // TotalTeca 2026 – módulo Catálogo: árbol de grupos, unidades y carpetas a la
 // izquierda; contenido a la derecha; ficha rápida abajo.
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 
 import '../estado.dart';
@@ -428,20 +429,17 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
               expanded: f.tieneHijos ? abierto : null,
               label: '${clase(f.nodo, e)}: ${f.texto}',
               child: Tooltip(
-                message: switch (f.nodo) {
-                  NodoRaiz() => 'Catálogo: el archivo ${e.catalogo?.ruta ?? ''}',
-                  NodoGrupo() => 'Grupo: sirve para ordenar unidades (como una estantería)',
-                  NodoSinGrupo() => 'Unidades que no están en ningún grupo',
-                  NodoUnidad() => '${clase(f.nodo, e)}: un disco, pendrive o carpeta catalogada',
-                  NodoCarpeta() => 'Carpeta de la unidad',
-                },
+                message: ayudaNodo(e, f.nodo),
                 waitDuration: const Duration(milliseconds: 900),
                 child: Material(
-                  color: elegido
+                  color: e.marcados.contains(f.nodo.clave)
+                      ? cs.tertiaryContainer
+                      : elegido
                       ? cs.secondaryContainer
-                      : e.marcados.contains(f.nodo.clave)
-                      ? cs.tertiaryContainer.withValues(alpha: 0.45)
                       : Colors.transparent,
+                  shape: e.marcados.contains(f.nodo.clave)
+                      ? Border(left: BorderSide(color: cs.tertiary, width: 4))
+                      : null,
                   child: InkWell(
                     onTap: () {
                       // Ctrl+clic marca o desmarca (para informes de varios elementos).
@@ -936,63 +934,78 @@ class _ListaContenidoState extends State<ListaContenido> {
                         e.marcar(entradas[i]);
                         return KeyEventResult.handled;
                       },
-                      child: ListView.builder(
-                        controller: _scroll,
-                        itemExtent: _alto,
-                        itemCount: entradas.length,
-                        itemBuilder: (context, i) {
-                          final x = entradas[i];
-                          return _Fila(
-                            elegida: i == iMarcada,
-                            marcada: e.marcados.contains(claves[i]),
-                            conCasilla: e.modoSeleccion,
-                            alMarcar: () => e.alternarMarca(claves[i]),
-                            semantica: '${x.esCarpeta ? 'Carpeta' : 'Archivo'} ${x.nombre}',
-                            onTap: () {
-                              if (_clicDeMarca(i, claves)) return;
-                              // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
-                              final yaElegida = i == iMarcada;
-                              _foco.requestFocus();
-                              e.marcar(x);
-                              if (yaElegida) setState(() => _editando = x.id);
-                            },
-                            onDoubleTap: () => _abrir(x),
-                            onSecondaryTapDown: (d) {
-                              _foco.requestFocus();
-                              e.marcar(x);
-                              menuEntrada(context, e, x, d.globalPosition);
-                            },
-                            color: colorTexto(context, x),
-                            celdas: [
-                              for (final c in columnas)
-                                if (c.clave == 'nombre')
-                                  Row(
-                                    children: [
-                                      Icon(iconoEntrada(x), size: 18, color: colorIcono(context, x)),
-                                      const SizedBox(width: 6),
-                                      Expanded(
-                                        child: _editando == x.id
-                                            ? NombreEnLinea(
-                                                inicial: x.nombre,
-                                                sinExtension: !x.esCarpeta,
-                                                alTerminar: (n) => _finEdicion(x, n),
-                                              )
-                                            : Text(x.nombre, maxLines: 1, overflow: TextOverflow.ellipsis),
-                                      ),
-                                    ],
-                                  )
-                                else
-                                  Text(
-                                    ctx.texto(c.clave as String, x),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    softWrap: false,
-                                    textAlign: c.derecha ? TextAlign.right : TextAlign.left,
-                                  ),
-                            ],
-                            columnas: columnas,
-                          );
-                        },
+                      child: _RecuadroSeleccion(
+                        estado: e,
+                        claves: claves,
+                        alto: _alto,
+                        scroll: _scroll,
+                        child: ListView.builder(
+                          controller: _scroll,
+                          itemExtent: _alto,
+                          itemCount: entradas.length,
+                          itemBuilder: (context, i) {
+                            final x = entradas[i];
+                            return _Fila(
+                              elegida: i == iMarcada,
+                              marcada: e.marcados.contains(claves[i]),
+                              conCasilla: e.modoSeleccion,
+                              alMarcar: () => e.alternarMarca(claves[i]),
+                              semantica: '${x.esCarpeta ? 'Carpeta' : 'Archivo'} ${x.nombre}',
+                              ayuda: [
+                                x.nombre,
+                                'Tipo: ${ctx.texto('tipo', x)}',
+                                if (!x.esCarpeta || x.tamano > 0) 'Tamaño: ${tamanoLegible(x.tamano)}',
+                                if (x.fecha > 0) 'Modificado: ${fechaLegible(x.fecha)}',
+                                if (x.duracion > 0) 'Duración: ${duracionLegible(x.duracion)}',
+                                if (x.comentario.isNotEmpty) 'Comentario: ${x.comentario}',
+                                'En: ${ctx.texto('unidad', x)}${ctx.rutaCarpeta.isEmpty ? '' : ' › ${ctx.rutaCarpeta}'}',
+                              ].join('\n'),
+                              onTap: () {
+                                if (_clicDeMarca(i, claves)) return;
+                                // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
+                                final yaElegida = i == iMarcada;
+                                _foco.requestFocus();
+                                e.marcar(x);
+                                if (yaElegida) setState(() => _editando = x.id);
+                              },
+                              onDoubleTap: () => _abrir(x),
+                              onSecondaryTapDown: (d) {
+                                _foco.requestFocus();
+                                e.marcar(x);
+                                menuEntrada(context, e, x, d.globalPosition);
+                              },
+                              color: colorTexto(context, x),
+                              celdas: [
+                                for (final c in columnas)
+                                  if (c.clave == 'nombre')
+                                    Row(
+                                      children: [
+                                        Icon(iconoEntrada(x), size: 18, color: colorIcono(context, x)),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: _editando == x.id
+                                              ? NombreEnLinea(
+                                                  inicial: x.nombre,
+                                                  sinExtension: !x.esCarpeta,
+                                                  alTerminar: (n) => _finEdicion(x, n),
+                                                )
+                                              : Text(x.nombre, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                        ),
+                                      ],
+                                    )
+                                  else
+                                    Text(
+                                      ctx.texto(c.clave as String, x),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      softWrap: false,
+                                      textAlign: c.derecha ? TextAlign.right : TextAlign.left,
+                                    ),
+                              ],
+                              columnas: columnas,
+                            );
+                          },
+                        ),
                       ),
                     ),
             ),
@@ -1053,49 +1066,56 @@ class _ListaContenidoState extends State<ListaContenido> {
                         : 'Este grupo está vacío.',
                   ),
                 )
-              : ListView.builder(
-                  controller: _scroll,
-                  itemExtent: _alto,
-                  itemCount: us.length,
-                  itemBuilder: (context, i) {
-                    final u = us[i];
-                    return _Fila(
-                      elegida: _unidadMarcada == u.nodo.clave,
-                      marcada: e.marcados.contains(claves[i]),
-                      conCasilla: e.modoSeleccion,
-                      alMarcar: () => e.alternarMarca(claves[i]),
-                      semantica: '${u.nodo is NodoUnidad ? 'Unidad' : 'Grupo'} ${u.nombre}',
-                      onTap: () {
-                        if (_clicDeMarca(i, claves)) return;
-                        setState(() => _unidadMarcada = u.nodo.clave);
-                      },
-                      onDoubleTap: () => _entrar(u),
-                      onSecondaryTapDown: (d) {
-                        setState(() => _unidadMarcada = u.nodo.clave);
-                        menuNodo(context, e, u.nodo, d.globalPosition);
-                      },
-                      celdas: [
-                        Row(
-                          children: [
-                            Icon(u.icono, size: 18, color: u.color),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                u.nombre,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: u.nodo is NodoUnidad ? null : const TextStyle(fontWeight: FontWeight.w600),
+              : _RecuadroSeleccion(
+                  estado: e,
+                  claves: claves,
+                  alto: _alto,
+                  scroll: _scroll,
+                  child: ListView.builder(
+                    controller: _scroll,
+                    itemExtent: _alto,
+                    itemCount: us.length,
+                    itemBuilder: (context, i) {
+                      final u = us[i];
+                      return _Fila(
+                        elegida: _unidadMarcada == u.nodo.clave,
+                        marcada: e.marcados.contains(claves[i]),
+                        conCasilla: e.modoSeleccion,
+                        alMarcar: () => e.alternarMarca(claves[i]),
+                        semantica: '${u.nodo is NodoUnidad ? 'Unidad' : 'Grupo'} ${u.nombre}',
+                        ayuda: ayudaNodo(e, u.nodo),
+                        onTap: () {
+                          if (_clicDeMarca(i, claves)) return;
+                          setState(() => _unidadMarcada = u.nodo.clave);
+                        },
+                        onDoubleTap: () => _entrar(u),
+                        onSecondaryTapDown: (d) {
+                          setState(() => _unidadMarcada = u.nodo.clave);
+                          menuNodo(context, e, u.nodo, d.globalPosition);
+                        },
+                        celdas: [
+                          Row(
+                            children: [
+                              Icon(u.icono, size: 18, color: u.color),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  u.nombre,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: u.nodo is NodoUnidad ? null : const TextStyle(fontWeight: FontWeight.w600),
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        Text(tamanoLegible(u.usado), textAlign: TextAlign.right),
-                        Text(u.tipo, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        Text(u.fecha.isEmpty ? '' : fechaIsoLegible(u.fecha), maxLines: 1, softWrap: false),
-                      ],
-                      columnas: columnas,
-                    );
-                  },
+                            ],
+                          ),
+                          Text(tamanoLegible(u.usado), textAlign: TextAlign.right),
+                          Text(u.tipo, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          Text(u.fecha.isEmpty ? '' : fechaIsoLegible(u.fecha), maxLines: 1, softWrap: false),
+                        ],
+                        columnas: columnas,
+                      );
+                    },
+                  ),
                 ),
         ),
         _pie(
@@ -1262,7 +1282,11 @@ class _Fila extends StatelessWidget {
     this.marcada = false,
     this.conCasilla = false,
     this.alMarcar,
+    this.ayuda,
   });
+
+  /// Lo que se muestra al dejar el ratón encima (tipo, tamaño, fechas…), como en Windows.
+  final String? ayuda;
   final GestureTapDownCallback? onSecondaryTapDown;
   final bool elegida;
 
@@ -1278,39 +1302,88 @@ class _Fila extends StatelessWidget {
   final List<_Col> columnas;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    selected: elegida,
-    checked: conCasilla ? marcada : null,
-    label: semantica,
-    child: Material(
-      color: elegida
-          ? Theme.of(context).colorScheme.secondaryContainer
-          : marcada
-          ? Theme.of(context).colorScheme.tertiaryContainer.withValues(alpha: 0.45)
-          : Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        onDoubleTap: onDoubleTap,
-        onSecondaryTapDown: onSecondaryTapDown,
-        child: DefaultTextStyle.merge(
-          style: TextStyle(color: color),
-          child: Row(
-            children: [
-              const SizedBox(width: 8),
-              if (conCasilla)
-                SizedBox(
-                  width: 30,
-                  child: _Casilla(marcada: marcada, alCambiar: alMarcar),
-                ),
-              for (var i = 0; i < celdas.length; i++)
-                _envolver(columnas[i], Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: celdas[i])),
-              const SizedBox(width: 8),
-            ],
+  Widget build(BuildContext context) {
+    final fila = Semantics(
+      selected: elegida,
+      checked: conCasilla ? marcada : null,
+      label: semantica,
+      child: Material(
+        color: marcada
+            ? Theme.of(context).colorScheme.tertiaryContainer
+            : elegida
+            ? Theme.of(context).colorScheme.secondaryContainer
+            : Colors.transparent,
+        shape: marcada ? Border(left: BorderSide(color: Theme.of(context).colorScheme.tertiary, width: 4)) : null,
+        child: InkWell(
+          onTap: onTap,
+          onDoubleTap: onDoubleTap,
+          onSecondaryTapDown: onSecondaryTapDown,
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: color),
+            child: Row(
+              children: [
+                const SizedBox(width: 8),
+                if (conCasilla)
+                  SizedBox(
+                    width: 30,
+                    child: _Casilla(marcada: marcada, alCambiar: alMarcar),
+                  ),
+                for (var i = 0; i < celdas.length; i++)
+                  _envolver(columnas[i], Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: celdas[i])),
+                const SizedBox(width: 8),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+    if (ayuda == null || ayuda!.isEmpty) return fila;
+    return Tooltip(message: ayuda!, waitDuration: const Duration(milliseconds: 800), child: fila);
+  }
+}
+
+/// Lo que se ve al dejar el ratón sobre un catálogo, grupo, unidad o carpeta (árbol y lista).
+String ayudaNodo(EstadoApp e, Nodo n) {
+  String tam(List<Unidad> us) => tamanoLegible(us.fold<int>(0, (s, u) => s + u.usado));
+  String archivos(List<Unidad> us) => cuenta(us.fold<int>(0, (s, u) => s + u.archivos), 'archivo', 'archivos');
+  switch (n) {
+    case NodoRaiz():
+      return [
+        'Catálogo: ${e.catalogo?.nombre ?? ''}',
+        e.catalogo?.ruta ?? '',
+        '${cuenta(e.unidades.length, 'unidad', 'unidades')} · ${archivos(e.unidades)} · ${tam(e.unidades)}',
+      ].join('\n');
+    case NodoGrupo(:final id):
+      final g = e.grupo(id);
+      final us = e.unidadesDeGrupo(id, conSubgrupos: true);
+      return [
+        'Grupo: ${g?.nombre ?? ''}',
+        '${cuenta(us.length, 'unidad', 'unidades')} · ${archivos(us)} · ${tam(us)}',
+        if (g != null && g.modificado.isNotEmpty) 'Último cambio: ${fechaIsoLegible(g.modificado)}',
+        if (g != null && g.descripcion.isNotEmpty) g.descripcion,
+      ].join('\n');
+    case NodoSinGrupo():
+      final us = e.unidadesSinGrupo();
+      return 'Unidades que no están en ningún grupo\n${cuenta(us.length, 'unidad', 'unidades')} · ${archivos(us)} · ${tam(us)}';
+    case NodoUnidad(:final id):
+      final u = e.unidad(id);
+      if (u == null) return '';
+      return [
+        '${nombreSoporte(u.tipoSoporte)}: ${u.nombre}',
+        if (u.etiqueta.isNotEmpty && u.etiqueta != u.nombre) 'Etiqueta: ${u.etiqueta}',
+        'Usado: ${tamanoLegible(u.usado)}${u.capacidad > 0 ? ' de ${tamanoLegible(u.capacidad)}' : ''}',
+        '${cuenta(u.carpetas, 'carpeta', 'carpetas')} · ${cuenta(u.archivos, 'archivo', 'archivos')}',
+        if (u.catalogada.isNotEmpty) 'Catalogada: ${fechaIsoLegible(u.catalogada)}',
+        if (u.modificada.isNotEmpty && u.modificada != u.catalogada) 'Actualizada: ${fechaIsoLegible(u.modificada)}',
+        if (u.ubicacion.isNotEmpty) 'Ubicación: ${u.ubicacion}',
+      ].join('\n');
+    case NodoCarpeta(:final carpeta):
+      return [
+        'Carpeta: ${carpeta.nombre}',
+        e.catalogo?.rutaDe(carpeta.id) ?? '',
+        if (carpeta.fecha > 0) 'Modificada: ${fechaLegible(carpeta.fecha)}',
+      ].join('\n');
+  }
 }
 
 /// Un grupo, «Sin grupo» o una unidad en la lista de la derecha.
@@ -1334,6 +1407,107 @@ class _Elemento {
 
   /// Ruta en el árbol de los grupos (para desplegarlo al entrar).
   final String? rutaArbol;
+}
+
+/// Marcar arrastrando el ratón: un recuadro, como en las ventanas de Windows. Las filas que
+/// toca el recuadro se marcan; las que deja de tocar vuelven a como estaban.
+class _RecuadroSeleccion extends StatefulWidget {
+  const _RecuadroSeleccion({
+    required this.estado,
+    required this.claves,
+    required this.alto,
+    required this.scroll,
+    required this.child,
+  });
+  final EstadoApp estado;
+  final List<String> claves;
+  final double alto;
+  final ScrollController scroll;
+  final Widget child;
+  @override
+  State<_RecuadroSeleccion> createState() => _RecuadroSeleccionState();
+}
+
+class _RecuadroSeleccionState extends State<_RecuadroSeleccion> {
+  double? _inicioY; // en coordenadas del contenido (con el desplazamiento incluido)
+  Offset? _inicio, _actual; // en coordenadas de la vista
+  bool _activo = false;
+  Set<String> _antes = {};
+
+  double get _desp => widget.scroll.hasClients ? widget.scroll.offset : 0;
+
+  void _abajo(PointerDownEvent ev) {
+    if (ev.kind != PointerDeviceKind.mouse || ev.buttons != kPrimaryMouseButton) return;
+    _inicioY = ev.localPosition.dy + _desp;
+    _inicio = ev.localPosition;
+    _actual = ev.localPosition;
+    _activo = false;
+  }
+
+  void _mueve(PointerMoveEvent ev) {
+    final y0 = _inicioY;
+    if (y0 == null) return;
+    _actual = ev.localPosition;
+    if (!_activo) {
+      if ((ev.localPosition.dy + _desp - y0).abs() < 8) return;
+      _activo = true;
+      _antes = {...widget.estado.marcados};
+    }
+    // Si el ratón sale por arriba o por abajo, la lista se desplaza.
+    final caja = context.size;
+    if (caja != null && widget.scroll.hasClients) {
+      final pos = widget.scroll.position;
+      if (ev.localPosition.dy > caja.height - 10) {
+        widget.scroll.jumpTo((pos.pixels + widget.alto / 2).clamp(0, pos.maxScrollExtent).toDouble());
+      } else if (ev.localPosition.dy < 10) {
+        widget.scroll.jumpTo((pos.pixels - widget.alto / 2).clamp(0, pos.maxScrollExtent).toDouble());
+      }
+    }
+    final n = widget.claves.length;
+    if (n == 0) return;
+    final y1 = ev.localPosition.dy + _desp;
+    final a = ((y0 < y1 ? y0 : y1) ~/ widget.alto).clamp(0, n - 1);
+    final b = ((y0 < y1 ? y1 : y0) ~/ widget.alto).clamp(0, n - 1);
+    widget.estado.fijarMarcas({..._antes, ...widget.claves.sublist(a, b + 1)});
+    setState(() {});
+  }
+
+  void _arriba(PointerEvent _) {
+    _inicioY = null;
+    if (_activo) setState(() => _activo = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    Rect? r;
+    if (_activo && _inicioY != null && _inicio != null && _actual != null) {
+      r = Rect.fromPoints(Offset(_inicio!.dx, _inicioY! - _desp), _actual!);
+    }
+    return Listener(
+      onPointerDown: _abajo,
+      onPointerMove: _mueve,
+      onPointerUp: _arriba,
+      onPointerCancel: _arriba,
+      child: Stack(
+        children: [
+          widget.child,
+          if (r != null)
+            Positioned.fromRect(
+              rect: r,
+              child: IgnorePointer(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: cs.primary.withValues(alpha: 0.12),
+                    border: Border.all(color: cs.primary),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Casilla pequeña para marcar filas del árbol y de la lista.

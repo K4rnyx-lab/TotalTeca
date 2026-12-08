@@ -111,7 +111,9 @@ Mejoras aceptadas por el usuario (08/12/2026): copia de seguridad automática al
 hace tiempo al conectarlas; búsquedas guardadas. En las búsquedas deben salir todas las copias de un archivo
 (ya salen; se marcan con «N copias»). También aceptada la pantalla de duplicados (con informe).
 Pedido por el usuario (08/12/2026): al catalogar vídeos, leer sus propiedades (duración, códecs usados, etc.)
-para las columnas Multimedia.
+para las columnas Multimedia: el núcleo lee solo la cabecera (MP4/MOV, MKV/WebM, AVI): duración, resolución, códecs
+de vídeo y audio, canales, bitrate; desactivable al añadir. También para audio (MP3, FLAC, M4A…): duración, bitrate,
+frecuencia y canales (las etiquetas siguen siendo del módulo de Etiquetado). Aprobado por el usuario.
 
 ## Formato .cba de CD Bank (resumen)
 

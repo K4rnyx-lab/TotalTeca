@@ -107,6 +107,55 @@ class _VistaInformesState extends State<VistaInformes> {
     setState(() => _otros.add(f.path));
   }
 
+  /// Un catálogo de CD Bank se convierte a TotalTeca (se guarda junto al .cba, o donde elijas)
+  /// y se añade entero al informe.
+  Future<void> _anadirCba() async {
+    final cba = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'Catálogos de CD Bank (*.cba)', extensions: ['cba']),
+        tipoTodos,
+      ],
+      confirmButtonText: 'Convertir y añadir',
+    );
+    if (cba == null || !mounted) return;
+    final destino = await getSaveLocation(
+      initialDirectory: p.dirname(cba.path),
+      suggestedName: '${p.basenameWithoutExtension(cba.path)}$extCatalogo',
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'Catálogo de TotalTeca (*.tteca)', extensions: ['tteca']),
+        tipoTodos,
+      ],
+      confirmButtonText: 'Guardar el catálogo convertido',
+    );
+    if (destino == null || !mounted) return;
+    final ruta = conExtensionCatalogo(destino.path);
+    if (File(ruta).existsSync()) {
+      await mostrarError(context, '«${p.basename(ruta)}» ya existe. Elige otro nombre.');
+      return;
+    }
+    try {
+      await e.enTarea('Convirtiendo ${cba.name}…', () async {
+        final c = await Catalogo.abrir(ruta);
+        try {
+          await c.importarCdBank(cba.path);
+          await c.guardar();
+          c.cerrar();
+        } catch (_) {
+          c.cerrar();
+          // No se deja a medias un catálogo vacío.
+          try {
+            File(ruta).deleteSync();
+          } catch (_) {}
+          rethrow;
+        }
+      });
+    } catch (err) {
+      if (mounted) await mostrarError(context, err);
+      return;
+    }
+    if (mounted) setState(() => _otros.add(ruta));
+  }
+
   Future<void> _crearSeleccion() async {
     final elementos = e.elementosMarcados();
     if (elementos.isEmpty && _otros.isEmpty) return;
@@ -305,7 +354,7 @@ class _VistaInformesState extends State<VistaInformes> {
                         style: TextStyle(color: cs.onSurfaceVariant),
                       ),
                       const SizedBox(height: 8),
-                      _ListaMarcas(estado: e),
+                      _ListaMarcas(estado: e, alAnadirCatalogo: _anadirOtro, alAnadirCba: _anadirCba),
                       const SizedBox(height: 8),
                       for (final o in _otros)
                         ListTile(
@@ -456,25 +505,42 @@ class _VistaInformesState extends State<VistaInformes> {
 
 /// Lista con casillas del catálogo abierto: el catálogo, sus grupos (con sangría),
 /// «Sin grupo» y sus unidades. Está unida a lo marcado en el módulo Catálogo.
-class _ListaMarcas extends StatelessWidget {
-  const _ListaMarcas({required this.estado});
+/// Marcar algo marca (o desmarca) también todo lo que lleva dentro; doble clic pliega o
+/// despliega; el botón derecho en la lista ofrece añadir otros catálogos.
+class _ListaMarcas extends StatefulWidget {
+  const _ListaMarcas({required this.estado, required this.alAnadirCatalogo, required this.alAnadirCba});
   final EstadoApp estado;
-
+  final VoidCallback alAnadirCatalogo, alAnadirCba;
   @override
-  Widget build(BuildContext context) {
-    final e = estado;
-    final cs = Theme.of(context).colorScheme;
-    final filas = <(String, int, IconData, String, Color?)>[];
-    filas.add(('r', 0, Icons.library_books_outlined, 'Catálogo: ${e.catalogo?.nombre ?? ''} (entero)', null));
-    void unidad(Unidad u, int nivel) => filas.add((
-      'u${u.id}',
-      nivel,
-      iconoSoporte(u.tipoSoporte),
-      'Unidad: ${u.nombre}',
-      colorSoporte(context, u.tipoSoporte),
-    ));
+  State<_ListaMarcas> createState() => _ListaMarcasState();
+}
+
+class _Marca {
+  const _Marca(this.clave, this.nivel, this.icono, this.texto, this.color);
+  final String clave;
+  final int nivel;
+  final IconData icono;
+  final String texto;
+  final Color? color;
+}
+
+class _ListaMarcasState extends State<_ListaMarcas> {
+  final _plegados = <String>{};
+  EstadoApp get e => widget.estado;
+
+  List<_Marca> _todas(BuildContext context) {
+    final filas = <_Marca>[_Marca('r', 0, Icons.library_books_outlined, 'Catálogo: ${e.catalogo?.nombre ?? ''}', null)];
+    void unidad(Unidad u, int nivel) => filas.add(
+      _Marca(
+        'u${u.id}',
+        nivel,
+        iconoSoporte(u.tipoSoporte),
+        'Unidad: ${u.nombre}',
+        colorSoporte(context, u.tipoSoporte),
+      ),
+    );
     void grupo(Grupo g, int nivel) {
-      filas.add(('g${g.id}', nivel, Icons.folder_special_outlined, 'Grupo: ${g.nombre}', null));
+      filas.add(_Marca('g${g.id}', nivel, Icons.folder_special_outlined, 'Grupo: ${g.nombre}', null));
       for (final h in e.gruposHijos(g.id)) {
         grupo(h, nivel + 1);
       }
@@ -488,69 +554,163 @@ class _ListaMarcas extends StatelessWidget {
     }
     final sueltas = e.unidadesSinGrupo();
     if (sueltas.isNotEmpty) {
-      filas.add(('s', 1, Icons.inventory_2_outlined, 'Sin grupo', null));
+      filas.add(const _Marca('s', 1, Icons.inventory_2_outlined, 'Sin grupo', null));
       for (final u in sueltas) {
         unidad(u, 2);
       }
     }
     // Carpetas y archivos marcados en el catálogo (no se listan todos: serían demasiados).
-    final sueltos = [
-      for (final k in e.marcados)
-        if (k.startsWith('c') || k.startsWith('f')) k,
-    ];
-    for (final k in sueltos) {
-      Entrada? x;
+    for (final k in e.marcados) {
+      if (!k.startsWith('c') && !k.startsWith('f')) continue;
+      String ruta = '?';
       try {
-        x = e.catalogo?.entrada(int.parse(k.substring(1)));
+        ruta = e.catalogo!.rutaDe(int.parse(k.substring(1)));
       } catch (_) {}
-      filas.add((
-        k,
-        0,
-        k.startsWith('c') ? Icons.folder_outlined : Icons.insert_drive_file_outlined,
-        '${k.startsWith('c') ? 'Carpeta' : 'Archivo'}: ${x == null ? '?' : e.catalogo!.rutaDe(x.id)}',
-        null,
-      ));
+      filas.add(
+        _Marca(
+          k,
+          0,
+          k.startsWith('c') ? Icons.folder_outlined : Icons.insert_drive_file_outlined,
+          '${k.startsWith('c') ? 'Carpeta' : 'Archivo'}: $ruta',
+          null,
+        ),
+      );
     }
-    return Container(
-      height: (filas.length * 34.0 + 8).clamp(80, 320),
-      decoration: BoxDecoration(
-        border: Border.all(color: cs.outlineVariant),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: ListView.builder(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        itemExtent: 34,
-        itemCount: filas.length,
-        itemBuilder: (context, i) {
-          final (clave, nivel, icono, texto, color) = filas[i];
-          final marcada = e.marcados.contains(clave);
-          return InkWell(
-            onTap: () => e.alternarMarca(clave),
-            child: Padding(
-              padding: EdgeInsets.only(left: 4.0 + nivel * 20, right: 8),
-              child: Row(
-                children: [
-                  Checkbox(value: marcada, onChanged: (_) => e.alternarMarca(clave)),
-                  Icon(icono, size: 18, color: color ?? cs.primary),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      texto,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontWeight: clave.startsWith('f') ? null : FontWeight.w600),
+    return filas;
+  }
+
+  /// Índices de lo que hay dentro de la fila [i] (las filas siguientes con más sangría).
+  Iterable<int> _dentro(List<_Marca> filas, int i) sync* {
+    if (filas[i].clave.startsWith('c') || filas[i].clave.startsWith('f')) return;
+    for (var j = i + 1; j < filas.length && filas[j].nivel > filas[i].nivel; j++) {
+      if (filas[j].clave.startsWith('c') || filas[j].clave.startsWith('f')) break;
+      yield j;
+    }
+  }
+
+  void _alternar(List<_Marca> filas, int i) {
+    final marcar = !e.marcados.contains(filas[i].clave);
+    e.ponerMarcas([filas[i].clave, for (final j in _dentro(filas, i)) filas[j].clave], marcar);
+  }
+
+  Future<void> _menu(Offset pos, List<_Marca> filas) async {
+    final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final f = await showMenu<VoidCallback>(
+      context: context,
+      position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
+      items: [
+        PopupMenuItem(
+          value: widget.alAnadirCatalogo,
+          child: const Row(
+            children: [Icon(Icons.library_add_outlined, size: 20), SizedBox(width: 12), Text('Añadir otro catálogo…')],
+          ),
+        ),
+        PopupMenuItem(
+          value: widget.alAnadirCba,
+          child: const Row(
+            children: [
+              Icon(Icons.download_outlined, size: 20),
+              SizedBox(width: 12),
+              Text('Añadir un catálogo de CD Bank (.cba)…'),
+            ],
+          ),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: () => e.ponerMarcas([for (final x in filas) x.clave], true),
+          child: const Row(children: [Icon(Icons.select_all, size: 20), SizedBox(width: 12), Text('Marcar todo')]),
+        ),
+        PopupMenuItem(
+          value: e.quitarMarcas,
+          child: const Row(children: [Icon(Icons.deselect, size: 20), SizedBox(width: 12), Text('Desmarcar todo')]),
+        ),
+        PopupMenuItem(
+          value: () => setState(() {
+            for (var i = 0; i < filas.length; i++) {
+              if (_dentro(filas, i).isNotEmpty && filas[i].clave != 'r') _plegados.add(filas[i].clave);
+            }
+          }),
+          child: const Row(children: [Icon(Icons.unfold_less, size: 20), SizedBox(width: 12), Text('Plegar todo')]),
+        ),
+        PopupMenuItem(
+          value: () => setState(_plegados.clear),
+          child: const Row(children: [Icon(Icons.unfold_more, size: 20), SizedBox(width: 12), Text('Desplegar todo')]),
+        ),
+      ],
+    );
+    f?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final todas = _todas(context);
+    // Lo que se ve: se ocultan las filas que están dentro de una plegada.
+    final visibles = <int>[];
+    for (var i = 0; i < todas.length; i++) {
+      visibles.add(i);
+      if (_plegados.contains(todas[i].clave)) {
+        final d = _dentro(todas, i).toList();
+        if (d.isNotEmpty) i = d.last;
+      }
+    }
+    return GestureDetector(
+      onSecondaryTapDown: (d) => _menu(d.globalPosition, todas),
+      child: Container(
+        height: (visibles.length * 34.0 + 8).clamp(120, 360),
+        decoration: BoxDecoration(
+          border: Border.all(color: cs.outlineVariant),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: ListView.builder(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          itemExtent: 34,
+          itemCount: visibles.length,
+          itemBuilder: (context, n) {
+            final i = visibles[n];
+            final x = todas[i];
+            final tieneDentro = _dentro(todas, i).isNotEmpty;
+            final plegada = _plegados.contains(x.clave);
+            void plegar() => setState(() => plegada ? _plegados.remove(x.clave) : _plegados.add(x.clave));
+            return InkWell(
+              onTap: () => _alternar(todas, i),
+              onDoubleTap: tieneDentro ? plegar : null,
+              child: Padding(
+                padding: EdgeInsets.only(left: 4.0 + x.nivel * 20, right: 8),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 22,
+                      child: tieneDentro
+                          ? InkResponse(
+                              radius: 14,
+                              onTap: plegar,
+                              child: Icon(plegada ? Icons.chevron_right : Icons.expand_more, size: 18),
+                            )
+                          : null,
                     ),
-                  ),
-                  if (clave.startsWith('u'))
-                    Text(
-                      tamanoLegible(e.unidad(int.parse(clave.substring(1)))?.usado ?? 0),
-                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                    Checkbox(value: e.marcados.contains(x.clave), onChanged: (_) => _alternar(todas, i)),
+                    Icon(x.icono, size: 18, color: x.color ?? cs.primary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        x.texto,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontWeight: x.clave.startsWith('f') ? null : FontWeight.w600),
+                      ),
                     ),
-                ],
+                    if (x.clave.startsWith('u'))
+                      Text(
+                        tamanoLegible(e.unidad(int.parse(x.clave.substring(1)))?.usado ?? 0),
+                        style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

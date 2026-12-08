@@ -127,7 +127,11 @@ int main() {
         CHECK(tt_report_selection(cs, "Prueba", 1, sel.c_str(), "txt", "tt_capi_s.txt", 1) == 0);
         auto txt = read_all("tt_capi_s.txt");
         CHECK(txt.find("Cat\xC3\xA1logo: Prueba") != std::string::npos);
-        CHECK(txt.find("\r\n    Unidad: ") != std::string::npos);
+        // La unidad va dentro del catálogo marcado: sale una sola vez, sangrada bajo su grupo.
+        CHECK(tt_report_selection(cs, "Prueba", 1, "0 catalog 0\n", "txt", "tt_capi_s3.txt", 1) == 0);
+        CHECK(read_all("tt_capi_s3.txt") == txt);
+        std::remove("tt_capi_s3.txt");
+        CHECK(txt.find("\r\n        Unidad: ") != std::string::npos);
         CHECK(txt.find("Carpeta: M\xC3\xBAsica") != std::string::npos);
         CHECK(tt_report_selection(cs, "Prueba", 1, "0 unit " "1\n", "csv", "tt_capi_s.csv", 0) == 0);
         CHECK(read_all("tt_capi_s.csv").find("Ruta") != std::string::npos);

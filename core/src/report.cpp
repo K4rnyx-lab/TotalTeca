@@ -599,9 +599,67 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
             return s;
         };
 
+        // Lo que ya va dentro de otra cosa marcada no se repite (marcar un grupo y una de sus
+        // unidades, o el catálogo entero y sus grupos, lista cada cosa una sola vez).
+        std::set<int64_t> sel_groups, sel_units, sel_entries;
+        bool sel_catalog = false, sel_ungrouped = false;
+        for (const SelectionItem* it : mine) {
+            if (it->kind == "catalog") sel_catalog = true;
+            else if (it->kind == "group") sel_groups.insert(it->id);
+            else if (it->kind == "ungrouped") sel_ungrouped = true;
+            else if (it->kind == "unit") sel_units.insert(it->id);
+            else sel_entries.insert(it->id);
+        }
+        auto group_covered = [&](int64_t gid, bool self) {
+            if (sel_catalog) return true;
+            std::set<int64_t> visto;
+            for (auto g = group_by_id.count(gid) ? group_by_id[gid] : nullptr; g && !visto.count(g->id);) {
+                visto.insert(g->id);
+                if ((self || g->id != gid) && sel_groups.count(g->id)) return true;
+                g = g->parent_id && group_by_id.count(*g->parent_id) ? group_by_id[*g->parent_id] : nullptr;
+            }
+            return false;
+        };
+        auto unit_covered = [&](int64_t uid, bool self) {
+            if (sel_catalog || (self && sel_units.count(uid))) return true;
+            if (!grouped.count(uid)) return sel_ungrouped;
+            for (auto& [gid, us] : units_of_group)
+                if (std::find(us.begin(), us.end(), uid) != us.end() && group_covered(gid, true)) return true;
+            return false;
+        };
+        auto entry_covered = [&](int64_t eid) {
+            int64_t u = unit_of_entry(eid);
+            if (!u || unit_covered(u, true)) return u != 0;
+            Arbol& a = arbol(u);
+            auto e = a.by_id.find(eid);
+            while (e != a.by_id.end() && e->second->parent_id) {
+                if (sel_entries.count(*e->second->parent_id)) return true;
+                e = a.by_id.find(*e->second->parent_id);
+            }
+            return false;
+        };
+
         size_t r_cat = add(cat_label, "", 0, true, -1, "Catálogo", "");
         int64_t s_cat = 0;
+        bool hecho_catalogo = false, hecho_sin_grupo = false;
+        std::set<int64_t> hechos;
         for (const SelectionItem* it : mine) {
+            const std::string& kind = it->kind;
+            if (kind == "catalog") {
+                if (hecho_catalogo) continue;
+                hecho_catalogo = true;
+            } else if (sel_catalog) {
+                continue;
+            } else if (kind == "group") {
+                if (group_covered(it->id, false) || !hechos.insert(it->id * 8 + 1).second) continue;
+            } else if (kind == "ungrouped") {
+                if (hecho_sin_grupo) continue;
+                hecho_sin_grupo = true;
+            } else if (kind == "unit") {
+                if (unit_covered(it->id, false) || !hechos.insert(it->id * 8 + 2).second) continue;
+            } else {
+                if (entry_covered(it->id) || !hechos.insert(it->id * 8 + 3).second) continue;
+            }
             const std::string& k = it->kind;
             if (k == "catalog") {
                 for (const Group* g : top_groups) s_cat += grupo(*g, cats[ci].name, 1);
