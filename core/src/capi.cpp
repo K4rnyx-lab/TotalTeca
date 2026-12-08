@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "totalteca/archive.hpp"
+#include "totalteca/optical.hpp"
 #include "totalteca/catalog.hpp"
 #include "totalteca/cdbank.hpp"
 #include "totalteca/report.hpp"
@@ -121,11 +122,13 @@ std::string entry_json(const totalteca::Entry& e) {
     Obj o;
     o.num("id", e.id).num("unit_id", e.unit_id).add("parent_id", e.parent_id ? jn(*e.parent_id) : "null");
     o.boolean("is_dir", e.is_dir).str("name", e.name).str("ext", e.ext).num("size", e.size).num("mtime", e.mtime);
+    o.num("attr", e.attr).num("duration", e.duration_ms).str("comment", e.comment);
     o.str("type", totalteca::type_label(e.ext, e.is_dir));
     return o.done();
 }
 
-// Lee las entradas que devuelve una consulta (columnas id,unit_id,parent_id,is_dir,name,ext,size,mtime).
+// Lee las entradas que devuelve una consulta (columnas id,unit_id,parent_id,is_dir,name,ext,size,mtime,
+// attr,duration,comment).
 std::string entries_json(sqlite3* db, const char* sql, int64_t a, int64_t b, bool single) {
     sqlite3_stmt* st = nullptr;
     if (sqlite3_prepare_v2(db, sql, -1, &st, nullptr) != SQLITE_OK) throw std::runtime_error(sqlite3_errmsg(db));
@@ -142,6 +145,9 @@ std::string entries_json(sqlite3* db, const char* sql, int64_t a, int64_t b, boo
         e.ext = reinterpret_cast<const char*>(sqlite3_column_text(st, 5));
         e.size = sqlite3_column_int64(st, 6);
         e.mtime = sqlite3_column_int64(st, 7);
+        e.attr = sqlite3_column_int(st, 8);
+        e.duration_ms = sqlite3_column_int64(st, 9);
+        if (auto* t = sqlite3_column_text(st, 10)) e.comment = reinterpret_cast<const char*>(t);
         if (single) {
             sqlite3_finalize(st);
             return entry_json(e);
@@ -187,6 +193,27 @@ TTCatalog* tt_open_compressed(const char* ttcz_path, const char* work_path) {
 void tt_close(TTCatalog* c) { delete c; }
 
 int tt_open_progress(void) { return totalteca::decompress_progress(); }
+
+char* tt_optical_drives(void) {
+    return guard([&] {
+        std::string out = "[";
+        for (auto& d : totalteca::optical_drives()) {
+            Obj o;
+            o.str("root", d.root).boolean("media", d.media).boolean("blank", d.blank).num("profile", d.profile)
+                .str("profile_name", totalteca::profile_name(d.profile))
+                .num("blank_capacity", d.blank ? totalteca::blank_capacity(d.profile) : 0)
+                .num("audio_tracks", d.audio_tracks).boolean("data_tracks", d.data_tracks).num("audio_ms", d.audio_ms)
+                .str("label", d.label);
+            out += (out.size() > 1 ? "," : "") + o.done();
+        }
+        return out + "]";
+    });
+}
+
+int tt_eject(const char* root) {
+    g_error = totalteca::eject_drive(root ? root : "");
+    return g_error.empty() ? 0 : -1;
+}
 
 int tt_save_as(TTCatalog* c, const char* dest, int compressed) {
     if (!check(c)) return -1;
@@ -342,6 +369,15 @@ int tt_rename(TTCatalog* c, const char* kind, int64_t id, const char* name) {
             }
             if (n == 0) throw std::runtime_error("Ya no está en el catálogo.");
         });
+    });
+}
+
+int tt_set_comment(TTCatalog* c, int64_t entry_id, const char* comment) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        if (Sql(c->cat->handle(), "UPDATE entries SET comment=? WHERE id=?").t(1, comment ? comment : "").i(2, entry_id)
+                .run() == 0)
+            throw std::runtime_error("Ya no está en el catálogo.");
     });
 }
 
@@ -597,9 +633,9 @@ char* tt_children(TTCatalog* c, int64_t unit_id, int64_t parent_id) {
     if (!check(c)) return nullptr;
     return guard([&] {
         const char* sql = parent_id < 0
-            ? "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime FROM entries WHERE unit_id=?1 AND parent_id IS NULL "
+            ? "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment FROM entries WHERE unit_id=?1 AND parent_id IS NULL "
               "ORDER BY is_dir DESC, name COLLATE NOCASE"
-            : "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime FROM entries WHERE parent_id=?2 "
+            : "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment FROM entries WHERE parent_id=?2 "
               "ORDER BY is_dir DESC, name COLLATE NOCASE";
         return entries_json(c->cat->handle(), sql, unit_id, parent_id, false);
     });
@@ -609,7 +645,7 @@ char* tt_entry(TTCatalog* c, int64_t entry_id) {
     if (!check(c)) return nullptr;
     return guard([&] {
         return entries_json(c->cat->handle(),
-                            "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime FROM entries WHERE id=?1", entry_id,
+                            "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment FROM entries WHERE id=?1", entry_id,
                             0, true);
     });
 }

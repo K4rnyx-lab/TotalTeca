@@ -50,6 +50,10 @@ list(REMOVE_ITEM TT_CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/capi.cpp)
 add_library(totalteca_core STATIC ${TT_CORE_SOURCES})
 target_include_directories(totalteca_core PUBLIC include)
 target_link_libraries(totalteca_core PUBLIC ${TT_SQLITE} ${TT_ZLIB})
+if(WIN32)
+  # Expulsar y quitar con seguridad (optical.cpp).
+  target_link_libraries(totalteca_core PUBLIC setupapi cfgmgr32)
+endif()
 
 # Biblioteca para las pantallas (Flutter, dart:ffi): totalteca.dll / libtotalteca.so
 add_library(totalteca SHARED src/capi.cpp)

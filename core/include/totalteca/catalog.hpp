@@ -61,6 +61,8 @@ struct Entry {
     int64_t size = 0;
     int64_t mtime = 0;   // segundos Unix (hora local tal como la guardó el origen)
     int32_t attr = 0;
+    int64_t duration_ms = 0;  // pistas de Audio CD (y más adelante audio y vídeo)
+    std::string comment;      // comentario del usuario
 };
 
 struct SearchOptions {
