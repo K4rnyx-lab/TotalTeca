@@ -24,8 +24,12 @@ class Destino extends ChangeNotifier {
   Destino(this.estado, {int? grupoInicial}) : grupo = grupoInicial;
   final EstadoApp estado;
 
-  /// Otro catálogo abierto aparte (null = el abierto en la ventana).
+  /// Otro catálogo (null = el activo en la ventana).
   Catalogo? otro;
+
+  /// Si ese otro catálogo también está abierto en la ventana, su sesión: entonces se usa
+  /// el mismo (no se abre aparte), no se guarda solo y se refresca su árbol al terminar.
+  SesionCatalogo? abierta;
   bool cargando = false;
   String? error;
 
@@ -36,16 +40,18 @@ class Destino extends ChangeNotifier {
 
   bool get esOtro => otro != null;
   Catalogo get catalogo => otro ?? estado.catalogo!;
-  List<Grupo> get grupos => otro?.grupos() ?? estado.grupos;
+  List<Grupo> get grupos => abierta?.grupos ?? otro?.grupos() ?? estado.grupos;
 
   Future<void> elegirOtro(String ruta) async {
     cargando = true;
     error = null;
     notifyListeners();
     try {
-      final c = await Catalogo.abrir(ruta);
-      otro?.cerrar();
+      final ya = estado.sesionDe(ruta);
+      final c = ya?.catalogo ?? await Catalogo.abrir(ruta);
+      _soltar();
       otro = c;
+      abierta = ya;
       grupo = null;
     } catch (e) {
       error = '$e';
@@ -55,9 +61,15 @@ class Destino extends ChangeNotifier {
     }
   }
 
-  void elegirActual() {
-    otro?.cerrar();
+  /// Deja el otro catálogo (si se abrió aparte, se cierra sin guardar).
+  void _soltar() {
+    if (abierta == null) otro?.cerrar();
     otro = null;
+    abierta = null;
+  }
+
+  void elegirActual() {
+    _soltar();
     grupo = null;
     notifyListeners();
   }
@@ -74,6 +86,14 @@ class Destino extends ChangeNotifier {
   Future<void> terminar() async {
     final c = otro;
     if (c == null) return;
+    final s = abierta;
+    if (s != null) {
+      // Abierto en la ventana: queda con cambios sin guardar, como el activo.
+      otro = null;
+      abierta = null;
+      estado.recargarSesion(s, conservarCarpeta: true);
+      return;
+    }
     await c.guardar();
     c.cerrar();
     otro = null;
@@ -81,10 +101,7 @@ class Destino extends ChangeNotifier {
   }
 
   /// Si se cancela: se cierra el otro catálogo sin guardar.
-  void descartar() {
-    otro?.cerrar();
-    otro = null;
-  }
+  void descartar() => _soltar();
 
   String get nombreCatalogo => esOtro ? p.basename(otro!.ruta) : 'este catálogo';
 }
@@ -147,8 +164,7 @@ class _SelectorDestinoState extends State<SelectorDestino> {
       if (f == null) return setState(() {});
       ruta = conExtensionCatalogo(f.path);
     }
-    final abierto = d.estado.catalogo?.ruta;
-    if (abierto != null && p.equals(p.absolute(ruta), p.absolute(abierto))) return d.elegirActual();
+    if (d.estado.sesion.esDe(ruta)) return d.elegirActual();
     await d.elegirOtro(ruta);
   }
 
@@ -159,9 +175,17 @@ class _SelectorDestinoState extends State<SelectorDestino> {
       listenable: d,
       builder: (context, _) {
         final actual = d.estado.catalogo!;
+        // Primero los otros catálogos abiertos en la ventana; luego los recientes.
+        final abiertos = [
+          for (final s in d.estado.sesiones)
+            if (!identical(s, d.estado.sesion)) s.catalogo!.ruta,
+        ];
         final recientes = [
           for (final r in d.estado.ajustes.recientes)
-            if (!p.equals(p.absolute(r), p.absolute(actual.ruta)) && File(r).existsSync()) r,
+            if (!p.equals(p.absolute(r), p.absolute(actual.ruta)) &&
+                d.estado.sesionDe(r) == null &&
+                File(r).existsSync())
+              r,
         ];
         final valorCatalogo = d.otro?.ruta ?? '';
         final grupos = d.cargando ? <(Grupo, int)>[] : gruposEnArbol(d.grupos);
@@ -176,7 +200,12 @@ class _SelectorDestinoState extends State<SelectorDestino> {
               decoration: const InputDecoration(labelText: 'Catálogo'),
               items: [
                 DropdownMenuItem(value: '', child: Text('Este catálogo · ${p.basename(actual.ruta)}')),
-                if (d.otro != null && !recientes.contains(d.otro!.ruta))
+                for (final r in abiertos)
+                  DropdownMenuItem(
+                    value: r,
+                    child: Text('Abierto · ${p.basename(r)}', overflow: TextOverflow.ellipsis),
+                  ),
+                if (d.otro != null && !recientes.contains(d.otro!.ruta) && !abiertos.contains(d.otro!.ruta))
                   DropdownMenuItem(value: d.otro!.ruta, child: Text(p.basename(d.otro!.ruta))),
                 for (final r in recientes)
                   DropdownMenuItem(
@@ -198,7 +227,9 @@ class _SelectorDestinoState extends State<SelectorDestino> {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  'Ese catálogo se guardará al terminar; el que tienes abierto no cambia.',
+                  d.abierta != null
+                      ? 'Ese catálogo está abierto: los cambios se verán en su árbol y se guardan al pulsar Guardar en él.'
+                      : 'Ese catálogo se guardará al terminar; el que tienes abierto no cambia.',
                   style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                 ),
               ),
@@ -324,6 +355,7 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
     return;
   }
   final eraOtro = destino.esOtro;
+  final otroAbierto = destino.abierta != null;
   final nombreDestino = destino.nombreCatalogo;
   int? nueva;
   try {
@@ -374,7 +406,7 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
       SnackBar(
         content: Text(
           nu == null
-              ? 'Hecho: $que está ahora $dondeTexto (guardado).'
+              ? 'Hecho: $que está ahora $dondeTexto${otroAbierto ? ' (sin guardar todavía)' : ' (guardado)'}.'
               : 'Hecho: «${nu.nombre}» con ${cuenta(nu.archivos, 'archivo', 'archivos')} $dondeTexto.',
         ),
       ),

@@ -279,6 +279,123 @@ class Ajustes {
   }
 }
 
+/// Un catálogo abierto, con su árbol, su selección, sus marcas y su búsqueda.
+/// Puede haber varios abiertos a la vez; uno de ellos es el activo (el de la lista).
+class SesionCatalogo {
+  SesionCatalogo(this.catalogo);
+
+  final Catalogo? catalogo;
+
+  List<Grupo> grupos = [];
+  List<Unidad> unidades = [];
+  Estadisticas estadisticas = const Estadisticas.vacias();
+  Nodo seleccion = const NodoRaiz();
+
+  /// Claves de ruta del árbol desplegadas ("r/g3/u7/c120").
+  final Set<String> desplegados = {'r'};
+  final Map<int, List<Entrada>> _subcarpetas = {};
+  final Map<String, List<Entrada>> _contenido = {};
+
+  /// Fila marcada en la lista de contenido (archivo o carpeta).
+  Entrada? entradaMarcada;
+
+  /// Lo marcado para crear informes: 'r' (catálogo), 's' (sin grupo), 'g12' (grupo),
+  /// 'u5' (unidad), 'c123' (carpeta) y 'f456' (archivo).
+  final Set<String> marcados = {};
+
+  /// Búsqueda (se conserva al cambiar de módulo).
+  String consulta = '';
+  List<Entrada>? resultados;
+
+  /// ¿Es el catálogo de [ruta]?
+  bool esDe(String ruta) {
+    final c = catalogo;
+    if (c == null) return false;
+    try {
+      return p.equals(p.canonicalize(c.ruta), p.canonicalize(ruta));
+    } catch (_) {
+      return p.equals(c.ruta, ruta);
+    }
+  }
+
+  /// Vuelve a leer grupos, unidades y totales del núcleo.
+  void leer() {
+    final c = catalogo;
+    if (c == null) return;
+    grupos = c.grupos();
+    unidades = c.unidades();
+    estadisticas = c.estadisticas();
+    _subcarpetas.clear();
+    _contenido.clear();
+  }
+
+  Map<int, Unidad> get _unidadesPorId => {for (final u in unidades) u.id: u};
+  Unidad? unidad(int id) => _unidadesPorId[id];
+  Grupo? grupo(int id) {
+    for (final g in grupos) {
+      if (g.id == id) return g;
+    }
+    return null;
+  }
+
+  List<Grupo> gruposHijos(int? padre) => [
+    for (final g in grupos)
+      if (g.padre == padre) g,
+  ];
+
+  /// Unidades de un grupo: solo las directas (árbol) o también las de subgrupos.
+  List<Unidad> unidadesDeGrupo(int grupo, {bool conSubgrupos = false}) {
+    final g = this.grupo(grupo);
+    if (g == null) return [];
+    final porId = _unidadesPorId;
+    final ids = conSubgrupos ? g.unidades : g.unidadesDirectas;
+    final l = [
+      for (final id in ids)
+        if (porId[id] != null) porId[id]!,
+    ];
+    l.sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+    return l;
+  }
+
+  List<Unidad> unidadesSinGrupo() {
+    final con = {for (final g in grupos) ...g.unidades};
+    return [
+      for (final u in unidades)
+        if (!con.contains(u.id)) u,
+    ];
+  }
+
+  /// Subcarpetas de una unidad (carpeta null) o de una carpeta.
+  List<Entrada> subcarpetas(int unidad, int? carpeta) {
+    final clave = carpeta ?? -unidad;
+    return _subcarpetas[clave] ??= [
+      for (final e in contenido(unidad, carpeta))
+        if (e.esCarpeta) e,
+    ];
+  }
+
+  List<Entrada> contenido(int unidad, int? carpeta) {
+    final c = catalogo;
+    if (c == null) return [];
+    return _contenido['$unidad/${carpeta ?? ''}'] ??= c.contenido(unidad, carpeta);
+  }
+
+  /// Ruta del árbol en la que se ve un grupo.
+  String rutaGrupo(int id) {
+    final g = grupo(id);
+    if (g == null) return 'r';
+    return '${g.padre == null ? 'r' : rutaGrupo(g.padre!)}/g$id';
+  }
+
+  /// Ruta del árbol en la que se ve una unidad (primer grupo que la contiene).
+  String rutaUnidad(int unidad) {
+    for (final g in grupos) {
+      if (g.unidadesDirectas.contains(unidad)) return '${rutaGrupo(g.id)}/u$unidad';
+    }
+    return 'r/s/u$unidad';
+  }
+}
+
 class EstadoApp extends ChangeNotifier {
   EstadoApp(this.ajustes) {
     Catalogo.copiasDeSeguridad = ajustes.copiasSeguridad;
@@ -286,7 +403,42 @@ class EstadoApp extends ChangeNotifier {
   }
 
   final Ajustes ajustes;
-  Catalogo? catalogo;
+
+  /// Catálogos abiertos, en el orden en que salen en el árbol.
+  final List<SesionCatalogo> sesiones = [];
+  SesionCatalogo? _activa;
+  static final _vacia = SesionCatalogo(null);
+
+  /// El catálogo activo: el de la lista de la derecha, Buscar, Informes y la barra de herramientas.
+  SesionCatalogo get sesion => _activa ?? _vacia;
+  Catalogo? get catalogo => sesion.catalogo;
+
+  /// La sesión del catálogo de [ruta], si está abierto.
+  SesionCatalogo? sesionDe(String ruta) => sesiones.where((s) => s.esDe(ruta)).firstOrNull;
+
+  /// Pasa a trabajar con otro de los catálogos abiertos.
+  void activar(SesionCatalogo s) {
+    if (identical(s, _activa) || !sesiones.contains(s)) return;
+    _activa = s;
+    notifyListeners();
+  }
+
+  /// Unidades con ese número de serie en todos los catálogos abiertos (el activo primero).
+  List<({SesionCatalogo s, Unidad u})> unidadesConSerie(String serie) {
+    if (serie.isEmpty) return const [];
+    return [
+      for (final s in [?_activa, ...sesiones.where((x) => !identical(x, _activa))])
+        for (final u in s.unidades)
+          if (u.serie == serie) (s: s, u: u),
+    ];
+  }
+
+  /// Nombre de la unidad para los avisos; con varios catálogos abiertos, también el del catálogo.
+  String nombreConCatalogo(({SesionCatalogo s, Unidad u}) x) =>
+      sesiones.length > 1 ? '«${x.u.nombre}» (en ${x.s.catalogo!.nombre})' : '«${x.u.nombre}»';
+
+  /// Algún catálogo abierto tiene cambios sin guardar.
+  Iterable<SesionCatalogo> get conCambios => sesiones.where((s) => s.catalogo?.cambiosSinGuardar ?? false);
   Modulo modulo = Modulo.catalogo;
 
   /// Mostrando la pantalla de inicio aunque haya un catálogo abierto.
@@ -303,19 +455,19 @@ class EstadoApp extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<Grupo> grupos = [];
-  List<Unidad> unidades = [];
-  Estadisticas estadisticas = const Estadisticas.vacias();
+  List<Grupo> get grupos => sesion.grupos;
+  List<Unidad> get unidades => sesion.unidades;
+  Estadisticas get estadisticas => sesion.estadisticas;
 
-  Nodo seleccion = const NodoRaiz();
+  Nodo get seleccion => sesion.seleccion;
+  set seleccion(Nodo n) => sesion.seleccion = n;
 
-  /// Claves de ruta del árbol desplegadas ("r/g3/u7/c120").
-  final Set<String> desplegados = {'r'};
-  final Map<int, List<Entrada>> _subcarpetas = {};
-  final Map<String, List<Entrada>> _contenido = {};
+  /// Claves de ruta del árbol desplegadas ("r/g3/u7/c120") del catálogo activo.
+  Set<String> get desplegados => sesion.desplegados;
 
   /// Fila marcada en la lista de contenido (archivo o carpeta).
-  Entrada? entradaMarcada;
+  Entrada? get entradaMarcada => sesion.entradaMarcada;
+  set entradaMarcada(Entrada? x) => sesion.entradaMarcada = x;
 
   /// Texto de la tarea larga en curso (null = ninguna).
   String? tarea;
@@ -325,7 +477,10 @@ class EstadoApp extends ChangeNotifier {
 
   /// Lo marcado para crear informes: 'r' (catálogo), 's' (sin grupo), 'g12' (grupo),
   /// 'u5' (unidad), 'c123' (carpeta) y 'f456' (archivo).
-  final Set<String> marcados = {};
+  Set<String> get marcados => sesion.marcados;
+
+  /// Hay algo marcado en alguno de los catálogos abiertos.
+  bool get hayMarcas => sesiones.any((s) => s.marcados.isNotEmpty);
 
   /// Casillas a la vista en el árbol y en la lista (botón «Seleccionar»).
   bool modoSeleccion = false;
@@ -358,21 +513,25 @@ class EstadoApp extends ChangeNotifier {
   }
 
   void quitarMarcas() {
-    marcados.clear();
+    for (final s in sesiones) {
+      s.marcados.clear();
+    }
     notifyListeners();
   }
 
-  /// Las líneas que necesita el informe de lo seleccionado (catálogo 0 = el abierto).
+  /// Las líneas que necesita el informe de lo seleccionado, de todos los catálogos abiertos
+  /// (el número de delante es el de [sesiones]).
   List<String> elementosMarcados() => [
-    for (final k in marcados)
-      switch (k[0]) {
-        'r' => '0 catalog 0',
-        's' => '0 ungrouped 0',
-        'g' => '0 group ${k.substring(1)}',
-        'u' => '0 unit ${k.substring(1)}',
-        'c' => '0 folder ${k.substring(1)}',
-        _ => '0 file ${k.substring(1)}',
-      },
+    for (var i = 0; i < sesiones.length; i++)
+      for (final k in sesiones[i].marcados)
+        switch (k[0]) {
+          'r' => '$i catalog 0',
+          's' => '$i ungrouped 0',
+          'g' => '$i group ${k.substring(1)}',
+          'u' => '$i unit ${k.substring(1)}',
+          'c' => '$i folder ${k.substring(1)}',
+          _ => '$i file ${k.substring(1)}',
+        },
   ];
 
   /// Clave de marca de una carpeta o archivo de la lista.
@@ -391,22 +550,26 @@ class EstadoApp extends ChangeNotifier {
   double? progreso;
   DateTime? inicioTarea;
 
-  /// Búsqueda (se conserva al cambiar de módulo).
-  String consulta = '';
-  List<Entrada>? resultados;
+  /// Búsqueda del catálogo activo (se conserva al cambiar de módulo).
+  String get consulta => sesion.consulta;
+  set consulta(String t) => sesion.consulta = t;
+  List<Entrada>? get resultados => sesion.resultados;
+  set resultados(List<Entrada>? r) => sesion.resultados = r;
 
-  Map<int, Unidad> get _unidadesPorId => {for (final u in unidades) u.id: u};
-  Unidad? unidad(int id) => _unidadesPorId[id];
-  Grupo? grupo(int id) {
-    for (final g in grupos) {
-      if (g.id == id) return g;
-    }
-    return null;
-  }
+  Unidad? unidad(int id) => sesion.unidad(id);
+  Grupo? grupo(int id) => sesion.grupo(id);
 
   // --- catálogo -------------------------------------------------------------
 
+  /// Abre un catálogo sin cerrar los que ya están abiertos (si ya lo está, pasa a él).
   Future<void> abrir(String ruta) async {
+    final ya = sesionDe(ruta);
+    if (ya != null) {
+      _activa = ya;
+      enInicio = false;
+      notifyListeners();
+      return;
+    }
     final propia = tarea == null;
     if (propia) {
       tarea = 'Abriendo ${p.basename(ruta)}…';
@@ -430,56 +593,63 @@ class EstadoApp extends ChangeNotifier {
         inicioTarea = null;
       }
     }
-    cerrar(avisar: false);
-    catalogo = nuevo;
+    final s = SesionCatalogo(nuevo);
+    sesiones.add(s);
+    _activa = s;
     enInicio = false;
     ajustes.anotarReciente(ruta);
-    ajustes.abiertos = [ruta];
-    ajustes.guardar();
+    _anotarAbiertos();
     recargar();
   }
 
-  /// Cierra el catálogo. Con [olvidar], ya no se abrirá solo al arrancar (al salir del
-  /// programa no se olvida: así se abre la próxima vez).
-  void cerrar({bool avisar = true, bool olvidar = false}) {
-    if (olvidar && catalogo != null) {
-      ajustes.abiertos.remove(catalogo!.ruta);
-      ajustes.guardar();
+  /// Los catálogos abiertos se recuerdan para abrirlos al arrancar.
+  void _anotarAbiertos() {
+    ajustes.abiertos = [for (final s in sesiones) s.catalogo!.ruta];
+    ajustes.guardar();
+  }
+
+  /// Cierra el catálogo activo (o [cual]) y pasa a otro de los abiertos. Con [olvidar], ya no
+  /// se abrirá solo al arrancar (al salir del programa no se olvida: así se abre la próxima vez).
+  void cerrar({bool avisar = true, bool olvidar = false, SesionCatalogo? cual}) {
+    final s = cual ?? _activa;
+    if (s == null || !sesiones.contains(s)) return;
+    final i = sesiones.indexOf(s);
+    sesiones.removeAt(i);
+    s.catalogo?.cerrar();
+    if (identical(s, _activa)) {
+      _activa = sesiones.isEmpty ? null : sesiones[i.clamp(0, sesiones.length - 1)];
     }
-    catalogo?.cerrar();
-    catalogo = null;
-    marcados.clear();
-    grupos = [];
-    unidades = [];
-    estadisticas = const Estadisticas.vacias();
-    seleccion = const NodoRaiz();
-    entradaMarcada = null;
-    resultados = null;
-    desplegados
-      ..clear()
-      ..add('r');
-    _subcarpetas.clear();
-    _contenido.clear();
+    if (olvidar) _anotarAbiertos();
     if (avisar) notifyListeners();
+  }
+
+  /// Cierra todos (al salir del programa; se recuerdan para la próxima vez).
+  void cerrarTodos() {
+    for (final s in sesiones) {
+      s.catalogo?.cerrar();
+    }
+    sesiones.clear();
+    _activa = null;
   }
 
   /// Vuelve a leer grupos, unidades y totales (tras importar o leer unidades).
   /// Con [conservarCarpeta] (tras borrar o cambiar un nombre, que no renumeran
   /// las entradas) se sigue en la misma carpeta si aún existe.
-  void recargar({bool conservarCarpeta = false}) {
-    final c = catalogo;
+  void recargar({bool conservarCarpeta = false}) => recargarSesion(sesion, conservarCarpeta: conservarCarpeta);
+
+  /// Como [recargar], para cualquiera de los catálogos abiertos.
+  void recargarSesion(SesionCatalogo ses, {bool conservarCarpeta = false}) {
+    final c = ses.catalogo;
     if (c == null) return;
-    grupos = c.grupos();
-    unidades = c.unidades();
-    estadisticas = c.estadisticas();
-    _subcarpetas.clear();
-    _contenido.clear();
+    ses.leer();
+    final unidad = ses.unidad, grupo = ses.grupo;
+    final desplegados = ses.desplegados;
     // Al importar o actualizar, las entradas pueden renumerarse.
-    resultados = null;
-    entradaMarcada = null;
-    final s = seleccion;
+    ses.resultados = null;
+    ses.entradaMarcada = null;
+    final s = ses.seleccion;
     if (s is NodoUnidad && unidad(s.id) == null || s is NodoGrupo && grupo(s.id) == null) {
-      seleccion = const NodoRaiz();
+      ses.seleccion = const NodoRaiz();
     }
     if (s is NodoCarpeta) {
       Entrada? sigue;
@@ -488,7 +658,7 @@ class EstadoApp extends ChangeNotifier {
           sigue = c.entrada(s.carpeta.id);
         } catch (_) {}
       }
-      seleccion = sigue != null
+      ses.seleccion = sigue != null
           ? NodoCarpeta(sigue)
           : unidad(s.carpeta.unidad) == null
           ? const NodoRaiz()
@@ -608,47 +778,18 @@ class EstadoApp extends ChangeNotifier {
 
   // --- árbol ----------------------------------------------------------------
 
-  List<Grupo> gruposHijos(int? padre) => [
-    for (final g in grupos)
-      if (g.padre == padre) g,
-  ];
+  List<Grupo> gruposHijos(int? padre) => sesion.gruposHijos(padre);
 
   /// Unidades de un grupo: solo las directas (árbol) o también las de subgrupos.
-  List<Unidad> unidadesDeGrupo(int grupo, {bool conSubgrupos = false}) {
-    final g = this.grupo(grupo);
-    if (g == null) return [];
-    final porId = _unidadesPorId;
-    final ids = conSubgrupos ? g.unidades : g.unidadesDirectas;
-    final l = [
-      for (final id in ids)
-        if (porId[id] != null) porId[id]!,
-    ];
-    l.sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
-    return l;
-  }
+  List<Unidad> unidadesDeGrupo(int grupo, {bool conSubgrupos = false}) =>
+      sesion.unidadesDeGrupo(grupo, conSubgrupos: conSubgrupos);
 
-  List<Unidad> unidadesSinGrupo() {
-    final con = {for (final g in grupos) ...g.unidades};
-    return [
-      for (final u in unidades)
-        if (!con.contains(u.id)) u,
-    ];
-  }
+  List<Unidad> unidadesSinGrupo() => sesion.unidadesSinGrupo();
 
   /// Subcarpetas de una unidad (carpeta null) o de una carpeta.
-  List<Entrada> subcarpetas(int unidad, int? carpeta) {
-    final clave = carpeta ?? -unidad;
-    return _subcarpetas[clave] ??= [
-      for (final e in contenido(unidad, carpeta))
-        if (e.esCarpeta) e,
-    ];
-  }
+  List<Entrada> subcarpetas(int unidad, int? carpeta) => sesion.subcarpetas(unidad, carpeta);
 
-  List<Entrada> contenido(int unidad, int? carpeta) {
-    final c = catalogo;
-    if (c == null) return [];
-    return _contenido['$unidad/${carpeta ?? ''}'] ??= c.contenido(unidad, carpeta);
-  }
+  List<Entrada> contenido(int unidad, int? carpeta) => sesion.contenido(unidad, carpeta);
 
   void seleccionar(Nodo n, {Entrada? marcar}) {
     seleccion = n;
@@ -661,24 +802,15 @@ class EstadoApp extends ChangeNotifier {
     notifyListeners();
   }
 
-  void alternar(String ruta) {
-    if (!desplegados.remove(ruta)) desplegados.add(ruta);
+  /// Despliega o pliega una fila del árbol (del catálogo activo o de [en]).
+  void alternar(String ruta, [SesionCatalogo? en]) {
+    final d = (en ?? sesion).desplegados;
+    if (!d.remove(ruta)) d.add(ruta);
     notifyListeners();
   }
 
-  /// Ruta del árbol en la que se ve una unidad (primer grupo que la contiene).
-  String rutaGrupo(int id) {
-    final g = grupo(id);
-    if (g == null) return 'r';
-    return '${g.padre == null ? 'r' : rutaGrupo(g.padre!)}/g$id';
-  }
-
-  String rutaUnidad(int unidad) {
-    for (final g in grupos) {
-      if (g.unidadesDirectas.contains(unidad)) return '${rutaGrupo(g.id)}/u$unidad';
-    }
-    return 'r/s/u$unidad';
-  }
+  String rutaGrupo(int id) => sesion.rutaGrupo(id);
+  String rutaUnidad(int unidad) => sesion.rutaUnidad(unidad);
 
   /// Abre en el árbol la carpeta [carpeta] (con todos sus padres) y la selecciona;
   /// con [marcar], deja marcada esa fila en la lista de contenido.

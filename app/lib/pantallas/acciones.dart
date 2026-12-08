@@ -72,10 +72,10 @@ Future<bool> _intentar(BuildContext context, Future<void> Function() f) async {
   }
 }
 
-/// Antes de cerrar el catálogo (salir, abrir otro o crear uno nuevo): si tiene cambios
-/// sin guardar, pregunta si guardarlos. Devuelve false si se cancela.
-Future<bool> puedeCerrarCatalogo(BuildContext context, EstadoApp estado) async {
-  final c = estado.catalogo;
+/// Antes de cerrar un catálogo (el activo o [cual]): si tiene cambios sin guardar,
+/// pregunta si guardarlos. Devuelve false si se cancela.
+Future<bool> puedeCerrarCatalogo(BuildContext context, EstadoApp estado, [SesionCatalogo? cual]) async {
+  final c = (cual ?? estado.sesion).catalogo;
   if (c == null || !c.cambiosSinGuardar) return true;
   if (estado.tarea != null) {
     await mostrarError(context, 'Espera a que termine «${estado.tarea}».');
@@ -195,7 +195,6 @@ Future<String?> elegirDestinoCatalogo(String nombreSugerido, {String? carpeta, S
 }
 
 Future<void> nuevoCatalogo(BuildContext context, EstadoApp estado) async {
-  if (!await puedeCerrarCatalogo(context, estado) || !context.mounted) return;
   final ruta = await elegirDestinoCatalogo('Mi catálogo$extCatalogo');
   if (ruta == null || !context.mounted) return;
   if (File(ruta).existsSync()) {
@@ -210,8 +209,8 @@ Future<void> nuevoCatalogo(BuildContext context, EstadoApp estado) async {
   await _intentar(context, () => estado.abrir(ruta));
 }
 
+/// Abre un catálogo junto a los que ya están abiertos (salen todos en el árbol).
 Future<void> abrirCatalogo(BuildContext context, EstadoApp estado, [String? ruta]) async {
-  if (!await puedeCerrarCatalogo(context, estado) || !context.mounted) return;
   ruta ??= (await openFile(acceptedTypeGroups: _tiposCatalogo))?.path;
   if (ruta == null || !context.mounted) return;
   if (!File(ruta).existsSync()) {
@@ -326,7 +325,6 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
   String? nuevoEn;
   Catalogo? temporal;
   if (nuevo) {
-    if (!await puedeCerrarCatalogo(context, estado) || !context.mounted) return;
     final destino = await elegirDestinoCatalogo('${p.basenameWithoutExtension(cba.path)}$extCatalogo');
     if (destino == null || !context.mounted) return;
     // Si ya existe un catálogo con ese nombre (por ejemplo, de importar antes el mismo .cba),
@@ -397,9 +395,9 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
     if (ok && context.mounted) {
       ok = await _intentar(context, () async {
         if (reemplazar) {
-          if (estado.catalogo != null && p.equals(p.absolute(estado.catalogo!.ruta), p.absolute(destino))) {
-            estado.cerrar();
-          }
+          // Si el que se reemplaza está abierto, se cierra antes (los demás siguen abiertos).
+          final abierto = estado.sesionDe(destino);
+          if (abierto != null) estado.cerrar(cual: abierto);
           await enviarAPapelera(destino);
         }
         await estado.enTarea('Guardando ${p.basename(destino)}…', () => temporal!.guardarComo(destino));
@@ -599,6 +597,7 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
   if (dest != null && dest.esOtro) {
     // Añadir a otro catálogo: se lee en él, se guarda y se cierra; el abierto no cambia.
     final nombreDestino = dest.nombreCatalogo;
+    final yaAbierto = dest.abierta != null;
     final ok = await _intentar(context, () async {
       final otro = dest.otro!;
       final grupo = dest.grupoFinal();
@@ -616,7 +615,12 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text('$que añadida${lecturas.length == 1 ? '' : 's'} a $nombreDestino (guardado).')),
+          SnackBar(
+            content: Text(
+              '$que añadida${lecturas.length == 1 ? '' : 's'} a $nombreDestino'
+              '${yaAbierto ? ' (sin guardar todavía)' : ' (guardado)'}.',
+            ),
+          ),
         );
     }
     return ok;

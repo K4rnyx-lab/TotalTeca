@@ -96,7 +96,7 @@ class _Cabecera extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
-              clase(estado.seleccion, estado),
+              clase(estado.seleccion, estado.sesion),
               style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSecondaryContainer),
             ),
           ),
@@ -174,6 +174,7 @@ void subirNivel(EstadoApp estado) {
 
 class _FilaArbol {
   _FilaArbol(
+    this.sesion,
     this.ruta,
     this.nodo,
     this.nivel,
@@ -183,7 +184,13 @@ class _FilaArbol {
     this.detalle,
     this.soporte = 0,
   });
+
+  /// Catálogo abierto al que pertenece la fila.
+  final SesionCatalogo sesion;
   final String ruta;
+
+  /// Identifica la fila entre todos los catálogos abiertos (la [ruta] se repite en cada uno).
+  String get id => '${identityHashCode(sesion)}|$ruta';
   final Nodo nodo;
   final int nivel;
   final String texto;
@@ -208,7 +215,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
 
   void _editar(_FilaArbol f) {
     if (nombreDeNodo(e, f.nodo) == null) return;
-    setState(() => _editando = f.ruta);
+    setState(() => _editando = f.id);
   }
 
   void _finEdicion(Nodo n, String? nombre) {
@@ -232,7 +239,10 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     super.dispose();
   }
 
-  List<_FilaArbol> _filas() {
+  /// Las filas de todos los catálogos abiertos, uno debajo de otro.
+  List<_FilaArbol> _filas() => [for (final s in e.sesiones) ..._filasDe(s)];
+
+  List<_FilaArbol> _filasDe(SesionCatalogo e) {
     final filas = <_FilaArbol>[];
     final abiertos = e.desplegados;
 
@@ -240,7 +250,15 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       for (final c in e.subcarpetas(unidad, carpeta)) {
         final r = '$ruta/c${c.id}';
         filas.add(
-          _FilaArbol(r, NodoCarpeta(c), nivel, c.nombre, Icons.folder_outlined, e.subcarpetas(unidad, c.id).isNotEmpty),
+          _FilaArbol(
+            e,
+            r,
+            NodoCarpeta(c),
+            nivel,
+            c.nombre,
+            Icons.folder_outlined,
+            e.subcarpetas(unidad, c.id).isNotEmpty,
+          ),
         );
         if (abiertos.contains(r)) carpetas(r, unidad, c.id, nivel + 1);
       }
@@ -250,6 +268,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       final r = '$ruta/u${u.id}';
       filas.add(
         _FilaArbol(
+          e,
           r,
           NodoUnidad(u.id),
           nivel,
@@ -269,6 +288,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       final us = e.unidadesDeGrupo(g.id);
       filas.add(
         _FilaArbol(
+          e,
           r,
           NodoGrupo(g.id),
           nivel,
@@ -291,7 +311,17 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     }
 
     filas.add(
-      _FilaArbol('r', const NodoRaiz(), 0, e.catalogo?.nombre ?? 'Catálogo', Icons.library_books_outlined, true),
+      _FilaArbol(
+        e,
+        'r',
+        const NodoRaiz(),
+        0,
+        e.catalogo?.nombre ?? 'Catálogo',
+        Icons.library_books_outlined,
+        true,
+        // Con varios catálogos abiertos, se ve cuál tiene cambios sin guardar.
+        detalle: e.catalogo?.cambiosSinGuardar ?? false ? 'sin guardar' : null,
+      ),
     );
     if (abiertos.contains('r')) {
       for (final g in e.gruposHijos(null)) {
@@ -301,6 +331,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       if (sueltas.isNotEmpty) {
         filas.add(
           _FilaArbol(
+            e,
             'r/s',
             const NodoSinGrupo(),
             1,
@@ -322,18 +353,27 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
 
   int _indiceSeleccion(List<_FilaArbol> filas) {
     final clave = e.seleccion.clave;
-    final porRuta = filas.indexWhere((f) => f.ruta == _rutaSeleccionada && f.nodo.clave == clave);
+    final activa = e.sesion;
+    final porRuta = filas.indexWhere(
+      (f) => identical(f.sesion, activa) && f.id == _rutaSeleccionada && f.nodo.clave == clave,
+    );
     if (porRuta >= 0) return porRuta;
     // La selección vino de fuera (lista o búsqueda): la fila desplegada más profunda con esa clave.
     var mejor = -1;
     for (var i = 0; i < filas.length; i++) {
-      if (filas[i].nodo.clave == clave && (mejor < 0 || filas[i].ruta.length > filas[mejor].ruta.length)) mejor = i;
+      if (identical(filas[i].sesion, activa) &&
+          filas[i].nodo.clave == clave &&
+          (mejor < 0 || filas[i].ruta.length > filas[mejor].ruta.length)) {
+        mejor = i;
+      }
     }
     return mejor;
   }
 
   void _elegir(_FilaArbol f) {
-    _rutaSeleccionada = f.ruta;
+    _rutaSeleccionada = f.id;
+    // Una fila de otro catálogo abierto lo hace el activo.
+    e.activar(f.sesion);
     e.seleccionar(f.nodo);
   }
 
@@ -381,8 +421,8 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       ir(i - 15);
     } else if (k == LogicalKeyboardKey.arrowRight && i >= 0) {
       final f = filas[i];
-      if (f.tieneHijos && !e.desplegados.contains(f.ruta)) {
-        e.alternar(f.ruta);
+      if (f.tieneHijos && !f.sesion.desplegados.contains(f.ruta)) {
+        e.alternar(f.ruta, f.sesion);
       } else {
         ir(i + 1);
       }
@@ -396,11 +436,11 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       _menuTeclado(i, filas[i]);
     } else if (k == LogicalKeyboardKey.arrowLeft && i >= 0) {
       final f = filas[i];
-      if (e.desplegados.contains(f.ruta) && f.ruta != 'r') {
-        e.alternar(f.ruta);
+      if (f.sesion.desplegados.contains(f.ruta) && f.ruta != 'r') {
+        e.alternar(f.ruta, f.sesion);
       } else {
         final padre = f.ruta.contains('/') ? f.ruta.substring(0, f.ruta.lastIndexOf('/')) : null;
-        final j = filas.indexWhere((x) => x.ruta == padre);
+        final j = filas.indexWhere((x) => identical(x.sesion, f.sesion) && x.ruta == padre);
         if (j >= 0) ir(j);
       }
     } else {
@@ -425,27 +465,27 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           itemCount: filas.length,
           itemBuilder: (context, i) {
             final f = filas[i];
-            final abierto = e.desplegados.contains(f.ruta);
+            final abierto = f.sesion.desplegados.contains(f.ruta);
+            final marcada = f.sesion.marcados.contains(f.nodo.clave);
             final elegido = i == sel;
             return Semantics(
               selected: elegido,
               expanded: f.tieneHijos ? abierto : null,
-              label: '${clase(f.nodo, e)}: ${f.texto}',
+              label: '${clase(f.nodo, f.sesion)}: ${f.texto}',
               child: AyudaRaton(
-                mensaje: ayudaNodo(e, f.nodo),
+                mensaje: ayudaNodo(f.sesion, f.nodo),
                 child: Material(
-                  color: e.marcados.contains(f.nodo.clave)
+                  color: marcada
                       ? cs.tertiaryContainer
                       : elegido
                       ? cs.secondaryContainer
                       : Colors.transparent,
-                  shape: e.marcados.contains(f.nodo.clave)
-                      ? Border(left: BorderSide(color: cs.tertiary, width: 4))
-                      : null,
+                  shape: marcada ? Border(left: BorderSide(color: cs.tertiary, width: 4)) : null,
                   child: InkWell(
                     onTap: () {
                       // Ctrl+clic marca o desmarca (para informes de varios elementos).
                       if (HardwareKeyboard.instance.isControlPressed) {
+                        e.activar(f.sesion);
                         e.alternarMarca(f.nodo.clave);
                         return;
                       }
@@ -457,7 +497,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                     },
                     // Siempre con doble clic, para que el clic no se confunda con el primero de un doble clic.
                     onDoubleTap: () {
-                      if (f.tieneHijos) e.alternar(f.ruta);
+                      if (f.tieneHijos) e.alternar(f.ruta, f.sesion);
                     },
                     onSecondaryTapDown: (d) {
                       _foco.requestFocus();
@@ -473,15 +513,18 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                             child: f.tieneHijos
                                 ? InkResponse(
                                     radius: 14,
-                                    onTap: () => e.alternar(f.ruta),
+                                    onTap: () => e.alternar(f.ruta, f.sesion),
                                     child: Icon(abierto ? Icons.expand_more : Icons.chevron_right, size: 18),
                                   )
                                 : null,
                           ),
                           if (e.modoSeleccion)
                             _Casilla(
-                              marcada: e.marcados.contains(f.nodo.clave),
-                              alCambiar: () => e.alternarMarca(f.nodo.clave),
+                              marcada: marcada,
+                              alCambiar: () {
+                                e.activar(f.sesion);
+                                e.alternarMarca(f.nodo.clave);
+                              },
                             ),
                           Icon(
                             f.icono == Icons.folder_outlined && abierto ? Icons.folder_open_outlined : f.icono,
@@ -492,14 +535,19 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                           ),
                           const SizedBox(width: 6),
                           Expanded(
-                            child: _editando == f.ruta
+                            child: _editando == f.id
                                 ? NombreEnLinea(
                                     inicial: nombreDeNodo(e, f.nodo) ?? f.texto,
                                     alTerminar: (n) => _finEdicion(f.nodo, n),
                                   )
-                                : Text(f.texto, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                : Text(
+                                    f.texto,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: f.nodo is NodoRaiz ? const TextStyle(fontWeight: FontWeight.bold) : null,
+                                  ),
                           ),
-                          if (f.detalle != null && _editando != f.ruta)
+                          if (f.detalle != null && _editando != f.id)
                             Text(f.detalle!, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
                         ],
                       ),
@@ -947,7 +995,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                               conCasilla: e.modoSeleccion,
                               alMarcar: () => e.alternarMarca(claves[i]),
                               semantica: '${x.esCarpeta ? 'Carpeta' : 'Archivo'} ${x.nombre}',
-                              ayuda: ayudaEntrada(e, x),
+                              ayuda: ayudaEntrada(e.sesion, x),
                               onTap: () {
                                 if (_clicDeMarca(
                                   i,
@@ -1101,7 +1149,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                         conCasilla: e.modoSeleccion,
                         alMarcar: () => e.alternarMarca(claves[i]),
                         semantica: '${u.nodo is NodoUnidad ? 'Unidad' : 'Grupo'} ${u.nombre}',
-                        ayuda: ayudaNodo(e, u.nodo),
+                        ayuda: ayudaNodo(e.sesion, u.nodo),
                         onTap: () {
                           if (_clicDeMarca(i, claves, elegida: _unidadMarcada)) return;
                           setState(() => _unidadMarcada = u.nodo.clave);
@@ -1411,7 +1459,7 @@ class _Fila extends StatelessWidget {
 /// Lo que se ve al dejar el ratón sobre un catálogo, grupo, unidad o carpeta (árbol y lista).
 /// Información de un grupo, unidad, carpeta… para el recuadro al pasar el ratón: todo lo que
 /// haya guardado en el catálogo (lo que está vacío no se muestra).
-String ayudaNodo(EstadoApp e, Nodo n) {
+String ayudaNodo(SesionCatalogo e, Nodo n) {
   String tam(List<Unidad> us) => tamanoLegible(us.fold<int>(0, (s, u) => s + u.usado));
   String archivos(List<Unidad> us) => cuenta(us.fold<int>(0, (s, u) => s + u.archivos), 'archivo', 'archivos');
   String carpetas(List<Unidad> us) => cuenta(us.fold<int>(0, (s, u) => s + u.carpetas), 'carpeta', 'carpetas');
@@ -1492,7 +1540,7 @@ String ayudaNodo(EstadoApp e, Nodo n) {
 }
 
 /// Información de un archivo o carpeta del catálogo para el recuadro al pasar el ratón.
-String ayudaEntrada(EstadoApp e, Entrada x) {
+String ayudaEntrada(SesionCatalogo e, Entrada x) {
   var ruta = x.ruta;
   if (ruta.isEmpty) {
     try {

@@ -100,9 +100,8 @@ class _VistaInformesState extends State<VistaInformes> {
       confirmButtonText: 'Añadir',
     );
     if (f == null || !mounted) return;
-    final actual = e.catalogo?.ruta;
-    if (actual != null && p.equals(p.canonicalize(f.path), p.canonicalize(actual))) {
-      await mostrarError(context, 'Ese catálogo es el que tienes abierto: márcalo en la lista.');
+    if (e.sesionDe(f.path) != null) {
+      await mostrarError(context, 'Ese catálogo ya está abierto: márcalo en la lista.');
       return;
     }
     if (_otros.any((x) => p.equals(p.canonicalize(x), p.canonicalize(f.path)))) return;
@@ -181,8 +180,8 @@ class _VistaInformesState extends State<VistaInformes> {
           abiertos.add(await Catalogo.abrir(o));
         }
         await Catalogo.informeSeleccion(
-          [e.catalogo!, ...abiertos],
-          [...elementos, for (var i = 0; i < abiertos.length; i++) '${i + 1} catalog 0'],
+          [for (final s in e.sesiones) s.catalogo!, ...abiertos],
+          [...elementos, for (var i = 0; i < abiertos.length; i++) '${e.sesiones.length + i} catalog 0'],
           _formato,
           ruta,
           arbol: _arbol,
@@ -287,8 +286,7 @@ class _VistaInformesState extends State<VistaInformes> {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     final ubic = e.ubicacion;
-    final faltaUnidad =
-        (_tipo == 'lista' && ubic == null) || (_tipo == 'seleccion' && e.marcados.isEmpty && _otros.isEmpty);
+    final faltaUnidad = (_tipo == 'lista' && ubic == null) || (_tipo == 'seleccion' && !e.hayMarcas && _otros.isEmpty);
     final listaDe = ubic == null
         ? null
         : ubic.carpeta == null
@@ -351,7 +349,33 @@ class _VistaInformesState extends State<VistaInformes> {
                         style: TextStyle(color: cs.onSurfaceVariant),
                       ),
                       const SizedBox(height: 8),
-                      _ListaMarcas(estado: e, alAnadirCatalogo: _anadirOtro, alAnadirCba: _anadirCba),
+                      // Con varios catálogos abiertos, se elige cuál se ve en la lista (se marcan en todos).
+                      if (e.sesiones.length > 1) ...[
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            for (final s in e.sesiones)
+                              ChoiceChip(
+                                avatar: const Icon(Icons.library_books_outlined, size: 18),
+                                label: Text(
+                                  '${s.catalogo!.nombre}'
+                                  '${s.marcados.isEmpty ? '' : ' (${cuenta(s.marcados.length, 'marcado', 'marcados')})'}',
+                                ),
+                                selected: identical(s, e.sesion),
+                                onSelected: (_) => e.activar(s),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      _ListaMarcas(
+                        // Al cambiar de catálogo, la lista empieza de nuevo (sus claves son de cada catálogo).
+                        key: ObjectKey(e.sesion),
+                        estado: e,
+                        alAnadirCatalogo: _anadirOtro,
+                        alAnadirCba: _anadirCba,
+                      ),
                       const SizedBox(height: 8),
                       for (final o in _otros)
                         ListTile(
@@ -374,7 +398,7 @@ class _VistaInformesState extends State<VistaInformes> {
                             label: const Text('Añadir otro catálogo…'),
                           ),
                           const SizedBox(width: 8),
-                          if (e.marcados.isNotEmpty)
+                          if (e.hayMarcas)
                             TextButton.icon(
                               onPressed: e.quitarMarcas,
                               icon: const Icon(Icons.deselect),
@@ -486,7 +510,7 @@ class _VistaInformesState extends State<VistaInformes> {
                     if (_tipo == 'seleccion') ...[
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
-                        onPressed: e.marcados.isEmpty && _otros.isEmpty
+                        onPressed: !e.hayMarcas && _otros.isEmpty
                             ? null
                             : () => setState(() {
                                 e.quitarMarcas();
@@ -526,7 +550,7 @@ class _VistaInformesState extends State<VistaInformes> {
 /// Marcar algo marca (o desmarca) también todo lo que lleva dentro; doble clic pliega o
 /// despliega; el botón derecho en la lista ofrece añadir otros catálogos.
 class _ListaMarcas extends StatefulWidget {
-  const _ListaMarcas({required this.estado, required this.alAnadirCatalogo, required this.alAnadirCba});
+  const _ListaMarcas({super.key, required this.estado, required this.alAnadirCatalogo, required this.alAnadirCba});
   final EstadoApp estado;
   final VoidCallback alAnadirCatalogo, alAnadirCba;
   @override
@@ -764,11 +788,11 @@ class _ListaMarcasState extends State<_ListaMarcas> {
     final id = int.tryParse(x.clave.substring(1));
     try {
       return switch (x.clave[0]) {
-        'r' => ayudaNodo(e, NodoRaiz()),
-        's' => ayudaNodo(e, NodoSinGrupo()),
-        'g' => ayudaNodo(e, NodoGrupo(id!)),
-        'u' => ayudaNodo(e, NodoUnidad(id!)),
-        'c' || 'f' => ayudaEntrada(e, e.catalogo!.entrada(id!)),
+        'r' => ayudaNodo(e.sesion, NodoRaiz()),
+        's' => ayudaNodo(e.sesion, NodoSinGrupo()),
+        'g' => ayudaNodo(e.sesion, NodoGrupo(id!)),
+        'u' => ayudaNodo(e.sesion, NodoUnidad(id!)),
+        'c' || 'f' => ayudaEntrada(e.sesion, e.catalogo!.entrada(id!)),
         _ => '',
       };
     } catch (_) {

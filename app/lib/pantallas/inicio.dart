@@ -63,29 +63,36 @@ class Inicio extends StatelessWidget {
             Text('TotalTeca 2026', style: t.headlineMedium),
             Text('Catalogador Y Gestor Multimedia', style: t.titleMedium),
             const SizedBox(height: 28),
-            if (abierto != null) ...[
+            // Una tarjeta por cada catálogo ses.catalogo!.
+            for (final ses in estado.sesiones) ...[
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 714),
                 child: Card(
                   color: Theme.of(context).colorScheme.secondaryContainer,
                   child: ListTile(
+                    selected: identical(ses, estado.sesion) && estado.sesiones.length > 1,
                     leading: const Icon(Icons.library_books_outlined, size: 32),
-                    title: Text('Continuar con «${abierto.nombre}»', style: t.titleMedium),
+                    title: Text('Continuar con «${ses.catalogo!.nombre}»', style: t.titleMedium),
                     subtitle: Text(
-                      '${abierto.ruta}${abierto.cambiosSinGuardar ? ' · cambios sin guardar' : ''}',
+                      '${ses.catalogo!.cambiosSinGuardar ? 'Cambios sin guardar · ' : ''}${ses.catalogo!.ruta}',
                       overflow: TextOverflow.ellipsis,
                     ),
-                    onTap: estado.verCatalogo,
+                    onTap: () => _continuar(ses),
                     trailing: Wrap(
                       spacing: 4,
                       children: [
                         FilledButton.icon(
                           icon: const Icon(Icons.arrow_forward),
-                          onPressed: estado.verCatalogo,
+                          onPressed: () => _continuar(ses),
                           label: const Text('Continuar'),
                         ),
                         OutlinedButton(
-                          onPressed: estado.tarea != null ? null : () => cerrarCatalogo(context, estado),
+                          onPressed: estado.tarea != null
+                              ? null
+                              : () {
+                                  estado.activar(ses);
+                                  cerrarCatalogo(context, estado);
+                                },
                           child: const Text('Cerrar catálogo'),
                         ),
                       ],
@@ -93,8 +100,9 @@ class Inicio extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
             ],
+            if (estado.sesiones.isNotEmpty) const SizedBox(height: 8),
             Wrap(
               spacing: 12,
               runSpacing: 12,
@@ -152,6 +160,11 @@ class Inicio extends StatelessWidget {
     );
   }
 
+  void _continuar(SesionCatalogo s) {
+    estado.activar(s);
+    estado.verCatalogo();
+  }
+
   Widget _recientes(BuildContext context, Catalogo? abierto) {
     final t = Theme.of(context).textTheme;
     final recientes = estado.ajustes.recientes;
@@ -196,7 +209,7 @@ class Inicio extends StatelessWidget {
                   builder: (context) {
                     final existe = File(r).existsSync();
                     final cs = Theme.of(context).colorScheme;
-                    final esElAbierto = abierto != null && p.equals(abierto.ruta, r);
+                    final esElAbierto = estado.sesionDe(r) != null;
                     var info = '';
                     if (existe) {
                       try {

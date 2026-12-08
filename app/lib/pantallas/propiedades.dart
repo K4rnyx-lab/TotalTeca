@@ -11,7 +11,7 @@ import '../util/formato.dart';
 import 'iconos.dart';
 
 /// Qué es cada elemento del árbol, en palabras (también para la cabecera).
-String clase(Nodo n, EstadoApp e) => switch (n) {
+String clase(Nodo n, SesionCatalogo e) => switch (n) {
   NodoRaiz() => 'Catálogo',
   NodoGrupo() => 'Grupo',
   NodoSinGrupo() => 'Unidades sin grupo',
