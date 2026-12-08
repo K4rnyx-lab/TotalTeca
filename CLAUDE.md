@@ -96,6 +96,10 @@ elijas» (`tt_report_selection`, varios catálogos, contenedores en negrita con 
 Pendiente de respuesta del usuario: pasos del fallo del grupo que desaparece y el punto de KINGSTON.
 Mejora futura acordada (08/12/2026): un tercer modo de casillas como «Casillas de elementos» del Explorador
 de Windows (la casilla sale al pasar el ratón por la fila o en las filas ya marcadas).
+Decisión del usuario (08/12/2026): dos versiones compiladas del mismo código. «TotalTeca 2026» pasa a ser la
+versión de solo catalogación; la completa (ripeo, conversión, etiquetado, juegos, vídeo) llevará otro nombre
+(pendiente de elegir). Sin macOS. Propuesto, pendiente de confirmar: inglés tras los arreglos del bloque actual,
+Linux como tercer sistema y Android empezando por consultar y buscar.
 
 ## Formato .cba de CD Bank (resumen)
 
