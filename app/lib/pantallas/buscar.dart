@@ -28,6 +28,8 @@ class _VistaBuscarState extends State<VistaBuscar> {
   final _min = TextEditingController();
   final _max = TextEditingController();
   final _focoConsulta = FocusNode();
+  final _historial = OverlayPortalController();
+  final _enlace = LayerLink();
   _Ambito _ambito = _Ambito.todo;
   int? _unidad;
   int _que = 0;
@@ -45,6 +47,115 @@ class _VistaBuscarState extends State<VistaBuscar> {
     final u = e.ubicacion;
     _unidad = u?.unidad;
     WidgetsBinding.instance.addPostFrameCallback((_) => _focoConsulta.requestFocus());
+    // La lista de últimas búsquedas sale al entrar en la barra y se va al salir de ella.
+    _focoConsulta.addListener(() {
+      if (_focoConsulta.hasFocus) {
+        _mostrarHistorial();
+      } else {
+        _historial.hide();
+      }
+    });
+  }
+
+  /// Últimas búsquedas que encajan con lo escrito (todas si no hay nada escrito).
+  List<String> get _sugeridas {
+    final t = _consulta.text.trim().toLowerCase();
+    return [
+      for (final b in e.ajustes.busquedas)
+        if (t.isEmpty || (b.toLowerCase().contains(t) && b.toLowerCase() != t)) b,
+    ];
+  }
+
+  void _mostrarHistorial() {
+    if (_sugeridas.isEmpty) {
+      _historial.hide();
+    } else if (_focoConsulta.hasFocus) {
+      _historial.show();
+    }
+  }
+
+  /// Barra de búsqueda con la lista desplegable de últimas búsquedas debajo, como en los
+  /// navegadores, el Explorador de Windows o Spotify: cada búsqueda se repite con un clic,
+  /// se quita con su X y, al final, una línea de texto «Borrar el historial de búsquedas».
+  Widget _conHistorial(Widget campo) {
+    final c = Theme.of(context).colorScheme;
+    return CompositedTransformTarget(
+      link: _enlace,
+      child: OverlayPortal(
+        controller: _historial,
+        child: campo,
+        overlayChildBuilder: (context) {
+          final lista = _sugeridas;
+          if (lista.isEmpty) return const SizedBox.shrink();
+          final ancho = (_enlace.leaderSize?.width ?? 400);
+          return Positioned(
+            width: ancho,
+            child: CompositedTransformFollower(
+              link: _enlace,
+              showWhenUnlinked: false,
+              targetAnchor: Alignment.bottomLeft,
+              offset: const Offset(0, 2),
+              child: TextFieldTapRegion(
+                child: Material(
+                  elevation: 6,
+                  borderRadius: BorderRadius.circular(6),
+                  clipBehavior: Clip.antiAlias,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 420),
+                    child: ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+                          child: Text('Últimas búsquedas', style: Theme.of(context).textTheme.labelMedium),
+                        ),
+                        for (final b in lista)
+                          ListTile(
+                            dense: true,
+                            leading: const Icon(Icons.history, size: 18),
+                            title: Text(b, overflow: TextOverflow.ellipsis),
+                            onTap: () {
+                              _historial.hide();
+                              _consulta.text = b;
+                              _buscar();
+                            },
+                            trailing: IconButton(
+                              tooltip: 'Quitar de la lista',
+                              iconSize: 16,
+                              icon: const Icon(Icons.close),
+                              onPressed: () => setState(() {
+                                e.ajustes.busquedas = [...e.ajustes.busquedas]..remove(b);
+                                e.ajustes.guardar();
+                                _mostrarHistorial();
+                              }),
+                            ),
+                          ),
+                        const Divider(height: 8),
+                        InkWell(
+                          onTap: () => setState(() {
+                            e.ajustes.busquedas = [];
+                            e.ajustes.guardar();
+                            _historial.hide();
+                          }),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                            child: Text(
+                              'Borrar el historial de búsquedas',
+                              style: TextStyle(color: c.primary, decoration: TextDecoration.underline),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   @override
@@ -97,6 +208,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
         ),
       );
       e.ajustes.anotarBusqueda(texto);
+      _historial.hide();
       setState(() {
         e.consulta = texto;
         e.resultados = r;
@@ -266,65 +378,46 @@ class _VistaBuscarState extends State<VistaBuscar> {
             children: [
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: TextField(
-                  controller: _consulta,
-                  onChanged: (_) => setState(() {}),
-                  focusNode: _focoConsulta,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (_) => _buscar(),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    border: const OutlineInputBorder(),
-                    labelText: 'Buscar',
-                    hintText: '"frase exacta"  palabra -excluir  una O otra  comodín*',
-                    suffixIcon: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        PopupMenuButton<String>(
-                          tooltip: 'Últimas búsquedas',
-                          icon: const Icon(Icons.history),
-                          enabled: e.ajustes.busquedas.isNotEmpty,
-                          onSelected: (v) {
-                            if (v == '\u0000borrar') {
-                              setState(() {
-                                e.ajustes.busquedas = [];
-                                e.ajustes.guardar();
-                              });
-                              return;
-                            }
-                            _consulta.text = v;
-                            _buscar();
-                          },
-                          itemBuilder: (_) => [
-                            for (final b in e.ajustes.busquedas)
-                              PopupMenuItem(
-                                value: b,
-                                child: Row(
-                                  children: [
-                                    const Icon(Icons.history, size: 18),
-                                    const SizedBox(width: 10),
-                                    Flexible(child: Text(b, overflow: TextOverflow.ellipsis)),
-                                  ],
-                                ),
-                              ),
-                            const PopupMenuDivider(),
-                            const PopupMenuItem(value: '\u0000borrar', child: Text('Borrar la lista de búsquedas')),
-                          ],
-                        ),
-
-                        // X para limpiar, como en la barra de búsqueda de otros programas.
-                        if (_consulta.text.isNotEmpty || e.resultados != null)
+                child: _conHistorial(
+                  TextField(
+                    controller: _consulta,
+                    onTap: _mostrarHistorial,
+                    onChanged: (_) => setState(_mostrarHistorial),
+                    focusNode: _focoConsulta,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (_) => _buscar(),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search),
+                      border: const OutlineInputBorder(),
+                      labelText: 'Buscar',
+                      hintText: '"frase exacta"  palabra -excluir  una O otra  comodín*',
+                      suffixIcon: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
                           IconButton(
-                            tooltip: 'Limpiar la búsqueda',
-                            icon: const Icon(Icons.close),
-                            onPressed: _limpiar,
+                            tooltip: 'Últimas búsquedas',
+                            icon: const Icon(Icons.history),
+                            onPressed: e.ajustes.busquedas.isEmpty
+                                ? null
+                                : () {
+                                    _focoConsulta.requestFocus();
+                                    _historial.isShowing ? _historial.hide() : _historial.show();
+                                  },
                           ),
-                        IconButton(
-                          tooltip: 'Ayuda de búsqueda (F1)',
-                          icon: const Icon(Icons.help_outline),
-                          onPressed: () => mostrarAyuda(context),
-                        ),
-                      ],
+                          // X para limpiar, como en la barra de búsqueda de otros programas.
+                          if (_consulta.text.isNotEmpty || e.resultados != null)
+                            IconButton(
+                              tooltip: 'Limpiar la búsqueda',
+                              icon: const Icon(Icons.close),
+                              onPressed: _limpiar,
+                            ),
+                          IconButton(
+                            tooltip: 'Ayuda de búsqueda (F1)',
+                            icon: const Icon(Icons.help_outline),
+                            onPressed: () => mostrarAyuda(context),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
