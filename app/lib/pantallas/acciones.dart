@@ -248,12 +248,16 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
   // El nombre se propone sin extensión: la pone el tipo elegido en la lista (si escribes
   // una extensión de catálogo, se respeta). El tipo actual del catálogo sale primero.
   final r = await getSaveLocation(
-    acceptedTypeGroups: c.comprimido ? const [comprimido, normal, tipoTodos] : const [normal, comprimido, tipoTodos],
+    // Comprimido primero salvo que el catálogo ya sea un .ttecadb (los .tteca antiguos sin comprimir
+    // pasan a comprimidos, que es el formato principal).
+    acceptedTypeGroups: guardaComprimido(c.ruta)
+        ? const [comprimido, normal, tipoTodos]
+        : const [normal, comprimido, tipoTodos],
     suggestedName: c.nombre,
     confirmButtonText: 'Guardar',
   );
   if (r == null || !context.mounted) return;
-  final filtro = r.activeFilter ?? (c.comprimido ? comprimido : normal);
+  final filtro = r.activeFilter ?? (guardaComprimido(c.ruta) ? comprimido : normal);
   // Con «Todos los archivos» se respeta la extensión escrita; sin extensión, .tteca.
   final destino = filtro == tipoTodos
       ? (p.extension(r.path).isEmpty ? '${r.path}$extCatalogo' : r.path)
@@ -318,6 +322,9 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
     if (donde == null || !context.mounted) return;
     nuevo = donde;
   }
+  var reemplazar = false;
+  String? nuevoEn;
+  Catalogo? temporal;
   if (nuevo) {
     if (!await puedeCerrarCatalogo(context, estado) || !context.mounted) return;
     final destino = await elegirDestinoCatalogo('${p.basenameWithoutExtension(cba.path)}$extCatalogo');
@@ -349,14 +356,17 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
         ),
       );
       if (que == null || !context.mounted) return;
-      if (que == 'reemplazar') {
-        if (estado.catalogo != null && p.equals(p.absolute(estado.catalogo!.ruta), p.absolute(destino))) {
-          estado.cerrar();
-        }
-        if (!await _intentar(context, () => enviarAPapelera(destino)) || !context.mounted) return;
-      }
+      reemplazar = que == 'reemplazar';
+      if (!reemplazar && !await _intentar(context, () => estado.abrir(destino)) || !context.mounted) return;
     }
-    if (!await _intentar(context, () => estado.abrir(destino)) || !context.mounted) return;
+    if (!File(destino).existsSync() || reemplazar) {
+      // Se importa en un catálogo temporal y el de verdad solo se crea (o se reemplaza) al terminar
+      // bien: si se cancela o falla, no queda ningún catálogo vacío ni se pierde el anterior.
+      nuevoEn = destino;
+      final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
+      final tmp = p.join(dir.path, 'importando-${DateTime.now().millisecondsSinceEpoch}$extSinComprimir');
+      if (!await _intentar(context, () async => temporal = await Catalogo.abrir(tmp)) || !context.mounted) return;
+    }
   } else if (estado.catalogo!.ruta.isNotEmpty) {
     final si = await confirmar(
       context,
@@ -367,18 +377,49 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
     );
     if (!si || !context.mounted) return;
   }
-  final c = estado.catalogo!;
+  final c = temporal ?? estado.catalogo!;
   ResultadoImportacion? r;
-  final ok = await _intentar(context, () async {
+  var ok = await _intentar(context, () async {
     r = await estado.enTarea(
       'Importando ${cba.name}…',
       () => c.importarCdBank(cba.path),
       lectura: true,
       cuenta: ('disco importado', 'discos importados'),
     );
-    // Se guarda ya en el formato de TotalTeca: si no, al abrirlo desde Recientes saldría vacío.
-    await estado.enTarea('Guardando ${c.nombre}…', c.guardar);
+    if (nuevoEn == null) {
+      // Se guarda ya en el formato de TotalTeca: si no, al abrirlo desde Recientes saldría vacío.
+      await estado.enTarea('Guardando ${c.nombre}…', c.guardar);
+    }
   });
+  if (temporal != null) {
+    final temporales = [temporal!.rutaTrabajo, temporal!.ruta];
+    final destino = nuevoEn!;
+    if (ok && context.mounted) {
+      ok = await _intentar(context, () async {
+        if (reemplazar) {
+          if (estado.catalogo != null && p.equals(p.absolute(estado.catalogo!.ruta), p.absolute(destino))) {
+            estado.cerrar();
+          }
+          await enviarAPapelera(destino);
+        }
+        await estado.enTarea('Guardando ${p.basename(destino)}…', () => temporal!.guardarComo(destino));
+      });
+    }
+    temporal!.cerrar();
+    for (final f in temporales) {
+      try {
+        if (p.isWithin(Directory.systemTemp.path, f) && File(f).existsSync()) File(f).deleteSync();
+      } catch (_) {}
+    }
+    if (!ok || !context.mounted) return;
+    if (!await _intentar(
+          context,
+          () => estado.enTarea('Abriendo ${p.basename(destino)}…', () => estado.abrir(destino)),
+        ) ||
+        !context.mounted) {
+      return;
+    }
+  }
   estado.recargar();
   if (!ok || !context.mounted) return;
   final res = r!;
@@ -393,7 +434,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
         ('Carpetas', miles(res.carpetas)),
         ('Archivos', miles(res.archivos)),
         ('Tamaño total', tamanoLegible(res.bytes)),
-        ('Guardado en', c.ruta),
+        ('Guardado en', estado.catalogo?.ruta ?? c.ruta),
         if (res.conDiferencias > 0)
           (
             'Aviso',

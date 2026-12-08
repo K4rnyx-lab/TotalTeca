@@ -71,6 +71,20 @@ class Ajustes {
   final String? carpetaPortable;
   bool get portable => carpetaPortable != null;
 
+  /// Copias de seguridad de los catálogos: en la carpeta del programa (portable) o en
+  /// Documentos\TotalTeca (instalada). Null sin ajustes guardados (pruebas): junto al catálogo.
+  String? get carpetaCopias {
+    if (_archivo == null) return null;
+    if (carpetaPortable != null) return p.join(carpetaPortable!, 'Copias de seguridad');
+    final env = Platform.environment;
+    final casa = Platform.isWindows ? env['USERPROFILE'] : env['HOME'];
+    if (casa == null) return null;
+    final docs = [
+      for (final n in ['Documents', 'Documentos']) p.join(casa, n),
+    ].where((d) => Directory(d).existsSync());
+    return p.join(docs.isEmpty ? casa : docs.first, 'TotalTeca', 'Copias de seguridad');
+  }
+
   ThemeMode tema = ThemeMode.system;
   double escalaTexto = 1.0;
   List<String> recientes = [];
@@ -87,6 +101,19 @@ class Ajustes {
 
   /// Copias de la versión anterior que se guardan al guardar (0 a 3).
   int copiasSeguridad = 1;
+
+  /// Últimas búsquedas (la más reciente primero), como mucho 10.
+  List<String> busquedas = [];
+
+  void anotarBusqueda(String t) {
+    t = t.trim();
+    if (t.isEmpty) return;
+    busquedas
+      ..removeWhere((b) => b.toLowerCase() == t.toLowerCase())
+      ..insert(0, t);
+    if (busquedas.length > 10) busquedas = busquedas.sublist(0, 10);
+    guardar();
+  }
 
   /// Última carpeta donde se guardó un informe.
   String? carpetaInformes;
@@ -115,6 +142,7 @@ class Ajustes {
       a.panelUnidades = j['panel_unidades'] as bool? ?? true;
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
       a.copiasSeguridad = ((j['copias_seguridad'] as num?)?.toInt() ?? 1).clamp(0, 3);
+      a.busquedas = [for (final b in j['busquedas'] as List? ?? const []) b as String];
       final cols = [
         for (final c in j['columnas_archivos'] as List? ?? const [])
           if (columnaArchivos(c as String) != null) c,
@@ -197,6 +225,7 @@ class Ajustes {
           'panel_unidades': panelUnidades,
           'abrir_ultimos': abrirUltimos,
           'copias_seguridad': copiasSeguridad,
+          'busquedas': busquedas,
           'columnas_archivos': columnasArchivos,
           'anchos_columnas': anchosColumnas,
           'orden_archivos': ordenArchivos,
@@ -253,6 +282,7 @@ class Ajustes {
 class EstadoApp extends ChangeNotifier {
   EstadoApp(this.ajustes) {
     Catalogo.copiasDeSeguridad = ajustes.copiasSeguridad;
+    Catalogo.carpetaCopiasFija = ajustes.carpetaCopias;
   }
 
   final Ajustes ajustes;
