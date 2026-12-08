@@ -1,0 +1,12 @@
+Lista de archivos
+Generado el 08/12/2026 por TotalTeca 2026 · USB:\ (en árbol, con subcarpetas)
+
+Nombre                        Tamaño  Tipo        Fecha
+------------------------------------------------------------
+Música                         300 B  Carpeta     08/12/2026
+    01 Canción.flac            300 B  Audio FLAC  08/12/2026
+notas.txt                        4 B  Texto TXT   08/12/2026
+------------------------------------------------------------
+Total: 1 carpeta, 2 archivos   304 B
+
+Tamaños en unidades decimales, como las indica el fabricante (1 GB = 1.000.000.000 bytes).
