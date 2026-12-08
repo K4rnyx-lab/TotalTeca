@@ -1,5 +1,6 @@
 // TotalTeca 2026 – lectura de unidades y carpetas (espejo).
 #include "totalteca/scanner.hpp"
+#include "totalteca/media.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -125,6 +126,7 @@ void insert_scan(Catalog& cat, int64_t unit_id, const ScanResult& scan, std::opt
         e.mtime = se.mtime;
         e.attr = se.attr;
         e.duration_ms = se.duration_ms;
+        e.media = se.media;
         cat.add_entry(e);
         if (se.is_dir) dir_ids[se.rel_path] = e.id;
     }
@@ -445,6 +447,14 @@ ScanResult scan(const std::string& path, const ScanOptions& opt) {
         if (!is_dir) {
             auto sz = de.file_size(e2);
             se.size = e2 ? 0 : static_cast<int64_t>(sz);
+            if (opt.media) {
+                auto ext = extension_of(to_utf8(de.path().filename()));
+                if (is_media_ext(ext)) {
+                    auto m = read_media(de.path(), ext, se.size);
+                    se.duration_ms = m.duration_ms;
+                    se.media = media_to_string(m);
+                }
+            }
         }
         auto t = de.last_write_time(e2);
         se.mtime = e2 ? 0 : to_unix(t);

@@ -4,6 +4,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:totalteca/estado.dart';
+import 'package:totalteca/nucleo/modelos.dart';
+import 'package:totalteca/pantallas/iconos.dart';
+import 'package:totalteca/pantallas/panel_unidades.dart';
+import 'package:totalteca/util/conectadas.dart';
 
 void main() {
   test('modo portable: ajustes junto al programa y recientes relativos', () {
@@ -63,5 +67,44 @@ void main() {
     addTearDown(() => dir.deleteSync(recursive: true));
     expect(Ajustes.cargar(carpetaPrograma: dir.path).portable, isFalse);
     expect(Directory(p.join(dir.path, 'ajustes')).existsSync(), isFalse);
+  });
+
+  test('orden de las unidades conectadas: se guarda y se carga', () {
+    final dir = Directory.systemTemp.createTempSync('tt_orden_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File(p.join(dir.path, 'portable.txt')).writeAsStringSync('');
+    final a = Ajustes.cargar(carpetaPrograma: dir.path);
+    expect(a.unidadesPorEspacioLibre, isFalse);
+    a.unidadesPorEspacioLibre = true;
+    a.guardar();
+    expect(Ajustes.cargar(carpetaPrograma: dir.path).unidadesPorEspacioLibre, isTrue);
+  });
+
+  test('unidades conectadas: casi llenas, porcentaje y orden por espacio libre', () {
+    expect(casiLleno(50000000000, 500000000000), isFalse); // 10 % justo
+    expect(casiLleno(49000000000, 500000000000), isTrue); // menos del 10 %
+    expect(casiLleno(900000000, 4000000000), isFalse); // pendrive de 4 GB con 0,9 GB libres: 22 %
+    expect(casiLleno(900000000, 16000000000), isTrue); // menos de 1 GB en una de 16 GB
+    expect(casiLleno(500000000, 512000000), isFalse); // pendrive pequeño casi vacío
+    expect(casiLleno(2000000000, 4000000000), isFalse);
+    expect(porcentajeLibre(1, 4), '25 %');
+    expect(porcentajeLibre(4, 1000), '0,4 %');
+
+    Volumen vol(String raiz, int capacidad, int libre) =>
+        Volumen.desdeJson({'root': raiz, 'capacity': capacidad, 'free': libre, 'media_type': 4});
+    final lista = [
+      UnidadConectada('C:\\', vol('C:\\', 1000, 100), null),
+      UnidadConectada('D:\\', vol('D:\\', 0, 0), null),
+      UnidadConectada('E:\\', vol('E:\\', 1000, 900), null),
+      UnidadConectada('F:\\', vol('F:\\', 1000, 500), null),
+    ];
+    expect([for (final u in ordenarPorEspacioLibre(lista)) u.letra], ['E:', 'F:', 'C:', 'D:']);
+  });
+
+  test('Blu-ray: los discos ópticos de más de 9 GB o que el lector dice BD', () {
+    expect(soporteVisible(2, 4700000000), 2);
+    expect(soporteVisible(2, 25000000000), soporteBluRay);
+    expect(soporteVisible(1, 0, tipoDisco: 'BD-ROM'), soporteBluRay);
+    expect(soporteVisible(4, 25000000000), 4);
   });
 }

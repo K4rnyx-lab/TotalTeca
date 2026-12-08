@@ -5,7 +5,33 @@ import '../nucleo/modelos.dart';
 
 const colorCarpeta = Color(0xFFD69E2E);
 
-/// Tipos de soporte del catálogo (0 desconocido, 1 CD, 2 DVD, 3 extraíble, 4 disco duro…).
+/// Tipos de soporte del catálogo (0 desconocido, 1 CD, 2 DVD, 3 extraíble, 4 disco duro,
+/// 5 Audio CD, 6 CD mixto). El 7, Blu-ray, solo existe en pantalla: el núcleo lo anota
+/// como DVD y aquí se distingue por su capacidad (ver [soporteVisible]).
+const soporteBluRay = 7;
+
+/// Los DVD de doble capa llegan a 8,5 GB: un disco óptico de más de 9 GB es un Blu-ray.
+const _limiteDvd = 9000000000;
+
+/// Tipo de soporte que se muestra: el del núcleo, salvo los Blu-ray, que el núcleo anota
+/// como DVD; se reconocen por la capacidad o por el tipo de disco que dice el lector.
+int soporteVisible(int tipo, int capacidad, {String tipoDisco = ''}) {
+  if ((tipo == 1 || tipo == 2) && (tipoDisco.toUpperCase().startsWith('BD') || capacidad > _limiteDvd)) {
+    return soporteBluRay;
+  }
+  return tipo;
+}
+
+extension SoporteUnidad on Unidad {
+  /// Tipo de soporte para el icono, su color y su nombre (distingue los Blu-ray).
+  int get soporteMostrado => soporteVisible(tipoSoporte, capacidad);
+}
+
+extension SoporteVolumen on Volumen {
+  /// Tipo de soporte para el icono, su color y su nombre (distingue los Blu-ray).
+  int get soporteMostrado => soporteVisible(tipoSoporte, capacidad);
+}
+
 String nombreSoporte(int t) => switch (t) {
   1 => 'CD',
   2 => 'DVD',
@@ -13,24 +39,34 @@ String nombreSoporte(int t) => switch (t) {
   4 => 'Disco duro',
   5 => 'Audio CD',
   6 => 'CD mixto',
+  soporteBluRay => 'Blu-ray',
   _ => 'Sin indicar',
 };
 
 IconData iconoSoporte(int t) => switch (t) {
-  1 || 2 => Icons.album_outlined,
-  3 => Icons.usb_outlined,
-  5 => Icons.library_music_outlined,
-  6 => Icons.album,
-  _ => Icons.storage_outlined,
+  1 => Icons.album_outlined, // CD: disco
+  2 || soporteBluRay => Icons.album, // DVD y Blu-ray: disco relleno (cada uno con su color)
+  3 => Icons.usb, // pendrive o tarjeta
+  4 => Icons.storage, // disco duro
+  5 => Icons.library_music_outlined, // Audio CD: disco de música
+  6 => Icons.perm_media_outlined, // CD mixto: datos y música
+  _ => Icons.device_unknown_outlined, // sin indicar
 };
 
-/// Color del icono de cada soporte (null = el color principal del tema).
+/// Color del icono de cada soporte: uno oscuro para el tema claro y otro claro para el
+/// oscuro, suaves y legibles en los dos (null = el color principal del tema).
 Color? colorSoporte(BuildContext context, int t) {
   final oscuro = Theme.of(context).brightness == Brightness.dark;
+  Color c(int claro, int enOscuro) => Color(oscuro ? enOscuro : claro);
   return switch (t) {
-    5 => oscuro ? const Color(0xFFFBBF24) : const Color(0xFFB45309), // Audio CD: ámbar
-    6 => oscuro ? const Color(0xFFC084FC) : const Color(0xFF7E22CE), // CD mixto: morado
-    _ => null,
+    1 => c(0xFF0E7490, 0xFF67E8F9), // CD: cian
+    2 => c(0xFF7E22CE, 0xFFD8B4FE), // DVD: morado
+    soporteBluRay => c(0xFF1D4ED8, 0xFF93C5FD), // Blu-ray: azul
+    3 => c(0xFF15803D, 0xFF86EFAC), // extraíble: verde
+    4 => c(0xFF475569, 0xFFCBD5E1), // disco duro: gris pizarra
+    5 => c(0xFFB45309, 0xFFFBBF24), // Audio CD: ámbar
+    6 => c(0xFFBE185D, 0xFFF9A8D4), // CD mixto: rosa
+    _ => c(0xFF6B7280, 0xFF9CA3AF), // sin indicar: gris
   };
 }
 

@@ -95,6 +95,10 @@ class Ajustes {
   /// Panel «Unidades conectadas» desplegado.
   bool panelUnidades = true;
 
+  /// Panel «Unidades conectadas» ordenado por espacio libre (de más a menos) en vez de por
+  /// letra o ruta.
+  bool unidadesPorEspacioLibre = false;
+
   /// Al arrancar, abrir los catálogos que estaban abiertos al cerrar (como CD Bank).
   bool abrirUltimos = true;
   List<String> abiertos = [];
@@ -140,6 +144,7 @@ class Ajustes {
       a.escalaTexto = (j['escala_texto'] as num?)?.toDouble() ?? 1.0;
       a.avisarUnidades = j['avisar_unidades'] as bool? ?? true;
       a.panelUnidades = j['panel_unidades'] as bool? ?? true;
+      a.unidadesPorEspacioLibre = j['unidades_por_espacio_libre'] as bool? ?? false;
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
       a.copiasSeguridad = ((j['copias_seguridad'] as num?)?.toInt() ?? 1).clamp(0, 3);
       a.busquedas = [for (final b in j['busquedas'] as List? ?? const []) b as String];
@@ -223,6 +228,7 @@ class Ajustes {
           'escala_texto': escalaTexto,
           'avisar_unidades': avisarUnidades,
           'panel_unidades': panelUnidades,
+          'unidades_por_espacio_libre': unidadesPorEspacioLibre,
           'abrir_ultimos': abrirUltimos,
           'copias_seguridad': copiasSeguridad,
           'busquedas': busquedas,
@@ -766,6 +772,12 @@ class EstadoApp extends ChangeNotifier {
 
   void cambiarPanelUnidades(bool v) {
     ajustes.panelUnidades = v;
+    ajustes.guardar();
+    notifyListeners();
+  }
+
+  void cambiarOrdenUnidades(bool porEspacioLibre) {
+    ajustes.unidadesPorEspacioLibre = porEspacioLibre;
     ajustes.guardar();
     notifyListeners();
   }

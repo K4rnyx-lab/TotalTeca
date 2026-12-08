@@ -41,7 +41,8 @@ struct ScannedEntry {
     int64_t size = 0;
     int64_t mtime = 0;
     int32_t attr = 0;
-    int64_t duration_ms = 0;  // pistas de Audio CD
+    int64_t duration_ms = 0;  // pistas de Audio CD, y audio y vídeo (ScanOptions::media)
+    std::string media;        // propiedades y etiquetas de audio y vídeo (media.hpp)
     std::string ext;          // si no está vacío, en lugar de la extensión del nombre («Pista 01» → "cda")
 };
 
@@ -55,6 +56,8 @@ struct ScanResult {
 
 struct ScanOptions {
     bool folders_only = false;  // «Leer sólo carpetas», como en CD Bank
+    // Leer la cabecera de los archivos de audio y vídeo (duración, códecs, etiquetas…).
+    bool media = true;
     // Solo estas carpetas (rutas relativas a la ruta leída, con '/'), con todo su
     // contenido; vacío = todo. Se incluyen también las carpetas que llevan hasta ellas.
     std::vector<std::string> only;
