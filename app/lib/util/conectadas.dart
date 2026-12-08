@@ -1,0 +1,115 @@
+// TotalTeca 2026 – unidades conectadas ahora mismo (para el panel «Unidades conectadas»
+// y los avisos): pendrives, discos, tarjetas, discos metidos en el lector y lectores vacíos.
+//
+// Se mira cada pocos segundos en segundo plano. Las que ya estaban al empezar no avisan.
+import 'dart:async';
+import 'dart:isolate';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../nucleo/catalogo.dart';
+import '../nucleo/modelos.dart';
+import 'vigilante_unidades.dart';
+
+/// Una unidad conectada: con su volumen (si tiene sistema de archivos) y, si es un lector
+/// de CD/DVD, lo que hay dentro.
+class UnidadConectada {
+  const UnidadConectada(this.raiz, this.volumen, this.lector);
+  final String raiz;
+  final Volumen? volumen;
+  final Lector? lector;
+
+  /// «E:» (o la carpeta de montaje en Linux).
+  String get letra => raiz.length == 3 && raiz[1] == ':' ? raiz.substring(0, 2) : raiz;
+
+  bool get enLaNube => volumen != null && esUnidadEnLaNube(volumen!);
+  bool get esLector => lector != null;
+  bool get sinDisco => lector != null && !lector!.conDisco;
+  bool get enBlanco => lector?.enBlanco ?? false;
+
+  /// Se puede leer y añadir al catálogo.
+  bool get legible => volumen != null && !sinDisco && !enBlanco;
+}
+
+class Conectadas extends ChangeNotifier {
+  Conectadas({this.cada = const Duration(seconds: 3)});
+
+  final Duration cada;
+
+  /// Ordenadas por letra.
+  List<UnidadConectada> lista = const [];
+
+  /// Unidades que aparecen (no al empezar) y desaparecen.
+  void Function(List<UnidadConectada> nuevas, Set<String> quitadas)? alCambiar;
+
+  /// Se ha metido un disco en blanco en un lector.
+  void Function(UnidadConectada u)? alDiscoEnBlanco;
+
+  Timer? _reloj;
+  bool _mirando = false, _primera = true;
+
+  void empezar() {
+    _reloj ??= Timer.periodic(cada, (_) => refrescar());
+    refrescar();
+  }
+
+  void parar() {
+    _reloj?.cancel();
+    _reloj = null;
+  }
+
+  @override
+  void dispose() {
+    parar();
+    super.dispose();
+  }
+
+  Future<void> refrescar() async {
+    if (_mirando) return;
+    _mirando = true;
+    try {
+      final raices = await VigilanteUnidades.raicesConectadas();
+      // El núcleo se consulta en segundo plano: un lector que tarda no bloquea la ventana.
+      final nueva = await Isolate.run(() {
+        final lectores = {for (final l in Catalogo.lectores()) l.raiz.toUpperCase(): l};
+        final todas = {...raices, ...lectores.keys};
+        return [
+          for (final r in todas)
+            UnidadConectada(r, raices.contains(r) ? Catalogo.volumen(r) : null, lectores[r.toUpperCase()]),
+        ]..sort((a, b) => a.raiz.toLowerCase().compareTo(b.raiz.toLowerCase()));
+      });
+      final antes = {for (final u in lista) u.raiz: u};
+      final ahora = {for (final u in nueva) u.raiz: u};
+      bool cambia(UnidadConectada? a, UnidadConectada b) =>
+          a == null ||
+          a.volumen?.serie != b.volumen?.serie ||
+          a.volumen?.etiqueta != b.volumen?.etiqueta ||
+          a.lector?.conDisco != b.lector?.conDisco ||
+          a.lector?.enBlanco != b.lector?.enBlanco ||
+          a.lector?.pistasAudio != b.lector?.pistasAudio;
+      final hayCambios = antes.length != ahora.length || nueva.any((u) => cambia(antes[u.raiz], u));
+      lista = nueva;
+      if (!_primera) {
+        // «Nueva»: aparece la unidad o se mete un disco legible en un lector.
+        final nuevas = [
+          for (final u in nueva)
+            if (u.legible && !(antes[u.raiz]?.legible ?? false)) u,
+        ];
+        final quitadas = {
+          for (final r in antes.keys)
+            if (!(ahora[r]?.legible ?? false) && (antes[r]?.legible ?? false)) r,
+        };
+        if (nuevas.isNotEmpty || quitadas.isNotEmpty) alCambiar?.call(nuevas, quitadas);
+        for (final u in nueva) {
+          if (u.enBlanco && !(antes[u.raiz]?.enBlanco ?? false)) alDiscoEnBlanco?.call(u);
+        }
+      }
+      _primera = false;
+      if (hayCambios) notifyListeners();
+    } catch (_) {
+      // Si algo falla al mirar, se vuelve a intentar en la próxima vuelta.
+    } finally {
+      _mirando = false;
+    }
+  }
+}

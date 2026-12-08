@@ -9,10 +9,9 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
 import '../estado.dart';
-import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
-import '../util/vigilante_unidades.dart';
+import '../util/conectadas.dart';
 import 'acciones.dart';
 import 'buscar.dart';
 import 'catalogo_vista.dart';
@@ -32,7 +31,6 @@ class VentanaPrincipal extends StatefulWidget {
 class _VentanaPrincipalState extends State<VentanaPrincipal> {
   EstadoApp get estado => widget.estado;
   late final AppLifecycleListener _ciclo;
-  late final VigilanteUnidades _vigilante = VigilanteUnidades(_alCambiarUnidades);
 
   @override
   void initState() {
@@ -48,7 +46,10 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     });
     // Atajos globales: funcionan aunque el foco se haya perdido (p. ej. tras cambiar de módulo).
     HardwareKeyboard.instance.addHandler(_teclaGlobal);
-    _vigilante.empezar();
+    estado.conectadas
+      ..alCambiar = _alCambiarUnidades
+      ..alDiscoEnBlanco = _alDiscoEnBlanco
+      ..empezar();
     // Al arrancar: el catálogo que se pasa al programa o, si no, el último que estaba abierto.
     final r =
         widget.abrirAlEmpezar ??
@@ -85,7 +86,10 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     HardwareKeyboard.instance.removeHandler(_teclaGlobal);
     _canalVentana.setMethodCallHandler(null);
     _ciclo.dispose();
-    _vigilante.parar();
+    estado.conectadas
+      ..alCambiar = null
+      ..alDiscoEnBlanco = null
+      ..parar();
     estado.cerrar(avisar: false);
     super.dispose();
   }
@@ -93,19 +97,69 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   /// Avisos de unidades conectadas: se quedan hasta que los cierras o quitas la unidad.
   final List<({String raiz, Volumen v})> _avisos = [];
 
-  void _alCambiarUnidades(Set<String> nuevas, Set<String> quitadas) {
+  void _alCambiarUnidades(List<UnidadConectada> nuevas, Set<String> quitadas) {
     if (!mounted) return;
     setState(() {
       _avisos.removeWhere((a) => quitadas.contains(a.raiz));
       if (!estado.ajustes.avisarUnidades) return;
-      for (final r in nuevas) {
-        final v = Catalogo.volumen(r);
-        if (v == null || esUnidadEnLaNube(v)) continue;
+      for (final u in nuevas) {
+        final v = u.volumen;
+        if (v == null || u.enLaNube) continue;
         _avisos
-          ..removeWhere((a) => a.raiz == r)
-          ..add((raiz: r, v: v));
+          ..removeWhere((a) => a.raiz == u.raiz)
+          ..add((raiz: u.raiz, v: v));
       }
     });
+  }
+
+  /// Avisos de discos en blanco metidos en un lector.
+  final List<UnidadConectada> _avisosBlanco = [];
+
+  void _alDiscoEnBlanco(UnidadConectada u) {
+    if (!mounted || !estado.ajustes.avisarUnidades) return;
+    setState(
+      () => _avisosBlanco
+        ..removeWhere((x) => x.raiz == u.raiz)
+        ..add(u),
+    );
+  }
+
+  Widget _avisoBlanco(BuildContext context, UnidadConectada u) {
+    final cs = Theme.of(context).colorScheme;
+    final l = u.lector!;
+    final datos = [
+      if (l.tipoDisco.isNotEmpty) l.tipoDisco,
+      if (l.capacidadEnBlanco > 0) 'unos ${tamanoLegible(l.capacidadEnBlanco)}',
+    ].join(', ');
+    return Material(
+      color: cs.tertiaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+        child: Row(
+          children: [
+            Icon(Icons.album_outlined, color: cs.onTertiaryContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Hay un disco en blanco en ${u.letra}${datos.isEmpty ? '' : ' ($datos)'}. '
+                'No tiene nada que catalogar; cuando esté el módulo «Grabar» podrás grabarlo desde aquí.',
+                style: TextStyle(color: cs.onTertiaryContainer),
+              ),
+            ),
+            TextButton.icon(
+              icon: const Icon(Icons.eject_outlined),
+              onPressed: () => expulsarUnidad(context, estado, u.raiz),
+              label: const Text('Expulsar'),
+            ),
+            IconButton(
+              tooltip: 'Cerrar este aviso',
+              icon: Icon(Icons.close, color: cs.onTertiaryContainer),
+              onPressed: () => setState(() => _avisosBlanco.removeWhere((x) => x.raiz == u.raiz)),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _quitarAviso(String raiz) => setState(() => _avisos.removeWhere((a) => a.raiz == raiz));
@@ -208,7 +262,17 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
               child: Text(texto, style: TextStyle(color: cs.onSecondaryContainer)),
             ),
             const SizedBox(width: 8),
-            Wrap(spacing: 4, children: botones),
+            Wrap(
+              spacing: 4,
+              children: [
+                ...botones,
+                IconButton(
+                  tooltip: v.tipoSoporte == 3 || v.tipoSoporte == 4 ? 'Quitar con seguridad' : 'Expulsar',
+                  icon: Icon(Icons.eject_outlined, color: cs.onSecondaryContainer),
+                  onPressed: () => expulsarUnidad(context, estado, raiz),
+                ),
+              ],
+            ),
             IconButton(
               tooltip: 'Cerrar este aviso',
               icon: Icon(Icons.close, color: cs.onSecondaryContainer),
@@ -260,7 +324,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: estado,
+      listenable: Listenable.merge([estado, estado.conectadas]),
       builder: (context, _) => Focus(
         autofocus: true,
         child: Scaffold(
@@ -270,6 +334,11 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
               if (_hayCatalogo && !estado.enInicio) _barraHerramientas(context),
               const Divider(),
               for (final a in _avisos) ...[_aviso(context, a), const Divider()],
+              for (final u in _avisosBlanco)
+                if (estado.conectadas.lista.any((x) => x.raiz == u.raiz && x.enBlanco)) ...[
+                  _avisoBlanco(context, u),
+                  const Divider(),
+                ],
               Expanded(
                 child: Stack(
                   children: [

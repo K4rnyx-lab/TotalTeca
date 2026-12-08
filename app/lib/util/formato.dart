@@ -48,3 +48,10 @@ String fechaIsoLegible(String iso) {
 
 /// «1 archivo», «2 archivos».
 String cuenta(int n, String singular, String plural) => '${miles(n)} ${n == 1 ? singular : plural}';
+
+/// «3:45», «1:02:07» (de milisegundos).
+String duracionLegible(int ms) {
+  final s = ms ~/ 1000;
+  final h = s ~/ 3600, m = (s % 3600) ~/ 60, seg = s % 60;
+  return h > 0 ? '$h:${_dos(m)}:${_dos(seg)}' : '$m:${_dos(seg)}';
+}

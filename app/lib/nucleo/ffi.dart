@@ -33,6 +33,8 @@ typedef DelGroupD = int Function(Pointer<TTCatalog>, int, int);
 typedef JsonC = Pointer<Utf8> Function(Pointer<TTCatalog>);
 typedef ChildrenC = Pointer<Utf8> Function(Pointer<TTCatalog>, Int64, Int64);
 typedef ChildrenD = Pointer<Utf8> Function(Pointer<TTCatalog>, int, int);
+typedef RenameComC = Int32 Function(Pointer<TTCatalog>, Int64, Pointer<Utf8>);
+typedef RenameComD = int Function(Pointer<TTCatalog>, int, Pointer<Utf8>);
 typedef PathOfC = Pointer<Utf8> Function(Pointer<TTCatalog>, Int64);
 typedef PathOfD = Pointer<Utf8> Function(Pointer<TTCatalog>, int);
 typedef SearchExC = Pointer<Utf8> Function(
@@ -114,6 +116,9 @@ class Nucleo {
       entry = l.lookupFunction<PathOfC, PathOfD>('tt_entry'),
       folderTotals = l.lookupFunction<PathOfC, PathOfD>('tt_folder_totals'),
       unitNewest = l.lookupFunction<PathOfC, PathOfD>('tt_unit_newest'),
+      opticalDrives = l.lookupFunction<Pointer<Utf8> Function(), Pointer<Utf8> Function()>('tt_optical_drives'),
+      eject = l.lookupFunction<Int32 Function(Pointer<Utf8>), int Function(Pointer<Utf8>)>('tt_eject'),
+      setComment = l.lookupFunction<RenameComC, RenameComD>('tt_set_comment'),
       search = l.lookupFunction<SearchExC, SearchExD>('tt_search_ex'),
       importCdbank = l.lookupFunction<JsonPathC, JsonPathC>('tt_import_cdbank'),
       scanPlan = l.lookupFunction<JsonPath2C, JsonPath2C>('tt_scan_plan_ex'),
@@ -147,6 +152,9 @@ class Nucleo {
   final PathOfD entry;
   final PathOfD folderTotals;
   final PathOfD unitNewest;
+  final Pointer<Utf8> Function() opticalDrives;
+  final int Function(Pointer<Utf8>) eject;
+  final RenameComD setComment;
   final SearchExD search;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>) importCdbank;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>) scanPlan;

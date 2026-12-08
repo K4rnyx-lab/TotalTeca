@@ -7,6 +7,7 @@ import '../estado.dart';
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import 'iconos.dart';
+import 'panel_unidades.dart';
 import 'menus.dart';
 import 'nombre_en_linea.dart';
 import 'propiedades.dart';
@@ -30,7 +31,13 @@ class _VistaCatalogoState extends State<VistaCatalogo> {
           children: [
             SizedBox(
               width: ancho,
-              child: ArbolCatalogo(estado: widget.estado),
+              child: Column(
+                children: [
+                  Expanded(child: ArbolCatalogo(estado: widget.estado)),
+                  const Divider(height: 1),
+                  PanelUnidades(estado: widget.estado),
+                ],
+              ),
             ),
             MouseRegion(
               cursor: SystemMouseCursors.resizeColumn,
@@ -135,7 +142,16 @@ void subirNivel(EstadoApp estado) {
 // --- árbol --------------------------------------------------------------------
 
 class _FilaArbol {
-  _FilaArbol(this.ruta, this.nodo, this.nivel, this.texto, this.icono, this.tieneHijos, {this.detalle});
+  _FilaArbol(
+    this.ruta,
+    this.nodo,
+    this.nivel,
+    this.texto,
+    this.icono,
+    this.tieneHijos, {
+    this.detalle,
+    this.soporte = 0,
+  });
   final String ruta;
   final Nodo nodo;
   final int nivel;
@@ -143,6 +159,9 @@ class _FilaArbol {
   final IconData icono;
   final bool tieneHijos;
   final String? detalle;
+
+  /// Tipo de soporte de una unidad (para el color de su icono).
+  final int soporte;
 }
 
 class ArbolCatalogo extends StatefulWidget {
@@ -207,6 +226,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           iconoSoporte(u.tipoSoporte),
           u.carpetas > 0,
           detalle: u.usado > 0 ? tamanoLegible(u.usado) : null,
+          soporte: u.tipoSoporte,
         ),
       );
       if (abiertos.contains(r)) carpetas(r, u.id, null, nivel + 1);
@@ -425,7 +445,9 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                           Icon(
                             f.icono == Icons.folder_outlined && abierto ? Icons.folder_open_outlined : f.icono,
                             size: 18,
-                            color: f.nodo is NodoCarpeta ? colorCarpeta : cs.primary,
+                            color: f.nodo is NodoCarpeta
+                                ? colorCarpeta
+                                : (colorSoporte(context, f.soporte) ?? cs.primary),
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -713,7 +735,11 @@ class _ListaContenidoState extends State<ListaContenido> {
                       celdas: [
                         Row(
                           children: [
-                            Icon(iconoSoporte(u.tipoSoporte), size: 18, color: Theme.of(context).colorScheme.primary),
+                            Icon(
+                              iconoSoporte(u.tipoSoporte),
+                              size: 18,
+                              color: colorSoporte(context, u.tipoSoporte) ?? Theme.of(context).colorScheme.primary,
+                            ),
                             const SizedBox(width: 6),
                             Expanded(child: Text(u.nombre, maxLines: 1, overflow: TextOverflow.ellipsis)),
                           ],

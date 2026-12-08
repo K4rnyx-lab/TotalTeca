@@ -117,30 +117,40 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
       ];
       final conectada = Catalogo.rutaConectadaAsync(u).then((r) => r ?? 'No (no se encuentra su número de serie)');
       String pct(int a) => u.capacidad > 0 ? ' (${(a * 100 / u.capacidad).toStringAsFixed(0)} %)' : '';
-      return _dialogo(context, iconoSoporte(u.tipoSoporte), u.nombre, claseUnidad(u.tipoSoporte), [
-        ('Grupo', grupos.isEmpty ? 'Sin grupo' : grupos.join('\n')),
-        if (u.etiqueta.isNotEmpty) ('Etiqueta del volumen', u.etiqueta),
-        if (u.serie.isNotEmpty) ('Número de serie', u.serie),
-        if (u.sistemaArchivos.isNotEmpty) ('Sistema de archivos', u.sistemaArchivos),
-        if (u.rutaOrigen.isNotEmpty) ('Carpeta leída', u.rutaOrigen),
-        if (u.soloCarpetas.isNotEmpty) ('Solo las carpetas', u.soloCarpetas.join('\n')),
-        ('Conectada ahora', conectada),
-        if (u.capacidad > 0) ('Capacidad', _bytes(u.capacidad)),
-        ('Usado', '${_bytes(u.usado)}${pct(u.usado)}'),
-        if (u.capacidad > 0) ('Libre', '${_bytes(u.libre)}${pct(u.libre)}'),
-        ('Contenido', '${cuenta(u.carpetas, 'carpeta', 'carpetas')}, ${cuenta(u.archivos, 'archivo', 'archivos')}'),
-        ('Añadida al catálogo', u.catalogada.isEmpty ? _sinFecha : fechaIsoLegible(u.catalogada)),
-        ('Última actualización', u.modificada.isEmpty ? _sinFecha : fechaIsoLegible(u.modificada)),
-        if (e.tarea == null)
-          (
-            'Archivo más reciente',
-            c.archivoMasReciente(u.id).then((t) => t > 0 ? fechaLegible(t) : 'Sin archivos con fecha'),
-          ),
-        if (u.ubicacion.isNotEmpty) ('Ubicación física', u.ubicacion),
-        if (u.codigo.isNotEmpty) ('Código', u.codigo),
-        if (u.codigoBarras.isNotEmpty) ('Código de barras', u.codigoBarras),
-        if (u.descripcion.isNotEmpty) ('Descripción', u.descripcion),
-      ]);
+      final pistas = u.tipoSoporte == 5 ? e.contenido(u.id, null).where((x) => x.duracion > 0).toList() : null;
+      return _dialogo(
+        context,
+        iconoSoporte(u.tipoSoporte),
+        u.nombre,
+        claseUnidad(u.tipoSoporte),
+        colorIcono: colorSoporte(context, u.tipoSoporte),
+        [
+          if (pistas != null)
+            ('Pistas', '${pistas.length} · ${duracionLegible(pistas.fold<int>(0, (s, x) => s + x.duracion))}'),
+          ('Grupo', grupos.isEmpty ? 'Sin grupo' : grupos.join('\n')),
+          if (u.etiqueta.isNotEmpty) ('Etiqueta del volumen', u.etiqueta),
+          if (u.serie.isNotEmpty) ('Número de serie', u.serie),
+          if (u.sistemaArchivos.isNotEmpty) ('Sistema de archivos', u.sistemaArchivos),
+          if (u.rutaOrigen.isNotEmpty) ('Carpeta leída', u.rutaOrigen),
+          if (u.soloCarpetas.isNotEmpty) ('Solo las carpetas', u.soloCarpetas.join('\n')),
+          ('Conectada ahora', conectada),
+          if (u.capacidad > 0) ('Capacidad', _bytes(u.capacidad)),
+          ('Usado', '${_bytes(u.usado)}${pct(u.usado)}'),
+          if (u.capacidad > 0) ('Libre', '${_bytes(u.libre)}${pct(u.libre)}'),
+          ('Contenido', '${cuenta(u.carpetas, 'carpeta', 'carpetas')}, ${cuenta(u.archivos, 'archivo', 'archivos')}'),
+          ('Añadida al catálogo', u.catalogada.isEmpty ? _sinFecha : fechaIsoLegible(u.catalogada)),
+          ('Última actualización', u.modificada.isEmpty ? _sinFecha : fechaIsoLegible(u.modificada)),
+          if (e.tarea == null)
+            (
+              'Archivo más reciente',
+              c.archivoMasReciente(u.id).then((t) => t > 0 ? fechaLegible(t) : 'Sin archivos con fecha'),
+            ),
+          if (u.ubicacion.isNotEmpty) ('Ubicación física', u.ubicacion),
+          if (u.codigo.isNotEmpty) ('Código', u.codigo),
+          if (u.codigoBarras.isNotEmpty) ('Código de barras', u.codigoBarras),
+          if (u.descripcion.isNotEmpty) ('Descripción', u.descripcion),
+        ],
+      );
   }
 }
 

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import 'nucleo/catalogo.dart';
+import 'util/conectadas.dart';
 import 'nucleo/modelos.dart';
 
 enum Modulo { catalogo, buscar, informes }
@@ -71,6 +72,9 @@ class Ajustes {
   /// Avisar al conectar una unidad o meter un disco.
   bool avisarUnidades = true;
 
+  /// Panel «Unidades conectadas» desplegado.
+  bool panelUnidades = true;
+
   /// Al arrancar, abrir los catálogos que estaban abiertos al cerrar (como CD Bank).
   bool abrirUltimos = true;
   List<String> abiertos = [];
@@ -93,6 +97,7 @@ class Ajustes {
       a.tema = ThemeMode.values.byName(j['tema'] as String? ?? 'system');
       a.escalaTexto = (j['escala_texto'] as num?)?.toDouble() ?? 1.0;
       a.avisarUnidades = j['avisar_unidades'] as bool? ?? true;
+      a.panelUnidades = j['panel_unidades'] as bool? ?? true;
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
       final ci = j['carpeta_informes'] as String?;
       a.carpetaInformes = ci == null ? null : a._desdeGuardada(ci);
@@ -161,6 +166,7 @@ class Ajustes {
           'tema': tema.name,
           'escala_texto': escalaTexto,
           'avisar_unidades': avisarUnidades,
+          'panel_unidades': panelUnidades,
           'abrir_ultimos': abrirUltimos,
           if (carpetaInformes != null) 'carpeta_informes': _aGuardar(carpetaInformes!),
           'abiertos': [for (final r in abiertos) _aGuardar(r)],
@@ -248,6 +254,9 @@ class EstadoApp extends ChangeNotifier {
 
   /// Texto de la tarea larga en curso (null = ninguna).
   String? tarea;
+
+  /// Unidades y lectores conectados ahora (panel «Unidades conectadas» y avisos).
+  final conectadas = Conectadas();
 
   /// Avance de la tarea (0 a 1) cuando se sabe; null si no.
   double? progreso;
@@ -437,6 +446,12 @@ class EstadoApp extends ChangeNotifier {
 
   void cambiarTema(ThemeMode t) {
     ajustes.tema = t;
+    ajustes.guardar();
+    notifyListeners();
+  }
+
+  void cambiarPanelUnidades(bool v) {
+    ajustes.panelUnidades = v;
     ajustes.guardar();
     notifyListeners();
   }

@@ -78,6 +78,24 @@ class Catalogo {
     }
   }
 
+  /// Lectores de CD/DVD/Blu-ray y su disco (vacío fuera de Windows).
+  static List<Lector> lectores() {
+    try {
+      return [
+        for (final j in jsonDecode(_n.tomar(_n.opticalDrives())) as List) Lector.desdeJson(j as Map<String, dynamic>),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Expulsa un CD/DVD o quita con seguridad un pendrive o disco USB, en segundo plano.
+  /// Devuelve null si se pudo, o el motivo.
+  static Future<String?> expulsar(String raiz) => Isolate.run(() {
+    final n = Nucleo.cargar();
+    return conCadenas([raiz], (s) => n.eject(s[0]) == 0 ? null : n.ultimoError());
+  });
+
   /// Dónde está conectada ahora una unidad catalogada: busca entre las unidades
   /// montadas la que tiene su número de serie y su ruta de origen.
   static String? rutaConectada(Unidad u) {
@@ -149,29 +167,33 @@ class Catalogo {
         progreso(v.clamp(0, 0.99).toDouble());
       });
     }
-    final addr = await Isolate.run(
-      () => conCadenas([ruta, trabajo], (s) {
-        final n = Nucleo.cargar();
-        if (comprimido) {
-          final c = n.openCompressed(s[0], s[1]);
-          if (c == nullptr) throw ErrorNucleo(n.ultimoError());
-          return c.address;
-        }
-        // Copia coherente del catálogo (incluye lo que hubiera pendiente en su diario).
-        final original = n.open(s[0]);
-        if (original == nullptr) throw ErrorNucleo(n.ultimoError());
-        final r = n.saveAs(original, s[1], 0);
-        final error = r == 0 ? null : n.ultimoError();
-        n.close(original);
-        if (error != null) throw ErrorNucleo(error);
-        final c = n.open(s[1]);
-        if (c == nullptr) throw ErrorNucleo(n.ultimoError());
-        return c.address;
-      }),
-    ).whenComplete(() => reloj?.cancel());
+    final addr = await _prepararTrabajo(ruta, trabajo, comprimido).whenComplete(() => reloj?.cancel());
     progreso?.call(1);
     return Catalogo._(Pointer.fromAddress(addr), ruta: ruta, rutaTrabajo: trabajo);
   }
+
+  /// Copia de trabajo en segundo plano. Va aparte de [abrir] para que la tarea no arrastre
+  /// nada que no se pueda enviar a otro hilo (como el reloj del progreso).
+  static Future<int> _prepararTrabajo(String ruta, String trabajo, bool comprimido) => Isolate.run(
+    () => conCadenas([ruta, trabajo], (s) {
+      final n = Nucleo.cargar();
+      if (comprimido) {
+        final c = n.openCompressed(s[0], s[1]);
+        if (c == nullptr) throw ErrorNucleo(n.ultimoError());
+        return c.address;
+      }
+      // Copia coherente del catálogo (incluye lo que hubiera pendiente en su diario).
+      final original = n.open(s[0]);
+      if (original == nullptr) throw ErrorNucleo(n.ultimoError());
+      final r = n.saveAs(original, s[1], 0);
+      final error = r == 0 ? null : n.ultimoError();
+      n.close(original);
+      if (error != null) throw ErrorNucleo(error);
+      final c = n.open(s[1]);
+      if (c == nullptr) throw ErrorNucleo(n.ultimoError());
+      return c.address;
+    }),
+  );
 
   /// Copias de trabajo que se quedaron atrás (p. ej. si se fue la luz), de hace más de una semana.
   static void _limpiarCopiasViejas(Directory dir) {
@@ -262,6 +284,12 @@ class Catalogo {
   void renombrar(String tipo, int id, String nombre) {
     _comprobarLibre();
     _comprobar(conCadenas([tipo, nombre], (s) => _n.rename(_ptr, s[0], id, s[1])));
+  }
+
+  /// Comentario de un archivo o carpeta (vacío = sin comentario).
+  void comentar(int entrada, String comentario) {
+    _comprobarLibre();
+    _comprobar(conCadenas([comentario], (s) => _n.setComment(_ptr, entrada, s[0])));
   }
 
   /// Deja la unidad solo en [grupo] (null = «Sin grupo»).
