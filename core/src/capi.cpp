@@ -759,6 +759,7 @@ char* tt_volume_of(const char* path) {
         auto v = totalteca::volume_of(path ? path : "");
         return Obj().str("root", v.root).str("label", v.label).str("serial", v.serial).str("filesystem", v.filesystem)
             .num("media_type", v.media_type)
+            .boolean("external", v.external)
             .num("capacity", v.capacity).num("free", v.free_space).done();
     });
 }

@@ -129,7 +129,7 @@ class _SelectorDestinoState extends State<SelectorDestino> {
     if (v == _otro) {
       final f = await openFile(
         acceptedTypeGroups: const [
-          XTypeGroup(label: 'Catálogos de TotalTeca (*.tteca; *.ttecaz)', extensions: extensionesCatalogo),
+          XTypeGroup(label: 'Catálogos de TotalTeca (*.tteca; *.ttecadb)', extensions: extensionesCatalogo),
           tipoTodos,
         ],
       );

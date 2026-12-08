@@ -27,6 +27,10 @@ class UnidadConectada {
   bool get sinDisco => lector != null && !lector!.conDisco;
   bool get enBlanco => lector?.enBlanco ?? false;
 
+  /// Tiene botón de expulsar: los lectores de CD/DVD y lo conectado por USB o similar
+  /// (no los discos internos, sus particiones ni las unidades en la nube).
+  bool get expulsable => !enLaNube && (esLector || (volumen?.externa ?? false));
+
   /// Se puede leer y añadir al catálogo.
   bool get legible => volumen != null && !sinDisco && !enBlanco;
 }
@@ -47,6 +51,21 @@ class Conectadas extends ChangeNotifier {
 
   Timer? _reloj;
   bool _mirando = false, _primera = true;
+  int _pausas = 0;
+
+  /// Hace [f] sin que se mire ninguna unidad mientras tanto (al expulsar, mirar la unidad
+  /// la tendría ocupada y Windows no dejaría quitarla).
+  Future<T> enPausa<T>(Future<T> Function() f) async {
+    _pausas++;
+    try {
+      while (_mirando) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      return await f();
+    } finally {
+      _pausas--;
+    }
+  }
 
   void empezar() {
     _reloj ??= Timer.periodic(cada, (_) => refrescar());
@@ -65,7 +84,7 @@ class Conectadas extends ChangeNotifier {
   }
 
   Future<void> refrescar() async {
-    if (_mirando) return;
+    if (_mirando || _pausas > 0) return;
     _mirando = true;
     try {
       final raices = await VigilanteUnidades.raicesConectadas();

@@ -119,67 +119,107 @@ class PanelUnidades extends StatelessWidget {
 
     final icono = u.sinDisco || u.enBlanco ? Icons.album_outlined : iconoSoporte(soporte);
     final color = u.sinDisco ? cs.outline : colorSoporte(context, soporte) ?? cs.primary;
-    final quitar = !u.esLector && (soporte == 3 || soporte == 4);
+    final quitar = !u.esLector;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 2, 4, 2),
-      child: Row(
-        children: [
-          Icon(icono, size: 20, color: color),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${u.letra}  $nombre', maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text(
-                  detalle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                ),
-              ],
-            ),
-          ),
-          if (u.legible && hay && ya.isEmpty)
-            IconButton(
-              tooltip: 'Añadir al catálogo',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.add_to_drive_outlined, size: 20),
-              onPressed: libre ? () => anadirUnidad(context, estado, u.raiz) : null,
-            ),
-          if (u.legible && ya.isNotEmpty)
-            IconButton(
-              tooltip: 'Actualizar «${ya.first.nombre}»',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.sync, size: 20),
-              onPressed: libre
-                  ? () {
-                      estado.verCatalogo();
-                      estado.irA(ya.first.id, null);
-                      actualizarUnidad(context, estado, unidad: ya.first);
-                    }
-                  : null,
-            ),
-          if (u.legible && ya.isNotEmpty)
-            IconButton(
-              tooltip: 'Ver en el catálogo',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.visibility_outlined, size: 20),
-              onPressed: () {
-                estado.verCatalogo();
-                estado.desplegarHasta(estado.rutaUnidad(ya.first.id));
-                estado.irA(ya.first.id, null);
-              },
-            ),
-          if (!u.enLaNube)
-            IconButton(
-              tooltip: quitar ? 'Quitar con seguridad' : 'Expulsar',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.eject_outlined, size: 20),
-              onPressed: () => expulsarUnidad(context, estado, u.raiz),
+    // Lo mismo sirve para los botones de la fila y para su menú del botón derecho.
+    final acciones = <(IconData, String, VoidCallback?)>[
+      if (u.legible && hay && ya.isEmpty)
+        (
+          Icons.add_to_drive_outlined,
+          'Añadir al catálogo…',
+          libre ? () => anadirUnidad(context, estado, u.raiz) : null,
+        ),
+      if (u.legible && ya.isNotEmpty)
+        (
+          Icons.sync,
+          'Actualizar «${ya.first.nombre}»…',
+          libre
+              ? () {
+                  estado.verCatalogo();
+                  estado.irA(ya.first.id, null);
+                  actualizarUnidad(context, estado, unidad: ya.first);
+                }
+              : null,
+        ),
+      if (u.legible && ya.isNotEmpty)
+        (
+          Icons.visibility_outlined,
+          'Ver en el catálogo',
+          () {
+            estado.verCatalogo();
+            estado.desplegarHasta(estado.rutaUnidad(ya.first.id));
+            estado.irA(ya.first.id, null);
+          },
+        ),
+      if (u.expulsable)
+        (
+          Icons.eject_outlined,
+          quitar ? 'Quitar con seguridad' : 'Expulsar',
+          () => expulsarUnidad(context, estado, u.raiz),
+        ),
+    ];
+    final menu = <(IconData, String, VoidCallback?)>[
+      ...acciones,
+      if (u.legible && hay && ya.isNotEmpty)
+        (
+          Icons.add_to_drive_outlined,
+          'Añadirla otra vez como unidad nueva…',
+          libre ? () => anadirUnidad(context, estado, u.raiz) : null,
+        ),
+      if (!u.sinDisco && !u.enBlanco)
+        (Icons.folder_open_outlined, 'Abrir en el Explorador', () => abrirConElSistema(u.raiz)),
+    ];
+
+    Future<void> mostrarMenu(Offset pos) async {
+      final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
+      final f = await showMenu<VoidCallback>(
+        context: context,
+        position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
+        items: [
+          for (final (i, t, f) in menu)
+            PopupMenuItem<VoidCallback>(
+              value: f,
+              enabled: f != null,
+              child: Row(children: [Icon(i, size: 20), const SizedBox(width: 12), Text(t)]),
             ),
         ],
+      );
+      f?.call();
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onSecondaryTapDown: (d) => mostrarMenu(d.globalPosition),
+      onLongPressStart: (d) => mostrarMenu(d.globalPosition),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 2, 4, 2),
+        child: Row(
+          children: [
+            Icon(icono, size: 20, color: color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${u.letra}  $nombre', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(
+                    detalle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            for (final (i, t, f) in acciones)
+              IconButton(
+                tooltip: t.replaceAll('…', ''),
+                visualDensity: VisualDensity.compact,
+                icon: Icon(i, size: 20),
+                onPressed: f,
+              ),
+          ],
+        ),
       ),
     );
   }
