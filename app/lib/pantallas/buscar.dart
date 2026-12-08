@@ -7,6 +7,7 @@ import '../estado.dart';
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
+import 'catalogo_vista.dart' show ayudaEntrada;
 import 'iconos.dart';
 import 'menus.dart';
 import 'propiedades.dart';
@@ -410,11 +411,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
         },
         colorTexto: (context, x) => colorTexto(context, x),
         ayuda: (x) => [
-          x.nombre,
-          'En: ${ubicacion(x)}',
-          'Tipo: ${x.esCarpeta ? 'Carpeta' : (x.tipo.isEmpty ? tipoDe(x).nombre : x.tipo)}',
-          if (!x.esCarpeta || x.tamano > 0) 'Tamaño: ${tamanoLegible(x.tamano)}',
-          if (x.fecha > 0) 'Modificado: ${fechaLegible(x.fecha)}',
+          ayudaEntrada(e, x),
           if (nCopias(x) > 1) 'Hay ${nCopias(x)} copias de este archivo en los resultados.',
         ].join('\n'),
         columnas: [

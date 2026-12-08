@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../estado.dart';
+import '../nucleo/catalogo.dart';
+import '../util/formato.dart';
+import '../util/ayuda_raton.dart';
 import 'acciones.dart';
 import 'logo.dart';
 import 'panel_unidades.dart';
@@ -158,24 +161,39 @@ class Inicio extends StatelessWidget {
                             final existe = File(r).existsSync();
                             final cs = Theme.of(context).colorScheme;
                             final esElAbierto = abierto != null && p.equals(abierto.ruta, r);
-                            return ListTile(
-                              dense: true,
-                              leading: Icon(existe ? Icons.history : Icons.link_off, color: existe ? null : cs.error),
-                              title: Text(esElAbierto ? '${p.basename(r)}  (abierto)' : p.basename(r)),
-                              subtitle: Text(
-                                existe ? p.dirname(r) : '${p.dirname(r)} · no se encuentra (¿disco desconectado?)',
-                                overflow: TextOverflow.ellipsis,
-                                style: existe ? null : TextStyle(color: cs.error),
-                              ),
-                              onTap: esElAbierto
-                                  ? estado.verCatalogo
-                                  : abrirReciente == null
-                                  ? null
-                                  : () => abrirReciente!(r),
-                              trailing: IconButton(
-                                tooltip: 'Quitar de la lista (el archivo no se borra)',
-                                icon: const Icon(Icons.close, size: 18),
-                                onPressed: () => quitarReciente(context, estado, r),
+                            var info = '';
+                            if (existe) {
+                              try {
+                                final st = File(r).statSync();
+                                info = [
+                                  r,
+                                  'Tamaño: ${tamanoLegible(st.size)}',
+                                  'Guardado: ${fechaLegible(st.modified.millisecondsSinceEpoch ~/ 1000)}',
+                                  'Formato: ${esCatalogoComprimido(r) ? 'comprimido' : 'sin comprimir'}',
+                                ].join('\n');
+                              } catch (_) {}
+                            }
+                            return AyudaRaton(
+                              mensaje: info.isEmpty ? r : info,
+                              child: ListTile(
+                                dense: true,
+                                leading: Icon(existe ? Icons.history : Icons.link_off, color: existe ? null : cs.error),
+                                title: Text(esElAbierto ? '${p.basename(r)}  (abierto)' : p.basename(r)),
+                                subtitle: Text(
+                                  existe ? p.dirname(r) : '${p.dirname(r)} · no se encuentra (¿disco desconectado?)',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: existe ? null : TextStyle(color: cs.error),
+                                ),
+                                onTap: esElAbierto
+                                    ? estado.verCatalogo
+                                    : abrirReciente == null
+                                    ? null
+                                    : () => abrirReciente!(r),
+                                trailing: IconButton(
+                                  tooltip: 'Quitar de la lista (el archivo no se borra)',
+                                  icon: const Icon(Icons.close, size: 18),
+                                  onPressed: () => quitarReciente(context, estado, r),
+                                ),
                               ),
                             );
                           },

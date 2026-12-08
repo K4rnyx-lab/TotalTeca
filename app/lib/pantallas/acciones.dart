@@ -11,6 +11,7 @@ import '../nucleo/catalogo.dart';
 import '../nucleo/ffi.dart' show ErrorNucleo;
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
+import '../util/papelera.dart';
 import 'destino.dart';
 import 'elegir_carpetas.dart';
 
@@ -321,7 +322,50 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
     if (!await puedeCerrarCatalogo(context, estado) || !context.mounted) return;
     final destino = await elegirDestinoCatalogo('${p.basenameWithoutExtension(cba.path)}$extCatalogo');
     if (destino == null || !context.mounted) return;
+    // Si ya existe un catálogo con ese nombre (por ejemplo, de importar antes el mismo .cba),
+    // importar en él duplicaría todo: se pregunta qué hacer.
+    if (File(destino).existsSync()) {
+      final que = await showDialog<String>(
+        context: context,
+        builder: (d) => AlertDialog(
+          icon: const Icon(Icons.warning_amber_rounded),
+          title: const Text('Ese catálogo ya existe'),
+          content: Text(
+            '«${p.basename(destino)}» ya existe. Si ya importaste antes «${cba.name}» en él, '
+            'importarlo otra vez duplicaría todos sus grupos y unidades.\n\n'
+            '¿Qué quieres hacer?',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(d, 'anadir'),
+              child: const Text('Añadir los datos igualmente'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(d, 'reemplazar'),
+              child: const Text('Reemplazarlo (el antiguo va a la papelera)'),
+            ),
+          ],
+        ),
+      );
+      if (que == null || !context.mounted) return;
+      if (que == 'reemplazar') {
+        if (estado.catalogo != null && p.equals(p.absolute(estado.catalogo!.ruta), p.absolute(destino))) {
+          estado.cerrar();
+        }
+        if (!await _intentar(context, () => enviarAPapelera(destino)) || !context.mounted) return;
+      }
+    }
     if (!await _intentar(context, () => estado.abrir(destino)) || !context.mounted) return;
+  } else if (estado.catalogo!.ruta.isNotEmpty) {
+    final si = await confirmar(
+      context,
+      'Añadir al catálogo abierto',
+      'Los grupos y unidades de «${cba.name}» se añadirán a «${estado.catalogo!.nombre}». '
+          'Si ya lo importaste antes en este catálogo, quedarán repetidos. ¿Seguir?',
+      si: 'Añadir',
+    );
+    if (!si || !context.mounted) return;
   }
   final c = estado.catalogo!;
   ResultadoImportacion? r;

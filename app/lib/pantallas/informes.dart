@@ -10,7 +10,9 @@ import '../estado.dart';
 import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
+import '../util/ayuda_raton.dart';
 import 'acciones.dart';
+import 'catalogo_vista.dart' show ayudaNodo, ayudaEntrada;
 import 'iconos.dart';
 
 class _Tipo {
@@ -736,6 +738,23 @@ class _ListaMarcasState extends State<_ListaMarcas> {
     f?.call();
   }
 
+  /// Lo que se sabe de cada fila (lo mismo que en el catálogo).
+  String _ayuda(_Marca x) {
+    final id = int.tryParse(x.clave.substring(1));
+    try {
+      return switch (x.clave[0]) {
+        'r' => ayudaNodo(e, NodoRaiz()),
+        's' => ayudaNodo(e, NodoSinGrupo()),
+        'g' => ayudaNodo(e, NodoGrupo(id!)),
+        'u' => ayudaNodo(e, NodoUnidad(id!)),
+        'c' || 'f' => ayudaEntrada(e, e.catalogo!.entrada(id!)),
+        _ => '',
+      };
+    } catch (_) {
+      return '';
+    }
+  }
+
   double _ancho(String id, double inicial) => e.ajustes.anchosColumnas['m.$id'] ?? inicial;
 
   @override
@@ -835,85 +854,88 @@ class _ListaMarcasState extends State<_ListaMarcas> {
                   abierta ? _plegados.add(x.clave) : _plegados.remove(x.clave);
                 }
               });
-              return InkWell(
-                onTap: () => _alternar(filas, i),
-                onDoubleTap: tieneDentro ? plegar : null,
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: _ancho('nombre', 380),
-                      child: Padding(
-                        padding: EdgeInsets.only(left: 4.0 + x.nivel * 20),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 22,
-                              child: tieneDentro
-                                  ? InkResponse(
-                                      radius: 14,
-                                      onTap: plegar,
-                                      child: Icon(abierta ? Icons.expand_more : Icons.chevron_right, size: 18),
-                                    )
-                                  : null,
-                            ),
-                            Tooltip(
-                              message: heredada
-                                  ? 'Incluido con «${filas[por].texto}». Quita la marca para dejarlo fuera.'
-                                  : '',
-                              child: Checkbox(
-                                visualDensity: VisualDensity.compact,
-                                tristate: true,
-                                // A medias si no va entera pero hay algo marcado dentro.
-                                value: por != null
-                                    ? true
-                                    : _dentro(filas, i).any((j) => e.marcados.contains(filas[j].clave))
-                                    ? null
-                                    : false,
-                                onChanged: (_) => _alternar(filas, i),
+              return AyudaRaton(
+                mensaje: _ayuda(x),
+                child: InkWell(
+                  onTap: () => _alternar(filas, i),
+                  onDoubleTap: tieneDentro ? plegar : null,
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: _ancho('nombre', 380),
+                        child: Padding(
+                          padding: EdgeInsets.only(left: 4.0 + x.nivel * 20),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 22,
+                                child: tieneDentro
+                                    ? InkResponse(
+                                        radius: 14,
+                                        onTap: plegar,
+                                        child: Icon(abierta ? Icons.expand_more : Icons.chevron_right, size: 18),
+                                      )
+                                    : null,
                               ),
-                            ),
-                            Icon(x.icono, size: 18, color: x.color ?? cs.primary),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                x.texto,
-                                maxLines: 1,
-                                softWrap: false,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontWeight: x.negrita ? FontWeight.w600 : null),
+                              Tooltip(
+                                message: heredada
+                                    ? 'Incluido con «${filas[por].texto}». Quita la marca para dejarlo fuera.'
+                                    : '',
+                                child: Checkbox(
+                                  visualDensity: VisualDensity.compact,
+                                  tristate: true,
+                                  // A medias si no va entera pero hay algo marcado dentro.
+                                  value: por != null
+                                      ? true
+                                      : _dentro(filas, i).any((j) => e.marcados.contains(filas[j].clave))
+                                      ? null
+                                      : false,
+                                  onChanged: (_) => _alternar(filas, i),
+                                ),
                               ),
-                            ),
-                          ],
+                              Icon(x.icono, size: 18, color: x.color ?? cs.primary),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  x.texto,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontWeight: x.negrita ? FontWeight.w600 : null),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    SizedBox(
-                      width: _ancho('tamano', 100),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text(
-                          x.tamano == null ? '' : tamanoLegible(x.tamano!),
-                          textAlign: TextAlign.right,
-                          maxLines: 1,
-                          softWrap: false,
-                          style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                      SizedBox(
+                        width: _ancho('tamano', 100),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Text(
+                            x.tamano == null ? '' : tamanoLegible(x.tamano!),
+                            textAlign: TextAlign.right,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                          ),
                         ),
                       ),
-                    ),
-                    SizedBox(
-                      width: _ancho('tipo', 150),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text(
-                          x.tipo,
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                      SizedBox(
+                        width: _ancho('tipo', 150),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Text(
+                            x.tipo,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             },
