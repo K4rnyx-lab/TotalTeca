@@ -29,6 +29,7 @@ const _tipoCba = XTypeGroup(label: 'Catálogos de CD Bank (*.cba)', extensions: 
 Future<void> mostrarError(BuildContext context, Object e) => showDialog<void>(
   context: context,
   builder: (c) => AlertDialog(
+    scrollable: true,
     icon: const Icon(Icons.error_outline, color: Colors.red),
     title: const Text('No se ha podido completar'),
     content: SelectableText(e.toString()),
@@ -46,6 +47,7 @@ Future<bool> confirmar(
     await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
+        scrollable: true,
         title: Text(titulo),
         content: Text(texto),
         actions: [
@@ -87,6 +89,7 @@ Future<bool> puedeCerrarCatalogo(BuildContext context, EstadoApp estado, [Sesion
   final r = await showDialog<String>(
     context: context,
     builder: (d) => AlertDialog(
+      scrollable: true,
       icon: const Icon(Icons.save_outlined),
       title: Text('¿Guardar los cambios en «${p.basename(c.ruta)}»?'),
       content: const Text('Si no los guardas, se perderán los cambios hechos desde que lo abriste o guardaste.'),
@@ -308,6 +311,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
     final donde = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
+        scrollable: true,
         icon: const Icon(Icons.download_outlined),
         title: const Text('Importar catálogo de CD Bank'),
         content: Text(
@@ -339,6 +343,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
       final que = await showDialog<String>(
         context: context,
         builder: (d) => AlertDialog(
+          scrollable: true,
           icon: const Icon(Icons.warning_amber_rounded),
           title: const Text('Ese catálogo ya existe'),
           content: Text(
@@ -430,6 +435,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
   await showDialog<void>(
     context: context,
     builder: (d) => AlertDialog(
+      scrollable: true,
       icon: const Icon(Icons.check_circle_outline, color: Colors.green),
       title: const Text('Catálogo de CD Bank importado'),
       content: _Tabla([
@@ -459,6 +465,7 @@ Future<void> nuevoGrupo(BuildContext context, EstadoApp estado) async {
   final nombre = await showDialog<String>(
     context: context,
     builder: (d) => AlertDialog(
+      scrollable: true,
       title: Text(padre == null ? 'Nuevo grupo' : 'Nuevo grupo dentro de «${padre.nombre}»'),
       content: TextField(
         controller: ctl,

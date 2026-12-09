@@ -1,0 +1,221 @@
+// Revisión de que nada se salga de la pantalla: abre cada pantalla con ventanas pequeñas
+// (800×600 y 1024×600) y muchos elementos, y falla si algo se desborda.
+//   TOTALTECA_LIB=../build/libtotalteca.so flutter test test/pantallas_pequenas_test.dart
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:totalteca/estado.dart';
+import 'package:totalteca/main.dart';
+import 'package:totalteca/pantallas/marcas.dart';
+import 'package:totalteca/pantallas/menus.dart';
+import 'package:totalteca/pantallas/propiedades.dart';
+import 'package:totalteca/nucleo/modelos.dart';
+import 'package:totalteca/util/conectadas.dart';
+
+const tamanos = [Size(800, 600), Size(1024, 600)];
+
+List<UnidadConectada> conectadasDePrueba() => [
+  for (var i = 0; i < 14; i++)
+    UnidadConectada(
+      '${String.fromCharCode(68 + i)}:\\',
+      Volumen.desdeJson({
+        'root': '${String.fromCharCode(68 + i)}:\\',
+        'label': 'Unidad con un nombre bastante largo número $i',
+        'serial': 'ABCD-${1000 + i}',
+        'filesystem': 'NTFS',
+        'media_type': i % 4,
+        'capacity': 64000000000,
+        'free': 1000000000 * (i + 1),
+        'external': i.isOdd,
+      }),
+      null,
+    ),
+];
+
+void main() {
+  late Directory trabajo, datos;
+  late String catalogo;
+  final errores = <String>[], problemas = <String>[];
+  FlutterExceptionHandler? anterior;
+
+  setUpAll(() async {
+    // Fuentes reales (las de prueba tienen todas las letras igual de anchas y exageran).
+    final fuentes = p.join(
+      Platform.environment['FLUTTER_ROOT'] ?? '/opt/flutter',
+      'bin/cache/artifacts/material_fonts',
+    );
+    final roboto = FontLoader('Roboto');
+    for (final n in ['Regular', 'Medium', 'Bold', 'Italic']) {
+      roboto.addFont(File(p.join(fuentes, 'Roboto-$n.ttf')).readAsBytes().then(ByteData.sublistView));
+    }
+    await roboto.load();
+    final iconos = FontLoader('MaterialIcons')
+      ..addFont(File(p.join(fuentes, 'MaterialIcons-Regular.otf')).readAsBytes().then(ByteData.sublistView));
+    await iconos.load();
+    trabajo = Directory.systemTemp.createTempSync('tt_pantallas_');
+    datos = Directory.systemTemp.createTempSync('tt_pantallas_datos_');
+    for (var i = 0; i < 30; i++) {
+      final d = Directory(p.join(datos.path, 'Carpeta con un nombre largo $i'))..createSync();
+      File(p.join(d.path, 'archivo de prueba con nombre largo $i.txt')).writeAsStringSync('x' * (i + 1));
+    }
+    catalogo = p.join(trabajo.path, 'Catálogo de prueba con un nombre bastante largo.tteca');
+    final e = EstadoApp(Ajustes.enMemoria());
+    await e.abrir(catalogo);
+    final c = e.catalogo!;
+    final grupos = [for (var i = 0; i < 12; i++) c.crearGrupo('Grupo con nombre largo $i')];
+    for (var i = 0; i < 25; i++) {
+      await c.anadirUnidad(datos.path, nombre: 'Disco de copia de seguridad número $i', grupo: grupos[i % 12]);
+    }
+    for (var i = 0; i < 30; i++) {
+      c.crearEtiqueta('Etiqueta de prueba $i', color: coloresEtiqueta[i % coloresEtiqueta.length]);
+    }
+    await c.guardar();
+    e.cerrarTodos();
+    for (var i = 1; i < 5; i++) {
+      File(catalogo).copySync(p.join(trabajo.path, 'Otro catálogo también con nombre largo $i.tteca'));
+    }
+  });
+  tearDownAll(() {
+    trabajo.deleteSync(recursive: true);
+    datos.deleteSync(recursive: true);
+  });
+
+  Future<EstadoApp> montar(WidgetTester tester, Size tam, {double escala = 1.0}) async {
+    tester.view.physicalSize = tam;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    errores.clear();
+    problemas.clear();
+    anterior = FlutterError.onError;
+    FlutterError.onError = (d) => errores.add(d.toString().split('\n').take(40).join('\n'));
+    final a = Ajustes.enMemoria()
+      ..abrirUltimos = false
+      ..escalaTexto = escala
+      ..recientes = [for (var i = 0; i < 40; i++) 'C:\\Usuarios\\Alguien\\Documentos\\Catálogos\\Catálogo $i.tteca'];
+    final e = EstadoApp(a);
+    await tester.pumpWidget(TotalTecaApp(estado: e));
+    e.conectadas.lista = conectadasDePrueba();
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    e.conectadas.notifyListeners();
+    await tester.pump();
+    return e;
+  }
+
+  Future<void> revisar(WidgetTester tester, String donde) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    if (const bool.fromEnvironment('CAPTURAS') && tester.view.physicalSize.width == 800) {
+      await expectLater(
+        find.byType(TotalTecaApp),
+        matchesGoldenFile(
+          'capturas/${donde.replaceAll(' ', '_')}_${MediaQuery.textScalerOf(tester.element(find.byType(Scaffold).first)).scale(10).round()}.png',
+        ),
+      );
+    }
+    for (final x in errores) {
+      problemas.add('[$donde] $x');
+    }
+    errores.clear();
+  }
+
+  Future<void> terminar(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    FlutterError.onError = anterior;
+    if (problemas.isNotEmpty) debugPrint(problemas.join('\n---\n'));
+    expect(problemas, isEmpty);
+  }
+
+  for (final tam in tamanos) {
+    for (final escala in [1.0, 1.3]) {
+      final nombre = '${tam.width.toInt()}×${tam.height.toInt()} texto $escala';
+      testWidgets('Inicio sin catálogo, $nombre', (tester) async {
+        final e = await montar(tester, tam, escala: escala);
+        await revisar(tester, 'Inicio');
+        e.cerrarTodos();
+        await terminar(tester);
+      });
+
+      testWidgets('módulos con catálogo, $nombre', (tester) async {
+        final e = await montar(tester, tam, escala: escala);
+        await tester.runAsync(() => e.abrir(catalogo));
+        await revisar(tester, 'Catálogo');
+        e.verInicio();
+        await revisar(tester, 'Inicio con catálogo');
+        for (final m in Modulo.values) {
+          e.cambiarModulo(m);
+          await tester.pump();
+          for (var i = 0; i < 20 && (i < 2 || e.tarea != null); i++) {
+            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+            await tester.pump();
+          }
+          await revisar(tester, m.name);
+        }
+        e.cerrarTodos();
+        await terminar(tester);
+      });
+
+      testWidgets('casos con muchos elementos, $nombre', (tester) async {
+        final e = await montar(tester, tam, escala: escala);
+        final otros = trabajo.listSync().whereType<File>().map((f) => f.path).where((x) => x != catalogo).toList();
+        for (final r in [...otros, catalogo]) {
+          await tester.runAsync(() => e.abrir(r));
+        }
+        // Todo desplegado y una unidad elegida (lista de su contenido y ficha).
+        for (final s in e.sesiones) {
+          s.desplegados.addAll(['r', for (final g in s.grupos) s.rutaGrupo(g.id)]);
+        }
+        final u = e.unidades.first;
+        e.seleccionar(NodoUnidad(u.id));
+        await revisar(tester, 'árbol desplegado');
+        // Muchos avisos de unidades conectadas a la vez.
+        e.conectadas.alCambiar!(e.conectadas.lista, {});
+        await revisar(tester, 'avisos de unidades');
+        e.verInicio();
+        await revisar(tester, 'Inicio con varios catálogos y avisos');
+        e.conectadas.alCambiar!(const [], {for (final x in e.conectadas.lista) x.raiz});
+        // Resultados de búsqueda.
+        e.cambiarModulo(Modulo.buscar);
+        e.resultados = await tester.runAsync(() => e.catalogo!.buscar('archivo'));
+        await revisar(tester, 'resultados de búsqueda');
+        // Resultados de duplicados.
+        e.cambiarModulo(Modulo.duplicados);
+        await tester.pump();
+        await tester.tap(find.text('Buscar duplicados'));
+        for (var i = 0; i < 10 && e.tarea != null; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+          await tester.pump();
+        }
+        await revisar(tester, 'resultados de duplicados');
+        // Cuadros de diálogo con muchos datos.
+        e.cambiarModulo(Modulo.catalogo);
+        await tester.pump();
+        final ctx = tester.element(find.byType(Scaffold).first);
+        for (final (nombre, abrir) in [
+          ('Propiedades de unidad', () => mostrarPropiedadesNodo(ctx, e, NodoUnidad(u.id))),
+          ('Propiedades de grupo', () => mostrarPropiedadesNodo(ctx, e, NodoGrupo(e.grupos.first.id))),
+          ('Mover grupo', () => moverGrupo(ctx, e, e.grupos.last)),
+          ('Mover unidad', () => moverUnidad(ctx, e, u)),
+          ('Eliminar unidad', () => eliminarNodo(ctx, e, NodoUnidad(u.id))),
+          ('Etiquetas', () => gestionarEtiquetas(ctx, e)),
+        ]) {
+          unawaited(abrir());
+          for (var i = 0; i < 4; i++) {
+            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+            await tester.pump();
+          }
+          expect(find.byType(AlertDialog), findsOneWidget, reason: nombre);
+          await revisar(tester, nombre);
+          Navigator.of(tester.element(find.byType(AlertDialog))).pop();
+          await tester.pumpAndSettle();
+        }
+        e.cerrarTodos();
+        await terminar(tester);
+      });
+    }
+  }
+}

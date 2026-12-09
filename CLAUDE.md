@@ -219,6 +219,14 @@ Pedido por el usuario: candado (ajuste `arrastrar`, fijado por defecto) en la ba
 manual: solo desbloqueado se puede arrastrar. Con él abierto también se suben/bajan los catálogos abiertos
 (`moverSesion`, guarda el orden en `abiertos`) y las unidades conectadas (orden «Manual», asa ⠿, `orden_conectadas`
 por número de serie o letra).
-Siguiente sesión (orden): revisar que nada quede fuera de pantalla →
-ayuda completa y manual PDF → portable de pruebas con lista paso a paso (incluir las decisiones de los ayudantes:
+Revisión «nada fuera de pantalla» hecha (09/12/2026): prueba app/test/pantallas_pequenas_test.dart (800×600 y
+1024×600, texto 1,0 y 1,3, fuente Roboto real; muchos recientes, 14 unidades conectadas y sus avisos, 5 catálogos,
+árbol desplegado, resultados de Buscar y Duplicados, diálogos de Propiedades/Mover/Eliminar/Etiquetas); falla si algo
+se desborda. Capturas para revisar a ojo: `--dart-define=CAPTURAS=true --update-goldens` (app/test/capturas, no se sube).
+Arreglos: `BarraAdaptable` (pantallas/adaptable.dart: texto arriba y botones debajo si no caben) en los pies de Buscar,
+Duplicados, Estadísticas e Informes; avisos de unidades en una zona con desplazamiento (máx. 1/3 de la ventana) con
+«Cerrar todos»; panel de unidades y ficha rápida encogen con poco alto; barra de módulos se estrecha y, si no cabe,
+se desplaza con barra visible y rueda (`DesplazableHorizontal`); diálogos con `scrollable: true` o alto según la ventana;
+historial de Buscar no pasa del borde inferior.
+Siguiente sesión (orden): ayuda completa y manual PDF → portable de pruebas con lista paso a paso (incluir las decisiones de los ayudantes:
 préstamos por nombre de unidad, etiquetas no heredadas por el contenido, estadísticas: Documentos incluye textos).

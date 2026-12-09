@@ -185,7 +185,7 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
       title: const Text('Elegir carpetas y archivos'),
       content: SizedBox(
         width: 560,
-        height: 480,
+        height: (MediaQuery.sizeOf(context).height - 280).clamp(160.0, 480.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

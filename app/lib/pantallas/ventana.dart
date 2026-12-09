@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:ui' show AppExitResponse;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
@@ -107,6 +108,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     HardwareKeyboard.instance.removeHandler(_teclaGlobal);
     _canalVentana.setMethodCallHandler(null);
     _ciclo.dispose();
+    _desplAvisos.dispose();
     estado.conectadas
       ..alCambiar = null
       ..alDiscoEnBlanco = null
@@ -180,6 +182,62 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
           ],
         ),
       ),
+    );
+  }
+
+  final _desplAvisos = ScrollController();
+
+  /// Avisos de unidades y discos en blanco. Si son muchos, ocupan como mucho un tercio de la
+  /// ventana y se desplazan (así no empujan el resto fuera de la pantalla).
+  Widget _zonaAvisos(BuildContext context) {
+    final blancos = [
+      for (final u in _avisosBlanco)
+        if (estado.conectadas.lista.any((x) => x.raiz == u.raiz && x.enBlanco)) u,
+    ];
+    final total = _avisos.length + blancos.length;
+    if (total == 0) return const SizedBox.shrink();
+    final lista = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final a in _avisos) ...[_aviso(context, a), const Divider()],
+        for (final u in blancos) ...[_avisoBlanco(context, u), const Divider()],
+      ],
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (total > 1)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 8, 2),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$total avisos de unidades conectadas',
+                    style: Theme.of(context).textTheme.labelLarge,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                TextButton.icon(
+                  icon: const Icon(Icons.clear_all, size: 18),
+                  onPressed: () => setState(() {
+                    _avisos.clear();
+                    _avisosBlanco.clear();
+                  }),
+                  label: const Text('Cerrar todos'),
+                ),
+              ],
+            ),
+          ),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height / 3),
+          child: Scrollbar(
+            controller: _desplAvisos,
+            thumbVisibility: true,
+            child: SingleChildScrollView(controller: _desplAvisos, child: lista),
+          ),
+        ),
+      ],
     );
   }
 
@@ -375,12 +433,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
               _BarraModulos(estado: estado),
               if (_hayCatalogo && !estado.enInicio) _barraHerramientas(context),
               const Divider(),
-              for (final a in _avisos) ...[_aviso(context, a), const Divider()],
-              for (final u in _avisosBlanco)
-                if (estado.conectadas.lista.any((x) => x.raiz == u.raiz && x.enBlanco)) ...[
-                  _avisoBlanco(context, u),
-                  const Divider(),
-                ],
+              _zonaAvisos(context),
               Expanded(
                 child: Stack(
                   children: [
@@ -545,6 +598,45 @@ class _Separador extends StatelessWidget {
 }
 
 /// Barra de módulos con botones grandes de icono y texto.
+/// Contenido que se desplaza a lo ancho con una barra visible; la rueda del ratón también
+/// lo mueve (en Windows la rueda solo desplaza en vertical).
+class DesplazableHorizontal extends StatefulWidget {
+  const DesplazableHorizontal({super.key, required this.child});
+  final Widget child;
+  @override
+  State<DesplazableHorizontal> createState() => _DesplazableHorizontalState();
+}
+
+class _DesplazableHorizontalState extends State<DesplazableHorizontal> {
+  final _ctl = ScrollController();
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerSignal: (ev) {
+      if (ev is PointerScrollEvent && _ctl.hasClients) {
+        final p = _ctl.position;
+        _ctl.jumpTo((p.pixels + ev.scrollDelta.dy + ev.scrollDelta.dx).clamp(0.0, p.maxScrollExtent));
+      }
+    },
+    child: Scrollbar(
+      controller: _ctl,
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        controller: _ctl,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.only(bottom: 8),
+        child: widget.child,
+      ),
+    ),
+  );
+}
+
 class _BarraModulos extends StatelessWidget {
   const _BarraModulos({required this.estado});
   final EstadoApp estado;
@@ -556,6 +648,7 @@ class _BarraModulos extends StatelessWidget {
     final fondo = oscuro ? cs.primaryContainer : cs.primary;
     final frente = oscuro ? cs.onPrimaryContainer : cs.onPrimary;
     final hay = estado.catalogo != null;
+    var ancho = 106.0;
     Widget modulo(IconData i, String t, {Modulo? m, String? fase, VoidCallback? accion, bool? activoSiempre}) {
       final activo = activoSiempre ?? (m != null && estado.modulo == m && hay && !estado.enInicio);
       final habilitado = accion != null || (m != null && hay);
@@ -569,7 +662,7 @@ class _BarraModulos extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             onTap: !habilitado ? null : accion ?? () => estado.cambiarModulo(m!),
             child: Container(
-              width: 106,
+              width: ancho,
               padding: const EdgeInsets.symmetric(vertical: 8),
               decoration: BoxDecoration(
                 color: activo ? frente.withValues(alpha: 0.18) : null,
@@ -605,10 +698,11 @@ class _BarraModulos extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
+              // Los módulos se estrechan para caber; si aun así no caben (ventana muy estrecha),
+              // se desplazan con una barra visible (y con la rueda del ratón).
+              child: LayoutBuilder(
+                builder: (context, caja) {
+                  List<Widget> botones() => [
                     modulo(
                       Icons.home_outlined,
                       'Inicio',
@@ -631,8 +725,12 @@ class _BarraModulos extends StatelessWidget {
                       modulo(Icons.local_fire_department_outlined, 'Grabar', fase: 'fase 6'),
                     ],
                     modulo(Icons.summarize_outlined, 'Informes', m: Modulo.informes),
-                  ],
-                ),
+                  ];
+                  final n = botones().length;
+                  ancho = (caja.maxWidth / n).clamp(72.0, 106.0);
+                  final fila = Row(children: botones());
+                  return n * ancho <= caja.maxWidth ? fila : DesplazableHorizontal(child: fila);
+                },
               ),
             ),
             PopupMenuButton<Object>(

@@ -1,5 +1,6 @@
 // TotalTeca 2026 – módulo Buscar: opciones a la izquierda, resultados en el
 // centro y botón de acción grande debajo.
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -9,6 +10,7 @@ import '../util/ayuda_raton.dart';
 import '../util/busquedas_guardadas.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
+import 'adaptable.dart';
 import 'catalogo_vista.dart' show ayudaEntrada;
 import 'iconos.dart';
 import 'marcas.dart';
@@ -94,6 +96,12 @@ class _VistaBuscarState extends State<VistaBuscar> {
           final lista = _sugeridas;
           if (lista.isEmpty) return const SizedBox.shrink();
           final ancho = (_enlace.leaderSize?.width ?? 400);
+          // Alto disponible bajo la barra: la lista nunca pasa del borde inferior de la ventana.
+          final campoCaja = this.context.findRenderObject() as RenderBox?;
+          final abajo = campoCaja == null || !campoCaja.attached
+              ? 200.0
+              : campoCaja.localToGlobal(Offset.zero).dy + (_enlace.leaderSize?.height ?? 56) + 12;
+          final altoMax = (MediaQuery.sizeOf(context).height - abajo - 8).clamp(120.0, 420.0);
           return Positioned(
             width: ancho,
             child: CompositedTransformFollower(
@@ -107,7 +115,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                   borderRadius: BorderRadius.circular(6),
                   clipBehavior: Clip.antiAlias,
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 420),
+                    constraints: BoxConstraints(maxHeight: altoMax),
                     child: ListView(
                       shrinkWrap: true,
                       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -263,6 +271,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
     final n = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
+        scrollable: true,
         title: Text(titulo),
         content: SizedBox(
           width: 380,
@@ -733,18 +742,16 @@ class _VistaBuscarState extends State<VistaBuscar> {
               const Divider(),
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        e.resultados == null
-                            ? 'Sin tildes ni mayúsculas: «cancion» encuentra «Canción».'
-                            : e.resultados!.length >= _limite
-                            ? 'Se muestran los ${miles(_limite)} primeros resultados; afina la búsqueda para ver otros.'
-                            : cuenta(e.resultados!.length, 'resultado', 'resultados'),
-                        style: TextStyle(color: cs.onSurfaceVariant),
-                      ),
-                    ),
+                child: BarraAdaptable(
+                  principal: Text(
+                    e.resultados == null
+                        ? 'Sin tildes ni mayúsculas: «cancion» encuentra «Canción».'
+                        : e.resultados!.length >= _limite
+                        ? 'Se muestran los ${miles(_limite)} primeros resultados; afina la búsqueda para ver otros.'
+                        : cuenta(e.resultados!.length, 'resultado', 'resultados'),
+                    style: TextStyle(color: cs.onSurfaceVariant),
+                  ),
+                  acciones: [
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                       onPressed: _limpiar,

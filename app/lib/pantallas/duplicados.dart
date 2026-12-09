@@ -3,6 +3,7 @@
 // resultados en el centro y botones abajo, como en Buscar.
 //
 // Solo muestra lo repetido: no borra nada ni del catálogo ni de los discos.
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +13,7 @@ import '../nucleo/modelos.dart';
 import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
+import 'adaptable.dart';
 import 'iconos.dart';
 import 'informes.dart' show avisarInformeCreado, elegirDestinoInforme, formatosInforme;
 import 'menus.dart' show copiarRuta, irAEntrada;
@@ -193,6 +195,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
           final t = Theme.of(d).textTheme;
           final cs = Theme.of(d).colorScheme;
           return AlertDialog(
+            scrollable: true,
             icon: const Icon(Icons.summarize_outlined),
             title: const Text('Informe de duplicados'),
             content: SizedBox(
@@ -747,21 +750,19 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        r == null
-                            ? 'Duplicados de ${e.catalogo?.nombre ?? 'el catálogo'}'
-                            : r.grupos.isEmpty
-                            ? 'Sin duplicados'
-                            : '${cuenta(r.grupos.length, 'grupo', 'grupos')} · '
-                                  '${cuenta(r.copiasDeMas, 'copia de más', 'copias de más')} · '
-                                  'se liberarían ${tamanoLegible(r.ahorroTotal)}',
-                        style: t.titleMedium,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
+                child: BarraAdaptable(
+                  principal: Text(
+                    r == null
+                        ? 'Duplicados de ${e.catalogo?.nombre ?? 'el catálogo'}'
+                        : r.grupos.isEmpty
+                        ? 'Sin duplicados'
+                        : '${cuenta(r.grupos.length, 'grupo', 'grupos')} · '
+                              '${cuenta(r.copiasDeMas, 'copia de más', 'copias de más')} · '
+                              'se liberarían ${tamanoLegible(r.ahorroTotal)}',
+                    style: t.titleMedium,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  acciones: [
                     if (r != null && r.grupos.isNotEmpty) ...[
                       const Text('Ordenar por '),
                       DropdownButton<String>(
@@ -790,25 +791,24 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                       ),
                     ],
                   ],
+                  anchoMinimo: 600,
                 ),
               ),
               Expanded(child: _resultados(context)),
               const Divider(),
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        r == null
-                            ? 'Busca archivos y carpetas repetidos en varias unidades o carpetas.'
-                            : r.encontrados > r.grupos.length
-                            ? 'Se muestran los ${miles(r.grupos.length)} grupos que más espacio liberan de '
-                                  '${miles(r.encontrados)}; el informe los incluye todos.'
-                            : 'Doble clic en una copia para verla en el catálogo.',
-                        style: TextStyle(color: cs.onSurfaceVariant),
-                      ),
-                    ),
+                child: BarraAdaptable(
+                  principal: Text(
+                    r == null
+                        ? 'Busca archivos y carpetas repetidos en varias unidades o carpetas.'
+                        : r.encontrados > r.grupos.length
+                        ? 'Se muestran los ${miles(r.grupos.length)} grupos que más espacio liberan de '
+                              '${miles(r.encontrados)}; el informe los incluye todos.'
+                        : 'Doble clic en una copia para verla en el catálogo.',
+                    style: TextStyle(color: cs.onSurfaceVariant),
+                  ),
+                  acciones: [
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                       onPressed: libre && r != null && r.grupos.isNotEmpty ? _crearInforme : null,

@@ -5,6 +5,7 @@
 // Gráficos dibujados con CustomPaint (sin bibliotecas). Colores de las categorías: paleta
 // categórica comprobada para daltonismo, con un tono para el tema claro y otro para el oscuro.
 // Al pasar el ratón por una barra sale el valor exacto.
+
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +15,7 @@ import '../nucleo/estadisticas.dart';
 import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
+import 'adaptable.dart';
 import 'iconos.dart';
 import 'informes.dart' show avisarInformeCreado, elegirDestinoInforme, formatosInforme;
 
@@ -103,6 +105,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
       context: context,
       builder: (d) => StatefulBuilder(
         builder: (d, ponerEstado) => AlertDialog(
+          scrollable: true,
           icon: const Icon(Icons.summarize_outlined),
           title: const Text('Informe de estadísticas'),
           content: SizedBox(
@@ -211,15 +214,13 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
         const Divider(height: 1),
         Padding(
           padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Pasa el ratón por una barra para ver su valor exacto. Tamaños en unidades decimales '
-                  '(1 GB = 1000 MB).',
-                  style: TextStyle(color: cs.onSurfaceVariant),
-                ),
-              ),
+          child: BarraAdaptable(
+            principal: Text(
+              'Pasa el ratón por una barra para ver su valor exacto. Tamaños en unidades decimales '
+              '(1 GB = 1000 MB).',
+              style: TextStyle(color: cs.onSurfaceVariant),
+            ),
+            acciones: [
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                 onPressed: libre && e.catalogo != null ? _calcular : null,
@@ -241,6 +242,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
                 label: const Text('Cerrar'),
               ),
             ],
+            anchoMinimo: 720,
           ),
         ),
       ],
