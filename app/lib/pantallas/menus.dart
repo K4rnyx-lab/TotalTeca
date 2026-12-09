@@ -982,3 +982,67 @@ Future<void> editarNotasEntrada(BuildContext context, EstadoApp e, Entrada x) as
     if (context.mounted) await mostrarError(context, '$err');
   }
 }
+
+/// Botón derecho en el hueco del árbol (fuera de las filas): lo general de los catálogos.
+Future<void> menuHuecoArbol(BuildContext context, EstadoApp e, Offset pos) async {
+  final libre = e.tarea == null;
+  VoidCallback? si(bool ok, VoidCallback f) => ok && libre ? f : null;
+  final recientes = [
+    for (final r in e.ajustes.recientes)
+      if (e.sesionDe(r) == null) r,
+  ];
+  final sinGuardar = [
+    for (final s in e.sesiones)
+      if (s.catalogo?.cambiosSinGuardar ?? false) s,
+  ];
+  await _mostrar(context, pos, [
+    _opcion(Icons.note_add_outlined, 'Nuevo catálogo…', si(true, () => nuevoCatalogo(context, e)), atajo: 'Ctrl+N'),
+    _opcion(Icons.folder_open_outlined, 'Abrir catálogo…', si(true, () => abrirCatalogo(context, e)), atajo: 'Ctrl+O'),
+    if (recientes.isNotEmpty)
+      _opcion(
+        Icons.history,
+        'Abrir reciente ▸',
+        si(true, () async {
+          final r = await _mostrarRecientes(context, pos, recientes);
+          if (r != null && context.mounted) await abrirCatalogo(context, e, r);
+        }),
+      ),
+    _opcion(
+      Icons.download_outlined,
+      'Importar de CD Bank…',
+      si(true, () => importarCdBank(context, e)),
+      atajo: 'Ctrl+I',
+    ),
+    const PopupMenuDivider(),
+    _opcion(
+      Icons.save_outlined,
+      sinGuardar.length > 1 ? 'Guardar todos (${sinGuardar.length})' : 'Guardar todos',
+      si(sinGuardar.isNotEmpty, () async {
+        final activo = e.sesion;
+        for (final s in sinGuardar) {
+          if (!context.mounted) return;
+          e.activar(s);
+          await guardarCatalogo(context, e);
+        }
+        if (e.sesiones.contains(activo)) e.activar(activo);
+      }),
+    ),
+  ]);
+}
+
+/// Submenú «Abrir reciente ▸» (se abre en el mismo sitio, con barra si hay muchos).
+Future<String?> _mostrarRecientes(BuildContext context, Offset pos, List<String> recientes) {
+  final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
+  return showMenu<String>(
+    context: context,
+    position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
+    items: [
+      for (final r in recientes)
+        PopupMenuItem(
+          value: r,
+          height: 38,
+          child: Tooltip(message: r, child: Text(p.basename(r))),
+        ),
+    ],
+  );
+}
