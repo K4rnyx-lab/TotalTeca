@@ -249,3 +249,6 @@ para la ventana de ayuda (F1 = tema de la pantalla, botón ?, índice, buscador;
 --update-goldens` (crea «/Discos de ejemplo» y usa /dev/shm). Las pruebas de pantalla van ahora como Windows
 (`debugDefaultTargetPlatformOverride`) con Roboto en lugar de Segoe UI (`test/fuentes_prueba.dart`). zstd se compila desde
 sus fuentes (su CMake rompía la instalación en Windows).
+Plan hasta la 1.0 (decidido por el usuario el 09/12/2026): 1) pruebas de la portable (lista en docs/pruebas-portable.md) y
+arreglos; 2) en el mismo paso: inglés (programa, ayuda y manual; idioma en el primer arranque y en Inicio), retoques de la
+ayuda, casillas al pasar el ratón (como el Explorador) y tutorial inicial; 3) instalador.
