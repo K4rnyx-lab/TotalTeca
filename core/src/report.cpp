@@ -990,11 +990,38 @@ std::vector<size_t> column_chars(const ReportTable& t, size_t ncols) {
 
 bool is_right(const ReportTable& t, size_t i) { return i < t.right_align.size() && t.right_align[i]; }
 
-// Las tablas anchas se ponen en horizontal en Word y Writer.
-bool landscape(const std::vector<size_t>& w) {
+// Todos los informes van en A4 vertical (decisión del usuario). Las tablas anchas llevan la letra un
+// poco más pequeña y, si no caben, se estrechan primero las columnas con los textos más largos.
+bool ancha(const std::vector<size_t>& w) {
     size_t total = 0;
     for (auto x : w) total += x;
     return w.size() > 6 || total > 90;
+}
+
+// Anchos (en caracteres) que caben en [cabe]: las columnas cortas (números, fechas) se quedan como están
+// y las largas (nombres, carpetas) se recortan todas al mismo límite, el mayor que deja caber la tabla.
+std::vector<double> anchos_a4(const std::vector<size_t>& w, double cabe) {
+    // Cada columna, con el margen de la celda (unos 2 caracteres), para que lo corto no se parta.
+    std::vector<double> r;
+    for (auto x : w) r.push_back(static_cast<double>(x) + 2.5);
+    double suma = 0;
+    for (auto x : r) suma += x;
+    if (suma <= cabe || r.empty()) return r;
+    std::vector<double> orden = r;
+    std::sort(orden.begin(), orden.end());
+    double fijas = 0, limite = cabe / static_cast<double>(r.size());
+    for (size_t i = 0; i < orden.size(); ++i) {
+        const double quedan = static_cast<double>(orden.size() - i);
+        const double l = (cabe - fijas) / quedan;
+        if (orden[i] > l) {
+            limite = l;
+            break;
+        }
+        fijas += orden[i];
+        limite = orden[i];
+    }
+    for (auto& x : r) x = std::min(x, limite);
+    return r;
 }
 
 std::string cell_at(const std::vector<std::string>& r, size_t i) { return i < r.size() ? r[i] : std::string(); }
@@ -1067,6 +1094,7 @@ std::string render_xlsx(const ReportTable& t) {
     std::string sheet = std::string(kXmlHead) +
         "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" "
         "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">";
+    sheet += "<sheetPr><pageSetUpPr fitToPage=\"1\"/></sheetPr>";
     // Encabezados siempre visibles al desplazarse.
     sheet += "<sheetViews><sheetView workbookViewId=\"0\"><pane ySplit=\"" + std::to_string(header_row) +
              "\" topLeftCell=\"A" + std::to_string(header_row + 1) +
@@ -1080,7 +1108,8 @@ std::string render_xlsx(const ReportTable& t) {
     }
     sheet += "<sheetData>" + data + "</sheetData>";
     sheet += "<pageMargins left=\"0.7\" right=\"0.7\" top=\"0.75\" bottom=\"0.75\" header=\"0.3\" footer=\"0.3\"/>";
-    if (landscape(widths)) sheet += "<pageSetup orientation=\"landscape\"/>";
+    // Al imprimir: A4 vertical, ajustado al ancho de la hoja.
+    sheet += "<pageSetup paperSize=\"9\" orientation=\"portrait\" fitToWidth=\"1\" fitToHeight=\"0\"/>";
     sheet += "</worksheet>";
 
     ZipWriter z;
@@ -1140,16 +1169,16 @@ std::string docx_para(const std::string& text, const std::string& rpr, const std
 std::string render_docx(const ReportTable& t) {
     const size_t ncols = column_count(t);
     const auto widths = column_chars(t, ncols);
-    const bool wide = landscape(widths);
-    // A4 con márgenes de 2 cm; medidas en veinteavos de punto.
-    const int text_w = wide ? 16838 - 2 * 1134 : 11906 - 2 * 1134;
-    size_t total_chars = 0;
-    for (auto x : widths) total_chars += x;
+    const bool wide = ancha(widths);
+    // A4 vertical con márgenes de 2 cm; medidas en veinteavos de punto. Caben unos 86 caracteres con
+    // letra de 9 puntos y 96 con la de 8 (la de las tablas anchas), contando el margen de cada celda.
+    const int text_w = 11906 - 2 * 1134;
+    const auto aj = anchos_a4(widths, wide ? 96 : 86);
+    double total_chars = 0;
+    for (auto x : aj) total_chars += x;
     std::vector<int> tw(ncols);
     for (size_t i = 0; i < ncols; ++i)
-        tw[i] = total_chars ? static_cast<int>(static_cast<double>(text_w) * static_cast<double>(widths[i]) /
-                                               static_cast<double>(total_chars))
-                            : text_w;
+        tw[i] = total_chars > 0 ? static_cast<int>(static_cast<double>(text_w) * aj[i] / total_chars) : text_w;
 
     std::string body;
     body += docx_para(t.title, "<w:b/><w:color w:val=\"0F766E\"/><w:sz w:val=\"32\"/><w:szCs w:val=\"32\"/>",
@@ -1179,7 +1208,7 @@ std::string render_docx(const ReportTable& t) {
                 body += "</w:tcPr>";
                 std::string rpr = kind ? "<w:b/>" : "";
                 if (kind == 1) rpr += "<w:color w:val=\"FFFFFF\"/>";
-                rpr += "<w:sz w:val=\"18\"/><w:szCs w:val=\"18\"/>";
+                rpr += wide ? "<w:sz w:val=\"16\"/><w:szCs w:val=\"16\"/>" : "<w:sz w:val=\"18\"/><w:szCs w:val=\"18\"/>";
                 std::string ppr = "<w:spacing w:before=\"20\" w:after=\"20\"/>";
                 if (is_right(t, i)) ppr += "<w:jc w:val=\"right\"/>";
                 body += docx_para(cell_at(r, i), rpr, ppr);
@@ -1197,8 +1226,7 @@ std::string render_docx(const ReportTable& t) {
     for (auto& n : t.notes)
         body += docx_para(n, "<w:i/><w:color w:val=\"6B7280\"/><w:sz w:val=\"18\"/><w:szCs w:val=\"18\"/>");
 
-    body += wide ? "<w:sectPr><w:pgSz w:w=\"16838\" w:h=\"11906\" w:orient=\"landscape\"/>"
-                 : "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>";
+    body += "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>";
     body += "<w:pgMar w:top=\"1134\" w:right=\"1134\" w:bottom=\"1134\" w:left=\"1134\" w:header=\"709\" "
             "w:footer=\"709\" w:gutter=\"0\"/></w:sectPr>";
 
@@ -1317,8 +1345,8 @@ std::string render_ods(const ReportTable& t) {
 std::string render_odt(const ReportTable& t) {
     const size_t ncols = column_count(t);
     const auto widths = column_chars(t, ncols);
-    const bool wide = landscape(widths);
-    const double text_w = wide ? 29.7 - 4.0 : 21.0 - 4.0;  // A4 con márgenes de 2 cm
+    const double text_w = 21.0 - 4.0;  // A4 vertical con márgenes de 2 cm
+    const auto aj = anchos_a4(widths, ancha(widths) ? 96 : 86);
 
     std::string auto_styles = "<office:automatic-styles>";
     auto_styles += "<style:style style:name=\"Tabla\" style:family=\"table\"><style:table-properties style:width=\"" +
@@ -1326,7 +1354,7 @@ std::string render_odt(const ReportTable& t) {
     for (size_t i = 0; i < ncols; ++i)
         auto_styles += "<style:style style:name=\"Tabla.C" + std::to_string(i + 1) +
                        "\" style:family=\"table-column\"><style:table-column-properties style:rel-column-width=\"" +
-                       std::to_string(widths[i] * 100) + "*\"/></style:style>";
+                       std::to_string(static_cast<long>(aj[i] * 100)) + "*\"/></style:style>";
     auto_styles +=
         "<style:style style:name=\"Celda\" style:family=\"table-cell\"><style:table-cell-properties "
         "fo:padding=\"0.05cm\" fo:border=\"0.5pt solid #9ca3af\"/></style:style>"
@@ -1385,12 +1413,11 @@ std::string render_odt(const ReportTable& t) {
     std::string content = std::string(kXmlHead) + "<office:document-content" + kOdfNs + ">" + auto_styles +
                           "<office:body><office:text>" + body + "</office:text></office:body></office:document-content>";
 
-    // Página A4 (horizontal si la tabla es ancha) con márgenes de 2 cm.
+    // Página A4 vertical con márgenes de 2 cm.
     std::string styles = std::string(kXmlHead) + "<office:document-styles" + kOdfNs + "><office:styles/>"
         "<office:automatic-styles><style:page-layout style:name=\"Pagina\"><style:page-layout-properties "
-        "fo:page-width=\"" + cm(wide ? 29.7 : 21.0) + "\" fo:page-height=\"" + cm(wide ? 21.0 : 29.7) +
-        "\" style:print-orientation=\"" + (wide ? "landscape" : "portrait") +
-        "\" fo:margin-top=\"2cm\" fo:margin-bottom=\"2cm\" fo:margin-left=\"2cm\" fo:margin-right=\"2cm\"/>"
+        "fo:page-width=\"" + cm(21.0) + "\" fo:page-height=\"" + cm(29.7) +
+        "\" style:print-orientation=\"portrait\" fo:margin-top=\"2cm\" fo:margin-bottom=\"2cm\" fo:margin-left=\"2cm\" fo:margin-right=\"2cm\"/>"
         "</style:page-layout></office:automatic-styles>"
         "<office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"Pagina\"/>"
         "</office:master-styles></office:document-styles>";
@@ -1506,16 +1533,16 @@ std::string render_report(const ReportTable& t0, ReportFormat f) {
             // horizontal, y si aun así no cabe, las columnas se estrechan para que quepa (A4, márgenes de 2 cm).
             const size_t ncols = column_count(t);
             const auto chars = column_chars(t, ncols);
-            const bool wide = landscape(chars);
-            const int util = wide ? 16838 - 2 * 1134 : 11906 - 2 * 1134;
+            const bool wide = ancha(chars);
+            const int util = 11906 - 2 * 1134;
+            const auto aj = anchos_a4(chars, wide ? 96 : 86);
+            double suma = 0;
+            for (auto x : aj) suma += x;
             std::vector<int> tw(ncols);
-            int suma = 0;
-            for (size_t i = 0; i < ncols; ++i) suma += tw[i] = std::max(700, static_cast<int>(chars[i]) * 115 + 160);
-            if (suma > util)
-                for (auto& x : tw) x = x * util / suma;
-            out += "{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0\\fswiss Segoe UI;}}\\f0\\fs20\n";
-            out += wide ? "\\paperw16838\\paperh11906\\landscape\\margl1134\\margr1134\\margt1134\\margb1134\n"
-                        : "\\paperw11906\\paperh16838\\margl1134\\margr1134\\margt1134\\margb1134\n";
+            for (size_t i = 0; i < ncols; ++i) tw[i] = suma > 0 ? static_cast<int>(util * aj[i] / suma) : util;
+            out += std::string("{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0\\fswiss Segoe UI;}}\\f0") +
+                   (wide ? "\\fs16\n" : "\\fs18\n");
+            out += "\\paperw11906\\paperh16838\\margl1134\\margr1134\\margt1134\\margb1134\n";
             out += "{\\b\\fs28 " + rtf_escape(t.title) + "}\\par\n" + rtf_escape(t.subtitle) + "\\par\\par\n";
             auto row = [&](const std::vector<std::string>& r, bool bold) {
                 out += "\\trowd\\trgaph80";
