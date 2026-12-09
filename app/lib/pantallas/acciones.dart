@@ -644,7 +644,11 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
   int? nueva;
   final ok = await _intentar(context, () async {
     if (e.actualizar != null) {
-      await estado.enTarea('Actualizando ${e.nombre}…', () => c.actualizarUnidad(ruta, e.actualizar!), lectura: true);
+      await estado.enTarea(
+        'Actualizando ${e.nombre}…',
+        () => c.actualizarUnidad(ruta, e.actualizar!, solo: e.soloCambiado ? e.solo : null),
+        lectura: true,
+      );
     } else {
       final grupo = dest?.grupoFinal() ?? e.grupo;
       for (final l in lecturas) {
@@ -696,8 +700,12 @@ class _EleccionLectura {
     this.solo = const [],
     this.porSeparado = false,
     this.discoMB,
+    this.soloCambiado = false,
   });
   final String nombre;
+
+  /// Al actualizar: se ha cambiado qué carpetas se leen (la unidad recordará las nuevas).
+  final bool soloCambiado;
 
   /// Datos del CD de audio elegidos en MusicBrainz (se ponen en las pistas al terminar).
   final DiscoMB? discoMB;
@@ -841,7 +849,8 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
   Future<void> _elegirCarpetas() async {
     final r = await elegirCarpetas(context, widget.ruta, iniciales: _solo, juntasInicial: !_porSeparado);
     if (r == null || !mounted) return;
-    await _cambiarSeleccion(r.carpetas, !r.juntas);
+    // Al actualizar, sigue siendo una sola unidad (con las carpetas que se elijan).
+    await _cambiarSeleccion(r.carpetas, widget.actualizar == null && !r.juntas);
   }
 
   Future<void> _cambiarSeleccion(List<String> solo, bool porSeparado) async {
@@ -970,6 +979,31 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                   ),
                 ),
               ],
+              // Actualizar: se puede ampliar (o reducir) qué carpetas o archivos de la unidad se leen.
+              if (widget.actualizar != null) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _solo.isEmpty
+                            ? 'Se lee toda la unidad.'
+                            : 'Se leen ${cuenta(_solo.length, 'carpeta o archivo', 'carpetas o archivos')} elegidos.',
+                      ),
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(Icons.checklist, size: 18),
+                      onPressed: _examinando ? null : _elegirCarpetas,
+                      label: const Text('Elegir qué se lee…'),
+                    ),
+                    if (_solo.isNotEmpty)
+                      TextButton(
+                        onPressed: _examinando ? null : () => _cambiarSeleccion(const [], false),
+                        child: const Text('Toda la unidad'),
+                      ),
+                  ],
+                ),
+              ],
               if (_porSeparado) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -1087,6 +1121,9 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                           solo: _solo,
                           porSeparado: _porSeparado,
                           discoMB: widget.estado.ajustes.musicBrainz ? _discoMB : null,
+                          soloCambiado:
+                              widget.actualizar != null &&
+                              _solo.join('\n') != widget.actualizar!.soloCarpetas.join('\n'),
                         ),
                       );
                     },

@@ -609,10 +609,14 @@ class Catalogo {
     return id;
   }
 
-  /// Vuelve a leer la ruta y sustituye el contenido de la unidad.
-  Future<void> actualizarUnidad(String ruta, int unidad) async {
+  /// Vuelve a leer la ruta y sustituye el contenido de la unidad. Con [solo], lee esas carpetas
+  /// (vacío = toda la unidad) y la unidad las recuerda; sin él, las que ya tenía.
+  Future<void> actualizarUnidad(String ruta, int unidad, {List<String>? solo}) async {
     await _tarea((n, c) {
-      if (conCadenas([ruta], (s) => n.scanUpdate(c, s[0], unidad)) != 0) throw ErrorNucleo(n.ultimoError());
+      final r = solo == null
+          ? conCadenas([ruta], (s) => n.scanUpdate(c, s[0], unidad))
+          : conCadenas([ruta, solo.join('\n')], (s) => n.scanUpdateEx(c, s[0], unidad, s[1]));
+      if (r != 0) throw ErrorNucleo(n.ultimoError());
     });
     _cambio();
   }
