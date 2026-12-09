@@ -148,6 +148,8 @@ Por arreglar o mejorar:
   Estadísticas e Informes se ocultan si no caben junto a los botones (los recuentos y avisos se siguen viendo).
 - Buscar: botón «Buscar» al final de los filtros y flecha ▾ en la barra para desplegar las últimas búsquedas.
 - Árbol ordenado por fecha o por tipo: junto al tamaño se ve la fecha (unidades y grupos) o el tipo de soporte.
+- «Sin grupo» (botón derecho): «Mover todas a un grupo…», «Copiar o mover todas a otro catálogo…» (también a un
+  grupo de este) y «Eliminar todas del catálogo…» (con confirmación y la lista de unidades). Prueba: app/test/sin_grupo_test.dart.
 
 Pendiente antes de la portable siguiente (recordado por el usuario el 09/12/2026): actualizar la ayuda del programa, el
 manual PDF y sus capturas con todos estos cambios (Inicio compacto, ventana pequeña con solo iconos, «← Volver al

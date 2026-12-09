@@ -105,7 +105,8 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         ),
       ]);
     case NodoSinGrupo():
-      items.add(
+      final hay = e.unidadesSinGrupo().isNotEmpty;
+      items.addAll([
         _opcion(
           Icons.add_to_drive_outlined,
           'Añadir unidad…',
@@ -114,7 +115,22 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
             anadirUnidad(context, e);
           }),
         ),
-      );
+        const PopupMenuDivider(),
+        _opcion(Icons.drive_file_move_outline, 'Mover todas a un grupo…', si(hay, () => moverSinGrupo(context, e))),
+        _opcion(
+          Icons.move_up_outlined,
+          'Copiar o mover todas a otro catálogo…',
+          si(hay, () => copiarOMoverVarias(context, e, e.unidadesSinGrupo(), que: 'las unidades de «Sin grupo»')),
+        ),
+        const PopupMenuDivider(),
+        _opcion(
+          Icons.delete_outline,
+          'Eliminar todas del catálogo…',
+          si(hay, () => eliminarNodo(context, e, n)),
+          atajo: 'Supr',
+          peligro: true,
+        ),
+      ]);
     case NodoGrupo(:final id):
       final g = e.grupo(id);
       if (g == null) return;
@@ -729,8 +745,60 @@ Future<void> eliminarNodo(BuildContext context, EstadoApp e, Nodo n) async {
     case NodoRaiz():
       await eliminarArchivoCatalogo(context, e);
     case NodoSinGrupo():
-      break;
+      final us = e.unidadesSinGrupo();
+      if (us.isEmpty) return;
+      final ok = await _confirmarEliminar<bool>(
+        context,
+        e,
+        titulo: 'Eliminar todas las unidades de «Sin grupo»',
+        valor: () => true,
+        boton: 'Eliminar todas',
+        contenido: [
+          Text(
+            'Se quitan del catálogo ${cuenta(us.length, 'unidad', 'unidades')} con '
+            '${cuenta(us.fold<int>(0, (s, u) => s + u.archivos), 'archivo', 'archivos')}:',
+          ),
+          const SizedBox(height: 8),
+          for (final u in us.take(8)) Text('· ${u.nombre}', maxLines: 1, overflow: TextOverflow.ellipsis),
+          if (us.length > 8) Text('… y ${cuenta(us.length - 8, 'más', 'más')}'),
+        ],
+      );
+      if (ok != true || !context.mounted) return;
+      final antes = e.resultados;
+      await _hacer(context, () async {
+        e.seleccionar(const NodoRaiz());
+        await e.enTarea('Eliminando ${cuenta(us.length, 'unidad', 'unidades')}…', () async {
+          for (final u in us) {
+            await c.eliminarUnidad(u.id);
+          }
+        });
+        e.recargar(conservarCarpeta: true);
+        e.refrescarResultados(antes);
+      });
   }
+}
+
+/// Mueve todas las unidades de «Sin grupo» a un grupo.
+Future<void> moverSinGrupo(BuildContext context, EstadoApp e) async {
+  final c = e.catalogo;
+  final us = e.unidadesSinGrupo();
+  if (c == null || us.isEmpty) return;
+  final r = await _elegirGrupo(
+    context,
+    e,
+    titulo: 'Mover las ${cuenta(us.length, 'unidad', 'unidades')} de «Sin grupo» a…',
+    ninguno: 'Sin grupo',
+    actual: null,
+  );
+  if (r == null || r.$1 == null || !context.mounted) return;
+  await _hacer(context, () async {
+    for (final u in us) {
+      c.moverUnidad(u.id, r.$1);
+    }
+    e.recargar(conservarCarpeta: true);
+    e.desplegarHasta(e.rutaGrupo(r.$1!));
+    e.seleccionar(NodoGrupo(r.$1!));
+  });
 }
 
 /// Cambia el nombre del archivo del catálogo (en el disco, en la misma carpeta).
