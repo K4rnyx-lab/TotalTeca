@@ -1,5 +1,6 @@
 // TotalTeca 2026 – módulo Catálogo: árbol de grupos, unidades y carpetas a la
 // izquierda; contenido a la derecha; ficha rápida abajo.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -323,6 +324,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
 
   @override
   void dispose() {
+    _desplegar?.cancel();
     _scroll.dispose();
     _foco.dispose();
     super.dispose();
@@ -615,6 +617,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                         padding: EdgeInsets.only(left: 4.0 + f.nivel * 16, right: 8),
                         child: Row(
                           children: [
+                            ?_asa(f),
                             SizedBox(
                               width: 24,
                               child: f.tieneHijos
@@ -673,9 +676,52 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
   /// Fila sobre la que se está arrastrando algo y dónde se soltaría.
   (String, Zona)? _sobre;
 
+  /// Al pasar con algo arrastrado por una rama cerrada, se despliega al poco (como en el Explorador).
+  Timer? _desplegar;
+  String? _desplegarFila;
+
+  void _cancelarDespliegue() {
+    _desplegar?.cancel();
+    _desplegar = null;
+    _desplegarFila = null;
+  }
+
+  /// Asa ⠿ para arrastrar (solo con el candado abierto), como en «Unidades conectadas».
+  Widget? _asa(_FilaArbol f) {
+    if (!e.ajustes.arrastrar || f.nodo is NodoSinGrupo) return null;
+    final cs = Theme.of(context).colorScheme;
+    return Draggable<Arrastre>(
+      data: Arrastre(f.sesion, f.nodo, f.enGrupo, f.texto),
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      onDragEnd: (_) => _cancelarDespliegue(),
+      feedback: Material(
+        elevation: 4,
+        borderRadius: BorderRadius.circular(6),
+        color: cs.surfaceContainerHigh,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(f.icono, size: 18, color: cs.primary),
+              const SizedBox(width: 6),
+              Text(f.texto),
+            ],
+          ),
+        ),
+      ),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.grab,
+        child: Tooltip(
+          message: 'Arrastra para mover o copiar «${f.texto}»',
+          child: SizedBox(width: 16, child: Icon(Icons.drag_indicator, size: 16, color: cs.outline)),
+        ),
+      ),
+    );
+  }
+
   Widget _conArrastre(_FilaArbol f, Widget fila) {
     final cs = Theme.of(context).colorScheme;
-    final arrastrable = e.ajustes.arrastrar && f.nodo is! NodoSinGrupo;
     final destino = Builder(
       builder: (ctx) => DragTarget<Arrastre>(
         onWillAcceptWithDetails: (_) => true,
@@ -686,13 +732,24 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           final z = y < _alto * 0.3 ? Zona.antes : (y > _alto * 0.7 ? Zona.despues : Zona.dentro);
           final ok = zonaPermitida(d.data, f.sesion, f.nodo, f.enGrupo, z);
           final nuevo = ok == null ? null : (f.id, ok);
+          if (f.tieneHijos && !f.sesion.desplegados.contains(f.ruta) && _desplegarFila != f.id) {
+            _cancelarDespliegue();
+            _desplegarFila = f.id;
+            _desplegar = Timer(const Duration(milliseconds: 700), () {
+              if (mounted && _desplegarFila == f.id && !f.sesion.desplegados.contains(f.ruta)) {
+                e.alternar(f.ruta, f.sesion);
+              }
+            });
+          }
           if (nuevo != _sobre && (nuevo != null || _sobre?.$1 == f.id)) setState(() => _sobre = nuevo);
         },
         onLeave: (_) {
+          if (_desplegarFila == f.id) _cancelarDespliegue();
           if (_sobre?.$1 == f.id) setState(() => _sobre = null);
         },
         onAcceptWithDetails: (d) {
           final z = _sobre?.$1 == f.id ? _sobre!.$2 : null;
+          _cancelarDespliegue();
           setState(() => _sobre = null);
           if (z != null) soltar(context, e, d.data, f.sesion, f.nodo, f.enGrupo, z);
         },
@@ -715,29 +772,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
         },
       ),
     );
-    if (!arrastrable) return destino;
-    return Draggable<Arrastre>(
-      data: Arrastre(f.sesion, f.nodo, f.enGrupo, f.texto),
-      dragAnchorStrategy: pointerDragAnchorStrategy,
-      feedback: Material(
-        elevation: 4,
-        borderRadius: BorderRadius.circular(6),
-        color: cs.surfaceContainerHigh,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(f.icono, size: 18, color: cs.primary),
-              const SizedBox(width: 6),
-              Text(f.texto),
-            ],
-          ),
-        ),
-      ),
-      childWhenDragging: Opacity(opacity: 0.5, child: destino),
-      child: destino,
-    );
+    return destino;
   }
 }
 
