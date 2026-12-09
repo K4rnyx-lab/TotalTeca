@@ -91,7 +91,7 @@ Por arreglar o mejorar:
 - 13/16: en el árbol del catálogo, arrastrar no funciona bien (no pregunta tras soltar, no hay Cancelar); le gusta más
   como en Unidades conectadas, con asa de puntos. El resaltado de la unidad elegida en Unidades conectadas debe quitarse
   al cambiar de pantalla o de sitio.
-- 14: orden manual coloca sin preguntar (era lo acordado; confirmar si quiere confirmación).
+- 14: orden manual coloca sin preguntar: el usuario confirma que así está bien.
 - 15: arrastrar unidad entre catálogos no funciona. Al arreglarlo: si hay otro con el mismo nombre, ofrecer cambiarle
   el nombre al llegar.
 - Al arrastrar sobre una rama plegada, debe desplegarse al pasar por encima.
