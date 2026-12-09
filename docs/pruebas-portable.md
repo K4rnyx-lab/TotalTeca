@@ -171,9 +171,10 @@ Por arreglar o mejorar:
   la compresión), como al abrir.
 - Botón derecho en el hueco del árbol (debajo de las filas): Nuevo catálogo, Abrir catálogo, Abrir reciente ▸, Importar
   de CD Bank y «Guardar todos (N)». «Unir catálogos…» se añadirá cuando esté hecho. Prueba: app/test/menu_hueco_test.dart.
-- Informes apaisados (la hoja en horizontal), solo cuando la tabla no cabe en vertical: ya lo hacían Word, Excel y
-  LibreOffice; ahora también el RTF, con cada columna del ancho que necesita (antes todas iguales) y, si aun así no
-  caben, estrechadas para que entren en la hoja. Con pocas columnas sigue en vertical.
+- Informes: decidido por el usuario (09/12/2026) SIEMPRE en A4 vertical (Word, RTF, LibreOffice; Excel al imprimir,
+  ajustado al ancho). Cada columna tiene el ancho que necesita; si la tabla no cabe, se estrechan primero las columnas
+  con los textos más largos (nombres, carpetas), que pasan a varias líneas, y las cortas (unidad, tamaño, tipo) no se
+  parten; con muchas columnas, letra de 8 puntos en vez de 9. Comprobado convirtiendo a PDF con LibreOffice.
 
 Pendiente antes de la portable siguiente (recordado por el usuario el 09/12/2026): actualizar la ayuda del programa, el
 manual PDF y sus capturas con todos estos cambios (Inicio compacto, ventana pequeña con solo iconos, «← Volver al
