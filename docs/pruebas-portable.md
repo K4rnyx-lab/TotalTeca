@@ -146,3 +146,4 @@ Por arreglar o mejorar:
 - Ventana pequeña: la barra de módulos pasa a solo iconos (el nombre al pasar el ratón); los botones de la barra de
   herramientas también (por debajo de 1150 de ancho); los textos de explicación del pie de Buscar, Duplicados,
   Estadísticas e Informes se ocultan si no caben junto a los botones (los recuentos y avisos se siguen viendo).
+- Buscar: botón «Buscar» al final de los filtros y flecha ▾ en la barra para desplegar las últimas búsquedas.
