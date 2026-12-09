@@ -74,5 +74,7 @@ Descomprime el ZIP en una carpeta nueva. Anota en cada punto **Bien** o lo que f
   grupos, unidades y carpetas, también entre catálogos), Ctrl+Z/Ctrl+Y (deshacer/rehacer) y los demás habituales,
   siempre con mensaje de confirmación.
 - Punto 26: pregunta por cada catálogo (bien); al volver a abrir salen todos como estaban (bien).
-  - Copias de seguridad: hay 3 de «Lista HDS» (deberían ser 2): mirar si es el ajuste heredado o un fallo.
+  - Copias de seguridad: las 3 eran de cuando probó con 3; al guardar de nuevo se recortan a 2 (ya lo hace). Con 0 no se borran las que hay.
   - Pedido: poder UNIR catálogos (lo añadido en varios) en un catálogo final, además de guardarlos por separado.
+    Aceptado: «Unir catálogos…» lo más completo posible (elegir cuáles, a uno nuevo o a uno de ellos, cada uno como
+    grupo o mezclando grupos, confirmación, origen sin tocar salvo «Cerrar los de origen»).
