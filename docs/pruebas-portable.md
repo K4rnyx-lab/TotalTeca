@@ -114,8 +114,8 @@ Por arreglar o mejorar:
   conectadas sí funciona. Hacer el árbol como Unidades conectadas: asa de puntos ⠿ a la izquierda (candado abierto),
   despliegue al pasar por una rama, Mover/Copiar/Cancelar al soltar. Quitar el resaltado que se queda en Unidades
   conectadas desde que se manipulan, al cambiar de pantalla o hacer clic en otro sitio.
-- Nombre del conjunto de catálogos abiertos: el usuario propone «Colección completa» (pendiente de cerrar: propuesto
-  «Colección» en menús, extensión .ttcol).
+- Conjunto de catálogos abiertos: decidido «Colección» («Guardar colección…», «Abrir colección…», «Colecciones
+  recientes» en Inicio; archivo .ttcol con el nombre que elija el usuario, solo apunta a los .tteca).
 - Pistas de CD: decidido «01 - Título» con el título de MusicBrainz (sin datos de Internet se quedan «Pista 01»).
 - Guardado: con la portable anterior (zlib) el usuario recuerda que tardaba bastante menos → lo ha empeorado el
   formato nuevo. Sospechas: quitar el índice FTS (DROP de tablas grandes) + VACUUM en la copia + zstd 9 en un solo
