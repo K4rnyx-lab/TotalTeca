@@ -116,3 +116,4 @@ Por arreglar o mejorar:
   conectadas desde que se manipulan, al cambiar de pantalla o hacer clic en otro sitio.
 - Nombre del conjunto de catálogos abiertos: el usuario propone «Colección completa» (pendiente de cerrar: propuesto
   «Colección» en menús, extensión .ttcol).
+- Pistas de CD: decidido «01 - Título» con el título de MusicBrainz (sin datos de Internet se quedan «Pista 01»).
