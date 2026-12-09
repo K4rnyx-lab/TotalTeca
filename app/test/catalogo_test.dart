@@ -128,12 +128,12 @@ void main() {
     otro.cerrar();
     await expectLater(Catalogo.informeSeleccion([c], [], 'txt', sel), throwsA(isA<ErrorNucleo>()));
 
-    final comprimido = p.join(trabajo.path, 'Copia.ttecaz');
+    final comprimido = p.join(trabajo.path, 'Copia.tteca');
     await c.guardarComo(comprimido);
     c.cerrar();
 
     final c2 = await Catalogo.abrir(comprimido);
-    expect(c2.comprimido, isTrue);
+    expect(esCatalogoComprimido(comprimido), isTrue);
     expect(c2.estadisticas().archivos, 5);
     c2.crearGrupo('Nuevo');
     await c2.guardar();
@@ -145,9 +145,9 @@ void main() {
     c3.cerrar();
   });
 
-  test('cambiar nombre, mover y eliminar; un .ttcz avisa de cambios sin guardar', () async {
-    final comprimido = p.join(trabajo.path, 'Cambios.ttcz');
-    final c0 = await Catalogo.abrir(p.join(trabajo.path, 'Base.ttc'));
+  test('cambiar nombre, mover y eliminar; un catálogo avisa de cambios sin guardar', () async {
+    final comprimido = p.join(trabajo.path, 'Cambios.tteca');
+    final c0 = await Catalogo.abrir(p.join(trabajo.path, 'Base.tteca'));
     await c0.guardarComo(comprimido);
     c0.cerrar();
 
@@ -186,7 +186,7 @@ void main() {
     expect(await c.buscar('mario'), isEmpty);
     c.cerrar();
 
-    // Sin guardar, el .ttcz sigue como estaba.
+    // Sin guardar, el catálogo sigue como estaba.
     final c2 = await Catalogo.abrir(comprimido);
     expect(c2.unidades().single.nombre, 'USB');
     c2.cerrar();
@@ -212,7 +212,7 @@ void main() {
     final c3 = await Catalogo.abrir(ruta);
     expect(c3.grupos().single.nombre, 'Discos');
     // «Guardar como» pasa a trabajar en el archivo nuevo.
-    final otro = p.join(trabajo.path, 'Otro.ttecaz');
+    final otro = p.join(trabajo.path, 'Otro.tteca');
     c3.crearGrupo('Más');
     await c3.guardarComo(otro);
     expect(c3.ruta, otro);
@@ -226,7 +226,7 @@ void main() {
   test('copiar una unidad o una carpeta a otro catálogo', () async {
     final a = await Catalogo.abrir(p.join(trabajo.path, 'A.tteca'));
     final u = await a.anadirUnidad(datos.path, nombre: 'USB');
-    final b = await Catalogo.abrir(p.join(trabajo.path, 'B.ttc'));
+    final b = await Catalogo.abrir(p.join(trabajo.path, 'B.tteca'));
     final g = b.crearGrupo('Copias');
     final cu = await a.copiarA(b, u, grupo: g);
     expect(b.unidades().single.nombre, 'USB');
@@ -301,31 +301,20 @@ void main() {
     c.cerrar();
   });
 
-  test('extensiones: .tteca comprimido y .ttecadb; los de antes se abren por su contenido', () async {
+  test('un solo formato: .tteca comprimido, también al crear y con otra extensión escrita', () async {
     expect(conExtensionCatalogo('/x/Mi catálogo'), '/x/Mi catálogo.tteca');
-    expect(conExtensionCatalogo('/x/Mi catálogo', comprimido: false), '/x/Mi catálogo.ttecadb');
-    expect(conExtensionCatalogo('/x/viejo.TTCZ'), '/x/viejo.TTCZ');
-    expect(guardaComprimido('a.tteca') && guardaComprimido('a.ttecaz') && guardaComprimido('a.ttcz'), isTrue);
-    expect(guardaComprimido('a.ttecadb') || guardaComprimido('a.ttc'), isFalse);
-    // Un .tteca de antes (sin comprimir) se reconoce por su contenido y se sigue abriendo.
-    final viejo = p.join(trabajo.path, 'Viejo.tteca');
-    final c0 = await Catalogo.abrir(p.join(trabajo.path, 'Base.ttecadb'));
-    c0.crearGrupo('De antes');
-    await c0.guardar();
-    expect(esCatalogoComprimido(c0.ruta), isFalse);
-    File(c0.ruta).copySync(viejo);
-    c0.cerrar();
-    expect(esCatalogoComprimido(viejo), isFalse);
-    final c = await Catalogo.abrir(viejo);
-    expect(c.comprimido, isFalse);
-    expect(c.grupos().single.nombre, 'De antes');
-    // Al guardarlo pasa al formato principal (comprimido).
+    expect(conExtensionCatalogo('/x/Mi catálogo.TTECA'), '/x/Mi catálogo.TTECA');
+    expect(conExtensionCatalogo('/x/otro.abc'), '/x/otro.abc.tteca');
+    final ruta = p.join(trabajo.path, 'Nuevo.tteca');
+    final c = await Catalogo.abrir(ruta);
+    expect(esCatalogoComprimido(ruta), isTrue);
+    expect(p.extension(c.rutaTrabajo), extTrabajo);
+    c.crearGrupo('Uno');
     await c.guardar();
-    expect(c.comprimido, isTrue);
-    expect(esCatalogoComprimido(viejo), isTrue);
+    expect(esCatalogoComprimido(ruta), isTrue);
     c.cerrar();
-    final c2 = await Catalogo.abrir(viejo);
-    expect(c2.grupos().single.nombre, 'De antes');
+    final c2 = await Catalogo.abrir(ruta);
+    expect(c2.grupos().single.nombre, 'Uno');
     c2.cerrar();
   });
 

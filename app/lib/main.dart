@@ -32,7 +32,7 @@ class TotalTecaApp extends StatelessWidget {
   const TotalTecaApp({super.key, required this.estado, this.abrirAlEmpezar});
   final EstadoApp estado;
 
-  /// Catálogo que se pasa al programa (doble clic en un .tteca/.ttecadb).
+  /// Catálogo que se pasa al programa (doble clic en un .tteca).
   final String? abrirAlEmpezar;
 
   @override

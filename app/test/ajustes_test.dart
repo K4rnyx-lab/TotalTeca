@@ -15,7 +15,7 @@ void main() {
     addTearDown(() => pendrive.deleteSync(recursive: true));
     final prog = Directory(p.join(pendrive.path, 'TotalTeca'))..createSync();
     File(p.join(prog.path, 'portable.txt')).writeAsStringSync('');
-    final catalogo = p.join(pendrive.path, 'Catálogos', 'Mi catálogo.ttc');
+    final catalogo = p.join(pendrive.path, 'Catálogos', 'Mi catálogo.tteca');
 
     final a = Ajustes.cargar(carpetaPrograma: prog.path);
     expect(a.portable, isTrue);
@@ -24,7 +24,7 @@ void main() {
     final guardado = File(p.join(prog.path, 'ajustes', 'ajustes.json'));
     expect(guardado.existsSync(), isTrue);
     final j = jsonDecode(guardado.readAsStringSync()) as Map<String, dynamic>;
-    expect(j['recientes'], [p.join('..', 'Catálogos', 'Mi catálogo.ttc')]);
+    expect(j['recientes'], [p.join('..', 'Catálogos', 'Mi catálogo.tteca')]);
 
     // El pendrive se mueve a otra ruta (otra letra de unidad): los recientes siguen valiendo.
     final otro = Directory.systemTemp.createTempSync('tt_otro_pc_');
@@ -34,7 +34,7 @@ void main() {
     Directory(p.join(prog2.path, 'ajustes')).createSync();
     guardado.copySync(p.join(prog2.path, 'ajustes', 'ajustes.json'));
     final b = Ajustes.cargar(carpetaPrograma: prog2.path);
-    expect(b.recientes, [p.join(otro.path, 'Catálogos', 'Mi catálogo.ttc')]);
+    expect(b.recientes, [p.join(otro.path, 'Catálogos', 'Mi catálogo.tteca')]);
   });
 
   test('versión portable nueva junto a la anterior: hereda sus ajustes', () {

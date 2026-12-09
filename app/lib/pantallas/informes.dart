@@ -156,7 +156,7 @@ class _VistaInformesState extends State<VistaInformes> {
   Future<void> _anadirOtro() async {
     final f = await openFile(
       acceptedTypeGroups: const [
-        XTypeGroup(label: 'Catálogos de TotalTeca (*.tteca; *.ttecadb)', extensions: extensionesCatalogo),
+        XTypeGroup(label: 'Catálogos de TotalTeca (*.tteca)', extensions: extensionesCatalogo),
         tipoTodos,
       ],
       confirmButtonText: 'Añadir',
