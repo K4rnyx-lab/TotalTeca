@@ -94,6 +94,17 @@ class _BarraArbol extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
             ),
           ),
+          IconButton(
+            tooltip: estado.ajustes.arrastrar
+                ? 'Desbloqueado: puedes arrastrar para mover y ordenar. Pulsa para fijar.'
+                : 'Fijado: pulsa para poder arrastrar (mover y ordenar catálogos, grupos, unidades y carpetas).',
+            visualDensity: VisualDensity.compact,
+            iconSize: 18,
+            isSelected: estado.ajustes.arrastrar,
+            icon: const Icon(Icons.lock_outline),
+            selectedIcon: Icon(Icons.lock_open, color: cs.tertiary),
+            onPressed: () => estado.cambiarArrastrar(!estado.ajustes.arrastrar),
+          ),
           PopupMenuButton<OrdenArbol>(
             tooltip: 'Ordenar grupos y unidades',
             initialValue: actual,
@@ -105,7 +116,7 @@ class _BarraArbol extends StatelessWidget {
               const PopupMenuItem(
                 enabled: false,
                 child: Text(
-                  'Con «Manual», arrastra grupos y unidades\npor el borde de otra fila para colocarlos.',
+                  'Con «Manual», abre el candado y arrastra grupos\ny unidades al borde de otra fila para colocarlos.',
                   style: TextStyle(fontSize: 12),
                 ),
               ),
@@ -634,7 +645,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
 
   Widget _conArrastre(_FilaArbol f, Widget fila) {
     final cs = Theme.of(context).colorScheme;
-    final arrastrable = f.nodo is NodoGrupo || f.nodo is NodoUnidad || f.nodo is NodoCarpeta;
+    final arrastrable = e.ajustes.arrastrar && f.nodo is! NodoSinGrupo;
     final destino = Builder(
       builder: (ctx) => DragTarget<Arrastre>(
         onWillAcceptWithDetails: (_) => true,

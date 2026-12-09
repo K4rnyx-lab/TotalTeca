@@ -28,6 +28,11 @@ Zona? zonaPermitida(Arrastre o, SesionCatalogo s, Nodo destino, int? enGrupo, Zo
   final mismo = identical(o.sesion, s);
   final manual = SesionCatalogo.orden == OrdenArbol.manual;
   final origen = o.nodo;
+  // Catálogos: solo se suben o bajan, soltándolos encima o debajo de otro catálogo.
+  if (origen is NodoRaiz) {
+    if (destino is! NodoRaiz || mismo) return null;
+    return z == Zona.despues ? Zona.despues : Zona.antes;
+  }
   if (mismo && origen.clave == destino.clave) return null;
   switch (destino) {
     case NodoRaiz():
@@ -93,6 +98,10 @@ Future<void> soltar(
   final c = o.sesion.catalogo;
   if (c == null) return;
   try {
+    if (o.nodo is NodoRaiz) {
+      e.moverSesion(o.sesion, s, antes: z == Zona.antes);
+      return;
+    }
     if (z != Zona.dentro) {
       _ordenar(o, s, destino, enGrupo, z);
       e.recargarSesion(s, conservarCarpeta: true);
