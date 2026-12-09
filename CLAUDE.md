@@ -215,6 +215,10 @@ Bloque 2 hecho (09/12/2026): esquema v7 (`sort_order` en groups y units, `tt_set
 (pantallas/arrastrar.dart): grupo/unidad a otro grupo, a «Sin grupo» o a la raíz (confirmación tras soltar), unidad o
 carpeta a otro catálogo abierto (Copiar / Mover / Cancelar), carpeta a un grupo = copia como unidad nueva; con orden
 «Manual», soltar en el borde superior/inferior de otra fila del mismo nivel la coloca (sin preguntar).
+Pedido por el usuario: candado (ajuste `arrastrar`, fijado por defecto) en la barra del árbol y en el panel con orden
+manual: solo desbloqueado se puede arrastrar. Con él abierto también se suben/bajan los catálogos abiertos
+(`moverSesion`, guarda el orden en `abiertos`) y las unidades conectadas (orden «Manual», asa ⠿, `orden_conectadas`
+por número de serie o letra).
 Siguiente sesión (orden): revisar que nada quede fuera de pantalla →
 ayuda completa y manual PDF → portable de pruebas con lista paso a paso (incluir las decisiones de los ayudantes:
 préstamos por nombre de unidad, etiquetas no heredadas por el contenido, estadísticas: Documentos incluye textos).

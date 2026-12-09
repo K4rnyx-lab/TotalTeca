@@ -70,4 +70,22 @@ void main() {
     expect(zonaPermitida(arr, otra, const NodoRaiz(), null, Zona.dentro), Zona.dentro);
     e.cerrarTodos();
   });
+
+  test('catálogos: subir o bajar en el árbol; el candado se guarda', () async {
+    final e = EstadoApp(Ajustes.enMemoria());
+    await e.abrir(p.join(trabajo.path, 'Uno.tteca'));
+    final uno = e.sesion;
+    await e.abrir(p.join(trabajo.path, 'Dos.tteca'));
+    final dos = e.sesion;
+    final arr = Arrastre(dos, const NodoRaiz(), null, 'Dos');
+    expect(zonaPermitida(arr, uno, const NodoRaiz(), null, Zona.dentro), Zona.antes);
+    expect(zonaPermitida(arr, dos, const NodoRaiz(), null, Zona.antes), isNull);
+    e.moverSesion(dos, uno, antes: true);
+    expect(e.sesiones.map((s) => s.catalogo!.nombre), ['Dos', 'Uno']);
+    expect(p.basename(e.ajustes.abiertos.first), 'Dos.tteca');
+    expect(e.ajustes.arrastrar, isFalse);
+    e.cambiarArrastrar(true);
+    expect(e.ajustes.arrastrar, isTrue);
+    e.cerrarTodos();
+  });
 }

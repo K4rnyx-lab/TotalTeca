@@ -109,6 +109,13 @@ class Ajustes {
   /// letra o ruta.
   bool unidadesPorEspacioLibre = false;
 
+  /// Candado: solo con él abierto se puede arrastrar en el árbol y en «Unidades conectadas».
+  bool arrastrar = false;
+
+  /// «Unidades conectadas» en el orden puesto arrastrando ([ordenConectadas]).
+  bool conectadasManual = false;
+  List<String> ordenConectadas = [];
+
   /// Orden de grupos y unidades en el árbol.
   OrdenArbol ordenArbol = OrdenArbol.nombre;
 
@@ -170,6 +177,12 @@ class Ajustes {
       a.musicBrainz = j['musicbrainz'] as bool? ?? true;
       a.panelUnidades = j['panel_unidades'] as bool? ?? true;
       a.unidadesPorEspacioLibre = j['unidades_por_espacio_libre'] as bool? ?? false;
+      a.conectadasManual = j['conectadas_manual'] as bool? ?? false;
+      a.arrastrar = j['arrastrar'] as bool? ?? false;
+      a.ordenConectadas = [
+        for (final x in j['orden_conectadas'] as List? ?? const [])
+          if (x is String) x,
+      ];
       a.ordenArbol = OrdenArbol.values.asNameMap()[j['orden_arbol']] ?? OrdenArbol.nombre;
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
       a.copiasSeguridad = ((j['copias_seguridad'] as num?)?.toInt() ?? 1).clamp(0, 3);
@@ -263,6 +276,9 @@ class Ajustes {
           'musicbrainz': musicBrainz,
           'panel_unidades': panelUnidades,
           'unidades_por_espacio_libre': unidadesPorEspacioLibre,
+          'conectadas_manual': conectadasManual,
+          'arrastrar': arrastrar,
+          'orden_conectadas': ordenConectadas,
           'orden_arbol': ordenArbol.name,
           'abrir_ultimos': abrirUltimos,
           'copias_seguridad': copiasSeguridad,
@@ -740,6 +756,31 @@ class EstadoApp extends ChangeNotifier {
   }
 
   /// Los catálogos abiertos se recuerdan para abrirlos al arrancar.
+  /// Cambia de sitio un catálogo abierto en el árbol: lo pone antes o después de [junto].
+  void moverSesion(SesionCatalogo cual, SesionCatalogo junto, {required bool antes}) {
+    if (identical(cual, junto) || !sesiones.contains(cual) || !sesiones.contains(junto)) return;
+    sesiones.remove(cual);
+    final i = sesiones.indexOf(junto);
+    sesiones.insert(antes ? i : i + 1, cual);
+    _anotarAbiertos();
+    notifyListeners();
+  }
+
+  void cambiarArrastrar(bool v) {
+    ajustes.arrastrar = v;
+    ajustes.guardar();
+    notifyListeners();
+  }
+
+  /// Orden manual de «Unidades conectadas» (claves de [claveConectada], de arriba abajo).
+  void ordenarConectadas(List<String> claves) {
+    ajustes
+      ..conectadasManual = true
+      ..ordenConectadas = claves
+      ..guardar();
+    notifyListeners();
+  }
+
   void _anotarAbiertos() {
     ajustes.abiertos = [for (final s in sesiones) s.catalogo!.ruta];
     ajustes.guardar();
@@ -941,6 +982,7 @@ class EstadoApp extends ChangeNotifier {
 
   void cambiarOrdenUnidades(bool porEspacioLibre) {
     ajustes.unidadesPorEspacioLibre = porEspacioLibre;
+    ajustes.conectadasManual = false;
     ajustes.guardar();
     notifyListeners();
   }

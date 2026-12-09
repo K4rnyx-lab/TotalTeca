@@ -41,6 +41,20 @@ List<UnidadConectada> ordenarPorEspacioLibre(List<UnidadConectada> lista) {
   });
 }
 
+/// Identifica una unidad conectada para recordar su posición: su número de serie o, si no tiene, su letra.
+String claveConectada(UnidadConectada u) {
+  final serie = u.volumen?.serie ?? '';
+  return serie.isNotEmpty ? 'S:$serie' : 'R:${u.raiz}';
+}
+
+/// En el orden puesto arrastrando; las que no estaban en él van al final, en el orden de antes.
+List<UnidadConectada> ordenarManual(List<UnidadConectada> lista, List<String> orden) {
+  final pos = {for (final (i, k) in orden.indexed) k: i};
+  final antes = {for (final (i, u) in lista.indexed) u.raiz: i};
+  int p(UnidadConectada u) => pos[claveConectada(u)] ?? orden.length + antes[u.raiz]!;
+  return [...lista]..sort((a, b) => p(a).compareTo(p(b)));
+}
+
 class PanelUnidades extends StatelessWidget {
   const PanelUnidades({super.key, required this.estado, this.altoMaximo = 220});
   final EstadoApp estado;
@@ -52,8 +66,13 @@ class PanelUnidades extends StatelessWidget {
       listenable: Listenable.merge([estado, estado.conectadas, _elegida]),
       builder: (context, _) {
         final cs = Theme.of(context).colorScheme;
-        final porLibre = estado.ajustes.unidadesPorEspacioLibre;
-        final lista = porLibre ? ordenarPorEspacioLibre(estado.conectadas.lista) : estado.conectadas.lista;
+        final manual = estado.ajustes.conectadasManual;
+        final porLibre = !manual && estado.ajustes.unidadesPorEspacioLibre;
+        final lista = manual
+            ? ordenarManual(estado.conectadas.lista, estado.ajustes.ordenConectadas)
+            : porLibre
+            ? ordenarPorEspacioLibre(estado.conectadas.lista)
+            : estado.conectadas.lista;
         final abierto = estado.ajustes.panelUnidades;
         return Material(
           color: cs.surfaceContainerLow,
@@ -77,22 +96,48 @@ class PanelUnidades extends StatelessWidget {
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
                       ),
-                      PopupMenuButton<bool>(
-                        tooltip: porLibre ? 'Ordenadas por espacio libre' : 'Ordenadas por letra o ruta',
+                      PopupMenuButton<int>(
+                        tooltip: manual
+                            ? 'En el orden puesto arrastrando'
+                            : porLibre
+                            ? 'Ordenadas por espacio libre'
+                            : 'Ordenadas por letra o ruta',
                         iconSize: 18,
                         icon: const Icon(Icons.sort),
                         style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                        initialValue: porLibre,
-                        onSelected: estado.cambiarOrdenUnidades,
+                        onSelected: (v) => v == 2
+                            ? estado.ordenarConectadas([for (final u in lista) claveConectada(u)])
+                            : estado.cambiarOrdenUnidades(v == 1),
                         itemBuilder: (_) => [
-                          CheckedPopupMenuItem(value: false, checked: !porLibre, child: const Text('Letra o ruta')),
                           CheckedPopupMenuItem(
-                            value: true,
+                            value: 0,
+                            checked: !manual && !porLibre,
+                            child: const Text('Letra o ruta'),
+                          ),
+                          CheckedPopupMenuItem(
+                            value: 1,
                             checked: porLibre,
                             child: const Text('Espacio libre (de más a menos)'),
                           ),
+                          CheckedPopupMenuItem(
+                            value: 2,
+                            checked: manual,
+                            child: const Text('Manual (abre el candado y arrastra con ⠿)'),
+                          ),
                         ],
                       ),
+                      if (manual)
+                        IconButton(
+                          tooltip: estado.ajustes.arrastrar
+                              ? 'Desbloqueado: arrastra con ⠿ para subir o bajar. Pulsa para fijar.'
+                              : 'Fijado: pulsa para poder subir o bajar las unidades arrastrando.',
+                          visualDensity: VisualDensity.compact,
+                          iconSize: 18,
+                          isSelected: estado.ajustes.arrastrar,
+                          icon: const Icon(Icons.lock_outline),
+                          selectedIcon: Icon(Icons.lock_open, color: cs.tertiary),
+                          onPressed: () => estado.cambiarArrastrar(!estado.ajustes.arrastrar),
+                        ),
                       IconButton(
                         tooltip: 'Volver a mirar',
                         visualDensity: VisualDensity.compact,
@@ -112,10 +157,39 @@ class PanelUnidades extends StatelessWidget {
                           padding: EdgeInsets.fromLTRB(16, 4, 16, 10),
                           child: Text('No hay ninguna unidad conectada.'),
                         )
-                      : ListView(
+                      : ReorderableListView(
                           shrinkWrap: true,
+                          buildDefaultDragHandles: false,
                           padding: const EdgeInsets.only(bottom: 6),
-                          children: [for (final u in lista) _fila(context, u)],
+                          onReorderItem: (de, a) {
+                            final claves = [for (final u in lista) claveConectada(u)];
+                            final k = claves.removeAt(de);
+                            claves.insert(a, k);
+                            estado.ordenarConectadas(claves);
+                          },
+                          children: [
+                            for (final (i, u) in lista.indexed)
+                              Row(
+                                key: ValueKey(u.raiz),
+                                children: [
+                                  if (estado.ajustes.arrastrar)
+                                    ReorderableDragStartListener(
+                                      index: i,
+                                      child: AyudaRaton(
+                                        mensaje: 'Arrastra para subirla o bajarla',
+                                        child: MouseRegion(
+                                          cursor: SystemMouseCursors.grab,
+                                          child: Padding(
+                                            padding: const EdgeInsets.only(left: 2),
+                                            child: Icon(Icons.drag_indicator, size: 16, color: cs.outline),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  Expanded(child: _fila(context, u)),
+                                ],
+                              ),
+                          ],
                         ),
                 ),
             ],
