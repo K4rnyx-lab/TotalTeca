@@ -887,7 +887,11 @@ char* tt_scan_plan(TTCatalog* c, const char* path) { return tt_scan_plan_ex(c, p
 char* tt_scan_plan_ex(TTCatalog* c, const char* path, const char* only) {
     if (!check(c)) return nullptr;
     return guard([&] {
-        auto s = escanear(path, only_options(only));
+        // Para examinar basta con los nombres, tamaños y fechas: sin leer la cabecera de cada archivo de
+        // audio o vídeo (eso se hace al añadir), que en una unidad con mucha música o vídeo tarda mucho.
+        auto opt = only_options(only);
+        opt.media = false;
+        auto s = escanear(path, opt);
         Obj o;
         o.str("label", s.volume.label).str("serial", s.volume.serial).str("filesystem", s.volume.filesystem)
             .str("source_path", s.source_path).str("only_paths", s.only_paths)

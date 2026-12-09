@@ -455,6 +455,9 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                   children: [
                     Positioned.fill(child: _cuerpo()),
                     if (estado.progreso case final v?) Positioned.fill(child: _progresoGrande(context, v)),
+                    // Leyendo o examinando una unidad: cuántos elementos van y un botón para cancelar, bien a la vista.
+                    if (estado.tareaDeLectura && estado.progreso == null)
+                      Positioned.fill(child: _LecturaGrande(estado: estado)),
                   ],
                 ),
               ),
@@ -931,6 +934,86 @@ class _BarraEstadoState extends State<_BarraEstado> {
               style: TextStyle(color: cs.onSurfaceVariant),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Cuadro en el centro mientras se lee o examina una unidad: el texto de la tarea, cuántos
+/// elementos se llevan leídos, el tiempo y «Cancelar».
+class _LecturaGrande extends StatefulWidget {
+  const _LecturaGrande({required this.estado});
+  final EstadoApp estado;
+  @override
+  State<_LecturaGrande> createState() => _LecturaGrandeState();
+}
+
+class _LecturaGrandeState extends State<_LecturaGrande> {
+  late final Timer _reloj;
+  bool _cancelando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _reloj = Timer.periodic(const Duration(milliseconds: 250), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _reloj.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = widget.estado;
+    final cs = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    final n = Catalogo.leidos();
+    final pasado = e.inicioTarea == null ? Duration.zero : DateTime.now().difference(e.inicioTarea!);
+    String dos(int x) => x.toString().padLeft(2, '0');
+    return ColoredBox(
+      color: cs.surface.withValues(alpha: 0.75),
+      child: Center(
+        child: SingleChildScrollView(
+          child: Card(
+            elevation: 6,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(32, 24, 32, 20),
+              child: SizedBox(
+                width: 440,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(e.tarea ?? 'Leyendo…', style: t.titleMedium, textAlign: TextAlign.center),
+                    const SizedBox(height: 18),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: const LinearProgressIndicator(minHeight: 12),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      n > 0 ? cuenta(n, e.unidadesDeLectura.$1, e.unidadesDeLectura.$2) : 'Empezando…',
+                      style: t.headlineSmall?.copyWith(color: cs.primary),
+                    ),
+                    Text('${dos(pasado.inMinutes)}:${dos(pasado.inSeconds % 60)}', style: t.bodyMedium),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.stop_circle_outlined),
+                      label: Text(_cancelando ? 'Cancelando…' : 'Cancelar'),
+                      onPressed: _cancelando
+                          ? null
+                          : () {
+                              setState(() => _cancelando = true);
+                              Catalogo.cancelarLectura();
+                            },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
