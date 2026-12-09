@@ -696,6 +696,14 @@ class _VistaBuscarState extends State<VistaBuscar> {
                   const Text(' resultados'),
                 ],
               ),
+              const SizedBox(height: 12),
+              // Buscar también desde aquí, tras elegir los filtros (sin volver a la barra de arriba).
+              FilledButton.icon(
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+                icon: const Icon(Icons.search),
+                label: const Text('Buscar'),
+                onPressed: _buscar,
+              ),
             ],
           ),
         ),
@@ -721,9 +729,10 @@ class _VistaBuscarState extends State<VistaBuscar> {
                       suffixIcon: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          // Flecha ▾ para desplegar las últimas búsquedas, como en el Explorador.
                           IconButton(
                             tooltip: 'Últimas búsquedas',
-                            icon: const Icon(Icons.history),
+                            icon: const Icon(Icons.arrow_drop_down),
                             onPressed: e.ajustes.busquedas.isEmpty
                                 ? null
                                 : () {
