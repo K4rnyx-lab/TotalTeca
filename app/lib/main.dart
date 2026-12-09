@@ -23,6 +23,8 @@ ThemeData tema(Brightness brillo) {
     colorScheme: esquema,
     useMaterial3: true,
     visualDensity: VisualDensity.compact,
+    // Símbolos que la fuente normal no tiene (★ de la valoración).
+    fontFamilyFallback: const ['Segoe UI Symbol', 'DejaVu Sans'],
     tooltipTheme: const TooltipThemeData(waitDuration: Duration(milliseconds: 500)),
     dividerTheme: const DividerThemeData(space: 1, thickness: 1),
   );

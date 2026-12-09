@@ -11,6 +11,7 @@ import '../util/busquedas_guardadas.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
 import 'adaptable.dart';
+import 'ayuda.dart';
 import 'catalogo_vista.dart' show ayudaEntrada;
 import 'iconos.dart';
 import 'marcas.dart';
@@ -730,7 +731,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                           IconButton(
                             tooltip: 'Ayuda de búsqueda (F1)',
                             icon: const Icon(Icons.help_outline),
-                            onPressed: () => mostrarAyuda(context),
+                            onPressed: () => mostrarAyudaCompleta(context, tema: 'buscar'),
                           ),
                         ],
                       ),

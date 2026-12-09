@@ -94,6 +94,11 @@ jobs:
           $crt = Get-ChildItem "$vs/VC/Redist/MSVC/*/x64/Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
           if (-not $crt) { throw "No se encuentran las bibliotecas de Visual C++" }
           Copy-Item "$($crt.FullName)/*.dll" $dest
+          # Manual en PDF (mismo texto y capturas que la ayuda del programa).
+          Push-Location app
+          dart run tool/manual_pdf.dart "../$dest/Manual de TotalTeca 2026.pdf"
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo crear el manual en PDF" }
+          Pop-Location
           Set-Content -Encoding utf8 "$dest/portable.txt" "TotalTeca 2026 - versión portable.`r`nMientras este archivo esté aquí, los ajustes se guardan en la carpeta «ajustes» de esta misma carpeta y no en el PC.`r`nPuedes copiar la carpeta entera a un pendrive y usarla en cualquier Windows 10/11 de 64 bits sin instalar nada."
           Get-ChildItem $dest | Select-Object Name, Length
 

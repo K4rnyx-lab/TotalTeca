@@ -241,3 +241,10 @@ informes, exportaciones, copias de seguridad) puede guardarse en el almacenamien
 (microSD), y las opciones ofrecen elegir las carpetas que necesite cada función.
 Siguiente sesión (orden): ayuda completa y manual PDF → portable de pruebas con lista paso a paso (incluir las decisiones de los ayudantes:
 préstamos por nombre de unidad, etiquetas no heredadas por el contenido, estadísticas: Documentos incluye textos).
+Ayuda hecha (09/12/2026): un solo texto en `app/assets/ayuda/NN-id.md` (Markdown sencillo, `lib/ayuda/texto_ayuda.dart`)
+para la ventana de ayuda (F1 = tema de la pantalla, botón ?, índice, buscador; `pantallas/ayuda.dart`) y para el manual
+«Manual de TotalTeca 2026.pdf» (`dart run tool/manual_pdf.dart`, lo mete la compilación en la portable). Capturas en
+`assets/ayuda/capturas`, con datos inventados: `flutter test test/capturas_ayuda_test.dart --dart-define=CAPTURAS_AYUDA=true
+--update-goldens` (crea «/Discos de ejemplo» y usa /dev/shm). Las pruebas de pantalla van ahora como Windows
+(`debugDefaultTargetPlatformOverride`) con Roboto en lugar de Segoe UI (`test/fuentes_prueba.dart`). zstd se compila desde
+sus fuentes (su CMake rompía la instalación en Windows).

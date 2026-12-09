@@ -16,6 +16,7 @@ import '../util/antiguedad.dart';
 import '../util/formato.dart';
 import '../util/conectadas.dart';
 import 'acciones.dart';
+import 'ayuda.dart';
 import 'buscar.dart';
 import 'duplicados.dart';
 import 'estadisticas.dart';
@@ -409,7 +410,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       const SingleActivator(LogicalKeyboardKey.digit1, control: true): () => estado.cambiarModulo(Modulo.catalogo),
       const SingleActivator(LogicalKeyboardKey.keyF, control: true): () => estado.cambiarModulo(Modulo.buscar),
       const SingleActivator(LogicalKeyboardKey.keyR, control: true): () => estado.cambiarModulo(Modulo.informes),
-      const SingleActivator(LogicalKeyboardKey.f1): () => mostrarAyuda(context),
+      const SingleActivator(LogicalKeyboardKey.f1): () => mostrarAyudaCompleta(context, tema: temaDePantalla(estado)),
       const SingleActivator(LogicalKeyboardKey.equal, control: true): () =>
           estado.cambiarEscalaTexto(estado.ajustes.escalaTexto + 0.1),
       const SingleActivator(LogicalKeyboardKey.numpadAdd, control: true): () =>
@@ -807,7 +808,7 @@ class _BarraModulos extends StatelessWidget {
             IconButton(
               tooltip: 'Ayuda (F1)',
               icon: Icon(Icons.help_outline, color: frente),
-              onPressed: () => mostrarAyuda(context),
+              onPressed: () => mostrarAyudaCompleta(context, tema: temaDePantalla(estado)),
             ),
           ],
         ),
