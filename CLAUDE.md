@@ -1,6 +1,7 @@
 # TotalTeca 2026 – notas para continuar el proyecto
 
-Proyecto personal y gratuito de **K4rNyX** (usuario de GitHub K4rnyx-lab), creado
+Proyecto personal y gratuito de **K4rNyX** (usuario de GitHub K4rnyx-lab; en el programa, manual y archivos
+firma como **«KnX»**, decidido el 09/12/2026), creado
 junto con Claude. Toda la comunicación con el usuario es en **castellano**.
 
 ## Qué es

@@ -1,5 +1,5 @@
 // TotalTeca 2026 – Catalogador Y Gestor Multimedia
-// Núcleo del catálogo. Creado por K4rNyX junto con Claude (Anthropic).
+// Núcleo del catálogo. Creado por KnX junto con Claude (Anthropic).
 #pragma once
 
 #include <cstdint>

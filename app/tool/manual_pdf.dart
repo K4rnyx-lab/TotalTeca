@@ -51,7 +51,7 @@ Future<void> main(List<String> args) async {
     fontFallback: simbolos.toList(),
   ).copyWith(defaultTextStyle: const pw.TextStyle(fontSize: 10.5, lineSpacing: 2));
 
-  final doc = pw.Document(title: 'Manual de $programa', author: 'K4rNyX', creator: programa, subject: 'Manual de uso');
+  final doc = pw.Document(title: 'Manual de $programa', author: 'KnX', creator: programa, subject: 'Manual de uso');
 
   // Portada.
   doc.addPage(
@@ -74,7 +74,7 @@ Future<void> main(List<String> args) async {
           pw.SizedBox(height: 8),
           pw.Text('Versión $version', style: const pw.TextStyle(fontSize: 12, color: gris)),
           pw.Spacer(),
-          pw.Text('Creado por K4rNyX, junto con Claude (Anthropic)', style: const pw.TextStyle(color: gris)),
+          pw.Text('Creado por KnX, junto con Claude (Anthropic)', style: const pw.TextStyle(color: gris)),
           pw.SizedBox(height: 4),
           pw.Text('Programa gratuito', style: const pw.TextStyle(color: gris)),
         ],

@@ -3,7 +3,7 @@
 // Una sola hoja con una fila por cosa y una columna «Tipo»:
 //   Ubicación · Persona · Unidad (su ubicación) · Préstamo
 // Así el archivo se puede editar en Excel o LibreOffice y volver a importar.
-// Creado por K4rNyX junto con Claude (Anthropic).
+// Creado por KnX junto con Claude (Anthropic).
 #pragma once
 
 #include <cstdint>

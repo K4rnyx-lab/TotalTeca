@@ -4,7 +4,7 @@ Aplicación gratuita para uso personal que une en un solo programa el catálogo 
 CD Bank Cataloguer, el ripeo y la conversión de Easy CD-DA Extractor y el
 etiquetado de Tag&Rename, con mejoras propias, vídeo y juegos.
 
-**Creado por K4rNyX, junto con Claude (Anthropic).**
+**Creado por KnX, junto con Claude (Anthropic).**
 Versión interna: 1.0.0 (20261207).
 
 TotalTeca no está afiliado a CD Bank Cataloguer, Easy CD-DA Extractor / EZ CD

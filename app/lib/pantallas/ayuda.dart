@@ -222,7 +222,7 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                     ),
                   ),
                   Text(
-                    'Creado por K4rNyX, junto con Claude (Anthropic)',
+                    'Creado por KnX, junto con Claude (Anthropic)',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                   ),
