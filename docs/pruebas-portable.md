@@ -125,3 +125,7 @@ Por arreglar o mejorar:
   cerrarlos); Buscar con botón bajo los filtros y flecha ▾ del historial; informes apaisados y con árbol visual; «←
   Volver al catálogo» y Esc; Ctrl+C/X/V/Z/Y (deshacer 20 pasos); opciones de «Sin grupo»; ampliar una unidad ya
   catalogada con más carpetas o archivos — para CUALQUIER unidad o carpeta, no solo ese pendrive.
+- Aceptadas las pantallas compactas (Inicio que quepa entero a pantalla completa; ventana pequeña: módulos solo con
+  iconos, botones solo icono, sin frases de los pies). Inicio sin barra de desplazamiento a pantalla completa (la
+  «fantasma» ya se quitó en 003716b); solo aparece con la ventana pequeña si de verdad no cabe. Comprobarlo con una
+  prueba a 1920×1000 con 3 unidades conectadas y recientes.
