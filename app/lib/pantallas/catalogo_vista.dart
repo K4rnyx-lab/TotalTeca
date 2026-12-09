@@ -181,11 +181,16 @@ class _Cabecera extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
+          // Si no cabe, termina en «…» y el nombre entero sale al pasar el ratón.
           Expanded(
-            child: SelectableText(
-              estado.tituloSeleccion(),
-              maxLines: 1,
-              style: Theme.of(context).textTheme.titleMedium,
+            child: Tooltip(
+              message: estado.tituloSeleccion(),
+              child: Text(
+                estado.tituloSeleccion(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
           ),
           if (estado.marcados.isNotEmpty) ...[
