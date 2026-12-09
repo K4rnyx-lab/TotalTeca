@@ -69,3 +69,7 @@ Descomprime el ZIP en una carpeta nueva. Anota en cada punto **Bien** o lo que f
     unidad «KINGSTON» nueva (4,94 MB) DENTRO del árbol de la primera; el usuario quiere añadirlas a la unidad
     inicial (ampliar su selección) o actualizar lo que elija.
   - «Examinando…» tarda muchísimo con ese pendrive (probado en varios puertos USB).
+  - «Sin grupo» no se pudo eliminar desde su menú; desapareció al eliminar la unidad KINGSTON copiada.
+- Pedido (09/12/2026): atajos de edición en el árbol y la lista: Ctrl+X/Ctrl+C/Ctrl+V (cortar, copiar y pegar
+  grupos, unidades y carpetas, también entre catálogos), Ctrl+Z/Ctrl+Y (deshacer/rehacer) y los demás habituales,
+  siempre con mensaje de confirmación.
