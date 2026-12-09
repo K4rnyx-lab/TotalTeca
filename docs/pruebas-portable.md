@@ -60,3 +60,12 @@ Descomprime el ZIP en una carpeta nueva. Anota en cada punto **Bien** o lo que f
   pie de cada pantalla). Informes: los formatos se cortan; Buscar: «Los resultados aparecerán aquí…» cortado a
   lo ancho; Duplicados: el texto de arriba se monta con el pie.
 - Apartado F (puntos 19-23): el usuario acepta todas las decisiones de los ayudantes (09/12/2026).
+- Punto 24 (09/12/2026): eliminar pregunta (bien). Fallos:
+  - Mover/copiar GRUPOS entre catálogos no se puede (solo unidades y carpetas); falla también mover unidades entre
+    algunos catálogos.
+  - «Sin grupo» (donde caen las unidades copiadas a otro catálogo) solo tiene Añadir/Marcar/Informe/Propiedades:
+    no se puede eliminar ni mover lo que contiene de una vez.
+  - Pendrive KINGSTON añadido antes con algunas carpetas: al añadir otras carpetas del mismo pendrive sale una
+    unidad «KINGSTON» nueva (4,94 MB) DENTRO del árbol de la primera; el usuario quiere añadirlas a la unidad
+    inicial (ampliar su selección) o actualizar lo que elija.
+  - «Examinando…» tarda muchísimo con ese pendrive (probado en varios puertos USB).
