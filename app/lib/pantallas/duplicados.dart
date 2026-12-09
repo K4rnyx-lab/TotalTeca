@@ -799,6 +799,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: BarraAdaptable(
+                  ocultable: r == null || r.encontrados <= r.grupos.length,
                   principal: Text(
                     r == null
                         ? 'Busca archivos y carpetas repetidos en varias unidades o carpetas.'

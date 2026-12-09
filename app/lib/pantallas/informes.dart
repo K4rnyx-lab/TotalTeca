@@ -511,6 +511,7 @@ class _VistaInformesState extends State<VistaInformes> {
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: BarraAdaptable(
+                  ocultable: true,
                   principal: Text(
                     'Tamaños legibles y caracteres originales (tildes, ñ…) en todos los formatos.',
                     style: TextStyle(color: cs.onSurfaceVariant),

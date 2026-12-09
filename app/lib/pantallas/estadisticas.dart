@@ -215,6 +215,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
         Padding(
           padding: const EdgeInsets.all(12),
           child: BarraAdaptable(
+            ocultable: true,
             principal: Text(
               'Pasa el ratón por una barra para ver su valor exacto. Tamaños en unidades decimales '
               '(1 GB = 1000 MB).',
