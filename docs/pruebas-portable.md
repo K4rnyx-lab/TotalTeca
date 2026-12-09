@@ -158,6 +158,9 @@ Por arreglar o mejorar:
   Mover / Cancelar. Si ya hay una unidad con ese nombre: «Cambiar el nombre a «KINGSTON (2)»» o Cancelar; si ya hay un
   grupo con ese nombre: «Juntar con el existente», «Cambiar el nombre a…» o Cancelar. Prueba: app/test/arrastrar_arbol_test.dart.
   Pendiente: «Juntar» dos UNIDADES con el mismo nombre (mezclar su contenido) necesita cambios en el núcleo.
+- «Examinando…» más rápido: al examinar ya no se lee la cabecera de cada archivo de audio o vídeo (solo al añadir),
+  que era lo que lo hacía tan lento en pendrives con mucha música o vídeo. Mientras se examina o se lee una unidad sale
+  un cuadro en el centro con cuántos elementos van, el tiempo y «Cancelar» (antes solo en la barra de abajo).
 
 Pendiente antes de la portable siguiente (recordado por el usuario el 09/12/2026): actualizar la ayuda del programa, el
 manual PDF y sus capturas con todos estos cambios (Inicio compacto, ventana pequeña con solo iconos, «← Volver al
