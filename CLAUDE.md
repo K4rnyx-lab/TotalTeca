@@ -231,7 +231,10 @@ historial de Buscar no pasa del borde inferior.
 Decisiones del usuario (09/12/2026): copias de seguridad al guardar: 2 por defecto (hecho; ajustable 0-3). Un solo
 formato de guardado, el comprimido (.tteca), hecho: sin .ttecadb ni extensiones antiguas en los diálogos; siempre se
 añade .tteca; la copia de trabajo en %TEMP% es .db. El usuario no necesita abrir los archivos de prueba de TotalTeca
-anteriores (solo sus .cba de CD Bank). Compresión: medida en curso (zlib 6 actual frente a zstd y sin índice FTS).
+anteriores (solo sus .cba de CD Bank). Compresión elegida por el usuario (09/12/2026), hecha: zstd nivel 9 ("TTCZ0002", core/src/archive.cpp) y sin el índice
+FTS, que se rehace al abrir (decompress_catalog). Medido con 171.000 archivos: 2,66 MB frente a 4,09 MB con zlib 6
+(−35 %), guardar 0,42 s frente a 0,62 s, abrir 0,13 s. Se siguen abriendo los "TTCZ0001" (zlib). zstd se descarga de
+GitHub (FetchContent, v1.5.6) o del sistema con TT_SYSTEM_DEPS (libzstd-dev).
 Apuntado para Android (09/12/2026): al importar (.cba) o abrir (.tteca) desde Drive con el selector del sistema, el
 archivo se descarga de forma temporal o permanente (a elegir); todo lo que genere la app (importaciones, descargas,
 informes, exportaciones, copias de seguridad) puede guardarse en el almacenamiento interno o en medios extraíbles
