@@ -46,8 +46,12 @@ class Grupo {
       creado = _s(j['created']),
       modificado = _s(j['modified']),
       unidades = [for (final u in (j['units'] as List? ?? const [])) _i(u)],
-      unidadesDirectas = [for (final u in (j['direct_units'] as List? ?? const [])) _i(u)];
+      unidadesDirectas = [for (final u in (j['direct_units'] as List? ?? const [])) _i(u)],
+      orden = _i(j['order']);
   final int id;
+
+  /// Posición en el orden manual del árbol (0 = sin orden propio).
+  final int orden;
   final int? padre;
   final String nombre, descripcion;
 
@@ -88,8 +92,12 @@ class Unidad {
       carpetas = _i(j['folders']),
       archivos = _i(j['files']),
       valoracion = _i(j['rating']),
-      etiquetas = _ids(j['tags']);
+      etiquetas = _ids(j['tags']),
+      orden = _i(j['order']);
   final int id;
+
+  /// Posición en el orden manual del árbol (0 = sin orden propio).
+  final int orden;
   final String nombre, etiqueta, serie, sistemaArchivos, rutaOrigen;
 
   /// Estrellas que le ha puesto el usuario (0 = sin valorar, 1–5).

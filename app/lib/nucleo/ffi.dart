@@ -199,6 +199,11 @@ class Nucleo {
       deleteEntry = l.lookupFunction<IdC, IdD>('tt_delete_entry'),
       unitSetGroup = l.lookupFunction<GroupUnitC, GroupUnitD>('tt_unit_set_group'),
       groupSetParent = l.lookupFunction<GroupUnitC, GroupUnitD>('tt_group_set_parent'),
+      setOrder = l
+          .lookupFunction<
+            Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>),
+            int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>)
+          >('tt_set_order'),
       stats = l.lookupFunction<JsonC, JsonC>('tt_stats'),
       groups = l.lookupFunction<JsonC, JsonC>('tt_groups'),
       units = l.lookupFunction<JsonC, JsonC>('tt_units'),
@@ -271,6 +276,7 @@ class Nucleo {
   final IdD deleteEntry;
   final GroupUnitD unitSetGroup;
   final GroupUnitD groupSetParent;
+  final int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>) setOrder;
   final Pointer<Utf8> Function(Pointer<TTCatalog>) stats;
   final Pointer<Utf8> Function(Pointer<TTCatalog>) groups;
   final Pointer<Utf8> Function(Pointer<TTCatalog>) units;
