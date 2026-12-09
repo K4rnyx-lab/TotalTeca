@@ -156,10 +156,23 @@ static void test_catalog() {
         save_catalog_as(cat, "tt_test.ttcz", SaveFormat::Compressed);
         CHECK(is_compressed_catalog("tt_test.ttcz"));
     }
+    {
+        // Formato actual: zstd ("TTCZ0002") y sin índice de búsqueda dentro.
+        std::ifstream f("tt_test.ttcz", std::ios::binary);
+        char cab[8] = {};
+        f.read(cab, 8);
+        CHECK(std::string(cab, 8) == "TTCZ0002");
+    }
     decompress_catalog("tt_test.ttcz", "tt_test_abierto.ttc");
     {
+        // Al abrir se rehace el índice: las búsquedas dan lo mismo que antes de guardar.
         Catalog again("tt_test_abierto.ttc");
         CHECK_EQ(again.stats().files, 2);
+        SearchOptions o;
+        o.query = "espanol";
+        CHECK_EQ(again.search(o).size(), size_t(2));
+        o.query = "wemb";
+        CHECK_EQ(again.search(o).size(), size_t(1));
     }
     for (const char* f : {"tt_test_catalogo.ttc", "tt_test_catalogo.ttc-wal", "tt_test_catalogo.ttc-shm",
                           "tt_test.ttcz", "tt_test_abierto.ttc", "tt_test_abierto.ttc-wal",

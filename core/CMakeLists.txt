@@ -6,10 +6,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Todo con código independiente de posición: el núcleo también va dentro de totalteca.dll/.so
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-# Por defecto se compilan SQLite (con búsqueda FTS5) y zlib dentro del programa,
+# Por defecto se compilan SQLite (con búsqueda FTS5), zlib y zstd dentro del programa,
 # para que funcione igual en Windows y Android sin depender de lo que tenga
 # instalado cada equipo.
-option(TT_SYSTEM_DEPS "Usar SQLite y zlib del sistema en lugar de los incluidos" OFF)
+option(TT_SYSTEM_DEPS "Usar SQLite, zlib y zstd del sistema en lugar de los incluidos" OFF)
 # Las pantallas (app/) solo necesitan totalteca.dll: sin ttcli ni pruebas.
 option(TT_SOLO_BIBLIOTECA "Compilar solo la biblioteca totalteca (para la aplicación)" OFF)
 
@@ -18,6 +18,12 @@ if(TT_SYSTEM_DEPS)
   find_package(ZLIB REQUIRED)
   set(TT_SQLITE SQLite::SQLite3)
   set(TT_ZLIB ZLIB::ZLIB)
+  find_path(ZSTD_INCLUDE_DIR zstd.h REQUIRED)
+  find_library(ZSTD_LIBRARY NAMES zstd REQUIRED)
+  add_library(tt_zstd INTERFACE)
+  target_include_directories(tt_zstd INTERFACE ${ZSTD_INCLUDE_DIR})
+  target_link_libraries(tt_zstd INTERFACE ${ZSTD_LIBRARY})
+  set(TT_ZSTD tt_zstd)
 else()
   include(FetchContent)
   FetchContent_Declare(sqlite_amalgamation
@@ -28,7 +34,20 @@ else()
     GIT_TAG v1.3.1
     GIT_SHALLOW TRUE)
   set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-  FetchContent_MakeAvailable(sqlite_amalgamation zlib_src)
+  # zstd: compresión de los catálogos .tteca (más pequeña y rápida que zlib).
+  FetchContent_Declare(zstd_src
+    GIT_REPOSITORY https://github.com/facebook/zstd.git
+    GIT_TAG v1.5.6
+    GIT_SHALLOW TRUE
+    SOURCE_SUBDIR build/cmake)
+  set(ZSTD_BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
+  set(ZSTD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+  set(ZSTD_BUILD_SHARED OFF CACHE BOOL "" FORCE)
+  set(ZSTD_BUILD_STATIC ON CACHE BOOL "" FORCE)
+  set(ZSTD_LEGACY_SUPPORT OFF CACHE BOOL "" FORCE)
+  FetchContent_MakeAvailable(sqlite_amalgamation zlib_src zstd_src)
+  target_include_directories(libzstd_static PUBLIC $<BUILD_INTERFACE:${zstd_src_SOURCE_DIR}/lib>)
+  set(TT_ZSTD libzstd_static)
 
   add_library(tt_sqlite STATIC ${sqlite_amalgamation_SOURCE_DIR}/sqlite3.c)
   target_include_directories(tt_sqlite PUBLIC ${sqlite_amalgamation_SOURCE_DIR})
@@ -49,7 +68,7 @@ file(GLOB TT_CORE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cp
 list(REMOVE_ITEM TT_CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/capi.cpp)
 add_library(totalteca_core STATIC ${TT_CORE_SOURCES})
 target_include_directories(totalteca_core PUBLIC include)
-target_link_libraries(totalteca_core PUBLIC ${TT_SQLITE} ${TT_ZLIB})
+target_link_libraries(totalteca_core PUBLIC ${TT_SQLITE} ${TT_ZLIB} ${TT_ZSTD})
 if(WIN32)
   # Expulsar y quitar con seguridad (optical.cpp).
   target_link_libraries(totalteca_core PUBLIC setupapi cfgmgr32)

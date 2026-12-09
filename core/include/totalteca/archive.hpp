@@ -1,4 +1,5 @@
-// TotalTeca 2026 – guardar el catálogo comprimido (.ttcz) o sin comprimir (.ttc).
+// TotalTeca 2026 – guardar el catálogo comprimido (.tteca: zstd, sin índice de búsqueda) o sin comprimir
+// (solo la copia de trabajo).
 //
 // .ttc  : base de datos SQLite tal cual. Abre y guarda al instante. Más espacio.
 // .ttcz : el mismo catálogo compactado y comprimido. Ocupa unas 3–4 veces menos;
