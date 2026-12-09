@@ -1,4 +1,5 @@
 // TotalTeca 2026 – importación de catálogos de CD Bank Cataloguer (.cba).
+#include "totalteca/ruta.hpp"
 #include "totalteca/cdbank.hpp"
 
 #include <zlib.h>
@@ -22,7 +23,7 @@ namespace {
 using Bytes = std::vector<unsigned char>;
 
 Bytes read_file(const std::string& path) {
-    std::ifstream f(path, std::ios::binary);
+    std::ifstream f(ruta_utf8(path), std::ios::binary);
     if (!f) throw std::runtime_error("No se puede abrir " + path);
     return Bytes(std::istreambuf_iterator<char>(f), {});
 }

@@ -5,6 +5,7 @@
 // ahorra casi una cuarta parte). Ocupa un 35 % menos que el formato anterior y guarda y abre
 // más deprisa. Los "TTCZ0001" (zlib) se siguen abriendo.
 #include "totalteca/archive.hpp"
+#include "totalteca/ruta.hpp"
 
 #include <sqlite3.h>
 #include <zlib.h>
@@ -14,6 +15,7 @@
 #include <atomic>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <stdexcept>
 #include <vector>
@@ -26,14 +28,19 @@ constexpr char kMagicZlib[8] = {'T', 'T', 'C', 'Z', '0', '0', '0', '1'};
 constexpr char kMagicZstd[8] = {'T', 'T', 'C', 'Z', '0', '0', '0', '2'};
 constexpr int kNivelZstd = 9;
 
+void borrar(const std::string& path) {
+    std::error_code ec;
+    std::filesystem::remove(ruta_utf8(path), ec);
+}
+
 void replace_file(const std::string& tmp, const std::string& dest) {
-    std::remove(dest.c_str());
-    if (std::rename(tmp.c_str(), dest.c_str()) != 0)
-        throw std::runtime_error("No se pudo escribir " + dest);
+    std::error_code ec;
+    std::filesystem::rename(ruta_utf8(tmp), ruta_utf8(dest), ec);  // sustituye el destino si existe
+    if (ec) throw std::runtime_error("No se pudo escribir " + dest);
 }
 
 void vacuum_into(Catalog& cat, const std::string& path) {
-    std::remove(path.c_str());
+    borrar(path);
     sqlite3_stmt* s = nullptr;
     if (sqlite3_prepare_v2(cat.handle(), "VACUUM INTO ?", -1, &s, nullptr) != SQLITE_OK)
         throw std::runtime_error(sqlite3_errmsg(cat.handle()));
@@ -60,8 +67,8 @@ void quitar_indice(const std::string& path) {
 }
 
 void compress_file(const std::string& in_path, const std::string& out_path) {
-    std::ifstream in(in_path, std::ios::binary);
-    std::ofstream out(out_path, std::ios::binary | std::ios::trunc);
+    std::ifstream in(ruta_utf8(in_path), std::ios::binary);
+    std::ofstream out(ruta_utf8(out_path), std::ios::binary | std::ios::trunc);
     if (!in || !out) throw std::runtime_error("No se pudo crear el archivo comprimido.");
     out.write(kMagicZstd, sizeof kMagicZstd);
     ZSTD_CCtx* cc = ZSTD_createCCtx();
@@ -160,7 +167,7 @@ bool inflar_zstd(std::ifstream& in, std::ofstream& out, double total) {
 }  // namespace
 
 bool is_compressed_catalog(const std::string& path) {
-    std::ifstream in(path, std::ios::binary);
+    std::ifstream in(ruta_utf8(path), std::ios::binary);
     char head[8] = {};
     in.read(head, 8);
     return in.gcount() == 8 &&
@@ -179,18 +186,18 @@ void save_catalog_as(Catalog& cat, const std::string& dest, SaveFormat fmt) {
         quitar_indice(tmp_db);
         compress_file(tmp_db, tmp_z);
     } catch (...) {
-        std::remove(tmp_db.c_str());
-        std::remove(tmp_z.c_str());
+        borrar(tmp_db);
+        borrar(tmp_z);
         throw;
     }
-    std::remove(tmp_db.c_str());
+    borrar(tmp_db);
     replace_file(tmp_z, dest);
 }
 
 int decompress_progress() { return g_progreso_descompresion.load(); }
 
 void decompress_catalog(const std::string& src, const std::string& work) {
-    std::ifstream in(src, std::ios::binary | std::ios::ate);
+    std::ifstream in(ruta_utf8(src), std::ios::binary | std::ios::ate);
     const double total = static_cast<double>(in.tellg());
     in.seekg(0);
     char head[8] = {};
@@ -203,11 +210,11 @@ void decompress_catalog(const std::string& src, const std::string& work) {
         ~Fin() { g_progreso_descompresion = -1; }
     } fin;
     const std::string tmp = work + ".tmp";
-    std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+    std::ofstream out(ruta_utf8(tmp), std::ios::binary | std::ios::trunc);
     const bool completo = zstd ? inflar_zstd(in, out, total) : inflar_zlib(in, out, total);
     out.close();
     if (!completo) {
-        std::remove(tmp.c_str());
+        borrar(tmp);
         throw std::runtime_error("El catálogo comprimido está incompleto.");
     }
     if (zstd) {
@@ -216,7 +223,7 @@ void decompress_catalog(const std::string& src, const std::string& work) {
             Catalog cat(tmp);
             cat.rebuild_search_index();
         } catch (...) {
-            std::remove(tmp.c_str());
+            borrar(tmp);
             throw;
         }
     }

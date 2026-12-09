@@ -4,6 +4,7 @@
 #include <iostream>
 #include <string>
 
+#include "totalteca/ruta.hpp"
 #include "totalteca/archive.hpp"
 #include "totalteca/collection.hpp"
 #include "totalteca/hashing.hpp"
@@ -155,6 +156,19 @@ static void test_catalog() {
         // Guardar comprimido y volver a abrir.
         save_catalog_as(cat, "tt_test.ttcz", SaveFormat::Compressed);
         CHECK(is_compressed_catalog("tt_test.ttcz"));
+        // Rutas con tildes y eñes (en Windows fallaban al abrir el archivo con la página ANSI).
+        const std::string con_tildes = "tt_test_cat\xC3\xA1logo_\xC3\xB1and\xC3\xBA.tteca";
+        save_catalog_as(cat, con_tildes, SaveFormat::Compressed);
+        CHECK(is_compressed_catalog(con_tildes));
+        decompress_catalog(con_tildes, "tt_test_cat\xC3\xA1logo_abierto.ttc");
+        {
+            Catalog t("tt_test_cat\xC3\xA1logo_abierto.ttc");
+            CHECK_EQ(t.stats().files, 2);
+        }
+        for (const char* f : {"tt_test_cat\xC3\xA1logo_abierto.ttc", "tt_test_cat\xC3\xA1logo_abierto.ttc-wal",
+                              "tt_test_cat\xC3\xA1logo_abierto.ttc-shm"})
+            std::filesystem::remove(ruta_utf8(f));
+        std::filesystem::remove(ruta_utf8(con_tildes));
     }
     {
         // Formato actual: zstd ("TTCZ0002") y sin índice de búsqueda dentro.
