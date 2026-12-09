@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'estado.dart';
 import 'pantallas/logo.dart';
 import 'pantallas/ventana.dart';
+import 'pantallas/emoji.dart';
 
 void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,7 +52,7 @@ class TotalTecaApp extends StatelessWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(estado.ajustes.escalaTexto)),
-        child: child!,
+        child: EstiloIconos(colores: estado.ajustes.iconosColores, child: child!),
       ),
       home: VentanaPrincipal(estado: estado, abrirAlEmpezar: abrirAlEmpezar),
     ),
