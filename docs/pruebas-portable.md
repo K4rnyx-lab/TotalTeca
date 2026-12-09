@@ -73,3 +73,6 @@ Descomprime el ZIP en una carpeta nueva. Anota en cada punto **Bien** o lo que f
 - Pedido (09/12/2026): atajos de edición en el árbol y la lista: Ctrl+X/Ctrl+C/Ctrl+V (cortar, copiar y pegar
   grupos, unidades y carpetas, también entre catálogos), Ctrl+Z/Ctrl+Y (deshacer/rehacer) y los demás habituales,
   siempre con mensaje de confirmación.
+- Punto 26: pregunta por cada catálogo (bien); al volver a abrir salen todos como estaban (bien).
+  - Copias de seguridad: hay 3 de «Lista HDS» (deberían ser 2): mirar si es el ajuste heredado o un fallo.
+  - Pedido: poder UNIR catálogos (lo añadido en varios) en un catálogo final, además de guardarlos por separado.
