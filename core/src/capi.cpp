@@ -944,13 +944,18 @@ int64_t tt_scan_add_ex(TTCatalog* c, const char* path, const char* name, int64_t
     }
 }
 
-int tt_scan_update(TTCatalog* c, const char* path, int64_t unit_id) {
+int tt_scan_update(TTCatalog* c, const char* path, int64_t unit_id) { return tt_scan_update_ex(c, path, unit_id, nullptr); }
+
+int tt_scan_update_ex(TTCatalog* c, const char* path, int64_t unit_id, const char* only) {
     if (!check(c)) return -1;
     return guard_int([&] {
-        // Si la unidad solo incluía algunas carpetas, se vuelven a leer solo esas.
+        // Sin «only», si la unidad solo incluía algunas carpetas, se vuelven a leer solo esas.
+        // Con «only» (también "" = toda la unidad), se leen esas y la unidad las recuerda.
         auto u = c->cat->unit(unit_id);
-        auto opt = only_options(u ? u->only_paths.c_str() : nullptr);
-        totalteca::apply_update(*c->cat, unit_id, escanear(path, opt));
+        auto opt = only_options(only ? only : (u ? u->only_paths.c_str() : nullptr));
+        auto s = escanear(path, opt);
+        totalteca::apply_update(*c->cat, unit_id, s);
+        if (only) Sql(c->cat->handle(), "UPDATE units SET only_paths=? WHERE id=?").t(1, s.only_paths).i(2, unit_id).run();
         tocar_grupos_de_unidad(c->cat->handle(), unit_id);
     });
 }

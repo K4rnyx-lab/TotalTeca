@@ -102,6 +102,8 @@ typedef ScanAddC = Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf
 typedef ScanAddD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, int);
 typedef ScanUpdC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64);
 typedef ScanUpdD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int);
+typedef ScanUpdExC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64, Pointer<Utf8>);
+typedef ScanUpdExD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int, Pointer<Utf8>);
 typedef ReportC = Int32 Function(
   Pointer<TTCatalog>,
   Pointer<Utf8>,
@@ -233,6 +235,7 @@ class Nucleo {
       volumeOf = l.lookupFunction<OpenVolC, OpenVolC>('tt_volume_of'),
       scanAdd = l.lookupFunction<ScanAddExC, ScanAddExD>('tt_scan_add_ex'),
       scanUpdate = l.lookupFunction<ScanUpdC, ScanUpdD>('tt_scan_update'),
+      scanUpdateEx = l.lookupFunction<ScanUpdExC, ScanUpdExD>('tt_scan_update_ex'),
       report = l.lookupFunction<ReportC, ReportD>('tt_report_ex'),
       reportSelection = l.lookupFunction<ReportSelC, ReportSelD>('tt_report_selection'),
       duplicates = l.lookupFunction<DupC, DupD>('tt_duplicates'),
@@ -306,6 +309,7 @@ class Nucleo {
   final Pointer<Utf8> Function(Pointer<Utf8>) volumeOf;
   final ScanAddExD scanAdd;
   final ScanUpdD scanUpdate;
+  final ScanUpdExD scanUpdateEx;
   final ReportD report;
   final ReportSelD reportSelection;
   final DupD duplicates;

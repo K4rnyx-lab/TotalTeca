@@ -155,6 +155,9 @@ TT_API char* tt_scan_plan(TTCatalog* c, const char* path);
 TT_API char* tt_volume_of(const char* path);
 TT_API int64_t tt_scan_add(TTCatalog* c, const char* path, const char* name, int64_t group_id);
 TT_API int tt_scan_update(TTCatalog* c, const char* path, int64_t unit_id);
+/* Igual, leyendo las carpetas de «only» (una por línea; "" = toda la unidad) y guardándolas como la
+ * nueva selección de la unidad. NULL = las que ya tenía. */
+TT_API int tt_scan_update_ex(TTCatalog* c, const char* path, int64_t unit_id, const char* only);
 /* Igual, pero solo con las carpetas de «only» (rutas relativas a path, una por línea,
  * con todo su contenido). La unidad recuerda la selección («only_paths» en tt_units) y
  * tt_scan_update vuelve a leer solo esas carpetas. NULL o "" = todo. */

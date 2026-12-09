@@ -161,6 +161,9 @@ Por arreglar o mejorar:
 - «Examinando…» más rápido: al examinar ya no se lee la cabecera de cada archivo de audio o vídeo (solo al añadir),
   que era lo que lo hacía tan lento en pendrives con mucha música o vídeo. Mientras se examina o se lee una unidad sale
   un cuadro en el centro con cuántos elementos van, el tiempo y «Cancelar» (antes solo en la barra de abajo).
+- Ampliar una unidad ya catalogada (cualquiera, no solo el pendrive): en «Actualizar», «Elegir qué se lee…» abre las
+  casillas con lo que ya tenía marcado; se marcan más carpetas o archivos (o se quitan) y la unidad los recuerda para la
+  próxima vez. «Toda la unidad» vuelve a leerla entera. Prueba: app/test/ampliar_unidad_test.dart.
 
 Pendiente antes de la portable siguiente (recordado por el usuario el 09/12/2026): actualizar la ayuda del programa, el
 manual PDF y sus capturas con todos estos cambios (Inicio compacto, ventana pequeña con solo iconos, «← Volver al
