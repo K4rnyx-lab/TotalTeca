@@ -106,3 +106,7 @@ Por arreglar o mejorar:
   «Cerrar», que ya vuelve al catálogo) y tecla Esc para volver. Propuesto: «← Volver al catálogo» arriba a la
   izquierda; Esc vuelve si no hay un diálogo, menú o lista de historial abiertos (en Buscar, Esc primero cierra el
   historial; sin borrar nada, como se acordó).
+- 18 aclarado: los títulos de las canciones de MusicBrainz no salen en NINGÚN sitio (se guardan solo como dato
+  «Título» de cada «Pista NN», en una columna Multimedia oculta). Arreglo: nombrar las pistas «01 - Título», mostrar
+  Título/Artista/Duración por defecto en los CD de audio y la lista de pistas en Propiedades del CD; comprobar
+  también que tt_set_media se guarda de verdad.
