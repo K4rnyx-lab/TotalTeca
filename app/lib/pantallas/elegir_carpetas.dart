@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 
 import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
+import 'emoji.dart';
 
 /// Lo elegido: carpetas relativas a la ruta (con '/') y si van juntas en una unidad.
 typedef SeleccionCarpetas = ({List<String> carpetas, bool juntas});
@@ -290,7 +291,7 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
                       iconSize: 18,
                       padding: EdgeInsets.zero,
                       tooltip: n.abierto ? 'Cerrar' : 'Ver subcarpetas',
-                      icon: Icon(n.abierto ? Icons.expand_more : Icons.chevron_right),
+                      icon: Icono(n.abierto ? Icons.expand_more : Icons.chevron_right),
                       onPressed: () => n.abierto ? setState(() => n.abierto = false) : _abrir(n),
                     ),
             ),
@@ -302,7 +303,7 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
                 onChanged: (_) => heredada ? _excluir(n, por) : _cambiar(n, valor != true),
               ),
             ),
-            Icon(
+            Icono(
               n.archivo ? Icons.insert_drive_file_outlined : Icons.folder,
               size: 18,
               color: n.archivo ? cs.primary : Colors.amber.shade700,
@@ -328,7 +329,7 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
                 iconSize: 18,
                 visualDensity: VisualDensity.compact,
                 tooltip: 'Marcar todos los archivos de esta carpeta (sin sus subcarpetas)',
-                icon: const Icon(Icons.playlist_add_check),
+                icon: const Icono(Icons.playlist_add_check),
                 onPressed: () => _marcarArchivos(n),
               ),
           ],

@@ -45,7 +45,8 @@ String nombreSoporte(int t) => switch (t) {
 
 IconData iconoSoporte(int t) => switch (t) {
   1 => Icons.album_outlined, // CD: disco
-  2 || soporteBluRay => Icons.album, // DVD y Blu-ray: disco relleno (cada uno con su color)
+  2 => Icons.album, // DVD: disco dorado
+  soporteBluRay => Icons.adjust, // Blu-ray: el mismo disco en azul
   3 => Icons.usb, // pendrive o tarjeta
   4 => Icons.storage, // disco duro
   5 => Icons.library_music_outlined, // Audio CD: disco de música

@@ -19,6 +19,7 @@ import 'menus.dart';
 import 'propiedades.dart';
 import 'tabla.dart';
 import 'ventana.dart' show antesDeEsc;
+import 'emoji.dart';
 
 class VistaBuscar extends StatefulWidget {
   const VistaBuscar({super.key, required this.estado});
@@ -133,7 +134,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                         for (final b in lista)
                           ListTile(
                             dense: true,
-                            leading: const Icon(Icons.history, size: 18),
+                            leading: const Icono(Icons.history, size: 18),
                             title: Text(b, overflow: TextOverflow.ellipsis),
                             onTap: () {
                               _historial.hide();
@@ -145,7 +146,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                               iconSize: 18,
                               visualDensity: VisualDensity.compact,
                               color: c.onSurfaceVariant,
-                              icon: const Icon(Icons.close),
+                              icon: const Icono(Icons.close),
                               onPressed: () => setState(() {
                                 e.ajustes.busquedas = [...e.ajustes.busquedas]..remove(b);
                                 e.ajustes.guardar();
@@ -363,7 +364,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
             if (lista.isEmpty) const MenuItemButton(child: Text('Aún no hay búsquedas guardadas')),
             for (final b in lista)
               MenuItemButton(
-                leadingIcon: const Icon(Icons.bookmark_outline),
+                leadingIcon: const Icono(Icons.bookmark_outline),
                 onPressed: () => _aplicar(b),
                 trailingIcon: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -372,14 +373,14 @@ class _VistaBuscarState extends State<VistaBuscar> {
                       tooltip: 'Cambiar nombre',
                       iconSize: 18,
                       visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.edit_outlined),
+                      icon: const Icono(Icons.edit_outlined),
                       onPressed: () => cerrarY(() => _renombrarBusqueda(b)),
                     ),
                     IconButton(
                       tooltip: 'Eliminar',
                       iconSize: 18,
                       visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.delete_outline),
+                      icon: const Icono(Icons.delete_outline),
                       onPressed: () => cerrarY(() => _eliminarBusqueda(b)),
                     ),
                   ],
@@ -395,7 +396,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
           ],
           builder: (context, ctl, _) => OutlinedButton.icon(
             onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
-            icon: const Icon(Icons.bookmarks_outlined),
+            icon: const Icono(Icons.bookmarks_outlined),
             label: Row(
               children: [
                 Expanded(
@@ -404,7 +405,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const Icon(Icons.arrow_drop_down),
+                const Icono(Icons.arrow_drop_down),
               ],
             ),
           ),
@@ -412,7 +413,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
         const SizedBox(height: 6),
         OutlinedButton.icon(
           onPressed: e.tarea == null ? _guardarBusqueda : null,
-          icon: const Icon(Icons.bookmark_add_outlined),
+          icon: const Icono(Icons.bookmark_add_outlined),
           label: const Text('Guardar búsqueda…'),
         ),
       ],
@@ -700,7 +701,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
               // Buscar también desde aquí, tras elegir los filtros (sin volver a la barra de arriba).
               FilledButton.icon(
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-                icon: const Icon(Icons.search),
+                icon: const Icono(Icons.search),
                 label: const Text('Buscar'),
                 onPressed: _buscar,
               ),
@@ -722,7 +723,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                     textInputAction: TextInputAction.search,
                     onSubmitted: (_) => _buscar(),
                     decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: const Icono(Icons.search),
                       border: const OutlineInputBorder(),
                       labelText: 'Buscar',
                       hintText: '"frase exacta"  palabra -excluir  una O otra  comodín*',
@@ -732,7 +733,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                           // Flecha ▾ para desplegar las últimas búsquedas, como en el Explorador.
                           IconButton(
                             tooltip: 'Últimas búsquedas',
-                            icon: const Icon(Icons.arrow_drop_down),
+                            icon: const Icono(Icons.arrow_drop_down),
                             onPressed: e.ajustes.busquedas.isEmpty
                                 ? null
                                 : () {
@@ -744,12 +745,12 @@ class _VistaBuscarState extends State<VistaBuscar> {
                           if (_consulta.text.isNotEmpty || e.resultados != null)
                             IconButton(
                               tooltip: 'Limpiar la búsqueda',
-                              icon: const Icon(Icons.close),
+                              icon: const Icono(Icons.close),
                               onPressed: _limpiar,
                             ),
                           IconButton(
                             tooltip: 'Ayuda de búsqueda (F1)',
-                            icon: const Icon(Icons.help_outline),
+                            icon: const Icono(Icons.help_outline),
                             onPressed: () => mostrarAyudaCompleta(context, tema: 'buscar'),
                           ),
                         ],
@@ -776,21 +777,21 @@ class _VistaBuscarState extends State<VistaBuscar> {
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                       onPressed: _limpiar,
-                      icon: const Icon(Icons.clear_all),
+                      icon: const Icono(Icons.clear_all),
                       label: const Text('Limpiar'),
                     ),
                     const SizedBox(width: 8),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                       onPressed: e.verCatalogo,
-                      icon: const Icon(Icons.close),
+                      icon: const Icono(Icons.close),
                       label: const Text('Cerrar'),
                     ),
                     const SizedBox(width: 8),
                     FilledButton.icon(
                       style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
                       onPressed: libre ? _buscar : null,
-                      icon: const Icon(Icons.search),
+                      icon: const Icono(Icons.search),
                       label: const Text('Buscar'),
                     ),
                   ],
@@ -885,7 +886,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
             texto: (x) => x.nombre,
             celda: (context, x) => Row(
               children: [
-                Icon(iconoEntrada(x), size: 18, color: colorIcono(context, x)),
+                Icono(iconoEntrada(x), size: 18, color: colorIcono(context, x)),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(

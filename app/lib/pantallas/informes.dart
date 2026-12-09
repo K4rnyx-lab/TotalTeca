@@ -16,6 +16,7 @@ import 'acciones.dart';
 import 'adaptable.dart';
 import 'catalogo_vista.dart' show ayudaNodo, ayudaEntrada;
 import 'iconos.dart';
+import 'emoji.dart';
 
 class _Tipo {
   const _Tipo(this.clave, this.titulo, this.texto, this.icono, this.archivo);
@@ -105,17 +106,17 @@ Future<void> avisarInformeCreado(BuildContext context, EstadoApp e, String ruta,
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
-      icon: const Icon(Icons.check_circle_outline, color: Colors.green),
+      icon: const Icono(Icons.check_circle_outline, color: Colors.green),
       title: const Text('Informe creado'),
       content: SelectableText(ruta),
       actions: [
         TextButton.icon(
-          icon: const Icon(Icons.folder_open_outlined),
+          icon: const Icono(Icons.folder_open_outlined),
           onPressed: () => mostrarEnCarpeta(ruta),
           label: const Text('Abrir carpeta'),
         ),
         TextButton.icon(
-          icon: const Icon(Icons.open_in_new),
+          icon: const Icono(Icons.open_in_new),
           onPressed: () => abrirConElSistema(ruta),
           label: const Text('Abrir informe'),
         ),
@@ -305,7 +306,7 @@ class _VistaInformesState extends State<VistaInformes> {
                   color: _tipo == x.clave ? cs.secondaryContainer : null,
                   child: ListTile(
                     selected: _tipo == x.clave,
-                    leading: Icon(x.icono),
+                    leading: Icono(x.icono),
                     title: Text(x.titulo),
                     subtitle: Text(x.texto),
                     onTap: () => setState(() => _tipo = x.clave),
@@ -314,13 +315,13 @@ class _VistaInformesState extends State<VistaInformes> {
               // Los duplicados se buscan y revisan en su propia pantalla; el informe se crea desde allí.
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.file_copy_outlined),
+                  leading: const Icono(Icons.file_copy_outlined),
                   title: const Text('Duplicados'),
                   subtitle: const Text(
                     'Archivos y carpetas repetidos y el espacio que ocupan de más. '
                     'Se abre la pantalla Duplicados: busca y crea el informe desde allí.',
                   ),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icono(Icons.chevron_right),
                   onTap: () => e.verDuplicados(),
                 ),
               ),
@@ -368,7 +369,7 @@ class _VistaInformesState extends State<VistaInformes> {
                           children: [
                             for (final s in e.sesiones)
                               ChoiceChip(
-                                avatar: const Icon(Icons.library_books_outlined, size: 18),
+                                avatar: const Icono(Icons.library_books_outlined, size: 18),
                                 label: Text(
                                   '${s.catalogo!.nombre}'
                                   '${s.marcados.isEmpty ? '' : ' (${cuenta(s.marcados.length, 'marcado', 'marcados')})'}',
@@ -392,12 +393,12 @@ class _VistaInformesState extends State<VistaInformes> {
                         ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.library_books_outlined),
+                          leading: const Icono(Icons.library_books_outlined),
                           title: Text('Catálogo: ${p.basenameWithoutExtension(o)} (entero)'),
                           subtitle: Text(o, maxLines: 1, overflow: TextOverflow.ellipsis),
                           trailing: IconButton(
                             tooltip: 'Quitar del informe',
-                            icon: const Icon(Icons.close),
+                            icon: const Icono(Icons.close),
                             onPressed: () => setState(() => _otros.remove(o)),
                           ),
                         ),
@@ -405,14 +406,14 @@ class _VistaInformesState extends State<VistaInformes> {
                         children: [
                           OutlinedButton.icon(
                             onPressed: e.tarea == null ? _anadirOtro : null,
-                            icon: const Icon(Icons.library_add_outlined),
+                            icon: const Icono(Icons.library_add_outlined),
                             label: const Text('Añadir otro catálogo…'),
                           ),
                           const SizedBox(width: 8),
                           if (e.hayMarcas)
                             TextButton.icon(
                               onPressed: e.quitarMarcas,
-                              icon: const Icon(Icons.deselect),
+                              icon: const Icono(Icons.deselect),
                               label: const Text('Desmarcar todo'),
                             ),
                         ],
@@ -422,10 +423,10 @@ class _VistaInformesState extends State<VistaInformes> {
                       const SizedBox(height: 8),
                       SegmentedButton<bool>(
                         segments: const [
-                          ButtonSegment(value: true, icon: Icon(Icons.account_tree_outlined), label: Text('En árbol')),
+                          ButtonSegment(value: true, icon: Icono(Icons.account_tree_outlined), label: Text('En árbol')),
                           ButtonSegment(
                             value: false,
-                            icon: Icon(Icons.view_list_outlined),
+                            icon: Icono(Icons.view_list_outlined),
                             label: Text('Lista con columna «Ruta»'),
                           ),
                         ],
@@ -445,7 +446,7 @@ class _VistaInformesState extends State<VistaInformes> {
                       const SizedBox(height: 8),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: Icon(faltaUnidad ? Icons.info_outline : Icons.folder_outlined),
+                        leading: Icono(faltaUnidad ? Icons.info_outline : Icons.folder_outlined),
                         title: Text(
                           faltaUnidad
                               ? 'Elige una unidad o carpeta en el catálogo'
@@ -474,12 +475,12 @@ class _VistaInformesState extends State<VistaInformes> {
                           segments: const [
                             ButtonSegment(
                               value: true,
-                              icon: Icon(Icons.account_tree_outlined),
+                              icon: Icono(Icons.account_tree_outlined),
                               label: Text('En árbol'),
                             ),
                             ButtonSegment(
                               value: false,
-                              icon: Icon(Icons.view_list_outlined),
+                              icon: Icono(Icons.view_list_outlined),
                               label: Text('Lista con columna «Carpeta»'),
                             ),
                           ],
@@ -526,7 +527,7 @@ class _VistaInformesState extends State<VistaInformes> {
                                 e.quitarMarcas();
                                 _otros.clear();
                               }),
-                        icon: const Icon(Icons.clear_all),
+                        icon: const Icono(Icons.clear_all),
                         label: const Text('Limpiar'),
                       ),
                       const SizedBox(width: 8),
@@ -534,14 +535,14 @@ class _VistaInformesState extends State<VistaInformes> {
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                       onPressed: e.verCatalogo,
-                      icon: const Icon(Icons.close),
+                      icon: const Icono(Icons.close),
                       label: const Text('Cerrar'),
                     ),
                     const SizedBox(width: 8),
                     FilledButton.icon(
                       style: FilledButton.styleFrom(minimumSize: const Size(200, 48)),
                       onPressed: e.tarea == null && !faltaUnidad ? _crear : null,
-                      icon: const Icon(Icons.summarize_outlined),
+                      icon: const Icono(Icons.summarize_outlined),
                       label: const Text('Crear informe'),
                     ),
                   ],
@@ -760,7 +761,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
       value: f,
       child: Row(
         children: [
-          Icon(i, size: 20),
+          Icono(i, size: 20),
           const SizedBox(width: 12),
           Flexible(child: Text(t)),
         ],
@@ -931,7 +932,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
                                     ? InkResponse(
                                         radius: 14,
                                         onTap: plegar,
-                                        child: Icon(abierta ? Icons.expand_more : Icons.chevron_right, size: 18),
+                                        child: Icono(abierta ? Icons.expand_more : Icons.chevron_right, size: 18),
                                       )
                                     : null,
                               ),
@@ -951,7 +952,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
                                   onChanged: (_) => _alternar(filas, i),
                                 ),
                               ),
-                              Icon(x.icono, size: 18, color: x.color ?? cs.primary),
+                              Icono(x.icono, size: 18, color: x.color ?? cs.primary),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(

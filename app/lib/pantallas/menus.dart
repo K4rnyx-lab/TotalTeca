@@ -19,6 +19,7 @@ import 'destino.dart';
 import 'unir.dart';
 import 'marcas.dart';
 import 'propiedades.dart';
+import 'emoji.dart';
 
 // --- menús ----------------------------------------------------------------------
 
@@ -38,7 +39,7 @@ PopupMenuItem<VoidCallback> _opcion(
       final color = peligro ? cs.error : null;
       return Row(
         children: [
-          Icon(icono, size: 20, color: color),
+          Icono(icono, size: 20, color: color),
           const SizedBox(width: 12),
           Expanded(
             child: Text(texto, style: TextStyle(color: color)),
@@ -540,7 +541,7 @@ Future<(int?,)?> _elegirGrupo(
         selected: id == actual,
         selectedTileColor: cs.secondaryContainer,
         contentPadding: EdgeInsets.only(left: 16.0 + nivel * 20, right: 16),
-        leading: Icon(icono, size: 20),
+        leading: Icono(icono, size: 20),
         title: Text(texto),
         trailing: id == actual ? const Text('(ahora)') : null,
         onTap: id == actual ? null : () => Navigator.pop(d, (id,)),
@@ -633,7 +634,7 @@ Future<T?> _confirmarEliminar<T>(
       final t = Theme.of(d).textTheme;
       return AlertDialog(
         scrollable: true,
-        icon: Icon(Icons.delete_outline, color: cs.error),
+        icon: Icono(Icons.delete_outline, color: cs.error),
         title: Text(titulo),
         content: SizedBox(
           width: 460,
@@ -856,7 +857,7 @@ Future<void> eliminarArchivoCatalogo(BuildContext context, EstadoApp e) async {
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
-      icon: Icon(Icons.delete_forever_outlined, color: cs.error),
+      icon: Icono(Icons.delete_forever_outlined, color: cs.error),
       title: Text('Eliminar el catálogo «${c.nombre}»'),
       content: Column(
         mainAxisSize: MainAxisSize.min,

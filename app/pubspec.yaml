@@ -40,6 +40,7 @@ dependencies:
   path: ^1.9.1
   flutter_localizations:
     sdk: flutter
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -68,6 +69,7 @@ flutter:
   assets:
     - assets/ayuda/
     - assets/ayuda/capturas/
+    - assets/emoji/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

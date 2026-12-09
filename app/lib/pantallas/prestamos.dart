@@ -16,6 +16,7 @@ import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
 import 'tabla.dart';
+import 'emoji.dart';
 
 // --- fechas ------------------------------------------------------------------------
 
@@ -104,7 +105,7 @@ void avisarPrestamosVencidos(BuildContext context, EstadoApp e) {
       duration: const Duration(seconds: 10),
       content: Row(
         children: [
-          const Icon(Icons.schedule, color: Colors.orange),
+          const Icono(Icons.schedule, color: Colors.orange),
           const SizedBox(width: 12),
           Expanded(child: Text(texto)),
         ],
@@ -175,7 +176,7 @@ Future<void> devolverPrestamo(BuildContext context, EstadoApp e, Prestamo x) asy
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
-      icon: const Icon(Icons.assignment_return_outlined),
+      icon: const Icono(Icons.assignment_return_outlined),
       title: Text('Devolver «${x.nombreUnidad}»'),
       content: SizedBox(
         width: 420,
@@ -221,7 +222,7 @@ Future<void> menuUbicacion(BuildContext context, EstadoApp e, Unidad u, Offset p
         height: 36,
         child: Row(
           children: [
-            Icon(marcada ? Icons.check : i, size: 20),
+            Icono(marcada ? Icons.check : i, size: 20),
             const SizedBox(width: 12),
             Flexible(
               child: Text(t, style: marcada ? const TextStyle(fontWeight: FontWeight.w600) : null),
@@ -282,7 +283,7 @@ class _CampoFecha extends StatelessWidget {
       hintText: 'dd/mm/aaaa',
       suffixIcon: IconButton(
         tooltip: 'Elegir en el calendario',
-        icon: const Icon(Icons.calendar_month_outlined),
+        icon: const Icono(Icons.calendar_month_outlined),
         onPressed: () async {
           final actual = DateTime.tryParse(leerFecha(controlador.text) ?? '') ?? DateTime.now();
           final f = await showDatePicker(
@@ -340,7 +341,7 @@ Future<List<String>?> _pedirDosCampos(
 
       return AlertDialog(
         scrollable: true,
-        icon: Icon(icono),
+        icon: Icono(icono),
         title: Text(titulo),
         content: SizedBox(
           width: 440,
@@ -454,7 +455,7 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
     final u = widget.unidad;
     return AlertDialog(
       scrollable: true,
-      icon: const Icon(Icons.handshake_outlined),
+      icon: const Icono(Icons.handshake_outlined),
       title: Text(u == null ? 'Prestar una unidad' : 'Prestar «${u.nombre}»'),
       content: SizedBox(
         width: 480,
@@ -504,7 +505,7 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
                 const SizedBox(width: 8),
                 TextButton.icon(
                   onPressed: _nuevaPersona,
-                  icon: const Icon(Icons.person_add_alt_outlined),
+                  icon: const Icono(Icons.person_add_alt_outlined),
                   label: const Text('Nueva persona…'),
                 ),
               ],
@@ -558,7 +559,7 @@ Future<void> _editarPrestamo(BuildContext context, EstadoApp e, Prestamo x) asyn
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
-      icon: const Icon(Icons.edit_calendar_outlined),
+      icon: const Icono(Icons.edit_calendar_outlined),
       title: Text('Préstamo de «${x.nombreUnidad}»'),
       content: SizedBox(
         width: 420,
@@ -622,7 +623,7 @@ Future<void> exportarPrestamos(BuildContext context, EstadoApp e, String formato
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
-      icon: const Icon(Icons.check_circle_outline, color: Colors.green),
+      icon: const Icono(Icons.check_circle_outline, color: Colors.green),
       title: const Text('Exportado'),
       content: SizedBox(
         width: 480,
@@ -641,12 +642,12 @@ Future<void> exportarPrestamos(BuildContext context, EstadoApp e, String formato
       ),
       actions: [
         TextButton.icon(
-          icon: const Icon(Icons.folder_open_outlined),
+          icon: const Icono(Icons.folder_open_outlined),
           onPressed: () => mostrarEnCarpeta(ruta),
           label: const Text('Abrir carpeta'),
         ),
         TextButton.icon(
-          icon: const Icon(Icons.open_in_new),
+          icon: const Icono(Icons.open_in_new),
           onPressed: () => abrirConElSistema(ruta),
           label: const Text('Abrir'),
         ),
@@ -720,7 +721,7 @@ class _DialogoImportarPrestamosState extends State<DialogoImportarPrestamos> {
     };
     final tamano = MediaQuery.sizeOf(context);
     return AlertDialog(
-      icon: const Icon(Icons.upload_file_outlined),
+      icon: const Icono(Icons.upload_file_outlined),
       title: Text('Importar «${p.basename(widget.archivo)}»'),
       content: SizedBox(
         width: (tamano.width - 120).clamp(400, 1000).toDouble(),
@@ -866,7 +867,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Row(
             children: [
-              Icon(Icons.handshake_outlined, color: Theme.of(context).colorScheme.primary),
+              Icono(Icons.handshake_outlined, color: Theme.of(context).colorScheme.primary),
               const SizedBox(width: 8),
               Text('Préstamos y ubicaciones', style: Theme.of(context).textTheme.titleMedium),
               const Spacer(),
@@ -880,13 +881,13 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
                 ],
                 child: const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: Row(children: [Icon(Icons.download_outlined), SizedBox(width: 6), Text('Exportar…')]),
+                  child: Row(children: [Icono(Icons.download_outlined), SizedBox(width: 6), Text('Exportar…')]),
                 ),
               ),
               const SizedBox(width: 4),
               TextButton.icon(
                 onPressed: libre ? () => _tras(importarPrestamos(context, e)) : null,
-                icon: const Icon(Icons.upload_outlined),
+                icon: const Icono(Icons.upload_outlined),
                 label: const Text('Importar…'),
               ),
             ],
@@ -943,7 +944,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
           height: 38,
           child: Row(
             children: [
-              Icon(i, size: 20, color: peligro ? Theme.of(context).colorScheme.error : null),
+              Icono(i, size: 20, color: peligro ? Theme.of(context).colorScheme.error : null),
               const SizedBox(width: 12),
               Text(t, style: peligro ? TextStyle(color: Theme.of(context).colorScheme.error) : null),
             ],
@@ -1012,26 +1013,26 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
           const SizedBox(width: 8),
           FilledButton.icon(
             onPressed: libre ? () => _tras(prestarUnidad(context, e)) : null,
-            icon: const Icon(Icons.handshake_outlined),
+            icon: const Icono(Icons.handshake_outlined),
             label: const Text('Prestar…'),
           ),
           OutlinedButton.icon(
             onPressed: libre && elegido != null && elegido.activo
                 ? () => _tras(devolverPrestamo(context, e, elegido))
                 : null,
-            icon: const Icon(Icons.assignment_return_outlined),
+            icon: const Icono(Icons.assignment_return_outlined),
             label: const Text('Devolver…'),
           ),
           OutlinedButton.icon(
             onPressed: libre && elegido != null && elegido.activo
                 ? () => _tras(_editarPrestamo(context, e, elegido))
                 : null,
-            icon: const Icon(Icons.edit_calendar_outlined),
+            icon: const Icono(Icons.edit_calendar_outlined),
             label: const Text('Cambiar plazo…'),
           ),
           OutlinedButton.icon(
             onPressed: libre && elegido != null ? () => _eliminarPrestamo(elegido) : null,
-            icon: const Icon(Icons.delete_outline),
+            icon: const Icono(Icons.delete_outline),
             label: const Text('Eliminar…'),
           ),
         ]),
@@ -1068,7 +1069,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
                 texto: (x) => x.nombreUnidad,
                 celda: (context, x) => Row(
                   children: [
-                    Icon(
+                    Icono(
                       estaVencido(x) ? Icons.warning_amber_rounded : Icons.album_outlined,
                       size: 18,
                       color: estaVencido(x) ? cs.error : null,
@@ -1202,17 +1203,17 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
         _barra([
           FilledButton.icon(
             onPressed: libre ? _nuevaUbicacion : null,
-            icon: const Icon(Icons.add_location_alt_outlined),
+            icon: const Icono(Icons.add_location_alt_outlined),
             label: const Text('Nueva ubicación…'),
           ),
           OutlinedButton.icon(
             onPressed: libre && elegida != null ? () => _cambiarUbicacion(elegida) : null,
-            icon: const Icon(Icons.edit_outlined),
+            icon: const Icono(Icons.edit_outlined),
             label: const Text('Cambiar…'),
           ),
           OutlinedButton.icon(
             onPressed: libre && elegida != null ? () => _eliminarUbicacion(elegida) : null,
-            icon: const Icon(Icons.delete_outline),
+            icon: const Icono(Icons.delete_outline),
             label: const Text('Eliminar…'),
           ),
           Text(
@@ -1244,7 +1245,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
                       texto: (x) => x.nombre,
                       celda: (context, x) => Row(
                         children: [
-                          const Icon(Icons.place_outlined, size: 18),
+                          const Icono(Icons.place_outlined, size: 18),
                           const SizedBox(width: 6),
                           Expanded(child: Text(x.nombre, maxLines: 1, overflow: TextOverflow.ellipsis)),
                         ],
@@ -1282,7 +1283,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
                                 ),
                                 TextButton.icon(
                                   onPressed: libre ? () => _ponerUnidades(elegida) : null,
-                                  icon: const Icon(Icons.checklist),
+                                  icon: const Icono(Icons.checklist),
                                   label: const Text('Elegir unidades…'),
                                 ),
                               ],
@@ -1294,12 +1295,12 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
                                 for (final u in unidades)
                                   ListTile(
                                     dense: true,
-                                    leading: const Icon(Icons.album_outlined, size: 20),
+                                    leading: const Icono(Icons.album_outlined, size: 20),
                                     title: Text(u.nombre),
                                     onTap: () => _verUnidad(u.id),
                                     trailing: IconButton(
                                       tooltip: 'Quitar de esta ubicación',
-                                      icon: const Icon(Icons.close, size: 18),
+                                      icon: const Icono(Icons.close, size: 18),
                                       onPressed: !libre
                                           ? null
                                           : () async {
@@ -1366,17 +1367,17 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
         _barra([
           FilledButton.icon(
             onPressed: libre ? _nuevaPersona : null,
-            icon: const Icon(Icons.person_add_alt_outlined),
+            icon: const Icono(Icons.person_add_alt_outlined),
             label: const Text('Nueva persona…'),
           ),
           OutlinedButton.icon(
             onPressed: libre && elegida != null ? () => _cambiarPersona(elegida) : null,
-            icon: const Icon(Icons.edit_outlined),
+            icon: const Icono(Icons.edit_outlined),
             label: const Text('Cambiar…'),
           ),
           OutlinedButton.icon(
             onPressed: libre && elegida != null ? () => _eliminarPersona(elegida) : null,
-            icon: const Icon(Icons.delete_outline),
+            icon: const Icono(Icons.delete_outline),
             label: const Text('Eliminar…'),
           ),
         ]),
@@ -1441,7 +1442,7 @@ class _DialogoElegirUnidadesState extends State<_DialogoElegirUnidades> {
         if (f.isEmpty || u.nombre.toLowerCase().contains(f)) u,
     ]..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
     return AlertDialog(
-      icon: const Icon(Icons.place_outlined),
+      icon: const Icono(Icons.place_outlined),
       title: Text('Unidades en «${widget.ubicacion.nombre}»'),
       content: SizedBox(
         width: 480,
@@ -1450,7 +1451,7 @@ class _DialogoElegirUnidadesState extends State<_DialogoElegirUnidades> {
           children: [
             TextField(
               autofocus: true,
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Buscar unidad'),
+              decoration: const InputDecoration(prefixIcon: Icono(Icons.search), hintText: 'Buscar unidad'),
               onChanged: (t) => setState(() => _filtro = t),
             ),
             const SizedBox(height: 8),

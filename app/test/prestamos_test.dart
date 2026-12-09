@@ -3,6 +3,8 @@
 //   TOTALTECA_LIB=../build/libtotalteca.so flutter test
 import 'dart:io';
 
+import 'por_icono.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -199,7 +201,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Disco A'), findsOneWidget);
     expect(find.textContaining('Vencido hace'), findsOneWidget);
-    expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+    expect(porIcono(Icons.warning_amber_rounded), findsOneWidget);
     expect(find.text('1'), findsOneWidget); // insignia de vencidos en la pestaña
 
     // Ubicaciones: la que hay, con su unidad.

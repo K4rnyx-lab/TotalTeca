@@ -8,6 +8,7 @@ import '../nucleo/catalogo.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
 import 'destino.dart';
+import 'emoji.dart';
 
 /// Une catálogos abiertos. Pregunta cuáles, en cuál (o en uno nuevo) y cómo, y lo confirma.
 Future<void> unirCatalogos(BuildContext context, EstadoApp e) async {
@@ -32,7 +33,7 @@ Future<void> unirCatalogos(BuildContext context, EstadoApp e) async {
         String nombre(SesionCatalogo s) => s.catalogo?.nombre ?? '';
         return AlertDialog(
           scrollable: true,
-          icon: const Icon(Icons.merge_type),
+          icon: const Icono(Icons.merge_type),
           title: const Text('Unir catálogos'),
           content: SizedBox(
             width: 520,
@@ -119,7 +120,7 @@ Future<void> unirCatalogos(BuildContext context, EstadoApp e) async {
           actions: [
             TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
             FilledButton.icon(
-              icon: const Icon(Icons.merge_type),
+              icon: const Icono(Icons.merge_type),
               onPressed: listos ? () => Navigator.pop(d, true) : null,
               label: const Text('Unir'),
             ),

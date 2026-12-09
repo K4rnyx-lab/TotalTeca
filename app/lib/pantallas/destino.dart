@@ -15,6 +15,7 @@ import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
+import 'emoji.dart';
 
 const _otro = '\u0000otro';
 const _nuevo = '\u0000nuevo';
@@ -341,7 +342,7 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
           ListenableBuilder(
             listenable: destino,
             builder: (_, _) => FilledButton.icon(
-              icon: Icon(quitarOrigen ? Icons.drive_file_move_outline : Icons.copy_all_outlined),
+              icon: Icono(quitarOrigen ? Icons.drive_file_move_outline : Icons.copy_all_outlined),
               onPressed: destino.cargando ? null : () => Navigator.pop(dlg, true),
               label: Text(quitarOrigen ? 'Mover' : 'Copiar'),
             ),
@@ -465,7 +466,7 @@ Future<void> copiarOMoverVarias(
           ListenableBuilder(
             listenable: destino,
             builder: (_, _) => FilledButton.icon(
-              icon: Icon(quitarOrigen ? Icons.drive_file_move_outline : Icons.copy_all_outlined),
+              icon: Icono(quitarOrigen ? Icons.drive_file_move_outline : Icons.copy_all_outlined),
               onPressed: destino.cargando ? null : () => Navigator.pop(dlg, true),
               label: Text(quitarOrigen ? 'Mover' : 'Copiar'),
             ),

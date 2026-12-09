@@ -2,6 +2,8 @@
 //   TOTALTECA_LIB=../build/libtotalteca.so flutter test
 import 'dart:io';
 
+import 'por_icono.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -158,14 +160,14 @@ void main() {
         ),
       ),
     );
-    expect(find.byIcon(Icons.star), findsNWidgets(3));
+    expect(porIcono(Icons.star), findsNWidgets(3));
     await tester.tap(find.byType(InkResponse).at(4));
     await tester.pump();
     expect(valor, 5);
-    expect(find.byIcon(Icons.star), findsNWidgets(5));
+    expect(porIcono(Icons.star), findsNWidgets(5));
     await tester.tap(find.byType(InkResponse).at(4));
     await tester.pump();
     expect(valor, 0);
-    expect(find.byIcon(Icons.star), findsNothing);
+    expect(porIcono(Icons.star), findsNothing);
   });
 }

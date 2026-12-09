@@ -20,6 +20,7 @@ import 'marcas.dart';
 import 'menus.dart';
 import 'nombre_en_linea.dart';
 import 'propiedades.dart';
+import 'emoji.dart';
 
 class VistaCatalogo extends StatefulWidget {
   const VistaCatalogo({super.key, required this.estado});
@@ -113,8 +114,8 @@ class _BarraArbol extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             iconSize: 18,
             isSelected: estado.ajustes.arrastrar,
-            icon: const Icon(Icons.lock_outline),
-            selectedIcon: Icon(Icons.lock_open, color: cs.tertiary),
+            icon: const Icono(Icons.lock_outline),
+            selectedIcon: Icono(Icons.lock_open, color: cs.tertiary),
             onPressed: () => estado.cambiarArrastrar(!estado.ajustes.arrastrar),
           ),
           PopupMenuButton<OrdenArbol>(
@@ -138,7 +139,7 @@ class _BarraArbol extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.sort, size: 18, color: cs.primary),
+                  Icono(Icons.sort, size: 18, color: cs.primary),
                   const SizedBox(width: 4),
                   Text('Ordenar', style: TextStyle(fontSize: 12, color: cs.primary)),
                 ],
@@ -163,7 +164,7 @@ class _Cabecera extends StatelessWidget {
         children: [
           IconButton(
             tooltip: 'Subir un nivel (Retroceso)',
-            icon: const Icon(Icons.arrow_upward),
+            icon: const Icono(Icons.arrow_upward),
             onPressed: ubic?.carpeta == null && ubic == null && estado.seleccion is NodoRaiz
                 ? null
                 : () => subirNivel(estado),
@@ -201,11 +202,11 @@ class _Cabecera extends StatelessWidget {
             ),
             const SizedBox(width: 4),
             TextButton.icon(
-              icon: const Icon(Icons.summarize_outlined, size: 18),
+              icon: const Icono(Icons.summarize_outlined, size: 18),
               label: const Text('Crear informe'),
               onPressed: estado.tarea == null ? () => estado.pedirInformeSeleccion() : null,
             ),
-            IconButton(tooltip: 'Desmarcar todo', icon: const Icon(Icons.deselect), onPressed: estado.quitarMarcas),
+            IconButton(tooltip: 'Desmarcar todo', icon: const Icono(Icons.deselect), onPressed: estado.quitarMarcas),
           ],
           const SizedBox(width: 4),
           Tooltip(
@@ -213,7 +214,7 @@ class _Cabecera extends StatelessWidget {
                 'Muestra casillas para marcar varios elementos con el ratón '
                 '(también Ctrl+clic y, en la lista, Mayús+clic).',
             child: FilterChip(
-              avatar: const Icon(Icons.checklist, size: 18),
+              avatar: const Icono(Icons.checklist, size: 18),
               label: const Text('Seleccionar'),
               selected: estado.modoSeleccion,
               showCheckmark: false,
@@ -628,7 +629,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                                     ? InkResponse(
                                         radius: 14,
                                         onTap: () => e.alternar(f.ruta, f.sesion),
-                                        child: Icon(abierto ? Icons.expand_more : Icons.chevron_right, size: 18),
+                                        child: Icono(abierto ? Icons.expand_more : Icons.chevron_right, size: 18),
                                       )
                                     : null,
                               ),
@@ -640,7 +641,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                                     e.alternarMarca(f.nodo.clave);
                                   },
                                 ),
-                              Icon(
+                              Icono(
                                 f.icono == Icons.folder_outlined && abierto ? Icons.folder_open_outlined : f.icono,
                                 size: 18,
                                 color: f.nodo is NodoCarpeta
@@ -708,7 +709,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(f.icono, size: 18, color: cs.primary),
+              Icono(f.icono, size: 18, color: cs.primary),
               const SizedBox(width: 6),
               Text(f.texto),
             ],
@@ -719,7 +720,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
         cursor: SystemMouseCursors.grab,
         child: Tooltip(
           message: 'Arrastra para mover o copiar «${f.texto}»',
-          child: SizedBox(width: 16, child: Icon(Icons.drag_indicator, size: 16, color: cs.outline)),
+          child: SizedBox(width: 16, child: Icono(Icons.drag_indicator, size: 16, color: cs.outline)),
         ),
       ),
     );
@@ -1251,7 +1252,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                                   if (c.clave == 'nombre')
                                     Row(
                                       children: [
-                                        Icon(iconoEntrada(x), size: 18, color: colorIcono(context, x)),
+                                        Icono(iconoEntrada(x), size: 18, color: colorIcono(context, x)),
                                         const SizedBox(width: 6),
                                         Expanded(
                                           child: _editando == x.id
@@ -1398,7 +1399,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                         celdas: [
                           Row(
                             children: [
-                              Icon(u.icono, size: 18, color: u.color),
+                              Icono(u.icono, size: 18, color: u.color),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
@@ -1498,7 +1499,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                                   ),
                                 ),
                                 if (actual == c.clave)
-                                  Icon(asc ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18),
+                                  Icono(asc ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18),
                               ],
                             ),
                           ),
