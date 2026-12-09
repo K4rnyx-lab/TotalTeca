@@ -152,6 +152,12 @@ Por arreglar o mejorar:
   grupo de este) y «Eliminar todas del catálogo…» (con confirmación y la lista de unidades). Prueba: app/test/sin_grupo_test.dart.
 - Grupos (botón derecho): «Copiar o mover a otro catálogo o grupo…» copia el grupo entero con sus subgrupos (misma
   estructura) y unidades; con «Quitar del origen» se pregunta antes de quitarlo. No deja meter un grupo dentro de sí mismo.
+- Arrastrar en el árbol como en «Unidades conectadas»: con el candado abierto sale el asa ⠿ a la izquierda de cada fila
+  y se arrastra desde ella (antes se arrastraba la fila entera y no funcionaba); al pasar por una rama cerrada se
+  despliega a los 0,7 s. Grupos y unidades se pueden soltar en otro catálogo abierto (también en «Sin grupo»): Copiar /
+  Mover / Cancelar. Si ya hay una unidad con ese nombre: «Cambiar el nombre a «KINGSTON (2)»» o Cancelar; si ya hay un
+  grupo con ese nombre: «Juntar con el existente», «Cambiar el nombre a…» o Cancelar. Prueba: app/test/arrastrar_arbol_test.dart.
+  Pendiente: «Juntar» dos UNIDADES con el mismo nombre (mezclar su contenido) necesita cambios en el núcleo.
 
 Pendiente antes de la portable siguiente (recordado por el usuario el 09/12/2026): actualizar la ayuda del programa, el
 manual PDF y sus capturas con todos estos cambios (Inicio compacto, ventana pequeña con solo iconos, «← Volver al

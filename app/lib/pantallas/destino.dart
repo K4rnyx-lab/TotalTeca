@@ -496,24 +496,7 @@ Future<void> copiarOMoverVarias(
         }
         return;
       }
-      // Se leen antes de crear nada (por si el destino es este mismo catálogo).
-      final arbol = <(int, int?)>[]; // (grupo de origen, su padre de origen)
-      void recorrer(int id, int? padre) {
-        arbol.add((id, padre));
-        for (final h in e.gruposHijos(id)) {
-          recorrer(h.id, id);
-        }
-      }
-
-      recorrer(grupo.id, null);
-      final directas = {for (final (id, _) in arbol) id: e.unidadesDeGrupo(id).map((u) => (u.id, u.nombre)).toList()};
-      final nuevo = <int, int>{};
-      for (final (id, padre) in arbol) {
-        nuevo[id] = destino.catalogo.crearGrupo(e.grupo(id)!.nombre, padre: padre == null ? dentro : nuevo[padre]);
-        for (final (u, nombre) in directas[id]!) {
-          await c.copiarA(destino.catalogo, u, grupo: nuevo[id], nombre: nombre);
-        }
-      }
+      await copiarArbolDeGrupo(e.sesion, grupo, destino.catalogo, dentro);
     });
     if (eraOtro) await e.enTarea('Guardando $nombreDestino…', destino.terminar);
   } catch (err) {
@@ -558,4 +541,80 @@ Future<void> copiarOMoverVarias(
         ),
       ),
     );
+}
+
+/// Nombre libre para una unidad en [grupo] de [destino] (null = sin grupo): «KINGSTON», o
+/// «KINGSTON (2)», «KINGSTON (3)»… si ya hay una con ese nombre.
+String nombreLibreUnidad(Catalogo destino, int? grupo, String nombre) {
+  final usados = _nombresUnidades(destino, grupo);
+  if (!usados.contains(nombre.toLowerCase())) return nombre;
+  for (var n = 2; ; n++) {
+    final otro = '$nombre ($n)';
+    if (!usados.contains(otro.toLowerCase())) return otro;
+  }
+}
+
+Set<String> _nombresUnidades(Catalogo destino, int? grupo) {
+  final us = destino.unidades();
+  if (grupo == null) {
+    final conGrupo = {for (final g in destino.grupos()) ...g.unidadesDirectas};
+    return {
+      for (final u in us)
+        if (!conGrupo.contains(u.id)) u.nombre.toLowerCase(),
+    };
+  }
+  final ids = destino.grupos().where((g) => g.id == grupo).expand((g) => g.unidadesDirectas).toSet();
+  return {
+    for (final u in us)
+      if (ids.contains(u.id)) u.nombre.toLowerCase(),
+  };
+}
+
+/// ¿Hay ya en [destino], dentro de [padre], un grupo llamado [nombre]? Devuelve su id.
+int? grupoConNombre(Catalogo destino, int? padre, String nombre) {
+  for (final g in destino.grupos()) {
+    if (g.padre == padre && g.nombre.toLowerCase() == nombre.toLowerCase()) return g.id;
+  }
+  return null;
+}
+
+/// Copia el grupo [grupo] de [origen] (con sus subgrupos y unidades, con la misma estructura) dentro
+/// de [dentro] en [destino]. Con [juntar], los grupos que ya existan con el mismo nombre se
+/// aprovechan (se juntan) y las unidades con el nombre repetido pasan a «Nombre (2)».
+/// [nombre] cambia el nombre del grupo de arriba. Devuelve el id del grupo de arriba en el destino.
+Future<int> copiarArbolDeGrupo(
+  SesionCatalogo origen,
+  Grupo grupo,
+  Catalogo destino,
+  int? dentro, {
+  bool juntar = false,
+  String? nombre,
+}) async {
+  final c = origen.catalogo!;
+  // Se lee todo antes de crear nada (por si el destino es este mismo catálogo).
+  final arbol = <(int, int?)>[]; // (grupo de origen, su padre de origen)
+  void recorrer(int id, int? padre) {
+    arbol.add((id, padre));
+    for (final h in origen.gruposHijos(id)) {
+      recorrer(h.id, id);
+    }
+  }
+
+  recorrer(grupo.id, null);
+  final directas = {
+    for (final (id, _) in arbol) id: [for (final u in origen.unidadesDeGrupo(id)) (u.id, u.nombre)],
+  };
+  final nombres = {for (final (id, _) in arbol) id: origen.grupo(id)!.nombre};
+  final nuevo = <int, int>{};
+  for (final (id, padre) in arbol) {
+    final padreNuevo = padre == null ? dentro : nuevo[padre];
+    final n = padre == null ? (nombre ?? nombres[id]!) : nombres[id]!;
+    final existente = juntar ? grupoConNombre(destino, padreNuevo, n) : null;
+    nuevo[id] = existente ?? destino.crearGrupo(n, padre: padreNuevo);
+    for (final (u, nu) in directas[id]!) {
+      final libre = existente == null ? nu : nombreLibreUnidad(destino, nuevo[id], nu);
+      await c.copiarA(destino, u, grupo: nuevo[id], nombre: libre);
+    }
+  }
+  return nuevo[grupo.id]!;
 }
