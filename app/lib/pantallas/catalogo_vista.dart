@@ -364,7 +364,18 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           u.nombre,
           iconoSoporte(u.soporteMostrado),
           u.carpetas > 0,
-          detalle: u.usado > 0 ? tamanoLegible(u.usado) : null,
+          detalle: () {
+            // Ordenado por fecha o por tipo, se ve también la fecha o el tipo (además del tamaño).
+            final orden = widget.estado.ajustes.ordenArbol;
+            final extra = switch (orden) {
+              OrdenArbol.fecha =>
+                fechaUnidad(u).isEmpty ? 'sin fecha' : fechaIsoLegible(fechaUnidad(u)).split(' ').first,
+              OrdenArbol.tipo => nombreSoporte(u.soporteMostrado),
+              _ => null,
+            };
+            final tam = u.usado > 0 ? tamanoLegible(u.usado) : null;
+            return [?extra, ?tam].isEmpty ? null : [?extra, ?tam].join(' · ');
+          }(),
           soporte: u.soporteMostrado,
           enGrupo: enGrupo,
         ),
@@ -387,7 +398,10 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           hijos.isNotEmpty || us.isNotEmpty,
           detalle: () {
             final n = e.unidadesDeGrupo(g.id, conSubgrupos: true).length;
-            return n == 0 ? null : '$n';
+            final f = widget.estado.ajustes.ordenArbol == OrdenArbol.fecha && fechaGrupo(g).isNotEmpty
+                ? fechaIsoLegible(fechaGrupo(g)).split(' ').first
+                : null;
+            return [?f, if (n > 0) '$n'].isEmpty ? null : [?f, if (n > 0) '$n'].join(' · ');
           }(),
           enGrupo: g.padre,
         ),

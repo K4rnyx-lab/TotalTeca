@@ -147,3 +147,9 @@ Por arreglar o mejorar:
   herramientas también (por debajo de 1150 de ancho); los textos de explicación del pie de Buscar, Duplicados,
   Estadísticas e Informes se ocultan si no caben junto a los botones (los recuentos y avisos se siguen viendo).
 - Buscar: botón «Buscar» al final de los filtros y flecha ▾ en la barra para desplegar las últimas búsquedas.
+- Árbol ordenado por fecha o por tipo: junto al tamaño se ve la fecha (unidades y grupos) o el tipo de soporte.
+
+Pendiente antes de la portable siguiente (recordado por el usuario el 09/12/2026): actualizar la ayuda del programa, el
+manual PDF y sus capturas con todos estos cambios (Inicio compacto, ventana pequeña con solo iconos, «← Volver al
+catálogo» y Esc, Buscar con botón y flecha ▾, pistas «01 - Título», fecha/tipo en el árbol, guardado más rápido) y con
+lo que se haga después (arrastrar con asa ⠿, atajos Ctrl+C/X/V/Z/Y, unir catálogos, colecciones, «Sin grupo»…).
