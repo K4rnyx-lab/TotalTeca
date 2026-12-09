@@ -110,3 +110,7 @@ Por arreglar o mejorar:
   «Título» de cada «Pista NN», en una columna Multimedia oculta). Arreglo: nombrar las pistas «01 - Título», mostrar
   Título/Artista/Duración por defecto en los CD de audio y la lista de pistas en Propiedades del CD; comprobar
   también que tt_set_media se guarda de verdad.
+- 13 confirmado: en el árbol, al soltar una unidad en otro grupo no pasa nada (ni pregunta ni se mueve); en Unidades
+  conectadas sí funciona. Hacer el árbol como Unidades conectadas: asa de puntos ⠿ a la izquierda (candado abierto),
+  despliegue al pasar por una rama, Mover/Copiar/Cancelar al soltar. Quitar el resaltado que se queda en Unidades
+  conectadas desde que se manipulan, al cambiar de pantalla o hacer clic en otro sitio.
