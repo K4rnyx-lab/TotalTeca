@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
+#include <thread>
 #include <vector>
 
 namespace totalteca {
@@ -41,6 +42,13 @@ void replace_file(const std::string& tmp, const std::string& dest) {
 
 void vacuum_into(Catalog& cat, const std::string& path) {
     borrar(path);
+    // Sin esperar a que el disco confirme cada escritura (la copia es temporal: si algo falla, se
+    // descarta). En Windows esas esperas hacían el guardado muchas veces más lento.
+    sqlite3_exec(cat.handle(), "PRAGMA synchronous=OFF", nullptr, nullptr, nullptr);
+    struct Restaurar {
+        sqlite3* db;
+        ~Restaurar() { sqlite3_exec(db, "PRAGMA synchronous=NORMAL", nullptr, nullptr, nullptr); }
+    } restaurar{cat.handle()};
     sqlite3_stmt* s = nullptr;
     if (sqlite3_prepare_v2(cat.handle(), "VACUUM INTO ?", -1, &s, nullptr) != SQLITE_OK)
         throw std::runtime_error(sqlite3_errmsg(cat.handle()));
@@ -50,7 +58,8 @@ void vacuum_into(Catalog& cat, const std::string& path) {
     if (rc != SQLITE_DONE) throw std::runtime_error(std::string("No se pudo guardar: ") + sqlite3_errmsg(cat.handle()));
 }
 
-// Quita el índice de búsqueda de una copia (se rehace al abrir) y la compacta.
+// Quita el índice de búsqueda de una copia (se rehace al abrir). En vez de compactarla (reescribirla
+// entera), las páginas que deja libres se llenan de ceros, que al comprimir no ocupan casi nada.
 void quitar_indice(const std::string& path) {
     sqlite3* db = nullptr;
     if (sqlite3_open(path.c_str(), &db) != SQLITE_OK) {
@@ -58,7 +67,8 @@ void quitar_indice(const std::string& path) {
         throw std::runtime_error("No se pudo preparar la copia para guardar.");
     }
     char* err = nullptr;
-    int rc = sqlite3_exec(db, "DROP TABLE IF EXISTS entries_fts; DROP TABLE IF EXISTS aliases_fts; VACUUM;", nullptr,
+    int rc = sqlite3_exec(db, "PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA secure_delete=ON;"
+                          "DROP TABLE IF EXISTS entries_fts; DROP TABLE IF EXISTS aliases_fts;", nullptr,
                           nullptr, &err);
     std::string msg = err ? err : "";
     sqlite3_free(err);
@@ -74,6 +84,10 @@ void compress_file(const std::string& in_path, const std::string& out_path) {
     ZSTD_CCtx* cc = ZSTD_createCCtx();
     ZSTD_CCtx_setParameter(cc, ZSTD_c_compressionLevel, kNivelZstd);
     ZSTD_CCtx_setParameter(cc, ZSTD_c_checksumFlag, 1);
+    // Con todos los núcleos del procesador (el resultado es el mismo; si la biblioteca no admite
+    // hilos, se ignora y comprime con uno).
+    const unsigned nucleos = std::thread::hardware_concurrency();
+    if (nucleos > 1) ZSTD_CCtx_setParameter(cc, ZSTD_c_nbWorkers, static_cast<int>(nucleos));
     std::vector<char> ibuf(ZSTD_CStreamInSize() * 8), obuf(ZSTD_CStreamOutSize() * 8);
     bool fin = false;
     while (!fin) {

@@ -48,7 +48,10 @@ else()
     ${zstd_src_SOURCE_DIR}/lib/decompress/*.c)
   add_library(tt_zstd STATIC ${TT_ZSTD_FUENTES})
   target_include_directories(tt_zstd PUBLIC $<BUILD_INTERFACE:${zstd_src_SOURCE_DIR}/lib>)
-  target_compile_definitions(tt_zstd PRIVATE ZSTD_DISABLE_ASM ZSTD_MULTITHREAD_SUPPORT_DEFAULT=0)
+  # Con hilos: comprime con todos los núcleos (guardar mucho más rápido con catálogos grandes).
+  find_package(Threads REQUIRED)
+  target_compile_definitions(tt_zstd PRIVATE ZSTD_DISABLE_ASM ZSTD_MULTITHREAD)
+  target_link_libraries(tt_zstd PRIVATE Threads::Threads)
   set_target_properties(tt_zstd PROPERTIES POSITION_INDEPENDENT_CODE ON)
   set(TT_ZSTD tt_zstd)
 
