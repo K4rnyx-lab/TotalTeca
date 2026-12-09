@@ -792,6 +792,11 @@ class _BarraModulos extends StatelessWidget {
                 }
                 if (v is (int,)) estado.cambiarMesesSinActualizar(v.$1);
                 if (v == 'sinfecha') estado.cambiarAvisarSinFecha(!estado.ajustes.avisarSinFecha);
+                if (v is String && v.startsWith('otro:')) {
+                  estado.ajustes.alAbrirOtro = v.substring(5);
+                  estado.ajustes.guardar();
+                  estado.avisar();
+                }
                 if (v == 'ultimo') {
                   estado.ajustes.abrirUltimos = !estado.ajustes.abrirUltimos;
                   estado.ajustes.guardar();
@@ -820,6 +825,14 @@ class _BarraModulos extends StatelessWidget {
                   checked: estado.ajustes.avisarUnidades,
                   child: const Text('Avisar al conectar una unidad'),
                 ),
+                const PopupMenuItem(enabled: false, height: 28, child: Text('Al abrir otro catálogo:')),
+                for (final (v, t) in [
+                  ('preguntar', 'Preguntar'),
+                  ('anadir', 'Añadirlo a los abiertos'),
+                  ('solo', 'Cerrar los abiertos y abrir solo ese'),
+                ])
+                  CheckedPopupMenuItem(value: 'otro:$v', checked: estado.ajustes.alAbrirOtro == v, child: Text(t)),
+                const PopupMenuDivider(),
                 CheckedPopupMenuItem(
                   value: 'ultimo',
                   checked: estado.ajustes.abrirUltimos,
