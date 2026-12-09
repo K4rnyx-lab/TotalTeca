@@ -412,3 +412,111 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
       ),
     );
 }
+
+/// Copia o mueve varias unidades a la vez (p. ej. todas las de «Sin grupo») a otro catálogo o grupo.
+Future<void> copiarOMoverVarias(BuildContext context, EstadoApp e, List<Unidad> us, {required String que}) async {
+  final c = e.catalogo;
+  if (c == null || e.tarea != null || us.isEmpty) return;
+  final destino = Destino(e);
+  var quitarOrigen = false;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (dlg) => StatefulBuilder(
+      builder: (dlg, setD) => AlertDialog(
+        title: Text('${quitarOrigen ? 'Mover' : 'Copiar'} $que a…'),
+        content: SizedBox(
+          width: 520,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('${cuenta(us.length, 'unidad', 'unidades')}, cada una con su nombre.'),
+                const SizedBox(height: 12),
+                SelectorDestino(destino: destino),
+                const SizedBox(height: 8),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: quitarOrigen,
+                  onChanged: (v) => setD(() => quitarOrigen = v ?? false),
+                  title: const Text('Quitarlas del origen (mover)'),
+                  subtitle: const Text(
+                    'Sin marcar, se copian y se mantienen también aquí. Los archivos de tus discos no se tocan.',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dlg, false), child: const Text('Cancelar')),
+          ListenableBuilder(
+            listenable: destino,
+            builder: (_, _) => FilledButton.icon(
+              icon: Icon(quitarOrigen ? Icons.drive_file_move_outline : Icons.copy_all_outlined),
+              onPressed: destino.cargando ? null : () => Navigator.pop(dlg, true),
+              label: Text(quitarOrigen ? 'Mover' : 'Copiar'),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (ok != true || !context.mounted) {
+    destino.descartar();
+    return;
+  }
+  final eraOtro = destino.esOtro;
+  final otroAbierto = destino.abierta != null;
+  final nombreDestino = destino.nombreCatalogo;
+  try {
+    final grupo = destino.grupoFinal();
+    await e.enTarea('${quitarOrigen ? 'Moviendo' : 'Copiando'} $que…', () async {
+      for (final u in us) {
+        await c.copiarA(destino.catalogo, u.id, grupo: grupo, nombre: u.nombre);
+      }
+    });
+    if (eraOtro) await e.enTarea('Guardando $nombreDestino…', destino.terminar);
+  } catch (err) {
+    destino.descartar();
+    if (context.mounted) await mostrarError(context, err);
+    return;
+  }
+  e.recargar(conservarCarpeta: true);
+  if (!context.mounted) return;
+  final dondeTexto = eraOtro ? 'en $nombreDestino' : 'en este catálogo';
+  if (quitarOrigen) {
+    final quitar = await confirmar(
+      context,
+      'Quitar de aquí',
+      'Ya se han copiado $dondeTexto. ¿Quitar ahora $que de este catálogo?\n\n'
+          'Solo se quitan del catálogo: los archivos de tus discos no se tocan.',
+      si: 'Quitar',
+      no: 'Dejarlas también aquí',
+    );
+    if (quitar && context.mounted) {
+      try {
+        await e.enTarea('Quitando $que…', () async {
+          for (final u in us) {
+            await c.eliminarUnidad(u.id);
+          }
+        });
+      } catch (err) {
+        if (context.mounted) await mostrarError(context, err);
+      }
+      e.recargar(conservarCarpeta: true);
+    }
+  }
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          'Hecho: ${cuenta(us.length, 'unidad', 'unidades')} $dondeTexto'
+          '${eraOtro ? (otroAbierto ? ' (sin guardar todavía)' : ' (guardado)') : ''}.',
+        ),
+      ),
+    );
+}
