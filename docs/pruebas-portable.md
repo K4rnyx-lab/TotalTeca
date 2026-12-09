@@ -78,3 +78,27 @@ Descomprime el ZIP en una carpeta nueva. Anota en cada punto **Bien** o lo que f
   - Pedido: poder UNIR catálogos (lo añadido en varios) en un catálogo final, además de guardarlos por separado.
     Aceptado: «Unir catálogos…» lo más completo posible (elegir cuáles, a uno nuevo o a uno de ellos, cada uno como
     grupo o mezclando grupos, confirmación, origen sin tocar salvo «Cerrar los de origen»).
+
+## Resultados del documento PRUEBAS_26_PUNTOS (09/12/2026)
+
+Bien: 1-4, 7, 9, 10, 11 (avisos visibles en todas las pestañas; expulsar funciona), 17, 19-23, 26; Duplicados y
+Estadísticas bien.
+Por arreglar o mejorar:
+- 5/6/8 (catálogo de 2,5 millones de archivos): importar .cba 25 s + crear .tteca y abrirlo 40 s; abrir .tteca 5 s;
+  .tteca 45 MB (el .cba ocupa 44,4 MB); CADA GUARDADO 35-38 s: demasiado lento → medir y acelerar (zstd en varios
+  hilos, nivel, evitar VACUUM/rehacer índice) y barra de progreso.
+- 12: ordenar por fecha/tipo sin columnas para comprobarlo.
+- 13/16: en el árbol del catálogo, arrastrar no funciona bien (no pregunta tras soltar, no hay Cancelar); le gusta más
+  como en Unidades conectadas, con asa de puntos. El resaltado de la unidad elegida en Unidades conectadas debe quitarse
+  al cambiar de pantalla o de sitio.
+- 14: orden manual coloca sin preguntar (era lo acordado; confirmar si quiere confirmación).
+- 15: arrastrar unidad entre catálogos no funciona. Al arreglarlo: si hay otro con el mismo nombre, ofrecer cambiarle
+  el nombre al llegar.
+- Al arrastrar sobre una rama plegada, debe desplegarse al pasar por encima.
+- Botón derecho en el hueco del árbol: menú con Nuevo, Abrir, Importar CD Bank…
+- Al importar o abrir: elegir añadirlo debajo de los abiertos o cerrar los abiertos y abrirlo solo; y poder guardar
+  el conjunto de catálogos abiertos como una «sesión» con nombre.
+- 18: carátula bien, pero no salen los nombres de las pistas (aclarar dónde).
+- 25 Buscar: botón Buscar/Filtrar junto a los filtros; botón de flecha en la barra para desplegar las últimas búsquedas.
+- 25 Informes: RTF sale en vertical y no cabe a lo ancho (apaisado); todos los tipos de informe con el selector visual
+  de «Lo que elijas» para elegir catálogo/grupo/unidad.
