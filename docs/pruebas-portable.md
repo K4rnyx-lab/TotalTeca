@@ -117,3 +117,7 @@ Por arreglar o mejorar:
 - Nombre del conjunto de catálogos abiertos: el usuario propone «Colección completa» (pendiente de cerrar: propuesto
   «Colección» en menús, extensión .ttcol).
 - Pistas de CD: decidido «01 - Título» con el título de MusicBrainz (sin datos de Internet se quedan «Pista 01»).
+- Guardado: con la portable anterior (zlib) el usuario recuerda que tardaba bastante menos → lo ha empeorado el
+  formato nuevo. Sospechas: quitar el índice FTS (DROP de tablas grandes) + VACUUM en la copia + zstd 9 en un solo
+  hilo. Medir con un catálogo sintético de 2,5 millones de archivos y elegir la forma más rápida (p. ej. copiar solo
+  las tablas sin el índice en vez de borrarlo, zstd en varios hilos o nivel más bajo).
