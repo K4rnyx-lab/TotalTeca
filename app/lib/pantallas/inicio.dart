@@ -218,7 +218,6 @@ class Inicio extends StatelessWidget {
                           r,
                           'Tamaño: ${tamanoLegible(st.size)}',
                           'Guardado: ${fechaLegible(st.modified.millisecondsSinceEpoch ~/ 1000)}',
-                          'Formato: ${esCatalogoComprimido(r) ? 'comprimido' : 'sin comprimir'}',
                         ].join('\n');
                       } catch (_) {}
                     }

@@ -229,8 +229,9 @@ Duplicados, Estadísticas e Informes; avisos de unidades en una zona con desplaz
 se desplaza con barra visible y rueda (`DesplazableHorizontal`); diálogos con `scrollable: true` o alto según la ventana;
 historial de Buscar no pasa del borde inferior.
 Decisiones del usuario (09/12/2026): copias de seguridad al guardar: 2 por defecto (hecho; ajustable 0-3). Un solo
-formato de guardado, el comprimido (.tteca), sin .ttecadb, con igual o mejor compresión sin alargar abrir, importar,
-guardar ni copias (pendiente: confirmar con el usuario la extensión antes de hacerlo; se siguen abriendo los antiguos).
+formato de guardado, el comprimido (.tteca), hecho: sin .ttecadb ni extensiones antiguas en los diálogos; siempre se
+añade .tteca; la copia de trabajo en %TEMP% es .db. El usuario no necesita abrir los archivos de prueba de TotalTeca
+anteriores (solo sus .cba de CD Bank). Compresión: medida en curso (zlib 6 actual frente a zstd y sin índice FTS).
 Apuntado para Android (09/12/2026): al importar (.cba) o abrir (.tteca) desde Drive con el selector del sistema, el
 archivo se descarga de forma temporal o permanente (a elegir); todo lo que genere la app (importaciones, descargas,
 informes, exportaciones, copias de seguridad) puede guardarse en el almacenamiento interno o en medios extraíbles

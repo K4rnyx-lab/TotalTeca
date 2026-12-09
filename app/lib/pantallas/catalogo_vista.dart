@@ -1663,7 +1663,6 @@ String ayudaNodo(SesionCatalogo e, Nodo n) {
       return [
         'Catálogo: ${c?.nombre ?? ''}',
         c?.ruta ?? '',
-        if (c != null) 'Formato: ${c.comprimido ? 'comprimido (.tteca)' : 'sin comprimir'}',
         '${cuenta(e.gruposHijos(null).length, 'grupo', 'grupos')} · ${cuenta(e.unidades.length, 'unidad', 'unidades')}',
         '${carpetas(e.unidades)} · ${archivos(e.unidades)} · ${tam(e.unidades)}',
         if (enDisco.isNotEmpty) 'Ocupa en disco: $enDisco',

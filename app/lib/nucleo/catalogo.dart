@@ -1,4 +1,4 @@
-// TotalTeca 2026 – un catálogo abierto (.tteca comprimido o .ttecadb; también .ttecaz, .ttc y .ttcz).
+// TotalTeca 2026 – un catálogo abierto (.tteca, comprimido).
 //
 // Las consultas rápidas se hacen directamente; las tareas largas (importar,
 // leer unidades, informes, búsquedas) van en otro isolate para que la ventana
@@ -17,42 +17,36 @@ import 'estadisticas.dart';
 import 'ffi.dart';
 import 'modelos.dart';
 
-/// Extensiones de los catálogos (decisión del 08/12/2026): .tteca es el formato principal,
-/// comprimido, y .ttecadb el catálogo sin comprimir (una base de datos SQLite). Se siguen
-/// abriendo los de antes: .tteca sin comprimir, .ttecaz y los antiguos .ttc/.ttcz.
-const extCatalogo = '.tteca', extSinComprimir = '.ttecadb';
-const extensionesCatalogo = ['tteca', 'ttecadb', 'ttecaz', 'ttc', 'ttcz'];
+/// Un solo formato de catálogo (decisión del 09/12/2026): .tteca, comprimido. Al abrir se
+/// mira el contenido, así que un archivo antiguo sin comprimir también se abre y, al
+/// guardarlo, pasa a comprimido.
+const extCatalogo = '.tteca';
+const extensionesCatalogo = ['tteca'];
 
-/// Formato con el que se guarda en [ruta], según su extensión: sin comprimir solo en
-/// .ttecadb y en el antiguo .ttc; comprimido en todo lo demás.
-bool guardaComprimido(String ruta) {
-  final e = p.extension(ruta).toLowerCase();
-  return e != extSinComprimir && e != '.ttc';
-}
+/// Extensión de la copia de trabajo descomprimida (solo en la carpeta temporal).
+const extTrabajo = '.db';
 
-/// Formato real del archivo, mirando su contenido (no la extensión): un .tteca de antes
-/// del 08/12/2026 puede estar sin comprimir. Si no existe, según la extensión.
+/// Formato real del archivo, mirando su contenido (no la extensión). Si no existe o está
+/// vacío, se considera comprimido (así se crean y se guardan todos).
 bool esCatalogoComprimido(String ruta) {
   final f = File(ruta);
-  if (!f.existsSync() || f.lengthSync() == 0) return guardaComprimido(ruta);
+  if (!f.existsSync() || f.lengthSync() == 0) return true;
   RandomAccessFile? r;
   try {
     r = f.openSync();
     final cabecera = r.readSync(16);
     return String.fromCharCodes(cabecera) != 'SQLite format 3\x00';
   } catch (_) {
-    return guardaComprimido(ruta);
+    return true;
   } finally {
     r?.closeSync();
   }
 }
 
-bool tieneExtensionCatalogo(String ruta) =>
-    extensionesCatalogo.contains(p.extension(ruta).toLowerCase().replaceFirst('.', ''));
+bool tieneExtensionCatalogo(String ruta) => p.extension(ruta).toLowerCase() == extCatalogo;
 
-/// [ruta] con extensión de catálogo (si no la tiene, se le añade: .tteca o .ttecadb).
-String conExtensionCatalogo(String ruta, {bool comprimido = true}) =>
-    tieneExtensionCatalogo(ruta) ? ruta : '$ruta${comprimido ? extCatalogo : extSinComprimir}';
+/// [ruta] con la extensión .tteca (si no la tiene, se le añade).
+String conExtensionCatalogo(String ruta) => tieneExtensionCatalogo(ruta) ? ruta : '$ruta$extCatalogo';
 
 class Catalogo {
   Catalogo._(this._ptr, {required this.ruta, required this.rutaTrabajo});
@@ -60,14 +54,11 @@ class Catalogo {
   Pointer<TTCatalog> _ptr;
   bool _ocupado = false;
 
-  /// Archivo que eligió el usuario (.tteca o .ttecaz).
+  /// Archivo que eligió el usuario (.tteca).
   String ruta;
 
-  /// Base de datos en uso (igual a [ruta] salvo en los comprimidos, que se descomprime aparte).
+  /// Base de datos en uso: la copia de trabajo descomprimida en la carpeta temporal.
   final String rutaTrabajo;
-
-  /// Formato del archivo tal como está ahora en el disco.
-  late bool comprimido = esCatalogoComprimido(ruta);
   String get nombre => p.basenameWithoutExtension(ruta);
   bool get ocupado => _ocupado;
 
@@ -177,7 +168,7 @@ class Catalogo {
     _limpiarCopiasViejas(dir);
     final trabajo = p.join(
       dir.path,
-      '${p.basenameWithoutExtension(ruta)}-${DateTime.now().millisecondsSinceEpoch}$extSinComprimir',
+      '${p.basenameWithoutExtension(ruta)}-${DateTime.now().millisecondsSinceEpoch}$extTrabajo',
     );
     final comprimido = esCatalogoComprimido(ruta);
     // Progreso: en los comprimidos lo dice el núcleo; en los normales, lo que ya ocupa la copia.
@@ -207,7 +198,6 @@ class Catalogo {
   /// nada que no se pueda enviar a otro hilo (como el reloj del progreso).
   static Future<int> _prepararTrabajo(String ruta, String trabajo, bool comprimido) {
     final nuevo = !File(ruta).existsSync();
-    final guardarComprimido = guardaComprimido(ruta);
     return Isolate.run(
       () => conCadenas([ruta, trabajo], (s) {
         final n = Nucleo.cargar();
@@ -215,7 +205,7 @@ class Catalogo {
           // Catálogo nuevo: se crea vacío en la copia de trabajo y se guarda ya en su formato.
           final c = n.open(s[1]);
           if (c == nullptr) throw ErrorNucleo(n.ultimoError());
-          if (n.saveAs(c, s[0], guardarComprimido ? 1 : 0) != 0) {
+          if (n.saveAs(c, s[0], 1) != 0) {
             final error = n.ultimoError();
             n.close(c);
             throw ErrorNucleo(error);
@@ -800,30 +790,27 @@ class Catalogo {
     return Comparacion.desdeJson(jsonDecode(texto) as Map<String, dynamic>);
   }
 
-  /// Escribe el catálogo en [destino] (normal o comprimido según la extensión) y, como en
+  /// Escribe el catálogo en [destino] (siempre comprimido) y, como en
   /// Word, a partir de ahí el catálogo abierto es ese archivo.
   Future<void> guardarComo(String destino) async {
     await _escribir(destino);
     ruta = destino;
-    comprimido = guardaComprimido(destino);
     cambiosSinGuardar = false;
   }
 
   /// Escribe los cambios en el archivo del catálogo.
   Future<void> guardar() async {
     await _escribir(ruta);
-    comprimido = guardaComprimido(ruta);
     cambiosSinGuardar = false;
   }
 
   Future<void> _escribir(String destino) async {
-    final comp = guardaComprimido(destino);
     // Copia de seguridad: la versión anterior se aparta (mover es instantáneo) antes de escribir
     // la nueva; si la escritura falla, se devuelve a su sitio.
     final copia = _apartarVersionAnterior(destino);
     try {
       await _tarea((n, c) {
-        if (conCadenas([destino], (s) => n.saveAs(c, s[0], comp ? 1 : 0)) != 0) throw ErrorNucleo(n.ultimoError());
+        if (conCadenas([destino], (s) => n.saveAs(c, s[0], 1)) != 0) throw ErrorNucleo(n.ultimoError());
       });
     } catch (_) {
       if (copia != null) {

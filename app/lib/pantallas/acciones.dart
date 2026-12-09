@@ -21,7 +21,7 @@ import 'prestamos.dart' show avisarPrestamosVencidos;
 /// «Todos los archivos (*.*)», al final de la lista de tipos como en todos los programas de Windows.
 const tipoTodos = XTypeGroup(label: 'Todos los archivos (*.*)');
 const _tiposCatalogo = [
-  XTypeGroup(label: 'Catálogos de TotalTeca (*.tteca; *.ttecadb)', extensions: extensionesCatalogo),
+  XTypeGroup(label: 'Catálogos de TotalTeca (*.tteca)', extensions: extensionesCatalogo),
   tipoTodos,
 ];
 const _tipoCba = XTypeGroup(label: 'Catálogos de CD Bank (*.cba)', extensions: ['cba']);
@@ -183,21 +183,17 @@ String? carpetaDocumentos() {
 }
 
 const _tipoComprimido = XTypeGroup(label: 'Catálogo de TotalTeca (*.tteca)', extensions: ['tteca']);
-const _tipoSinComprimir = XTypeGroup(label: 'Catálogo sin comprimir (*.ttecadb)', extensions: ['ttecadb']);
 
-/// Dónde crear un catálogo nuevo y en qué formato: el de la lista «Tipo» del diálogo
-/// (comprimido .tteca, el normal, o sin comprimir .ttecadb).
+/// Dónde crear un catálogo nuevo (siempre .tteca, aunque se elija «Todos los archivos»).
 Future<String?> elegirDestinoCatalogo(String nombreSugerido, {String? carpeta, String boton = 'Crear'}) async {
   final r = await getSaveLocation(
-    acceptedTypeGroups: const [_tipoComprimido, _tipoSinComprimir, tipoTodos],
+    acceptedTypeGroups: const [_tipoComprimido, tipoTodos],
     initialDirectory: carpeta,
     suggestedName: p.basenameWithoutExtension(nombreSugerido),
     confirmButtonText: boton,
   );
   if (r == null) return null;
-  final filtro = r.activeFilter ?? _tipoComprimido;
-  if (filtro == tipoTodos) return p.extension(r.path).isEmpty ? '${r.path}$extCatalogo' : r.path;
-  return conExtensionCatalogo(r.path, comprimido: filtro != _tipoSinComprimir);
+  return conExtensionCatalogo(r.path);
 }
 
 Future<void> nuevoCatalogo(BuildContext context, EstadoApp estado) async {
@@ -252,24 +248,14 @@ Future<void> guardarCatalogo(BuildContext context, EstadoApp estado) async {
 Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
   final c = estado.catalogo;
   if (c == null) return;
-  const comprimido = _tipoComprimido, normal = _tipoSinComprimir;
-  // El nombre se propone sin extensión: la pone el tipo elegido en la lista (si escribes
-  // una extensión de catálogo, se respeta). El tipo actual del catálogo sale primero.
   final r = await getSaveLocation(
-    // Comprimido primero salvo que el catálogo ya sea un .ttecadb (los .tteca antiguos sin comprimir
-    // pasan a comprimidos, que es el formato principal).
-    acceptedTypeGroups: guardaComprimido(c.ruta)
-        ? const [comprimido, normal, tipoTodos]
-        : const [normal, comprimido, tipoTodos],
+    acceptedTypeGroups: const [_tipoComprimido, tipoTodos],
     suggestedName: c.nombre,
     confirmButtonText: 'Guardar',
   );
   if (r == null || !context.mounted) return;
-  final filtro = r.activeFilter ?? (guardaComprimido(c.ruta) ? comprimido : normal);
-  // Con «Todos los archivos» se respeta la extensión escrita; sin extensión, .tteca.
-  final destino = filtro == tipoTodos
-      ? (p.extension(r.path).isEmpty ? '${r.path}$extCatalogo' : r.path)
-      : conExtensionCatalogo(r.path, comprimido: filtro == comprimido);
+  // Siempre .tteca: si se escribe otra extensión, se le añade.
+  final destino = conExtensionCatalogo(r.path);
   if (p.equals(p.absolute(destino), p.absolute(c.rutaTrabajo))) {
     await mostrarError(context, 'Elige otro archivo.');
     return;
@@ -373,7 +359,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
       // bien: si se cancela o falla, no queda ningún catálogo vacío ni se pierde el anterior.
       nuevoEn = destino;
       final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
-      final tmp = p.join(dir.path, 'importando-${DateTime.now().millisecondsSinceEpoch}$extSinComprimir');
+      final tmp = p.join(dir.path, 'importando-${DateTime.now().millisecondsSinceEpoch}$extTrabajo');
       if (!await _intentar(context, () async => temporal = await Catalogo.abrir(tmp)) || !context.mounted) return;
     }
   } else if (estado.catalogo!.ruta.isNotEmpty) {
