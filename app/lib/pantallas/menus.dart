@@ -16,6 +16,7 @@ import 'comparar.dart';
 import 'prestamos.dart';
 import 'catalogo_vista.dart' show subirNivel;
 import 'destino.dart';
+import 'unir.dart';
 import 'marcas.dart';
 import 'propiedades.dart';
 
@@ -94,6 +95,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           si(true, () => renombrarArchivoCatalogo(context, e)),
           atajo: 'F2',
         ),
+        _opcion(Icons.merge_type, 'Unir catálogos…', si(e.sesiones.length > 1, () => unirCatalogos(context, e))),
         _opcion(Icons.close, 'Cerrar catálogo', si(true, () => cerrarCatalogo(context, e))),
         const PopupMenuDivider(),
         _opcion(
@@ -1013,6 +1015,7 @@ Future<void> menuHuecoArbol(BuildContext context, EstadoApp e, Offset pos) async
       si(true, () => importarCdBank(context, e)),
       atajo: 'Ctrl+I',
     ),
+    _opcion(Icons.merge_type, 'Unir catálogos…', si(e.sesiones.length > 1, () => unirCatalogos(context, e))),
     const PopupMenuDivider(),
     _opcion(
       Icons.save_outlined,

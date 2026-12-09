@@ -179,6 +179,10 @@ Por arreglar o mejorar:
   abiertos» o «Cerrar los abiertos y abrir solo este» (pregunta por los cambios sin guardar de cada uno), con «No
   volver a preguntar». Se cambia en el menú de tema y avisos: «Al abrir otro catálogo: Preguntar / Añadirlo a los
   abiertos / Cerrar los abiertos y abrir solo ese». Prueba: app/test/abrir_otro_test.dart.
+- «Unir catálogos…» (botón derecho en el hueco del árbol o en la fila de un catálogo), con los catálogos abiertos: se
+  eligen cuáles (casillas), dónde (en uno nuevo o en uno de ellos) y cómo («Cada catálogo como un grupo» o «Juntar sus
+  grupos»: los del mismo nombre se juntan y una unidad repetida pasa a «Nombre (2)»), y «Cerrar los de origen al
+  terminar»; pide confirmación. Los de origen no cambian; el resultado queda sin guardar. Prueba: app/test/unir_test.dart.
 
 Pendiente antes de la portable siguiente (recordado por el usuario el 09/12/2026): actualizar la ayuda del programa, el
 manual PDF y sus capturas con todos estos cambios (Inicio compacto, ventana pequeña con solo iconos, «← Volver al
