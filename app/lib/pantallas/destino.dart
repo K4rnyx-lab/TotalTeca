@@ -414,7 +414,14 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
 }
 
 /// Copia o mueve varias unidades a la vez (p. ej. todas las de «Sin grupo») a otro catálogo o grupo.
-Future<void> copiarOMoverVarias(BuildContext context, EstadoApp e, List<Unidad> us, {required String que}) async {
+/// Con [grupo], copia ese grupo entero: sus subgrupos (con la misma estructura) y sus unidades.
+Future<void> copiarOMoverVarias(
+  BuildContext context,
+  EstadoApp e,
+  List<Unidad> us, {
+  required String que,
+  Grupo? grupo,
+}) async {
   final c = e.catalogo;
   if (c == null || e.tarea != null || us.isEmpty) return;
   final destino = Destino(e);
@@ -431,7 +438,11 @@ Future<void> copiarOMoverVarias(BuildContext context, EstadoApp e, List<Unidad> 
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('${cuenta(us.length, 'unidad', 'unidades')}, cada una con su nombre.'),
+                Text(
+                  grupo == null
+                      ? '${cuenta(us.length, 'unidad', 'unidades')}, cada una con su nombre.'
+                      : 'El grupo «${grupo.nombre}» con sus subgrupos y ${cuenta(us.length, 'unidad', 'unidades')}.',
+                ),
                 const SizedBox(height: 12),
                 SelectorDestino(destino: destino),
                 const SizedBox(height: 8),
@@ -471,10 +482,37 @@ Future<void> copiarOMoverVarias(BuildContext context, EstadoApp e, List<Unidad> 
   final otroAbierto = destino.abierta != null;
   final nombreDestino = destino.nombreCatalogo;
   try {
-    final grupo = destino.grupoFinal();
+    final dentro = destino.grupoFinal();
+    // Un grupo no puede ir dentro de sí mismo (ni de uno de sus subgrupos) en el mismo catálogo.
+    if (grupo != null && !eraOtro && dentro != null) {
+      for (int? g = dentro; g != null; g = e.grupo(g)?.padre) {
+        if (g == grupo.id) throw 'No se puede poner el grupo «${grupo.nombre}» dentro de sí mismo.';
+      }
+    }
     await e.enTarea('${quitarOrigen ? 'Moviendo' : 'Copiando'} $que…', () async {
-      for (final u in us) {
-        await c.copiarA(destino.catalogo, u.id, grupo: grupo, nombre: u.nombre);
+      if (grupo == null) {
+        for (final u in us) {
+          await c.copiarA(destino.catalogo, u.id, grupo: dentro, nombre: u.nombre);
+        }
+        return;
+      }
+      // Se leen antes de crear nada (por si el destino es este mismo catálogo).
+      final arbol = <(int, int?)>[]; // (grupo de origen, su padre de origen)
+      void recorrer(int id, int? padre) {
+        arbol.add((id, padre));
+        for (final h in e.gruposHijos(id)) {
+          recorrer(h.id, id);
+        }
+      }
+
+      recorrer(grupo.id, null);
+      final directas = {for (final (id, _) in arbol) id: e.unidadesDeGrupo(id).map((u) => (u.id, u.nombre)).toList()};
+      final nuevo = <int, int>{};
+      for (final (id, padre) in arbol) {
+        nuevo[id] = destino.catalogo.crearGrupo(e.grupo(id)!.nombre, padre: padre == null ? dentro : nuevo[padre]);
+        for (final (u, nombre) in directas[id]!) {
+          await c.copiarA(destino.catalogo, u, grupo: nuevo[id], nombre: nombre);
+        }
       }
     });
     if (eraOtro) await e.enTarea('Guardando $nombreDestino…', destino.terminar);
@@ -498,6 +536,7 @@ Future<void> copiarOMoverVarias(BuildContext context, EstadoApp e, List<Unidad> 
     if (quitar && context.mounted) {
       try {
         await e.enTarea('Quitando $que…', () async {
+          if (grupo != null) return c.eliminarGrupo(grupo.id, conUnidades: true);
           for (final u in us) {
             await c.eliminarUnidad(u.id);
           }
