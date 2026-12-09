@@ -18,6 +18,7 @@ import 'marcas.dart';
 import 'menus.dart';
 import 'propiedades.dart';
 import 'tabla.dart';
+import 'ventana.dart' show antesDeEsc;
 
 class VistaBuscar extends StatefulWidget {
   const VistaBuscar({super.key, required this.estado});
@@ -53,6 +54,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
   @override
   void initState() {
     super.initState();
+    antesDeEsc = _cerrarHistorialConEsc;
     final u = e.ubicacion;
     _unidad = u?.unidad;
     WidgetsBinding.instance.addPostFrameCallback((_) => _focoConsulta.requestFocus());
@@ -417,8 +419,16 @@ class _VistaBuscarState extends State<VistaBuscar> {
     );
   }
 
+  /// Esc con el historial abierto lo cierra (sin borrar lo escrito); si no, la ventana vuelve al catálogo.
+  bool _cerrarHistorialConEsc() {
+    if (!_historial.isShowing) return false;
+    _historial.hide();
+    return true;
+  }
+
   @override
   void dispose() {
+    if (antesDeEsc == _cerrarHistorialConEsc) antesDeEsc = null;
     for (final c in [_consulta, _extensiones, _min, _max]) {
       c.dispose();
     }
