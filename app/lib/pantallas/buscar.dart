@@ -754,6 +754,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
               Padding(
                 padding: const EdgeInsets.all(12),
                 child: BarraAdaptable(
+                  ocultable: e.resultados == null,
                   principal: Text(
                     e.resultados == null
                         ? 'Sin tildes ni mayúsculas: «cancion» encuentra «Canción».'

@@ -520,7 +520,13 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     };
   }
 
-  Widget _barraHerramientas(BuildContext context) {
+  Widget _barraHerramientas(BuildContext context) => LayoutBuilder(
+    // Con la ventana estrecha, los botones solo con icono (el nombre sale al pasar el ratón).
+    builder: (context, caja) =>
+        _BotonesCompactos(compactos: caja.maxWidth < 1150, child: _botonesHerramientas(context)),
+  );
+
+  Widget _botonesHerramientas(BuildContext context) {
     final recientes = estado.ajustes.recientes;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -606,9 +612,19 @@ class _Boton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: ayuda,
-    child: TextButton.icon(onPressed: accion, icon: Icon(icono, size: 20), label: Text(texto)),
+    message: _BotonesCompactos.de(context) ? '$texto: $ayuda' : ayuda,
+    child: _BotonesCompactos.de(context)
+        ? IconButton(onPressed: accion, icon: Icon(icono, size: 20))
+        : TextButton.icon(onPressed: accion, icon: Icon(icono, size: 20), label: Text(texto)),
   );
+}
+
+class _BotonesCompactos extends InheritedWidget {
+  const _BotonesCompactos({required this.compactos, required super.child});
+  final bool compactos;
+  static bool de(BuildContext c) => c.dependOnInheritedWidgetOfExactType<_BotonesCompactos>()?.compactos ?? false;
+  @override
+  bool updateShouldNotify(_BotonesCompactos old) => old.compactos != compactos;
 }
 
 class _Separador extends StatelessWidget {
@@ -670,6 +686,7 @@ class _BarraModulos extends StatelessWidget {
     final frente = oscuro ? cs.onPrimaryContainer : cs.onPrimary;
     final hay = estado.catalogo != null;
     var ancho = 106.0;
+    var soloIconos = false;
     Widget modulo(IconData i, String t, {Modulo? m, String? fase, VoidCallback? accion, bool? activoSiempre}) {
       final activo = activoSiempre ?? (m != null && estado.modulo == m && hay && !estado.enInicio);
       final habilitado = accion != null || (m != null && hay);
@@ -694,15 +711,18 @@ class _BarraModulos extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(i, size: 30, color: frente),
-                    const SizedBox(height: 4),
-                    Text(
-                      t,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: frente, fontSize: 12),
-                    ),
+                    Icon(i, size: soloIconos ? 26 : 30, color: frente),
+                    // Con la ventana estrecha, solo el icono (el nombre sale al pasar el ratón).
+                    if (!soloIconos) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        t,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: frente, fontSize: 12),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -748,7 +768,8 @@ class _BarraModulos extends StatelessWidget {
                     modulo(Icons.summarize_outlined, 'Informes', m: Modulo.informes),
                   ];
                   final n = botones().length;
-                  ancho = (caja.maxWidth / n).clamp(72.0, 106.0);
+                  soloIconos = caja.maxWidth / n < 80;
+                  ancho = soloIconos ? (caja.maxWidth / n).clamp(44.0, 64.0) : (caja.maxWidth / n).clamp(80.0, 106.0);
                   final fila = Row(children: botones());
                   return n * ancho <= caja.maxWidth ? fila : DesplazableHorizontal(child: fila);
                 },
