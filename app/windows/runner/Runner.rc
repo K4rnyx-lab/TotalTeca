@@ -89,11 +89,11 @@ BEGIN
     BEGIN
         BLOCK "0c0a04e4"
         BEGIN
-            VALUE "CompanyName", "K4rNyX" "\0"
+            VALUE "CompanyName", "KnX" "\0"
             VALUE "FileDescription", "TotalTeca 2026 - Catalogador Y Gestor Multimedia" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "TotalTeca" "\0"
-            VALUE "LegalCopyright", "K4rNyX, con Claude (Anthropic). Gratuito para uso personal." "\0"
+            VALUE "LegalCopyright", "KnX, con Claude (Anthropic). Gratuito para uso personal." "\0"
             VALUE "OriginalFilename", "TotalTeca.exe" "\0"
             VALUE "ProductName", "TotalTeca 2026" "\0"
             VALUE "ProductVersion", "1.0.0 (20261207)" "\0"

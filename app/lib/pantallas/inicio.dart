@@ -153,7 +153,7 @@ class Inicio extends StatelessWidget {
               },
             ),
             const SizedBox(height: 24),
-            Text('Creado por K4rNyX, junto con Claude (Anthropic).', style: t.bodySmall),
+            Text('Creado por KnX, junto con Claude (Anthropic).', style: t.bodySmall),
           ],
         ),
       ),

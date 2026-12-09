@@ -1,6 +1,6 @@
 // TotalTeca 2026 – gestión de la colección (funciones de CD Bank Cataloguer):
 // ubicaciones, préstamos, plantillas para unidades nuevas y nombres alternativos.
-// Creado por K4rNyX junto con Claude (Anthropic).
+// Creado por KnX junto con Claude (Anthropic).
 #pragma once
 
 #include <cstdint>
