@@ -12,7 +12,7 @@ namespace totalteca {
 
 namespace {
 
-constexpr int kSchemaVersion = 6;
+constexpr int kSchemaVersion = 7;
 constexpr int kApplicationId = 0x54546361;  // "TTca"
 
 struct Stmt {
@@ -50,7 +50,8 @@ CREATE TABLE IF NOT EXISTS groups(
   name TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
   created TEXT NOT NULL DEFAULT '',
-  modified TEXT NOT NULL DEFAULT '');
+  modified TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0);
 
 CREATE TABLE IF NOT EXISTS units(
   id INTEGER PRIMARY KEY,
@@ -73,7 +74,8 @@ CREATE TABLE IF NOT EXISTS units(
   location_id INTEGER REFERENCES locations(id) ON DELETE SET NULL,
   alias TEXT NOT NULL DEFAULT '',
   only_paths TEXT NOT NULL DEFAULT '',
-  rating INTEGER NOT NULL DEFAULT 0);
+  rating INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS units_identity ON units(serial, source_path);
 
 CREATE TABLE IF NOT EXISTS unit_groups(
@@ -262,6 +264,11 @@ void Catalog::migrate(int from_version) {
         // propias son tablas nuevas (kSchema). Las notas de la unidad usan units.description.
         exec("ALTER TABLE units ADD COLUMN rating INTEGER NOT NULL DEFAULT 0;"
              "ALTER TABLE entries ADD COLUMN rating INTEGER NOT NULL DEFAULT 0;");
+    }
+    if (from_version < 7) {
+        // Versión 7: orden manual de grupos y unidades en el árbol (0 = sin orden propio).
+        exec("ALTER TABLE groups ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;"
+             "ALTER TABLE units ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;");
     }
 }
 

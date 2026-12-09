@@ -93,6 +93,9 @@ TT_API char* tt_stats(TTCatalog* c);   /* {"groups","units","folders","files","b
 /* [{"id","parent_id","name","description","units":[ids],"direct_units":[ids]}]
  * units = las del grupo y sus subgrupos; direct_units = solo las puestas en ese grupo. */
 TT_API char* tt_groups(TTCatalog* c);
+/* Orden manual del árbol: kind "group" o "unit"; ids, uno por línea, en el orden deseado
+   (reciben 1, 2, 3…). Grupos y unidades traen ese número en "order" (0 = sin orden propio). */
+TT_API int tt_set_order(TTCatalog* c, const char* kind, const char* ids);
 TT_API char* tt_units(TTCatalog* c);   /* [{"id","name","label","serial","filesystem","source_path",...}] */
 /* Contenido de una carpeta (parent_id < 0 = raíz de la unidad), carpetas primero. */
 TT_API char* tt_children(TTCatalog* c, int64_t unit_id, int64_t parent_id);

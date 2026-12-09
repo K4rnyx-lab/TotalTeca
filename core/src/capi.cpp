@@ -308,6 +308,7 @@ struct Sql {
         return false;
     }
     int64_t run() { row(); return sqlite3_changes(db); }
+    void reset() { sqlite3_reset(st); sqlite3_clear_bindings(st); }
     int64_t col(int n) { return sqlite3_column_int64(st, n); }
     std::string text(int n) {
         auto* t = sqlite3_column_text(st, n);
@@ -701,6 +702,39 @@ char* tt_stats(TTCatalog* c) {
     });
 }
 
+namespace {
+// Orden manual de un grupo o unidad (0 = sin orden propio).
+int64_t orden_de(TTCatalog* c, const char* tabla, int64_t id) {
+    const std::string sql = std::string("SELECT sort_order FROM ") + tabla + " WHERE id=?";
+    Sql q(c->cat->handle(), sql.c_str());
+    q.i(1, id);
+    return q.row() ? q.col(0) : 0;
+}
+}  // namespace
+
+int tt_set_order(TTCatalog* c, const char* kind, const char* ids) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        const std::string k = kind ? kind : "";
+        if (k != "group" && k != "unit") throw std::runtime_error("Tipo desconocido.");
+        const std::string sql = std::string("UPDATE ") + (k == "group" ? "groups" : "units") + " SET sort_order=? WHERE id=?";
+        const std::string t = ids ? ids : "";
+        in_transaction(*c->cat, [&](sqlite3* db) {
+            Sql q(db, sql.c_str());
+            int64_t n = 0;
+            for (size_t i = 0; i < t.size();) {
+                size_t f = t.find('\n', i);
+                if (f == std::string::npos) f = t.size();
+                const std::string linea = t.substr(i, f - i);
+                i = f + 1;
+                if (linea.empty()) continue;
+                q.reset();
+                q.i(1, ++n).i(2, std::stoll(linea)).run();
+            }
+        });
+    });
+}
+
 char* tt_groups(TTCatalog* c) {
     if (!check(c)) return nullptr;
     return guard([&] {
@@ -725,7 +759,8 @@ char* tt_groups(TTCatalog* c) {
             Obj o;
             o.num("id", g.id).add("parent_id", g.parent_id ? jn(*g.parent_id) : "null").str("name", g.name)
                 .str("description", g.description).str("created", g.created).str("modified", g.modified).add("units", ids)
-                .add("direct_units", direct);
+                .add("direct_units", direct)
+                .num("order", orden_de(c, "groups", g.id));
             out += (out.size() > 1 ? "," : "") + o.done();
         }
         return out + "]";
@@ -747,6 +782,7 @@ char* tt_units(TTCatalog* c) {
                 .str("code", u.code).str("alias", u.alias).str("only_paths", u.only_paths)
                 .num("rating", u.rating).add("tags", ids_json(u.tags))
                 .num("location_id", u.location_id.value_or(0))
+                .num("order", orden_de(c, "units", u.id))
                 .num("folders", counts.count(u.id) ? counts[u.id].first : 0)
                 .num("files", counts.count(u.id) ? counts[u.id].second : 0);
             out += (out.size() > 1 ? "," : "") + o.done();

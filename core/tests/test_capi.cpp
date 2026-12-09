@@ -167,6 +167,16 @@ int main() {
         CHECK(take(tt_groups(k)).find("\"direct_units\":[" + std::to_string(u1) + "," + std::to_string(u2) + "]") !=
               std::string::npos);
         CHECK(tt_unit_set_group(k, u2, -1) == 0);
+        // Orden manual del árbol: cada id recibe su posición (1, 2…).
+        CHECK(take(tt_units(k)).find("\"order\":0") != std::string::npos);
+        CHECK(tt_set_order(k, "unit", (std::to_string(u2) + "\n" + std::to_string(u1)).c_str()) == 0);
+        {
+            const std::string us = take(tt_units(k));
+            CHECK(us.find("\"order\":1") != std::string::npos && us.find("\"order\":2") != std::string::npos);
+        }
+        CHECK(tt_set_order(k, "group", (std::to_string(g2) + "\n" + std::to_string(g1)).c_str()) == 0);
+        CHECK(take(tt_groups(k)).find("\"order\":2") != std::string::npos);
+        CHECK(tt_set_order(k, "otra", "1") != 0);
         // Nombres: también cambia la búsqueda y la extensión.
         CHECK(tt_rename(k, "unidad", u1, "  Pendrive  ") == 0);
         CHECK(take(tt_units(k)).find("\"name\":\"Pendrive\"") != std::string::npos);
