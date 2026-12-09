@@ -34,20 +34,23 @@ else()
     GIT_TAG v1.3.1
     GIT_SHALLOW TRUE)
   set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-  # zstd: compresión de los catálogos .tteca (más pequeña y rápida que zlib).
+  # zstd: compresión de los catálogos .tteca (más pequeña y rápida que zlib). Solo se descargan
+  # sus fuentes y se compilan aquí (sin su CMake, que añadía reglas de instalación que fallaban en Windows).
   FetchContent_Declare(zstd_src
     GIT_REPOSITORY https://github.com/facebook/zstd.git
     GIT_TAG v1.5.6
     GIT_SHALLOW TRUE
-    SOURCE_SUBDIR build/cmake)
-  set(ZSTD_BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
-  set(ZSTD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-  set(ZSTD_BUILD_SHARED OFF CACHE BOOL "" FORCE)
-  set(ZSTD_BUILD_STATIC ON CACHE BOOL "" FORCE)
-  set(ZSTD_LEGACY_SUPPORT OFF CACHE BOOL "" FORCE)
+    SOURCE_SUBDIR no_usar_su_cmake)
   FetchContent_MakeAvailable(sqlite_amalgamation zlib_src zstd_src)
-  target_include_directories(libzstd_static PUBLIC $<BUILD_INTERFACE:${zstd_src_SOURCE_DIR}/lib>)
-  set(TT_ZSTD libzstd_static)
+  file(GLOB TT_ZSTD_FUENTES
+    ${zstd_src_SOURCE_DIR}/lib/common/*.c
+    ${zstd_src_SOURCE_DIR}/lib/compress/*.c
+    ${zstd_src_SOURCE_DIR}/lib/decompress/*.c)
+  add_library(tt_zstd STATIC ${TT_ZSTD_FUENTES})
+  target_include_directories(tt_zstd PUBLIC $<BUILD_INTERFACE:${zstd_src_SOURCE_DIR}/lib>)
+  target_compile_definitions(tt_zstd PRIVATE ZSTD_DISABLE_ASM ZSTD_MULTITHREAD_SUPPORT_DEFAULT=0)
+  set_target_properties(tt_zstd PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  set(TT_ZSTD tt_zstd)
 
   add_library(tt_sqlite STATIC ${sqlite_amalgamation_SOURCE_DIR}/sqlite3.c)
   target_include_directories(tt_sqlite PUBLIC ${sqlite_amalgamation_SOURCE_DIR})

@@ -157,7 +157,7 @@ static void test_catalog() {
         save_catalog_as(cat, "tt_test.ttcz", SaveFormat::Compressed);
         CHECK(is_compressed_catalog("tt_test.ttcz"));
         // Rutas con tildes y eñes (en Windows fallaban al abrir el archivo con la página ANSI).
-        const std::string con_tildes = "tt_test_cat\xC3\xA1logo_\xC3\xB1and\xC3\xBA.tteca";
+        const std::string con_tildes = "tt_test_cat\xC3\xA1logo_\xC3\xB1" "and\xC3\xBA.tteca";
         save_catalog_as(cat, con_tildes, SaveFormat::Compressed);
         CHECK(is_compressed_catalog(con_tildes));
         decompress_catalog(con_tildes, "tt_test_cat\xC3\xA1logo_abierto.ttc");
