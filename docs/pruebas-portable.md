@@ -129,3 +129,11 @@ Por arreglar o mejorar:
   iconos, botones solo icono, sin frases de los pies). Inicio sin barra de desplazamiento a pantalla completa (la
   «fantasma» ya se quitó en 003716b); solo aparece con la ventana pequeña si de verdad no cabe. Comprobarlo con una
   prueba a 1920×1000 con 3 unidades conectadas y recientes.
+
+## Hecho después de las pruebas (09/12/2026, noche)
+
+- Guardar: catálogo sintético de 2,5 millones de archivos (251 MB): de 7,4 s a 2,1 s aquí, mismo tamaño (zstd 9 con
+  todos los núcleos; el índice se quita llenando de ceros en vez de compactar otra vez; copia temporal sin esperar al
+  disco). Abrir: 4,2 s.
+- Pistas de CD con MusicBrainz: se llaman «01 - Título». Pendiente: columnas Título/Artista visibles por defecto en
+  los CD y lista de pistas en Propiedades.

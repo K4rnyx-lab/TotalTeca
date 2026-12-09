@@ -154,8 +154,9 @@ int aplicarDiscoMB(Catalogo c, int unidad, DiscoMB d, {String codigoBarrasActual
         if (e.nombre == 'Pistas de audio') recorrer(e.id);
         continue;
       }
-      final m = RegExp(r'^Pista (\d+)$').firstMatch(e.nombre);
-      final p = m == null ? null : porNumero[int.parse(m.group(1)!)];
+      // «Pista 01» (o ya con título, «01 - Título», si se vuelve a buscar).
+      final m = RegExp(r'^(?:Pista (\d+)|(\d+) - .*)$').firstMatch(e.nombre);
+      final p = m == null ? null : porNumero[int.parse(m.group(1) ?? m.group(2)!)];
       if (p == null) continue;
       final media = e.multimedia.con({
         'ti': p.titulo,
@@ -166,6 +167,9 @@ int aplicarDiscoMB(Catalogo c, int unidad, DiscoMB d, {String codigoBarrasActual
         'mb': d.idEdicion,
       });
       c.ponerMultimedia(e.id, media.aTexto());
+      // El nombre de la pista pasa a ser su título: «01 - Al otro lado» (decidido por el usuario).
+      final titulo = p.titulo.trim().replaceAll(RegExp(r'[\\/:*?"<>|]'), '-');
+      if (titulo.isNotEmpty) c.renombrar('entrada', e.id, '${p.numero.toString().padLeft(2, '0')} - $titulo');
       n++;
     }
   }
