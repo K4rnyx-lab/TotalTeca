@@ -12,8 +12,7 @@ Tag&Rename, más vídeo (estilo HandBrake/UniConverter) y juegos/ROMs
 (ScreenScraper, No-Intro/Redump, RetroBat).
 
 Requisitos aprobados por el usuario el 07/12/2026 en el documento
-«TotalTeca 2026 – Documento de requisitos»:
-https://claude.ai/artifact/6GnNF1fVU1ToMgZExbnsoN
+«TotalTeca 2026 – Documento de requisitos» (enlace privado: en la memoria del proyecto).
 
 ## Decisiones fijas
 
@@ -69,9 +68,7 @@ en /opt/flutter (no persiste entre sesiones). La app usa `package:material_ui`
 pantalla en unidades decimales, igual que los informes del núcleo.
 
 Trabajo en paralelo: el usuario aceptó usar ayudantes para partes
-independientes, avisándole antes con el gasto estimado. Medido el 07/12/2026
-(plan Pro): unos 7 % de la sesión por ayudante en tareas pequeñas y unos 13 %
-en tareas grandes; dos ayudantes = +14 %, tres ayudantes grandes = +39 %.
+independientes, avisándole antes con el gasto estimado (medidas en la memoria del proyecto).
 
 Bloque 1 de correcciones (08/12/2026): aviso de unidad persistente (también en Inicio), abrir el último
 catálogo al arrancar (desactivable), botón «Inicio» siempre disponible, menú de la raíz (cambiar nombre,
@@ -253,6 +250,6 @@ Antes de cada portable: rehacer la ayuda, el manual PDF y las capturas con todo 
 Plan hasta la 1.0 (decidido por el usuario el 09/12/2026): 1) pruebas de la portable (lista en docs/pruebas-portable.md) y
 arreglos; 2) en el mismo paso: inglés (programa, ayuda y manual; idioma en el primer arranque y en Inicio), retoques de la
 ayuda, casillas al pasar el ratón (como el Explorador) y tutorial inicial; 3) instalador.
-Medidas del usuario con su catálogo grande (2,5 millones de archivos, .cba de 44,4 MB), 09/12/2026: antes, .tteca
-zlib ~60-70 MB y sin comprimir ~200 y pico MB; ahora .tteca zstd 45 MB. Importar .cba 25 s + crear .tteca 40 s; abrir
-5 s; CADA GUARDADO 35-38 s (demasiado: objetivo < 10 s sin que crezca el archivo).
+Catálogo grande del usuario (medidas en la memoria del proyecto): guardar tardaba demasiado; objetivo < 10 s sin que
+crezca el archivo (mejorado el 09/12/2026, falta medirlo en su PC).
+Repositorio público desde el 09/12/2026 (minutos gratis de GitHub Actions): no subir nada personal del usuario.
