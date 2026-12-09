@@ -26,6 +26,10 @@ import 'iconos.dart';
 import 'informes.dart';
 import 'inicio.dart';
 
+/// Lo que debe cerrarse con Esc antes de volver al catálogo (lo pone la pantalla que tenga algo
+/// abierto encima, como el historial de Buscar). Devuelve true si ha cerrado algo.
+bool Function()? antesDeEsc;
+
 class VentanaPrincipal extends StatefulWidget {
   const VentanaPrincipal({super.key, required this.estado, this.abrirAlEmpezar});
   final EstadoApp estado;
@@ -95,6 +99,17 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     if (ev is! KeyDownEvent || !mounted) return false;
     // Con un cuadro de diálogo abierto, los atajos de la ventana no actúan.
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    // Esc: primero cierra lo que haya encima (p. ej. el historial de Buscar); si no, desde Buscar,
+    // Duplicados, Estadísticas, Préstamos o Informes vuelve al catálogo. En el catálogo no hace nada
+    // aquí (lo usa, por ejemplo, el cambio de nombre en la fila).
+    if (ev.logicalKey == LogicalKeyboardKey.escape) {
+      if (antesDeEsc?.call() ?? false) return true;
+      if (!estado.enInicio && estado.modulo != Modulo.catalogo && estado.catalogo != null) {
+        estado.verCatalogo();
+        return true;
+      }
+      return false;
+    }
     for (final a in _atajos().entries) {
       if (a.key.accepts(ev, HardwareKeyboard.instance)) {
         a.value();
@@ -514,6 +529,11 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         runSpacing: 4,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
+          // Fuera del catálogo (Buscar, Duplicados, Estadísticas, Préstamos, Informes): volver a él.
+          if (!estado.enInicio && estado.modulo != Modulo.catalogo && estado.catalogo != null) ...[
+            _Boton(Icons.arrow_back, 'Volver al catálogo', 'Volver al catálogo (Esc)', estado.verCatalogo),
+            const SizedBox(height: 24, child: VerticalDivider()),
+          ],
           _Boton(
             Icons.note_add_outlined,
             'Nuevo',

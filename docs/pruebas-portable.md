@@ -135,5 +135,7 @@ Por arreglar o mejorar:
 - Guardar: catálogo sintético de 2,5 millones de archivos (251 MB): de 7,4 s a 2,1 s aquí, mismo tamaño (zstd 9 con
   todos los núcleos; el índice se quita llenando de ceros en vez de compactar otra vez; copia temporal sin esperar al
   disco). Abrir: 4,2 s.
-- Pistas de CD con MusicBrainz: se llaman «01 - Título». Pendiente: columnas Título/Artista visibles por defecto en
+- Pistas de CD con MusicBrainz: se llaman «01 - Título».
+- «← Volver al catálogo» al principio de la barra de botones (fuera del catálogo) y Esc para volver (en Buscar, el
+  primer Esc cierra el historial). Prueba: app/test/volver_test.dart. Pendiente: columnas Título/Artista visibles por defecto en
   los CD y lista de pistas en Propiedades.
