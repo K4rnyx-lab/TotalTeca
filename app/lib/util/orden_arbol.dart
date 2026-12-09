@@ -22,8 +22,8 @@ int _manual(int oa, int ob) {
   return 0;
 }
 
-String _fechaUnidad(Unidad u) => u.modificada.isNotEmpty ? u.modificada : u.catalogada;
-String _fechaGrupo(Grupo g) => g.modificado.isNotEmpty ? g.modificado : g.creado;
+String fechaUnidad(Unidad u) => u.modificada.isNotEmpty ? u.modificada : u.catalogada;
+String fechaGrupo(Grupo g) => g.modificado.isNotEmpty ? g.modificado : g.creado;
 
 void ordenarUnidades(List<Unidad> l, OrdenArbol o) {
   l.sort((a, b) {
@@ -31,7 +31,7 @@ void ordenarUnidades(List<Unidad> l, OrdenArbol o) {
       OrdenArbol.nombre => 0,
       OrdenArbol.manual => _manual(a.orden, b.orden),
       OrdenArbol.tamano => b.usado.compareTo(a.usado),
-      OrdenArbol.fecha => _fechaUnidad(b).compareTo(_fechaUnidad(a)),
+      OrdenArbol.fecha => fechaUnidad(b).compareTo(fechaUnidad(a)),
       OrdenArbol.tipo => a.tipoSoporte.compareTo(b.tipoSoporte),
     };
     return c != 0 ? c : _nombre(a.nombre, b.nombre);
@@ -45,7 +45,7 @@ void ordenarGrupos(List<Grupo> l, OrdenArbol o, int Function(Grupo) bytes) {
     final c = switch (o) {
       OrdenArbol.manual => _manual(a.orden, b.orden),
       OrdenArbol.tamano => tam[b.id]!.compareTo(tam[a.id]!),
-      OrdenArbol.fecha => _fechaGrupo(b).compareTo(_fechaGrupo(a)),
+      OrdenArbol.fecha => fechaGrupo(b).compareTo(fechaGrupo(a)),
       _ => 0,
     };
     return c != 0 ? c : _nombre(a.nombre, b.nombre);
