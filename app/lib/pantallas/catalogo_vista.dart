@@ -918,6 +918,11 @@ class _ListaContenidoState extends State<ListaContenido> {
     setState(() {});
   }
 
+  /// ¿Se está dentro de un CD de audio o mixto? Sus pistas tienen sus propias columnas.
+  bool get _enCd => const {5, 6}.contains(e.ubicacion == null ? -1 : e.unidad(e.ubicacion!.unidad)?.tipoSoporte);
+
+  List<String> get _columnas => _enCd ? e.ajustes.columnasCd : e.ajustes.columnasArchivos;
+
   /// Botón derecho sobre los títulos: casillas para mostrar u ocultar columnas y moverlas.
   Future<void> _menuColumnas(Offset pos, String? sobre) async {
     final a = e.ajustes;
@@ -925,14 +930,10 @@ class _ListaContenidoState extends State<ListaContenido> {
     final items = <PopupMenuEntry<String>>[];
     if (sobre != null && sobre != 'nombre') {
       final t = columnaArchivos(sobre)!.titulo;
-      final i = a.columnasArchivos.indexOf(sobre);
+      final i = _columnas.indexOf(sobre);
       items.addAll([
         PopupMenuItem(value: '<$sobre', enabled: i > 1, child: Text('Mover «$t» a la izquierda')),
-        PopupMenuItem(
-          value: '>$sobre',
-          enabled: i < a.columnasArchivos.length - 1,
-          child: Text('Mover «$t» a la derecha'),
-        ),
+        PopupMenuItem(value: '>$sobre', enabled: i < _columnas.length - 1, child: Text('Mover «$t» a la derecha')),
         PopupMenuItem(value: '-$sobre', child: Text('Ocultar «$t»')),
         const PopupMenuDivider(),
       ]);
@@ -956,7 +957,7 @@ class _ListaContenidoState extends State<ListaContenido> {
         CheckedPopupMenuItem(
           value: c.id,
           height: 34,
-          checked: a.columnasArchivos.contains(c.id),
+          checked: _columnas.contains(c.id),
           enabled: c.id != 'nombre',
           child: Text.rich(
             TextSpan(
@@ -980,9 +981,13 @@ class _ListaContenidoState extends State<ListaContenido> {
       items: items,
     );
     if (r == null || !mounted) return;
-    final cols = a.columnasArchivos;
+    final cols = _columnas;
     if (r == '*') {
-      a.columnasArchivos = [...columnasPorDefecto];
+      if (_enCd) {
+        a.columnasCd = [...columnasPorDefectoCd];
+      } else {
+        a.columnasArchivos = [...columnasPorDefecto];
+      }
       a.anchosColumnas = {};
     } else if (r.startsWith('<') || r.startsWith('>')) {
       final id = r.substring(1), i = cols.indexOf(id), j = r.startsWith('<') ? i - 1 : i + 1;
@@ -1119,7 +1124,7 @@ class _ListaContenidoState extends State<ListaContenido> {
         }
       });
     }
-    final ids = e.ajustes.columnasArchivos;
+    final ids = _columnas;
     final claves = [for (final x in entradas) EstadoApp.claveEntrada(x)];
     final ctx = _ContextoCeldas(e, ubic.unidad, ubic.carpeta);
     final total = entradas.fold<int>(0, (s, x) => s + x.tamano);

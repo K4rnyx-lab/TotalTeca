@@ -44,6 +44,9 @@ const columnasDisponibles = <ColumnaArchivos>[
 
 const columnasPorDefecto = ['nombre', 'tamano', 'tipo', 'fecha'];
 
+/// En los CD de audio (y mixtos), las pistas se ven con su título, artista y duración.
+const columnasPorDefectoCd = ['nombre', 'titulo', 'artista', 'duracion', 'tamano'];
+
 ColumnaArchivos? columnaArchivos(String id) {
   for (final c in columnasDisponibles) {
     if (c.id == id) return c;

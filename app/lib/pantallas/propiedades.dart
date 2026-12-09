@@ -137,6 +137,17 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
           ],
           if (pistas != null && pistas.isNotEmpty)
             ('Pistas', '${pistas.length} · ${duracionLegible(pistas.fold<int>(0, (s, x) => s + x.duracion))}'),
+          // Lista de pistas: «01 - Título», el artista si no es el del álbum, y la duración.
+          if (pistas != null && pistas.isNotEmpty)
+            (
+              'Lista de pistas',
+              [
+                for (final x in pistas)
+                  '${x.nombre}'
+                      '${x.multimedia.artista.isNotEmpty && x.multimedia.artista != album?.artista ? ' — ${x.multimedia.artista}' : ''}'
+                      '${x.duracion > 0 ? '  (${duracionLegible(x.duracion)})' : ''}',
+              ].join('\n'),
+            ),
           ('Grupo', grupos.isEmpty ? 'Sin grupo' : grupos.join('\n')),
           if (u.etiqueta.isNotEmpty) ('Etiqueta del volumen', u.etiqueta),
           if (u.serie.isNotEmpty) ('Número de serie', u.serie),
