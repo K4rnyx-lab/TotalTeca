@@ -102,3 +102,7 @@ Por arreglar o mejorar:
 - 25 Buscar: botón Buscar/Filtrar junto a los filtros; botón de flecha en la barra para desplegar las últimas búsquedas.
 - 25 Informes: RTF sale en vertical y no cabe a lo ancho (apaisado); todos los tipos de informe con el selector visual
   de «Lo que elijas» para elegir catálogo/grupo/unidad.
+- Pedido: en Buscar, Duplicados, Estadísticas, Préstamos e Informes, botón claro de volver al catálogo (además de
+  «Cerrar», que ya vuelve al catálogo) y tecla Esc para volver. Propuesto: «← Volver al catálogo» arriba a la
+  izquierda; Esc vuelve si no hay un diálogo, menú o lista de historial abiertos (en Buscar, Esc primero cierra el
+  historial; sin borrar nada, como se acordó).
