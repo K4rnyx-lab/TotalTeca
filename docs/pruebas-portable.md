@@ -49,3 +49,13 @@ Descomprime el ZIP en una carpeta nueva. Anota en cada punto **Bien** o lo que f
 24. Añadir y actualizar unidades (también solo algunas carpetas), Propiedades, cambiar nombre (F2), mover, eliminar (siempre pregunta).
 25. Buscar (historial bajo la barra, búsquedas guardadas, filtros de etiquetas y estrellas), Duplicados, Estadísticas, Préstamos, Informes en los 8 formatos.
 26. Cerrar con cambios sin guardar: pregunta por cada catálogo.
+
+## Apuntado durante las pruebas (09/12/2026)
+
+- Inicio: la barra de desplazamiento salía en medio y sin nada que desplazar → arreglado (003716b).
+- Catálogo: el título de la lista («Lista HDS 03032…») se corta contra «Seleccionar» sin «…».
+- Inicio a pantalla completa: «Unidades conectadas» queda cortado por abajo. Pedido: que quepa todo sin cortar,
+  haciendo más compactos el panel de unidades, las tarjetas Nuevo/Abrir/Importar, el logo, etc.
+- Ventana pequeña + texto grande: la zona útil se queda muy pequeña (barra de módulos + 2 filas de botones +
+  pie de cada pantalla). Informes: los formatos se cortan; Buscar: «Los resultados aparecerán aquí…» cortado a
+  lo ancho; Duplicados: el texto de arriba se monta con el pie.
