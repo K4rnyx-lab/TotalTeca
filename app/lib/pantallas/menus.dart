@@ -162,6 +162,20 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         const PopupMenuDivider(),
         _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(true, () => renombrarNodo(context, e, n)), atajo: 'F2'),
         _opcion(Icons.drive_file_move_outline, 'Mover a otro grupo…', si(true, () => moverGrupo(context, e, g))),
+        _opcion(
+          Icons.move_up_outlined,
+          'Copiar o mover a otro catálogo o grupo…',
+          si(
+            true,
+            () => copiarOMoverVarias(
+              context,
+              e,
+              e.unidadesDeGrupo(id, conSubgrupos: true),
+              que: 'el grupo «${g.nombre}»',
+              grupo: g,
+            ),
+          ),
+        ),
         const PopupMenuDivider(),
         _opcion(
           Icons.delete_outline,
