@@ -23,7 +23,7 @@ final Map<IconData, Dibujo> dibujos = {
   Icons.library_add_outlined: const Dibujo('books', insignia: 'plus'),
   Icons.inventory_2_outlined: const Dibujo('package'),
   Icons.folder_off_outlined: const Dibujo('package'),
-  Icons.folder_special_outlined: const Dibujo('card_index_dividers'),
+  Icons.folder_special_outlined: const Dibujo('file_cabinet'),
   Icons.account_tree_outlined: const Dibujo('card_file_box'),
   Icons.folder: const Dibujo('file_folder'),
   Icons.folder_outlined: const Dibujo('file_folder'),
