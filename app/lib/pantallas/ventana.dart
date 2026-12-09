@@ -798,6 +798,11 @@ class _BarraModulos extends StatelessWidget {
                   estado.ajustes.guardar();
                   estado.avisar();
                 }
+                if (v == 'iconos:color' || v == 'iconos:clasicos') {
+                  estado.ajustes.iconosColores = v == 'iconos:color';
+                  estado.ajustes.guardar();
+                  estado.avisar();
+                }
                 if (v == 'ultimo') {
                   estado.ajustes.abrirUltimos = !estado.ajustes.abrirUltimos;
                   estado.ajustes.guardar();
@@ -819,6 +824,17 @@ class _BarraModulos extends StatelessWidget {
                   value: ThemeMode.dark,
                   checked: estado.ajustes.tema == ThemeMode.dark,
                   child: const Text('Tema oscuro'),
+                ),
+                const PopupMenuDivider(),
+                CheckedPopupMenuItem(
+                  value: 'iconos:color',
+                  checked: estado.ajustes.iconosColores,
+                  child: const Text('Iconos de colores'),
+                ),
+                CheckedPopupMenuItem(
+                  value: 'iconos:clasicos',
+                  checked: !estado.ajustes.iconosColores,
+                  child: const Text('Iconos clásicos (de un solo color)'),
                 ),
                 const PopupMenuDivider(),
                 CheckedPopupMenuItem(

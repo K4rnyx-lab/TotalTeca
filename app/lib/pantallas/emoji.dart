@@ -1,5 +1,6 @@
-// TotalTeca 2026 – iconos de colores (Fluent Emoji de Microsoft, licencia MIT; ver
-// assets/emoji/LICENSE). [Icono] sustituye a Icon en todo el programa: si el icono
+// TotalTeca 2026 – iconos de colores: Fluent Emoji de Microsoft (licencia MIT), uno de Icons8
+// Flat Color Icons (MIT; consola.svg) y algunos propios (pendrive, disco_duro, dos_hojas); ver
+// assets/emoji/LICENSE. [Icono] sustituye a Icon en todo el programa: si el icono
 // tiene un dibujo de color se pinta ese dibujo y, si no (flechas, cerrar, casillas…),
 // el icono de siempre.
 import 'dart:math' as math;
@@ -29,20 +30,21 @@ final Map<IconData, Dibujo> dibujos = {
   Icons.folder_outlined: const Dibujo('file_folder'),
   Icons.folder_copy_outlined: const Dibujo('file_folder'),
   Icons.folder_open_outlined: const Dibujo('open_file_folder'),
-  Icons.create_new_folder_outlined: const Dibujo('file_folder', insignia: 'plus'),
-  Icons.note_add_outlined: const Dibujo('notebook', insignia: 'plus'),
+  Icons.create_new_folder_outlined: const Dibujo('file_cabinet', insignia: 'plus'),
+  Icons.note_add_outlined: const Dibujo('books', insignia: 'plus'),
   Icons.insert_drive_file_outlined: const Dibujo('page_facing_up'),
-  Icons.file_copy_outlined: const Dibujo('page_facing_up'),
+  Icons.copy_all_outlined: const Dibujo('dos_hojas'),
+  Icons.file_copy_outlined: const Dibujo('dos_hojas'),
   // Soportes.
   Icons.album_outlined: const Dibujo('optical_disk'),
   Icons.album: const Dibujo('dvd'),
   Icons.adjust: const Dibujo('dvd', giro: 175), // Blu-ray: el DVD en azul
   Icons.library_music_outlined: const Dibujo('optical_disk', insignia: 'musical_note'),
   Icons.perm_media_outlined: const Dibujo('optical_disk', insignia: 'page_facing_up'),
-  Icons.usb: const Dibujo('electric_plug'),
-  Icons.usb_outlined: const Dibujo('electric_plug'),
-  Icons.storage: const Dibujo('desktop_computer'),
-  Icons.storage_outlined: const Dibujo('desktop_computer'),
+  Icons.usb: const Dibujo('pendrive'),
+  Icons.usb_outlined: const Dibujo('pendrive'),
+  Icons.storage: const Dibujo('disco_duro'),
+  Icons.storage_outlined: const Dibujo('disco_duro'),
   Icons.device_unknown_outlined: const Dibujo('white_question_mark'),
   // Tipos de archivo.
   Icons.description: const Dibujo('blue_book'),
@@ -59,8 +61,8 @@ final Map<IconData, Dibujo> dibujos = {
   Icons.folder_zip: const Dibujo('clamp'),
   Icons.sports_esports: const Dibujo('video_game'),
   Icons.sports_esports_outlined: const Dibujo('video_game'),
-  Icons.terminal: const Dibujo('gear'),
-  Icons.code: const Dibujo('laptop'),
+  Icons.terminal: const Dibujo('window'),
+  Icons.code: const Dibujo('consola'),
   Icons.font_download: const Dibujo('input_latin_uppercase'),
   Icons.article: const Dibujo('memo'),
   Icons.notes_outlined: const Dibujo('memo'),
@@ -69,12 +71,12 @@ final Map<IconData, Dibujo> dibujos = {
   // Acciones.
   Icons.search: const Dibujo('magnifying_glass_tilted_left'),
   Icons.find_replace: const Dibujo('magnifying_glass_tilted_left'),
-  Icons.summarize_outlined: const Dibujo('clipboard'),
+  Icons.summarize_outlined: const Dibujo('bookmark_tabs'),
   Icons.delete_outline: const Dibujo('wastebasket'),
   Icons.delete_sweep_outlined: const Dibujo('wastebasket'),
   Icons.delete_forever_outlined: const Dibujo('wastebasket'),
   Icons.edit_outlined: const Dibujo('pencil'),
-  Icons.add_to_drive_outlined: const Dibujo('inbox_tray'),
+  Icons.add_to_drive_outlined: const Dibujo('disco_duro', insignia: 'plus'),
   Icons.download_outlined: const Dibujo('inbox_tray'),
   Icons.assignment_return_outlined: const Dibujo('inbox_tray'),
   Icons.upload_outlined: const Dibujo('outbox_tray'),
@@ -83,12 +85,12 @@ final Map<IconData, Dibujo> dibujos = {
   Icons.refresh: const Dibujo('counterclockwise_arrows_button'),
   Icons.update: const Dibujo('counterclockwise_arrows_button'),
   Icons.change_circle_outlined: const Dibujo('counterclockwise_arrows_button'),
-  Icons.drive_file_move_outline: const Dibujo('right_arrow'),
-  Icons.move_up_outlined: const Dibujo('right_arrow'),
-  Icons.merge_type: const Dibujo('link'),
-  Icons.compare_arrows: const Dibujo('repeat_button'),
-  Icons.history: const Dibujo('hourglass_not_done'),
-  Icons.schedule: const Dibujo('hourglass_not_done'),
+  Icons.drive_file_move_outline: const Dibujo('delivery_truck'),
+  Icons.move_up_outlined: const Dibujo('delivery_truck'),
+  Icons.merge_type: const Dibujo('puzzle_piece'),
+  Icons.compare_arrows: const Dibujo('balance_scale'),
+  Icons.history: const Dibujo('mantelpiece_clock'),
+  Icons.schedule: const Dibujo('mantelpiece_clock'),
   Icons.edit_calendar_outlined: const Dibujo('calendar'),
   Icons.calendar_month_outlined: const Dibujo('spiral_calendar'),
   Icons.place_outlined: const Dibujo('round_pushpin'),
@@ -127,15 +129,28 @@ final Map<IconData, Dibujo> dibujos = {
   Icons.local_fire_department_outlined: const Dibujo('fire'),
   Icons.home_outlined: const Dibujo('house'),
   Icons.brightness_6_outlined: const Dibujo('artist_palette'),
-  Icons.bookmarks_outlined: const Dibujo('bookmark'),
-  Icons.bookmark_outline: const Dibujo('bookmark'),
-  Icons.bookmark_add_outlined: const Dibujo('bookmark', insignia: 'plus'),
+  Icons.bookmarks_outlined: const Dibujo('magnifying_glass_tilted_left', insignia: 'star'),
+  Icons.bookmark_outline: const Dibujo('magnifying_glass_tilted_left', insignia: 'star'),
+  Icons.bookmark_add_outlined: const Dibujo('magnifying_glass_tilted_left', insignia: 'plus'),
 };
 
 /// Todos los archivos de dibujo que usa el programa (para las pruebas).
 Set<String> get archivosDeDibujos => {
   for (final d in dibujos.values) ...[d.archivo, ?d.insignia],
 };
+
+/// Estilo de los iconos elegido en el menú del tema: de colores (por defecto) o los clásicos
+/// de una sola tinta. Va encima de toda la ventana; los [Icono] se repintan al cambiarlo.
+class EstiloIconos extends InheritedWidget {
+  const EstiloIconos({super.key, required this.colores, required super.child});
+  final bool colores;
+
+  static bool deColores(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<EstiloIconos>()?.colores ?? true;
+
+  @override
+  bool updateShouldNotify(EstiloIconos old) => old.colores != colores;
+}
 
 /// Icono del programa: el dibujo de color si lo hay; si no, el [Icon] de siempre.
 /// Acepta lo mismo que [Icon]; los dibujos no se tiñen con [color], pero si el color
@@ -149,7 +164,7 @@ class Icono extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final d = icon == null ? null : dibujos[icon];
+    final d = icon == null || !EstiloIconos.deColores(context) ? null : dibujos[icon];
     if (d == null) return Icon(icon, size: size, color: color, semanticLabel: semanticLabel);
     final tema = IconTheme.of(context);
     final lado = size ?? tema.size ?? 24;

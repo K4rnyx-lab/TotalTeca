@@ -125,6 +125,9 @@ class Ajustes {
   /// Al abrir, crear o importar otro catálogo con alguno ya abierto: 'preguntar', 'anadir' o 'solo'
   /// (cerrar los abiertos y quedarse solo con el nuevo).
   String alAbrirOtro = 'preguntar';
+
+  /// Iconos de colores (true) o los clásicos de una sola tinta.
+  bool iconosColores = true;
   List<String> abiertos = [];
 
   /// Copias de la versión anterior que se guardan al guardar (0 a 3).
@@ -193,6 +196,7 @@ class Ajustes {
       a.ordenArbol = OrdenArbol.values.asNameMap()[j['orden_arbol']] ?? OrdenArbol.nombre;
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
       a.alAbrirOtro = j['al_abrir_otro'] as String? ?? 'preguntar';
+      a.iconosColores = j['iconos_colores'] as bool? ?? true;
       a.copiasSeguridad = ((j['copias_seguridad'] as num?)?.toInt() ?? 2).clamp(0, 3);
       a.busquedas = [for (final b in j['busquedas'] as List? ?? const []) b as String];
       a.busquedasGuardadas = [
@@ -295,6 +299,7 @@ class Ajustes {
           'orden_arbol': ordenArbol.name,
           'abrir_ultimos': abrirUltimos,
           'al_abrir_otro': alAbrirOtro,
+          'iconos_colores': iconosColores,
           'copias_seguridad': copiasSeguridad,
           'busquedas': busquedas,
           'busquedas_guardadas': [for (final b in busquedasGuardadas) b.toJson()],
