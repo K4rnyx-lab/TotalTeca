@@ -37,15 +37,22 @@ class Inicio extends StatelessWidget {
         child: InkWell(
           onTap: f,
           child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            // Icono al lado del texto: la tarjeta es más baja y cabe todo Inicio sin desplazar.
+            child: Row(
               children: [
-                Icon(i, size: 36, color: Theme.of(context).colorScheme.primary),
-                const SizedBox(height: 10),
-                Text(titulo, style: t.titleMedium),
-                const SizedBox(height: 4),
-                Text(texto, style: t.bodySmall),
+                Icon(i, size: 30, color: Theme.of(context).colorScheme.primary),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(titulo, style: t.titleMedium),
+                      const SizedBox(height: 2),
+                      Text(texto, style: t.bodySmall),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -56,21 +63,21 @@ class Inicio extends StatelessWidget {
     // falta) y el contenido va centrado dentro.
     return LayoutBuilder(
       builder: (context, ventana) => SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            minWidth: (ventana.maxWidth - 64).clamp(0, double.infinity),
-            minHeight: (ventana.maxHeight - 64).clamp(0, double.infinity),
+            minWidth: (ventana.maxWidth - 48).clamp(0, double.infinity),
+            minHeight: (ventana.maxHeight - 48).clamp(0, double.infinity),
           ),
           child: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const LogoTotalTeca(tamano: 96),
+                const LogoTotalTeca(tamano: 64),
+                const SizedBox(height: 8),
+                Text('TotalTeca 2026', style: t.headlineSmall),
+                Text('Catalogador Y Gestor Multimedia', style: t.titleSmall),
                 const SizedBox(height: 16),
-                Text('TotalTeca 2026', style: t.headlineMedium),
-                Text('Catalogador Y Gestor Multimedia', style: t.titleMedium),
-                const SizedBox(height: 28),
                 // Una tarjeta por cada catálogo ses.catalogo!.
                 for (final ses in estado.sesiones) ...[
                   ConstrainedBox(
@@ -78,8 +85,10 @@ class Inicio extends StatelessWidget {
                     child: Card(
                       color: Theme.of(context).colorScheme.secondaryContainer,
                       child: ListTile(
+                        dense: true,
+                        visualDensity: VisualDensity.compact,
                         selected: identical(ses, estado.sesion) && estado.sesiones.length > 1,
-                        leading: const Icon(Icons.library_books_outlined, size: 32),
+                        leading: const Icon(Icons.library_books_outlined, size: 26),
                         title: Text('Continuar con «${ses.catalogo!.nombre}»', style: t.titleMedium),
                         subtitle: Text(
                           '${ses.catalogo!.cambiosSinGuardar ? 'Cambios sin guardar · ' : ''}${ses.catalogo!.ruta}',
@@ -108,7 +117,7 @@ class Inicio extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
                 ],
                 if (estado.sesiones.isNotEmpty) const SizedBox(height: 8),
                 Wrap(
@@ -136,7 +145,7 @@ class Inicio extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 16),
                 // Recientes y unidades conectadas: uno al lado del otro si cabe (así se ve todo sin
                 // desplazar); si no, uno debajo del otro.
                 LayoutBuilder(
@@ -161,11 +170,11 @@ class Inicio extends StatelessWidget {
                     }
                     return ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 714),
-                      child: Column(children: [?recientesW, if (recientesW != null) const SizedBox(height: 24), panel]),
+                      child: Column(children: [?recientesW, if (recientesW != null) const SizedBox(height: 16), panel]),
                     );
                   },
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 12),
                 Text('Creado por KnX, junto con Claude (Anthropic).', style: t.bodySmall),
               ],
             ),
@@ -240,6 +249,7 @@ class Inicio extends StatelessWidget {
                       mensaje: info.isEmpty ? r : info,
                       child: ListTile(
                         dense: true,
+                        visualDensity: VisualDensity.compact,
                         leading: Icon(existe ? Icons.history : Icons.link_off, color: existe ? null : cs.error),
                         title: Text(esElAbierto ? '${p.basename(r)}  (abierto)' : p.basename(r)),
                         subtitle: Text(
