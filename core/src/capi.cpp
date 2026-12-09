@@ -227,6 +227,7 @@ TTCatalog* tt_open_compressed(const char* ttcz_path, const char* work_path) {
 void tt_close(TTCatalog* c) { delete c; }
 
 int tt_open_progress(void) { return totalteca::decompress_progress(); }
+int tt_save_progress(void) { return totalteca::save_progress(); }
 
 char* tt_optical_drives(void) {
     return guard([&] {

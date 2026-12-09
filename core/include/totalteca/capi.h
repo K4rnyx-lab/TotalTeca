@@ -34,6 +34,9 @@ TT_API TTCatalog* tt_open(const char* path);
 TT_API TTCatalog* tt_open_compressed(const char* ttcz_path, const char* work_path);
 /* Progreso de la descompresión en curso (0–1000) o -1 si no hay ninguna; se puede llamar desde otro hilo. */
 TT_API int tt_open_progress(void);
+/* Progreso del guardado en curso (0–1000; de 0 a 500 es la copia compacta, que se puede medir por el
+ * tamaño de «destino.tmp-db») o -1 si no hay ninguno; se puede llamar desde otro hilo. */
+TT_API int tt_save_progress(void);
 
 /* Lectura de unidades en curso: elementos leídos hasta ahora (-1 si no se está leyendo) y
    cancelarla (la función que lee termina con el error «Lectura cancelada.» sin cambiar nada). */

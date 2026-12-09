@@ -76,8 +76,15 @@ void quitar_indice(const std::string& path) {
     if (rc != SQLITE_OK) throw std::runtime_error("No se pudo guardar: " + msg);
 }
 
+// Progreso del guardado en curso (0–1000; -1 = ninguno): hasta 500 la copia compacta (lo calcula la
+// ventana por lo que ocupa), 550 sin el índice y de ahí a 1000 la compresión.
+std::atomic<int> g_progreso_guardado{-1};
+
 void compress_file(const std::string& in_path, const std::string& out_path) {
-    std::ifstream in(ruta_utf8(in_path), std::ios::binary);
+    std::ifstream in(ruta_utf8(in_path), std::ios::binary | std::ios::ate);
+    const double total = static_cast<double>(in.tellg());
+    in.seekg(0);
+    double leidos = 0;
     std::ofstream out(ruta_utf8(out_path), std::ios::binary | std::ios::trunc);
     if (!in || !out) throw std::runtime_error("No se pudo crear el archivo comprimido.");
     out.write(kMagicZstd, sizeof kMagicZstd);
@@ -93,6 +100,8 @@ void compress_file(const std::string& in_path, const std::string& out_path) {
     while (!fin) {
         in.read(ibuf.data(), static_cast<std::streamsize>(ibuf.size()));
         const size_t leido = static_cast<size_t>(in.gcount());
+        leidos += static_cast<double>(leido);
+        if (total > 0) g_progreso_guardado = 550 + static_cast<int>(450.0 * leidos / total);
         fin = in.eof() || leido == 0;
         const ZSTD_EndDirective modo = fin ? ZSTD_e_end : ZSTD_e_continue;
         ZSTD_inBuffer entrada{ibuf.data(), leido, 0};
@@ -190,7 +199,12 @@ bool is_compressed_catalog(const std::string& path) {
 
 void save_catalog_as(Catalog& cat, const std::string& dest, SaveFormat fmt) {
     const std::string tmp_db = dest + ".tmp-db";
-    vacuum_into(cat, tmp_db);  // copia compacta y coherente, aunque haya cambios sin guardar en otra sesión
+    g_progreso_guardado = 0;
+    struct Fin {
+        ~Fin() { g_progreso_guardado = -1; }
+    } fin;
+    vacuum_into(cat, tmp_db);
+    g_progreso_guardado = 500;  // copia compacta y coherente, aunque haya cambios sin guardar en otra sesión
     if (fmt == SaveFormat::Uncompressed) {
         replace_file(tmp_db, dest);
         return;
@@ -198,6 +212,7 @@ void save_catalog_as(Catalog& cat, const std::string& dest, SaveFormat fmt) {
     const std::string tmp_z = dest + ".tmp-z";
     try {
         quitar_indice(tmp_db);
+        g_progreso_guardado = 550;
         compress_file(tmp_db, tmp_z);
     } catch (...) {
         borrar(tmp_db);
@@ -209,6 +224,8 @@ void save_catalog_as(Catalog& cat, const std::string& dest, SaveFormat fmt) {
 }
 
 int decompress_progress() { return g_progreso_descompresion.load(); }
+
+int save_progress() { return g_progreso_guardado.load(); }
 
 void decompress_catalog(const std::string& src, const std::string& work) {
     std::ifstream in(ruta_utf8(src), std::ios::binary | std::ios::ate);

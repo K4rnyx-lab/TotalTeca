@@ -102,7 +102,7 @@ Future<bool> puedeCerrarCatalogo(BuildContext context, EstadoApp estado, [Sesion
   );
   if (r == null || !context.mounted) return false;
   if (r == 'no') return true;
-  return _intentar(context, () => estado.enTarea('Guardando ${c.nombre}…', c.guardar));
+  return _intentar(context, () => estado.enTarea('Guardando ${c.nombre}…', () => c.guardar(progreso: estado.avance)));
 }
 
 /// Quita un catálogo de la lista de recientes, tras confirmarlo (el archivo no se toca).
@@ -236,7 +236,10 @@ Future<void> cerrarCatalogo(BuildContext context, EstadoApp estado) async {
 Future<void> guardarCatalogo(BuildContext context, EstadoApp estado) async {
   final c = estado.catalogo;
   if (c == null) return;
-  final ok = await _intentar(context, () => estado.enTarea('Guardando ${c.nombre}…', c.guardar));
+  final ok = await _intentar(
+    context,
+    () => estado.enTarea('Guardando ${c.nombre}…', () => c.guardar(progreso: estado.avance)),
+  );
   estado.avisar();
   if (ok && context.mounted) {
     ScaffoldMessenger.of(context)
@@ -273,7 +276,7 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
   }
   final ok = await _intentar(
     context,
-    () => estado.enTarea('Guardando ${p.basename(destino)}…', () => c.guardarComo(destino)),
+    () => estado.enTarea('Guardando ${p.basename(destino)}…', () => c.guardarComo(destino, progreso: estado.avance)),
   );
   if (ok) {
     estado.ajustes.anotarReciente(destino);
@@ -383,7 +386,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
     );
     if (nuevoEn == null) {
       // Se guarda ya en el formato de TotalTeca: si no, al abrirlo desde Recientes saldría vacío.
-      await estado.enTarea('Guardando ${c.nombre}…', c.guardar);
+      await estado.enTarea('Guardando ${c.nombre}…', () => c.guardar(progreso: estado.avance));
     }
   });
   if (temporal != null) {
@@ -397,7 +400,10 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
           if (abierto != null) estado.cerrar(cual: abierto);
           await enviarAPapelera(destino);
         }
-        await estado.enTarea('Guardando ${p.basename(destino)}…', () => temporal!.guardarComo(destino));
+        await estado.enTarea(
+          'Guardando ${p.basename(destino)}…',
+          () => temporal!.guardarComo(destino, progreso: estado.avance),
+        );
       });
     }
     temporal!.cerrar();
