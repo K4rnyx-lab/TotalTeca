@@ -838,7 +838,7 @@ class Catalogo {
   }
 
   /// Cuántas versiones anteriores se guardan de cada catálogo.
-  static int copiasDeSeguridad = 1;
+  static int copiasDeSeguridad = 2;
 
   /// Carpeta fija de las copias (la del programa en la portable, Documentos\TotalTeca en la instalada);
   /// sin ella, junto al catálogo.

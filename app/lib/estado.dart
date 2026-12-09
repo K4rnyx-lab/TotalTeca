@@ -124,7 +124,7 @@ class Ajustes {
   List<String> abiertos = [];
 
   /// Copias de la versión anterior que se guardan al guardar (0 a 3).
-  int copiasSeguridad = 1;
+  int copiasSeguridad = 2;
 
   /// Últimas búsquedas (la más reciente primero), como mucho [maxBusquedas].
   List<String> busquedas = [];
@@ -185,7 +185,7 @@ class Ajustes {
       ];
       a.ordenArbol = OrdenArbol.values.asNameMap()[j['orden_arbol']] ?? OrdenArbol.nombre;
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
-      a.copiasSeguridad = ((j['copias_seguridad'] as num?)?.toInt() ?? 1).clamp(0, 3);
+      a.copiasSeguridad = ((j['copias_seguridad'] as num?)?.toInt() ?? 2).clamp(0, 3);
       a.busquedas = [for (final b in j['busquedas'] as List? ?? const []) b as String];
       a.busquedasGuardadas = [
         for (final b in j['busquedas_guardadas'] as List? ?? const []) ?BusquedaGuardada.fromJson(b),
