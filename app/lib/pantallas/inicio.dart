@@ -52,109 +52,124 @@ class Inicio extends StatelessWidget {
         ),
       ),
     );
-    return Center(
-      child: SingleChildScrollView(
+    // El desplazamiento ocupa toda la ventana (la barra sale en el borde derecho y solo si hace
+    // falta) y el contenido va centrado dentro.
+    return LayoutBuilder(
+      builder: (context, ventana) => SingleChildScrollView(
         padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const LogoTotalTeca(tamano: 96),
-            const SizedBox(height: 16),
-            Text('TotalTeca 2026', style: t.headlineMedium),
-            Text('Catalogador Y Gestor Multimedia', style: t.titleMedium),
-            const SizedBox(height: 28),
-            // Una tarjeta por cada catálogo ses.catalogo!.
-            for (final ses in estado.sesiones) ...[
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 714),
-                child: Card(
-                  color: Theme.of(context).colorScheme.secondaryContainer,
-                  child: ListTile(
-                    selected: identical(ses, estado.sesion) && estado.sesiones.length > 1,
-                    leading: const Icon(Icons.library_books_outlined, size: 32),
-                    title: Text('Continuar con «${ses.catalogo!.nombre}»', style: t.titleMedium),
-                    subtitle: Text(
-                      '${ses.catalogo!.cambiosSinGuardar ? 'Cambios sin guardar · ' : ''}${ses.catalogo!.ruta}',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    onTap: () => _continuar(ses),
-                    trailing: Wrap(
-                      spacing: 4,
-                      children: [
-                        FilledButton.icon(
-                          icon: const Icon(Icons.arrow_forward),
-                          onPressed: () => _continuar(ses),
-                          label: const Text('Continuar'),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: (ventana.maxWidth - 64).clamp(0, double.infinity),
+            minHeight: (ventana.maxHeight - 64).clamp(0, double.infinity),
+          ),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const LogoTotalTeca(tamano: 96),
+                const SizedBox(height: 16),
+                Text('TotalTeca 2026', style: t.headlineMedium),
+                Text('Catalogador Y Gestor Multimedia', style: t.titleMedium),
+                const SizedBox(height: 28),
+                // Una tarjeta por cada catálogo ses.catalogo!.
+                for (final ses in estado.sesiones) ...[
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 714),
+                    child: Card(
+                      color: Theme.of(context).colorScheme.secondaryContainer,
+                      child: ListTile(
+                        selected: identical(ses, estado.sesion) && estado.sesiones.length > 1,
+                        leading: const Icon(Icons.library_books_outlined, size: 32),
+                        title: Text('Continuar con «${ses.catalogo!.nombre}»', style: t.titleMedium),
+                        subtitle: Text(
+                          '${ses.catalogo!.cambiosSinGuardar ? 'Cambios sin guardar · ' : ''}${ses.catalogo!.ruta}',
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        OutlinedButton(
-                          onPressed: estado.tarea != null
-                              ? null
-                              : () {
-                                  estado.activar(ses);
-                                  cerrarCatalogo(context, estado);
-                                },
-                          child: const Text('Cerrar catálogo'),
+                        onTap: () => _continuar(ses),
+                        trailing: Wrap(
+                          spacing: 4,
+                          children: [
+                            FilledButton.icon(
+                              icon: const Icon(Icons.arrow_forward),
+                              onPressed: () => _continuar(ses),
+                              label: const Text('Continuar'),
+                            ),
+                            OutlinedButton(
+                              onPressed: estado.tarea != null
+                                  ? null
+                                  : () {
+                                      estado.activar(ses);
+                                      cerrarCatalogo(context, estado);
+                                    },
+                              child: const Text('Cerrar catálogo'),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
+                  const SizedBox(height: 8),
+                ],
+                if (estado.sesiones.isNotEmpty) const SizedBox(height: 8),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    grande(
+                      Icons.note_add_outlined,
+                      'Nuevo catálogo',
+                      'Empieza un catálogo vacío y añade tus unidades.',
+                      nuevo,
+                    ),
+                    grande(
+                      Icons.folder_open_outlined,
+                      'Abrir catálogo',
+                      'Abre un catálogo de TotalTeca (.tteca).',
+                      abrir,
+                    ),
+                    grande(
+                      Icons.download_outlined,
+                      'Importar de CD Bank',
+                      'Trae tu catálogo .cba con sus grupos, unidades y archivos.',
+                      importar,
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 8),
-            ],
-            if (estado.sesiones.isNotEmpty) const SizedBox(height: 8),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              alignment: WrapAlignment.center,
-              children: [
-                grande(
-                  Icons.note_add_outlined,
-                  'Nuevo catálogo',
-                  'Empieza un catálogo vacío y añade tus unidades.',
-                  nuevo,
+                const SizedBox(height: 28),
+                // Recientes y unidades conectadas: uno al lado del otro si cabe (así se ve todo sin
+                // desplazar); si no, uno debajo del otro.
+                LayoutBuilder(
+                  builder: (context, caja) {
+                    final recientesW = recientes.isEmpty ? null : _recientes(context, abierto);
+                    final panel = Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: PanelUnidades(estado: estado, altoMaximo: 300),
+                    );
+                    if (caja.maxWidth >= 1100 && recientesW != null) {
+                      return ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1300),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: recientesW),
+                            const SizedBox(width: 16),
+                            Expanded(child: panel),
+                          ],
+                        ),
+                      );
+                    }
+                    return ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 714),
+                      child: Column(children: [?recientesW, if (recientesW != null) const SizedBox(height: 24), panel]),
+                    );
+                  },
                 ),
-                grande(Icons.folder_open_outlined, 'Abrir catálogo', 'Abre un catálogo de TotalTeca (.tteca).', abrir),
-                grande(
-                  Icons.download_outlined,
-                  'Importar de CD Bank',
-                  'Trae tu catálogo .cba con sus grupos, unidades y archivos.',
-                  importar,
-                ),
+                const SizedBox(height: 24),
+                Text('Creado por KnX, junto con Claude (Anthropic).', style: t.bodySmall),
               ],
             ),
-            const SizedBox(height: 28),
-            // Recientes y unidades conectadas: uno al lado del otro si cabe (así se ve todo sin
-            // desplazar); si no, uno debajo del otro.
-            LayoutBuilder(
-              builder: (context, caja) {
-                final recientesW = recientes.isEmpty ? null : _recientes(context, abierto);
-                final panel = Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: PanelUnidades(estado: estado, altoMaximo: 300),
-                );
-                if (caja.maxWidth >= 1100 && recientesW != null) {
-                  return ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1300),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: recientesW),
-                        const SizedBox(width: 16),
-                        Expanded(child: panel),
-                      ],
-                    ),
-                  );
-                }
-                return ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 714),
-                  child: Column(children: [?recientesW, if (recientesW != null) const SizedBox(height: 24), panel]),
-                );
-              },
-            ),
-            const SizedBox(height: 24),
-            Text('Creado por KnX, junto con Claude (Anthropic).', style: t.bodySmall),
-          ],
+          ),
         ),
       ),
     );
