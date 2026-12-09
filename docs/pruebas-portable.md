@@ -139,3 +139,10 @@ Por arreglar o mejorar:
 - «← Volver al catálogo» al principio de la barra de botones (fuera del catálogo) y Esc para volver (en Buscar, el
   primer Esc cierra el historial). Prueba: app/test/volver_test.dart. Pendiente: columnas Título/Artista visibles por defecto en
   los CD y lista de pistas en Propiedades.
+- Título de la lista del catálogo con «…» (nombre entero al pasar el ratón).
+- Unidades conectadas: el resaltado de la unidad elegida se quita al cambiar de pantalla, de catálogo o de elemento.
+- Inicio compacto: logo más pequeño, tarjetas bajas con el icono al lado, «Continuar» y recientes más finos; a pantalla
+  completa (1920×1000, 8 recientes, 6 unidades, un catálogo abierto) cabe sin barra. Prueba: app/test/inicio_completo_test.dart.
+- Ventana pequeña: la barra de módulos pasa a solo iconos (el nombre al pasar el ratón); los botones de la barra de
+  herramientas también (por debajo de 1150 de ancho); los textos de explicación del pie de Buscar, Duplicados,
+  Estadísticas e Informes se ocultan si no caben junto a los botones (los recuentos y avisos se siguen viendo).
