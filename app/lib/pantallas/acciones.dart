@@ -196,6 +196,67 @@ Future<String?> elegirDestinoCatalogo(String nombreSugerido, {String? carpeta, S
   return conExtensionCatalogo(r.path);
 }
 
+/// Antes de abrir, crear o importar otro catálogo con alguno ya abierto: añadirlo a los abiertos o
+/// cerrarlos y quedarse solo con el nuevo (según el ajuste, o preguntando, con «No volver a preguntar»).
+/// false = cancelar.
+Future<bool> antesDeAbrirOtro(BuildContext context, EstadoApp estado, String nombre) async {
+  if (estado.sesiones.isEmpty) return true;
+  var modo = estado.ajustes.alAbrirOtro;
+  if (modo == 'preguntar') {
+    var recordar = false;
+    final r = await showDialog<String>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, set) => AlertDialog(
+          scrollable: true,
+          icon: const Icon(Icons.library_books_outlined),
+          title: const Text('Ya hay catálogos abiertos'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '¿Qué hacer con ${estado.sesiones.length == 1 ? '«${estado.sesiones.first.catalogo?.nombre}»' : 'los ${estado.sesiones.length} catálogos abiertos'} '
+                'al abrir «$nombre»?',
+              ),
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: recordar,
+                onChanged: (v) => set(() => recordar = v ?? false),
+                title: const Text('No volver a preguntar'),
+                subtitle: const Text('Se puede cambiar en el menú de tema y avisos (arriba a la derecha).'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(d, 'solo'),
+              child: const Text('Cerrar los abiertos y abrir solo este'),
+            ),
+            FilledButton(onPressed: () => Navigator.pop(d, 'anadir'), child: const Text('Añadirlo a los abiertos')),
+          ],
+        ),
+      ),
+    );
+    if (r == null || !context.mounted) return false;
+    modo = r;
+    if (recordar) {
+      estado.ajustes.alAbrirOtro = r;
+      estado.ajustes.guardar();
+    }
+  }
+  if (modo != 'solo') return true;
+  // Se cierran uno a uno (preguntando si hay cambios sin guardar); si se cancela alguno, no se abre.
+  for (final s in [...estado.sesiones]) {
+    if (!context.mounted || !await puedeCerrarCatalogo(context, estado, s)) return false;
+    estado.cerrar(cual: s, olvidar: true);
+  }
+  return context.mounted;
+}
+
 Future<void> nuevoCatalogo(BuildContext context, EstadoApp estado) async {
   final ruta = await elegirDestinoCatalogo('Mi catálogo$extCatalogo');
   if (ruta == null || !context.mounted) return;
@@ -208,6 +269,7 @@ Future<void> nuevoCatalogo(BuildContext context, EstadoApp estado) async {
     );
     if (!ok || !context.mounted) return;
   }
+  if (!await antesDeAbrirOtro(context, estado, p.basename(ruta)) || !context.mounted) return;
   await _intentar(context, () => estado.abrir(ruta));
 }
 
@@ -220,6 +282,9 @@ Future<void> abrirCatalogo(BuildContext context, EstadoApp estado, [String? ruta
     return;
   }
   final r = ruta;
+  if (estado.sesionDe(r) == null && (!await antesDeAbrirOtro(context, estado, p.basename(r)) || !context.mounted)) {
+    return;
+  }
   if (await _intentar(context, () => estado.enTarea('Abriendo ${p.basename(r)}…', () => estado.abrir(r))) &&
       context.mounted) {
     avisarPrestamosVencidos(context, estado);
@@ -319,6 +384,9 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
     );
     if (donde == null || !context.mounted) return;
     nuevo = donde;
+    if (nuevo && (!await antesDeAbrirOtro(context, estado, p.basenameWithoutExtension(cba.path)) || !context.mounted)) {
+      return;
+    }
   }
   var reemplazar = false;
   String? nuevoEn;

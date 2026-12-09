@@ -175,6 +175,10 @@ Por arreglar o mejorar:
   ajustado al ancho). Cada columna tiene el ancho que necesita; si la tabla no cabe, se estrechan primero las columnas
   con los textos más largos (nombres, carpetas), que pasan a varias líneas, y las cortas (unidad, tamaño, tipo) no se
   parten; con muchas columnas, letra de 8 puntos en vez de 9. Comprobado convirtiendo a PDF con LibreOffice.
+- Al abrir, crear o importar (como catálogo nuevo) otro catálogo con alguno abierto, pregunta: «Añadirlo a los
+  abiertos» o «Cerrar los abiertos y abrir solo este» (pregunta por los cambios sin guardar de cada uno), con «No
+  volver a preguntar». Se cambia en el menú de tema y avisos: «Al abrir otro catálogo: Preguntar / Añadirlo a los
+  abiertos / Cerrar los abiertos y abrir solo ese». Prueba: app/test/abrir_otro_test.dart.
 
 Pendiente antes de la portable siguiente (recordado por el usuario el 09/12/2026): actualizar la ayuda del programa, el
 manual PDF y sus capturas con todos estos cambios (Inicio compacto, ventana pequeña con solo iconos, «← Volver al
