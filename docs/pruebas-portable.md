@@ -59,3 +59,4 @@ Descomprime el ZIP en una carpeta nueva. Anota en cada punto **Bien** o lo que f
 - Ventana pequeña + texto grande: la zona útil se queda muy pequeña (barra de módulos + 2 filas de botones +
   pie de cada pantalla). Informes: los formatos se cortan; Buscar: «Los resultados aparecerán aquí…» cortado a
   lo ancho; Duplicados: el texto de arriba se monta con el pie.
+- Apartado F (puntos 19-23): el usuario acepta todas las decisiones de los ayudantes (09/12/2026).
