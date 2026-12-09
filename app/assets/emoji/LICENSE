@@ -3,7 +3,7 @@ Iconos de colores de TotalTeca 2026
 - Casi todos: Fluent Emoji (Flat), de Microsoft. Licencia MIT (ver LICENSE-fluentui-emoji).
   https://github.com/microsoft/fluentui-emoji
   Los de tipo «botón» (Actualizar, Expulsar, Hecho, letras y números) se han modificado:
-  sin el cuadrado de fondo y con el símbolo en su color.
+  sin el cuadrado de fondo y con el símbolo en su color; el de información, en un círculo.
 - consola.svg: Flat Color Icons, de Icons8. Licencia MIT.
   https://github.com/icons8/flat-color-icons
 - pendrive.svg, disco_duro.svg y dos_hojas.svg: dibujos propios de TotalTeca (KnX).
