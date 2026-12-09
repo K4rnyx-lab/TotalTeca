@@ -154,6 +154,9 @@ class Ajustes {
 
   /// Columnas de la lista de archivos (en su orden), su ancho y por cuál se ordena.
   List<String> columnasArchivos = [...columnasPorDefecto];
+
+  /// Columnas de la lista dentro de un CD de audio o mixto (aparte de las demás).
+  List<String> columnasCd = [...columnasPorDefectoCd];
   Map<String, double> anchosColumnas = {};
   String ordenArchivos = 'nombre';
   bool ordenAscendente = true;
@@ -198,6 +201,11 @@ class Ajustes {
           if (columnaArchivos(c as String) != null) c,
       ];
       if (cols.contains('nombre')) a.columnasArchivos = cols;
+      final colsCd = [
+        for (final c in j['columnas_cd'] as List? ?? const [])
+          if (columnaArchivos(c as String) != null) c,
+      ];
+      if (colsCd.contains('nombre')) a.columnasCd = colsCd;
       a.anchosColumnas = {
         for (final MapEntry(:key, :value) in (j['anchos_columnas'] as Map? ?? const {}).entries)
           key as String: (value as num).toDouble(),
@@ -287,6 +295,7 @@ class Ajustes {
           'meses_sin_actualizar': mesesSinActualizar,
           'avisar_sin_fecha': avisarSinFecha,
           'columnas_archivos': columnasArchivos,
+          'columnas_cd': columnasCd,
           'anchos_columnas': anchosColumnas,
           'orden_archivos': ordenArchivos,
           'orden_ascendente': ordenAscendente,

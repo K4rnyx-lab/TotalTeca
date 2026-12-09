@@ -164,6 +164,9 @@ Por arreglar o mejorar:
 - Ampliar una unidad ya catalogada (cualquiera, no solo el pendrive): en «Actualizar», «Elegir qué se lee…» abre las
   casillas con lo que ya tenía marcado; se marcan más carpetas o archivos (o se quitan) y la unidad los recuerda para la
   próxima vez. «Toda la unidad» vuelve a leerla entera. Prueba: app/test/ampliar_unidad_test.dart.
+- CD de audio: dentro de un CD la lista tiene sus propias columnas (por defecto Nombre, Título, Artista, Duración y
+  Tamaño; se cambian con el botón derecho en los títulos y se recuerdan aparte de las demás). Propiedades del CD:
+  «Lista de pistas» con «01 - Título», el artista si no es el del álbum, y la duración.
 
 Pendiente antes de la portable siguiente (recordado por el usuario el 09/12/2026): actualizar la ayuda del programa, el
 manual PDF y sus capturas con todos estos cambios (Inicio compacto, ventana pequeña con solo iconos, «← Volver al
