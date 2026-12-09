@@ -167,6 +167,8 @@ Por arreglar o mejorar:
 - CD de audio: dentro de un CD la lista tiene sus propias columnas (por defecto Nombre, Título, Artista, Duración y
   Tamaño; se cambian con el botón derecho en los títulos y se recuerdan aparte de las demás). Propiedades del CD:
   «Lista de pistas» con «01 - Título», el artista si no es el del álbum, y la duración.
+- Guardar (y «Guardar como»): barra grande en el centro con el porcentaje (la mitad, la copia compacta; la otra mitad,
+  la compresión), como al abrir.
 
 Pendiente antes de la portable siguiente (recordado por el usuario el 09/12/2026): actualizar la ayuda del programa, el
 manual PDF y sus capturas con todos estos cambios (Inicio compacto, ventana pequeña con solo iconos, «← Volver al

@@ -935,8 +935,15 @@ class EstadoApp extends ChangeNotifier {
       tarea = null;
       tareaDeLectura = false;
       inicioTarea = null;
+      progreso = null;
       notifyListeners();
     }
+  }
+
+  /// Para pasar a lo que sabe decir su avance (p. ej. guardar): la barra grande lo muestra.
+  void avance(double v) {
+    progreso = v;
+    notifyListeners();
   }
 
   /// Opciones y resultado de la pantalla Duplicados del catálogo activo.

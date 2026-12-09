@@ -187,6 +187,7 @@ class Nucleo {
       open = l.lookupFunction<OpenC, OpenC>('tt_open'),
       openCompressed = l.lookupFunction<OpenCompC, OpenCompC>('tt_open_compressed'),
       openProgress = l.lookupFunction<Int32 Function(), int Function()>('tt_open_progress'),
+      saveProgress = l.lookupFunction<Int32 Function(), int Function()>('tt_save_progress'),
       scanProgress = l.lookupFunction<Int64 Function(), int Function()>('tt_scan_progress'),
       cancelScan = l.lookupFunction<Void Function(), void Function()>('tt_cancel_scan'),
       setReadMedia = l.lookupFunction<Void Function(Int32), void Function(int)>('tt_set_read_media'),
@@ -265,7 +266,7 @@ class Nucleo {
   final FreeD free;
   final Pointer<TTCatalog> Function(Pointer<Utf8>) open;
   final Pointer<TTCatalog> Function(Pointer<Utf8>, Pointer<Utf8>) openCompressed;
-  final int Function() openProgress, scanProgress;
+  final int Function() openProgress, scanProgress, saveProgress;
   final void Function() cancelScan;
   final void Function(int) setReadMedia;
   final CloseD close;

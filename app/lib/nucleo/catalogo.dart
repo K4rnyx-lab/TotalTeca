@@ -796,22 +796,39 @@ class Catalogo {
 
   /// Escribe el catálogo en [destino] (siempre comprimido) y, como en
   /// Word, a partir de ahí el catálogo abierto es ese archivo.
-  Future<void> guardarComo(String destino) async {
-    await _escribir(destino);
+  Future<void> guardarComo(String destino, {void Function(double)? progreso}) async {
+    await _escribir(destino, progreso);
     ruta = destino;
     cambiosSinGuardar = false;
   }
 
   /// Escribe los cambios en el archivo del catálogo.
-  Future<void> guardar() async {
-    await _escribir(ruta);
+  /// Con [progreso], se va diciendo el avance (0 a 1).
+  Future<void> guardar({void Function(double)? progreso}) async {
+    await _escribir(ruta, progreso);
     cambiosSinGuardar = false;
   }
 
-  Future<void> _escribir(String destino) async {
+  Future<void> _escribir(String destino, [void Function(double)? progreso]) async {
     // Copia de seguridad: la versión anterior se aparta (mover es instantáneo) antes de escribir
     // la nueva; si la escritura falla, se devuelve a su sitio.
     final copia = _apartarVersionAnterior(destino);
+    // Avance: hasta la mitad, la copia compacta (por lo que ya ocupa frente a la copia de trabajo);
+    // luego, la compresión (lo dice el núcleo).
+    Timer? reloj;
+    if (progreso != null) {
+      final total = File(rutaTrabajo).existsSync() ? File(rutaTrabajo).lengthSync() : 0;
+      reloj = Timer.periodic(const Duration(milliseconds: 150), (_) {
+        final n = _n.saveProgress();
+        if (n < 0) return;
+        var v = n / 1000;
+        if (n < 500) {
+          final f = File('$destino.tmp-db');
+          if (total > 0 && f.existsSync()) v = 0.5 * (f.lengthSync() / total).clamp(0, 1);
+        }
+        progreso(v.clamp(0, 0.99).toDouble());
+      });
+    }
     try {
       await _tarea((n, c) {
         if (conCadenas([destino], (s) => n.saveAs(c, s[0], 1)) != 0) throw ErrorNucleo(n.ultimoError());
@@ -824,6 +841,8 @@ class Catalogo {
         } catch (_) {}
       }
       rethrow;
+    } finally {
+      reloj?.cancel();
     }
     if (copia != null) _limpiarCopias(destino);
   }

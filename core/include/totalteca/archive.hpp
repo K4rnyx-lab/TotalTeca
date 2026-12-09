@@ -27,6 +27,9 @@ bool is_compressed_catalog(const std::string& path);
 /// Por dónde va la descompresión en curso (0–1000), o -1 si no hay ninguna.
 int decompress_progress();
 
+// Progreso del guardado en curso (0–1000; hasta 500, la copia compacta) o -1 si no hay ninguno.
+int save_progress();
+
 void decompress_catalog(const std::string& ttcz_path, const std::string& work_ttc_path);
 
 }  // namespace totalteca
