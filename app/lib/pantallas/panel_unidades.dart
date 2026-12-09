@@ -14,6 +14,17 @@ import 'iconos.dart';
 /// Unidad elegida en el panel (con un clic o con el botón derecho), para que se vea cuál es.
 final _elegida = ValueNotifier<String?>(null);
 
+/// Dónde se estaba cuando se eligió (pantalla y elemento del árbol): al cambiar de sitio se quita
+/// el resaltado, para que no se quede marcada una unidad que ya no tiene que ver con lo que se ve.
+String? _sitioElegida;
+String _sitio(EstadoApp e) =>
+    '${e.enInicio}|${e.modulo.name}|${identityHashCode(e.catalogo)}|${e.catalogo == null ? '' : e.seleccion.clave}';
+
+void _elegir(EstadoApp e, String raiz) {
+  _sitioElegida = _sitio(e);
+  _elegida.value = raiz;
+}
+
 /// Tiene sentido mostrar su espacio libre: las que se pueden escribir y dicen su capacidad
 /// (no los discos de los lectores de CD/DVD, que siempre están «llenos»).
 bool conEspacio(UnidadConectada u) => !u.esLector && (u.volumen?.capacidad ?? 0) > 0;
@@ -65,6 +76,9 @@ class PanelUnidades extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([estado, estado.conectadas, _elegida]),
       builder: (context, _) {
+        if (_elegida.value != null && _sitio(estado) != _sitioElegida) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _elegida.value = null);
+        }
         final cs = Theme.of(context).colorScheme;
         final manual = estado.ajustes.conectadasManual;
         final porLibre = !manual && estado.ajustes.unidadesPorEspacioLibre;
@@ -310,7 +324,7 @@ class PanelUnidades extends StatelessWidget {
     ];
 
     Future<void> mostrarMenu(Offset pos) async {
-      _elegida.value = u.raiz;
+      _elegir(estado, u.raiz);
       final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
       final f = await showMenu<VoidCallback>(
         context: context,
@@ -345,7 +359,7 @@ class PanelUnidades extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onSecondaryTapDown: (d) => mostrarMenu(d.globalPosition),
         onLongPressStart: (d) => mostrarMenu(d.globalPosition),
-        onTapDown: (_) => _elegida.value = u.raiz,
+        onTapDown: (_) => _elegir(estado, u.raiz),
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
           decoration: _elegida.value == u.raiz
