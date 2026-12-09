@@ -121,3 +121,7 @@ Por arreglar o mejorar:
   formato nuevo. Sospechas: quitar el índice FTS (DROP de tablas grandes) + VACUUM en la copia + zstd 9 en un solo
   hilo. Medir con un catálogo sintético de 2,5 millones de archivos y elegir la forma más rápida (p. ej. copiar solo
   las tablas sin el índice en vez de borrarlo, zstd en varios hilos o nivel más bajo).
+- Aceptado por el usuario (09/12/2026): menú del hueco del árbol; preguntar al abrir/importar (añadir a los abiertos o
+  cerrarlos); Buscar con botón bajo los filtros y flecha ▾ del historial; informes apaisados y con árbol visual; «←
+  Volver al catálogo» y Esc; Ctrl+C/X/V/Z/Y (deshacer 20 pasos); opciones de «Sin grupo»; ampliar una unidad ya
+  catalogada con más carpetas o archivos — para CUALQUIER unidad o carpeta, no solo ese pendrive.
