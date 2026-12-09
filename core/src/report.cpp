@@ -1502,13 +1502,26 @@ std::string render_report(const ReportTable& t0, ReportFormat f) {
             break;
         }
         case ReportFormat::Rtf: {
+            // Ancho de cada columna según lo que lleva; si la tabla es ancha (como en Word), la hoja va en
+            // horizontal, y si aun así no cabe, las columnas se estrechan para que quepa (A4, márgenes de 2 cm).
+            const size_t ncols = column_count(t);
+            const auto chars = column_chars(t, ncols);
+            const bool wide = landscape(chars);
+            const int util = wide ? 16838 - 2 * 1134 : 11906 - 2 * 1134;
+            std::vector<int> tw(ncols);
+            int suma = 0;
+            for (size_t i = 0; i < ncols; ++i) suma += tw[i] = std::max(700, static_cast<int>(chars[i]) * 115 + 160);
+            if (suma > util)
+                for (auto& x : tw) x = x * util / suma;
             out += "{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0\\fswiss Segoe UI;}}\\f0\\fs20\n";
+            out += wide ? "\\paperw16838\\paperh11906\\landscape\\margl1134\\margr1134\\margt1134\\margb1134\n"
+                        : "\\paperw11906\\paperh16838\\margl1134\\margr1134\\margt1134\\margb1134\n";
             out += "{\\b\\fs28 " + rtf_escape(t.title) + "}\\par\n" + rtf_escape(t.subtitle) + "\\par\\par\n";
             auto row = [&](const std::vector<std::string>& r, bool bold) {
                 out += "\\trowd\\trgaph80";
                 int x = 0;
                 for (size_t i = 0; i < r.size(); ++i) {
-                    x += 1800;
+                    x += i < tw.size() ? tw[i] : 1800;
                     out += "\\clbrdrb\\brdrs\\brdrw10\\cellx" + std::to_string(x);
                 }
                 out += "\n";

@@ -220,6 +220,11 @@ static void test_report_text() {
     CHECK(html.find("charset=\"utf-8\"") != std::string::npos);  // el fallo del HTML de CD Bank
     auto rtf = render_report(t, ReportFormat::Rtf);
     CHECK(rtf.find("\\u241?") != std::string::npos);    // ñ en RTF
+    CHECK(rtf.find("\\landscape") == std::string::npos);  // tabla estrecha: hoja en vertical
+    ReportTable ancha = t;
+    ancha.headers = {"Nombre", "Carpeta", "Unidad", "Grupo", "Tipo", "Tama\xC3\xB1o", "Fecha", "Artista"};
+    ancha.rows = {{"a", "b", "c", "d", "e", "f", "g", "h"}};
+    CHECK(render_report(ancha, ReportFormat::Rtf).find("\\landscape") != std::string::npos);  // ancha: horizontal
 }
 
 static void test_scanner() {
