@@ -1,4 +1,5 @@
 // TotalTeca 2026 – informes.
+#include "totalteca/ruta.hpp"
 #include "totalteca/report.hpp"
 #include "totalteca/zipwriter.hpp"
 
@@ -1530,7 +1531,7 @@ std::string render_report(const ReportTable& t0, ReportFormat f) {
 }
 
 void save_report(const ReportTable& t, ReportFormat f, const std::string& path) {
-    std::ofstream o(path, std::ios::binary | std::ios::trunc);
+    std::ofstream o(ruta_utf8(path), std::ios::binary | std::ios::trunc);
     if (!o) throw std::runtime_error("No se pudo crear el informe: " + path);
     o << render_report(t, f);
 }
