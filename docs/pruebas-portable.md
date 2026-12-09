@@ -1,0 +1,51 @@
+# TotalTeca 2026 – pruebas de la portable (antes de la versión 1.0)
+
+Descomprime el ZIP en una carpeta nueva. Anota en cada punto **Bien** o lo que falle
+(con los pasos para que vuelva a pasar). Usa una **copia** de tus .cba de CD Bank.
+
+## A. Arranque, ayuda y manual
+
+1. Abre TotalTeca.exe. ¿Hereda los ajustes de la portable anterior (carpeta TotalTeca* vecina)?
+2. Pulsa **F1** en Inicio, Catálogo, Buscar, Duplicados, Estadísticas, Préstamos e Informes: ¿se abre el tema de esa pantalla?
+3. En la ayuda: índice, buscador (prueba «musicbrainz», «candado», «duplicados»), enlaces azules, botón Atrás.
+4. Abre «Manual de TotalTeca 2026.pdf» de la carpeta: ¿se lee bien y el índice lleva a cada capítulo?
+
+## B. Formato único y compresión
+
+5. Importa un .cba de CD Bank. Guarda. ¿El archivo es .tteca y ocupa menos que antes (unos −35 %)?
+6. Ciérralo y ábrelo: ¿tarda poco y la búsqueda encuentra lo mismo que antes de guardar?
+7. Guarda en una carpeta con tildes o eñes (p. ej. «Catálogos de música»): ¿guarda y abre sin error?
+8. Copias de seguridad: guarda 3 veces. ¿Hay **2** copias en «Copias de seguridad» junto al programa? Cambia el número (0–3) en el menú de tema.
+9. En «Guardar como» y «Abrir» solo debe salir .tteca (y «Todos los archivos»).
+
+## C. Ventana pequeña
+
+10. Pon la ventana muy pequeña (unos 800×600) y con el texto más grande de Windows: en Inicio, Catálogo, Buscar, Duplicados, Estadísticas, Préstamos e Informes, ¿se ve o se alcanza todo (barras de desplazamiento, botones que bajan de línea, barra de módulos que se desplaza)?
+11. Conecta varios discos a la vez: los avisos no deben tapar la ventana («Cerrar todos»).
+
+## D. Árbol: ordenar y arrastrar
+
+12. «Ordenar»: nombre, manual, tamaño, fecha, tipo.
+13. Con el **candado cerrado** no se puede arrastrar. Ábrelo: arrastra una unidad a otro grupo → pregunta **después** de soltar; Cancelar no cambia nada.
+14. Con orden «Manual», suelta en el borde de otra fila para colocarla (sin preguntar).
+15. Con dos catálogos abiertos, arrastra una unidad al otro: Copiar / Mover / Cancelar.
+16. Sube y baja catálogos abiertos y unidades conectadas (asa de puntos) con el candado abierto.
+
+## E. CD de audio y MusicBrainz (necesita Internet)
+
+17. Mete un CD de audio y añádelo con «Buscar los datos del disco en MusicBrainz»: ¿salen título, artista, pistas y, si hay varias ediciones, te deja elegir?
+18. En Propiedades, ¿se ve la carátula?
+
+## F. Decisiones que tomaron los ayudantes (dime si te valen)
+
+19. **Importar préstamos** (Excel/CSV): las unidades se reconocen **por su nombre**.
+20. **Etiquetas**: las de una unidad o carpeta **no pasan** a lo que hay dentro.
+21. **Estadísticas**: «Documentos» incluye los archivos de texto; una unidad que está en dos grupos cuenta en los dos.
+22. Al **actualizar** una unidad se conservan comentarios, etiquetas y valoraciones.
+23. Las etiquetas tienen una paleta fija de **8 colores**.
+
+## G. Lo de siempre (que no se haya estropeado)
+
+24. Añadir y actualizar unidades (también solo algunas carpetas), Propiedades, cambiar nombre (F2), mover, eliminar (siempre pregunta).
+25. Buscar (historial bajo la barra, búsquedas guardadas, filtros de etiquetas y estrellas), Duplicados, Estadísticas, Préstamos, Informes en los 8 formatos.
+26. Cerrar con cambios sin guardar: pregunta por cada catálogo.
