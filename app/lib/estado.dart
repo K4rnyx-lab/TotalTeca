@@ -11,6 +11,7 @@ import 'util/antiguedad.dart';
 import 'util/busquedas_guardadas.dart';
 import 'util/columnas.dart';
 import 'util/conectadas.dart';
+import 'util/orden_arbol.dart';
 import 'nucleo/modelos.dart';
 
 enum Modulo { catalogo, buscar, duplicados, estadisticas, prestamos, informes }
@@ -108,6 +109,9 @@ class Ajustes {
   /// letra o ruta.
   bool unidadesPorEspacioLibre = false;
 
+  /// Orden de grupos y unidades en el árbol.
+  OrdenArbol ordenArbol = OrdenArbol.nombre;
+
   /// Al arrancar, abrir los catálogos que estaban abiertos al cerrar (como CD Bank).
   bool abrirUltimos = true;
   List<String> abiertos = [];
@@ -166,6 +170,7 @@ class Ajustes {
       a.musicBrainz = j['musicbrainz'] as bool? ?? true;
       a.panelUnidades = j['panel_unidades'] as bool? ?? true;
       a.unidadesPorEspacioLibre = j['unidades_por_espacio_libre'] as bool? ?? false;
+      a.ordenArbol = OrdenArbol.values.asNameMap()[j['orden_arbol']] ?? OrdenArbol.nombre;
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
       a.copiasSeguridad = ((j['copias_seguridad'] as num?)?.toInt() ?? 1).clamp(0, 3);
       a.busquedas = [for (final b in j['busquedas'] as List? ?? const []) b as String];
@@ -258,6 +263,7 @@ class Ajustes {
           'musicbrainz': musicBrainz,
           'panel_unidades': panelUnidades,
           'unidades_por_espacio_libre': unidadesPorEspacioLibre,
+          'orden_arbol': ordenArbol.name,
           'abrir_ultimos': abrirUltimos,
           'copias_seguridad': copiasSeguridad,
           'busquedas': busquedas,
@@ -439,10 +445,17 @@ class SesionCatalogo {
     return null;
   }
 
-  List<Grupo> gruposHijos(int? padre) => [
-    for (final g in grupos)
-      if (g.padre == padre) g,
-  ];
+  /// Orden del árbol (lo pone EstadoApp desde los ajustes; igual para todos los catálogos).
+  static OrdenArbol orden = OrdenArbol.nombre;
+
+  List<Grupo> gruposHijos(int? padre) {
+    final l = [
+      for (final g in grupos)
+        if (g.padre == padre) g,
+    ];
+    ordenarGrupos(l, orden, (g) => unidadesDeGrupo(g.id, conSubgrupos: true).fold(0, (s, u) => s + u.usado));
+    return l;
+  }
 
   /// Unidades de un grupo: solo las directas (árbol) o también las de subgrupos.
   List<Unidad> unidadesDeGrupo(int grupo, {bool conSubgrupos = false}) {
@@ -454,16 +467,21 @@ class SesionCatalogo {
       for (final id in ids)
         if (porId[id] != null) porId[id]!,
     ];
-    l.sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+    ordenarUnidades(l, orden);
     return l;
   }
 
   List<Unidad> unidadesSinGrupo() {
     final con = {for (final g in grupos) ...g.unidades};
-    return [
+    return _ordenadas([
       for (final u in unidades)
         if (!con.contains(u.id)) u,
-    ];
+    ]);
+  }
+
+  List<Unidad> _ordenadas(List<Unidad> l) {
+    ordenarUnidades(l, orden);
+    return l;
   }
 
   /// Subcarpetas de una unidad (carpeta null) o de una carpeta.
@@ -501,6 +519,7 @@ class EstadoApp extends ChangeNotifier {
   EstadoApp(this.ajustes) {
     Catalogo.copiasDeSeguridad = ajustes.copiasSeguridad;
     Catalogo.carpetaCopiasFija = ajustes.carpetaCopias;
+    SesionCatalogo.orden = ajustes.ordenArbol;
   }
 
   final Ajustes ajustes;
@@ -909,6 +928,13 @@ class EstadoApp extends ChangeNotifier {
 
   void cambiarPanelUnidades(bool v) {
     ajustes.panelUnidades = v;
+    ajustes.guardar();
+    notifyListeners();
+  }
+
+  void cambiarOrdenArbol(OrdenArbol o) {
+    ajustes.ordenArbol = o;
+    SesionCatalogo.orden = o;
     ajustes.guardar();
     notifyListeners();
   }

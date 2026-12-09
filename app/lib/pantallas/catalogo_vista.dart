@@ -10,6 +10,8 @@ import '../estado.dart';
 import '../nucleo/modelos.dart';
 import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
+import '../util/orden_arbol.dart';
+import 'arrastrar.dart';
 import 'iconos.dart';
 import '../util/columnas.dart';
 import 'panel_unidades.dart';
@@ -39,6 +41,7 @@ class _VistaCatalogoState extends State<VistaCatalogo> {
               width: ancho,
               child: Column(
                 children: [
+                  _BarraArbol(estado: widget.estado),
                   Expanded(child: ArbolCatalogo(estado: widget.estado)),
                   const Divider(height: 1),
                   PanelUnidades(estado: widget.estado),
@@ -67,6 +70,60 @@ class _VistaCatalogoState extends State<VistaCatalogo> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Encima del árbol: cómo se ordenan grupos y unidades.
+class _BarraArbol extends StatelessWidget {
+  const _BarraArbol({required this.estado});
+  final EstadoApp estado;
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final actual = estado.ajustes.ordenArbol;
+    return SizedBox(
+      height: 30,
+      child: Row(
+        children: [
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              estado.sesiones.length > 1 ? 'Catálogos abiertos' : 'Catálogo',
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+            ),
+          ),
+          PopupMenuButton<OrdenArbol>(
+            tooltip: 'Ordenar grupos y unidades',
+            initialValue: actual,
+            onSelected: estado.cambiarOrdenArbol,
+            itemBuilder: (_) => [
+              for (final o in OrdenArbol.values)
+                CheckedPopupMenuItem(value: o, checked: o == actual, child: Text(o.texto)),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                enabled: false,
+                child: Text(
+                  'Con «Manual», arrastra grupos y unidades\npor el borde de otra fila para colocarlos.',
+                  style: TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.sort, size: 18, color: cs.primary),
+                  const SizedBox(width: 4),
+                  Text('Ordenar', style: TextStyle(fontSize: 12, color: cs.primary)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -184,7 +241,11 @@ class _FilaArbol {
     this.tieneHijos, {
     this.detalle,
     this.soporte = 0,
+    this.enGrupo,
   });
+
+  /// Grupo en el que se ve la fila (padre de un grupo o grupo de una unidad); null = primer nivel.
+  final int? enGrupo;
 
   /// Catálogo abierto al que pertenece la fila.
   final SesionCatalogo sesion;
@@ -265,7 +326,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       }
     }
 
-    void unidad(String ruta, Unidad u, int nivel) {
+    void unidad(String ruta, Unidad u, int nivel, int? enGrupo) {
       final r = '$ruta/u${u.id}';
       filas.add(
         _FilaArbol(
@@ -278,6 +339,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           u.carpetas > 0,
           detalle: u.usado > 0 ? tamanoLegible(u.usado) : null,
           soporte: u.soporteMostrado,
+          enGrupo: enGrupo,
         ),
       );
       if (abiertos.contains(r)) carpetas(r, u.id, null, nivel + 1);
@@ -300,6 +362,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
             final n = e.unidadesDeGrupo(g.id, conSubgrupos: true).length;
             return n == 0 ? null : '$n';
           }(),
+          enGrupo: g.padre,
         ),
       );
       if (!abiertos.contains(r)) return;
@@ -307,7 +370,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
         grupo(r, h, nivel + 1);
       }
       for (final u in us) {
-        unidad(r, u, nivel + 1);
+        unidad(r, u, nivel + 1, g.id);
       }
     }
 
@@ -344,7 +407,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
         );
         if (abiertos.contains('r/s')) {
           for (final u in sueltas) {
-            unidad('r/s', u, 2);
+            unidad('r/s', u, 2, null);
           }
         }
       }
@@ -469,88 +532,91 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
             final abierto = f.sesion.desplegados.contains(f.ruta);
             final marcada = f.sesion.marcados.contains(f.nodo.clave);
             final elegido = i == sel;
-            return Semantics(
-              selected: elegido,
-              expanded: f.tieneHijos ? abierto : null,
-              label: '${clase(f.nodo, f.sesion)}: ${f.texto}',
-              child: AyudaRaton(
-                mensaje: ayudaNodo(f.sesion, f.nodo),
-                child: Material(
-                  color: marcada
-                      ? cs.tertiaryContainer
-                      : elegido
-                      ? cs.secondaryContainer
-                      : Colors.transparent,
-                  shape: marcada ? Border(left: BorderSide(color: cs.tertiary, width: 4)) : null,
-                  child: InkWell(
-                    onTap: () {
-                      // Ctrl+clic marca o desmarca (para informes de varios elementos).
-                      if (HardwareKeyboard.instance.isControlPressed) {
-                        e.activar(f.sesion);
-                        e.alternarMarca(f.nodo.clave);
-                        return;
-                      }
-                      // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
-                      final yaElegido = elegido;
-                      _foco.requestFocus();
-                      _elegir(f);
-                      if (yaElegido) _editar(f);
-                    },
-                    // Siempre con doble clic, para que el clic no se confunda con el primero de un doble clic.
-                    onDoubleTap: () {
-                      if (f.tieneHijos) e.alternar(f.ruta, f.sesion);
-                    },
-                    onSecondaryTapDown: (d) {
-                      _foco.requestFocus();
-                      _elegir(f);
-                      menuNodo(context, e, f.nodo, d.globalPosition);
-                    },
-                    child: Padding(
-                      padding: EdgeInsets.only(left: 4.0 + f.nivel * 16, right: 8),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 24,
-                            child: f.tieneHijos
-                                ? InkResponse(
-                                    radius: 14,
-                                    onTap: () => e.alternar(f.ruta, f.sesion),
-                                    child: Icon(abierto ? Icons.expand_more : Icons.chevron_right, size: 18),
-                                  )
-                                : null,
-                          ),
-                          if (e.modoSeleccion)
-                            _Casilla(
-                              marcada: marcada,
-                              alCambiar: () {
-                                e.activar(f.sesion);
-                                e.alternarMarca(f.nodo.clave);
-                              },
+            return _conArrastre(
+              f,
+              Semantics(
+                selected: elegido,
+                expanded: f.tieneHijos ? abierto : null,
+                label: '${clase(f.nodo, f.sesion)}: ${f.texto}',
+                child: AyudaRaton(
+                  mensaje: ayudaNodo(f.sesion, f.nodo),
+                  child: Material(
+                    color: marcada
+                        ? cs.tertiaryContainer
+                        : elegido
+                        ? cs.secondaryContainer
+                        : Colors.transparent,
+                    shape: marcada ? Border(left: BorderSide(color: cs.tertiary, width: 4)) : null,
+                    child: InkWell(
+                      onTap: () {
+                        // Ctrl+clic marca o desmarca (para informes de varios elementos).
+                        if (HardwareKeyboard.instance.isControlPressed) {
+                          e.activar(f.sesion);
+                          e.alternarMarca(f.nodo.clave);
+                          return;
+                        }
+                        // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
+                        final yaElegido = elegido;
+                        _foco.requestFocus();
+                        _elegir(f);
+                        if (yaElegido) _editar(f);
+                      },
+                      // Siempre con doble clic, para que el clic no se confunda con el primero de un doble clic.
+                      onDoubleTap: () {
+                        if (f.tieneHijos) e.alternar(f.ruta, f.sesion);
+                      },
+                      onSecondaryTapDown: (d) {
+                        _foco.requestFocus();
+                        _elegir(f);
+                        menuNodo(context, e, f.nodo, d.globalPosition);
+                      },
+                      child: Padding(
+                        padding: EdgeInsets.only(left: 4.0 + f.nivel * 16, right: 8),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 24,
+                              child: f.tieneHijos
+                                  ? InkResponse(
+                                      radius: 14,
+                                      onTap: () => e.alternar(f.ruta, f.sesion),
+                                      child: Icon(abierto ? Icons.expand_more : Icons.chevron_right, size: 18),
+                                    )
+                                  : null,
                             ),
-                          Icon(
-                            f.icono == Icons.folder_outlined && abierto ? Icons.folder_open_outlined : f.icono,
-                            size: 18,
-                            color: f.nodo is NodoCarpeta
-                                ? colorCarpeta
-                                : (colorSoporte(context, f.soporte) ?? cs.primary),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: _editando == f.id
-                                ? NombreEnLinea(
-                                    inicial: nombreDeNodo(e, f.nodo) ?? f.texto,
-                                    alTerminar: (n) => _finEdicion(f.nodo, n),
-                                  )
-                                : Text(
-                                    f.texto,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: f.nodo is NodoRaiz ? const TextStyle(fontWeight: FontWeight.bold) : null,
-                                  ),
-                          ),
-                          if (f.detalle != null && _editando != f.id)
-                            Text(f.detalle!, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-                        ],
+                            if (e.modoSeleccion)
+                              _Casilla(
+                                marcada: marcada,
+                                alCambiar: () {
+                                  e.activar(f.sesion);
+                                  e.alternarMarca(f.nodo.clave);
+                                },
+                              ),
+                            Icon(
+                              f.icono == Icons.folder_outlined && abierto ? Icons.folder_open_outlined : f.icono,
+                              size: 18,
+                              color: f.nodo is NodoCarpeta
+                                  ? colorCarpeta
+                                  : (colorSoporte(context, f.soporte) ?? cs.primary),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: _editando == f.id
+                                  ? NombreEnLinea(
+                                      inicial: nombreDeNodo(e, f.nodo) ?? f.texto,
+                                      alTerminar: (n) => _finEdicion(f.nodo, n),
+                                    )
+                                  : Text(
+                                      f.texto,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: f.nodo is NodoRaiz ? const TextStyle(fontWeight: FontWeight.bold) : null,
+                                    ),
+                            ),
+                            if (f.detalle != null && _editando != f.id)
+                              Text(f.detalle!, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -560,6 +626,76 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           },
         ),
       ),
+    );
+  }
+
+  /// Fila sobre la que se está arrastrando algo y dónde se soltaría.
+  (String, Zona)? _sobre;
+
+  Widget _conArrastre(_FilaArbol f, Widget fila) {
+    final cs = Theme.of(context).colorScheme;
+    final arrastrable = f.nodo is NodoGrupo || f.nodo is NodoUnidad || f.nodo is NodoCarpeta;
+    final destino = Builder(
+      builder: (ctx) => DragTarget<Arrastre>(
+        onWillAcceptWithDetails: (_) => true,
+        onMove: (d) {
+          final box = ctx.findRenderObject() as RenderBox?;
+          if (box == null) return;
+          final y = box.globalToLocal(d.offset).dy;
+          final z = y < _alto * 0.3 ? Zona.antes : (y > _alto * 0.7 ? Zona.despues : Zona.dentro);
+          final ok = zonaPermitida(d.data, f.sesion, f.nodo, f.enGrupo, z);
+          final nuevo = ok == null ? null : (f.id, ok);
+          if (nuevo != _sobre && (nuevo != null || _sobre?.$1 == f.id)) setState(() => _sobre = nuevo);
+        },
+        onLeave: (_) {
+          if (_sobre?.$1 == f.id) setState(() => _sobre = null);
+        },
+        onAcceptWithDetails: (d) {
+          final z = _sobre?.$1 == f.id ? _sobre!.$2 : null;
+          setState(() => _sobre = null);
+          if (z != null) soltar(context, e, d.data, f.sesion, f.nodo, f.enGrupo, z);
+        },
+        builder: (_, _, _) {
+          final z = _sobre?.$1 == f.id ? _sobre!.$2 : null;
+          if (z == null) return fila;
+          final linea = BorderSide(color: cs.primary, width: 2.5);
+          return Container(
+            foregroundDecoration: switch (z) {
+              Zona.dentro => BoxDecoration(
+                color: cs.primary.withValues(alpha: 0.12),
+                border: Border.all(color: cs.primary, width: 1.5),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              Zona.antes => BoxDecoration(border: Border(top: linea)),
+              Zona.despues => BoxDecoration(border: Border(bottom: linea)),
+            },
+            child: fila,
+          );
+        },
+      ),
+    );
+    if (!arrastrable) return destino;
+    return Draggable<Arrastre>(
+      data: Arrastre(f.sesion, f.nodo, f.enGrupo, f.texto),
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      feedback: Material(
+        elevation: 4,
+        borderRadius: BorderRadius.circular(6),
+        color: cs.surfaceContainerHigh,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(f.icono, size: 18, color: cs.primary),
+              const SizedBox(width: 6),
+              Text(f.texto),
+            ],
+          ),
+        ),
+      ),
+      childWhenDragging: Opacity(opacity: 0.5, child: destino),
+      child: destino,
     );
   }
 }

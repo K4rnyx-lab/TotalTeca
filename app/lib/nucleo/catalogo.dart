@@ -419,6 +419,12 @@ class Catalogo {
     _comprobar(_n.unitSetGroup(_ptr, unidad, grupo ?? -1));
   }
 
+  /// Orden manual del árbol: los grupos o unidades [ids] en este orden.
+  void ordenar({required bool grupos, required List<int> ids}) {
+    _comprobarLibre();
+    _comprobar(conCadenas([grupos ? 'group' : 'unit', ids.join('\n')], (s) => _n.setOrder(_ptr, s[0], s[1])));
+  }
+
   /// Mete el grupo dentro de [padre] (null = primer nivel).
   void moverGrupo(int grupo, int? padre) {
     _comprobarLibre();

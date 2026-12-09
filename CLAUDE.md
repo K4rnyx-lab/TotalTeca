@@ -210,6 +210,11 @@ CSV con vista previa (core/src/loans_io.cpp; unidades por nombre); «Comparar co
 `tt_compare_unit`, sin cambiar el catálogo).
 Bloque 2, pedido por el usuario (08/12/2026): al soltar algo arrastrado en otro sitio (grupo, catálogo…), pedir
 confirmación DESPUÉS del arrastre («¿Mover X a Y?», con Mover / Copiar si es otro catálogo / Cancelar); cancelar no cambia nada.
-Siguiente sesión (orden): bloque 2 arrastrar y ordenar en el árbol → revisar que nada quede fuera de pantalla →
+Bloque 2 hecho (09/12/2026): esquema v7 (`sort_order` en groups y units, `tt_set_order`); menú «Ordenar» encima del
+árbol (util/orden_arbol.dart: nombre, manual, tamaño, fecha, tipo; ajustes `orden_arbol`); arrastrar en el árbol
+(pantallas/arrastrar.dart): grupo/unidad a otro grupo, a «Sin grupo» o a la raíz (confirmación tras soltar), unidad o
+carpeta a otro catálogo abierto (Copiar / Mover / Cancelar), carpeta a un grupo = copia como unidad nueva; con orden
+«Manual», soltar en el borde superior/inferior de otra fila del mismo nivel la coloca (sin preguntar).
+Siguiente sesión (orden): revisar que nada quede fuera de pantalla →
 ayuda completa y manual PDF → portable de pruebas con lista paso a paso (incluir las decisiones de los ayudantes:
 préstamos por nombre de unidad, etiquetas no heredadas por el contenido, estadísticas: Documentos incluye textos).
