@@ -252,3 +252,6 @@ sus fuentes (su CMake rompía la instalación en Windows).
 Plan hasta la 1.0 (decidido por el usuario el 09/12/2026): 1) pruebas de la portable (lista en docs/pruebas-portable.md) y
 arreglos; 2) en el mismo paso: inglés (programa, ayuda y manual; idioma en el primer arranque y en Inicio), retoques de la
 ayuda, casillas al pasar el ratón (como el Explorador) y tutorial inicial; 3) instalador.
+Medidas del usuario con su catálogo grande (2,5 millones de archivos, .cba de 44,4 MB), 09/12/2026: antes, .tteca
+zlib ~60-70 MB y sin comprimir ~200 y pico MB; ahora .tteca zstd 45 MB. Importar .cba 25 s + crear .tteca 40 s; abrir
+5 s; CADA GUARDADO 35-38 s (demasiado: objetivo < 10 s sin que crezca el archivo).
