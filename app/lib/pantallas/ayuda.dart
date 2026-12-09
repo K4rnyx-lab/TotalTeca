@@ -1,0 +1,376 @@
+// TotalTeca 2026 – ventana de ayuda: índice, buscador y el tema elegido (F1 abre el de la
+// pantalla en la que estás). El texto está en assets/ayuda/*.md, el mismo del manual en PDF.
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../ayuda/texto_ayuda.dart';
+import '../estado.dart';
+import '../nucleo/catalogo.dart';
+
+List<TemaAyuda>? _temas;
+
+/// Carga los temas de la ayuda (una vez).
+Future<List<TemaAyuda>> cargarTemasAyuda([AssetBundle? bundle]) async {
+  if (_temas != null) return _temas!;
+  final b = bundle ?? rootBundle;
+  final manifiesto = await AssetManifest.loadFromAssetBundle(b);
+  final rutas = manifiesto.listAssets().where((r) => r.startsWith('assets/ayuda/') && r.endsWith('.md')).toList();
+  final temas = [for (final r in rutas) TemaAyuda.desdeArchivo(r, await b.loadString(r))]
+    ..sort((a, z) => a.orden.compareTo(z.orden));
+  return _temas = temas;
+}
+
+/// Tema de la ayuda de cada pantalla (F1).
+String temaDePantalla(EstadoApp e) {
+  if (e.catalogo == null || e.enInicio) return 'bienvenida';
+  return switch (e.modulo) {
+    Modulo.catalogo => 'ventana',
+    Modulo.buscar => 'buscar',
+    Modulo.duplicados => 'duplicados',
+    Modulo.estadisticas => 'estadisticas',
+    Modulo.prestamos => 'prestamos',
+    Modulo.informes => 'informes',
+  };
+}
+
+Future<void> mostrarAyudaCompleta(BuildContext context, {String? tema}) async {
+  final temas = await cargarTemasAyuda();
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (_) => VentanaAyuda(temas: temas, inicial: tema),
+  );
+}
+
+class VentanaAyuda extends StatefulWidget {
+  const VentanaAyuda({super.key, required this.temas, this.inicial});
+  final List<TemaAyuda> temas;
+  final String? inicial;
+  @override
+  State<VentanaAyuda> createState() => _VentanaAyudaState();
+}
+
+class _VentanaAyudaState extends State<VentanaAyuda> {
+  late TemaAyuda _tema = _porId(widget.inicial) ?? widget.temas.first;
+  final _historial = <TemaAyuda>[];
+  final _busqueda = TextEditingController();
+  final _scroll = ScrollController();
+  List<ResultadoAyuda>? _resultados;
+
+  TemaAyuda? _porId(String? id) => widget.temas.where((t) => t.id == id).firstOrNull;
+
+  @override
+  void dispose() {
+    _busqueda.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _ir(TemaAyuda t, {bool guardar = true}) {
+    if (identical(t, _tema)) return;
+    setState(() {
+      if (guardar) _historial.add(_tema);
+      _tema = t;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _irA(String id) {
+    final t = _porId(id);
+    if (t != null) _ir(t);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tam = MediaQuery.sizeOf(context);
+    final cs = Theme.of(context).colorScheme;
+    final ancho = (tam.width - 48).clamp(320.0, 1100.0);
+    final alto = (tam.height - 48).clamp(300.0, 900.0);
+    final estrecha = ancho < 700;
+    final indice = SizedBox(
+      width: estrecha ? 190 : 250,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+            child: TextField(
+              key: const Key('buscar-ayuda'),
+              controller: _busqueda,
+              decoration: InputDecoration(
+                isDense: true,
+                prefixIcon: const Icon(Icons.search),
+                hintText: 'Buscar en la ayuda',
+                border: const OutlineInputBorder(),
+                suffixIcon: _busqueda.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Limpiar',
+                        icon: const Icon(Icons.close),
+                        onPressed: () => setState(() {
+                          _busqueda.clear();
+                          _resultados = null;
+                        }),
+                      ),
+              ),
+              onChanged: (v) => setState(() => _resultados = v.trim().isEmpty ? null : buscarEnAyuda(widget.temas, v)),
+            ),
+          ),
+          Expanded(
+            child: _resultados == null
+                ? ListView(
+                    children: [
+                      for (final t in widget.temas)
+                        ListTile(
+                          dense: true,
+                          selected: identical(t, _tema),
+                          selectedTileColor: cs.secondaryContainer,
+                          title: Text(t.titulo),
+                          onTap: () => _ir(t),
+                        ),
+                    ],
+                  )
+                : _resultados!.isEmpty
+                ? const Padding(padding: EdgeInsets.all(16), child: Text('No se ha encontrado nada.'))
+                : ListView(
+                    children: [
+                      for (final r in _resultados!)
+                        ListTile(
+                          dense: true,
+                          selected: identical(r.tema, _tema),
+                          selectedTileColor: cs.secondaryContainer,
+                          title: Text(r.tema.titulo),
+                          subtitle: Text(r.fragmento, maxLines: 2, overflow: TextOverflow.ellipsis),
+                          onTap: () => _ir(r.tema),
+                        ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+    return Dialog(
+      insetPadding: const EdgeInsets.all(24),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        width: ancho,
+        height: alto,
+        child: Column(
+          children: [
+            Material(
+              color: cs.primary,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Atrás',
+                      color: cs.onPrimary,
+                      disabledColor: cs.onPrimary.withValues(alpha: 0.35),
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: _historial.isEmpty ? null : () => _ir(_historial.removeLast(), guardar: false),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(Icons.help_outline, color: cs.onPrimary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Ayuda de $nombrePrograma',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: cs.onPrimary, fontSize: 16, fontWeight: FontWeight.w500),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Cerrar (Esc)',
+                      color: cs.onPrimary,
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  indice,
+                  const VerticalDivider(),
+                  Expanded(
+                    child: Scrollbar(
+                      controller: _scroll,
+                      thumbVisibility: true,
+                      child: SingleChildScrollView(
+                        controller: _scroll,
+                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                        child: ContenidoAyuda(tema: _tema, irA: _irA),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _versionSegura(),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                    ),
+                  ),
+                  Text(
+                    'Creado por K4rNyX, junto con Claude (Anthropic)',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _versionSegura() {
+    try {
+      return Catalogo.version();
+    } catch (_) {
+      return nombrePrograma;
+    }
+  }
+}
+
+/// Los bloques de un tema, con su formato.
+class ContenidoAyuda extends StatelessWidget {
+  const ContenidoAyuda({super.key, required this.tema, required this.irA});
+  final TemaAyuda tema;
+  final void Function(String id) irA;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    TextSpan spans(List<Trozo> trozos, TextStyle? base) => TextSpan(
+      style: base,
+      children: [
+        for (final x in trozos)
+          if (x.enlace != null)
+            WidgetSpan(
+              alignment: PlaceholderAlignment.baseline,
+              baseline: TextBaseline.alphabetic,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  onTap: () => irA(x.enlace!),
+                  child: Text(
+                    x.texto,
+                    style: base?.copyWith(color: cs.primary, decoration: TextDecoration.underline),
+                  ),
+                ),
+              ),
+            )
+          else
+            TextSpan(
+              text: x.texto,
+              style: x.negrita ? const TextStyle(fontWeight: FontWeight.bold) : null,
+            ),
+      ],
+    );
+    final hijos = <Widget>[];
+    for (final b in tema.bloques) {
+      switch (b) {
+        case Titulo(:final nivel, :final trozos):
+          final estilo = switch (nivel) {
+            1 => t.headlineSmall?.copyWith(color: cs.primary),
+            2 => t.titleLarge,
+            _ => t.titleMedium,
+          };
+          hijos.add(
+            Padding(
+              padding: EdgeInsets.only(top: nivel == 1 ? 0 : 18, bottom: 8),
+              child: Text.rich(spans(trozos, estilo)),
+            ),
+          );
+        case Parrafo(:final trozos):
+          hijos.add(Padding(padding: const EdgeInsets.only(bottom: 10), child: Text.rich(spans(trozos, t.bodyLarge))));
+        case Lista(:final elementos):
+          hijos.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final e in elementos)
+                    Padding(
+                      padding: EdgeInsets.only(left: 8.0 + e.nivel * 24, bottom: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 24,
+                            child: Text(
+                              e.numero != null ? '${e.numero}.' : (e.nivel == 0 ? '•' : '◦'),
+                              style: t.bodyLarge,
+                            ),
+                          ),
+                          Expanded(child: Text.rich(spans(e.trozos, t.bodyLarge))),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        case Tabla(:final filas):
+          hijos.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Table(
+                border: TableBorder.all(color: cs.outlineVariant),
+                columnWidths: const {0: IntrinsicColumnWidth(flex: 1), 1: FlexColumnWidth(2)},
+                children: [
+                  for (var i = 0; i < filas.length; i++)
+                    TableRow(
+                      decoration: i == 0 ? BoxDecoration(color: cs.secondaryContainer) : null,
+                      children: [
+                        for (final c in filas[i])
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            child: Text.rich(
+                              spans(c, i == 0 ? t.bodyLarge?.copyWith(fontWeight: FontWeight.bold) : t.bodyLarge),
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          );
+        case Imagen(:final ruta, :final pie):
+          hijos.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(border: Border.all(color: cs.outlineVariant)),
+                      child: Image.asset('assets/ayuda/$ruta', errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(pie, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                ],
+              ),
+            ),
+          );
+      }
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: hijos);
+  }
+}

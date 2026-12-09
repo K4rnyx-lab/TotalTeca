@@ -5,7 +5,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -16,6 +15,8 @@ import 'package:totalteca/pantallas/menus.dart';
 import 'package:totalteca/pantallas/propiedades.dart';
 import 'package:totalteca/nucleo/modelos.dart';
 import 'package:totalteca/util/conectadas.dart';
+
+import 'fuentes_prueba.dart';
 
 const tamanos = [Size(800, 600), Size(1024, 600)];
 
@@ -45,18 +46,7 @@ void main() {
 
   setUpAll(() async {
     // Fuentes reales (las de prueba tienen todas las letras igual de anchas y exageran).
-    final fuentes = p.join(
-      Platform.environment['FLUTTER_ROOT'] ?? '/opt/flutter',
-      'bin/cache/artifacts/material_fonts',
-    );
-    final roboto = FontLoader('Roboto');
-    for (final n in ['Regular', 'Medium', 'Bold', 'Italic']) {
-      roboto.addFont(File(p.join(fuentes, 'Roboto-$n.ttf')).readAsBytes().then(ByteData.sublistView));
-    }
-    await roboto.load();
-    final iconos = FontLoader('MaterialIcons')
-      ..addFont(File(p.join(fuentes, 'MaterialIcons-Regular.otf')).readAsBytes().then(ByteData.sublistView));
-    await iconos.load();
+    await cargarFuentesReales();
     trabajo = Directory.systemTemp.createTempSync('tt_pantallas_');
     datos = Directory.systemTemp.createTempSync('tt_pantallas_datos_');
     for (var i = 0; i < 30; i++) {
@@ -86,6 +76,8 @@ void main() {
   });
 
   Future<EstadoApp> montar(WidgetTester tester, Size tam, {double escala = 1.0}) async {
+    // Como en Windows (en las pruebas, por defecto, Flutter se comporta como en Android).
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     tester.view.physicalSize = tam;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -126,6 +118,7 @@ void main() {
   Future<void> terminar(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     FlutterError.onError = anterior;
+    debugDefaultTargetPlatformOverride = null;
     if (problemas.isNotEmpty) debugPrint(problemas.join('\n---\n'));
     expect(problemas, isEmpty);
   }

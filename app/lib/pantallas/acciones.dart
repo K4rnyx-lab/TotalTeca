@@ -1141,60 +1141,6 @@ class _Tabla extends StatelessWidget {
   );
 }
 
-Future<void> mostrarAyuda(BuildContext context) => showDialog<void>(
-  context: context,
-  builder: (d) => AlertDialog(
-    title: const Text('TotalTeca 2026 – Ayuda'),
-    content: SizedBox(
-      width: 560,
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(Catalogo.version(), style: const TextStyle(fontWeight: FontWeight.bold)),
-            const Text('Catalogador y gestor multimedia. Creado por K4rNyX, junto con Claude (Anthropic).'),
-            const SizedBox(height: 16),
-            const Text('Atajos de teclado', style: TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 6),
-            const _Tabla([
-              ('Ctrl+N', 'Nuevo catálogo'),
-              ('Ctrl+O', 'Abrir catálogo'),
-              ('Ctrl+S', 'Guardar'),
-              ('Ctrl+Mayús+S', 'Guardar como'),
-              ('Ctrl+I', 'Importar catálogo de CD Bank'),
-              ('Ctrl+D', 'Añadir unidad o carpeta'),
-              ('F5', 'Actualizar la unidad seleccionada'),
-              ('Ctrl+G', 'Nuevo grupo'),
-              ('Ctrl+1 / Ctrl+F / Ctrl+R', 'Catálogo / Buscar / Informes'),
-              ('Flechas', 'Moverse por el árbol; derecha/izquierda abren y cierran'),
-              ('Intro', 'Abrir la carpeta o ir al resultado'),
-              ('Botón derecho', 'Menú de lo que hay debajo: cambiar nombre, mover, eliminar, propiedades…'),
-              ('F2', 'Cambiar el nombre'),
-              ('Supr', 'Eliminar del catálogo (pide confirmación; el disco no se toca)'),
-              ('Alt+Intro', 'Propiedades'),
-              ('Ctrl+más / Ctrl+menos', 'Tamaño de letra'),
-              ('F1', 'Esta ayuda'),
-            ]),
-            const SizedBox(height: 16),
-            const Text('Búsqueda', style: TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 6),
-            const _Tabla([
-              ('mario kart', 'Contiene las dos palabras'),
-              ('"super mario 64"', 'Frase exacta'),
-              ('larry -traduccion', 'Excluye una palabra'),
-              ('zelda O metroid', 'Cualquiera de las dos (también OR)'),
-              ('mari*', 'Palabras que empiezan así'),
-              ('cancion', 'Encuentra también «canción» (sin tildes)'),
-            ]),
-          ],
-        ),
-      ),
-    ),
-    actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Cerrar'))],
-  ),
-);
-
 /// Expulsa un CD/DVD o quita con seguridad un pendrive o disco USB.
 Future<void> expulsarUnidad(BuildContext context, EstadoApp estado, String raiz) async {
   final quitar = !(estado.conectadas.lista.where((u) => u.raiz == raiz).firstOrNull?.esLector ?? false);
