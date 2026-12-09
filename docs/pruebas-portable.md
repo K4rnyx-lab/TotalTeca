@@ -169,6 +169,8 @@ Por arreglar o mejorar:
   «Lista de pistas» con «01 - Título», el artista si no es el del álbum, y la duración.
 - Guardar (y «Guardar como»): barra grande en el centro con el porcentaje (la mitad, la copia compacta; la otra mitad,
   la compresión), como al abrir.
+- Botón derecho en el hueco del árbol (debajo de las filas): Nuevo catálogo, Abrir catálogo, Abrir reciente ▸, Importar
+  de CD Bank y «Guardar todos (N)». «Unir catálogos…» se añadirá cuando esté hecho. Prueba: app/test/menu_hueco_test.dart.
 
 Pendiente antes de la portable siguiente (recordado por el usuario el 09/12/2026): actualizar la ayuda del programa, el
 manual PDF y sus capturas con todos estos cambios (Inicio compacto, ventana pequeña con solo iconos, «← Volver al

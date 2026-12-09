@@ -566,108 +566,113 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       onKeyEvent: (n, ev) => _tecla(n, ev, filas),
       child: Semantics(
         label: 'Árbol del catálogo',
-        child: ListView.builder(
-          controller: _scroll,
-          itemExtent: _alto,
-          itemCount: filas.length,
-          itemBuilder: (context, i) {
-            final f = filas[i];
-            final abierto = f.sesion.desplegados.contains(f.ruta);
-            final marcada = f.sesion.marcados.contains(f.nodo.clave);
-            final elegido = i == sel;
-            return _conArrastre(
-              f,
-              Semantics(
-                selected: elegido,
-                expanded: f.tieneHijos ? abierto : null,
-                label: '${clase(f.nodo, f.sesion)}: ${f.texto}',
-                child: AyudaRaton(
-                  mensaje: ayudaNodo(f.sesion, f.nodo),
-                  child: Material(
-                    color: marcada
-                        ? cs.tertiaryContainer
-                        : elegido
-                        ? cs.secondaryContainer
-                        : Colors.transparent,
-                    shape: marcada ? Border(left: BorderSide(color: cs.tertiary, width: 4)) : null,
-                    child: InkWell(
-                      onTap: () {
-                        // Ctrl+clic marca o desmarca (para informes de varios elementos).
-                        if (HardwareKeyboard.instance.isControlPressed) {
-                          e.activar(f.sesion);
-                          e.alternarMarca(f.nodo.clave);
-                          return;
-                        }
-                        // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
-                        final yaElegido = elegido;
-                        _foco.requestFocus();
-                        _elegir(f);
-                        if (yaElegido) _editar(f);
-                      },
-                      // Siempre con doble clic, para que el clic no se confunda con el primero de un doble clic.
-                      onDoubleTap: () {
-                        if (f.tieneHijos) e.alternar(f.ruta, f.sesion);
-                      },
-                      onSecondaryTapDown: (d) {
-                        _foco.requestFocus();
-                        _elegir(f);
-                        menuNodo(context, e, f.nodo, d.globalPosition);
-                      },
-                      child: Padding(
-                        padding: EdgeInsets.only(left: 4.0 + f.nivel * 16, right: 8),
-                        child: Row(
-                          children: [
-                            ?_asa(f),
-                            SizedBox(
-                              width: 24,
-                              child: f.tieneHijos
-                                  ? InkResponse(
-                                      radius: 14,
-                                      onTap: () => e.alternar(f.ruta, f.sesion),
-                                      child: Icon(abierto ? Icons.expand_more : Icons.chevron_right, size: 18),
-                                    )
-                                  : null,
-                            ),
-                            if (e.modoSeleccion)
-                              _Casilla(
-                                marcada: marcada,
-                                alCambiar: () {
-                                  e.activar(f.sesion);
-                                  e.alternarMarca(f.nodo.clave);
-                                },
+        // Botón derecho en el hueco (las filas tienen su propio menú): nuevo, abrir, importar, guardar todos.
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onSecondaryTapDown: (d) => menuHuecoArbol(context, e, d.globalPosition),
+          child: ListView.builder(
+            controller: _scroll,
+            itemExtent: _alto,
+            itemCount: filas.length,
+            itemBuilder: (context, i) {
+              final f = filas[i];
+              final abierto = f.sesion.desplegados.contains(f.ruta);
+              final marcada = f.sesion.marcados.contains(f.nodo.clave);
+              final elegido = i == sel;
+              return _conArrastre(
+                f,
+                Semantics(
+                  selected: elegido,
+                  expanded: f.tieneHijos ? abierto : null,
+                  label: '${clase(f.nodo, f.sesion)}: ${f.texto}',
+                  child: AyudaRaton(
+                    mensaje: ayudaNodo(f.sesion, f.nodo),
+                    child: Material(
+                      color: marcada
+                          ? cs.tertiaryContainer
+                          : elegido
+                          ? cs.secondaryContainer
+                          : Colors.transparent,
+                      shape: marcada ? Border(left: BorderSide(color: cs.tertiary, width: 4)) : null,
+                      child: InkWell(
+                        onTap: () {
+                          // Ctrl+clic marca o desmarca (para informes de varios elementos).
+                          if (HardwareKeyboard.instance.isControlPressed) {
+                            e.activar(f.sesion);
+                            e.alternarMarca(f.nodo.clave);
+                            return;
+                          }
+                          // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
+                          final yaElegido = elegido;
+                          _foco.requestFocus();
+                          _elegir(f);
+                          if (yaElegido) _editar(f);
+                        },
+                        // Siempre con doble clic, para que el clic no se confunda con el primero de un doble clic.
+                        onDoubleTap: () {
+                          if (f.tieneHijos) e.alternar(f.ruta, f.sesion);
+                        },
+                        onSecondaryTapDown: (d) {
+                          _foco.requestFocus();
+                          _elegir(f);
+                          menuNodo(context, e, f.nodo, d.globalPosition);
+                        },
+                        child: Padding(
+                          padding: EdgeInsets.only(left: 4.0 + f.nivel * 16, right: 8),
+                          child: Row(
+                            children: [
+                              ?_asa(f),
+                              SizedBox(
+                                width: 24,
+                                child: f.tieneHijos
+                                    ? InkResponse(
+                                        radius: 14,
+                                        onTap: () => e.alternar(f.ruta, f.sesion),
+                                        child: Icon(abierto ? Icons.expand_more : Icons.chevron_right, size: 18),
+                                      )
+                                    : null,
                               ),
-                            Icon(
-                              f.icono == Icons.folder_outlined && abierto ? Icons.folder_open_outlined : f.icono,
-                              size: 18,
-                              color: f.nodo is NodoCarpeta
-                                  ? colorCarpeta
-                                  : (colorSoporte(context, f.soporte) ?? cs.primary),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: _editando == f.id
-                                  ? NombreEnLinea(
-                                      inicial: nombreDeNodo(e, f.nodo) ?? f.texto,
-                                      alTerminar: (n) => _finEdicion(f.nodo, n),
-                                    )
-                                  : Text(
-                                      f.texto,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: f.nodo is NodoRaiz ? const TextStyle(fontWeight: FontWeight.bold) : null,
-                                    ),
-                            ),
-                            if (f.detalle != null && _editando != f.id)
-                              Text(f.detalle!, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-                          ],
+                              if (e.modoSeleccion)
+                                _Casilla(
+                                  marcada: marcada,
+                                  alCambiar: () {
+                                    e.activar(f.sesion);
+                                    e.alternarMarca(f.nodo.clave);
+                                  },
+                                ),
+                              Icon(
+                                f.icono == Icons.folder_outlined && abierto ? Icons.folder_open_outlined : f.icono,
+                                size: 18,
+                                color: f.nodo is NodoCarpeta
+                                    ? colorCarpeta
+                                    : (colorSoporte(context, f.soporte) ?? cs.primary),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: _editando == f.id
+                                    ? NombreEnLinea(
+                                        inicial: nombreDeNodo(e, f.nodo) ?? f.texto,
+                                        alTerminar: (n) => _finEdicion(f.nodo, n),
+                                      )
+                                    : Text(
+                                        f.texto,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: f.nodo is NodoRaiz ? const TextStyle(fontWeight: FontWeight.bold) : null,
+                                      ),
+                              ),
+                              if (f.detalle != null && _editando != f.id)
+                                Text(f.detalle!, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
