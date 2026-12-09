@@ -10,6 +10,7 @@ import '../util/formato.dart';
 import 'acciones.dart';
 import 'comparar.dart';
 import 'iconos.dart';
+import 'emoji.dart';
 
 /// Unidad elegida en el panel (con un clic o con el botón derecho), para que se vea cuál es.
 final _elegida = ValueNotifier<String?>(null);
@@ -100,9 +101,9 @@ class PanelUnidades extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
                   child: Row(
                     children: [
-                      Icon(abierto ? Icons.expand_more : Icons.chevron_right, size: 18),
+                      Icono(abierto ? Icons.expand_more : Icons.chevron_right, size: 18),
                       const SizedBox(width: 4),
-                      Icon(Icons.usb_outlined, size: 18, color: cs.primary),
+                      Icono(Icons.usb_outlined, size: 18, color: cs.primary),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -117,7 +118,7 @@ class PanelUnidades extends StatelessWidget {
                             ? 'Ordenadas por espacio libre'
                             : 'Ordenadas por letra o ruta',
                         iconSize: 18,
-                        icon: const Icon(Icons.sort),
+                        icon: const Icono(Icons.sort),
                         style: const ButtonStyle(visualDensity: VisualDensity.compact),
                         onSelected: (v) => v == 2
                             ? estado.ordenarConectadas([for (final u in lista) claveConectada(u)])
@@ -148,15 +149,15 @@ class PanelUnidades extends StatelessWidget {
                           visualDensity: VisualDensity.compact,
                           iconSize: 18,
                           isSelected: estado.ajustes.arrastrar,
-                          icon: const Icon(Icons.lock_outline),
-                          selectedIcon: Icon(Icons.lock_open, color: cs.tertiary),
+                          icon: const Icono(Icons.lock_outline),
+                          selectedIcon: Icono(Icons.lock_open, color: cs.tertiary),
                           onPressed: () => estado.cambiarArrastrar(!estado.ajustes.arrastrar),
                         ),
                       IconButton(
                         tooltip: 'Volver a mirar',
                         visualDensity: VisualDensity.compact,
                         iconSize: 18,
-                        icon: const Icon(Icons.refresh),
+                        icon: const Icono(Icons.refresh),
                         onPressed: estado.conectadas.refrescar,
                       ),
                     ],
@@ -195,7 +196,7 @@ class PanelUnidades extends StatelessWidget {
                                           cursor: SystemMouseCursors.grab,
                                           child: Padding(
                                             padding: const EdgeInsets.only(left: 2),
-                                            child: Icon(Icons.drag_indicator, size: 16, color: cs.outline),
+                                            child: Icono(Icons.drag_indicator, size: 16, color: cs.outline),
                                           ),
                                         ),
                                       ),
@@ -334,7 +335,7 @@ class PanelUnidades extends StatelessWidget {
             PopupMenuItem<VoidCallback>(
               value: f,
               enabled: f != null,
-              child: Row(children: [Icon(i, size: 20), const SizedBox(width: 12), Text(t)]),
+              child: Row(children: [Icono(i, size: 20), const SizedBox(width: 12), Text(t)]),
             ),
         ],
       );
@@ -372,7 +373,7 @@ class PanelUnidades extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(6, 2, 0, 2),
           child: Row(
             children: [
-              Icon(icono, size: 20, color: color),
+              Icono(icono, size: 20, color: color),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -395,7 +396,7 @@ class PanelUnidades extends StatelessWidget {
                     if (antigua != null)
                       Row(
                         children: [
-                          Icon(Icons.update, size: 14, color: cs.error),
+                          Icono(Icons.update, size: 14, color: cs.error),
                           const SizedBox(width: 3),
                           Expanded(
                             child: Text(
@@ -428,7 +429,7 @@ class PanelUnidades extends StatelessWidget {
                 IconButton(
                   tooltip: t.replaceAll('…', ''),
                   visualDensity: VisualDensity.compact,
-                  icon: Icon(i, size: 20),
+                  icon: Icono(i, size: 20),
                   onPressed: f,
                 ),
             ],

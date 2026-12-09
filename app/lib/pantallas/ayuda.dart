@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../ayuda/texto_ayuda.dart';
 import '../estado.dart';
 import '../nucleo/catalogo.dart';
+import 'emoji.dart';
 
 List<TemaAyuda>? _temas;
 
@@ -98,14 +99,14 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
               controller: _busqueda,
               decoration: InputDecoration(
                 isDense: true,
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icono(Icons.search),
                 hintText: 'Buscar en la ayuda',
                 border: const OutlineInputBorder(),
                 suffixIcon: _busqueda.text.isEmpty
                     ? null
                     : IconButton(
                         tooltip: 'Limpiar',
-                        icon: const Icon(Icons.close),
+                        icon: const Icono(Icons.close),
                         onPressed: () => setState(() {
                           _busqueda.clear();
                           _resultados = null;
@@ -166,11 +167,11 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                       tooltip: 'Atrás',
                       color: cs.onPrimary,
                       disabledColor: cs.onPrimary.withValues(alpha: 0.35),
-                      icon: const Icon(Icons.arrow_back),
+                      icon: const Icono(Icons.arrow_back),
                       onPressed: _historial.isEmpty ? null : () => _ir(_historial.removeLast(), guardar: false),
                     ),
                     const SizedBox(width: 4),
-                    Icon(Icons.help_outline, color: cs.onPrimary),
+                    Icono(Icons.help_outline, color: cs.onPrimary),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -182,7 +183,7 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                     IconButton(
                       tooltip: 'Cerrar (Esc)',
                       color: cs.onPrimary,
-                      icon: const Icon(Icons.close),
+                      icon: const Icono(Icons.close),
                       onPressed: () => Navigator.pop(context),
                     ),
                   ],

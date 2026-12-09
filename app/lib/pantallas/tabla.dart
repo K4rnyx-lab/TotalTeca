@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
 import '../util/ayuda_raton.dart';
+import 'emoji.dart';
 
 class ColumnaTabla<T> {
   const ColumnaTabla(
@@ -182,7 +183,7 @@ class _TablaState<T> extends State<Tabla<T>> {
                                     ),
                                   ),
                                   if (_orden == c.id)
-                                    Icon(_asc ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18),
+                                    Icono(_asc ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18),
                                 ],
                               ),
                             ),

@@ -12,6 +12,7 @@ import '../util/musicbrainz.dart';
 import 'iconos.dart';
 import 'marcas.dart';
 import 'prestamos.dart' show textoPrestamo;
+import 'emoji.dart';
 
 /// Qué es cada elemento del árbol, en palabras (también para la cabecera).
 String clase(Nodo n, SesionCatalogo e) => switch (n) {
@@ -267,7 +268,7 @@ Future<void> _dialogo(
     return AlertDialog(
       title: Row(
         children: [
-          Icon(icono, size: 36, color: colorIcono ?? cs.primary),
+          Icono(icono, size: 36, color: colorIcono ?? cs.primary),
           const SizedBox(width: 14),
           Expanded(
             child: Column(

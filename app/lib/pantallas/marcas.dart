@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../estado.dart';
 import '../nucleo/modelos.dart';
 import 'acciones.dart';
+import 'emoji.dart';
 
 /// Colores para elegir al crear o cambiar una etiqueta (ARGB). El primero es el de TotalTeca.
 const coloresEtiqueta = <int>[
@@ -164,17 +165,17 @@ List<PopupMenuEntry<VoidCallback>> opcionesMarcas(
   final o = objetivosDe(e, clave, conMarcados: conMarcados);
   if (o.vacio) return const [];
   final varios = o.total > 1 ? ' (${o.total})' : '';
-  const flecha = Icon(Icons.chevron_right, size: 18);
+  const flecha = Icono(Icons.chevron_right, size: 18);
   return [
     const PopupMenuDivider(),
     _item(
-      const Icon(Icons.label_outline, size: 20),
+      const Icono(Icons.label_outline, size: 20),
       'Etiquetas$varios',
       libre ? () => menuEtiquetas(context, e, o, pos) : null,
       detras: flecha,
     ),
     _item(
-      const Icon(Icons.star_outline, size: 20),
+      const Icono(Icons.star_outline, size: 20),
       'Valoración$varios',
       libre ? () => menuValoracion(context, e, o, pos) : null,
       detras: flecha,
@@ -193,7 +194,7 @@ Future<void> menuEtiquetas(BuildContext context, EstadoApp e, Objetivos o, Offse
     final todas = actuales.isNotEmpty && n == actuales.length;
     items.add(
       _item(
-        Icon(
+        Icono(
           todas
               ? Icons.check_box_outlined
               : n > 0
@@ -218,11 +219,11 @@ Future<void> menuEtiquetas(BuildContext context, EstadoApp e, Objetivos o, Offse
   }
   items.addAll([
     const PopupMenuDivider(),
-    _item(const Icon(Icons.new_label_outlined, size: 20), 'Nueva etiqueta…', () async {
+    _item(const Icono(Icons.new_label_outlined, size: 20), 'Nueva etiqueta…', () async {
       final id = await nuevaEtiqueta(context, e);
       if (id != null && context.mounted) await ponerEtiqueta(context, e, o, id, true);
     }),
-    _item(const Icon(Icons.settings_outlined, size: 20), 'Gestionar etiquetas…', () => gestionarEtiquetas(context, e)),
+    _item(const Icono(Icons.settings_outlined, size: 20), 'Gestionar etiquetas…', () => gestionarEtiquetas(context, e)),
   ]);
   await _menu(context, pos, items);
 }
@@ -232,7 +233,7 @@ Future<void> menuValoracion(BuildContext context, EstadoApp e, Objetivos o, Offs
   if (e.catalogo == null) return;
   final est = _actuales(e, o).estrellas;
   final igual = est.isNotEmpty && est.every((v) => v == est.first) ? est.first : -1;
-  Widget marca(int v) => Icon(igual == v ? Icons.check : null, size: 18);
+  Widget marca(int v) => Icono(igual == v ? Icons.check : null, size: 18);
   await _menu(context, pos, [
     for (var n = 5; n >= 1; n--)
       _item(
@@ -329,7 +330,7 @@ Future<({String nombre, int color})?> _dialogoEtiqueta(
                                 color: x == elegido ? Theme.of(d).colorScheme.onSurface : Colors.transparent,
                               ),
                             ),
-                            child: x == elegido ? Icon(Icons.check, size: 18, color: _tintaSobre(Color(x))) : null,
+                            child: x == elegido ? Icono(Icons.check, size: 18, color: _tintaSobre(Color(x))) : null,
                           ),
                         ),
                       ),
@@ -388,7 +389,7 @@ Future<void> gestionarEtiquetas(BuildContext context, EstadoApp e) async {
                             children: [
                               IconButton(
                                 tooltip: 'Cambiar nombre y color',
-                                icon: const Icon(Icons.edit_outlined),
+                                icon: const Icono(Icons.edit_outlined),
                                 onPressed: () async {
                                   final r = await _dialogoEtiqueta(
                                     d,
@@ -409,7 +410,7 @@ Future<void> gestionarEtiquetas(BuildContext context, EstadoApp e) async {
                               ),
                               IconButton(
                                 tooltip: 'Eliminar etiqueta',
-                                icon: Icon(Icons.delete_outline, color: cs.error),
+                                icon: Icono(Icons.delete_outline, color: cs.error),
                                 onPressed: () async {
                                   final ok = await confirmar(
                                     d,
@@ -441,7 +442,7 @@ Future<void> gestionarEtiquetas(BuildContext context, EstadoApp e) async {
                 await nuevaEtiqueta(d, e);
                 set(() {});
               },
-              icon: const Icon(Icons.new_label_outlined),
+              icon: const Icono(Icons.new_label_outlined),
               label: const Text('Nueva etiqueta…'),
             ),
             FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Cerrar')),
@@ -472,13 +473,13 @@ class Estrellas extends StatelessWidget {
         children: [
           for (var i = 1; i <= 5; i++)
             alCambiar == null
-                ? Icon(i <= valor ? Icons.star : Icons.star_border, size: tamano, color: i <= valor ? llena : vacia)
+                ? Icono(i <= valor ? Icons.star : Icons.star_border, size: tamano, color: i <= valor ? llena : vacia)
                 : InkResponse(
                     radius: tamano,
                     onTap: () => alCambiar!(i == valor ? 0 : i),
                     child: Tooltip(
                       message: i == valor ? 'Quitar la valoración' : cuantasEstrellas(i),
-                      child: Icon(
+                      child: Icono(
                         i <= valor ? Icons.star : Icons.star_border,
                         size: tamano,
                         color: i <= valor ? llena : vacia,
@@ -667,7 +668,7 @@ class _EditorMarcasState extends State<EditorMarcas> {
                           if (mounted) setState(() {});
                         }
                       : null,
-                  icon: const Icon(Icons.label_outline, size: 18),
+                  icon: const Icono(Icons.label_outline, size: 18),
                   label: const Text('Cambiar…'),
                 ),
               ),

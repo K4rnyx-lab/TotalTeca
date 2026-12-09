@@ -18,6 +18,7 @@ import 'acciones.dart';
 import 'adaptable.dart';
 import 'iconos.dart';
 import 'informes.dart' show avisarInformeCreado, elegirDestinoInforme, formatosInforme;
+import 'emoji.dart';
 
 /// Colores de las 7 categorías, en el orden de [categoriasEstadisticas] (claro, oscuro).
 const _coloresCategoria = <(int, int)>[
@@ -106,7 +107,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
       builder: (d) => StatefulBuilder(
         builder: (d, ponerEstado) => AlertDialog(
           scrollable: true,
-          icon: const Icon(Icons.summarize_outlined),
+          icon: const Icono(Icons.summarize_outlined),
           title: const Text('Informe de estadísticas'),
           content: SizedBox(
             width: 520,
@@ -184,8 +185,8 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
               Text(nombre.isEmpty ? 'Estadísticas' : 'Estadísticas de «$nombre»', style: t.titleLarge),
               SegmentedButton<Medida>(
                 segments: const [
-                  ButtonSegment(value: Medida.archivos, icon: Icon(Icons.numbers), label: Text('Archivos')),
-                  ButtonSegment(value: Medida.tamano, icon: Icon(Icons.data_usage), label: Text('Tamaño')),
+                  ButtonSegment(value: Medida.archivos, icon: Icono(Icons.numbers), label: Text('Archivos')),
+                  ButtonSegment(value: Medida.tamano, icon: Icono(Icons.data_usage), label: Text('Tamaño')),
                 ],
                 selected: {m},
                 onSelectionChanged: (v) => setState(() => s.medidaEstadisticas = v.first),
@@ -225,21 +226,21 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                 onPressed: libre && e.catalogo != null ? _calcular : null,
-                icon: const Icon(Icons.refresh),
+                icon: const Icono(Icons.refresh),
                 label: const Text('Actualizar'),
               ),
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                 onPressed: libre && d != null && e.catalogo != null ? _crearInforme : null,
-                icon: const Icon(Icons.summarize_outlined),
+                icon: const Icono(Icons.summarize_outlined),
                 label: const Text('Crear informe…'),
               ),
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                 onPressed: e.verCatalogo,
-                icon: const Icon(Icons.close),
+                icon: const Icono(Icons.close),
                 label: const Text('Cerrar'),
               ),
             ],
@@ -408,7 +409,7 @@ class _Tarjeta extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icono, color: cs.primary),
+          Icono(icono, color: cs.primary),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -553,7 +554,7 @@ class _FilaBarraState extends State<_FilaBarra> {
           child: Row(
             children: [
               if (widget.icono != null) ...[
-                Icon(widget.icono, size: 16, color: widget.colorIcono ?? cs.onSurfaceVariant),
+                Icono(widget.icono, size: 16, color: widget.colorIcono ?? cs.onSurfaceVariant),
                 const SizedBox(width: 6),
               ],
               SizedBox(width: 130, child: Text(widget.nombre, overflow: TextOverflow.ellipsis, maxLines: 1)),

@@ -9,6 +9,7 @@ import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
 import 'tabla.dart';
+import 'emoji.dart';
 
 /// Compara [unidad] (o la del árbol) con lo que hay ahora en el disco. Con [rutaDada]
 /// (la unidad ya localizada, p. ej. desde «Unidades conectadas») no se busca.
@@ -95,7 +96,7 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
   };
 
   Widget _filtro(Diferencia d, String texto, int n) => FilterChip(
-    avatar: Icon(_icono(d), size: 18, color: _color(context, d)),
+    avatar: Icono(_icono(d), size: 18, color: _color(context, d)),
     label: Text('$texto (${miles(n)})'),
     selected: _ver.contains(d),
     showCheckmark: false,
@@ -108,7 +109,7 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
     final tamano = MediaQuery.sizeOf(context);
     String bytes(int b, bool hay) => hay ? tamanoLegible(b) : '';
     return AlertDialog(
-      icon: const Icon(Icons.compare_arrows),
+      icon: const Icono(Icons.compare_arrows),
       title: Text('«${r.nombreUnidad}» comparada con lo catalogado'),
       content: SizedBox(
         width: (tamano.width - 120).clamp(480, 1200).toDouble(),
@@ -149,7 +150,7 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
                 _filtro(Diferencia.eliminado, 'Ya no están', r.nEliminados),
                 _filtro(Diferencia.cambiado, 'Cambiados', r.nCambiados),
                 Chip(
-                  avatar: Icon(Icons.check_circle_outline, size: 18, color: cs.primary),
+                  avatar: Icono(Icons.check_circle_outline, size: 18, color: cs.primary),
                   label: Text('Iguales: ${miles(r.iguales)} (${tamanoLegible(r.bytesIguales)})'),
                 ),
                 FilterChip(
@@ -162,7 +163,7 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
                   child: TextField(
                     decoration: const InputDecoration(
                       isDense: true,
-                      prefixIcon: Icon(Icons.search, size: 20),
+                      prefixIcon: Icono(Icons.search, size: 20),
                       hintText: 'Filtrar por nombre o carpeta',
                     ),
                     onChanged: (t) => setState(() => _texto = t),
@@ -195,7 +196,7 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
                     orden: (x) => x.diferencia.index,
                     celda: (context, x) => Row(
                       children: [
-                        Icon(_icono(x.diferencia), size: 18, color: _color(context, x.diferencia)),
+                        Icono(_icono(x.diferencia), size: 18, color: _color(context, x.diferencia)),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
@@ -216,7 +217,7 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
                     texto: (x) => x.nombre,
                     celda: (context, x) => Row(
                       children: [
-                        Icon(x.esCarpeta ? Icons.folder_outlined : Icons.insert_drive_file_outlined, size: 18),
+                        Icono(x.esCarpeta ? Icons.folder_outlined : Icons.insert_drive_file_outlined, size: 18),
                         const SizedBox(width: 6),
                         Expanded(child: Text(x.nombre, maxLines: 1, overflow: TextOverflow.ellipsis)),
                       ],
@@ -263,7 +264,7 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
         TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cerrar')),
         FilledButton.icon(
           onPressed: r.sinCambios ? null : () => Navigator.pop(context, true),
-          icon: const Icon(Icons.sync),
+          icon: const Icono(Icons.sync),
           label: const Text('Actualizar la unidad…'),
         ),
       ],

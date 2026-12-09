@@ -2,6 +2,8 @@
 // grupo a otro catálogo abierto donde ya hay uno con ese nombre (Juntar / Cambiar el nombre / Cancelar).
 import 'dart:io';
 
+import 'por_icono.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -23,7 +25,7 @@ void main() {
   Future<void> arrastrar(WidgetTester tester, String desde, String hasta) async {
     final asa = find.descendant(
       of: find.ancestor(of: find.text(desde), matching: find.byType(Row)).first,
-      matching: find.byIcon(Icons.drag_indicator),
+      matching: porIcono(Icons.drag_indicator),
     );
     final g = await tester.startGesture(tester.getCenter(asa));
     await tester.pump(const Duration(milliseconds: 50));

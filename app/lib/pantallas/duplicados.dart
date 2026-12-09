@@ -18,6 +18,7 @@ import 'iconos.dart';
 import 'informes.dart' show avisarInformeCreado, elegirDestinoInforme, formatosInforme;
 import 'menus.dart' show copiarRuta, irAEntrada;
 import 'propiedades.dart';
+import 'emoji.dart';
 
 /// Una fila de la lista: un grupo o, con [copia], una de sus copias.
 class _Fila {
@@ -154,7 +155,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
           height: 38,
           child: Row(
             children: [
-              Icon(i, size: 20),
+              Icono(i, size: 20),
               const SizedBox(width: 12),
               Expanded(child: Text(t)),
               if (atajo != null) ...[
@@ -196,7 +197,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
           final cs = Theme.of(d).colorScheme;
           return AlertDialog(
             scrollable: true,
-            icon: const Icon(Icons.summarize_outlined),
+            icon: const Icono(Icons.summarize_outlined),
             title: const Text('Informe de duplicados'),
             content: SizedBox(
               width: 560,
@@ -228,10 +229,10 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                   const SizedBox(height: 8),
                   SegmentedButton<bool>(
                     segments: const [
-                      ButtonSegment(value: true, icon: Icon(Icons.account_tree_outlined), label: Text('En árbol')),
+                      ButtonSegment(value: true, icon: Icono(Icons.account_tree_outlined), label: Text('En árbol')),
                       ButtonSegment(
                         value: false,
-                        icon: Icon(Icons.view_list_outlined),
+                        icon: Icono(Icons.view_list_outlined),
                         label: Text('Una fila por copia'),
                       ),
                     ],
@@ -441,9 +442,9 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
               children: [
                 InkWell(
                   onTap: () => _alternar(g),
-                  child: Icon(plegado ? Icons.chevron_right : Icons.expand_more, size: 20),
+                  child: Icono(plegado ? Icons.chevron_right : Icons.expand_more, size: 20),
                 ),
-                Icon(carpeta ? Icons.folder_copy_outlined : Icons.file_copy_outlined, size: 18, color: cs.primary),
+                Icono(carpeta ? Icons.folder_copy_outlined : Icons.file_copy_outlined, size: 18, color: cs.primary),
                 _celda(g.nombre, null, estilo: negrita),
               ],
             ),
@@ -466,7 +467,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
             child: Row(
               children: [
                 const SizedBox(width: 38), // sangría: debajo de su grupo
-                Icon(tipo.icono, size: 18, color: tipo.color(brillo)),
+                Icono(tipo.icono, size: 18, color: tipo.color(brillo)),
                 _celda(x.nombre, null, estilo: TextStyle(color: color)),
               ],
             ),
@@ -698,7 +699,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                                   value: b.unidades.contains(u.id),
                                   onChanged: (v) =>
                                       setState(() => v == true ? b.unidades.add(u.id) : b.unidades.remove(u.id)),
-                                  secondary: Icon(iconoSoporte(u.tipoSoporte), size: 18),
+                                  secondary: Icono(iconoSoporte(u.tipoSoporte), size: 18),
                                   title: Text(u.nombre, maxLines: 1, overflow: TextOverflow.ellipsis),
                                 ),
                             ],
@@ -730,7 +731,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                 decoration: BoxDecoration(color: cs.surfaceContainer, borderRadius: BorderRadius.circular(8)),
                 child: Row(
                   children: [
-                    Icon(Icons.info_outline, size: 18, color: cs.onSurfaceVariant),
+                    Icono(Icons.info_outline, size: 18, color: cs.onSurfaceVariant),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -778,12 +779,12 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                       const SizedBox(width: 8),
                       IconButton(
                         tooltip: 'Desplegar todo',
-                        icon: const Icon(Icons.unfold_more),
+                        icon: const Icono(Icons.unfold_more),
                         onPressed: () => setState(b.plegados.clear),
                       ),
                       IconButton(
                         tooltip: 'Plegar todo',
-                        icon: const Icon(Icons.unfold_less),
+                        icon: const Icono(Icons.unfold_less),
                         onPressed: () => setState(() {
                           b.plegados.addAll(r.grupos);
                           if (_elegida != null) _elegida = _Fila(_elegida!.grupo);
@@ -813,28 +814,28 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                       onPressed: libre && r != null && r.grupos.isNotEmpty ? _crearInforme : null,
-                      icon: const Icon(Icons.summarize_outlined),
+                      icon: const Icono(Icons.summarize_outlined),
                       label: const Text('Crear informe…'),
                     ),
                     const SizedBox(width: 8),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                       onPressed: _limpiar,
-                      icon: const Icon(Icons.clear_all),
+                      icon: const Icono(Icons.clear_all),
                       label: const Text('Limpiar'),
                     ),
                     const SizedBox(width: 8),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                       onPressed: e.verCatalogo,
-                      icon: const Icon(Icons.close),
+                      icon: const Icono(Icons.close),
                       label: const Text('Cerrar'),
                     ),
                     const SizedBox(width: 8),
                     FilledButton.icon(
                       style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
                       onPressed: libre ? _buscar : null,
-                      icon: const Icon(Icons.find_replace),
+                      icon: const Icono(Icons.find_replace),
                       label: const Text('Buscar duplicados'),
                     ),
                   ],

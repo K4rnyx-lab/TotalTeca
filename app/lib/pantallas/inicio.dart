@@ -11,6 +11,7 @@ import '../util/ayuda_raton.dart';
 import 'acciones.dart';
 import 'logo.dart';
 import 'panel_unidades.dart';
+import 'emoji.dart';
 
 class Inicio extends StatelessWidget {
   const Inicio({
@@ -41,7 +42,7 @@ class Inicio extends StatelessWidget {
             // Icono al lado del texto: la tarjeta es más baja y cabe todo Inicio sin desplazar.
             child: Row(
               children: [
-                Icon(i, size: 30, color: Theme.of(context).colorScheme.primary),
+                Icono(i, size: 30, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -88,7 +89,7 @@ class Inicio extends StatelessWidget {
                         dense: true,
                         visualDensity: VisualDensity.compact,
                         selected: identical(ses, estado.sesion) && estado.sesiones.length > 1,
-                        leading: const Icon(Icons.library_books_outlined, size: 26),
+                        leading: const Icono(Icons.library_books_outlined, size: 26),
                         title: Text('Continuar con «${ses.catalogo!.nombre}»', style: t.titleMedium),
                         subtitle: Text(
                           '${ses.catalogo!.cambiosSinGuardar ? 'Cambios sin guardar · ' : ''}${ses.catalogo!.ruta}',
@@ -99,7 +100,7 @@ class Inicio extends StatelessWidget {
                           spacing: 4,
                           children: [
                             FilledButton.icon(
-                              icon: const Icon(Icons.arrow_forward),
+                              icon: const Icono(Icons.arrow_forward),
                               onPressed: () => _continuar(ses),
                               label: const Text('Continuar'),
                             ),
@@ -204,21 +205,21 @@ class Inicio extends StatelessWidget {
             MenuAnchor(
               menuChildren: [
                 MenuItemButton(
-                  leadingIcon: const Icon(Icons.cleaning_services_outlined),
+                  leadingIcon: const Icono(Icons.cleaning_services_outlined),
                   onPressed: recientes.any((r) => !File(r).existsSync())
                       ? () => quitarRecientesQueFaltan(context, estado)
                       : null,
                   child: const Text('Quitar los que ya no se encuentran'),
                 ),
                 MenuItemButton(
-                  leadingIcon: const Icon(Icons.delete_sweep_outlined),
+                  leadingIcon: const Icono(Icons.delete_sweep_outlined),
                   onPressed: () => vaciarRecientes(context, estado),
                   child: const Text('Vaciar la lista…'),
                 ),
               ],
               builder: (context, ctl, _) => IconButton(
                 tooltip: 'Limpiar la lista de recientes',
-                icon: const Icon(Icons.more_vert),
+                icon: const Icono(Icons.more_vert),
                 onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
               ),
             ),
@@ -250,7 +251,7 @@ class Inicio extends StatelessWidget {
                       child: ListTile(
                         dense: true,
                         visualDensity: VisualDensity.compact,
-                        leading: Icon(existe ? Icons.history : Icons.link_off, color: existe ? null : cs.error),
+                        leading: Icono(existe ? Icons.history : Icons.link_off, color: existe ? null : cs.error),
                         title: Text(esElAbierto ? '${p.basename(r)}  (abierto)' : p.basename(r)),
                         subtitle: Text(
                           existe ? p.dirname(r) : '${p.dirname(r)} · no se encuentra (¿disco desconectado?)',
@@ -264,7 +265,7 @@ class Inicio extends StatelessWidget {
                             : () => abrirReciente!(r),
                         trailing: IconButton(
                           tooltip: 'Quitar de la lista (el archivo no se borra)',
-                          icon: const Icon(Icons.close, size: 18),
+                          icon: const Icono(Icons.close, size: 18),
                           onPressed: () => quitarReciente(context, estado, r),
                         ),
                       ),

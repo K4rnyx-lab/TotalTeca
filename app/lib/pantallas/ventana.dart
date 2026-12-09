@@ -25,6 +25,7 @@ import 'catalogo_vista.dart';
 import 'iconos.dart';
 import 'informes.dart';
 import 'inicio.dart';
+import 'emoji.dart';
 
 /// Lo que debe cerrarse con Esc antes de volver al catálogo (lo pone la pantalla que tenga algo
 /// abierto encima, como el historial de Buscar). Devuelve true si ha cerrado algo.
@@ -176,7 +177,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
         child: Row(
           children: [
-            Icon(Icons.album_outlined, color: cs.onTertiaryContainer),
+            Icono(Icons.album_outlined, color: cs.onTertiaryContainer),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -186,13 +187,13 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
               ),
             ),
             TextButton.icon(
-              icon: const Icon(Icons.eject_outlined),
+              icon: const Icono(Icons.eject_outlined),
               onPressed: () => expulsarUnidad(context, estado, u.raiz),
               label: const Text('Expulsar'),
             ),
             IconButton(
               tooltip: 'Cerrar este aviso',
-              icon: Icon(Icons.close, color: cs.onTertiaryContainer),
+              icon: Icono(Icons.close, color: cs.onTertiaryContainer),
               onPressed: () => setState(() => _avisosBlanco.removeWhere((x) => x.raiz == u.raiz)),
             ),
           ],
@@ -235,7 +236,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                   ),
                 ),
                 TextButton.icon(
-                  icon: const Icon(Icons.clear_all, size: 18),
+                  icon: const Icono(Icons.clear_all, size: 18),
                   onPressed: () => setState(() {
                     _avisos.clear();
                     _avisosBlanco.clear();
@@ -308,7 +309,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       texto = 'Se ha conectado $nombre${datos.isEmpty ? '' : ' · $datos'}. No está en el catálogo.';
       botones = [
         FilledButton.icon(
-          icon: const Icon(Icons.add_to_drive_outlined),
+          icon: const Icono(Icons.add_to_drive_outlined),
           onPressed: _libre ? anadir : null,
           label: const Text('Añadir al catálogo…'),
         ),
@@ -331,7 +332,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         ),
         TextButton(onPressed: _libre ? anadir : null, child: const Text('Añadir otras carpetas…')),
         FilledButton.icon(
-          icon: const Icon(Icons.sync),
+          icon: const Icono(Icons.sync),
           onPressed: !_libre
               ? null
               : () async {
@@ -350,7 +351,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
         child: Row(
           children: [
-            Icon(iconoSoporte(v.soporteMostrado), color: cs.onSecondaryContainer),
+            Icono(iconoSoporte(v.soporteMostrado), color: cs.onSecondaryContainer),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -363,7 +364,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                       padding: const EdgeInsets.only(top: 2),
                       child: Row(
                         children: [
-                          Icon(Icons.update, size: 18, color: cs.error),
+                          Icono(Icons.update, size: 18, color: cs.error),
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
@@ -384,14 +385,14 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                 ...botones,
                 IconButton(
                   tooltip: v.tipoSoporte == 3 || v.tipoSoporte == 4 ? 'Quitar con seguridad' : 'Expulsar',
-                  icon: Icon(Icons.eject_outlined, color: cs.onSecondaryContainer),
+                  icon: Icono(Icons.eject_outlined, color: cs.onSecondaryContainer),
                   onPressed: () => expulsarUnidad(context, estado, raiz),
                 ),
               ],
             ),
             IconButton(
               tooltip: 'Cerrar este aviso',
-              icon: Icon(Icons.close, color: cs.onSecondaryContainer),
+              icon: Icono(Icons.close, color: cs.onSecondaryContainer),
               onPressed: cerrar,
             ),
           ],
@@ -562,19 +563,19 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                   MenuItemButton(onPressed: _libre ? () => abrirCatalogo(context, estado, r) : null, child: Text(r)),
                 const Divider(),
                 MenuItemButton(
-                  leadingIcon: const Icon(Icons.cleaning_services_outlined),
+                  leadingIcon: const Icono(Icons.cleaning_services_outlined),
                   onPressed: () => quitarRecientesQueFaltan(context, estado),
                   child: const Text('Quitar los que ya no se encuentran'),
                 ),
                 MenuItemButton(
-                  leadingIcon: const Icon(Icons.delete_sweep_outlined),
+                  leadingIcon: const Icono(Icons.delete_sweep_outlined),
                   onPressed: () => vaciarRecientes(context, estado),
                   child: const Text('Vaciar la lista…'),
                 ),
               ],
               builder: (context, ctl, _) => IconButton(
                 tooltip: 'Catálogos recientes',
-                icon: const Icon(Icons.history),
+                icon: const Icono(Icons.history),
                 onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
               ),
             ),
@@ -617,8 +618,8 @@ class _Boton extends StatelessWidget {
   Widget build(BuildContext context) => Tooltip(
     message: _BotonesCompactos.de(context) ? '$texto: $ayuda' : ayuda,
     child: _BotonesCompactos.de(context)
-        ? IconButton(onPressed: accion, icon: Icon(icono, size: 20))
-        : TextButton.icon(onPressed: accion, icon: Icon(icono, size: 20), label: Text(texto)),
+        ? IconButton(onPressed: accion, icon: Icono(icono, size: 20))
+        : TextButton.icon(onPressed: accion, icon: Icono(icono, size: 20), label: Text(texto)),
   );
 }
 
@@ -714,7 +715,7 @@ class _BarraModulos extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(i, size: soloIconos ? 26 : 30, color: frente),
+                    Icono(i, size: soloIconos ? 26 : 30, color: frente),
                     // Con la ventana estrecha, solo el icono (el nombre sale al pasar el ratón).
                     if (!soloIconos) ...[
                       const SizedBox(height: 4),
@@ -780,7 +781,7 @@ class _BarraModulos extends StatelessWidget {
             ),
             PopupMenuButton<Object>(
               tooltip: 'Tema y avisos',
-              icon: Icon(Icons.brightness_6_outlined, color: frente),
+              icon: Icono(Icons.brightness_6_outlined, color: frente),
               onSelected: (v) {
                 if (v is ThemeMode) estado.cambiarTema(v);
                 if (v == 'avisar') estado.cambiarAvisarUnidades(!estado.ajustes.avisarUnidades);
@@ -864,7 +865,7 @@ class _BarraModulos extends StatelessWidget {
             ),
             IconButton(
               tooltip: 'Ayuda (F1)',
-              icon: Icon(Icons.help_outline, color: frente),
+              icon: Icono(Icons.help_outline, color: frente),
               onPressed: () => mostrarAyudaCompleta(context, tema: temaDePantalla(estado)),
             ),
           ],
@@ -925,7 +926,7 @@ class _BarraEstadoState extends State<_BarraEstado> {
               ),
               if (e.tareaDeLectura)
                 TextButton.icon(
-                  icon: const Icon(Icons.stop_circle_outlined, size: 18),
+                  icon: const Icono(Icons.stop_circle_outlined, size: 18),
                   label: const Text('Cancelar'),
                   onPressed: Catalogo.cancelarLectura,
                 ),
@@ -1013,7 +1014,7 @@ class _LecturaGrandeState extends State<_LecturaGrande> {
                     Text('${dos(pasado.inMinutes)}:${dos(pasado.inSeconds % 60)}', style: t.bodyMedium),
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
-                      icon: const Icon(Icons.stop_circle_outlined),
+                      icon: const Icono(Icons.stop_circle_outlined),
                       label: Text(_cancelando ? 'Cancelando…' : 'Cancelar'),
                       onPressed: _cancelando
                           ? null

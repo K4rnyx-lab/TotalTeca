@@ -17,6 +17,7 @@ import 'destino.dart';
 import 'elegir_carpetas.dart';
 import 'iconos.dart';
 import 'prestamos.dart' show avisarPrestamosVencidos;
+import 'emoji.dart';
 
 /// «Todos los archivos (*.*)», al final de la lista de tipos como en todos los programas de Windows.
 const tipoTodos = XTypeGroup(label: 'Todos los archivos (*.*)');
@@ -30,7 +31,7 @@ Future<void> mostrarError(BuildContext context, Object e) => showDialog<void>(
   context: context,
   builder: (c) => AlertDialog(
     scrollable: true,
-    icon: const Icon(Icons.error_outline, color: Colors.red),
+    icon: const Icono(Icons.error_outline, color: Colors.red),
     title: const Text('No se ha podido completar'),
     content: SelectableText(e.toString()),
     actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('Aceptar'))],
@@ -90,7 +91,7 @@ Future<bool> puedeCerrarCatalogo(BuildContext context, EstadoApp estado, [Sesion
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
-      icon: const Icon(Icons.save_outlined),
+      icon: const Icono(Icons.save_outlined),
       title: Text('¿Guardar los cambios en «${p.basename(c.ruta)}»?'),
       content: const Text('Si no los guardas, se perderán los cambios hechos desde que lo abriste o guardaste.'),
       actions: [
@@ -209,7 +210,7 @@ Future<bool> antesDeAbrirOtro(BuildContext context, EstadoApp estado, String nom
       builder: (d) => StatefulBuilder(
         builder: (d, set) => AlertDialog(
           scrollable: true,
-          icon: const Icon(Icons.library_books_outlined),
+          icon: const Icono(Icons.library_books_outlined),
           title: const Text('Ya hay catálogos abiertos'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -366,7 +367,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
-        icon: const Icon(Icons.download_outlined),
+        icon: const Icono(Icons.download_outlined),
         title: const Text('Importar catálogo de CD Bank'),
         content: Text(
           '¿Dónde quieres los datos de «${cba.name}»?\n\n'
@@ -401,7 +402,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
         context: context,
         builder: (d) => AlertDialog(
           scrollable: true,
-          icon: const Icon(Icons.warning_amber_rounded),
+          icon: const Icono(Icons.warning_amber_rounded),
           title: const Text('Ese catálogo ya existe'),
           content: Text(
             '«${p.basename(destino)}» ya existe. Si ya importaste antes «${cba.name}» en él, '
@@ -496,7 +497,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
-      icon: const Icon(Icons.check_circle_outline, color: Colors.green),
+      icon: const Icono(Icons.check_circle_outline, color: Colors.green),
       title: const Text('Catálogo de CD Bank importado'),
       content: _Tabla([
         ('Grupos', miles(res.grupos)),
@@ -1066,7 +1067,7 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                       ),
                     ),
                     TextButton.icon(
-                      icon: const Icon(Icons.checklist, size: 18),
+                      icon: const Icono(Icons.checklist, size: 18),
                       onPressed: _examinando ? null : _elegirCarpetas,
                       label: const Text('Elegir qué se lee…'),
                     ),
@@ -1179,7 +1180,7 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
           builder: (context, _) {
             final actualizar = _actualizar && !_dest.esOtro;
             return FilledButton.icon(
-              icon: Icon(actualizar ? Icons.sync : Icons.add),
+              icon: Icono(actualizar ? Icons.sync : Icons.add),
               label: Text(actualizar ? 'Actualizar' : 'Añadir'),
               onPressed: _dest.cargando || _examinando || (!actualizar && !_porSeparado && _nombre.text.trim().isEmpty)
                   ? null
@@ -1222,7 +1223,7 @@ class _Aviso extends StatelessWidget {
     ),
     child: Row(
       children: [
-        Icon(Icons.warning_amber, color: Colors.amber.shade800),
+        Icono(Icons.warning_amber, color: Colors.amber.shade800),
         const SizedBox(width: 8),
         Expanded(child: Text(texto)),
       ],
