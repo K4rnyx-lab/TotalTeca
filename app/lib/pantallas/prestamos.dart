@@ -174,6 +174,7 @@ Future<void> devolverPrestamo(BuildContext context, EstadoApp e, Prestamo x) asy
   final ok = await showDialog<bool>(
     context: context,
     builder: (d) => AlertDialog(
+      scrollable: true,
       icon: const Icon(Icons.assignment_return_outlined),
       title: Text('Devolver «${x.nombreUnidad}»'),
       content: SizedBox(
@@ -338,6 +339,7 @@ Future<List<String>?> _pedirDosCampos(
       }
 
       return AlertDialog(
+        scrollable: true,
         icon: Icon(icono),
         title: Text(titulo),
         content: SizedBox(
@@ -451,6 +453,7 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
       ..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
     final u = widget.unidad;
     return AlertDialog(
+      scrollable: true,
       icon: const Icon(Icons.handshake_outlined),
       title: Text(u == null ? 'Prestar una unidad' : 'Prestar «${u.nombre}»'),
       content: SizedBox(
@@ -554,6 +557,7 @@ Future<void> _editarPrestamo(BuildContext context, EstadoApp e, Prestamo x) asyn
   final ok = await showDialog<bool>(
     context: context,
     builder: (d) => AlertDialog(
+      scrollable: true,
       icon: const Icon(Icons.edit_calendar_outlined),
       title: Text('Préstamo de «${x.nombreUnidad}»'),
       content: SizedBox(
@@ -617,6 +621,7 @@ Future<void> exportarPrestamos(BuildContext context, EstadoApp e, String formato
   await showDialog<void>(
     context: context,
     builder: (d) => AlertDialog(
+      scrollable: true,
       icon: const Icon(Icons.check_circle_outline, color: Colors.green),
       title: const Text('Exportado'),
       content: SizedBox(
@@ -1440,7 +1445,7 @@ class _DialogoElegirUnidadesState extends State<_DialogoElegirUnidades> {
       title: Text('Unidades en «${widget.ubicacion.nombre}»'),
       content: SizedBox(
         width: 480,
-        height: 440,
+        height: (MediaQuery.sizeOf(context).height - 280).clamp(160.0, 440.0),
         child: Column(
           children: [
             TextField(

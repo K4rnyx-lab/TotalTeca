@@ -35,6 +35,10 @@ class _VistaCatalogoState extends State<VistaCatalogo> {
     return LayoutBuilder(
       builder: (context, caja) {
         final ancho = _anchoArbol.clamp(200.0, caja.maxWidth * 0.6);
+        // Con poco alto (ventana pequeña o muchos avisos), el panel de unidades y la ficha
+        // encogen para que el árbol y la lista sigan viéndose; ambos se desplazan por dentro.
+        final alto = caja.maxHeight;
+        final altoFicha = (alto * 0.3).clamp(0.0, 170.0);
         return Row(
           children: [
             SizedBox(
@@ -44,7 +48,10 @@ class _VistaCatalogoState extends State<VistaCatalogo> {
                   _BarraArbol(estado: widget.estado),
                   Expanded(child: ArbolCatalogo(estado: widget.estado)),
                   const Divider(height: 1),
-                  PanelUnidades(estado: widget.estado),
+                  PanelUnidades(
+                    estado: widget.estado,
+                    altoMaximo: (alto * 0.4 - 60 * MediaQuery.textScalerOf(context).scale(1)).clamp(40.0, 220.0),
+                  ),
                 ],
               ),
             ),
@@ -63,7 +70,11 @@ class _VistaCatalogoState extends State<VistaCatalogo> {
                   const Divider(),
                   Expanded(child: ListaContenido(estado: widget.estado)),
                   const Divider(),
-                  SizedBox(height: 170, child: FichaRapida(estado: widget.estado)),
+                  if (altoFicha >= 80)
+                    SizedBox(
+                      height: altoFicha,
+                      child: FichaRapida(estado: widget.estado),
+                    ),
                 ],
               ),
             ),

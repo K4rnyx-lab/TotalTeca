@@ -170,6 +170,7 @@ Future<void> _copiarOMover(BuildContext context, EstadoApp e, Arrastre o, Sesion
   final r = await showDialog<bool>(
     context: context,
     builder: (d) => AlertDialog(
+      scrollable: true,
       title: Text(mismo ? 'Copiar como unidad nueva' : 'Copiar o mover a otro catálogo'),
       content: Text(
         '¿Qué quieres hacer con $que en $donde?'

@@ -368,6 +368,7 @@ Future<String?> _pedirNombre(BuildContext context, String titulo, String actual)
   return showDialog<String>(
     context: context,
     builder: (d) => AlertDialog(
+      scrollable: true,
       title: Text(titulo),
       content: SizedBox(
         width: 420,
@@ -517,7 +518,7 @@ Future<(int?,)?> _elegirGrupo(
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         content: SizedBox(
           width: 420,
-          height: 360,
+          height: (MediaQuery.sizeOf(context).height - 280).clamp(160.0, 360.0),
           child: ListView(
             children: [
               fila(null, ninguno, Icons.inventory_2_outlined, 0),
@@ -599,6 +600,7 @@ Future<T?> _confirmarEliminar<T>(
       final cs = Theme.of(d).colorScheme;
       final t = Theme.of(d).textTheme;
       return AlertDialog(
+        scrollable: true,
         icon: Icon(Icons.delete_outline, color: cs.error),
         title: Text(titulo),
         content: SizedBox(
@@ -769,6 +771,7 @@ Future<void> eliminarArchivoCatalogo(BuildContext context, EstadoApp e) async {
   final uno = await showDialog<bool>(
     context: context,
     builder: (d) => AlertDialog(
+      scrollable: true,
       icon: Icon(Icons.delete_forever_outlined, color: cs.error),
       title: Text('Eliminar el catálogo «${c.nombre}»'),
       content: Column(
@@ -856,6 +859,7 @@ Future<void> editarNotasEntrada(BuildContext context, EstadoApp e, Entrada x) as
   final ok = await showDialog<bool>(
     context: context,
     builder: (d) => AlertDialog(
+      scrollable: true,
       title: Text('«${x.nombre}»'),
       content: SizedBox(
         width: 480,

@@ -288,6 +288,7 @@ Future<({String nombre, int color})?> _dialogoEtiqueta(
         }
 
         return AlertDialog(
+          scrollable: true,
           title: Text(titulo),
           content: SizedBox(
             width: 380,
@@ -362,7 +363,7 @@ Future<void> gestionarEtiquetas(BuildContext context, EstadoApp e) async {
           title: const Text('Etiquetas'),
           content: SizedBox(
             width: 460,
-            height: 360,
+            height: (MediaQuery.sizeOf(context).height - 280).clamp(160.0, 360.0),
             child: etiquetas.isEmpty
                 ? const Center(
                     child: Text(

@@ -1,5 +1,6 @@
 // TotalTeca 2026 – módulo Informes: las tres pestañas del cuadro «Informes» de
 // CD Bank como plantillas, en 8 formatos.
+
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -12,6 +13,7 @@ import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import '../util/ayuda_raton.dart';
 import 'acciones.dart';
+import 'adaptable.dart';
 import 'catalogo_vista.dart' show ayudaNodo, ayudaEntrada;
 import 'iconos.dart';
 
@@ -102,6 +104,7 @@ Future<void> avisarInformeCreado(BuildContext context, EstadoApp e, String ruta,
   await showDialog<void>(
     context: context,
     builder: (d) => AlertDialog(
+      scrollable: true,
       icon: const Icon(Icons.check_circle_outline, color: Colors.green),
       title: const Text('Informe creado'),
       content: SelectableText(ruta),
@@ -507,14 +510,12 @@ class _VistaInformesState extends State<VistaInformes> {
               const Divider(),
               Padding(
                 padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Tamaños legibles y caracteres originales (tildes, ñ…) en todos los formatos.',
-                        style: TextStyle(color: cs.onSurfaceVariant),
-                      ),
-                    ),
+                child: BarraAdaptable(
+                  principal: Text(
+                    'Tamaños legibles y caracteres originales (tildes, ñ…) en todos los formatos.',
+                    style: TextStyle(color: cs.onSurfaceVariant),
+                  ),
+                  acciones: [
                     if (_tipo == 'seleccion') ...[
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
