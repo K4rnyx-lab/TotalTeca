@@ -13,6 +13,7 @@ Sobre un grupo, una unidad, una carpeta o un archivo aparece un menú con lo que
 
 - **Cambiar nombre…** (F2, o un clic sobre lo que ya está elegido, como en Windows).
 - **Mover a otro grupo…**, **Copiar** o **Mover a otro catálogo o grupo…**. Al copiar una carpeta a un grupo, pasa a ser una unidad nueva.
+- **Juntar con otra unidad…** (en una unidad): su contenido pasa a la unidad que elijas. Las carpetas con el mismo nombre se juntan en una; si un archivo está en las dos, se queda el más reciente; lo demás se añade. Puedes quitar después la unidad de origen para que quede una sola. Al copiar, mover, pegar o soltar una unidad donde ya hay otra con el mismo nombre, también se ofrece **Juntar con la existente**. Se deshace con Ctrl+Z.
 - **Eliminar…** (Supr): siempre pregunta antes. Solo se quita del catálogo; tus discos no se tocan. Al eliminar un grupo eliges entre eliminar solo el grupo (sus unidades pasan arriba) o el grupo y sus unidades.
 - **Etiquetas** y **Valoración** (ver [Etiquetas, estrellas y notas](#marcas)).
 - **Comentario y nombres alternativos…**: la búsqueda también encuentra el archivo por esos nombres.

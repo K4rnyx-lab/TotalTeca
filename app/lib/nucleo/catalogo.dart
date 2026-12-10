@@ -521,6 +521,40 @@ class Catalogo {
     }
   }
 
+  /// Junta el contenido de [unidad] (o solo de su [carpeta]) en la unidad [en] de [destino] (puede ser
+  /// este mismo catálogo): las carpetas con el mismo nombre se juntan, de un archivo repetido se queda
+  /// el más reciente y lo demás se añade. Esta unidad no cambia. Devuelve cuántos archivos se añadieron,
+  /// se sustituyeron por uno más reciente y se quedaron como estaban.
+  Future<({int anadidos, int sustituidos, int iguales})> juntarEn(
+    Catalogo destino,
+    int unidad, {
+    int? carpeta,
+    required int en,
+  }) async {
+    final otro = !identical(destino, this);
+    if (otro) destino._comprobarLibre();
+    _comprobarLibre();
+    destino._paso('Juntar en una unidad');
+    final dst = destino._ptr.address;
+    if (otro) destino._ocupado = true;
+    try {
+      final texto = await _tarea((n, c) {
+        final r = n.mergeUnit(c, Pointer<TTCatalog>.fromAddress(dst), unidad, carpeta ?? -1, en);
+        if (r == nullptr) throw ErrorNucleo(n.ultimoError());
+        return n.tomar(r);
+      });
+      destino._cambio();
+      final j = jsonDecode(texto) as Map<String, dynamic>;
+      return (
+        anadidos: (j['added'] as num).toInt(),
+        sustituidos: (j['replaced'] as num).toInt(),
+        iguales: (j['kept'] as num).toInt(),
+      );
+    } finally {
+      if (otro) destino._ocupado = false;
+    }
+  }
+
   /// Carpetas, archivos y bytes de una carpeta con todas sus subcarpetas
   /// (en segundo plano: en carpetas enormes tarda algo).
   /// [reciente]: fecha (Unix) del archivo más nuevo que contiene (0 si no hay).
