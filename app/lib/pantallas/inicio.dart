@@ -9,6 +9,7 @@ import '../nucleo/catalogo.dart';
 import '../util/formato.dart';
 import '../util/ayuda_raton.dart';
 import 'acciones.dart';
+import 'colecciones.dart';
 import 'logo.dart';
 import 'panel_unidades.dart';
 import 'emoji.dart';
@@ -21,10 +22,12 @@ class Inicio extends StatelessWidget {
     required this.abrir,
     required this.importar,
     required this.abrirReciente,
+    this.abrirColeccion,
+    this.abrirColeccionReciente,
   });
   final EstadoApp estado;
-  final VoidCallback? nuevo, abrir, importar;
-  final void Function(String ruta)? abrirReciente;
+  final VoidCallback? nuevo, abrir, importar, abrirColeccion;
+  final void Function(String ruta)? abrirReciente, abrirColeccionReciente;
 
   @override
   Widget build(BuildContext context) {
@@ -144,6 +147,12 @@ class Inicio extends StatelessWidget {
                       'Trae tu catálogo .cba con sus grupos, unidades y archivos.',
                       importar,
                     ),
+                    grande(
+                      Icons.collections_bookmark_outlined,
+                      'Abrir colección',
+                      'Abre de una vez varios catálogos guardados juntos (.ttcol).',
+                      abrirColeccion,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -151,7 +160,17 @@ class Inicio extends StatelessWidget {
                 // desplazar); si no, uno debajo del otro.
                 LayoutBuilder(
                   builder: (context, caja) {
-                    final recientesW = recientes.isEmpty ? null : _recientes(context, abierto);
+                    final hayColecciones = estado.ajustes.coleccionesRecientes.isNotEmpty;
+                    final recientesW = recientes.isEmpty && !hayColecciones
+                        ? null
+                        : Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (recientes.isNotEmpty) _recientes(context, abierto),
+                              if (recientes.isNotEmpty && hayColecciones) const SizedBox(height: 12),
+                              if (hayColecciones) _colecciones(context),
+                            ],
+                          );
                     final panel = Card(
                       clipBehavior: Clip.antiAlias,
                       child: PanelUnidades(estado: estado, altoMaximo: 300),
@@ -188,6 +207,74 @@ class Inicio extends StatelessWidget {
   void _continuar(SesionCatalogo s) {
     estado.activar(s);
     estado.verCatalogo();
+  }
+
+  /// «Colecciones recientes»: cada una abre de una vez todos sus catálogos.
+  Widget _colecciones(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('Colecciones recientes', style: t.titleSmall),
+        const SizedBox(height: 6),
+        Card(
+          child: Column(
+            children: [
+              for (final r in estado.ajustes.coleccionesRecientes)
+                Builder(
+                  builder: (context) {
+                    final existe = File(r).existsSync();
+                    var n = 0;
+                    if (existe) {
+                      try {
+                        n = leerColeccion(r).length;
+                      } catch (_) {}
+                    }
+                    return AyudaRaton(
+                      mensaje: r,
+                      child: ListTile(
+                        dense: true,
+                        visualDensity: VisualDensity.compact,
+                        leading: Icono(
+                          existe ? Icons.collections_bookmark_outlined : Icons.link_off,
+                          color: existe ? null : cs.error,
+                        ),
+                        title: Text(nombreColeccion(r)),
+                        subtitle: Text(
+                          existe
+                              ? '$n ${n == 1 ? 'catálogo' : 'catálogos'} · ${p.dirname(r)}'
+                              : '${p.dirname(r)} · no se encuentra (¿disco desconectado?)',
+                          overflow: TextOverflow.ellipsis,
+                          style: existe ? null : TextStyle(color: cs.error),
+                        ),
+                        onTap: abrirColeccionReciente == null ? null : () => abrirColeccionReciente!(r),
+                        trailing: IconButton(
+                          tooltip: 'Quitar de la lista (el archivo no se borra)',
+                          icon: const Icono(Icons.close, size: 18),
+                          onPressed: () async {
+                            final ok = await confirmar(
+                              context,
+                              'Quitar de la lista de colecciones',
+                              '¿Quitar «${nombreColeccion(r)}» de la lista?\n\nEl archivo no se borra: puedes volver '
+                                  'a abrirla con «Abrir colección».',
+                              si: 'Quitar',
+                            );
+                            if (ok) {
+                              estado.ajustes.quitarColeccionReciente(r);
+                              estado.avisar();
+                            }
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _recientes(BuildContext context, Catalogo? abierto) {

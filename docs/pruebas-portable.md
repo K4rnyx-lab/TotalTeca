@@ -194,3 +194,10 @@ lo que se haga después (arrastrar con asa ⠿, atajos Ctrl+C/X/V/Z/Y, unir cat�
   hojas (Duplicados), hojas con pestañas (Informes), libros + (Nuevo catálogo), camión (Mover), puzle (Unir),
   balanza (Comparar), ventana (Programa), consola (Código). Sin cuadrados de fondo. Menú del tema: «Iconos de
   colores» / «Iconos clásicos (de un solo color)» (ajuste `iconos_colores`).
+- Colecciones (10/12/2026): `pantallas/colecciones.dart`. Archivo .ttcol (JSON) con la ruta de cada catálogo relativa
+  a la colección y la absoluta. «Abrir colección» en Inicio (cuarta tarjeta) y en el menú del hueco del árbol;
+  «Colecciones recientes» en Inicio (con nº de catálogos y X con confirmación) y en ese menú; «Guardar los abiertos
+  como colección…» en el menú del hueco y en el de la raíz (los catálogos nuevos sin archivo se guardan antes).
+  Al abrirla: pregunta «Añadirla a los abiertos / Cerrar los abiertos y abrir solo esta» (los que están en la colección
+  no se cierran); si faltan catálogos, los enseña y ofrece «Quitarlos de la colección» o «Dejarla como está». Un .ttcol
+  pasado al programa (doble clic) abre la colección. Prueba: app/test/colecciones_test.dart.
