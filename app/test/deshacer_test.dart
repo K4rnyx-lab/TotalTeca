@@ -101,4 +101,78 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     debugDefaultTargetPlatformOverride = null;
   });
+
+  testWidgets('Ctrl+C / Ctrl+X / Ctrl+V copian, mueven y se deshacen', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_pegar_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final datos = Directory(p.join(dir.path, 'datos'))..createSync();
+    Directory(p.join(datos.path, 'Viajes')).createSync();
+    File(p.join(datos.path, 'Viajes', 'playa.jpg')).writeAsStringSync('x');
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.pumpWidget(TotalTecaApp(estado: e));
+    await tester.runAsync(() => e.abrir(p.join(dir.path, 'Prueba.tteca')));
+    final c = e.catalogo!;
+    final u = (await tester.runAsync(() => c.anadirUnidad(datos.path, nombre: 'Disco A')))!;
+    final g = c.crearGrupo('Fotos');
+    e.recargar();
+    e.verCatalogo();
+    await tester.pumpAndSettle();
+
+    Future<void> esperar() async {
+      for (var i = 0; i < 100 && e.tarea != null; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> atajo(LogicalKeyboardKey k) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(k);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+    }
+
+    // Pegar sin haber copiado nada: solo avisa.
+    await atajo(LogicalKeyboardKey.keyV);
+    expect(find.textContaining('No hay nada copiado'), findsOneWidget);
+
+    // Copiar la unidad y pegarla en «Fotos»: pregunta y hace una copia.
+    e.seleccionar(NodoUnidad(u));
+    await atajo(LogicalKeyboardKey.keyC);
+    expect(find.textContaining('Copiado: «Disco A»'), findsOneWidget);
+    e.seleccionar(NodoGrupo(g));
+    await atajo(LogicalKeyboardKey.keyV);
+    expect(find.textContaining('¿Copiar «Disco A» en el grupo «Fotos»?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Copiar'));
+    await esperar();
+    expect(e.unidades.length, 2);
+    expect(e.unidadesDeGrupo(g).map((x) => x.nombre), ['Disco A']);
+    expect(c.historial.deshacer, 'Copiar «Disco A»');
+
+    // Cortar la original (en «Sin grupo») y pegarla en «Fotos»: la mueve.
+    e.seleccionar(NodoUnidad(u));
+    await atajo(LogicalKeyboardKey.keyX);
+    e.seleccionar(NodoGrupo(g));
+    await atajo(LogicalKeyboardKey.keyV);
+    expect(find.textContaining('¿Mover «Disco A» al grupo «Fotos»?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Mover'));
+    await esperar();
+    expect(e.unidadesSinGrupo(), isEmpty);
+    expect(e.unidadesDeGrupo(g).length, 2);
+
+    // Ctrl+Z deshace el movimiento: vuelve a «Sin grupo».
+    await atajo(LogicalKeyboardKey.keyZ);
+    await tester.tap(find.widgetWithText(FilledButton, 'Deshacer'));
+    await esperar();
+    expect(e.unidadesSinGrupo().map((x) => x.id), [u]);
+
+    e.cerrarTodos();
+    await tester.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
+  });
 }

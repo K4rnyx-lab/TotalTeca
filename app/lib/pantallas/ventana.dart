@@ -16,6 +16,7 @@ import '../util/antiguedad.dart';
 import '../util/formato.dart';
 import '../util/conectadas.dart';
 import 'acciones.dart';
+import 'portapapeles.dart';
 import 'ayuda.dart';
 import 'buscar.dart';
 import 'duplicados.dart';
@@ -429,6 +430,9 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   VoidCallback? _con(Future<void> Function(BuildContext, EstadoApp) f, {bool necesitaCatalogo = true}) =>
       (!_libre || (necesitaCatalogo && !_hayCatalogo)) ? null : () => f(context, estado);
 
+  VoidCallback? _enArbol(Future<void> Function(BuildContext, EstadoApp) f) =>
+      estado.enInicio || estado.modulo != Modulo.catalogo ? null : _con(f);
+
   Map<ShortcutActivator, VoidCallback> _atajos() {
     void ejecutar(VoidCallback? f) => f?.call();
     return {
@@ -445,6 +449,11 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       const SingleActivator(LogicalKeyboardKey.f5): () => ejecutar(_con(actualizarUnidad)),
       const SingleActivator(LogicalKeyboardKey.keyG, control: true): () => ejecutar(_con(nuevoGrupo)),
       const SingleActivator(LogicalKeyboardKey.keyZ, control: true): () => ejecutar(_con(deshacerCambio)),
+      // Copiar, cortar y pegar grupos, unidades y carpetas: solo en la vista del catálogo.
+      const SingleActivator(LogicalKeyboardKey.keyC, control: true): () => ejecutar(_enArbol(copiarElegido)),
+      const SingleActivator(LogicalKeyboardKey.keyX, control: true): () =>
+          ejecutar(_enArbol((c, e) => copiarElegido(c, e, cortar: true))),
+      const SingleActivator(LogicalKeyboardKey.keyV, control: true): () => ejecutar(_enArbol(pegar)),
       const SingleActivator(LogicalKeyboardKey.keyY, control: true): () =>
           ejecutar(_con((c, e) => deshacerCambio(c, e, rehacer: true))),
       const SingleActivator(LogicalKeyboardKey.keyZ, control: true, shift: true): () =>
@@ -562,12 +571,14 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         'Deshacer',
         deshacer.isEmpty ? 'Deshacer (Ctrl+Z): no hay nada que deshacer' : 'Deshacer «$deshacer» (Ctrl+Z)',
         deshacer.isEmpty ? null : _con(deshacerCambio),
+        soloIcono: true,
       ),
       _Boton(
         Icons.redo,
         'Rehacer',
         rehacer.isEmpty ? 'Rehacer (Ctrl+Y): no hay nada que rehacer' : 'Rehacer «$rehacer» (Ctrl+Y)',
         rehacer.isEmpty ? null : _con((c, e) => deshacerCambio(c, e, rehacer: true)),
+        soloIcono: true,
       ),
     ];
   }
@@ -659,15 +670,18 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
 }
 
 class _Boton extends StatelessWidget {
-  const _Boton(this.icono, this.texto, this.ayuda, this.accion);
+  const _Boton(this.icono, this.texto, this.ayuda, this.accion, {this.soloIcono = false});
   final IconData icono;
   final String texto, ayuda;
   final VoidCallback? accion;
 
+  /// Siempre solo con el icono (el nombre sale al pasar el ratón), para que la barra quepa.
+  final bool soloIcono;
+
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: _BotonesCompactos.de(context) ? '$texto: $ayuda' : ayuda,
-    child: _BotonesCompactos.de(context)
+    message: _BotonesCompactos.de(context) && !soloIcono ? '$texto: $ayuda' : ayuda,
+    child: _BotonesCompactos.de(context) || soloIcono
         ? IconButton(onPressed: accion, icon: Icono(icono, size: 20))
         : TextButton.icon(onPressed: accion, icon: Icono(icono, size: 20), label: Text(texto)),
   );
