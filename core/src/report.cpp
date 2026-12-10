@@ -330,6 +330,7 @@ ReportTable report_units(Catalog& cat, const UnitsReportOptions& opt, const Text
     std::string last_group;
     for (auto& u : cat.units()) {
         if (opt.group_id && !allowed.count(u.id)) continue;
+        if (!opt.only_units.empty() && !opt.only_units.count(u.id)) continue;
         int64_t folders = counts.count(u.id) ? counts[u.id].first : 0;
         int64_t files = counts.count(u.id) ? counts[u.id].second : 0;
         std::string g = unit_group.count(u.id) ? unit_group[u.id] : "";
@@ -821,7 +822,7 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
     return t;
 }
 
-ReportTable report_space(Catalog& cat, const TextOptions& txt) {
+ReportTable report_space(Catalog& cat, const TextOptions& txt, const std::set<int64_t>& only_units) {
     ReportTable t;
     t.title = "Espacio en las unidades";
     t.subtitle = "Generado el " + today_label(txt) + " por TotalTeca 2026";
@@ -829,6 +830,7 @@ ReportTable report_space(Catalog& cat, const TextOptions& txt) {
     t.right_align = {false, true, true, true, true};
     int64_t tc = 0, tu = 0, tf = 0;
     for (auto& u : cat.units()) {
+        if (!only_units.empty() && !only_units.count(u.id)) continue;
         t.rows.push_back({txtf(u.name, txt), human_size(u.capacity, txt.size_base, txt.numbers),
                           human_size(u.used, txt.size_base, txt.numbers),
                           human_size(u.free_space, txt.size_base, txt.numbers), pct(u.used, u.capacity, txt.numbers)});

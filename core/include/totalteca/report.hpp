@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -57,6 +58,7 @@ struct ReportTable {
 struct UnitsReportOptions {
     std::optional<int64_t> group_id;  // solo este grupo (y sus subgrupos)
     bool group_name_every_row = false;
+    std::set<int64_t> only_units;  // vacío = todas; si no, solo estas (elegidas en el árbol de Informes)
 };
 ReportTable report_units(Catalog& cat, const UnitsReportOptions& opt, const TextOptions& txt);
 
@@ -73,7 +75,7 @@ struct ListingOptions {
 };
 ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOptions& txt);
 
-ReportTable report_space(Catalog& cat, const TextOptions& txt);
+ReportTable report_space(Catalog& cat, const TextOptions& txt, const std::set<int64_t>& only_units = {});
 
 // Informe de lo seleccionado: catálogos, grupos, unidades, carpetas y archivos, de uno o varios
 // catálogos. Cada contenedor sale en negrita, con su tipo delante («Grupo: Discos duros») y,

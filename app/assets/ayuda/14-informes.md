@@ -6,9 +6,9 @@ Crea listas de tu catálogo para imprimirlas, compartirlas o abrirlas en otros p
 
 ## Tipos de informe
 
-- **Informe por unidades**: una fila por unidad con nombre, soporte, archivos, tamaño y fechas.
-- **Lista de archivos**: el contenido de una unidad o carpeta, con o sin subcarpetas. Con subcarpetas puede salir **en árbol** (por niveles, carpetas en negrita) o **en lista** con una columna «Carpeta».
-- **Espacio usado**: cuánto ocupa cada unidad y cuánto queda libre.
+- **Informe por unidades**: una fila por unidad con nombre, soporte, archivos, tamaño y fechas. En el árbol «Qué unidades» marcas el catálogo, grupos o unidades; si no marcas nada, entran todas.
+- **Lista de archivos**: el contenido de una unidad o carpeta, con o sin subcarpetas. Se elige en el árbol «Qué listar» (empieza con la que tengas abierta en el catálogo). Con subcarpetas puede salir **en árbol** (por niveles, carpetas en negrita) o **en lista** con una columna «Carpeta».
+- **Espacio usado**: cuánto ocupa cada unidad y cuánto queda libre, con el mismo árbol «Qué unidades».
 - **Lo que elijas**: uno o varios catálogos, grupos, unidades, carpetas o archivos que marques con casillas (también lo marcado en el catálogo con **Seleccionar**, Ctrl+clic o el botón derecho). Puede juntar varios catálogos abiertos.
 - **Duplicados** y **Estadísticas** se crean desde sus pantallas.
 

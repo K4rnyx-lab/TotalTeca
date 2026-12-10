@@ -726,6 +726,12 @@ class Catalogo {
     if (r != 0) throw ErrorNucleo(n.ultimoError());
   });
 
+  /// Informe «unidades» o «espacio» solo con las unidades [unidades] (vacío = todas).
+  Future<void> informeUnidades(String tipo, String formato, String destino, Iterable<int> unidades) => _tarea((n, c) {
+    final r = conCadenas([tipo, formato, destino, unidades.join(',')], (s) => n.reportUnits(c, s[0], s[1], s[2], s[3]));
+    if (r != 0) throw ErrorNucleo(n.ultimoError());
+  });
+
   /// Informe de lo seleccionado en uno o varios catálogos. [elementos]: líneas
   /// «índice_catálogo tipo id» (ver tt_report_selection). Los catálogos deben estar libres.
   static Future<void> informeSeleccion(
