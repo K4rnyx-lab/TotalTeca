@@ -221,3 +221,6 @@ lo que se haga después (arrastrar con asa ⠿, atajos Ctrl+C/X/V/Z/Y, unir cat�
   «Qué listar»: una unidad o carpeta con botón de opción (solo carpetas a la vista; empieza en la abierta en el
   catálogo, ya desplegada); elegirla no marca nada. Con varios catálogos abiertos, botones para elegir cuál se ve.
   Prueba: app/test/informes_arbol_test.dart.
+- Apuntado (pedido por el usuario el 10/12/2026): que nada quede en «Sin grupo» sin más. Antes de que algo vaya a
+  «Sin grupo» (añadir una unidad sin elegir grupo, importar, pegar o soltar en la raíz), sugerir un nombre de grupo o
+  ponerle uno por defecto con otro nombre que no sea «Sin grupo». Pendiente de decidir con el usuario cómo.
