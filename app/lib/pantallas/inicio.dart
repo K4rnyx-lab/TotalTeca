@@ -82,8 +82,11 @@ class Inicio extends StatelessWidget {
             abrirColeccion,
           ),
         ];
+        if (estiloContinuar == 3) {
+          tarjetas.insertAll(0, [for (final ses in estado.sesiones) _tarjetaContinuar(context, ses)]);
+        }
         // 4 por fila; en ventanas estrechas, 2 (o 1). Las de una fila, todas igual de altas.
-        final porFila = ancho >= 860 ? 4 : (ancho >= 420 ? 2 : 1);
+        final porFila = ancho >= 860 ? (tarjetas.length == 5 && ancho >= 1100 ? 5 : 4) : (ancho >= 420 ? 2 : 1);
         return SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
@@ -101,47 +104,57 @@ class Inicio extends StatelessWidget {
                   Text('Catalogador Y Gestor Multimedia', style: t.titleSmall),
                   const SizedBox(height: 16),
                   // Una tarjeta por cada catálogo ses.catalogo!.
-                  for (final ses in estado.sesiones) ...[
-                    SizedBox(
-                      width: ancho,
-                      child: Card(
-                        color: Theme.of(context).colorScheme.secondaryContainer,
-                        child: ListTile(
-                          dense: true,
-                          visualDensity: VisualDensity.compact,
-                          selected: identical(ses, estado.sesion) && estado.sesiones.length > 1,
-                          leading: const Icono(Icons.library_books_outlined, size: 26),
-                          title: Text('Continuar con «${ses.catalogo!.nombre}»', style: t.titleMedium),
-                          subtitle: Text(
-                            '${ses.catalogo!.cambiosSinGuardar ? 'Cambios sin guardar · ' : ''}${ses.catalogo!.ruta}',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          onTap: () => _continuar(ses),
-                          trailing: Wrap(
-                            spacing: 4,
-                            children: [
-                              FilledButton.icon(
-                                icon: const Icono(Icons.arrow_forward),
-                                onPressed: () => _continuar(ses),
-                                label: const Text('Continuar'),
-                              ),
-                              OutlinedButton(
-                                onPressed: estado.tarea != null
-                                    ? null
-                                    : () {
-                                        estado.activar(ses);
-                                        cerrarCatalogo(context, estado);
-                                      },
-                                child: const Text('Cerrar catálogo'),
-                              ),
-                            ],
+                  if (estiloContinuar == 0)
+                    for (final ses in estado.sesiones) ...[
+                      SizedBox(
+                        width: ancho,
+                        child: Card(
+                          color: Theme.of(context).colorScheme.secondaryContainer,
+                          child: ListTile(
+                            dense: true,
+                            visualDensity: VisualDensity.compact,
+                            selected: identical(ses, estado.sesion) && estado.sesiones.length > 1,
+                            leading: const Icono(Icons.library_books_outlined, size: 26),
+                            title: Text('Continuar con «${ses.catalogo!.nombre}»', style: t.titleMedium),
+                            subtitle: Text(
+                              '${ses.catalogo!.cambiosSinGuardar ? 'Cambios sin guardar · ' : ''}${ses.catalogo!.ruta}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            onTap: () => _continuar(ses),
+                            trailing: Wrap(
+                              spacing: 4,
+                              children: [
+                                FilledButton.icon(
+                                  icon: const Icono(Icons.arrow_forward),
+                                  onPressed: () => _continuar(ses),
+                                  label: const Text('Continuar'),
+                                ),
+                                OutlinedButton(
+                                  onPressed: estado.tarea != null
+                                      ? null
+                                      : () {
+                                          estado.activar(ses);
+                                          cerrarCatalogo(context, estado);
+                                        },
+                                  child: const Text('Cerrar catálogo'),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
+                      const SizedBox(height: 4),
+                    ],
+                  if (estiloContinuar == 2 && estado.sesiones.isNotEmpty) ...[
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: [for (final ses in estado.sesiones) _pildora(context, ses)],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 12),
                   ],
-                  if (estado.sesiones.isNotEmpty) const SizedBox(height: 8),
+                  if (estado.sesiones.isNotEmpty && estiloContinuar == 0) const SizedBox(height: 8),
                   SizedBox(
                     width: ancho,
                     child: Column(
@@ -173,12 +186,17 @@ class Inicio extends StatelessWidget {
                         altoListaInicio,
                       );
                       final hayColecciones = estado.ajustes.coleccionesRecientes.isNotEmpty;
-                      final recientesW = recientes.isEmpty && !hayColecciones
+                      final recientesW =
+                          recientes.isEmpty && !hayColecciones && (estiloContinuar != 1 || estado.sesiones.isEmpty)
                           ? null
                           : _CuadroRecientes(
-                              catalogos: recientes.isEmpty ? const [] : _filasRecientes(context),
-                              colecciones: hayColecciones ? _filasColecciones(context) : const [],
-                              menuCatalogos: _menuRecientes(context),
+                              pestanas: [
+                                if (estiloContinuar == 1 && estado.sesiones.isNotEmpty)
+                                  ('Abiertos (${estado.sesiones.length})', _filasAbiertos(context), null),
+                                if (recientes.isNotEmpty)
+                                  ('Catálogos recientes', _filasRecientes(context), _menuRecientes(context)),
+                                if (hayColecciones) ('Colecciones recientes', _filasColecciones(context), null),
+                              ],
                               alto: altoLista,
                             );
                       final panel = Card(
@@ -215,6 +233,126 @@ class Inicio extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// Filas de la pestaña «Abiertos»: cada catálogo abierto, con Continuar y cerrar.
+  List<Widget> _filasAbiertos(BuildContext context) => [
+    for (final ses in estado.sesiones)
+      ListTile(
+        dense: true,
+        visualDensity: VisualDensity.compact,
+        leading: const Icono(Icons.library_books_outlined, size: 26),
+        title: Text(ses.catalogo!.nombre, style: Theme.of(context).textTheme.titleSmall),
+        subtitle: Text(
+          '${ses.catalogo!.cambiosSinGuardar ? 'Cambios sin guardar · ' : ''}${ses.catalogo!.ruta}',
+          overflow: TextOverflow.ellipsis,
+        ),
+        onTap: () => _continuar(ses),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FilledButton.icon(
+              icon: const Icono(Icons.arrow_forward, size: 18),
+              onPressed: () => _continuar(ses),
+              label: const Text('Continuar'),
+            ),
+            IconButton(
+              tooltip: 'Cerrar catálogo',
+              icon: const Icono(Icons.close, size: 18),
+              onPressed: estado.tarea != null ? null : () => _cerrar(context, ses),
+            ),
+          ],
+        ),
+      ),
+  ];
+
+  /// Botón redondeado «📚 Continuar con «X» → ✕» bajo el título.
+  Widget _pildora(BuildContext context, SesionCatalogo ses) {
+    final cs = Theme.of(context).colorScheme;
+    return Material(
+      color: cs.primaryContainer,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            onTap: () => _continuar(ses),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icono(Icons.library_books_outlined, size: 22),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Continuar con «${ses.catalogo!.nombre}»${ses.catalogo!.cambiosSinGuardar ? ' · sin guardar' : ''}',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(color: cs.onPrimaryContainer),
+                  ),
+                  const SizedBox(width: 6),
+                  Icono(Icons.arrow_forward, size: 18, color: cs.onPrimaryContainer),
+                ],
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Cerrar catálogo',
+            visualDensity: VisualDensity.compact,
+            icon: Icono(Icons.close, size: 18, color: cs.onPrimaryContainer),
+            onPressed: estado.tarea != null ? null : () => _cerrar(context, ses),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+    );
+  }
+
+  /// Tarjeta «Continuar» del mismo tamaño que las demás, resaltada.
+  Widget _tarjetaContinuar(BuildContext context, SesionCatalogo ses) {
+    final cs = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    return Card(
+      color: cs.primaryContainer,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _continuar(ses),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
+          child: Row(
+            children: [
+              const Icono(Icons.library_books_outlined, size: 30),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text('Continuar', style: t.titleMedium?.copyWith(color: cs.onPrimaryContainer)),
+                    const SizedBox(height: 2),
+                    Text(
+                      '«${ses.catalogo!.nombre}»${ses.catalogo!.cambiosSinGuardar ? ' · sin guardar' : ''}',
+                      style: t.bodySmall?.copyWith(color: cs.onPrimaryContainer),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Cerrar catálogo',
+                visualDensity: VisualDensity.compact,
+                icon: Icono(Icons.close, size: 18, color: cs.onPrimaryContainer),
+                onPressed: estado.tarea != null ? null : () => _cerrar(context, ses),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _cerrar(BuildContext context, SesionCatalogo ses) {
+    estado.activar(ses);
+    cerrarCatalogo(context, estado);
   }
 
   void _continuar(SesionCatalogo s) {
@@ -355,31 +493,26 @@ class Inicio extends StatelessWidget {
   }
 }
 
-/// Catálogos y colecciones recientes en un solo cuadro (con pestañas si hay de los dos). La lista
-/// es bajita si hay pocos y, a partir de unos cinco, se desplaza por dentro: así Inicio no necesita
-/// barra general y siempre se ven las tarjetas, los recientes y las unidades conectadas.
+/// Catálogos y colecciones recientes en un solo cuadro (con pestañas si hay de varias clases). La
+/// lista es bajita si hay pocos y, a partir de unos cinco, se desplaza por dentro: así Inicio no
+/// necesita barra general y siempre se ven las tarjetas, los recientes y las unidades conectadas.
 class _CuadroRecientes extends StatefulWidget {
-  const _CuadroRecientes({
-    required this.catalogos,
-    required this.colecciones,
-    required this.menuCatalogos,
-    required this.alto,
-  });
-  final List<Widget> catalogos, colecciones;
-  final Widget menuCatalogos;
+  const _CuadroRecientes({required this.pestanas, required this.alto});
+
+  /// Cada pestaña: título, filas y menú «⋮» (si tiene).
+  final List<(String, List<Widget>, Widget?)> pestanas;
   final double alto;
 
   @override
   State<_CuadroRecientes> createState() => _CuadroRecientesState();
 }
 
-class _CuadroRecientesState extends State<_CuadroRecientes> with SingleTickerProviderStateMixin {
-  late final _pestanas = TabController(length: 2, vsync: this)..addListener(() => setState(() {}));
+class _CuadroRecientesState extends State<_CuadroRecientes> {
+  var _elegida = 0;
   final _desplazar = ScrollController();
 
   @override
   void dispose() {
-    _pestanas.dispose();
     _desplazar.dispose();
     super.dispose();
   }
@@ -387,9 +520,30 @@ class _CuadroRecientesState extends State<_CuadroRecientes> with SingleTickerPro
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final hayCat = widget.catalogos.isNotEmpty, hayCol = widget.colecciones.isNotEmpty;
-    final verCatalogos = hayCat && (!hayCol || _pestanas.index == 0);
-    final filas = verCatalogos ? widget.catalogos : widget.colecciones;
+    final cs = Theme.of(context).colorScheme;
+    final n = widget.pestanas.length;
+    final i = _elegida.clamp(0, n - 1);
+    final (_, filas, menu) = widget.pestanas[i];
+    Widget pestana(int k) {
+      final si = k == i;
+      return InkWell(
+        onTap: si ? null : () => setState(() => _elegida = k),
+        child: Container(
+          height: 40,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: si ? cs.primary : Colors.transparent, width: 3)),
+          ),
+          child: Text(
+            widget.pestanas[k].$1,
+            style: t.titleSmall?.copyWith(color: si ? cs.primary : cs.onSurfaceVariant),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      );
+    }
+
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -399,25 +553,16 @@ class _CuadroRecientesState extends State<_CuadroRecientes> with SingleTickerPro
           Row(
             children: [
               const SizedBox(width: 48),
-              Expanded(
-                child: hayCat && hayCol
-                    ? TabBar(
-                        controller: _pestanas,
-                        dividerHeight: 0,
-                        labelStyle: t.titleSmall,
-                        tabs: const [
-                          Tab(height: 40, text: 'Catálogos recientes'),
-                          Tab(height: 40, text: 'Colecciones recientes'),
-                        ],
-                      )
-                    : SizedBox(
-                        height: 40,
-                        child: Center(
-                          child: Text(hayCat ? 'Catálogos recientes' : 'Colecciones recientes', style: t.titleSmall),
-                        ),
-                      ),
-              ),
-              if (verCatalogos) widget.menuCatalogos else const SizedBox(width: 48),
+              if (n > 1)
+                for (var k = 0; k < n; k++) Expanded(child: pestana(k))
+              else
+                Expanded(
+                  child: SizedBox(
+                    height: 40,
+                    child: Center(child: Text(widget.pestanas.first.$1, style: t.titleSmall)),
+                  ),
+                ),
+              menu ?? const SizedBox(width: 48),
             ],
           ),
           const Divider(height: 1),
@@ -434,6 +579,10 @@ class _CuadroRecientesState extends State<_CuadroRecientes> with SingleTickerPro
     );
   }
 }
+
+/// Forma de «Continuar con…» en Inicio (para elegir con el usuario): 0 franja, 1 pestaña
+/// «Abiertos», 2 botones bajo el título, 3 tarjeta junto a las demás.
+var estiloContinuar = 0;
 
 /// Alto máximo de las listas de Inicio (unos cinco elementos); con más, se desplazan por dentro.
 const altoListaInicio = 280.0;
