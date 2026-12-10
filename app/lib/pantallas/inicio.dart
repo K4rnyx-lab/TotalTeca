@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:flutter/rendering.dart';
 
 import '../estado.dart';
 import '../util/formato.dart';
@@ -82,11 +83,8 @@ class Inicio extends StatelessWidget {
             abrirColeccion,
           ),
         ];
-        if (estiloContinuar == 3) {
-          tarjetas.insertAll(0, [for (final ses in estado.sesiones) _tarjetaContinuar(context, ses)]);
-        }
         // 4 por fila; en ventanas estrechas, 2 (o 1). Las de una fila, todas igual de altas.
-        final porFila = ancho >= 860 ? (tarjetas.length == 5 && ancho >= 1100 ? 5 : 4) : (ancho >= 420 ? 2 : 1);
+        final porFila = ancho >= 860 ? 4 : (ancho >= 420 ? 2 : 1);
         return SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
@@ -103,58 +101,6 @@ class Inicio extends StatelessWidget {
                   Text('TotalTeca 2026', style: t.headlineSmall),
                   Text('Catalogador Y Gestor Multimedia', style: t.titleSmall),
                   const SizedBox(height: 16),
-                  // Una tarjeta por cada catálogo ses.catalogo!.
-                  if (estiloContinuar == 0)
-                    for (final ses in estado.sesiones) ...[
-                      SizedBox(
-                        width: ancho,
-                        child: Card(
-                          color: Theme.of(context).colorScheme.secondaryContainer,
-                          child: ListTile(
-                            dense: true,
-                            visualDensity: VisualDensity.compact,
-                            selected: identical(ses, estado.sesion) && estado.sesiones.length > 1,
-                            leading: const Icono(Icons.library_books_outlined, size: 26),
-                            title: Text('Continuar con «${ses.catalogo!.nombre}»', style: t.titleMedium),
-                            subtitle: Text(
-                              '${ses.catalogo!.cambiosSinGuardar ? 'Cambios sin guardar · ' : ''}${ses.catalogo!.ruta}',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            onTap: () => _continuar(ses),
-                            trailing: Wrap(
-                              spacing: 4,
-                              children: [
-                                FilledButton.icon(
-                                  icon: const Icono(Icons.arrow_forward),
-                                  onPressed: () => _continuar(ses),
-                                  label: const Text('Continuar'),
-                                ),
-                                OutlinedButton(
-                                  onPressed: estado.tarea != null
-                                      ? null
-                                      : () {
-                                          estado.activar(ses);
-                                          cerrarCatalogo(context, estado);
-                                        },
-                                  child: const Text('Cerrar catálogo'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                    ],
-                  if (estiloContinuar == 2 && estado.sesiones.isNotEmpty) ...[
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.center,
-                      children: [for (final ses in estado.sesiones) _pildora(context, ses)],
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  if (estado.sesiones.isNotEmpty && estiloContinuar == 0) const SizedBox(height: 8),
                   SizedBox(
                     width: ancho,
                     child: Column(
@@ -180,18 +126,14 @@ class Inicio extends StatelessWidget {
                   LayoutBuilder(
                     builder: (context, caja) {
                       // Las listas son tan altas como quepa en la ventana sin barra general (lo demás de
-                      // Inicio ocupa unos 410 px, más cada catálogo abierto), entre 120 y 280 px.
-                      final altoLista = (ventana.maxHeight - 410 - 62 * estado.sesiones.length).clamp(
-                        120.0,
-                        altoListaInicio,
-                      );
+                      // Inicio ocupa unos 410 px), entre 120 y 280 px.
+                      final altoLista = (ventana.maxHeight - 410).clamp(120.0, altoListaInicio);
                       final hayColecciones = estado.ajustes.coleccionesRecientes.isNotEmpty;
-                      final recientesW =
-                          recientes.isEmpty && !hayColecciones && (estiloContinuar != 1 || estado.sesiones.isEmpty)
+                      final recientesW = recientes.isEmpty && !hayColecciones && estado.sesiones.isEmpty
                           ? null
                           : _CuadroRecientes(
                               pestanas: [
-                                if (estiloContinuar == 1 && estado.sesiones.isNotEmpty)
+                                if (estado.sesiones.isNotEmpty)
                                   ('Abiertos (${estado.sesiones.length})', _filasAbiertos(context), null),
                                 if (recientes.isNotEmpty)
                                   ('Catálogos recientes', _filasRecientes(context), _menuRecientes(context)),
@@ -206,14 +148,7 @@ class Inicio extends StatelessWidget {
                       if (ancho >= 1000 && recientesW != null) {
                         return SizedBox(
                           width: ancho,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(child: recientesW),
-                              const SizedBox(width: 8),
-                              Expanded(child: panel),
-                            ],
-                          ),
+                          child: FilaMismoAlto(izquierda: recientesW, derecha: panel, separacion: 8),
                         );
                       }
                       return SizedBox(
@@ -265,90 +200,6 @@ class Inicio extends StatelessWidget {
         ),
       ),
   ];
-
-  /// Botón redondeado «📚 Continuar con «X» → ✕» bajo el título.
-  Widget _pildora(BuildContext context, SesionCatalogo ses) {
-    final cs = Theme.of(context).colorScheme;
-    return Material(
-      color: cs.primaryContainer,
-      shape: const StadiumBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          InkWell(
-            onTap: () => _continuar(ses),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icono(Icons.library_books_outlined, size: 22),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Continuar con «${ses.catalogo!.nombre}»${ses.catalogo!.cambiosSinGuardar ? ' · sin guardar' : ''}',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(color: cs.onPrimaryContainer),
-                  ),
-                  const SizedBox(width: 6),
-                  Icono(Icons.arrow_forward, size: 18, color: cs.onPrimaryContainer),
-                ],
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Cerrar catálogo',
-            visualDensity: VisualDensity.compact,
-            icon: Icono(Icons.close, size: 18, color: cs.onPrimaryContainer),
-            onPressed: estado.tarea != null ? null : () => _cerrar(context, ses),
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-    );
-  }
-
-  /// Tarjeta «Continuar» del mismo tamaño que las demás, resaltada.
-  Widget _tarjetaContinuar(BuildContext context, SesionCatalogo ses) {
-    final cs = Theme.of(context).colorScheme;
-    final t = Theme.of(context).textTheme;
-    return Card(
-      color: cs.primaryContainer,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => _continuar(ses),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
-          child: Row(
-            children: [
-              const Icono(Icons.library_books_outlined, size: 30),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('Continuar', style: t.titleMedium?.copyWith(color: cs.onPrimaryContainer)),
-                    const SizedBox(height: 2),
-                    Text(
-                      '«${ses.catalogo!.nombre}»${ses.catalogo!.cambiosSinGuardar ? ' · sin guardar' : ''}',
-                      style: t.bodySmall?.copyWith(color: cs.onPrimaryContainer),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: 'Cerrar catálogo',
-                visualDensity: VisualDensity.compact,
-                icon: Icono(Icons.close, size: 18, color: cs.onPrimaryContainer),
-                onPressed: estado.tarea != null ? null : () => _cerrar(context, ses),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   void _cerrar(BuildContext context, SesionCatalogo ses) {
     estado.activar(ses);
@@ -508,7 +359,8 @@ class _CuadroRecientes extends StatefulWidget {
 }
 
 class _CuadroRecientesState extends State<_CuadroRecientes> {
-  var _elegida = 0;
+  /// Pestaña elegida por su nombre (sin «(N)»): no cambia al aparecer o desaparecer «Abiertos».
+  String? _elegida;
   final _desplazar = ScrollController();
 
   @override
@@ -522,12 +374,13 @@ class _CuadroRecientesState extends State<_CuadroRecientes> {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     final n = widget.pestanas.length;
-    final i = _elegida.clamp(0, n - 1);
+    String clave(int k) => widget.pestanas[k].$1.split(' (').first;
+    final i = [for (var k = 0; k < n; k++) clave(k)].indexOf(_elegida ?? '').clamp(0, n - 1);
     final (_, filas, menu) = widget.pestanas[i];
     Widget pestana(int k) {
       final si = k == i;
       return InkWell(
-        onTap: si ? null : () => setState(() => _elegida = k),
+        onTap: si ? null : () => setState(() => _elegida = clave(k)),
         child: Container(
           height: 40,
           alignment: Alignment.center,
@@ -580,9 +433,69 @@ class _CuadroRecientesState extends State<_CuadroRecientes> {
   }
 }
 
-/// Forma de «Continuar con…» en Inicio (para elegir con el usuario): 0 franja, 1 pestaña
-/// «Abiertos», 2 botones bajo el título, 3 tarjeta junto a las demás.
-var estiloContinuar = 0;
-
 /// Alto máximo de las listas de Inicio (unos cinco elementos); con más, se desplazan por dentro.
 const altoListaInicio = 280.0;
+
+/// Dos recuadros uno al lado del otro con el mismo alto: el del más alto de los dos.
+class FilaMismoAlto extends MultiChildRenderObjectWidget {
+  FilaMismoAlto({super.key, required Widget izquierda, required Widget derecha, this.separacion = 8})
+    : super(children: [izquierda, derecha]);
+  final double separacion;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => RenderFilaMismoAlto(separacion);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderFilaMismoAlto renderObject) =>
+      renderObject.separacion = separacion;
+}
+
+class _DatosFila extends ContainerBoxParentData<RenderBox> {}
+
+class RenderFilaMismoAlto extends RenderBox
+    with ContainerRenderObjectMixin<RenderBox, _DatosFila>, RenderBoxContainerDefaultsMixin<RenderBox, _DatosFila> {
+  RenderFilaMismoAlto(this._separacion);
+  double _separacion;
+  set separacion(double v) {
+    if (v != _separacion) {
+      _separacion = v;
+      markNeedsLayout();
+    }
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _DatosFila) child.parentData = _DatosFila();
+  }
+
+  @override
+  void performLayout() {
+    final ancho = constraints.maxWidth;
+    final cada = ((ancho - _separacion) / 2).clamp(0.0, double.infinity);
+    // Primero cada uno con su alto natural; luego los dos con el del más alto.
+    var alto = 0.0;
+    for (var c = firstChild; c != null; c = childAfter(c)) {
+      c.layout(BoxConstraints(maxWidth: cada, maxHeight: constraints.maxHeight), parentUsesSize: true);
+      if (c.size.height > alto) alto = c.size.height;
+    }
+    alto = constraints.constrainHeight(alto);
+    var x = 0.0;
+    for (var c = firstChild; c != null; c = childAfter(c)) {
+      // Alto mínimo (no fijo): así, si cambia el contenido de uno, se vuelve a medir la fila entera.
+      c.layout(
+        BoxConstraints(minWidth: cada, maxWidth: cada, minHeight: alto, maxHeight: constraints.maxHeight),
+        parentUsesSize: true,
+      );
+      (c.parentData! as _DatosFila).offset = Offset(x, 0);
+      x += cada + _separacion;
+    }
+    size = constraints.constrain(Size(ancho, alto));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) => defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+}

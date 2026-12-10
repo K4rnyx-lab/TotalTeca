@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:totalteca/estado.dart';
 import 'package:totalteca/main.dart';
 import 'package:totalteca/nucleo/modelos.dart';
+import 'package:totalteca/pantallas/inicio.dart';
 import 'package:totalteca/util/conectadas.dart';
 
 import 'fuentes_prueba.dart';
@@ -36,6 +37,9 @@ void main() {
       );
       await tester.pumpWidget(TotalTecaApp(estado: e));
       await tester.runAsync(() => e.abrir(p.join(dir.path, 'Mi catálogo.tteca')));
+      if (const bool.fromEnvironment('CAPTURAS')) {
+        await tester.runAsync(() => e.abrir(p.join(dir.path, 'Películas.tteca')));
+      }
       e.verInicio();
       e.conectadas.lista = [
         for (var i = 0; i < 6; i++)
@@ -62,6 +66,17 @@ void main() {
       expect(desplazable.position.maxScrollExtent, 0, reason: 'Inicio necesita desplazarse');
       // Las dos listas de recientes, en pestañas.
       expect(find.text('Colecciones recientes'), findsOneWidget);
+      // El catálogo abierto sale en la pestaña «Abiertos», que es la elegida.
+      if (!const bool.fromEnvironment('CAPTURAS')) {
+        expect(find.text('Abiertos (1)'), findsOneWidget);
+        expect(find.text('Continuar'), findsOneWidget);
+      }
+      // Los dos recuadros de abajo, con el mismo alto.
+      final cuadros = find.descendant(of: find.byType(FilaMismoAlto), matching: find.byType(Card));
+      expect(tester.getSize(cuadros.first).height, tester.getSize(cuadros.last).height);
+      if (const bool.fromEnvironment('CAPTURAS')) {
+        await expectLater(find.byType(TotalTecaApp), matchesGoldenFile('capturas/inicio_${tam.width.toInt()}.png'));
+      }
       e.cerrarTodos();
       await tester.pumpWidget(const SizedBox());
       debugDefaultTargetPlatformOverride = null;
