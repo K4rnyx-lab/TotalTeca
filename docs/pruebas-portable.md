@@ -215,3 +215,9 @@ lo que se haga después (arrastrar con asa ⠿, atajos Ctrl+C/X/V/Z/Y, unir cat�
   que al arrastrar); copiar y pegar en el mismo catálogo hace una copia («Nombre (2)» si hace falta); cortar y pegar
   mueve. Los archivos sueltos no se copian (se avisa). `pantallas/portapapeles.dart`. En el botón derecho van justo
   encima de «Cambiar nombre», como en el Explorador (10/12/2026).
+- Selector en árbol en todos los informes (10/12/2026): «Por unidades» y «Espacio» con el árbol «Qué unidades»
+  (catálogo, grupos, unidades; lo marcado es lo mismo que en el catálogo; sin marcar nada entran todas; abajo dice
+  cuántas entran; núcleo `tt_report_units`, el subtítulo dice «N de M unidades»). «Lista de archivos» con el árbol
+  «Qué listar»: una unidad o carpeta con botón de opción (solo carpetas a la vista; empieza en la abierta en el
+  catálogo, ya desplegada); elegirla no marca nada. Con varios catálogos abiertos, botones para elegir cuál se ve.
+  Prueba: app/test/informes_arbol_test.dart.

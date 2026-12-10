@@ -1129,6 +1129,32 @@ int tt_report_ex(TTCatalog* c, const char* kind, const char* format, const char*
     });
 }
 
+int tt_report_units(TTCatalog* c, const char* kind, const char* format, const char* out_path, const char* unit_ids) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        using namespace totalteca;
+        TextOptions txt;
+        std::set<int64_t> only;
+        std::stringstream ss(unit_ids ? unit_ids : "");
+        std::string x;
+        while (std::getline(ss, x, ','))
+            if (!x.empty()) only.insert(std::stoll(x));
+        const std::string k = kind ? kind : "";
+        ReportTable t;
+        if (k == "unidades") {
+            UnitsReportOptions o;
+            o.only_units = only;
+            t = report_units(*c->cat, o, txt);
+        } else if (k == "espacio") t = report_space(*c->cat, txt, only);
+        else throw std::runtime_error("Tipo de informe desconocido: " + k);
+        if (!only.empty()) {
+            const auto total = c->cat->units().size();
+            t.subtitle += " · " + std::to_string(t.rows.size()) + " de " + std::to_string(total) + " unidades";
+        }
+        save_report(t, formato_informe(format), out_path);
+    });
+}
+
 // --- Etiquetas propias, valoración y notas ------------------------------------
 
 }  // extern "C"

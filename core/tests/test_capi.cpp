@@ -146,6 +146,19 @@ int main() {
         CHECK(tt_report_selection(cs, "Prueba", 1, "", "txt", "tt_capi_s2.txt", 1) != 0);
         for (const char* f : {"tt_capi_s.txt", "tt_capi_s.csv"}) std::remove(f);
     }
+    // Por unidades y espacio, solo con las unidades elegidas.
+    {
+        const std::string ids = std::to_string(uid);
+        CHECK(tt_report_units(c, "unidades", "txt", "tt_capi_u.txt", ids.c_str()) == 0);
+        CHECK(read_all("tt_capi_u.txt").find("1 de 1 unidades") != std::string::npos);
+        CHECK(tt_report_units(c, "espacio", "txt", "tt_capi_u.txt", "999999") == 0);  // ninguna de esas
+        auto txt = read_all("tt_capi_u.txt");
+        CHECK(txt.find("0 de 1 unidades") != std::string::npos);
+        CHECK(tt_report_units(c, "espacio", "txt", "tt_capi_u.txt", "") == 0);  // todas
+        CHECK(read_all("tt_capi_u.txt").find(" de 1 unidades") == std::string::npos);
+        CHECK(tt_report_units(c, "lista", "txt", "tt_capi_u.txt", "") != 0);
+        std::remove("tt_capi_u.txt");
+    }
     CHECK(tt_report(c, "otro", "html", "tt_capi_x.html", -1, -1, 0) != 0);
     CHECK(std::string(tt_last_error()).find("desconocido") != std::string::npos);
 

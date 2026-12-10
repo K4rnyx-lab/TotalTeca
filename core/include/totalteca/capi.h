@@ -183,6 +183,9 @@ TT_API int tt_report_selection(TTCatalog** cats, const char* names, int ncats, c
                                const char* out_path, int layout);
 TT_API int tt_report_ex(TTCatalog* c, const char* kind, const char* format, const char* out_path,
                         int64_t unit_id, int64_t folder_id, int recursive, int layout);
+/* «unidades» o «espacio» solo con las unidades [unit_ids] ("3,7,9"; NULL o "" = todas). */
+TT_API int tt_report_units(TTCatalog* c, const char* kind, const char* format, const char* out_path,
+                           const char* unit_ids);
 
 /* Duplicados (solo los busca: no borra nada).
  * what: suma de 1 = mismo nombre y tamaño, 2 = solo mismo tamaño, 4 = carpetas duplicadas.

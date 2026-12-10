@@ -147,6 +147,8 @@ typedef ReportDupC = Int32 Function(
   Int32,
 );
 typedef ReportStatsC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>);
+typedef ReportUnitsC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>);
+typedef ReportUnitsD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>);
 typedef ReportStatsD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>);
 typedef ReportDupD = int Function(Pointer<TTCatalog>, int, int, int, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, int);
 
@@ -255,6 +257,7 @@ class Nucleo {
       reportDuplicates = l.lookupFunction<ReportDupC, ReportDupD>('tt_report_duplicates'),
       statsDetail = l.lookupFunction<JsonC, JsonC>('tt_stats_detail'),
       reportStats = l.lookupFunction<ReportStatsC, ReportStatsD>('tt_report_stats'),
+      reportUnits = l.lookupFunction<ReportUnitsC, ReportUnitsD>('tt_report_units'),
       locations = l.lookupFunction<JsonC, JsonC>('tt_locations'),
       locationAdd = l.lookupFunction<TxtTxtIdC, TxtTxtIdD>('tt_location_add'),
       locationUpdate = l.lookupFunction<IdTxtTxtC, IdTxtTxtD>('tt_location_update'),
@@ -330,6 +333,7 @@ class Nucleo {
   final ScanUpdD scanUpdate;
   final ScanUpdExD scanUpdateEx;
   final ReportD report;
+  final ReportUnitsD reportUnits;
   final ReportSelD reportSelection;
   final DupD duplicates;
   final ReportDupD reportDuplicates;
