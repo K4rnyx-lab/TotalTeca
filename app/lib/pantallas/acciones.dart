@@ -1,6 +1,5 @@
 // TotalTeca 2026 – órdenes de la barra de herramientas y sus cuadros de diálogo.
 import 'dart:io';
-import 'dart:isolate';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
@@ -671,7 +670,7 @@ Future<String?> localizarUnidad(
     ruta = nueva;
     // Si eliges una carpeta de la misma unidad (por número de serie), se usa el sitio desde el que
     // se catalogó: así da igual elegir la raíz o una de sus carpetas.
-    final v = await Isolate.run(() => Catalogo.volumen(nueva));
+    final v = await Catalogo.volumenAsync(nueva);
     if (!context.mounted) return null;
     if (v != null && u.serie.isNotEmpty && v.serie == u.serie) ruta = enUnidad(v.raiz) ?? ruta;
   }

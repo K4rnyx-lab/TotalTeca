@@ -131,6 +131,10 @@ class Catalogo {
 
   static String version() => _n.version().toDartString();
 
+  /// [volumen] en segundo plano. Va en su propia función para que la tarea no arrastre
+  /// nada de quien la llama (lo que no se puede enviar a otro hilo da error).
+  static Future<Volumen?> volumenAsync(String ruta) => Isolate.run(() => volumen(ruta));
+
   /// Datos del volumen que contiene [ruta], sin leer su contenido (null si no se puede).
   static Volumen? volumen(String ruta) {
     try {
@@ -972,9 +976,7 @@ class Catalogo {
       });
     }
     try {
-      await _tarea((n, c) {
-        if (conCadenas([destino], (s) => n.saveAs(c, s[0], 1)) != 0) throw ErrorNucleo(n.ultimoError());
-      });
+      await _tarea(_guardarEn(destino));
     } catch (_) {
       if (copia != null) {
         try {
@@ -988,6 +990,12 @@ class Catalogo {
     }
     if (copia != null) _limpiarCopias(destino);
   }
+
+  /// La tarea de guardar va aparte de [_escribir] para que no arrastre nada que no se pueda
+  /// enviar a otro hilo (el reloj y la función del progreso, que llevan a toda la ventana).
+  static void Function(Nucleo n, Pointer<TTCatalog> c) _guardarEn(String destino) => (n, c) {
+    if (conCadenas([destino], (s) => n.saveAs(c, s[0], 1)) != 0) throw ErrorNucleo(n.ultimoError());
+  };
 
   /// Cuántas versiones anteriores se guardan de cada catálogo.
   static int copiasDeSeguridad = 2;
