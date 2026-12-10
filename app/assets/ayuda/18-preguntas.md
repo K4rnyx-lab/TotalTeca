@@ -15,6 +15,12 @@ Mira que esté activado «Avisar al conectar una unidad» en [Opciones](#opcione
 **MusicBrainz no encuentra mi CD.**
 Solo aparecen los discos que están en la base de datos de musicbrainz.org y hace falta conexión a Internet. Sin esos datos, el CD se guarda igual, con sus pistas y duraciones.
 
+**He eliminado algo sin querer.**
+Pulsa **Ctrl+Z** (o la flecha de Deshacer de la barra): se pueden deshacer las 20 últimas acciones de cada catálogo.
+
+**Tengo la misma unidad dos veces (por ejemplo, un pendrive leído en dos partes).**
+Botón derecho en una de ellas → **Juntar con otra unidad…**. Ver [Organizar el catálogo](#organizar).
+
 **Un disco ha cambiado de letra.**
 No pasa nada: TotalTeca reconoce cada unidad por su número de serie.
 

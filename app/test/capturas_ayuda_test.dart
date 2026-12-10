@@ -6,6 +6,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -199,6 +201,16 @@ void main() {
     e.seleccionar(NodoUnidad(u.id));
     await esperar(tester, e);
     await captura(tester, e, 'catalogo');
+
+    // Botón derecho de la unidad en el árbol (la fila más a la izquierda con ese nombre).
+    final filas =
+        find.text('Fotos y vídeos 2024').evaluate().map((x) => tester.getCenter(find.byWidget(x.widget))).toList()
+          ..sort((a, b) => a.dx.compareTo(b.dx));
+    await tester.tapAt(filas.first, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await captura(tester, e, 'menu');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
 
     final ctx = tester.element(find.byType(Scaffold).first);
     unawaited(mostrarPropiedadesNodo(ctx, e, NodoUnidad(u.id)));

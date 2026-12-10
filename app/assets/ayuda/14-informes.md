@@ -14,7 +14,9 @@ Crea listas de tu catálogo para imprimirlas, compartirlas o abrirlas en otros p
 
 ## Formatos
 
-Excel (.xlsx), Word (.docx), Texto (.txt), CSV, Página web (HTML), RTF, LibreOffice Calc (.ods) y LibreOffice Writer (.odt). Todos con tildes, eñes y tamaños fáciles de leer (en unidades decimales: 1 GB = 1000 MB).
+Excel (.xlsx), Word (.docx), Texto (.txt), CSV, Página web (HTML), RTF, LibreOffice Calc (.ods) y LibreOffice Writer (.odt). Todos con tildes, eñes y tamaños fáciles de leer (en unidades decimales: 1 GB = 1000 MB). Word, RTF y LibreOffice salen en **A4 vertical**, con las columnas a su medida (Excel, al imprimir, ajustado al ancho de la hoja).
+
+Con varios catálogos abiertos, encima del árbol hay un botón por catálogo para elegir cuál se ve.
 
 ## Crear
 
