@@ -67,6 +67,8 @@ class Inicio extends StatelessWidget {
       builder: (context, ventana) {
         // Todos los apartados con el mismo ancho (hasta 1300 px), con los bordes en línea.
         final ancho = (ventana.maxWidth - 48).clamp(0.0, 1300.0);
+        final alta = ventana.maxHeight >= 850;
+        final media = !alta && ventana.maxHeight >= 600;
         final tarjetas = [
           grande(Icons.note_add_outlined, 'Nuevo catálogo', 'Empieza un catálogo vacío y añade tus unidades.', nuevo),
           grande(Icons.folder_open_outlined, 'Abrir catálogo', 'Abre un catálogo de TotalTeca (.tteca).', abrir),
@@ -96,11 +98,15 @@ class Inicio extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const LogoTotalTeca(tamano: 64),
-                  const SizedBox(height: 8),
-                  Text('TotalTeca 2026', style: t.headlineSmall),
-                  Text('Catalogador Y Gestor Multimedia', style: t.titleSmall),
-                  const SizedBox(height: 16),
+                  // Logo y nombre más grandes si la ventana es alta (pantalla completa en un monitor grande).
+                  LogoTotalTeca(tamano: alta ? 112 : (media ? 84 : 64)),
+                  SizedBox(height: alta ? 12 : 8),
+                  Text('TotalTeca 2026', style: alta ? t.displaySmall : (media ? t.headlineMedium : t.headlineSmall)),
+                  Text(
+                    'Catalogador Y Gestor Multimedia',
+                    style: alta ? t.titleLarge : (media ? t.titleMedium : t.titleSmall),
+                  ),
+                  SizedBox(height: alta ? 28 : (media ? 20 : 16)),
                   SizedBox(
                     width: ancho,
                     child: Column(
@@ -127,7 +133,10 @@ class Inicio extends StatelessWidget {
                     builder: (context, caja) {
                       // Las listas son tan altas como quepa en la ventana sin barra general (lo demás de
                       // Inicio ocupa unos 410 px), entre 120 y 280 px.
-                      final altoLista = (ventana.maxHeight - 410).clamp(120.0, altoListaInicio);
+                      final altoLista = (ventana.maxHeight - 410 - (alta ? 90 : (media ? 30 : 0))).clamp(
+                        120.0,
+                        altoListaInicio,
+                      );
                       final hayColecciones = estado.ajustes.coleccionesRecientes.isNotEmpty;
                       final recientesW = recientes.isEmpty && !hayColecciones && estado.sesiones.isEmpty
                           ? null
