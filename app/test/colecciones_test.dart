@@ -85,6 +85,9 @@ void main() {
     e.verInicio();
     await tester.pump();
     expect(find.text('Colecciones recientes'), findsOneWidget);
+    // Hay catálogos y colecciones recientes: van en dos pestañas.
+    await tester.tap(find.text('Colecciones recientes'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('2 catálogos'), findsOneWidget);
     e.cerrarTodos();
     await tester.pumpWidget(const SizedBox());
