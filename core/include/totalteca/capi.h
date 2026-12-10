@@ -264,6 +264,18 @@ TT_API char* tt_loans_import(TTCatalog* c, const char* path, int apply);
  * Cada lista llega como mucho a 100.000 elementos (truncated = true si hay más). */
 TT_API char* tt_compare_unit(TTCatalog* c, const char* path, int64_t unit_id);
 
+/* Deshacer y rehacer (Ctrl+Z / Ctrl+Y). tt_undo_enable empieza a anotar los cambios en
+ * log_path (archivo aparte, junto a la copia de trabajo; se borra al cerrar) y guarda como
+ * mucho max_steps pasos. tt_undo_begin empieza un paso: lo que cambie hasta el siguiente
+ * begin se deshace junto. tt_undo/tt_redo devuelven el nombre del paso ("" si no había
+ * ninguno; NULL si falla). tt_undo_state: {"undo","redo","undo_count","redo_count"}. */
+TT_API int tt_undo_enable(TTCatalog* c, const char* log_path, int max_steps);
+TT_API int tt_undo_begin(TTCatalog* c, const char* label);
+TT_API int tt_undo_pause(TTCatalog* c);
+TT_API char* tt_undo(TTCatalog* c);
+TT_API char* tt_redo(TTCatalog* c);
+TT_API char* tt_undo_state(TTCatalog* c);
+
 #ifdef __cplusplus
 }
 #endif

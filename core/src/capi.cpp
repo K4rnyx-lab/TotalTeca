@@ -25,9 +25,12 @@
 #include "totalteca/stats.hpp"
 #include "totalteca/scanner.hpp"
 #include "totalteca/text.hpp"
+#include "totalteca/undo.hpp"
 
 struct TTCatalog {
     std::unique_ptr<totalteca::Catalog> cat;
+    // Va después de cat: se destruye antes (quita sus disparadores mientras la base sigue abierta).
+    std::unique_ptr<totalteca::UndoLog> undo;
 };
 
 namespace {
@@ -356,7 +359,7 @@ void delete_units(sqlite3* db, const std::vector<int64_t>& ids) {
         // El índice de búsqueda es externo: hay que quitar sus filas antes que las entradas.
         Sql(db, "INSERT INTO entries_fts(entries_fts,rowid,name) SELECT 'delete',id,name FROM entries WHERE unit_id=?")
             .i(1, id).run();
-        Sql(db, "DELETE FROM entries WHERE unit_id=?").i(1, id).run();
+        // Las carpetas y archivos se borran en cascada (así deshacer guarda la unidad entera de una vez).
         if (Sql(db, "DELETE FROM units WHERE id=?").i(1, id).run() == 0)
             throw std::runtime_error("La unidad no existe en el catálogo.");
     }
@@ -1438,6 +1441,58 @@ char* tt_compare_unit(TTCatalog* c, const char* path, int64_t unit_id) {
             .num("removed_count", static_cast<int64_t>(r.removed.size()))
             .num("changed_count", static_cast<int64_t>(r.changed.size()))
             .boolean("truncated", truncated);
+        return o.done();
+    });
+}
+
+}  // extern "C"
+
+// --- Deshacer y rehacer ---------------------------------------------------------
+
+extern "C" {
+
+int tt_undo_enable(TTCatalog* c, const char* log_path, int max_steps) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        c->undo.reset();
+        c->undo = std::make_unique<totalteca::UndoLog>(c->cat->handle(), log_path ? log_path : "", max_steps);
+    });
+}
+
+int tt_undo_begin(TTCatalog* c, const char* label) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        if (c->undo) c->undo->begin(label ? label : "");
+    });
+}
+
+int tt_undo_pause(TTCatalog* c) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        if (c->undo) c->undo->pause();
+    });
+}
+
+char* tt_undo(TTCatalog* c) {
+    if (!check(c)) return nullptr;
+    return guard([&] { return c->undo ? c->undo->undo().value_or("") : std::string(); });
+}
+
+char* tt_redo(TTCatalog* c) {
+    if (!check(c)) return nullptr;
+    return guard([&] { return c->undo ? c->undo->redo().value_or("") : std::string(); });
+}
+
+char* tt_undo_state(TTCatalog* c) {
+    if (!check(c)) return nullptr;
+    return guard([&] {
+        Obj o;
+        if (c->undo) {
+            o.str("undo", c->undo->next_undo()).str("redo", c->undo->next_redo())
+                .num("undo_count", c->undo->undo_count()).num("redo_count", c->undo->redo_count());
+        } else {
+            o.str("undo", "").str("redo", "").num("undo_count", 0).num("redo_count", 0);
+        }
         return o.done();
     });
 }
