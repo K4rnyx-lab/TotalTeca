@@ -231,6 +231,18 @@ class Nucleo {
       setTag = l.lookupFunction<SetTagC, SetTagD>('tt_set_tag'),
       setRating = l.lookupFunction<SetRatingC, SetRatingD>('tt_set_rating'),
       unitSetNotes = l.lookupFunction<RenameComC, RenameComD>('tt_unit_set_notes'),
+      undoEnable = l.lookupFunction<SaveAsC, SaveAsD>('tt_undo_enable'),
+      undoBegin = l
+          .lookupFunction<
+            Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>),
+            int Function(Pointer<TTCatalog>, Pointer<Utf8>)
+          >('tt_undo_begin'),
+      undoPause = l.lookupFunction<Int32 Function(Pointer<TTCatalog>), int Function(Pointer<TTCatalog>)>(
+        'tt_undo_pause',
+      ),
+      undo = l.lookupFunction<JsonC, JsonC>('tt_undo'),
+      redo = l.lookupFunction<JsonC, JsonC>('tt_redo'),
+      undoState = l.lookupFunction<JsonC, JsonC>('tt_undo_state'),
       importCdbank = l.lookupFunction<JsonPathC, JsonPathC>('tt_import_cdbank'),
       scanPlan = l.lookupFunction<JsonPath2C, JsonPath2C>('tt_scan_plan_ex'),
       volumeOf = l.lookupFunction<OpenVolC, OpenVolC>('tt_volume_of'),
@@ -305,6 +317,12 @@ class Nucleo {
   final SetTagD setTag;
   final SetRatingD setRating;
   final RenameComD unitSetNotes;
+  final SaveAsD undoEnable;
+  final int Function(Pointer<TTCatalog>, Pointer<Utf8>) undoBegin;
+  final int Function(Pointer<TTCatalog>) undoPause;
+  final Pointer<Utf8> Function(Pointer<TTCatalog>) undo;
+  final Pointer<Utf8> Function(Pointer<TTCatalog>) redo;
+  final Pointer<Utf8> Function(Pointer<TTCatalog>) undoState;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>) importCdbank;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>) scanPlan;
   final Pointer<Utf8> Function(Pointer<Utf8>) volumeOf;
