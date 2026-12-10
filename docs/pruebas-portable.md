@@ -307,3 +307,9 @@ abrirlos todos de una vez. No guarda los datos; los catálogos siguen siendo arc
 
 Al terminar, mándame la lista con lo que falle y seguimos con los arreglos, el inglés, las casillas al pasar el ratón y
 el tutorial.
+
+## Arreglado tras la primera prueba (10/12/2026, noche)
+
+- Al importar un .cba (y al guardar cualquier catálogo con la barra de progreso) salía «No se ha podido completar …
+  object is unsendable» y no quedaba nada importado: la tarea de guardar, que va en otro hilo, arrastraba el reloj
+  de la barra. Ahora va en una función aparte (como ya iba la de abrir). Prueba: app/test/guardar_progreso_test.dart.
