@@ -37,6 +37,28 @@ class Destino extends ChangeNotifier {
   int? grupo;
   String nombreGrupoNuevo = '';
   int? padreGrupoNuevo;
+
+  /// Grupo que se propone para no dejar lo añadido en «Sin grupo» (p. ej. «Discos duros», según el
+  /// tipo de disco): se elige si ya existe en el catálogo de destino o, si no, se propone crearlo.
+  String? sugerencia;
+
+  /// El grupo elegido es la sugerencia (no lo ha cambiado el usuario).
+  bool grupoSugerido = false;
+
+  void aplicarSugerencia() {
+    final s = sugerencia;
+    if (s == null || grupo != null) return;
+    final ya = grupos.where((g) => g.padre == null && g.nombre.toLowerCase() == s.toLowerCase()).firstOrNull;
+    if (ya != null) {
+      grupo = ya.id;
+    } else {
+      grupo = _grupoNuevo;
+      nombreGrupoNuevo = s;
+      padreGrupoNuevo = null;
+    }
+    grupoSugerido = true;
+  }
+
   bool get creaGrupo => grupo == _grupoNuevo;
 
   bool get esOtro => otro != null;
@@ -54,6 +76,7 @@ class Destino extends ChangeNotifier {
       otro = c;
       abierta = ya;
       grupo = null;
+      aplicarSugerencia();
     } catch (e) {
       error = '$e';
     } finally {
@@ -72,6 +95,7 @@ class Destino extends ChangeNotifier {
   void elegirActual() {
     _soltar();
     grupo = null;
+    aplicarSugerencia();
     notifyListeners();
   }
 
@@ -132,7 +156,7 @@ class SelectorDestino extends StatefulWidget {
 
 class _SelectorDestinoState extends State<SelectorDestino> {
   Destino get d => widget.destino;
-  final _nombreGrupo = TextEditingController();
+  late final _nombreGrupo = TextEditingController(text: d.nombreGrupoNuevo);
 
   @override
   void dispose() {
@@ -190,6 +214,8 @@ class _SelectorDestinoState extends State<SelectorDestino> {
         ];
         final valorCatalogo = d.otro?.ruta ?? '';
         final grupos = d.cargando ? <(Grupo, int)>[] : gruposEnArbol(d.grupos);
+        // El nombre del grupo nuevo puede venir de la sugerencia (al cambiar de catálogo).
+        if (_nombreGrupo.text != d.nombreGrupoNuevo) _nombreGrupo.text = d.nombreGrupoNuevo;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -250,8 +276,19 @@ class _SelectorDestinoState extends State<SelectorDestino> {
                   ? null
                   : (v) => setState(() {
                       d.grupo = v;
+                      d.grupoSugerido = false;
                     }),
             ),
+            if (d.grupoSugerido)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  d.creaGrupo
+                      ? 'Propuesto por el tipo de disco (se crea al añadir). Puedes cambiarle el nombre o elegir otro grupo.'
+                      : 'Propuesto por el tipo de disco. Puedes elegir otro grupo.',
+                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                ),
+              ),
             if (d.creaGrupo) ...[
               const SizedBox(height: 12),
               Row(
@@ -259,7 +296,7 @@ class _SelectorDestinoState extends State<SelectorDestino> {
                   Expanded(
                     child: TextField(
                       controller: _nombreGrupo,
-                      autofocus: true,
+                      autofocus: !d.grupoSugerido,
                       decoration: const InputDecoration(labelText: 'Nombre del grupo nuevo'),
                       onChanged: (v) => d.nombreGrupoNuevo = v,
                     ),
