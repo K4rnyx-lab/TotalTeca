@@ -6,7 +6,7 @@
 
 Cada botón abre una parte del programa:
 
-- **Inicio**: la pantalla de bienvenida, con los catálogos abiertos y recientes y las unidades conectadas.
+- **Inicio**: la pantalla de bienvenida. Arriba, Nuevo catálogo, Abrir catálogo, Importar de CD Bank y Abrir colección; abajo, en pestañas, los catálogos **Abiertos** (con **Continuar** para volver a cada uno), los **Catálogos recientes** y las **Colecciones recientes**, y al lado las unidades conectadas.
 - **Catálogo**: el árbol de grupos y unidades, y su contenido.
 - **Buscar**: buscar archivos y carpetas en el catálogo. Ver [Buscar](#buscar).
 - **Duplicados**: archivos y carpetas repetidos. Ver [Duplicados](#duplicados).
@@ -14,13 +14,15 @@ Cada botón abre una parte del programa:
 - **Préstamos**: a quién has dejado cada disco y dónde está guardado. Ver [Préstamos y ubicaciones](#prestamos).
 - **Informes**: listas en Excel, Word, PDF… Ver [Informes](#informes).
 
-A la derecha están el botón de **opciones** (el sol y la luna: tema, avisos y copias de seguridad, ver [Opciones](#opciones)) y el de **ayuda** (?).
+A la derecha están el botón **Tema y avisos** (la paleta; con los iconos clásicos, el sol y la luna: tema, iconos, avisos y copias de seguridad, ver [Opciones](#opciones)) y el de **ayuda** (?).
 
-Si la ventana es estrecha, los botones se estrechan; si aun así no caben, aparece una barra para desplazarlos (también con la rueda del ratón).
+Si la ventana es estrecha, los botones se quedan solo con su icono (el nombre sale al pasar el ratón); si aun así no caben, aparece una barra para desplazarlos (también con la rueda del ratón).
 
 ## Barra de herramientas
 
-Nuevo, Abrir, Recientes (el reloj), Guardar, Guardar como, Importar CD Bank, Añadir unidad, Actualizar unidad y Nuevo grupo. Si no caben en una línea, pasan a la siguiente.
+Nuevo, Abrir, Recientes (el reloj), Guardar, Guardar como, **Deshacer** y **Rehacer** (las flechas; al pasar el ratón dicen qué se deshace), Importar CD Bank, Añadir unidad, Actualizar unidad y Nuevo grupo. Si no caben en una línea, pasan a la siguiente; con la ventana pequeña se quedan solo con su icono.
+
+Fuera del catálogo (en Buscar, Duplicados, Estadísticas, Préstamos e Informes), el primer botón es **← Volver al catálogo**; también se vuelve con **Esc**.
 
 ## El catálogo
 
@@ -31,6 +33,10 @@ Nuevo, Abrir, Recientes (el reloj), Guardar, Guardar como, Importar CD Bank, Añ
 - **Barra de estado (abajo del todo)**: el catálogo activo, sus totales y lo que se está haciendo.
 
 Puedes cambiar el ancho del árbol arrastrando la línea que lo separa de la lista.
+
+Con el **botón derecho en el hueco vacío del árbol** tienes un menú con Nuevo catálogo, Abrir catálogo, Importar de CD Bank, Unir catálogos, Abrir colección, Guardar los abiertos como colección y los recientes.
+
+Mientras se lee una unidad o se guarda un catálogo grande sale un cuadro en el centro con lo que va haciendo y, al leer, el botón **Cancelar**.
 
 ## Avisos
 

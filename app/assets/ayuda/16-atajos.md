@@ -16,10 +16,13 @@
 | Flechas | Moverse por el árbol; derecha e izquierda abren y cierran |
 | Intro | Abrir la carpeta o ir al resultado |
 | Retroceso | Subir un nivel |
+| Ctrl+C / Ctrl+X / Ctrl+V | Copiar, cortar y pegar grupos, unidades y carpetas |
+| Ctrl+Z | Deshacer |
+| Ctrl+Y o Ctrl+Mayús+Z | Rehacer |
 | F2 | Cambiar el nombre |
 | Supr | Eliminar del catálogo (pregunta antes; el disco no se toca) |
 | Alt+Intro | Propiedades |
 | Ctrl+clic / Mayús+clic | Elegir varias filas |
 | Ctrl + más / Ctrl + menos | Tamaño de la letra |
 | F1 | Ayuda de la pantalla en la que estás |
-| Esc | Cerrar el cuadro abierto |
+| Esc | Cerrar el cuadro abierto; fuera del catálogo, volver al catálogo |

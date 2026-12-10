@@ -5,7 +5,7 @@ Un catálogo es un archivo **.tteca** con la lista de tus unidades. Puedes tener
 ## Crear, abrir y guardar
 
 - **Nuevo** (Ctrl+N): elige dónde guardarlo y con qué nombre.
-- **Abrir** (Ctrl+O): abre un catálogo. Los que ya estaban abiertos siguen abiertos.
+- **Abrir** (Ctrl+O): abre un catálogo. TotalTeca pregunta si lo **añades a los abiertos** o si **cierras los abiertos y abres solo ese** (puedes marcar «No volver a preguntar» y cambiarlo después en [Opciones](#opciones)).
 - **Recientes** (botón del reloj): los últimos catálogos usados. Desde ese menú puedes quitar los que ya no existen o vaciar la lista (pide confirmación).
 - **Guardar** (Ctrl+S): escribe los cambios en el archivo.
 - **Guardar como** (Ctrl+Mayús+S): guarda una copia con otro nombre o en otra carpeta; a partir de ahí trabajas con esa copia, como en Word.
@@ -14,7 +14,7 @@ Mientras trabajas, TotalTeca usa una copia en la carpeta temporal de Windows: **
 
 ## El formato .tteca
 
-Los catálogos se guardan siempre comprimidos, en un solo formato (.tteca), para que ocupen poco y se abran y guarden deprisa. El índice de búsqueda no se guarda: se rehace al abrir, en décimas de segundo.
+Los catálogos se guardan siempre comprimidos, en un solo formato (.tteca), para que ocupen poco y se abran y guarden deprisa (la compresión usa todos los núcleos del procesador). El índice de búsqueda no se guarda: se rehace al abrir, en décimas de segundo. Al guardar un catálogo grande sale una barra de progreso.
 
 ## Copias de seguridad
 
@@ -31,9 +31,31 @@ Todos los catálogos abiertos salen en el árbol, cada uno con su nombre en negr
 
 Con el **candado** abierto puedes cambiar el orden de los catálogos arrastrándolos. Al arrancar, TotalTeca vuelve a abrir los que estaban abiertos (puedes desactivarlo en [Opciones](#opciones)).
 
+## Colecciones (.ttcol)
+
+Una **colección** guarda la lista de los catálogos que tienes abiertos para abrirlos todos de una vez otro día (por ejemplo, «Casa» con tres catálogos y «Trabajo» con otros dos).
+
+- **Guardar los abiertos como colección…** (botón derecho sobre un catálogo o en el hueco del árbol): eliges el nombre y dónde se guarda el archivo **.ttcol**.
+- **Abrir colección…** (en Inicio o en el hueco del árbol) abre todos sus catálogos. En Inicio, la pestaña **Colecciones recientes** las tiene a mano.
+- La colección **no copia** los catálogos: solo apunta a sus archivos .tteca, y cada catálogo se sigue guardando en el suyo. Si están en el mismo pendrive que la colección, la encuentra aunque cambie de letra.
+- Si falta algún catálogo (movido, borrado o en un disco desconectado), te lo dice y eliges **Quitarlos de la colección** o **Dejarla como está**.
+
+## Unir catálogos
+
+**Unir catálogos…** (botón derecho sobre un catálogo o en el hueco del árbol) junta varios catálogos abiertos en uno:
+
+1. Marca **qué catálogos** se unen.
+2. Elige **dónde**: en un catálogo nuevo o en uno de ellos (los demás no cambian).
+3. Elige **cómo**: **Cada catálogo como un grupo** (con su nombre y todo lo suyo dentro) o **Juntar sus grupos** (los grupos con el mismo nombre se juntan; una unidad repetida pasa a «Nombre (2)»).
+4. Si quieres, marca **Cerrar los de origen al terminar** (sus archivos no se tocan).
+
+El resultado queda sin guardar hasta que pulses Guardar.
+
 ## Botón derecho sobre un catálogo
 
+- **Pegar** lo copiado o cortado (ver [Organizar el catálogo](#organizar)).
 - **Cambiar nombre del catálogo…**: cambia el nombre del archivo.
+- **Unir catálogos…** y **Guardar los abiertos como colección…**.
 - **Cerrar catálogo**.
 - **Eliminar…**: manda el archivo del catálogo a la papelera, después de **dos** confirmaciones.
 - **Propiedades** (Alt+Intro): ruta, tamaño, fechas y totales.

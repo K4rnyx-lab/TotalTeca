@@ -16,6 +16,7 @@ TotalTeca 2026 guarda en un **catálogo** la lista de todo lo que tienes en tus 
 
 - No borra, mueve ni cambia nada de tus discos: solo **lee** lo que hay. Eliminar algo del catálogo solo lo quita de la lista.
 - Antes de quitar o eliminar cualquier cosa, siempre pregunta.
+- Casi todo se puede **deshacer** con Ctrl+Z (y rehacer con Ctrl+Y). Ver [Organizar el catálogo](#organizar).
 
 ## Esta ayuda
 

@@ -188,6 +188,8 @@ Pendiente antes de la portable siguiente (recordado por el usuario el 09/12/2026
 manual PDF y sus capturas con todos estos cambios (Inicio compacto, ventana pequeña con solo iconos, «← Volver al
 catálogo» y Esc, Buscar con botón y flecha ▾, pistas «01 - Título», fecha/tipo en el árbol, guardado más rápido) y con
 lo que se haga después (arrastrar con asa ⠿, atajos Ctrl+C/X/V/Z/Y, unir catálogos, colecciones, «Sin grupo»…).
+  Hecho el 10/12/2026: ayuda (temas 01, 02, 03, 05, 07, 14, 15, 16 y 18), manual PDF (30 páginas) y capturas
+  rehechas, con una nueva del botón derecho sobre una unidad (`capturas/menu.png`).
 - Iconos de colores (10/12/2026, pedido por el usuario): Fluent Emoji de Microsoft (MIT), uno de Icons8 (MIT) y
   dibujos propios (pendrive, disco duro, dos hojas) en `app/assets/emoji`; widget `Icono` (pantallas/emoji.dart)
   en lugar de Icon. Elegidos por el usuario: pendrive, disco duro, archivador para grupos, reloj (Recientes), dos
