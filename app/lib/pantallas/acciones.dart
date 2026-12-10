@@ -866,6 +866,16 @@ class _EleccionLectura {
   final int? actualizar;
 }
 
+/// Grupo propuesto al añadir una unidad, según su tipo de disco.
+String grupoPorSoporte(int soporte) => switch (soporte) {
+  1 || 2 => 'CD y DVD',
+  5 || 6 => 'CD de audio',
+  soporteBluRay => 'Blu-ray',
+  3 => 'Pendrives y tarjetas',
+  4 => 'Discos duros',
+  _ => 'Otras unidades',
+};
+
 class _DialogoLectura extends StatefulWidget {
   const _DialogoLectura({
     required this.estado,
@@ -1049,6 +1059,11 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
     _nombre = TextEditingController(text: widget.actualizar?.nombre ?? _sugerido);
     _grupo = widget.grupoInicial;
     _actualizar = _destino != null;
+    // Para que lo añadido no quede en «Sin grupo»: un grupo según el tipo de disco (se puede cambiar).
+    if (widget.actualizar == null && widget.grupoInicial == null) {
+      _dest.sugerencia = grupoPorSoporte(Catalogo.volumen(widget.ruta)?.soporteMostrado ?? 0);
+      _dest.aplicarSugerencia();
+    }
     _dest.addListener(_alCambiarDestino);
     if (_cdAudio && widget.estado.ajustes.musicBrainz) _buscarMB();
   }
