@@ -15,7 +15,7 @@ import 'fuentes_prueba.dart';
 void main() {
   setUpAll(cargarFuentesReales);
 
-  testWidgets('Ctrl+Z deshace (tras preguntar) y Ctrl+Y rehace', (tester) async {
+  testWidgets('Ctrl+Z deshace sin preguntar y «Rehacer» / Ctrl+Y lo vuelve a hacer', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
@@ -48,20 +48,13 @@ void main() {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await tester.sendKeyEvent(k);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await esperar();
     }
 
-    // Ctrl+Z pregunta; Cancelar no cambia nada.
+    // Ctrl+Z deshace sin preguntar (como en Word) y el aviso de abajo trae «Rehacer».
     await atajo(LogicalKeyboardKey.keyZ);
-    expect(find.textContaining('¿Deshacer «Crear el grupo «Fotos»»?'), findsOneWidget);
-    await tester.tap(find.text('Cancelar'));
-    await tester.pumpAndSettle();
-    expect(e.grupos.map((g) => g.nombre), ['Fotos']);
-
-    // Intro confirma (el botón Deshacer tiene el foco).
-    await atajo(LogicalKeyboardKey.keyZ);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pump();
+    expect(find.byType(AlertDialog), findsNothing);
     await esperar();
     await tester.pumpAndSettle();
     expect(e.grupos, isEmpty);
@@ -69,21 +62,21 @@ void main() {
     expect(c.historial.rehacer, 'Crear el grupo «Fotos»');
     expect(c.historial.deshacer, 'Añadir «Disco A»');
 
-    // Ctrl+Y lo vuelve a hacer.
-    await atajo(LogicalKeyboardKey.keyY);
-    await tester.tap(find.widgetWithText(FilledButton, 'Rehacer'));
+    // El botón «Rehacer» del aviso lo vuelve a hacer.
+    await tester.tap(find.widgetWithText(SnackBarAction, 'Rehacer'));
     await tester.pump();
     await esperar();
     await tester.pumpAndSettle();
     expect(e.grupos.map((g) => g.nombre), ['Fotos']);
 
-    // Deshacer dos veces quita también la unidad añadida (y su contenido de la búsqueda).
+    // Ctrl+Y no tiene nada que rehacer; deshacer dos veces quita también la unidad añadida (y su
+    // contenido de la búsqueda).
+    await atajo(LogicalKeyboardKey.keyY);
+    await tester.pump(const Duration(seconds: 1)); // el aviso anterior se va y entra el nuevo
+    expect(find.text('No hay nada que rehacer.'), findsOneWidget);
     for (var i = 0; i < 2; i++) {
       await atajo(LogicalKeyboardKey.keyZ);
-      await tester.tap(find.widgetWithText(FilledButton, 'Deshacer'));
-      await tester.pump();
       await esperar();
-      await tester.pumpAndSettle();
     }
     expect(e.unidades, isEmpty);
     expect(await tester.runAsync(() => c.buscar('playa')), isEmpty);
@@ -134,7 +127,8 @@ void main() {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
       await tester.sendKeyEvent(k);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await esperar();
     }
 
     // Pegar sin haber copiado nada: solo avisa.
@@ -167,7 +161,6 @@ void main() {
 
     // Ctrl+Z deshace el movimiento: vuelve a «Sin grupo».
     await atajo(LogicalKeyboardKey.keyZ);
-    await tester.tap(find.widgetWithText(FilledButton, 'Deshacer'));
     await esperar();
     expect(e.unidadesSinGrupo().map((x) => x.id), [u]);
 

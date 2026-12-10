@@ -59,40 +59,19 @@ Future<bool> confirmar(
     ) ??
     false;
 
-/// Deshace (o, con [rehacer], rehace) la última acción del catálogo activo, tras preguntar.
+/// Deshace (o, con [rehacer], rehace) la última acción del catálogo activo, sin preguntar (como en
+/// Word: nada se pierde, porque se puede volver atrás). El aviso de abajo dice qué se ha hecho y
+/// trae el botón contrario (Rehacer o Deshacer).
 Future<void> deshacerCambio(BuildContext context, EstadoApp estado, {bool rehacer = false}) async {
   final c = estado.catalogo;
   if (c == null) return;
   final h = c.historial;
-  final nombre = rehacer ? h.rehacer : h.deshacer;
-  final verbo = rehacer ? 'Rehacer' : 'Deshacer';
-  if (nombre.isEmpty) {
+  if ((rehacer ? h.rehacer : h.deshacer).isEmpty) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(rehacer ? 'No hay nada que rehacer.' : 'No hay nada que deshacer.')));
     return;
   }
-  final si =
-      await showDialog<bool>(
-        context: context,
-        builder: (d) => AlertDialog(
-          scrollable: true,
-          title: Text(verbo),
-          content: Text(
-            rehacer
-                ? '¿Volver a hacer «$nombre»?\n\nEl catálogo vuelve a quedar como después de esa acción.'
-                : '¿Deshacer «$nombre»?\n\nEl catálogo vuelve a quedar como antes de esa acción. '
-                      'Si te arrepientes, puedes rehacerla con Ctrl+Y.',
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
-            // Intro confirma: así se puede deshacer varias veces seguidas con el teclado.
-            FilledButton(autofocus: true, onPressed: () => Navigator.pop(d, true), child: Text(verbo)),
-          ],
-        ),
-      ) ??
-      false;
-  if (!si || !context.mounted) return;
   String? hecho;
   final ok = await _intentar(
     context,
@@ -104,7 +83,21 @@ Future<void> deshacerCambio(BuildContext context, EstadoApp estado, {bool rehace
   if (ok && hecho != null && context.mounted) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(rehacer ? 'Rehecho: «$hecho»' : 'Deshecho: «$hecho»')));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(rehacer ? 'Rehecho: «$hecho»' : 'Deshecho: «$hecho»'),
+          duration: const Duration(seconds: 6),
+          persist: false, // con botón se quedaría fijo; así se va solo
+          action: SnackBarAction(
+            label: rehacer ? 'Deshacer' : 'Rehacer',
+            onPressed: () {
+              if (context.mounted && identical(estado.catalogo, c)) {
+                deshacerCambio(context, estado, rehacer: !rehacer);
+              }
+            },
+          ),
+        ),
+      );
   }
 }
 

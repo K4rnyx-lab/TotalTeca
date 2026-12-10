@@ -92,6 +92,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         _opcion(Icons.file_copy_outlined, 'Buscar duplicados…', si(true, () => e.verDuplicados(unidades: const []))),
         _opcion(Icons.bar_chart, 'Estadísticas…', si(true, () => e.cambiarModulo(Modulo.estadisticas))),
         const PopupMenuDivider(),
+        ..._opcionesPortapapeles(context, e, n, libre),
         _opcion(
           Icons.edit_outlined,
           'Cambiar nombre del catálogo…',
@@ -126,6 +127,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           }),
         ),
         const PopupMenuDivider(),
+        ..._opcionesPortapapeles(context, e, n, libre),
         _opcion(Icons.drive_file_move_outline, 'Mover todas a un grupo…', si(hay, () => moverSinGrupo(context, e))),
         _opcion(
           Icons.move_up_outlined,
@@ -170,6 +172,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           ),
         ),
         const PopupMenuDivider(),
+        ..._opcionesPortapapeles(context, e, n, libre),
         _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(true, () => renombrarNodo(context, e, n)), atajo: 'F2'),
         _opcion(Icons.drive_file_move_outline, 'Mover a otro grupo…', si(true, () => moverGrupo(context, e, g))),
         _opcion(
@@ -227,6 +230,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           }),
         ),
         const PopupMenuDivider(),
+        ..._opcionesPortapapeles(context, e, n, libre),
         _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(true, () => renombrarNodo(context, e, n)), atajo: 'F2'),
         _opcion(Icons.drive_file_move_outline, 'Mover a otro grupo…', si(true, () => moverUnidad(context, e, u))),
         _opcion(
@@ -253,7 +257,6 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
       items.addAll(_opcionesEntrada(context, e, carpeta, libre, enArbol: true, pos: pos));
   }
   if (n is! NodoCarpeta) items.addAll(_opcionesInforme(e, n.clave));
-  if (n is! NodoCarpeta) items.addAll(_opcionesPortapapeles(context, e, n, libre));
   if (n is! NodoCarpeta) {
     items.addAll([
       const PopupMenuDivider(),
@@ -330,8 +333,8 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
       ),
     ],
     ..._opcionesInforme(e, enArbol ? 'c${x.id}' : EstadoApp.claveEntrada(x), enBusqueda: enBusqueda),
-    if (x.esCarpeta && !enBusqueda) ..._opcionesPortapapeles(context, e, NodoCarpeta(x), libre),
     const PopupMenuDivider(),
+    if (x.esCarpeta && !enBusqueda) ..._opcionesPortapapeles(context, e, NodoCarpeta(x), libre),
     _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(() => renombrarEntrada(context, e, x)), atajo: 'F2'),
     _opcion(Icons.notes_outlined, 'Comentario y nombres alternativos…', si(() => editarNotasEntrada(context, e, x))),
     ...opcionesMarcas(
@@ -359,8 +362,8 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
 List<PopupMenuEntry<VoidCallback>> _opcionesPortapapeles(BuildContext context, EstadoApp e, Nodo n, bool libre) {
   final copiable = n is NodoGrupo || n is NodoUnidad || n is NodoCarpeta;
   final pp = portapapeles;
+  // Va justo antes de «Cambiar nombre» (como en el Explorador), con una raya debajo.
   return [
-    const PopupMenuDivider(),
     if (copiable) ...[
       _opcion(
         Icons.content_copy_outlined,
@@ -382,6 +385,7 @@ List<PopupMenuEntry<VoidCallback>> _opcionesPortapapeles(BuildContext context, E
         libre && pp != null ? () => pegar(context, e, en: n) : null,
         atajo: 'Ctrl+V',
       ),
+    const PopupMenuDivider(),
   ];
 }
 
