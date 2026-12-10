@@ -85,6 +85,8 @@ final Map<IconData, Dibujo> dibujos = {
   Icons.upload_file_outlined: const Dibujo('outbox_tray'),
   Icons.sync: const Dibujo('counterclockwise_arrows_button'),
   Icons.refresh: const Dibujo('counterclockwise_arrows_button'),
+  Icons.undo: const Dibujo('deshacer'),
+  Icons.redo: const Dibujo('rehacer'),
   Icons.update: const Dibujo('counterclockwise_arrows_button'),
   Icons.change_circle_outlined: const Dibujo('counterclockwise_arrows_button'),
   Icons.drive_file_move_outline: const Dibujo('delivery_truck'),

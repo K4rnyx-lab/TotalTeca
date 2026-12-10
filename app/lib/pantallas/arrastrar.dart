@@ -114,13 +114,13 @@ Future<void> soltar(
     final origen = o.nodo;
     if (mismo && origen is NodoGrupo) {
       if (!await confirmar(context, 'Mover grupo', '¿Mover el grupo «${o.texto}» a $donde?', si: 'Mover')) return;
-      c.moverGrupo(origen.id, _grupoDestino(destino));
+      await c.agrupar('Mover el grupo «${o.texto}»', () => c.moverGrupo(origen.id, _grupoDestino(destino)));
     } else if (mismo && origen is NodoUnidad) {
       final otros = (o.sesion.grupos.where((g) => g.unidadesDirectas.contains(origen.id)).length > 1)
           ? '\n\nEstá en varios grupos: quedará solo en este.'
           : '';
       if (!await confirmar(context, 'Mover unidad', '¿Mover «${o.texto}» a $donde?$otros', si: 'Mover')) return;
-      c.moverUnidad(origen.id, _grupoDestino(destino));
+      await c.agrupar('Mover «${o.texto}»', () => c.moverUnidad(origen.id, _grupoDestino(destino)));
     } else if (origen is NodoGrupo) {
       // Grupo a otro catálogo, con sus subgrupos y unidades.
       if (!context.mounted) return;
@@ -198,13 +198,26 @@ Future<void> _copiarOMover(BuildContext context, EstadoApp e, Arrastre o, Sesion
   // Si en el destino ya hay una unidad con ese nombre, se pregunta qué hacer.
   final nombre = await _nombreSinChoque(context, dc, _grupoDestino(destino), o.texto, donde);
   if (nombre == null || !context.mounted) return;
-  final nueva = await e.enTarea(
-    '${mover ? 'Moviendo' : 'Copiando'} $que…',
-    () => c.copiarA(dc, unidad, carpeta: carpeta?.id, grupo: _grupoDestino(destino), nombre: nombre),
-  );
-  if (mover) {
-    await e.enTarea('Quitando $que…', () => carpeta == null ? c.eliminarUnidad(unidad) : c.eliminarEntrada(carpeta.id));
+  // En el mismo catálogo, copiar y quitar se deshacen de una vez.
+  final paso = '${mover ? 'Mover' : 'Copiar'} ${carpeta == null ? '«${o.texto}»' : 'la carpeta «${o.texto}»'}';
+  Future<int> hacer() async {
+    final nueva = await e.enTarea(
+      '${mover ? 'Moviendo' : 'Copiando'} $que…',
+      () => dc.agrupar(
+        paso,
+        () => c.copiarA(dc, unidad, carpeta: carpeta?.id, grupo: _grupoDestino(destino), nombre: nombre),
+      ),
+    );
+    if (mover) {
+      await e.enTarea(
+        'Quitando $que…',
+        () => c.agrupar(paso, () => carpeta == null ? c.eliminarUnidad(unidad) : c.eliminarEntrada(carpeta.id)),
+      );
+    }
+    return nueva;
   }
+
+  final nueva = mismo ? await c.agrupar(paso, hacer) : await hacer();
   e.recargarSesion(o.sesion, conservarCarpeta: true);
   if (!mismo) e.recargarSesion(s);
   if (!context.mounted) return;

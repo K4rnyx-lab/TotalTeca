@@ -59,6 +59,55 @@ Future<bool> confirmar(
     ) ??
     false;
 
+/// Deshace (o, con [rehacer], rehace) la última acción del catálogo activo, tras preguntar.
+Future<void> deshacerCambio(BuildContext context, EstadoApp estado, {bool rehacer = false}) async {
+  final c = estado.catalogo;
+  if (c == null) return;
+  final h = c.historial;
+  final nombre = rehacer ? h.rehacer : h.deshacer;
+  final verbo = rehacer ? 'Rehacer' : 'Deshacer';
+  if (nombre.isEmpty) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(rehacer ? 'No hay nada que rehacer.' : 'No hay nada que deshacer.')));
+    return;
+  }
+  final si =
+      await showDialog<bool>(
+        context: context,
+        builder: (d) => AlertDialog(
+          scrollable: true,
+          title: Text(verbo),
+          content: Text(
+            rehacer
+                ? '¿Volver a hacer «$nombre»?\n\nEl catálogo vuelve a quedar como después de esa acción.'
+                : '¿Deshacer «$nombre»?\n\nEl catálogo vuelve a quedar como antes de esa acción. '
+                      'Si te arrepientes, puedes rehacerla con Ctrl+Y.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
+            // Intro confirma: así se puede deshacer varias veces seguidas con el teclado.
+            FilledButton(autofocus: true, onPressed: () => Navigator.pop(d, true), child: Text(verbo)),
+          ],
+        ),
+      ) ??
+      false;
+  if (!si || !context.mounted) return;
+  String? hecho;
+  final ok = await _intentar(
+    context,
+    () => estado.enTarea(rehacer ? 'Rehaciendo…' : 'Deshaciendo…', () async {
+      hecho = rehacer ? await c.rehacer() : await c.deshacer();
+    }),
+  );
+  estado.recargar(conservarCarpeta: true);
+  if (ok && hecho != null && context.mounted) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(rehacer ? 'Rehecho: «$hecho»' : 'Deshecho: «$hecho»')));
+  }
+}
+
 /// Ejecuta [f] y muestra el error si lo hay. Devuelve false si falló.
 Future<bool> intentar(BuildContext context, Future<void> Function() f) => _intentar(context, f);
 
@@ -732,32 +781,42 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
     return ok;
   }
   int? nueva;
-  final ok = await _intentar(context, () async {
-    if (e.actualizar != null) {
-      await estado.enTarea(
-        'Actualizando ${e.nombre}…',
-        () => c.actualizarUnidad(ruta, e.actualizar!, solo: e.soloCambiado ? e.solo : null),
-        lectura: true,
-      );
-    } else {
-      final grupo = dest?.grupoFinal() ?? e.grupo;
-      for (final l in lecturas) {
-        nueva = await estado.enTarea(
-          'Leyendo ${l.ruta}…',
-          () => c.anadirUnidad(l.ruta, nombre: l.nombre, grupo: grupo, solo: l.solo),
+  // Añadir (con el grupo nuevo, si se crea, y los datos de MusicBrainz) se deshace de una vez.
+  final paso = e.actualizar != null
+      ? 'Actualizar «${e.nombre}»'
+      : lecturas.length == 1
+      ? 'Añadir «${lecturas.first.nombre}»'
+      : 'Añadir $que';
+  var ok = false;
+  await c.agrupar(paso, () async {
+    ok = await _intentar(context, () async {
+      if (e.actualizar != null) {
+        await estado.enTarea(
+          'Actualizando ${e.nombre}…',
+          () => c.actualizarUnidad(ruta, e.actualizar!, solo: e.soloCambiado ? e.solo : null),
           lectura: true,
         );
+      } else {
+        final grupo = dest?.grupoFinal() ?? e.grupo;
+        for (final l in lecturas) {
+          nueva = await estado.enTarea(
+            'Leyendo ${l.ruta}…',
+            () => c.anadirUnidad(l.ruta, nombre: l.nombre, grupo: grupo, solo: l.solo),
+            lectura: true,
+          );
+        }
+      }
+    });
+    final id = e.actualizar ?? nueva;
+    if (ok && id != null && e.discoMB != null && lecturas.length == 1) {
+      try {
+        aplicarDiscoMB(c, id, e.discoMB!, codigoBarrasActual: estado.unidad(id)?.codigoBarras ?? '');
+      } catch (_) {
+        // Sin datos de MusicBrainz la unidad sigue bien leída.
       }
     }
   });
   final id = e.actualizar ?? nueva;
-  if (ok && id != null && e.discoMB != null && lecturas.length == 1) {
-    try {
-      aplicarDiscoMB(c, id, e.discoMB!, codigoBarrasActual: estado.unidad(id)?.codigoBarras ?? '');
-    } catch (_) {
-      // Sin datos de MusicBrainz la unidad sigue bien leída.
-    }
-  }
   estado.recargar();
   if (!ok || !context.mounted) return ok;
   if (id != null) {

@@ -587,7 +587,7 @@ Future<void> moverUnidad(BuildContext context, EstadoApp e, Unidad u) async {
   );
   if (r == null || !context.mounted) return;
   await _hacer(context, () async {
-    c.moverUnidad(u.id, r.$1);
+    await c.agrupar('Mover «${u.nombre}»', () => c.moverUnidad(u.id, r.$1));
     e.recargar(conservarCarpeta: true);
     e.desplegarHasta(e.rutaUnidad(u.id));
     e.seleccionar(NodoUnidad(u.id));
@@ -617,7 +617,7 @@ Future<void> moverGrupo(BuildContext context, EstadoApp e, Grupo g) async {
   );
   if (r == null || !context.mounted) return;
   await _hacer(context, () async {
-    c.moverGrupo(g.id, r.$1);
+    await c.agrupar('Mover el grupo «${g.nombre}»', () => c.moverGrupo(g.id, r.$1));
     e.recargar(conservarCarpeta: true);
     e.desplegarHasta(e.rutaGrupo(g.id));
     e.seleccionar(NodoGrupo(g.id));
@@ -731,7 +731,10 @@ Future<void> eliminarNodo(BuildContext context, EstadoApp e, Nodo n) async {
         if (e.seleccion is NodoGrupo && (e.seleccion as NodoGrupo).id == id) {
           e.seleccionar(g.padre == null ? const NodoRaiz() : NodoGrupo(g.padre!));
         }
-        await e.enTarea('Eliminando «${g.nombre}»…', () => c.eliminarGrupo(id, conUnidades: ok));
+        await e.enTarea(
+          'Eliminando «${g.nombre}»…',
+          () => c.agrupar('Eliminar el grupo «${g.nombre}»', () => c.eliminarGrupo(id, conUnidades: ok)),
+        );
         e.recargar(conservarCarpeta: true);
         e.refrescarResultados(antes);
       });
@@ -759,7 +762,10 @@ Future<void> eliminarNodo(BuildContext context, EstadoApp e, Nodo n) async {
             subirNivel(e);
           }
         }
-        await e.enTarea('Eliminando «${u.nombre}»…', () => c.eliminarUnidad(id));
+        await e.enTarea(
+          'Eliminando «${u.nombre}»…',
+          () => c.agrupar('Eliminar «${u.nombre}»', () => c.eliminarUnidad(id)),
+        );
         e.recargar(conservarCarpeta: true);
         e.refrescarResultados(antes);
       });
@@ -790,11 +796,14 @@ Future<void> eliminarNodo(BuildContext context, EstadoApp e, Nodo n) async {
       final antes = e.resultados;
       await _hacer(context, () async {
         e.seleccionar(const NodoRaiz());
-        await e.enTarea('Eliminando ${cuenta(us.length, 'unidad', 'unidades')}…', () async {
-          for (final u in us) {
-            await c.eliminarUnidad(u.id);
-          }
-        });
+        await e.enTarea(
+          'Eliminando ${cuenta(us.length, 'unidad', 'unidades')}…',
+          () => c.agrupar('Eliminar ${cuenta(us.length, 'unidad', 'unidades')} de «Sin grupo»', () async {
+            for (final u in us) {
+              await c.eliminarUnidad(u.id);
+            }
+          }),
+        );
         e.recargar(conservarCarpeta: true);
         e.refrescarResultados(antes);
       });
@@ -815,9 +824,11 @@ Future<void> moverSinGrupo(BuildContext context, EstadoApp e) async {
   );
   if (r == null || r.$1 == null || !context.mounted) return;
   await _hacer(context, () async {
-    for (final u in us) {
-      c.moverUnidad(u.id, r.$1);
-    }
+    await c.agrupar('Mover ${cuenta(us.length, 'unidad', 'unidades')} de «Sin grupo»', () {
+      for (final u in us) {
+        c.moverUnidad(u.id, r.$1);
+      }
+    });
     e.recargar(conservarCarpeta: true);
     e.desplegarHasta(e.rutaGrupo(r.$1!));
     e.seleccionar(NodoGrupo(r.$1!));
@@ -935,7 +946,10 @@ Future<void> eliminarEntrada(BuildContext context, EstadoApp e, Entrada x) async
         e.seleccionar(x.padre == null ? NodoUnidad(x.unidad) : NodoCarpeta(c.entrada(x.padre!)), marcar: null);
       }
     }
-    await e.enTarea('Eliminando «${x.nombre}»…', () => c.eliminarEntrada(x.id));
+    await e.enTarea(
+      'Eliminando «${x.nombre}»…',
+      () => c.agrupar('Eliminar «${x.nombre}»', () => c.eliminarEntrada(x.id)),
+    );
     e.recargar(conservarCarpeta: true);
     e.refrescarResultados(antes);
   });

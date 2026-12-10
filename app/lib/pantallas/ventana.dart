@@ -120,6 +120,18 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       }
       return false;
     }
+    // Escribiendo en una casilla de texto, Ctrl+Z/Y/C/X/V son de ese texto, no del catálogo.
+    final deTexto = {
+      LogicalKeyboardKey.keyZ,
+      LogicalKeyboardKey.keyY,
+      LogicalKeyboardKey.keyC,
+      LogicalKeyboardKey.keyX,
+      LogicalKeyboardKey.keyV,
+    };
+    if (deTexto.contains(ev.logicalKey) &&
+        FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null) {
+      return false;
+    }
     for (final a in _atajos().entries) {
       if (a.key.accepts(ev, HardwareKeyboard.instance)) {
         a.value();
@@ -432,6 +444,11 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       const SingleActivator(LogicalKeyboardKey.keyD, control: true): () => ejecutar(_con(anadirUnidad)),
       const SingleActivator(LogicalKeyboardKey.f5): () => ejecutar(_con(actualizarUnidad)),
       const SingleActivator(LogicalKeyboardKey.keyG, control: true): () => ejecutar(_con(nuevoGrupo)),
+      const SingleActivator(LogicalKeyboardKey.keyZ, control: true): () => ejecutar(_con(deshacerCambio)),
+      const SingleActivator(LogicalKeyboardKey.keyY, control: true): () =>
+          ejecutar(_con((c, e) => deshacerCambio(c, e, rehacer: true))),
+      const SingleActivator(LogicalKeyboardKey.keyZ, control: true, shift: true): () =>
+          ejecutar(_con((c, e) => deshacerCambio(c, e, rehacer: true))),
       const SingleActivator(LogicalKeyboardKey.digit1, control: true): () => estado.cambiarModulo(Modulo.catalogo),
       const SingleActivator(LogicalKeyboardKey.keyF, control: true): () => estado.cambiarModulo(Modulo.buscar),
       const SingleActivator(LogicalKeyboardKey.keyR, control: true): () => estado.cambiarModulo(Modulo.informes),
@@ -535,6 +552,26 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     };
   }
 
+  /// Deshacer y Rehacer, con el nombre de la acción al pasar el ratón.
+  List<Widget> _botonesDeshacer() {
+    final h = estado.catalogo?.historial;
+    final deshacer = h?.deshacer ?? '', rehacer = h?.rehacer ?? '';
+    return [
+      _Boton(
+        Icons.undo,
+        'Deshacer',
+        deshacer.isEmpty ? 'Deshacer (Ctrl+Z): no hay nada que deshacer' : 'Deshacer «$deshacer» (Ctrl+Z)',
+        deshacer.isEmpty ? null : _con(deshacerCambio),
+      ),
+      _Boton(
+        Icons.redo,
+        'Rehacer',
+        rehacer.isEmpty ? 'Rehacer (Ctrl+Y): no hay nada que rehacer' : 'Rehacer «$rehacer» (Ctrl+Y)',
+        rehacer.isEmpty ? null : _con((c, e) => deshacerCambio(c, e, rehacer: true)),
+      ),
+    ];
+  }
+
   Widget _barraHerramientas(BuildContext context) => LayoutBuilder(
     // Con la ventana estrecha, los botones solo con icono (el nombre sale al pasar el ratón).
     builder: (context, caja) =>
@@ -597,6 +634,8 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
             'Guardar con otro nombre o en otra carpeta (Ctrl+Mayús+S)',
             _con(guardarCatalogoComo),
           ),
+          const _Separador(),
+          ..._botonesDeshacer(),
           const _Separador(),
           _Boton(
             Icons.download_outlined,

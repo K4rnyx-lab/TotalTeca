@@ -98,7 +98,8 @@ class Catalogo {
 
   /// Lo que se desharía y rehará, con su nombre ('' = nada).
   ({String deshacer, String rehacer, int nDeshacer, int nRehacer}) get historial {
-    if (_ptr == nullptr) return (deshacer: '', rehacer: '', nDeshacer: 0, nRehacer: 0);
+    // Mientras otra tarea usa el catálogo (en otro hilo) no se le pregunta nada.
+    if (_ptr == nullptr || _ocupado) return (deshacer: '', rehacer: '', nDeshacer: 0, nRehacer: 0);
     final j = jsonDecode(_n.tomar(_n.undoState(_ptr))) as Map<String, dynamic>;
     return (
       deshacer: j['undo'] as String? ?? '',

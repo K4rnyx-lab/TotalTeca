@@ -360,11 +360,14 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
   final nombreDestino = destino.nombreCatalogo;
   int? nueva;
   try {
-    final grupo = destino.grupoFinal();
-    nueva = await e.enTarea(
-      '${quitarOrigen ? 'Moviendo' : 'Copiando'} $que…',
-      () => c.copiarA(destino.catalogo, u.id, carpeta: carpeta?.id, grupo: grupo, nombre: nombre.text.trim()),
-    );
+    // El grupo nuevo (si se crea) y la copia se deshacen de una vez.
+    nueva = await destino.catalogo.agrupar('Copiar $que', () {
+      final grupo = destino.grupoFinal();
+      return e.enTarea(
+        '${quitarOrigen ? 'Moviendo' : 'Copiando'} $que…',
+        () => c.copiarA(destino.catalogo, u.id, carpeta: carpeta?.id, grupo: grupo, nombre: nombre.text.trim()),
+      );
+    });
     if (eraOtro) await e.enTarea('Guardando $nombreDestino…', destino.terminar);
   } catch (err) {
     destino.descartar();
@@ -387,7 +390,8 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
       try {
         await e.enTarea(
           'Quitando $que…',
-          () => carpeta == null ? c.eliminarUnidad(u.id) : c.eliminarEntrada(carpeta.id),
+          () =>
+              c.agrupar('Quitar $que', () => carpeta == null ? c.eliminarUnidad(u.id) : c.eliminarEntrada(carpeta.id)),
         );
       } catch (err) {
         if (context.mounted) await mostrarError(context, err);
@@ -483,21 +487,23 @@ Future<void> copiarOMoverVarias(
   final otroAbierto = destino.abierta != null;
   final nombreDestino = destino.nombreCatalogo;
   try {
-    final dentro = destino.grupoFinal();
-    // Un grupo no puede ir dentro de sí mismo (ni de uno de sus subgrupos) en el mismo catálogo.
-    if (grupo != null && !eraOtro && dentro != null) {
-      for (int? g = dentro; g != null; g = e.grupo(g)?.padre) {
-        if (g == grupo.id) throw 'No se puede poner el grupo «${grupo.nombre}» dentro de sí mismo.';
-      }
-    }
-    await e.enTarea('${quitarOrigen ? 'Moviendo' : 'Copiando'} $que…', () async {
-      if (grupo == null) {
-        for (final u in us) {
-          await c.copiarA(destino.catalogo, u.id, grupo: dentro, nombre: u.nombre);
+    await destino.catalogo.agrupar('Copiar $que', () async {
+      final dentro = destino.grupoFinal();
+      // Un grupo no puede ir dentro de sí mismo (ni de uno de sus subgrupos) en el mismo catálogo.
+      if (grupo != null && !eraOtro && dentro != null) {
+        for (int? g = dentro; g != null; g = e.grupo(g)?.padre) {
+          if (g == grupo.id) throw 'No se puede poner el grupo «${grupo.nombre}» dentro de sí mismo.';
         }
-        return;
       }
-      await copiarArbolDeGrupo(e.sesion, grupo, destino.catalogo, dentro);
+      await e.enTarea('${quitarOrigen ? 'Moviendo' : 'Copiando'} $que…', () async {
+        if (grupo == null) {
+          for (final u in us) {
+            await c.copiarA(destino.catalogo, u.id, grupo: dentro, nombre: u.nombre);
+          }
+          return;
+        }
+        await copiarArbolDeGrupo(e.sesion, grupo, destino.catalogo, dentro);
+      });
     });
     if (eraOtro) await e.enTarea('Guardando $nombreDestino…', destino.terminar);
   } catch (err) {
@@ -519,12 +525,15 @@ Future<void> copiarOMoverVarias(
     );
     if (quitar && context.mounted) {
       try {
-        await e.enTarea('Quitando $que…', () async {
-          if (grupo != null) return c.eliminarGrupo(grupo.id, conUnidades: true);
-          for (final u in us) {
-            await c.eliminarUnidad(u.id);
-          }
-        });
+        await e.enTarea(
+          'Quitando $que…',
+          () => c.agrupar('Quitar $que', () async {
+            if (grupo != null) return c.eliminarGrupo(grupo.id, conUnidades: true);
+            for (final u in us) {
+              await c.eliminarUnidad(u.id);
+            }
+          }),
+        );
       } catch (err) {
         if (context.mounted) await mostrarError(context, err);
       }
@@ -589,6 +598,21 @@ Future<int> copiarArbolDeGrupo(
   Catalogo destino,
   int? dentro, {
   bool juntar = false,
+  String? nombre,
+}) async {
+  // Todo el grupo se deshace de una vez (Ctrl+Z) en el catálogo de destino.
+  return destino.agrupar(
+    'Copiar el grupo «${nombre ?? grupo.nombre}»',
+    () => _copiarArbolDeGrupo(origen, grupo, destino, dentro, juntar: juntar, nombre: nombre),
+  );
+}
+
+Future<int> _copiarArbolDeGrupo(
+  SesionCatalogo origen,
+  Grupo grupo,
+  Catalogo destino,
+  int? dentro, {
+  required bool juntar,
   String? nombre,
 }) async {
   final c = origen.catalogo!;
