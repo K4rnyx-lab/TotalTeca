@@ -227,3 +227,10 @@ lo que se haga después (arrastrar con asa ⠿, atajos Ctrl+C/X/V/Z/Y, unir cat�
   añadir sin un grupo elegido en el árbol, el grupo sale propuesto según el tipo de disco («Discos duros», «Pendrives y
   tarjetas», «CD y DVD», «CD de audio», «Blu-ray», «Otras unidades»): si existe se elige; si no, «Grupo nuevo» con ese
   nombre (se crea al añadir). Se puede cambiar o elegir «Sin grupo». Prueba: app/test/grupo_sugerido_test.dart.
+- «Juntar» dos unidades (10/12/2026): botón derecho de una unidad, «Juntar con otra unidad…» (lista de las demás
+  unidades del catálogo, con buscador si hay más de 8; se propone la que tenga el mismo nombre; casilla «Quitar «X» del
+  catálogo al terminar», marcada). Y al copiar, mover, pegar o soltar una unidad o carpeta donde ya hay una unidad con
+  ese nombre: «Juntar con la existente» (además de «Cambiar el nombre a «X (2)»» y Cancelar). Reglas: carpetas con el
+  mismo nombre (sin distinguir mayúsculas) se juntan; de un archivo repetido se queda el más reciente; lo demás se
+  añade; «Usado» se pone al día. Se deshace de una vez con Ctrl+Z. Núcleo `tt_merge_unit`
+  (core/tests/test_capi_juntar.cpp); ventana `pantallas/juntar.dart` (app/test/juntar_test.dart).

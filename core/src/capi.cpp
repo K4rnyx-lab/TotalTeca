@@ -2,6 +2,9 @@
 #include "totalteca/capi.h"
 
 #include <atomic>
+#include <cctype>
+#include <functional>
+#include <map>
 #include <sqlite3.h>
 
 #include <cstdio>
@@ -656,6 +659,107 @@ int64_t tt_copy_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t fo
         g_error = e.what();
         return -1;
     }
+}
+
+char* tt_merge_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t folder_id, int64_t into_unit) {
+    if (!check(src) || !check(dst)) return nullptr;
+    return guard([&] {
+        using namespace totalteca;
+        if (src == dst && folder_id < 0 && unit_id == into_unit)
+            throw std::runtime_error("No se puede juntar una unidad consigo misma.");
+        auto into = dst->cat->unit(into_unit);
+        if (!into) throw std::runtime_error("La unidad de destino no existe.");
+        if (!src->cat->unit(unit_id)) throw std::runtime_error("La unidad no existe en el catálogo.");
+        // Todo se lee antes de escribir (también sirve dentro del mismo catálogo).
+        const auto entries = src->cat->unit_entries(unit_id);
+        const auto mine = dst->cat->unit_entries(into_unit);
+        std::unordered_map<int64_t, std::vector<const Entry*>> kids;
+        bool hay_carpeta = folder_id < 0;
+        for (auto& e : entries) {
+            if (e.parent_id) kids[*e.parent_id].push_back(&e);
+            else kids[-1].push_back(&e);
+            if (e.id == folder_id && e.is_dir) hay_carpeta = true;
+        }
+        if (!hay_carpeta) throw std::runtime_error("La carpeta no está en esa unidad.");
+        if (src == dst && folder_id >= 0 && unit_id == into_unit)
+            throw std::runtime_error("La carpeta ya está en esa unidad.");
+        // Lo que ya hay en el destino, por carpeta y nombre (sin distinguir mayúsculas, como Windows).
+        auto lower = [](std::string s) {
+            for (auto& ch : s) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            return s;
+        };
+        std::map<std::pair<int64_t, std::string>, const Entry*> existing;
+        for (auto& e : mine) existing[{e.parent_id.value_or(-1), lower(e.name)}] = &e;
+        std::unordered_map<int64_t, std::pair<std::string, int64_t>> src_tags;
+        for (auto& t : src->cat->tags()) src_tags[t.id] = {t.name, t.color};
+        const auto entry_tags = src->cat->entry_tags_of_unit(unit_id);
+
+        int64_t added = 0, replaced = 0, kept = 0;
+        in_transaction(*dst->cat, [&](sqlite3*) {
+            std::unordered_map<int64_t, int64_t> tag_map;
+            auto dst_tag = [&](int64_t t) -> int64_t {
+                auto it = tag_map.find(t);
+                if (it != tag_map.end()) return it->second;
+                auto st = src_tags.find(t);
+                if (st == src_tags.end()) return tag_map[t] = 0;
+                return tag_map[t] = dst->cat->ensure_tag(st->second.first, st->second.second);
+            };
+            const int64_t base = dst->cat->next_entry_id();
+            int64_t next = base;
+            std::vector<std::pair<int64_t, int64_t>> copied;  // id en src → id nuevo (para las etiquetas)
+            std::vector<int64_t> to_delete;
+            // Copia [e] (y, si es carpeta, todo lo de dentro) bajo [parent] del destino.
+            std::function<void(const Entry&, std::optional<int64_t>)> copy = [&](const Entry& e,
+                                                                                  std::optional<int64_t> parent) {
+                Entry ne = e;
+                ne.id = next++;
+                ne.unit_id = into_unit;
+                ne.parent_id = parent;
+                dst->cat->add_entry(ne);
+                copied.push_back({e.id, ne.id});
+                if (!e.is_dir) ++added;
+                if (e.is_dir)
+                    for (const Entry* k : kids[e.id]) copy(*k, ne.id);
+            };
+            std::function<void(int64_t, std::optional<int64_t>)> merge = [&](int64_t from,
+                                                                              std::optional<int64_t> to) {
+                for (const Entry* k : kids[from]) {
+                    auto it = existing.find({to.value_or(-1), lower(k->name)});
+                    const Entry* d = it == existing.end() ? nullptr : it->second;
+                    if (d && d->is_dir && k->is_dir) {
+                        merge(k->id, d->id);  // la misma carpeta: se juntan sus contenidos
+                    } else if (d && !d->is_dir && !k->is_dir) {
+                        // El mismo archivo: se queda el más reciente.
+                        if (k->mtime > d->mtime) {
+                            to_delete.push_back(d->id);
+                            copy(*k, to);
+                            --added;
+                            ++replaced;
+                        } else {
+                            ++kept;
+                        }
+                    } else {
+                        copy(*k, to);
+                    }
+                }
+            };
+            merge(folder_id >= 0 ? folder_id : -1, std::nullopt);
+            if (!to_delete.empty()) dst->cat->delete_entries(to_delete);
+            for (auto [old_id, new_id] : copied) {
+                auto it = entry_tags.find(old_id);
+                if (it == entry_tags.end()) continue;
+                for (int64_t t : it->second)
+                    if (int64_t d = dst_tag(t)) dst->cat->set_tag({}, {new_id}, d, true);
+            }
+            dst->cat->index_entries_from(base);
+            // Lo usado pasa a ser lo que suman ahora sus archivos.
+            Sql q(dst->cat->handle(), "SELECT COALESCE(SUM(size),0) FROM entries WHERE unit_id=? AND is_dir=0");
+            q.i(1, into_unit).row();
+            dst->cat->update_unit_space(into_unit, q.col(0), into->free_space, into->capacity, into->modified_at);
+            tocar_grupos_de_unidad(dst->cat->handle(), into_unit);
+        });
+        return Obj().num("added", added).num("replaced", replaced).num("kept", kept).done();
+    });
 }
 
 int tt_unit_set_group(TTCatalog* c, int64_t unit_id, int64_t group_id) {

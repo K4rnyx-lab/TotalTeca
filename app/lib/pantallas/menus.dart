@@ -16,6 +16,7 @@ import 'comparar.dart';
 import 'prestamos.dart';
 import 'catalogo_vista.dart' show subirNivel;
 import 'destino.dart';
+import 'juntar.dart';
 import 'unir.dart';
 import 'marcas.dart';
 import 'portapapeles.dart';
@@ -233,6 +234,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         ..._opcionesPortapapeles(context, e, n, libre),
         _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(true, () => renombrarNodo(context, e, n)), atajo: 'F2'),
         _opcion(Icons.drive_file_move_outline, 'Mover a otro grupo…', si(true, () => moverUnidad(context, e, u))),
+        _opcion(Icons.merge_type, 'Juntar con otra unidad…', si(true, () => juntarConOtra(context, e, u))),
         _opcion(
           Icons.copy_all_outlined,
           'Copiar a otro catálogo o grupo…',

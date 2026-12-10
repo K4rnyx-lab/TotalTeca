@@ -86,6 +86,11 @@ TT_API int tt_delete_entry(TTCatalog* c, int64_t entry_id);
  * unidad nueva cuya «carpeta leída» es esa carpeta. Devuelve el id de la unidad nueva. */
 TT_API int64_t tt_copy_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t folder_id, int64_t group_id,
                             const char* name);
+/* Junta en la unidad into_unit de dst el contenido de la unidad unit_id de src (o solo el de su carpeta
+ * folder_id, si es >= 0). Las carpetas con el mismo nombre se juntan; de un archivo que está en las dos se
+ * queda el más reciente; lo demás se añade. src no cambia. Devuelve {"added","replaced","kept"}
+ * (archivos añadidos, sustituidos por uno más reciente y que se quedan como estaban). */
+TT_API char* tt_merge_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t folder_id, int64_t into_unit);
 /* Deja la unidad solo en ese grupo (group_id < 0 = «Sin grupo»). */
 TT_API int tt_unit_set_group(TTCatalog* c, int64_t unit_id, int64_t group_id);
 /* Mueve un grupo dentro de otro (parent_id < 0 = al primer nivel). */

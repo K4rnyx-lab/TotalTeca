@@ -5,10 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
 import '../nucleo/catalogo.dart';
+import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import '../util/orden_arbol.dart';
 import 'acciones.dart';
 import 'destino.dart';
+import 'juntar.dart';
 
 /// Lo que se arrastra: un grupo, una unidad o una carpeta de un catálogo abierto.
 class Arrastre {
@@ -210,9 +212,38 @@ Future<void> _copiarOMover(BuildContext context, EstadoApp e, Arrastre o, Sesion
   );
   if (r == null || !context.mounted) return;
   final mover = r;
-  // Si en el destino ya hay una unidad con ese nombre, se pregunta qué hacer.
-  final nombre = await nombreSinChoque(context, dc, grupoDestino(destino), o.texto, donde);
-  if (nombre == null || !context.mounted) return;
+  // Si en el destino ya hay una unidad con ese nombre, se pregunta qué hacer (también juntarlas).
+  final choque = await nombreSinChoque(context, dc, grupoDestino(destino), o.texto, donde, juntar: true);
+  if (choque == null || !context.mounted) return;
+  final nombre = choque.nombre;
+  if (choque.juntarCon != null) {
+    final en = choque.juntarCon!;
+    final paso = '${mover ? 'Mover' : 'Copiar'} y juntar $que';
+    ({int anadidos, int sustituidos, int iguales})? res;
+    Future<void> juntarYQuitar() async {
+      res = await e.enTarea(
+        'Juntando $que…',
+        () => dc.agrupar(paso, () => c.juntarEn(dc, unidad, carpeta: carpeta?.id, en: en.id)),
+      );
+      if (mover) {
+        await e.enTarea(
+          'Quitando $que…',
+          () => c.agrupar(paso, () => carpeta == null ? c.eliminarUnidad(unidad) : c.eliminarEntrada(carpeta.id)),
+        );
+      }
+    }
+
+    mismo ? await c.agrupar(paso, juntarYQuitar) : await juntarYQuitar();
+    e.recargarSesion(o.sesion, conservarCarpeta: true);
+    if (!mismo) e.recargarSesion(s);
+    if (!context.mounted || res == null) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text('Juntado en «${en.nombre}»: ${resumenJuntar(res!)} (sin guardar todavía).')),
+      );
+    return;
+  }
   // En el mismo catálogo, copiar y quitar se deshacen de una vez.
   final paso = '${mover ? 'Mover' : 'Copiar'} ${carpeta == null ? '«${o.texto}»' : 'la carpeta «${o.texto}»'}';
   Future<int> hacer() async {
@@ -250,23 +281,44 @@ Future<void> _copiarOMover(BuildContext context, EstadoApp e, Arrastre o, Sesion
 }
 
 /// Nombre con el que copiar una unidad en [grupo] de [dc]: el mismo si está libre; si ya hay una
-/// con ese nombre, se pregunta (cambiarlo a «Nombre (2)» o cancelar). null = cancelar.
-Future<String?> nombreSinChoque(BuildContext context, Catalogo dc, int? grupo, String nombre, String donde) async {
+/// con ese nombre, se pregunta: cambiarlo a «Nombre (2)», juntarla con la que ya está (si [juntar])
+/// o cancelar. null = cancelar.
+Future<({String nombre, Unidad? juntarCon})?> nombreSinChoque(
+  BuildContext context,
+  Catalogo dc,
+  int? grupo,
+  String nombre,
+  String donde, {
+  bool juntar = false,
+}) async {
   final libre = nombreLibreUnidad(dc, grupo, nombre);
-  if (libre == nombre) return nombre;
-  final ok = await showDialog<bool>(
+  if (libre == nombre) return (nombre: nombre, juntarCon: null);
+  final existente = juntar ? unidadConNombre(dc, grupo, nombre) : null;
+  final r = await showDialog<String>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
       title: const Text('Ya hay una unidad con ese nombre'),
-      content: Text('En $donde ya hay una unidad llamada «$nombre».'),
+      content: Text(
+        'En $donde ya hay una unidad llamada «$nombre».'
+        '${existente == null ? '' : '\n\nJuntar con la existente: $explicacionJuntar'}',
+      ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.pop(d, true), child: Text('Cambiar el nombre a «$libre»')),
+        if (existente != null)
+          TextButton(onPressed: () => Navigator.pop(d, 'nombre'), child: Text('Cambiar el nombre a «$libre»')),
+        FilledButton(
+          onPressed: () => Navigator.pop(d, existente != null ? 'juntar' : 'nombre'),
+          child: Text(existente != null ? 'Juntar con la existente' : 'Cambiar el nombre a «$libre»'),
+        ),
       ],
     ),
   );
-  return ok == true ? libre : null;
+  return switch (r) {
+    'nombre' => (nombre: libre, juntarCon: null),
+    'juntar' => (nombre: nombre, juntarCon: existente),
+    _ => null,
+  };
 }
 
 /// Copia o mueve un grupo entero (con sus subgrupos y unidades) a otro catálogo abierto.
