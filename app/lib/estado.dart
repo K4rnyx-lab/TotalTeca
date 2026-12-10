@@ -93,6 +93,9 @@ class Ajustes {
   double escalaTexto = 1.0;
   List<String> recientes = [];
 
+  /// Colecciones (.ttcol) abiertas o guardadas hace poco, la última primero.
+  List<String> coleccionesRecientes = [];
+
   /// Avisar al conectar una unidad o meter un disco.
   bool avisarUnidades = true;
 
@@ -226,6 +229,9 @@ class Ajustes {
       a.carpetaInformes = ci == null ? null : a._desdeGuardada(ci);
       a.abiertos = [for (final r in j['abiertos'] as List? ?? const []) a._desdeGuardada(r as String)];
       a.recientes = [for (final r in j['recientes'] as List? ?? const []) a._desdeGuardada(r as String)];
+      a.coleccionesRecientes = [
+        for (final r in j['colecciones_recientes'] as List? ?? const []) a._desdeGuardada(r as String),
+      ];
     } catch (_) {}
     return a;
   }
@@ -254,7 +260,7 @@ class Ajustes {
         return misma ? p.relative(abs, from: prog) : abs;
       }
 
-      for (final k in ['recientes', 'abiertos']) {
+      for (final k in ['recientes', 'abiertos', 'colecciones_recientes']) {
         if (j[k] is List) j[k] = [for (final r in j[k] as List) mover(r as String)];
       }
       if (j['carpeta_informes'] is String) j['carpeta_informes'] = mover(j['carpeta_informes'] as String);
@@ -313,6 +319,7 @@ class Ajustes {
           if (carpetaInformes != null) 'carpeta_informes': _aGuardar(carpetaInformes!),
           'abiertos': [for (final r in abiertos) _aGuardar(r)],
           'recientes': [for (final r in recientes) _aGuardar(r)],
+          'colecciones_recientes': [for (final r in coleccionesRecientes) _aGuardar(r)],
         }),
       );
     } catch (_) {}
@@ -337,6 +344,18 @@ class Ajustes {
     ];
     if (recientes.length != antes) guardar();
     return antes - recientes.length;
+  }
+
+  void anotarColeccion(String ruta) {
+    coleccionesRecientes.remove(ruta);
+    coleccionesRecientes.insert(0, ruta);
+    if (coleccionesRecientes.length > 8) coleccionesRecientes = coleccionesRecientes.sublist(0, 8);
+    guardar();
+  }
+
+  void quitarColeccionReciente(String ruta) {
+    coleccionesRecientes.remove(ruta);
+    guardar();
   }
 
   void anotarReciente(String ruta) {

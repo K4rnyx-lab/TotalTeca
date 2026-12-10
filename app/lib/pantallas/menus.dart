@@ -20,6 +20,7 @@ import 'unir.dart';
 import 'marcas.dart';
 import 'propiedades.dart';
 import 'emoji.dart';
+import 'colecciones.dart';
 
 // --- menús ----------------------------------------------------------------------
 
@@ -97,6 +98,11 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           atajo: 'F2',
         ),
         _opcion(Icons.merge_type, 'Unir catálogos…', si(e.sesiones.length > 1, () => unirCatalogos(context, e))),
+        _opcion(
+          Icons.library_add_check_outlined,
+          'Guardar los abiertos como colección…',
+          si(true, () => guardarColeccion(context, e)),
+        ),
         _opcion(Icons.close, 'Cerrar catálogo', si(true, () => cerrarCatalogo(context, e))),
         const PopupMenuDivider(),
         _opcion(
@@ -1017,6 +1023,22 @@ Future<void> menuHuecoArbol(BuildContext context, EstadoApp e, Offset pos) async
       atajo: 'Ctrl+I',
     ),
     _opcion(Icons.merge_type, 'Unir catálogos…', si(e.sesiones.length > 1, () => unirCatalogos(context, e))),
+    const PopupMenuDivider(),
+    _opcion(Icons.collections_bookmark_outlined, 'Abrir colección…', si(true, () => abrirColeccion(context, e))),
+    if (e.ajustes.coleccionesRecientes.isNotEmpty)
+      _opcion(
+        Icons.history,
+        'Colecciones recientes ▸',
+        si(true, () async {
+          final r = await _mostrarRecientes(context, pos, e.ajustes.coleccionesRecientes);
+          if (r != null && context.mounted) await abrirColeccion(context, e, r);
+        }),
+      ),
+    _opcion(
+      Icons.library_add_check_outlined,
+      'Guardar los abiertos como colección…',
+      si(e.sesiones.isNotEmpty, () => guardarColeccion(context, e)),
+    ),
     const PopupMenuDivider(),
     _opcion(
       Icons.save_outlined,

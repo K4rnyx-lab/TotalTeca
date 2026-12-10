@@ -26,6 +26,7 @@ import 'iconos.dart';
 import 'informes.dart';
 import 'inicio.dart';
 import 'emoji.dart';
+import 'colecciones.dart';
 
 /// Lo que debe cerrarse con Esc antes de volver al catálogo (lo pone la pantalla que tenga algo
 /// abierto encima, como el historial de Buscar). Devuelve true si ha cerrado algo.
@@ -62,6 +63,14 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       ..alCambiar = _alCambiarUnidades
       ..alDiscoEnBlanco = _alDiscoEnBlanco
       ..empezar();
+    // Al arrancar con una colección (doble clic en un .ttcol): se abre esa colección.
+    final arg = widget.abrirAlEmpezar;
+    if (arg != null && p.extension(arg).toLowerCase() == extColeccion) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) abrirColeccion(context, estado, arg);
+      });
+      return;
+    }
     // Al arrancar: el catálogo que se pasa al programa o, si no, todos los que estaban abiertos.
     final rutas = widget.abrirAlEmpezar != null
         ? [widget.abrirAlEmpezar!]
@@ -511,6 +520,8 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         abrir: _con(abrirCatalogo, necesitaCatalogo: false),
         importar: _con(importarCdBank, necesitaCatalogo: false),
         abrirReciente: _libre ? (r) => abrirCatalogo(context, estado, r) : null,
+        abrirColeccion: _libre ? () => abrirColeccion(context, estado) : null,
+        abrirColeccionReciente: _libre ? (r) => abrirColeccion(context, estado, r) : null,
       );
     }
     return switch (estado.modulo) {

@@ -60,6 +60,8 @@ Future<bool> confirmar(
     false;
 
 /// Ejecuta [f] y muestra el error si lo hay. Devuelve false si falló.
+Future<bool> intentar(BuildContext context, Future<void> Function() f) => _intentar(context, f);
+
 Future<bool> _intentar(BuildContext context, Future<void> Function() f) async {
   try {
     await f();
@@ -200,7 +202,13 @@ Future<String?> elegirDestinoCatalogo(String nombreSugerido, {String? carpeta, S
 /// Antes de abrir, crear o importar otro catálogo con alguno ya abierto: añadirlo a los abiertos o
 /// cerrarlos y quedarse solo con el nuevo (según el ajuste, o preguntando, con «No volver a preguntar»).
 /// false = cancelar.
-Future<bool> antesDeAbrirOtro(BuildContext context, EstadoApp estado, String nombre) async {
+Future<bool> antesDeAbrirOtro(
+  BuildContext context,
+  EstadoApp estado,
+  String nombre, {
+  bool coleccion = false,
+  Set<String> mantener = const {},
+}) async {
   if (estado.sesiones.isEmpty) return true;
   var modo = estado.ajustes.alAbrirOtro;
   if (modo == 'preguntar') {
@@ -235,9 +243,14 @@ Future<bool> antesDeAbrirOtro(BuildContext context, EstadoApp estado, String nom
             TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
             OutlinedButton(
               onPressed: () => Navigator.pop(d, 'solo'),
-              child: const Text('Cerrar los abiertos y abrir solo este'),
+              child: Text(
+                coleccion ? 'Cerrar los abiertos y abrir solo esta' : 'Cerrar los abiertos y abrir solo este',
+              ),
             ),
-            FilledButton(onPressed: () => Navigator.pop(d, 'anadir'), child: const Text('Añadirlo a los abiertos')),
+            FilledButton(
+              onPressed: () => Navigator.pop(d, 'anadir'),
+              child: Text(coleccion ? 'Añadirla a los abiertos' : 'Añadirlo a los abiertos'),
+            ),
           ],
         ),
       ),
@@ -252,6 +265,8 @@ Future<bool> antesDeAbrirOtro(BuildContext context, EstadoApp estado, String nom
   if (modo != 'solo') return true;
   // Se cierran uno a uno (preguntando si hay cambios sin guardar); si se cancela alguno, no se abre.
   for (final s in [...estado.sesiones]) {
+    // Los que también están en la colección que se abre se quedan abiertos.
+    if (mantener.any((m) => p.equals(p.absolute(m), p.absolute(s.catalogo!.ruta)))) continue;
     if (!context.mounted || !await puedeCerrarCatalogo(context, estado, s)) return false;
     estado.cerrar(cual: s, olvidar: true);
   }
