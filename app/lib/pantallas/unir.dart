@@ -159,19 +159,22 @@ Future<void> unirCatalogos(BuildContext context, EstadoApp e) async {
   }
   final dc = dest.catalogo!;
   try {
-    await e.enTarea('Uniendo catálogos…', () async {
-      for (final s in origenes) {
-        final c = s.catalogo!;
-        int? dentro;
-        if (comoGrupos) dentro = grupoConNombre(dc, null, c.nombre) ?? dc.crearGrupo(c.nombre);
-        for (final g in s.gruposHijos(null)) {
-          await copiarArbolDeGrupo(s, g, dc, dentro, juntar: true);
+    await e.enTarea(
+      'Uniendo catálogos…',
+      () => dc.agrupar('Unir catálogos', () async {
+        for (final s in origenes) {
+          final c = s.catalogo!;
+          int? dentro;
+          if (comoGrupos) dentro = grupoConNombre(dc, null, c.nombre) ?? dc.crearGrupo(c.nombre);
+          for (final g in s.gruposHijos(null)) {
+            await copiarArbolDeGrupo(s, g, dc, dentro, juntar: true);
+          }
+          for (final u in s.unidadesSinGrupo()) {
+            await c.copiarA(dc, u.id, grupo: dentro, nombre: nombreLibreUnidad(dc, dentro, u.nombre));
+          }
         }
-        for (final u in s.unidadesSinGrupo()) {
-          await c.copiarA(dc, u.id, grupo: dentro, nombre: nombreLibreUnidad(dc, dentro, u.nombre));
-        }
-      }
-    });
+      }),
+    );
   } catch (err) {
     if (context.mounted) await mostrarError(context, err);
   }
