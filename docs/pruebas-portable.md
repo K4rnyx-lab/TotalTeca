@@ -236,3 +236,74 @@ lo que se haga después (arrastrar con asa ⠿, atajos Ctrl+C/X/V/Z/Y, unir cat�
   mismo nombre (sin distinguir mayúsculas) se juntan; de un archivo repetido se queda el más reciente; lo demás se
   añade; «Usado» se pone al día. Se deshace de una vez con Ctrl+Z. Núcleo `tt_merge_unit`
   (core/tests/test_capi_juntar.cpp); ventana `pantallas/juntar.dart` (app/test/juntar_test.dart).
+
+# Portable del 10/12/2026: qué probar
+
+Descomprime el ZIP en una carpeta nueva, junto a la portable anterior (hereda sus ajustes). Usa **copias** de tus
+catálogos. En cada punto anota **Bien** o lo que falle, con los pasos para que vuelva a pasar.
+
+## 1. Arranque, iconos y ayuda
+
+1. Inicio a pantalla completa: ¿cabe entero sin barra de desplazamiento (logo, 4 tarjetas, recientes, unidades)?
+2. Haz la ventana pequeña: los módulos y botones pasan a solo iconos y el nombre sale al pasar el ratón.
+3. Iconos: recorre Inicio, el árbol, el botón derecho y la barra. ¿Se ven todos de colores y se entiende cada uno?
+   En el botón de la paleta (Tema y avisos), cambia a «Iconos clásicos» y vuelve a «Iconos de colores».
+4. F1 en cada pantalla abre su tema de ayuda; busca «juntar», «colección» y «deshacer» en la ayuda.
+5. Abre «Manual de TotalTeca 2026.pdf» de la carpeta: ¿se ve bien, con las capturas nuevas?
+
+## 2. Guardar tu catálogo grande (medir)
+
+6. Abre tu catálogo grande (2,5 millones de archivos). Anota cuánto tarda en abrirse.
+7. Cambia algo (el nombre de una unidad) y pulsa Guardar. Mide con el reloj cuánto tarda (sale una barra con el %).
+   Objetivo: menos de 10 s. Antes tardaba 35–38 s.
+8. Mira el tamaño del .tteca antes y después de guardar: no debe crecer (unos 45 MB).
+
+## 3. Colecciones (.ttcol), un ejercicio para entenderlas
+
+Una colección es como una «lista de favoritos» de catálogos: un archivo pequeño que solo apunta a varios .tteca para
+abrirlos todos de una vez. No guarda los datos; los catálogos siguen siendo archivos aparte.
+
+9. Abre dos catálogos (por ejemplo, el de Música y el de Películas). Al abrir el segundo, pregunta: elige
+   «Añadirlo a los abiertos». Los dos salen en el árbol.
+10. Botón derecho en el hueco del árbol (debajo de las filas) → «Guardar los abiertos como colección…». Ponle de
+    nombre «Mis discos de casa» y guárdala junto a los catálogos.
+11. Cierra el programa. Ábrelo y, en Inicio, «Abrir colección» → «Mis discos de casa.ttcol»: se abren los dos a la vez.
+12. En Inicio, «Colecciones recientes» debe mostrarla con «2 catálogos». Ábrela desde ahí también.
+13. Cambia de nombre uno de los dos .tteca en el Explorador de Windows y abre la colección: debe avisar de que falta
+    uno y ofrecer «Quitarlo de la colección» o «Dejarla como está».
+14. Doble clic en el .ttcol desde el Explorador (si Windows pregunta con qué abrirlo, elige TotalTeca.exe).
+
+## 4. Organizar: copiar, pegar, deshacer, juntar
+
+15. Ctrl+C sobre una unidad y Ctrl+V sobre otro grupo: pregunta y hace una copia («Nombre (2)» si hace falta).
+    Ctrl+X y Ctrl+V la mueve.
+16. Ctrl+Z deshace el último cambio (sin preguntar). Abajo sale «Deshecho: …» con el botón «Rehacer». Ctrl+Y rehace.
+    Prueba a deshacer un borrado de unidad y una unidad recién añadida.
+17. Botón derecho en una unidad → «Juntar con otra unidad…»: elige otra; el contenido pasa a ella y la primera se quita
+    (casilla). Comprueba que las carpetas iguales se juntan y que el «Usado» cambia. Ctrl+Z lo deshace.
+18. Copia o arrastra una unidad a un grupo donde ya hay una con el mismo nombre: debe ofrecer «Juntar con la existente».
+19. Arrastrar en el árbol: abre el candado y arrastra desde el asa ⠿ una unidad a otro grupo; al pasar por un grupo
+    cerrado se despliega solo; al soltar, Mover / Copiar / Cancelar.
+20. «Sin grupo» (botón derecho): mover todas a un grupo, copiarlas a otro catálogo, eliminarlas (con confirmación).
+21. «Unir catálogos…» con dos abiertos: en uno nuevo, cada catálogo como un grupo. Los originales no cambian.
+
+## 5. Añadir y actualizar
+
+22. Añade un pendrive sin tener un grupo elegido en el árbol: debe proponer el grupo «Pendrives y tarjetas» (o
+    elegirlo si ya existe). Con un disco duro, «Discos duros»; con un CD de audio, «CD de audio».
+23. Mientras examina sale un cuadro en el centro con lo que lleva y «Cancelar». ¿Es más rápido que antes con música?
+24. «Actualizar» una unidad ya catalogada → «Elegir qué se lee…»: marca una carpeta más y comprueba que la añade.
+25. Un CD de audio con conexión: las pistas salen como «01 - Título»; la lista del CD trae Título, Artista y Duración;
+    Propiedades del CD tiene la «Lista de pistas».
+
+## 6. Buscar, informes y volver
+
+26. Buscar: botón «Buscar» bajo los filtros, flecha ▾ en la barra con las últimas búsquedas.
+27. «← Volver al catálogo» y Esc en Buscar, Duplicados, Estadísticas, Préstamos e Informes.
+28. Informes «Por unidades» y «Espacio»: marca solo algunas unidades en «Qué unidades»; el informe dice «N de M
+    unidades». Sin marcar nada entran todas.
+29. «Lista de archivos»: en «Qué listar» elige una carpeta; el informe sale solo de ella.
+30. Abre un informe en Word o RTF: A4 vertical, sin columnas cortadas.
+
+Al terminar, mándame la lista con lo que falle y seguimos con los arreglos, el inglés, las casillas al pasar el ratón y
+el tutorial.
