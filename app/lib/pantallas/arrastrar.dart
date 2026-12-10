@@ -78,13 +78,16 @@ bool _dentroDe(SesionCatalogo s, int id, int grupo) {
   return false;
 }
 
-String _nombreDestino(SesionCatalogo s, Nodo d) => switch (d) {
+String nombreDestino(SesionCatalogo s, Nodo d) => switch (d) {
   NodoGrupo(:final id) => 'el grupo «${s.grupo(id)?.nombre ?? ''}»',
   NodoSinGrupo() => '«Sin grupo»',
   _ => 'el primer nivel de «${s.catalogo?.nombre ?? 'catálogo'}»',
 };
 
-int? _grupoDestino(Nodo d) => d is NodoGrupo ? d.id : null;
+int? grupoDestino(Nodo d) => d is NodoGrupo ? d.id : null;
+
+/// «a» delante del destino, con contracción: «al grupo «Fotos»», «a «Sin grupo»».
+String alDestino(String donde) => donde.startsWith('el ') ? 'al ${donde.substring(3)}' : 'a $donde';
 
 /// Suelta [o] en [destino]. Ordenar se hace sin preguntar; mover o copiar, tras confirmarlo.
 Future<void> soltar(
@@ -110,17 +113,29 @@ Future<void> soltar(
       e.recargarSesion(s, conservarCarpeta: true);
       return;
     }
-    final donde = _nombreDestino(s, destino);
+    final donde = nombreDestino(s, destino);
     final origen = o.nodo;
     if (mismo && origen is NodoGrupo) {
-      if (!await confirmar(context, 'Mover grupo', '¿Mover el grupo «${o.texto}» a $donde?', si: 'Mover')) return;
-      await c.agrupar('Mover el grupo «${o.texto}»', () => c.moverGrupo(origen.id, _grupoDestino(destino)));
+      final ok = await confirmar(
+        context,
+        'Mover grupo',
+        '¿Mover el grupo «${o.texto}» ${alDestino(donde)}?',
+        si: 'Mover',
+      );
+      if (!ok) return;
+      await c.agrupar('Mover el grupo «${o.texto}»', () => c.moverGrupo(origen.id, grupoDestino(destino)));
     } else if (mismo && origen is NodoUnidad) {
       final otros = (o.sesion.grupos.where((g) => g.unidadesDirectas.contains(origen.id)).length > 1)
           ? '\n\nEstá en varios grupos: quedará solo en este.'
           : '';
-      if (!await confirmar(context, 'Mover unidad', '¿Mover «${o.texto}» a $donde?$otros', si: 'Mover')) return;
-      await c.agrupar('Mover «${o.texto}»', () => c.moverUnidad(origen.id, _grupoDestino(destino)));
+      final ok = await confirmar(
+        context,
+        'Mover unidad',
+        '¿Mover «${o.texto}» ${alDestino(donde)}?$otros',
+        si: 'Mover',
+      );
+      if (!ok) return;
+      await c.agrupar('Mover «${o.texto}»', () => c.moverUnidad(origen.id, grupoDestino(destino)));
     } else if (origen is NodoGrupo) {
       // Grupo a otro catálogo, con sus subgrupos y unidades.
       if (!context.mounted) return;
@@ -174,7 +189,7 @@ Future<void> _copiarOMover(BuildContext context, EstadoApp e, Arrastre o, Sesion
   final unidad = origen is NodoUnidad ? origen.id : carpeta!.unidad;
   final mismo = identical(o.sesion, s);
   final que = carpeta == null ? '«${o.texto}»' : 'la carpeta «${o.texto}»';
-  final donde = mismo ? _nombreDestino(s, destino) : '${_nombreDestino(s, destino)} del catálogo «${dc.nombre}»';
+  final donde = mismo ? nombreDestino(s, destino) : '${nombreDestino(s, destino)} del catálogo «${dc.nombre}»';
   final r = await showDialog<bool>(
     context: context,
     builder: (d) => AlertDialog(
@@ -196,7 +211,7 @@ Future<void> _copiarOMover(BuildContext context, EstadoApp e, Arrastre o, Sesion
   if (r == null || !context.mounted) return;
   final mover = r;
   // Si en el destino ya hay una unidad con ese nombre, se pregunta qué hacer.
-  final nombre = await _nombreSinChoque(context, dc, _grupoDestino(destino), o.texto, donde);
+  final nombre = await nombreSinChoque(context, dc, grupoDestino(destino), o.texto, donde);
   if (nombre == null || !context.mounted) return;
   // En el mismo catálogo, copiar y quitar se deshacen de una vez.
   final paso = '${mover ? 'Mover' : 'Copiar'} ${carpeta == null ? '«${o.texto}»' : 'la carpeta «${o.texto}»'}';
@@ -205,7 +220,7 @@ Future<void> _copiarOMover(BuildContext context, EstadoApp e, Arrastre o, Sesion
       '${mover ? 'Moviendo' : 'Copiando'} $que…',
       () => dc.agrupar(
         paso,
-        () => c.copiarA(dc, unidad, carpeta: carpeta?.id, grupo: _grupoDestino(destino), nombre: nombre),
+        () => c.copiarA(dc, unidad, carpeta: carpeta?.id, grupo: grupoDestino(destino), nombre: nombre),
       ),
     );
     if (mover) {
@@ -236,7 +251,7 @@ Future<void> _copiarOMover(BuildContext context, EstadoApp e, Arrastre o, Sesion
 
 /// Nombre con el que copiar una unidad en [grupo] de [dc]: el mismo si está libre; si ya hay una
 /// con ese nombre, se pregunta (cambiarlo a «Nombre (2)» o cancelar). null = cancelar.
-Future<String?> _nombreSinChoque(BuildContext context, Catalogo dc, int? grupo, String nombre, String donde) async {
+Future<String?> nombreSinChoque(BuildContext context, Catalogo dc, int? grupo, String nombre, String donde) async {
   final libre = nombreLibreUnidad(dc, grupo, nombre);
   if (libre == nombre) return nombre;
   final ok = await showDialog<bool>(
@@ -260,8 +275,8 @@ Future<void> _copiarGrupo(BuildContext context, EstadoApp e, Arrastre o, SesionC
   final dc = s.catalogo!;
   final g = o.sesion.grupo((o.nodo as NodoGrupo).id);
   if (g == null) return;
-  final dentro = _grupoDestino(destino);
-  final donde = '${_nombreDestino(s, destino)} del catálogo «${dc.nombre}»';
+  final dentro = grupoDestino(destino);
+  final donde = '${nombreDestino(s, destino)} del catálogo «${dc.nombre}»';
   final unidades = o.sesion.unidadesDeGrupo(g.id, conSubgrupos: true).length;
   final mover = await showDialog<bool>(
     context: context,

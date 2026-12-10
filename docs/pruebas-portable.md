@@ -201,3 +201,15 @@ lo que se haga después (arrastrar con asa ⠿, atajos Ctrl+C/X/V/Z/Y, unir cat�
   Al abrirla: pregunta «Añadirla a los abiertos / Cerrar los abiertos y abrir solo esta» (los que están en la colección
   no se cierran); si faltan catálogos, los enseña y ofrece «Quitarlos de la colección» o «Dejarla como está». Un .ttcol
   pasado al programa (doble clic) abre la colección. Prueba: app/test/colecciones_test.dart.
+- Deshacer y rehacer (10/12/2026): Ctrl+Z / Ctrl+Y (también Ctrl+Mayús+Z) y botones ↩ ↪ en la barra (el nombre de la
+  acción sale al pasar el ratón). Siempre pregunta antes («¿Deshacer «X»?»; Intro confirma) y avisa al terminar. Hasta
+  20 acciones por catálogo, cada catálogo abierto con las suyas; también después de guardar (como Word). El núcleo
+  (core/src/undo.cpp) anota cómo volver atrás cada cambio en un archivo junto a la copia de trabajo («.deshacer», se
+  borra al cerrar); una unidad añadida o eliminada se deshace de una vez (100.000 archivos: 0,2–0,5 s). Las acciones
+  compuestas (añadir con grupo nuevo y MusicBrainz, copiar un grupo, mover una carpeta, eliminar varias, unir
+  catálogos) se deshacen de una vez. Escribiendo en una casilla de texto, Ctrl+Z/Y/C/X/V son del texto.
+  Pruebas: core/tests/test_capi_deshacer.cpp y app/test/deshacer_test.dart.
+- Copiar, cortar y pegar (10/12/2026): Ctrl+C / Ctrl+X / Ctrl+V (y en el botón derecho) con grupos, unidades y
+  carpetas, en el catálogo, un grupo o «Sin grupo», también de otro catálogo abierto. Pegar siempre pregunta (igual
+  que al arrastrar); copiar y pegar en el mismo catálogo hace una copia («Nombre (2)» si hace falta); cortar y pegar
+  mueve. Los archivos sueltos no se copian (se avisa). `pantallas/portapapeles.dart`.

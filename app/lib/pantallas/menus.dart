@@ -18,6 +18,7 @@ import 'catalogo_vista.dart' show subirNivel;
 import 'destino.dart';
 import 'unir.dart';
 import 'marcas.dart';
+import 'portapapeles.dart';
 import 'propiedades.dart';
 import 'emoji.dart';
 import 'colecciones.dart';
@@ -252,6 +253,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
       items.addAll(_opcionesEntrada(context, e, carpeta, libre, enArbol: true, pos: pos));
   }
   if (n is! NodoCarpeta) items.addAll(_opcionesInforme(e, n.clave));
+  if (n is! NodoCarpeta) items.addAll(_opcionesPortapapeles(context, e, n, libre));
   if (n is! NodoCarpeta) {
     items.addAll([
       const PopupMenuDivider(),
@@ -328,6 +330,7 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
       ),
     ],
     ..._opcionesInforme(e, enArbol ? 'c${x.id}' : EstadoApp.claveEntrada(x), enBusqueda: enBusqueda),
+    if (x.esCarpeta && !enBusqueda) ..._opcionesPortapapeles(context, e, NodoCarpeta(x), libre),
     const PopupMenuDivider(),
     _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(() => renombrarEntrada(context, e, x)), atajo: 'F2'),
     _opcion(Icons.notes_outlined, 'Comentario y nombres alternativos…', si(() => editarNotasEntrada(context, e, x))),
@@ -349,6 +352,36 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
     ),
     const PopupMenuDivider(),
     _opcion(Icons.info_outline, 'Propiedades', () => mostrarPropiedadesEntrada(context, e, x), atajo: 'Alt+Intro'),
+  ];
+}
+
+/// Copiar, cortar y pegar (Ctrl+C, Ctrl+X, Ctrl+V) en los menús del árbol y de las carpetas.
+List<PopupMenuEntry<VoidCallback>> _opcionesPortapapeles(BuildContext context, EstadoApp e, Nodo n, bool libre) {
+  final copiable = n is NodoGrupo || n is NodoUnidad || n is NodoCarpeta;
+  final pp = portapapeles;
+  return [
+    const PopupMenuDivider(),
+    if (copiable) ...[
+      _opcion(
+        Icons.content_copy_outlined,
+        'Copiar',
+        libre ? () => copiarElegido(context, e, nodo: n) : null,
+        atajo: 'Ctrl+C',
+      ),
+      _opcion(
+        Icons.content_cut,
+        'Cortar',
+        libre ? () => copiarElegido(context, e, nodo: n, cortar: true) : null,
+        atajo: 'Ctrl+X',
+      ),
+    ],
+    if (n is! NodoCarpeta)
+      _opcion(
+        Icons.content_paste,
+        pp == null ? 'Pegar' : 'Pegar «${pp.que.texto}»${pp.cortar ? ' (cortado)' : ''}',
+        libre && pp != null ? () => pegar(context, e, en: n) : null,
+        atajo: 'Ctrl+V',
+      ),
   ];
 }
 

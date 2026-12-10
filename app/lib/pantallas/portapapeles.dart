@@ -1,0 +1,175 @@
+// TotalTeca 2026 – copiar, cortar y pegar en el árbol (Ctrl+C, Ctrl+X, Ctrl+V), como en el
+// Explorador: se copia o corta un grupo, una unidad o una carpeta y se pega en el catálogo, en un
+// grupo o en «Sin grupo» (de este u otro catálogo abierto). Pegar siempre pregunta antes, igual que
+// al arrastrar; los archivos de los discos nunca se tocan.
+import 'package:material_ui/material_ui.dart';
+
+import '../estado.dart';
+import 'acciones.dart';
+import 'arrastrar.dart';
+import 'destino.dart';
+
+/// Lo copiado o cortado (hasta que se pegue lo cortado, o se copie o corte otra cosa).
+class Portapapeles {
+  const Portapapeles(this.que, {required this.cortar});
+  final Arrastre que;
+  final bool cortar;
+}
+
+Portapapeles? portapapeles;
+
+void _aviso(BuildContext context, String texto) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(texto)));
+}
+
+/// Lo elegido ahora: [nodo] (desde un menú) o la carpeta marcada en la lista o, si no, lo elegido
+/// en el árbol.
+Arrastre? _elegido(EstadoApp e, [Nodo? nodo]) {
+  final s = e.sesion;
+  final marcada = e.entradaMarcada;
+  final Nodo n = nodo ?? (marcada != null && marcada.esCarpeta ? NodoCarpeta(marcada) : e.seleccion);
+  switch (n) {
+    case NodoGrupo(:final id):
+      final g = s.grupo(id);
+      return g == null ? null : Arrastre(s, n, g.padre, g.nombre);
+    case NodoUnidad(:final id):
+      final u = s.unidad(id);
+      if (u == null) return null;
+      final en = s.grupos.where((g) => g.unidadesDirectas.contains(id)).firstOrNull?.id;
+      return Arrastre(s, n, en, u.nombre);
+    case NodoCarpeta(:final carpeta):
+      return Arrastre(s, n, null, carpeta.nombre);
+    default:
+      return null;
+  }
+}
+
+/// Ctrl+C (o, con [cortar], Ctrl+X): recuerda lo elegido para pegarlo después.
+Future<void> copiarElegido(BuildContext context, EstadoApp e, {bool cortar = false, Nodo? nodo}) async {
+  final a = _elegido(e, nodo);
+  if (a == null) {
+    final marcada = e.entradaMarcada;
+    _aviso(
+      context,
+      marcada != null && !marcada.esCarpeta
+          ? 'Los archivos sueltos no se pueden ${cortar ? 'cortar' : 'copiar'}: elige su carpeta, su unidad o un grupo.'
+          : 'Elige primero un grupo, una unidad o una carpeta.',
+    );
+    return;
+  }
+  portapapeles = Portapapeles(a, cortar: cortar);
+  e.avisar();
+  final que = a.nodo is NodoGrupo
+      ? 'el grupo «${a.texto}»'
+      : a.nodo is NodoCarpeta
+      ? 'la carpeta «${a.texto}»'
+      : '«${a.texto}»';
+  _aviso(
+    context,
+    '${cortar ? 'Cortado' : 'Copiado'}: $que. Elige el catálogo, un grupo o «Sin grupo» (también de otro '
+    'catálogo abierto) y pulsa Ctrl+V para pegarlo.',
+  );
+}
+
+/// Dónde se pega: el catálogo, un grupo o «Sin grupo»; con una unidad o carpeta elegida, el grupo en
+/// el que está esa unidad.
+Nodo _destino(EstadoApp e, [Nodo? en]) {
+  final s = e.sesion;
+  final n = en ?? e.seleccion;
+  int? grupoDeUnidad(int u) => s.grupos.where((g) => g.unidadesDirectas.contains(u)).firstOrNull?.id;
+  return switch (n) {
+    NodoUnidad(:final id) => grupoDeUnidad(id) == null ? const NodoSinGrupo() : NodoGrupo(grupoDeUnidad(id)!),
+    NodoCarpeta(:final carpeta) =>
+      grupoDeUnidad(carpeta.unidad) == null ? const NodoSinGrupo() : NodoGrupo(grupoDeUnidad(carpeta.unidad)!),
+    _ => n,
+  };
+}
+
+/// Ctrl+V: pega lo copiado o cortado donde esté lo elegido, tras preguntar.
+Future<void> pegar(BuildContext context, EstadoApp e, {Nodo? en}) async {
+  final pp = portapapeles;
+  if (pp == null) {
+    _aviso(
+      context,
+      'No hay nada copiado ni cortado: elige un grupo, una unidad o una carpeta y pulsa Ctrl+C o Ctrl+X.',
+    );
+    return;
+  }
+  final o = pp.que;
+  // Si el catálogo de lo copiado se cerró, ya no se puede pegar.
+  if (!e.sesiones.any((s) => identical(s, o.sesion)) || o.sesion.catalogo == null) {
+    portapapeles = null;
+    _aviso(context, 'El catálogo de lo copiado ya no está abierto.');
+    return;
+  }
+  final s = e.sesion;
+  final destino = _destino(e, en);
+  final mismo = identical(o.sesion, s);
+  if (!pp.cortar && mismo && (o.nodo is NodoUnidad || o.nodo is NodoGrupo)) {
+    await _duplicar(context, e, o, destino);
+    return;
+  }
+  if (zonaPermitida(o, s, destino, null, Zona.dentro) == null) {
+    _aviso(
+      context,
+      mismo && o.nodo is NodoUnidad && grupoDestino(destino) == o.enGrupo
+          ? '«${o.texto}» ya está en ${nombreDestino(s, destino)}.'
+          : 'No se puede pegar en ${nombreDestino(s, destino)}: elige el catálogo, un grupo o «Sin grupo».',
+    );
+    return;
+  }
+  await soltar(context, e, o, s, destino, null, Zona.dentro);
+  // Lo cortado se pega una sola vez (como en el Explorador).
+  if (pp.cortar) {
+    portapapeles = null;
+    e.avisar();
+  }
+}
+
+/// Copiar y pegar una unidad o un grupo en el mismo catálogo: hace una copia (con «Nombre (2)» si
+/// el nombre ya está en el destino).
+Future<void> _duplicar(BuildContext context, EstadoApp e, Arrastre o, Nodo destino) async {
+  final c = o.sesion.catalogo!;
+  final donde = nombreDestino(o.sesion, destino);
+  final grupo = grupoDestino(destino);
+  final esGrupo = o.nodo is NodoGrupo;
+  final que = esGrupo ? 'el grupo «${o.texto}»' : '«${o.texto}»';
+  if (destino is NodoSinGrupo && esGrupo) {
+    _aviso(context, 'Un grupo no puede ir en «Sin grupo»: elige el catálogo u otro grupo.');
+    return;
+  }
+  if (!await confirmar(
+    context,
+    'Pegar una copia',
+    '¿Copiar $que en $donde?\n\nSe crea una copia en el catálogo; los archivos de tus discos no se tocan.',
+    si: 'Copiar',
+  )) {
+    return;
+  }
+  if (!context.mounted) return;
+  try {
+    if (esGrupo) {
+      final g = o.sesion.grupo((o.nodo as NodoGrupo).id);
+      if (g == null) return;
+      var nombre = g.nombre;
+      for (var n = 2; grupoConNombre(c, grupo, nombre) != null; n++) {
+        nombre = '${g.nombre} ($n)';
+      }
+      await e.enTarea('Copiando $que…', () => copiarArbolDeGrupo(o.sesion, g, c, grupo, nombre: nombre));
+    } else {
+      final nombre = nombreLibreUnidad(c, grupo, o.texto);
+      final id = (o.nodo as NodoUnidad).id;
+      await e.enTarea(
+        'Copiando $que…',
+        () => c.agrupar('Copiar $que', () => c.copiarA(c, id, grupo: grupo, nombre: nombre)),
+      );
+    }
+  } catch (err) {
+    if (context.mounted) await mostrarError(context, err);
+    return;
+  }
+  e.recargarSesion(o.sesion, conservarCarpeta: true);
+  if (context.mounted) _aviso(context, 'Hecho: copia de $que en $donde (sin guardar todavía).');
+}

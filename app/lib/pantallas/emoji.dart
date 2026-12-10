@@ -37,6 +37,9 @@ final Map<IconData, Dibujo> dibujos = {
   Icons.insert_drive_file_outlined: const Dibujo('page_facing_up'),
   Icons.copy_all_outlined: const Dibujo('dos_hojas'),
   Icons.file_copy_outlined: const Dibujo('dos_hojas'),
+  Icons.content_copy_outlined: const Dibujo('dos_hojas'),
+  Icons.content_cut: const Dibujo('scissors'),
+  Icons.content_paste: const Dibujo('clipboard'),
   // Soportes.
   Icons.album_outlined: const Dibujo('optical_disk'),
   Icons.album: const Dibujo('dvd'),
