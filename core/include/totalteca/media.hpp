@@ -32,7 +32,9 @@ struct MediaInfo {
 bool is_media_ext(const std::string& ext);
 
 // Lee la cabecera. Si no se reconoce o falla, devuelve una MediaInfo vacía (nunca lanza).
-MediaInfo read_media(const std::filesystem::path& file, const std::string& ext, int64_t size);
+// level 1: solo duración y calidad (códecs, resolución, canales, frecuencia, bitrate);
+// level 2: también las etiquetas. Nunca se leen carátulas ni tablas grandes: se saltan.
+MediaInfo read_media(const std::filesystem::path& file, const std::string& ext, int64_t size, int level = 2);
 
 // Forma compacta para guardar en el catálogo: una línea "clave=valor" por dato
 // (w, h, v, a, ch, hz, br, ti, ar, al, y, g). La duración va aparte (entries.duration).

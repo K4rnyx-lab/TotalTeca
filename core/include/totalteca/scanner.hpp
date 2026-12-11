@@ -56,8 +56,8 @@ struct ScanResult {
 
 struct ScanOptions {
     bool folders_only = false;  // «Leer sólo carpetas», como en CD Bank
-    // Leer la cabecera de los archivos de audio y vídeo (duración, códecs, etiquetas…).
-    bool media = true;
+    // Propiedades de audio y vídeo: 0 = no se leen, 1 = duración y calidad, 2 = también las etiquetas.
+    int media = 2;
     // Solo estas carpetas (rutas relativas a la ruta leída, con '/'), con todo su
     // contenido; vacío = todo. Se incluyen también las carpetas que llevan hasta ellas.
     std::vector<std::string> only;

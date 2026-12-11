@@ -99,8 +99,9 @@ class Ajustes {
   /// Avisar al conectar una unidad o meter un disco.
   bool avisarUnidades = true;
 
-  /// Al añadir o actualizar unidades, leer las propiedades y etiquetas de audio y vídeo.
-  bool leerMultimedia = true;
+  /// Al añadir o actualizar unidades, qué se lee de los archivos de audio y vídeo: 0 = nada,
+  /// 1 = solo duración y calidad, 2 = duración, calidad y etiquetas (título, artista…).
+  int nivelMultimedia = 2;
 
   /// Al añadir o actualizar un CD de audio, buscar sus datos en MusicBrainz (Internet).
   bool musicBrainz = true;
@@ -192,7 +193,8 @@ class Ajustes {
       a.tema = ThemeMode.values.byName(j['tema'] as String? ?? 'system');
       a.escalaTexto = (j['escala_texto'] as num?)?.toDouble() ?? 1.0;
       a.avisarUnidades = j['avisar_unidades'] as bool? ?? true;
-      a.leerMultimedia = j['leer_multimedia'] as bool? ?? true;
+      a.nivelMultimedia =
+          ((j['nivel_multimedia'] as num?)?.toInt() ?? ((j['leer_multimedia'] as bool? ?? true) ? 2 : 0)).clamp(0, 2);
       a.musicBrainz = j['musicbrainz'] as bool? ?? true;
       a.panelUnidades = j['panel_unidades'] as bool? ?? true;
       a.unidadesPorEspacioLibre = j['unidades_por_espacio_libre'] as bool? ?? false;
@@ -312,7 +314,7 @@ class Ajustes {
           'tema': tema.name,
           'escala_texto': escalaTexto,
           'avisar_unidades': avisarUnidades,
-          'leer_multimedia': leerMultimedia,
+          'nivel_multimedia': nivelMultimedia,
           'musicbrainz': musicBrainz,
           'panel_unidades': panelUnidades,
           'unidades_por_espacio_libre': unidadesPorEspacioLibre,

@@ -41,9 +41,10 @@ TT_API int tt_save_progress(void);
 /* Lectura de unidades en curso: elementos leídos hasta ahora (-1 si no se está leyendo) y
    cancelarla (la función que lee termina con el error «Lectura cancelada.» sin cambiar nada). */
 TT_API long long tt_scan_progress(void);
-/* Al leer unidades, leer también la cabecera de los archivos de audio y vídeo (duración,
- * resolución, códecs, canales, frecuencia, bitrate y etiquetas). 1 = sí (por defecto), 0 = no. */
-TT_API void tt_set_read_media(int on);
+/* Al leer unidades, leer también la cabecera de los archivos de audio y vídeo: 0 = no;
+ * 1 = duración y calidad (resolución, códecs, canales, frecuencia, bitrate); 2 (por defecto) =
+ * también las etiquetas (título, artista, álbum, año, género). Las carátulas nunca se leen. */
+TT_API void tt_set_read_media(int level);
 TT_API void tt_cancel_scan(void);
 
 /* Lectores de CD/DVD/Blu-ray: [{"root","media","blank","profile","profile_name","blank_capacity",

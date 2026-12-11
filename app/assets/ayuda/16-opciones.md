@@ -17,4 +17,4 @@ El botón **Tema y avisos**, arriba a la derecha (la paleta; con los iconos clá
 
 ## Al añadir unidades
 
-En la ventana de lectura se recuerdan las casillas **Leer propiedades de audio y vídeo** y **Buscar los datos del disco en MusicBrainz**.
+En la ventana de lectura se recuerdan lo elegido en **Archivos de audio y vídeo** y la casilla **Buscar los datos del disco en MusicBrainz**.

@@ -12,7 +12,7 @@ void main() {
     addTearDown(() => trabajo.deleteSync(recursive: true));
     final datos = p.normalize(p.join(Directory.current.path, '..', 'core', 'tests', 'media'));
     final c = await Catalogo.abrir(p.join(trabajo.path, 'Media.tteca'));
-    Catalogo.leerMultimedia = true;
+    Catalogo.nivelMultimedia = 2;
     final u = await c.anadirUnidad(datos, nombre: 'Muestras');
     final todo = {for (final x in c.contenido(u, null)) x.nombre: x};
     final mp4 = todo['video.mp4']!;
@@ -28,10 +28,18 @@ void main() {
     expect(mp3.multimedia.bitrateLegible, '32 kbps');
     expect(mp3.multimedia.frecuenciaLegible, '22,1 kHz');
     // Desactivado: no se lee nada.
-    Catalogo.leerMultimedia = false;
+    Catalogo.nivelMultimedia = 0;
     final u2 = await c.anadirUnidad(datos, nombre: 'Sin leer');
     expect(c.contenido(u2, null).every((x) => x.multimedia.vacia && x.duracion == 0), isTrue);
-    Catalogo.leerMultimedia = true;
+    // Solo duración y calidad: sin etiquetas.
+    Catalogo.nivelMultimedia = 1;
+    final u3 = await c.anadirUnidad(datos, nombre: 'Sin etiquetas');
+    final sin = {for (final x in c.contenido(u3, null)) x.nombre: x};
+    expect(sin['video.mp4']!.multimedia.codecVideo, 'H.264');
+    expect(sin['video.mp4']!.duracion, inInclusiveRange(2900, 3100));
+    expect(sin['video.mp4']!.multimedia.titulo, isEmpty);
+    expect(sin['cbr.mp3']!.multimedia.artista, isEmpty);
+    Catalogo.nivelMultimedia = 2;
     c.cerrar();
   });
 }

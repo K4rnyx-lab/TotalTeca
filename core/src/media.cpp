@@ -193,32 +193,55 @@ uint32_t syncsafe(const unsigned char* p) {
     return (uint32_t(p[0] & 0x7F) << 21) | (uint32_t(p[1] & 0x7F) << 14) | (uint32_t(p[2] & 0x7F) << 7) | (p[3] & 0x7F);
 }
 
-// Devuelve el tamaño total de la etiqueta ID3v2 al principio (0 si no hay).
-int64_t id3v2(Archivo& a, MediaInfo& m) {
+// Devuelve el tamaño total de la etiqueta ID3v2 al principio (0 si no hay). Con [etiquetas], lee los
+// textos (título, artista…) marco a marco, saltando los grandes (carátulas, letras): solo se lee lo justo.
+int64_t id3v2(Archivo& a, MediaInfo& m, bool etiquetas = true) {
     auto h = a.leer(0, 10);
     if (!tiene(h, 0, "ID3") || h.size() < 10) return 0;
     int ver = h[3];
     int64_t total = 10 + syncsafe(h.data() + 6) + ((h[5] & 0x10) ? 10 : 0);
-    // Los textos van al principio; las carátulas grandes, después: basta con 1 MB.
-    auto t = a.leer(10, std::min<int64_t>(total - 10, 1 << 20));
-    size_t i = 0;
-    if (ver >= 3 && (h[5] & 0x40) && t.size() >= 4) i = ver == 4 ? syncsafe(t.data()) : be32(t.data()) + 4;
-    const size_t cab = ver == 2 ? 6 : 10;
-    while (i + cab <= t.size()) {
-        std::string id(reinterpret_cast<const char*>(t.data() + i), ver == 2 ? 3 : 4);
-        if (id[0] == 0) break;
-        size_t l = ver == 2 ? be24(t.data() + i + 3) : ver == 4 ? syncsafe(t.data() + i + 4) : be32(t.data() + i + 4);
-        i += cab;
-        if (l == 0 || i + l > t.size()) break;
-        const unsigned char* p = t.data() + i;
-        if (id == "TIT2" || id == "TT2") poner(m.title, texto_id3(p, l));
-        else if (id == "TPE1" || id == "TP1") poner(m.artist, texto_id3(p, l));
-        else if (id == "TPE2" || id == "TP2") {
-            if (m.artist.empty()) poner(m.artist, texto_id3(p, l));
-        } else if (id == "TALB" || id == "TAL") poner(m.album, texto_id3(p, l));
-        else if (id == "TYER" || id == "TYE" || id == "TDRC") poner(m.year, texto_id3(p, l).substr(0, 4));
-        else if (id == "TCON" || id == "TCO") poner(m.genre, genero(texto_id3(p, l)));
-        i += l;
+    if (!etiquetas) return total;
+    const int64_t fin = std::min<int64_t>(10 + syncsafe(h.data() + 6), a.size);
+    // Lo primero de la etiqueta va de una vez (los textos suelen estar ahí); lo que caiga más allá, por partes.
+    const int64_t ini = 10;
+    auto t = a.leer(ini, std::min<int64_t>(fin - ini, 64 * 1024));
+    auto trozo = [&](int64_t pos, int64_t n) -> Bytes {
+        if (pos >= ini && pos + n <= ini + int64_t(t.size()))
+            return Bytes(t.begin() + (pos - ini), t.begin() + (pos - ini + n));
+        return a.leer(pos, n);
+    };
+    int64_t pos = ini;
+    if (ver >= 3 && (h[5] & 0x40)) {
+        auto e = trozo(pos, 4);
+        if (e.size() < 4) return total;
+        pos += ver == 4 ? syncsafe(e.data()) : be32(e.data()) + 4;
+    }
+    const int64_t cab = ver == 2 ? 6 : 10;
+    for (int vueltas = 0; pos + cab <= fin && vueltas < 500; ++vueltas) {
+        auto c = trozo(pos, cab);
+        if (int64_t(c.size()) < cab || c[0] == 0) break;
+        std::string id(reinterpret_cast<const char*>(c.data()), ver == 2 ? 3 : 4);
+        int64_t l = ver == 2 ? be24(c.data() + 3) : ver == 4 ? syncsafe(c.data() + 4) : be32(c.data() + 4);
+        pos += cab;
+        if (l <= 0 || pos + l > fin) break;
+        const bool texto = id == "TIT2" || id == "TT2" || id == "TPE1" || id == "TP1" || id == "TPE2" || id == "TP2" ||
+                           id == "TALB" || id == "TAL" || id == "TYER" || id == "TYE" || id == "TDRC" ||
+                           id == "TCON" || id == "TCO";
+        if (texto && l <= 16 * 1024) {
+            auto d = trozo(pos, l);
+            if (int64_t(d.size()) == l) {
+                const unsigned char* p = d.data();
+                const size_t n = size_t(l);
+                if (id == "TIT2" || id == "TT2") poner(m.title, texto_id3(p, n));
+                else if (id == "TPE1" || id == "TP1") poner(m.artist, texto_id3(p, n));
+                else if (id == "TPE2" || id == "TP2") {
+                    if (m.artist.empty()) poner(m.artist, texto_id3(p, n));
+                } else if (id == "TALB" || id == "TAL") poner(m.album, texto_id3(p, n));
+                else if (id == "TYER" || id == "TYE" || id == "TDRC") poner(m.year, texto_id3(p, n).substr(0, 4));
+                else poner(m.genre, genero(texto_id3(p, n)));
+            }
+        }
+        pos += l;
     }
     return total;
 }
@@ -265,8 +288,8 @@ bool trama(const unsigned char* p, Trama& t) {
     return t.largo > 0;
 }
 
-void mp3(Archivo& a, MediaInfo& m) {
-    int64_t ini = id3v2(a, m);
+void mp3(Archivo& a, MediaInfo& m, bool etiquetas) {
+    int64_t ini = id3v2(a, m, etiquetas);
     auto b = a.leer(ini, 64 * 1024);
     Trama t;
     size_t i = 0;
@@ -280,7 +303,7 @@ void mp3(Archivo& a, MediaInfo& m) {
         break;
     }
     if (!t.hz) {
-        id3v1(a, m);
+        if (etiquetas) id3v1(a, m);
         return;
     }
     m.audio_codec = t.capa == 3 ? "MP3" : t.capa == 2 ? "MP2" : "MP1";
@@ -301,33 +324,41 @@ void mp3(Archivo& a, MediaInfo& m) {
         m.bitrate_kbps = t.kbps;
         m.duration_ms = audio * 8 / t.kbps;
     }
-    id3v1(a, m);
+    if (etiquetas) id3v1(a, m);
 }
 
 // --- FLAC, WAV, OGG ---------------------------------------------------------------
 
-void flac(Archivo& a, MediaInfo& m) {
-    int64_t ini = id3v2(a, m);
-    auto b = a.leer(ini, 256 * 1024);
-    if (!tiene(b, 0, "fLaC")) return;
+void flac(Archivo& a, MediaInfo& m, bool etiquetas) {
+    int64_t pos = id3v2(a, m, etiquetas);
+    auto sello = a.leer(pos, 4);
+    if (!tiene(sello, 0, "fLaC")) return;
     m.audio_codec = "FLAC";
-    size_t i = 4;
-    while (i + 4 <= b.size()) {
-        bool ultimo = b[i] & 0x80;
-        int tipo = b[i] & 0x7F;
-        size_t l = be24(b.data() + i + 1);
-        i += 4;
-        if (i + l > b.size()) break;
-        const unsigned char* p = b.data() + i;
+    pos += 4;
+    // Bloque a bloque: la información del flujo y, con etiquetas, los comentarios; las imágenes se saltan.
+    for (int vueltas = 0; pos + 4 <= a.size && vueltas < 200; ++vueltas) {
+        auto c = a.leer(pos, 4);
+        if (c.size() < 4) break;
+        bool ultimo = c[0] & 0x80;
+        int tipo = c[0] & 0x7F;
+        int64_t l = be24(c.data() + 1);
+        pos += 4;
+        if (pos + l > a.size) break;
         if (tipo == 0 && l >= 18) {
-            m.sample_rate = int((be24(p + 10) >> 4) & 0xFFFFF);
-            m.channels = ((p[12] >> 1) & 7) + 1;
-            uint64_t muestras = (uint64_t(p[13] & 0x0F) << 32) | be32(p + 14);
-            if (m.sample_rate) m.duration_ms = int64_t(muestras * 1000 / m.sample_rate);
-        } else if (tipo == 4) {
-            bloque_vorbis(p, l, m);
+            auto b = a.leer(pos, l);
+            if (b.size() >= 18) {
+                const unsigned char* p = b.data();
+                m.sample_rate = int((be24(p + 10) >> 4) & 0xFFFFF);
+                m.channels = ((p[12] >> 1) & 7) + 1;
+                uint64_t muestras = (uint64_t(p[13] & 0x0F) << 32) | be32(p + 14);
+                if (m.sample_rate) m.duration_ms = int64_t(muestras * 1000 / m.sample_rate);
+            }
+            if (!etiquetas) break;
+        } else if (tipo == 4 && etiquetas && l <= 1024 * 1024) {
+            auto b = a.leer(pos, l);
+            bloque_vorbis(b.data(), b.size(), m);
         }
-        i += l;
+        pos += l;
         if (ultimo) break;
     }
 }
@@ -362,25 +393,34 @@ std::string formato_wav(uint32_t tag) {
     }
 }
 
-void wav(Archivo& a, MediaInfo& m) {
-    auto b = a.leer(0, 256 * 1024);
-    if (!tiene(b, 0, "RIFF") || !tiene(b, 8, "WAVE")) return;
+void wav(Archivo& a, MediaInfo& m, bool etiquetas) {
+    auto h = a.leer(0, 12);
+    if (!tiene(h, 0, "RIFF") || !tiene(h, 8, "WAVE")) return;
     uint32_t bytes_s = 0;
-    for (size_t i = 12; i + 8 <= b.size();) {
-        std::string id(reinterpret_cast<const char*>(b.data() + i), 4);
-        uint64_t l = le32(b.data() + i + 4);
-        const unsigned char* p = b.data() + i + 8;
-        if (id == "fmt " && i + 8 + 16 <= b.size()) {
-            m.audio_codec = formato_wav(le16(p));
-            m.channels = int(le16(p + 2));
-            m.sample_rate = int(le32(p + 4));
-            bytes_s = le32(p + 8);
+    // Trozo a trozo, saltando los datos de sonido.
+    int64_t pos = 12;
+    for (int vueltas = 0; pos + 8 <= a.size && vueltas < 1000; ++vueltas) {
+        auto c = a.leer(pos, 8);
+        if (c.size() < 8) break;
+        std::string id(reinterpret_cast<const char*>(c.data()), 4);
+        int64_t l = le32(c.data() + 4);
+        if (id == "fmt " && l >= 16) {
+            auto b = a.leer(pos + 8, 16);
+            if (b.size() >= 16) {
+                const unsigned char* p = b.data();
+                m.audio_codec = formato_wav(le16(p));
+                m.channels = int(le16(p + 2));
+                m.sample_rate = int(le32(p + 4));
+                bytes_s = le32(p + 8);
+            }
         } else if (id == "data") {
-            if (bytes_s) m.duration_ms = int64_t(l * 1000 / bytes_s);
-        } else if (id == "LIST" && tiene(b, i + 8, "INFO") && i + 8 + l <= b.size()) {
-            info_riff(p + 4, size_t(l - 4), m);
+            if (bytes_s) m.duration_ms = int64_t(uint64_t(l) * 1000 / bytes_s);
+            if (!etiquetas) break;
+        } else if (id == "LIST" && etiquetas && l >= 4 && l <= 256 * 1024) {
+            auto b = a.leer(pos + 8, l);
+            if (tiene(b, 0, "INFO")) info_riff(b.data() + 4, b.size() - 4, m);
         }
-        i += 8 + size_t(l) + (l & 1);
+        pos += 8 + l + (l & 1);
     }
 }
 
@@ -411,10 +451,11 @@ std::vector<Bytes> paquetes_ogg(const Bytes& b, uint32_t& serie, size_t maximo) 
     return out;
 }
 
-void ogg(Archivo& a, MediaInfo& m) {
-    auto b = a.leer(0, 256 * 1024);
+void ogg(Archivo& a, MediaInfo& m, bool etiquetas) {
+    // Sin etiquetas basta la primera página (cabecera del flujo).
+    auto b = a.leer(0, etiquetas ? 256 * 1024 : 16 * 1024);
     uint32_t serie = 0;
-    auto ps = paquetes_ogg(b, serie, 3);
+    auto ps = paquetes_ogg(b, serie, etiquetas ? 3 : 1);
     if (ps.empty()) return;
     const Bytes& id = ps[0];
     bool opus = false;
@@ -558,7 +599,56 @@ void cajas(const unsigned char* p, size_t n, MediaInfo& m, Pista* pista, int64_t
     }
 }
 
-void mp4(Archivo& a, MediaInfo& m) {
+// Recorre las cajas de [ini, fin) del archivo sin leerlas enteras: solo baja a las que llevan lo que hace
+// falta y lee las pequeñas (mvhd, hdlr, stsd y, con etiquetas, las de iTunes salvo la carátula «covr»).
+// Las tablas de muestras (stts, stsz, stco…), que en un vídeo largo ocupan muchos MB, se saltan.
+void mp4_rango(Archivo& a, int64_t ini, int64_t fin, MediaInfo& m, Pista* pista, int64_t& escala, int64_t& duracion,
+               bool etiquetas, int nivel) {
+    if (nivel > 12) return;
+    for (int64_t pos = ini; pos + 8 <= fin;) {
+        auto h = a.leer(pos, 16);
+        if (h.size() < 8) break;
+        uint64_t l = be32(h.data());
+        std::string t(reinterpret_cast<const char*>(h.data() + 4), 4);
+        int64_t cab = 8;
+        if (l == 1 && h.size() >= 16) l = be64(h.data() + 8), cab = 16;
+        else if (l == 0) l = uint64_t(fin - pos);
+        if (l < uint64_t(cab) || pos + int64_t(l) > fin) break;
+        const int64_t d = pos + cab, n = int64_t(l) - cab;
+        const bool de_etiquetas = t == "udta" || t == "meta" || t == "ilst";
+        if (t == "moov" || t == "mdia" || t == "minf" || t == "stbl" || (de_etiquetas && etiquetas)) {
+            int64_t salto = 0;
+            if (t == "meta") {
+                // En MP4 es una caja completa (4 bytes de versión); en QuickTime, no.
+                auto v = a.leer(d, 8);
+                salto = v.size() >= 8 && be32(v.data()) == 0 && !(v[4] >= 'a' && v[4] <= 'z')
+                            ? 4
+                            : (v.size() >= 4 && be32(v.data()) == 0 ? 4 : 0);
+            }
+            mp4_rango(a, d + salto, d + n, m, pista, escala, duracion, etiquetas, nivel + 1);
+        } else if (t == "trak") {
+            Pista nueva;
+            int64_t e = 0, du = 0;
+            mp4_rango(a, d, d + n, m, &nueva, e, du, etiquetas, nivel + 1);
+            if (nueva.tipo == "vide" && m.video_codec.empty()) {
+                m.video_codec = codigo_mp4(nueva.codigo);
+                m.width = nueva.ancho, m.height = nueva.alto;
+            } else if (nueva.tipo == "soun" && m.audio_codec.empty()) {
+                m.audio_codec = codigo_mp4(nueva.codigo);
+                m.channels = nueva.canales, m.sample_rate = nueva.hz;
+            }
+        } else if (t == "mvhd" || t == "hdlr" || t == "stsd" ||
+                   (etiquetas && pista == nullptr && t != "covr" && n <= 64 * 1024 &&
+                    (static_cast<unsigned char>(t[0]) == 0xA9 || t == "gnre" || t == "aART"))) {
+            // stsd: basta el principio de la primera entrada.
+            auto b = a.leer(d, t == "stsd" ? std::min<int64_t>(n, 4096) : std::min<int64_t>(n, 64 * 1024));
+            caja(t, b.data(), b.size(), m, pista, escala, duracion);
+        }
+        pos += int64_t(l);
+    }
+}
+
+void mp4(Archivo& a, MediaInfo& m, bool etiquetas) {
     // Se buscan las cajas de primer nivel saltando «mdat» (puede estar al principio o al final).
     for (int64_t pos = 0; pos + 8 <= a.size;) {
         auto h = a.leer(pos, 16);
@@ -570,10 +660,9 @@ void mp4(Archivo& a, MediaInfo& m) {
         else if (l == 0) l = uint64_t(a.size - pos);
         if (l < uint64_t(cab)) break;
         if (t == "moov") {
-            if (l > (64u << 20)) break;  // demasiado grande: no es una cabecera normal
-            auto b = a.leer(pos + cab, int64_t(l) - cab);
             int64_t escala = 0, duracion = 0;
-            cajas(b.data(), b.size(), m, nullptr, escala, duracion);
+            mp4_rango(a, pos + cab, std::min<int64_t>(pos + int64_t(l), a.size), m, nullptr, escala, duracion, etiquetas,
+                      0);
             if (escala > 0) m.duration_ms = duracion * 1000 / escala;
             return;
         }
@@ -687,8 +776,18 @@ void mkv_pista(const unsigned char* p, size_t n, MediaInfo& m) {
     else if (tipo == 2 && m.audio_codec.empty()) m.audio_codec = codigo_mkv(codigo), m.channels = canales, m.sample_rate = hz;
 }
 
+void mkv_bytes(const Bytes& b, MediaInfo& m);
+
 void mkv(Archivo& a, MediaInfo& m) {
-    auto b = a.leer(0, 2 << 20);
+    // Lo normal es que la cabecera quepa en 256 KB; si no aparecen las pistas, se lee más (hasta 2 MB).
+    mkv_bytes(a.leer(0, 256 * 1024), m);
+    if (m.video_codec.empty() && m.audio_codec.empty() && a.size > 256 * 1024) {
+        m = MediaInfo{};
+        mkv_bytes(a.leer(0, 2 << 20), m);
+    }
+}
+
+void mkv_bytes(const Bytes& b, MediaInfo& m) {
     Ebml top{b.data(), b.size()};
     uint32_t id;
     uint64_t l;
@@ -788,12 +887,17 @@ void avi_lista(const unsigned char* p, size_t n, MediaInfo& m, std::string& tipo
 }
 
 void avi(Archivo& a, MediaInfo& m) {
-    auto b = a.leer(0, 256 * 1024);
-    if (!tiene(b, 0, "RIFF") || !tiene(b, 8, "AVI ")) return;
-    std::string tipo;
-    int64_t dur = 0;
-    avi_lista(b.data() + 12, b.size() - 12, m, tipo, dur);
-    m.duration_ms = dur;
+    // La cabecera (hdrl) suele caber en 64 KB; si no se encuentra el códec, se lee más (hasta 256 KB).
+    for (int64_t n : {int64_t(64 * 1024), int64_t(256 * 1024)}) {
+        auto b = a.leer(0, n);
+        if (!tiene(b, 0, "RIFF") || !tiene(b, 8, "AVI ")) return;
+        std::string tipo;
+        int64_t dur = 0;
+        m = MediaInfo{};
+        avi_lista(b.data() + 12, b.size() - 12, m, tipo, dur);
+        m.duration_ms = dur;
+        if (!m.video_codec.empty() || a.size <= n) return;
+    }
 }
 
 // --- ASF (WMA/WMV): solo duración ---------------------------------------------------
@@ -830,21 +934,23 @@ bool is_media_ext(const std::string& e) {
     return false;
 }
 
-MediaInfo read_media(const fs::path& file, const std::string& e, int64_t size) {
+MediaInfo read_media(const fs::path& file, const std::string& e, int64_t size, int level) {
     MediaInfo m;
+    if (level <= 0) return m;
+    const bool etiquetas = level >= 2;
     try {
         Archivo a(file, size);
         if (!a.ok() || size < 16) return m;
-        if (e == "mp3" || e == "mp2") mp3(a, m);
-        else if (e == "flac") flac(a, m);
-        else if (e == "wav") wav(a, m);
-        else if (e == "ogg" || e == "oga" || e == "opus" || e == "ogv") ogg(a, m);
+        if (e == "mp3" || e == "mp2") mp3(a, m, etiquetas);
+        else if (e == "flac") flac(a, m, etiquetas);
+        else if (e == "wav") wav(a, m, etiquetas);
+        else if (e == "ogg" || e == "oga" || e == "opus" || e == "ogv") ogg(a, m, etiquetas);
         else if (e == "mkv" || e == "mka" || e == "webm") mkv(a, m);
         else if (e == "avi" || e == "divx") avi(a, m);
         else if (e == "wma" || e == "wmv" || e == "asf") asf(a, m);
         else if (e == "aac") {
             // AAC suelto (ADTS): solo frecuencia y canales.
-            auto b = a.leer(id3v2(a, m), 16);
+            auto b = a.leer(id3v2(a, m, etiquetas), 16);
             if (b.size() >= 7 && b[0] == 0xFF && (b[1] & 0xF6) == 0xF0) {
                 static const int hz[] = {96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350};
                 int k = (b[2] >> 2) & 0xF;
@@ -852,7 +958,8 @@ MediaInfo read_media(const fs::path& file, const std::string& e, int64_t size) {
                 if (k < 13) m.sample_rate = hz[k];
                 m.channels = ((b[2] & 1) << 2) | (b[3] >> 6);
             }
-        } else mp4(a, m);
+        } else mp4(a, m, etiquetas);
+        if (!etiquetas) m.title.clear(), m.artist.clear(), m.album.clear(), m.year.clear(), m.genre.clear();
         if (m.duration_ms < 0) m.duration_ms = 0;
         if (!m.bitrate_kbps && m.duration_ms > 0) m.bitrate_kbps = int(size * 8 / m.duration_ms);
         if (m.width < 0 || m.width > 100000) m.width = m.height = 0;

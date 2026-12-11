@@ -11,7 +11,10 @@ Una **unidad** es un disco, pendrive, tarjeta, CD, DVD o Blu-ray (o una carpeta)
    - **Nombre en el catálogo**: el que verás en el árbol. Si el disco no tiene etiqueta, escribe un nombre.
    - **Catálogo** y **grupo** donde se añade (puedes crear un grupo nuevo o elegir otro catálogo abierto). Si no tenías un grupo elegido en el árbol, TotalTeca **propone uno según el tipo de disco** («Discos duros», «Pendrives y tarjetas», «CD y DVD», «CD de audio», «Blu-ray» u «Otras unidades»): si ya existe, sale elegido; si no, se crea al añadir. Puedes cambiarlo o elegir «Sin grupo».
    - **Qué leer**: toda la unidad o solo algunas carpetas o archivos (con casillas). Las carpetas elegidas pueden ir juntas, como una sola unidad que recuerda la selección, o cada una como unidad aparte.
-   - **Leer propiedades de audio y vídeo**: duración, resolución, códecs, título, artista… Solo se lee el principio de cada archivo.
+   - **Archivos de audio y vídeo**: qué se lee de cada canción o vídeo. Solo se lee el principio de cada archivo y nunca las carátulas:
+     - **No leer nada (lo más rápido)**.
+     - **Solo duración y calidad**: duración, códecs, resolución, canales, frecuencia y bitrate.
+     - **Duración, calidad y etiquetas**: lo anterior más título, artista, álbum, año y género (la opción por defecto).
 5. Pulsa **Añadir**.
 
 ![Ventana de lectura](capturas/anadir.png)

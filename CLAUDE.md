@@ -161,7 +161,8 @@ lleno» y orden por espacio libre en Unidades conectadas; núcleo: lectura de ca
 (`media.cpp`, esquema v5 `entries.media` "clave=valor" por líneas, `tt_set_read_media`, JSON "media"; prueba
 test_media con archivos de tests/media). En Flutter: `Entrada.multimedia`, columnas Multimedia (Título, Artista,
 Álbum, Año, Género, Resolución, Códec de vídeo/audio, Bitrate, Frecuencia, Canales), recuadro al pasar el ratón,
-Propiedades y casilla «Leer propiedades de audio y vídeo» al añadir (`ajustes.leerMultimedia`).
+Propiedades y, al añadir, lista «Archivos de audio y vídeo» de 3 niveles (`ajustes.nivelMultimedia`: 0 nada, 1 duración
+y calidad, 2 también etiquetas; núcleo `read_media(..., level)`, que salta carátulas y tablas grandes, 11/12/2026).
 Descartado por el usuario (08/12/2026): miniaturas de imágenes (propuesta 3), porque el catálogo crecería mucho.
 Pantalla de duplicados hecha (08/12/2026): módulo «Duplicados» con informe (núcleo `tt_duplicates`/`tt_report_duplicates`). Decidido 08/12/2026: Buscar y Duplicados usan unidades decimales (1 MB = 1000 KB), como pantalla e informes. El punto de KINGSTON queda cerrado (detecta bien las unidades).
 Apuntado (pedido por el usuario el 08/12/2026, sobre todo para Android, pero para todos los sistemas): abrir e importar
