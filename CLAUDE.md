@@ -261,7 +261,8 @@ Apuntes del usuario (11/12/2026, documento «A mandar para instalable y APK de A
   (Archivos de programa, Windows…), y que lleve dentro todo lo que necesite (bibliotecas de Visual C++, etc.).
 - Android: que sirva desde Android 5.0 hasta el más actual. OJO: Flutter 3.50 solo admite Android 7.0 (API 24) o
   superior (`flutter.minSdkVersion` = 24): Android 5.0 obligaría a una versión antigua de Flutter solo para Android.
-  Consultado con el usuario el 11/12/2026 (ver su respuesta en docs/pruebas-portable.md).
+  Respuesta del usuario (11/12/2026): Android 5.0 SÍ es importante: sus tabletas principales (grandes, gama alta) siguen
+  con Lollipop. Plan: la APK se hará con una versión de Flutter que aún admita API 21; decidir los detalles al llegar a Android.
 Ideas nuevas del usuario (11/12/2026), «acciones rápidas» de consulta e informes SIN añadir nada a ningún catálogo
 (apuntadas; consultar con el usuario cómo hacerlas antes de empezar):
 1. Apertura o importación rápida de un catálogo (.tteca o .cba de CD Bank) solo para consultar: sin convertir ni guardar
