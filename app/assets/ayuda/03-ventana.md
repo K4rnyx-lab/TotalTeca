@@ -12,7 +12,7 @@ Cada botón abre una parte del programa:
 - **Duplicados**: archivos y carpetas repetidos. Ver [Duplicados](#duplicados).
 - **Estadísticas**: gráficos de lo que tienes. Ver [Estadísticas](#estadisticas).
 - **Préstamos**: a quién has dejado cada disco y dónde está guardado. Ver [Préstamos y ubicaciones](#prestamos).
-- **Informes**: listas en Excel, Word, PDF… Ver [Informes](#informes).
+- **Informes**: listas en Excel, Word, texto, página web… Ver [Informes](#informes).
 
 A la derecha están el botón **Tema y avisos** (la paleta; con los iconos clásicos, el sol y la luna: tema, iconos, avisos y copias de seguridad, ver [Opciones](#opciones)) y el de **ayuda** (?).
 
@@ -20,7 +20,7 @@ Si la ventana es estrecha, los botones se quedan solo con su icono (el nombre sa
 
 ## Barra de herramientas
 
-Nuevo, Abrir, Recientes (el reloj), Guardar, Guardar como, **Deshacer** y **Rehacer** (las flechas; al pasar el ratón dicen qué se deshace), Importar CD Bank, Añadir unidad, Actualizar unidad y Nuevo grupo. Si no caben en una línea, pasan a la siguiente; con la ventana pequeña se quedan solo con su icono.
+Nuevo, Abrir, Recientes (el reloj), Guardar, Guardar como, **Deshacer** y **Rehacer** (las flechas; al pasar el ratón dicen qué se deshace), Importar CD Bank, Añadir unidad, Actualizar unidad y Nuevo grupo. Siempre están en una sola línea: si no caben, los botones se van quedando solo con su icono (el nombre sale al pasar el ratón).
 
 Fuera del catálogo (en Buscar, Duplicados, Estadísticas, Préstamos e Informes), el primer botón es **← Volver al catálogo**; también se vuelve con **Esc**.
 
@@ -37,11 +37,16 @@ Fuera del catálogo (en Buscar, Duplicados, Estadísticas, Préstamos e Informes
   Pasa el ratón por cualquier dato para ver qué significa.
 - **Barra de estado (abajo del todo)**: el catálogo activo, sus totales y lo que se está haciendo.
 
-Puedes cambiar el ancho del árbol arrastrando la línea que lo separa de la lista.
+Puedes cambiar el tamaño de cada zona: pasa el ratón por la línea que separa el árbol de la lista (el cursor cambia a ↔) o la lista de la ficha (↕), pulsa y arrastra. TotalTeca recuerda los tamaños. Si algo no cabe en su zona, aparece una barra de desplazamiento.
 
 Con el **botón derecho en el hueco vacío del árbol** tienes un menú con Nuevo catálogo, Abrir catálogo, Importar de CD Bank, Unir catálogos, Abrir colección, Guardar los catálogos abiertos como colección y los recientes.
 
 Mientras se lee una unidad o se guarda un catálogo grande sale un cuadro en el centro con lo que va haciendo y, al leer, el botón **Cancelar**.
+
+## La tecla Esc y los clics
+
+- **Esc** cierra lo que esté delante: un menú, una ventana, la lista del historial de Buscar o un recuadro de ayuda. Si no hay nada abierto, fuera del catálogo vuelve al catálogo.
+- Lo que se abre con un clic (por ejemplo, el menú de una unidad conectada o el menú Ordenar) se cierra con otro clic en el mismo sitio.
 
 ## Avisos
 
