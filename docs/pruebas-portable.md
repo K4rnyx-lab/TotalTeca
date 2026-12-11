@@ -409,3 +409,5 @@ el tutorial.
 - Regla pedida (para todo el programa): lo que se abre con un clic normal (menú, lista desplegable, mensaje) se
   cierra también con otro clic normal, en el mismo botón o fuera, como en la mayoría de programas; y Esc cierra
   siempre lo que está en primer plano.
+- 30 Bien: Word y RTF en A4 vertical, márgenes de 2 cm, las 4 columnas ocupan justo el ancho útil (17 cm), carpetas
+  en negrita y archivos sangrados. Fin de la lista de la portable n142.
