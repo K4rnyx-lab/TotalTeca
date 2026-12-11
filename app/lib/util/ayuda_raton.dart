@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart' show HardwareKeyboard, KeyDownEvent, KeyEvent;
 import 'package:material_ui/material_ui.dart';
 
 class AyudaRaton extends StatefulWidget {
@@ -29,6 +30,12 @@ class _AyudaRatonState extends State<AyudaRaton> {
   Timer? _espera, _fin;
   OverlayEntry? _entrada;
   Offset _pos = Offset.zero;
+
+  /// Como en Windows, cualquier tecla (Esc incluida) quita el recuadro; la tecla sigue haciendo lo suyo.
+  bool _tecla(KeyEvent ev) {
+    if (ev is KeyDownEvent) _quitar();
+    return false;
+  }
 
   void _mover(PointerHoverEvent e) {
     _pos = e.position;
@@ -70,12 +77,14 @@ class _AyudaRatonState extends State<AyudaRaton> {
       },
     );
     overlay.insert(_entrada!);
+    HardwareKeyboard.instance.addHandler(_tecla);
     _fin = Timer(_duracion, _quitar);
   }
 
   void _quitar() {
     _espera?.cancel();
     _fin?.cancel();
+    if (_entrada != null) HardwareKeyboard.instance.removeHandler(_tecla);
     _entrada?.remove();
     _entrada = null;
   }

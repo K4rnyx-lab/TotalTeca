@@ -114,6 +114,8 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     // Duplicados, Estadísticas, Préstamos o Informes vuelve al catálogo. En el catálogo no hace nada
     // aquí (lo usa, por ejemplo, el cambio de nombre en la fila).
     if (ev.logicalKey == LogicalKeyboardKey.escape) {
+      // El mensaje de abajo (si lo hay) también se quita con Esc.
+      ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
       if (antesDeEsc?.call() ?? false) return true;
       if (!estado.enInicio && estado.modulo != Modulo.catalogo && estado.catalogo != null) {
         estado.verCatalogo();
