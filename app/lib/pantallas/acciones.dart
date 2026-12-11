@@ -9,6 +9,7 @@ import '../estado.dart';
 import '../nucleo/catalogo.dart';
 import '../nucleo/ffi.dart' show ErrorNucleo;
 import '../nucleo/modelos.dart';
+import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import '../util/musicbrainz.dart';
 import '../util/papelera.dart';
@@ -609,6 +610,7 @@ Future<void> nuevoGrupo(BuildContext context, EstadoApp estado) async {
 /// Con [rutaDada] (una unidad recién conectada) no se pregunta la carpeta.
 /// Devuelve true si se llegó a leer (false si se canceló o falló).
 Future<bool> anadirUnidad(BuildContext context, EstadoApp estado, [String? rutaDada]) async {
+  Catalogo.incluirSistema = estado.ajustes.incluirSistema; // también lo usa el plan de lectura
   final c = estado.catalogo;
   if (c == null) return false;
   final ruta = rutaDada ?? await getDirectoryPath(confirmButtonText: 'Leer esta unidad o carpeta');
@@ -696,6 +698,7 @@ Future<String?> localizarUnidad(
 /// Volver a leer la unidad seleccionada desde su ruta de origen.
 /// Con [rutaDada] (la unidad ya localizada) no se busca. Devuelve true si se llegó a leer.
 Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? unidad, String? rutaDada}) async {
+  Catalogo.incluirSistema = estado.ajustes.incluirSistema; // también lo usa el plan de lectura
   final c = estado.catalogo;
   if (c == null) return false;
   final u = unidad ?? (estado.ubicacion == null ? null : estado.unidad(estado.ubicacion!.unidad));
@@ -731,6 +734,7 @@ Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? u
 Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _EleccionLectura e) async {
   final c = estado.catalogo!;
   Catalogo.nivelMultimedia = estado.ajustes.nivelMultimedia;
+  Catalogo.incluirSistema = estado.ajustes.incluirSistema;
   final dest = e.destino;
   // Lecturas que hay que hacer: una unidad (entera o con las carpetas elegidas) o una por carpeta.
   final lecturas = e.porSeparado
@@ -1273,6 +1277,25 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                   ..guardar();
               }),
             ),
+            if (!_cdAudio)
+              AyudaRaton(
+                mensaje:
+                    'Windows y macOS guardan en el primer nivel de cada unidad carpetas internas suyas: '
+                    'System Volume Information, la papelera (\$RECYCLE.BIN), .Trashes… No sirven para buscar '
+                    'nada y por eso no se leen. Márcala solo si quieres que salgan en el catálogo.',
+                child: CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: widget.estado.ajustes.incluirSistema,
+                  title: const Text('Incluir las carpetas del sistema (System Volume Information, papelera…)'),
+                  onChanged: (v) => setState(() {
+                    widget.estado.ajustes
+                      ..incluirSistema = v ?? false
+                      ..guardar();
+                  }),
+                ),
+              ),
             const SizedBox(height: 8),
             if (_cdAudio) _musicBrainz(),
           ];

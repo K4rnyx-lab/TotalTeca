@@ -103,6 +103,9 @@ class Ajustes {
   /// 1 = solo duración y calidad, 2 = duración, calidad y etiquetas (título, artista…).
   int nivelMultimedia = 2;
 
+  /// Al leer unidades, incluir System Volume Information, papeleras y demás carpetas del sistema.
+  bool incluirSistema = false;
+
   /// Apartados que se ven en Estadísticas y salen en su informe (bits, ver [apartadosEstadisticas]).
   int apartadosEstadisticas = 0x7f;
 
@@ -199,6 +202,7 @@ class Ajustes {
       a.nivelMultimedia =
           ((j['nivel_multimedia'] as num?)?.toInt() ?? ((j['leer_multimedia'] as bool? ?? true) ? 2 : 0)).clamp(0, 2);
       a.musicBrainz = j['musicbrainz'] as bool? ?? true;
+      a.incluirSistema = j['incluir_sistema'] as bool? ?? false;
       final ap = (j['apartados_estadisticas'] as num?)?.toInt() ?? 0x7f;
       a.apartadosEstadisticas = ap & 0x7f == 0 ? 0x7f : ap & 0x7f;
       a.panelUnidades = j['panel_unidades'] as bool? ?? true;
@@ -321,6 +325,7 @@ class Ajustes {
           'avisar_unidades': avisarUnidades,
           'nivel_multimedia': nivelMultimedia,
           'musicbrainz': musicBrainz,
+          'incluir_sistema': incluirSistema,
           'apartados_estadisticas': apartadosEstadisticas,
           'panel_unidades': panelUnidades,
           'unidades_por_espacio_libre': unidadesPorEspacioLibre,

@@ -199,6 +199,7 @@ class Nucleo {
       scanProgress = l.lookupFunction<Int64 Function(), int Function()>('tt_scan_progress'),
       cancelScan = l.lookupFunction<Void Function(), void Function()>('tt_cancel_scan'),
       setReadMedia = l.lookupFunction<Void Function(Int32), void Function(int)>('tt_set_read_media'),
+      setIncludeSystem = l.lookupFunction<Void Function(Int32), void Function(int)>('tt_set_include_system'),
       close = l.lookupFunction<CloseC, CloseD>('tt_close'),
       saveAs = l.lookupFunction<SaveAsC, SaveAsD>('tt_save_as'),
       groupAdd = l.lookupFunction<GroupAddC, GroupAddD>('tt_group_add'),
@@ -293,6 +294,7 @@ class Nucleo {
   final int Function() openProgress, scanProgress, saveProgress;
   final void Function() cancelScan;
   final void Function(int) setReadMedia;
+  final void Function(int) setIncludeSystem;
   final CloseD close;
   final SaveAsD saveAs;
   final GroupAddD groupAdd;

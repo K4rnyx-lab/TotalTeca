@@ -39,8 +39,8 @@ ratón y tutorial → instalador.
     propone «Música», «Películas» o «Datos» según lo que tiene (discos duros y pendrives, por tipo, como antes);
     icono de película en los discos de vídeo (VIDEO_TS, BDMV, MPEGAV/MPEG2/SVCD/VCD; núcleo `video_disc` en tt_units)
     y nota musical en las pistas. Iconos cambiables a mano: descartado por el usuario (11/12/2026).
-14. Aceptado (11/12/2026). Núcleo hecho (ScanOptions.include_system, tt_set_include_system); falta la casilla en
-    «Añadir» y la ayuda. No catalogar «System Volume Information» ni otras carpetas internas de Windows
+14. ✅ Hecho (11/12/2026): núcleo (ScanOptions.include_system, tt_set_include_system), casilla en «Añadir»
+    (ajuste `incluir_sistema`, también para Actualizar y Comparar) y ayuda. No catalogar «System Volume Information» ni otras carpetas internas de Windows
     (casilla para incluirlas).
 
 ## C. Antes de la próxima portable

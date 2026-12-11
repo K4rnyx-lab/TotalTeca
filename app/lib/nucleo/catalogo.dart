@@ -210,6 +210,10 @@ class Catalogo {
   /// calidad, 2 = también las etiquetas. Las carátulas nunca se leen.
   static set nivelMultimedia(int v) => _n.setReadMedia(v);
 
+  /// Leer también las carpetas internas del sistema del primer nivel (System Volume Information,
+  /// papeleras de Windows, carpetas ocultas de macOS en pendrives). Por defecto, no.
+  static set incluirSistema(bool v) => _n.setIncludeSystem(v ? 1 : 0);
+
   /// Cancela la lectura en curso: termina con «Lectura cancelada.» y el catálogo no cambia.
   static void cancelarLectura() => _n.cancelScan();
 
