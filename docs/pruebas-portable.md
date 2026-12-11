@@ -411,3 +411,6 @@ el tutorial.
   siempre lo que está en primer plano.
 - 30 Bien: Word y RTF en A4 vertical, márgenes de 2 cm, las 4 columnas ocupan justo el ancho útil (17 cm), carpetas
   en negrita y archivos sangrados. Fin de la lista de la portable n142.
+- Pedido (vídeo): en «Lista de archivos» no se podía quitar la carpeta elegida → hecho: botón «Quitar la elección»
+  y un clic en la ya elegida la quita. Pedido: en Estadísticas y similares, lo calculado se queda aunque se cambie
+  de módulo, hasta «Limpiar» o calcular de nuevo.

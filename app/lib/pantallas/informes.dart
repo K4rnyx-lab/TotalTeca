@@ -563,7 +563,8 @@ class _VistaInformesState extends State<VistaInformes> {
                     modo: _Modo.una,
                     elegida: claveLista,
                     abiertasAlEmpezar: _abiertasLista,
-                    alElegir: (k) => setState(() => _listaDe = k),
+                    // Un clic en la ya elegida la quita (como desmarcar una casilla).
+                    alElegir: (k) => setState(() => _listaDe = _listaDe == k ? null : k),
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -584,6 +585,12 @@ class _VistaInformesState extends State<VistaInformes> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      if (claveLista != null)
+                        TextButton.icon(
+                          onPressed: () => setState(() => _listaDe = null),
+                          icon: const Icono(Icons.deselect),
+                          label: const Text('Quitar la elección'),
+                        ),
                     ],
                   ),
                   CheckboxListTile(
