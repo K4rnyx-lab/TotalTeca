@@ -365,3 +365,4 @@ el tutorial.
   (con confirmación) y Ctrl+Z. Al abrir el menú de «Sin grupo» salía primero el del hueco (ya arreglado).
 - Pedido: la ayuda tiene que explicarlo todo muy bien y paso a paso (como estas guías). Pendiente antes de la
   próxima portable.
+- 21 Bien: con cambios, al cerrar «Prueba unión» desde el árbol y desde la X de Inicio pregunta si se guarda. Estaba vacío porque la vez anterior se cerró sin guardar.
