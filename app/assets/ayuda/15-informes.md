@@ -1,6 +1,6 @@
 # Informes
 
-Crea listas de tu catálogo para imprimirlas, compartirlas o abrirlas en otros programas.
+Crea listas de tu catálogo (archivos de Excel, Word, texto…) para imprimirlas, compartirlas o abrirlas en otros programas.
 
 ![Pantalla Informes](capturas/informes.png)
 
@@ -18,10 +18,25 @@ Excel (.xlsx), Word (.docx), Texto (.txt), CSV, Página web (HTML), RTF, LibreOf
 
 Con varios catálogos abiertos, encima del árbol hay un botón por catálogo para elegir cuál se ve.
 
-## Crear
+## Crear un informe, paso a paso
 
-1. Elige el tipo y el formato.
-2. Pulsa **Crear informe** y elige dónde guardarlo.
-3. Al terminar, TotalTeca ofrece abrir el informe o la carpeta.
+**Ejemplo: lista de todo lo que hay en la unidad «Disco de películas», para imprimirla.**
 
-También puedes crear un informe con el botón derecho de un grupo, unidad o carpeta: **Crear informe de esto…**.
+1. Pulsa **Informes** en la barra de módulos de arriba.
+2. Elige el tipo **Lista de archivos**.
+3. En el árbol **Qué listar**, despliega el catálogo y pulsa sobre «Disco de películas».
+4. Marca **Incluir subcarpetas** si las quieres y elige cómo salen: **En árbol** (por niveles, carpetas en negrita) o en lista con una columna «Carpeta».
+5. Elige el formato, por ejemplo **Word (.docx)**.
+6. Pulsa **Crear informe**, elige la carpeta y escribe el nombre del archivo.
+7. Sale la ventana **Informe creado**: pulsa **Abrir informe** para verlo, **Abrir carpeta** para ir a donde está, o **Cerrar**.
+
+**Ejemplo: informe de varias unidades sueltas («Lo que elijas»).**
+
+1. En el catálogo, pulsa **Seleccionar** y marca las casillas de las unidades o carpetas que quieras (o usa Ctrl+clic).
+2. Botón derecho sobre una de ellas → **Crear informe de lo seleccionado (N)…**, o ve a **Informes** y elige **Lo que elijas**: salen ya marcadas.
+3. En **Qué incluir** puedes marcar o desmarcar más cosas, también de otros catálogos abiertos (botón de cada catálogo encima del árbol).
+4. Elige el formato y pulsa **Crear informe**.
+
+El informe es un archivo nuevo: borrarlo no cambia nada del catálogo. Si te equivocas, vuelve a crearlo con otro nombre o encima del anterior.
+
+También puedes empezar desde el botón derecho de una unidad (**Crear informe de esta unidad…**) o de una carpeta (**Crear informe de esta carpeta…**).
