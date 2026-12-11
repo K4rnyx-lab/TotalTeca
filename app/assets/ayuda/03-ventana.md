@@ -29,7 +29,12 @@ Fuera del catálogo (en Buscar, Duplicados, Estadísticas, Préstamos e Informes
 - **Árbol (izquierda)**: los catálogos abiertos, sus grupos, unidades y carpetas. Encima tienes el **candado** (para poder arrastrar) y el menú **Ordenar**. Ver [Organizar el catálogo](#organizar).
 - **Unidades conectadas (abajo a la izquierda)**: los discos conectados ahora mismo. Ver [Unidades conectadas](#conectadas).
 - **Lista (derecha)**: lo que hay dentro de lo que elijas en el árbol. Ver [La lista de contenido](#lista).
-- **Ficha (abajo a la derecha)**: los datos de lo que tengas elegido.
+- **Ficha (abajo a la derecha)**: los datos de lo que tengas elegido. Con una unidad elegida sale en tres apartados:
+  - **Disco**: nombre, tipo de soporte, etiqueta, número de serie, sistema de archivos y tus datos (ubicación, código, estrellas, etiquetas, notas).
+  - **Lo catalogado**: qué parte del disco se leyó (toda la unidad o solo algunas carpetas), cuántos archivos y carpetas hay, cuánto ocupan, cuándo se **añadió** y cuándo se **actualizó** por última vez.
+  - **Espacio del disco**: capacidad, ocupado y libre la última vez que se leyó, con una barra (en rojo si está casi lleno).
+
+  Pasa el ratón por cualquier dato para ver qué significa.
 - **Barra de estado (abajo del todo)**: el catálogo activo, sus totales y lo que se está haciendo.
 
 Puedes cambiar el ancho del árbol arrastrando la línea que lo separa de la lista.
