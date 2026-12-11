@@ -167,6 +167,9 @@ class Ajustes {
 
   /// Columnas de la lista dentro de un CD de audio o mixto (aparte de las demás).
   List<String> columnasCd = [...columnasPorDefectoCd];
+
+  /// Columnas de la lista para marcar qué entra en un informe (aparte de «Nombre», que siempre está).
+  List<String> columnasMarcas = [...columnasMarcasPorDefecto];
   Map<String, double> anchosColumnas = {};
 
   /// Tamaño de los apartados que se ajustan arrastrando su separador (en píxeles lógicos).
@@ -216,6 +219,13 @@ class Ajustes {
           if (columnaArchivos(c as String) != null) c,
       ];
       if (cols.contains('nombre')) a.columnasArchivos = cols;
+      final colsMarcas = j['columnas_marcas'] as List?;
+      if (colsMarcas != null) {
+        a.columnasMarcas = [
+          for (final c in colsMarcas)
+            if (columnasMarcasDisponibles.contains(c)) c as String,
+        ];
+      }
       final colsCd = [
         for (final c in j['columnas_cd'] as List? ?? const [])
           if (columnaArchivos(c as String) != null) c,
@@ -320,6 +330,7 @@ class Ajustes {
           'avisar_sin_fecha': avisarSinFecha,
           'columnas_archivos': columnasArchivos,
           'columnas_cd': columnasCd,
+          'columnas_marcas': columnasMarcas,
           'anchos_columnas': anchosColumnas,
           'paneles': paneles,
           'orden_archivos': ordenArchivos,
@@ -1130,3 +1141,7 @@ class EstadoApp extends ChangeNotifier {
     NodoCarpeta(:final carpeta) => catalogo?.rutaDe(carpeta.id) ?? carpeta.nombre,
   };
 }
+
+/// Columnas que se pueden mostrar en la lista para marcar qué entra en un informe (en su orden).
+const columnasMarcasDisponibles = ['tamano', 'tipo', 'unidades', 'archivos', 'creado', 'actualizado'];
+const columnasMarcasPorDefecto = ['tamano', 'tipo', 'unidades', 'actualizado'];

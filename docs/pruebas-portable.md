@@ -401,3 +401,7 @@ el tutorial.
   las filas iban por nombre de unidad y la celda de grupo en blanco (repetido) hacía que SSD512, sin grupo,
   pareciera de «Archivo General»; y el CD de audio salía con capacidad y libre «0 B» → arreglado: ordenado por
   grupo, «Sin grupo» escrito y al final, y capacidad/libre en blanco si no se conocen.
+- 29 (lista «Qué unidades» de Informes): los grupos no mostraban tamaño; se piden fechas y elegir columnas con el
+  botón derecho en la cabecera; el menú de marcar/plegar salía también en la cabecera → hecho: grupos, «Sin grupo»
+  y el catálogo con su tamaño, unidades, archivos y fechas; columnas a elegir (Tamaño, Tipo, Unidades, Archivos,
+  Añadido, Actualizado) con el botón derecho en la cabecera; el menú de marcar solo en las filas y el hueco.
