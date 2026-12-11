@@ -122,7 +122,7 @@ Future<void> pegar(BuildContext context, EstadoApp e, {Nodo? en}) async {
     );
     return;
   }
-  await soltar(context, e, o, s, destino, null, Zona.dentro);
+  await soltar(context, e, o, s, destino, null, Zona.dentro, cortado: pp.cortar);
   // Lo cortado se pega una sola vez (como en el Explorador).
   if (pp.cortar) {
     portapapeles = null;

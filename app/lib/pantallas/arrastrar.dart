@@ -60,11 +60,13 @@ Zona? zonaPermitida(Arrastre o, SesionCatalogo s, Nodo destino, int? enGrupo, Zo
       if (origen is NodoCarpeta) return Zona.dentro;
       return null;
     case NodoUnidad():
-      // Solo para ordenar unidades del mismo grupo (con el orden manual).
+      // Ordenar unidades del mismo grupo (con el orden manual).
       if (origen is NodoUnidad && mismo && manual && o.enGrupo == enGrupo) {
         return z == Zona.antes ? Zona.antes : Zona.despues;
       }
-      return null;
+      // Soltar sobre una unidad de otro grupo = soltar en su grupo (al desplegarse el grupo solo,
+      // el ratón suele quedar encima de sus unidades).
+      return zonaPermitida(o, s, grupoDeFila(enGrupo), null, Zona.dentro) == null ? null : Zona.dentro;
     default:
       return null;
   }
@@ -88,10 +90,14 @@ String nombreDestino(SesionCatalogo s, Nodo d) => switch (d) {
 
 int? grupoDestino(Nodo d) => d is NodoGrupo ? d.id : null;
 
+/// Nodo del grupo en el que se ve una fila de unidad ([enGrupo]; null = «Sin grupo»).
+Nodo grupoDeFila(int? enGrupo) => enGrupo == null ? const NodoSinGrupo() : NodoGrupo(enGrupo);
+
 /// «a» delante del destino, con contracción: «al grupo «Fotos»», «a «Sin grupo»».
 String alDestino(String donde) => donde.startsWith('el ') ? 'al ${donde.substring(3)}' : 'a $donde';
 
 /// Suelta [o] en [destino]. Ordenar se hace sin preguntar; mover o copiar, tras confirmarlo.
+/// [cortado]: viene de pegar lo cortado (Ctrl+X), que solo se mueve.
 Future<void> soltar(
   BuildContext context,
   EstadoApp e,
@@ -99,8 +105,9 @@ Future<void> soltar(
   SesionCatalogo s,
   Nodo destino,
   int? enGrupo,
-  Zona z,
-) async {
+  Zona z, {
+  bool cortado = false,
+}) async {
   if (e.tarea != null) return;
   final mismo = identical(o.sesion, s);
   final c = o.sesion.catalogo;
@@ -115,6 +122,8 @@ Future<void> soltar(
       e.recargarSesion(s, conservarCarpeta: true);
       return;
     }
+    // Suelto encima de una unidad: va al grupo en el que está esa unidad.
+    if (destino is NodoUnidad) destino = grupoDeFila(enGrupo);
     final donde = nombreDestino(s, destino);
     final origen = o.nodo;
     if (mismo && origen is NodoGrupo) {
@@ -127,17 +136,39 @@ Future<void> soltar(
       if (!ok) return;
       await c.agrupar('Mover el grupo «${o.texto}»', () => c.moverGrupo(origen.id, grupoDestino(destino)));
     } else if (mismo && origen is NodoUnidad) {
+      // Mover / Copiar / Cancelar, preguntado después de soltar.
       final otros = (o.sesion.grupos.where((g) => g.unidadesDirectas.contains(origen.id)).length > 1)
-          ? '\n\nEstá en varios grupos: quedará solo en este.'
+          ? '\n\nEstá en varios grupos: al moverla quedará solo en este.'
           : '';
-      final ok = await confirmar(
-        context,
-        'Mover unidad',
-        '¿Mover «${o.texto}» ${alDestino(donde)}?$otros',
-        si: 'Mover',
-      );
-      if (!ok) return;
-      await c.agrupar('Mover «${o.texto}»', () => c.moverUnidad(origen.id, grupoDestino(destino)));
+      // Lo cortado (Ctrl+X) solo se mueve.
+      final mover = cortado
+          ? (await confirmar(context, 'Mover unidad', '¿Mover «${o.texto}» ${alDestino(donde)}?$otros', si: 'Mover')
+                ? true
+                : null)
+          : await showDialog<bool>(
+              context: context,
+              builder: (d) => AlertDialog(
+                scrollable: true,
+                title: const Text('Mover o copiar unidad'),
+                content: Text(
+                  '¿Qué quieres hacer con «${o.texto}» en $donde?\n\n'
+                  'Mover: la unidad pasa a ese grupo.\nCopiar: se crea una copia de la unidad en ese grupo '
+                  'y la original se queda donde está.$otros\n\nLos archivos de tus discos no se tocan.',
+                ),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+                  TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Copiar')),
+                  FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Mover')),
+                ],
+              ),
+            );
+      if (mover == null || !context.mounted) return;
+      if (!mover) {
+        await _copiarOMover(context, e, o, s, destino, decidido: false);
+        return;
+      }
+      final hasta = destino;
+      await c.agrupar('Mover «${o.texto}»', () => c.moverUnidad(origen.id, grupoDestino(hasta)));
     } else if (origen is NodoGrupo) {
       // Grupo a otro catálogo, con sus subgrupos y unidades.
       if (!context.mounted) return;
@@ -183,7 +214,15 @@ void _ordenar(Arrastre o, SesionCatalogo s, Nodo destino, int? enGrupo, Zona z) 
   c.ordenar(grupos: grupos, ids: ids);
 }
 
-Future<void> _copiarOMover(BuildContext context, EstadoApp e, Arrastre o, SesionCatalogo s, Nodo destino) async {
+/// [decidido]: ya se eligió (true = mover, false = copiar) y no se vuelve a preguntar.
+Future<void> _copiarOMover(
+  BuildContext context,
+  EstadoApp e,
+  Arrastre o,
+  SesionCatalogo s,
+  Nodo destino, {
+  bool? decidido,
+}) async {
   final c = o.sesion.catalogo!;
   final dc = s.catalogo!;
   final origen = o.nodo;
@@ -192,24 +231,26 @@ Future<void> _copiarOMover(BuildContext context, EstadoApp e, Arrastre o, Sesion
   final mismo = identical(o.sesion, s);
   final que = carpeta == null ? '«${o.texto}»' : 'la carpeta «${o.texto}»';
   final donde = mismo ? nombreDestino(s, destino) : '${nombreDestino(s, destino)} del catálogo «${dc.nombre}»';
-  final r = await showDialog<bool>(
-    context: context,
-    builder: (d) => AlertDialog(
-      scrollable: true,
-      title: Text(mismo ? 'Copiar como unidad nueva' : 'Copiar o mover a otro catálogo'),
-      content: Text(
-        '¿Qué quieres hacer con $que en $donde?'
-        '${carpeta == null ? '' : '\n\nLa carpeta, con todo su contenido, pasa a ser una unidad nueva.'}'
-        '\n\nLos archivos de tus discos no se tocan.',
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
-        if (!mismo || carpeta != null)
-          TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Mover (quitar de aquí)')),
-        FilledButton(onPressed: () => Navigator.pop(d, false), child: const Text('Copiar')),
-      ],
-    ),
-  );
+  final r =
+      decidido ??
+      await showDialog<bool>(
+        context: context,
+        builder: (d) => AlertDialog(
+          scrollable: true,
+          title: Text(mismo ? 'Copiar como unidad nueva' : 'Copiar o mover a otro catálogo'),
+          content: Text(
+            '¿Qué quieres hacer con $que en $donde?'
+            '${carpeta == null ? '' : '\n\nLa carpeta, con todo su contenido, pasa a ser una unidad nueva.'}'
+            '\n\nLos archivos de tus discos no se tocan.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+            if (!mismo || carpeta != null)
+              TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Mover (quitar de aquí)')),
+            FilledButton(onPressed: () => Navigator.pop(d, false), child: const Text('Copiar')),
+          ],
+        ),
+      );
   if (r == null || !context.mounted) return;
   final mover = r;
   // Si en el destino ya hay una unidad con ese nombre, se pregunta qué hacer (también juntarlas).

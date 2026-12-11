@@ -1,4 +1,5 @@
-// Arrastrar en el árbol con el asa ⠿: una unidad a otro grupo (pide confirmación tras soltar) y un
+// Arrastrar en el árbol con el asa ⠿: una unidad a otro grupo (Mover / Copiar / Cancelar tras soltar,
+// también soltándola encima de una unidad de ese grupo) y un
 // grupo a otro catálogo abierto donde ya hay uno con ese nombre (Juntar / Cambiar el nombre / Cancelar).
 import 'dart:io';
 
@@ -57,8 +58,9 @@ void main() {
       await e.abrir(p.join(dir.path, 'Uno.tteca'));
       uno = e.sesion;
       final a = uno.catalogo!.crearGrupo('Fotos');
-      uno.catalogo!.crearGrupo('Vídeos');
+      final v = uno.catalogo!.crearGrupo('Vídeos');
       await uno.catalogo!.anadirUnidad(datos.path, nombre: 'KINGSTON', grupo: a);
+      await uno.catalogo!.anadirUnidad(datos.path, nombre: 'SANDISK', grupo: v);
       await e.abrir(p.join(dir.path, 'Dos.tteca'));
       dos = e.sesion;
       dos.catalogo!.crearGrupo('Fotos');
@@ -68,15 +70,32 @@ void main() {
     e.recargarSesion(dos);
     e.verCatalogo();
     e.activar(uno);
-    e.desplegarHasta(e.rutaUnidad(uno.unidades.first.id));
-    e.desplegarHasta(e.rutaGrupo(uno.grupos.firstWhere((g) => g.nombre == 'Vídeos').id));
+    for (final u in uno.unidades) {
+      e.desplegarHasta(e.rutaUnidad(u.id));
+    }
     await tester.pumpAndSettle();
-    await arrastrar(tester, 'KINGSTON', 'Vídeos');
-    expect(find.text('Mover unidad'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Mover'));
+    // Soltada encima de SANDISK (en «Vídeos»): va a «Vídeos». Cancelar no cambia nada.
+    await arrastrar(tester, 'KINGSTON', 'SANDISK');
+    expect(find.text('Mover o copiar unidad'), findsOneWidget);
+    expect(find.textContaining('al grupo «Vídeos»'), findsNothing);
+    expect(find.textContaining('en el grupo «Vídeos»'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Cancelar'));
     await tester.pumpAndSettle();
     final videos = uno.grupos.firstWhere((g) => g.nombre == 'Vídeos');
-    expect(uno.unidadesDeGrupo(videos.id).map((u) => u.nombre), ['KINGSTON']);
+    final fotos = uno.grupos.firstWhere((g) => g.nombre == 'Fotos');
+    expect(uno.unidadesDeGrupo(videos.id).map((u) => u.nombre), ['SANDISK']);
+    await arrastrar(tester, 'KINGSTON', 'SANDISK');
+    await tester.tap(find.widgetWithText(FilledButton, 'Mover'));
+    await tester.pumpAndSettle();
+    expect(uno.unidadesDeGrupo(videos.id).map((u) => u.nombre).toSet(), {'KINGSTON', 'SANDISK'});
+    expect(uno.unidadesDeGrupo(fotos.id), isEmpty);
+    // Copiar: la original se queda en «Vídeos» y sale una copia en «Fotos».
+    await arrastrar(tester, 'SANDISK', 'Fotos');
+    await tester.tap(find.widgetWithText(TextButton, 'Copiar'));
+    await esperar(tester, () => uno.unidadesDeGrupo(fotos.id).isNotEmpty);
+    await tester.pumpAndSettle();
+    expect(uno.unidadesDeGrupo(fotos.id).map((u) => u.nombre), ['SANDISK']);
+    expect(uno.unidadesDeGrupo(videos.id).map((u) => u.nombre).toSet(), {'KINGSTON', 'SANDISK'});
 
     // Grupo «Vídeos» a «Dos»: Copiar.
     await arrastrar(tester, 'Vídeos', 'Dos');
@@ -85,18 +104,23 @@ void main() {
     await esperar(tester, () => dos.grupos.any((g) => g.nombre == 'Vídeos'));
     await tester.pumpAndSettle();
     final copia = dos.grupos.firstWhere((g) => g.nombre == 'Vídeos');
-    expect(dos.unidadesDeGrupo(copia.id).map((u) => u.nombre), ['KINGSTON']);
+    expect(dos.unidadesDeGrupo(copia.id).map((u) => u.nombre).toSet(), {'KINGSTON', 'SANDISK'});
 
-    // Otra vez: ya existe → «Juntar con el existente»; la unidad repetida pasa a «KINGSTON (2)».
+    // Otra vez: ya existe → «Juntar con el existente»; las unidades repetidas pasan a «… (2)».
     await arrastrar(tester, 'Vídeos', 'Dos');
     await tester.tap(find.widgetWithText(FilledButton, 'Copiar'));
     await tester.pumpAndSettle();
     expect(find.text('Ya hay un grupo con ese nombre'), findsOneWidget);
     await tester.tap(find.text('Juntar con el existente'));
-    await esperar(tester, () => dos.unidadesDeGrupo(copia.id).length == 2);
+    await esperar(tester, () => dos.unidadesDeGrupo(copia.id).length == 4);
     await tester.pumpAndSettle();
     expect(dos.grupos.where((g) => g.nombre == 'Vídeos'), hasLength(1));
-    expect(dos.unidadesDeGrupo(copia.id).map((u) => u.nombre).toSet(), {'KINGSTON', 'KINGSTON (2)'});
+    expect(dos.unidadesDeGrupo(copia.id).map((u) => u.nombre).toSet(), {
+      'KINGSTON',
+      'KINGSTON (2)',
+      'SANDISK',
+      'SANDISK (2)',
+    });
     e.cerrarTodos();
     await tester.pumpWidget(const SizedBox());
   });
