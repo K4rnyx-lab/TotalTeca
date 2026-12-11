@@ -389,3 +389,5 @@ el tutorial.
   barras. Pedidos: grupos e iconos por tipo de multimedia (CD de audio, películas en DVD/Blu-ray/Video CD,
   datos…; opciones por consultar al hacerlo); las pistas llevan icono de documento (→ nota musical). El menú de
   columnas no salía en el hueco vacío de la cabecera → arreglado. Menú doble del vídeo: ya arreglado (`menuUnico`).
+- Pedido: Propiedades de CD de audio y de archivos de audio/vídeo sin desplazamiento: carátula fija (mismo tamaño y
+  sitio) a la izquierda y los datos a su derecha, como en los programas de música.
