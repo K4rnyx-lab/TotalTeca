@@ -54,8 +54,15 @@ fs::path from_utf8(const std::string& s) {
 
 int64_t to_unix(fs::file_time_type t) {
     using namespace std::chrono;
-    auto sys = time_point_cast<system_clock::duration>(t - fs::file_time_type::clock::now() + system_clock::now());
-    return duration_cast<seconds>(sys.time_since_epoch()).count();
+    // El reloj de archivos y el del sistema se diferencian en un número fijo de segundos (en Windows, de 1601 a
+    // 1970). Se mide una vez y se redondea: así la misma fecha da siempre el mismo número. Antes se restaban
+    // las dos horas actuales en cada archivo y salía a veces un segundo de diferencia («Modificados» falsos).
+    static const int64_t desfase = [] {
+        const int64_t ms = duration_cast<milliseconds>(fs::file_time_type::clock::now().time_since_epoch()).count() -
+                           duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
+        return (ms >= 0 ? ms + 500 : ms - 500) / 1000;
+    }();
+    return floor<seconds>(t.time_since_epoch()).count() - desfase;
 }
 
 std::string now_iso() {

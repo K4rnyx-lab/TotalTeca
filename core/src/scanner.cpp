@@ -6,6 +6,7 @@
 #include <cctype>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <functional>
 #include <ctime>
 #include <filesystem>
@@ -54,8 +55,15 @@ fs::path from_utf8(const std::string& s) {
 
 int64_t to_unix(fs::file_time_type t) {
     using namespace std::chrono;
-    auto sys = time_point_cast<system_clock::duration>(t - fs::file_time_type::clock::now() + system_clock::now());
-    return duration_cast<seconds>(sys.time_since_epoch()).count();
+    // El reloj de archivos y el del sistema se diferencian en un número fijo de segundos (en Windows, de 1601 a
+    // 1970). Se mide una vez y se redondea: así la misma fecha da siempre el mismo número. Antes se restaban
+    // las dos horas actuales en cada archivo y salía a veces un segundo de diferencia («Modificados» falsos).
+    static const int64_t desfase = [] {
+        const int64_t ms = duration_cast<milliseconds>(fs::file_time_type::clock::now().time_since_epoch()).count() -
+                           duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
+        return (ms >= 0 ? ms + 500 : ms - 500) / 1000;
+    }();
+    return floor<seconds>(t.time_since_epoch()).count() - desfase;
 }
 
 std::string now_iso() {
@@ -214,7 +222,7 @@ void restore_hashes(Catalog& cat, int64_t unit_id, std::optional<int64_t> under,
                        -1, &st, nullptr);
     for (auto& [path, e] : catalog_by_path(cat, unit_id, under)) {
         auto it = saved.find(path);
-        if (it == saved.end() || e.is_dir || it->second.size != e.size || it->second.mtime != e.mtime) continue;
+        if (it == saved.end() || e.is_dir || it->second.size != e.size || std::llabs(it->second.mtime - e.mtime) > 2) continue;
         const auto& h = it->second;
         sqlite3_bind_int64(st, 1, e.id);
         sqlite3_bind_text(st, 2, h.crc32.c_str(), -1, SQLITE_TRANSIENT);
@@ -589,7 +597,7 @@ UpdatePlan plan_update(Catalog& cat, int64_t unit_id, const ScanResult& s) {
     for (auto& [p, se] : now) {
         auto it = existing.find(p);
         if (it == existing.end()) ++plan.added;
-        else if (!se->is_dir && (it->second.size != se->size || it->second.mtime != se->mtime)) ++plan.modified;
+        else if (!se->is_dir && (it->second.size != se->size || std::llabs(it->second.mtime - se->mtime) > 2)) ++plan.modified;
         else ++plan.unchanged;
     }
     for (auto& [p, e] : existing)
