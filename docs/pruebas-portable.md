@@ -414,3 +414,72 @@ el tutorial.
 - Pedido (vídeo): en «Lista de archivos» no se podía quitar la carpeta elegida → hecho: botón «Quitar la elección»
   y un clic en la ya elegida la quita. Pedido: en Estadísticas y similares, lo calculado se queda aunque se cambie
   de módulo, hasta «Limpiar» o calcular de nuevo.
+
+# Portable del 12/12/2026: qué probar
+
+Descarga el ZIP más reciente de GitHub (Actions → la última compilación verde → «TotalTeca-portable…») y descomprímelo
+en una carpeta nueva junto a la anterior (así hereda tus ajustes). Trabaja con una **copia** de tu catálogo grande.
+Anota en cada punto **Bien** o lo que falle, con los pasos para que vuelva a pasar.
+
+## 1. Ayuda y manual
+
+1. Pulsa **F1** en el Catálogo: debe abrirse «La ventana principal». Lee «La tecla Esc y los clics» y comprueba que
+   Esc cierra la ayuda.
+2. En el índice de la ayuda abre «Organizar el catálogo»: ¿se entienden los pasos (crear grupo, cambiar nombre, mover,
+   copiar/pegar, juntar, eliminar, deshacer, arrastrar)? Dime cualquier paso que no coincida con lo que ves.
+3. Abre «Manual de TotalTeca 2026.pdf» de la carpeta: ¿salen las capturas nuevas (la ventana de añadir con la casilla
+   de las carpetas del sistema y Estadísticas con «Apartados»)?
+
+## 2. Añadir: grupos por contenido, iconos y carpetas del sistema
+
+4. Mete un **CD de audio** y añádelo: el grupo propuesto debe ser **Música** (si no existe, se crea al añadir). Las
+   pistas llevan una **nota musical**.
+5. Mete un **DVD de película** (o un Blu-ray de película): grupo **Películas**, icono de película en el árbol y la
+   lista, y en Propiedades/ficha «DVD-Vídeo» o «Blu-ray (película)». Un DVD de datos debe proponer **Datos**.
+6. Añade un pendrive (por ejemplo KINGSTON) **sin** marcar «Incluir las carpetas del sistema»: no deben salir
+   «System Volume Information» ni «$RECYCLE.BIN». Haz **Actualizar** con la casilla marcada: ahora sí salen.
+   Vuelve a desmarcarla para lo demás.
+7. En la ventana de añadir, la lista «Archivos de audio y vídeo» (3 niveles): añade una carpeta con canciones con
+   «Solo duración y calidad» y comprueba que no salen título ni artista; con el nivel completo, sí.
+
+## 3. Propiedades y ficha rápida
+
+8. **Propiedades** (Alt+Intro) del CD de audio: carátula fija a la izquierda, datos a su derecha y las pistas en su
+   propia columna, **sin barra de desplazamiento** con la ventana maximizada.
+9. Propiedades de una canción con datos (título, artista…): mismo aspecto.
+10. Ficha rápida de una unidad elegida por carpetas (por ejemplo REPERTORIOS): apartados **Disco**, **Lo catalogado**
+    y **Espacio del disco**, con la explicación al pasar el ratón.
+
+## 4. Estadísticas e informe con gráficos
+
+11. Entra en **Estadísticas**: no debe calcular nada hasta pulsar **Calcular**. Quita «Años» y «Grupos» en
+    **Apartados**: desaparecen de la pantalla. El último apartado marcado no se deja quitar.
+12. **Crear informe…** en **Word**: deben salir los mismos gráficos de la pantalla (el anillo de colores, las barras
+    y las tarjetas de los totales), cada uno bajo su título y con su tabla debajo, y solo los apartados marcados.
+13. Repite en **Página web (HTML)** y en **Texto** (barras de caracteres) y en **Excel** (solo cifras).
+
+## 5. Organizar: pegar, juntar y arrastrar
+
+14. Copia una unidad (Ctrl+C) y pégala (Ctrl+V) en el mismo grupo: pregunta antes; ofrece **Juntar con la
+    existente** o **Cambiar el nombre a «Nombre (2)»**. Prueba los dos y deshaz con Ctrl+Z.
+15. Botón derecho sobre un grupo: debe salir **Pegar** en el menú (con algo copiado).
+16. Abre el candado y arrastra una unidad a otro grupo: pregunta **después** de soltar; Cancelar no cambia nada.
+
+## 6. Comparar, buscar e informes
+
+17. **Comparar con lo catalogado…** en una unidad conectada sin cambios: pestañas Todas, Nuevos, Ya no están,
+    Cambiados e Iguales; las de 0 en gris. Actualiza otra vez la misma unidad sin cambiar nada: no debe decir
+    «Modificados» (antes salían 1.139).
+18. En **Buscar**, escribe algo (por ejemplo OPOS) y pulsa la flecha ▾: salen **todas** las búsquedas recientes; otro
+    clic o Esc la cierra.
+19. **Informes → Lista de archivos**: elige una carpeta (por ejemplo LaCie\OPOS 2022) y quítala con **Quitar la
+    elección** o con otro clic sobre ella.
+20. **Informes → Informe por unidades**: en «Qué unidades», botón derecho en la cabecera para elegir columnas
+    (Tamaño, Tipo, Unidades, Archivos, Añadido, Actualizado); los grupos muestran su tamaño. En el informe, «Sin grupo»
+    sale escrito y al final.
+
+## 7. Esc y clics (en todo el programa)
+
+21. Abre el menú de una unidad conectada, el menú Ordenar, el menú de tema y un recuadro de ayuda: cada uno se cierra
+    con **Esc** y también con otro clic en el mismo botón o fuera.
+22. Guarda tu catálogo grande y anota cuánto tarda (objetivo: menos de 10 s) y cuánto ocupa el archivo.
