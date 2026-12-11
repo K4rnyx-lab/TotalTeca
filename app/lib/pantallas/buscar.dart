@@ -67,12 +67,17 @@ class _VistaBuscarState extends State<VistaBuscar> {
         _mostrarHistorial();
       } else {
         _historial.hide();
+        _todas = false;
       }
     });
   }
 
-  /// Últimas búsquedas que encajan con lo escrito (todas si no hay nada escrito).
+  /// La lista se abrió con la flecha ▾: salen todas, aunque haya algo escrito (como en el Explorador).
+  bool _todas = false;
+
+  /// Últimas búsquedas que encajan con lo escrito (todas si no hay nada escrito o se pulsó ▾).
   List<String> get _sugeridas {
+    if (_todas) return e.ajustes.busquedas;
     final t = _consulta.text.trim().toLowerCase();
     return [
       for (final b in e.ajustes.busquedas)
@@ -718,7 +723,10 @@ class _VistaBuscarState extends State<VistaBuscar> {
               TextField(
                 controller: _consulta,
                 onTap: _mostrarHistorial,
-                onChanged: (_) => setState(_mostrarHistorial),
+                onChanged: (_) => setState(() {
+                  _todas = false;
+                  _mostrarHistorial();
+                }),
                 focusNode: _focoConsulta,
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) => _buscar(),
@@ -737,8 +745,12 @@ class _VistaBuscarState extends State<VistaBuscar> {
                         onPressed: e.ajustes.busquedas.isEmpty
                             ? null
                             : () {
+                                // Antes, con algo escrito (p. ej. la misma búsqueda), la lista salía vacía y
+                                // la flecha parecía no hacer nada: ahora muestra siempre todas.
+                                final abierta = _historial.isShowing && _todas;
+                                setState(() => _todas = !abierta);
                                 _focoConsulta.requestFocus();
-                                _historial.isShowing ? _historial.hide() : _historial.show();
+                                abierta ? _historial.hide() : _historial.show();
                               },
                       ),
                       // X para limpiar, como en la barra de búsqueda de otros programas.
