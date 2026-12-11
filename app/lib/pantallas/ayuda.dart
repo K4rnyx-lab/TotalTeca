@@ -23,7 +23,7 @@ Future<List<TemaAyuda>> cargarTemasAyuda([AssetBundle? bundle]) async {
 
 /// Tema de la ayuda de cada pantalla (F1).
 String temaDePantalla(EstadoApp e) {
-  if (e.catalogo == null || e.enInicio) return 'bienvenida';
+  if (e.catalogo == null || e.enInicio) return 'inicio';
   return switch (e.modulo) {
     Modulo.catalogo => 'ventana',
     Modulo.buscar => 'buscar',

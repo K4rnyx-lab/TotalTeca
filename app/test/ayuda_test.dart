@@ -69,7 +69,16 @@ Texto con **negrita** y un [enlace](#otro).
       }
     }
     // Cada pantalla tiene su tema (F1).
-    for (final id in ['bienvenida', 'ventana', 'buscar', 'duplicados', 'estadisticas', 'prestamos', 'informes']) {
+    for (final id in [
+      'bienvenida',
+      'inicio',
+      'ventana',
+      'buscar',
+      'duplicados',
+      'estadisticas',
+      'prestamos',
+      'informes',
+    ]) {
       expect(ids, contains(id));
     }
   });
