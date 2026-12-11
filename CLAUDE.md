@@ -271,3 +271,8 @@ Ideas nuevas del usuario (11/12/2026), «acciones rápidas» de consulta e infor
 2. Informes rápidos de una unidad, una carpeta o una lista de carpetas (con sus archivos, etc.) leídos al momento.
 3. Información de un CD de audio u otro disco multimedia metido en el lector, o buscado a mano (p. ej. en MusicBrainz),
    solo para ver sus datos y poder sacar informes con ellos.
+Hecho (11/12/2026): Propiedades con carátula fija a la izquierda; Estadísticas con casillas «Apartados» (ajuste
+`apartados_estadisticas`) e informe con esos apartados y columna «Gráfico» de barras (`ReportTable::row_bar`,
+`tt_report_stats_ex`; Excel/Calc/CSV solo cifras); al añadir un disco óptico se propone «Música», «Películas» o
+«Datos» según lo que tiene (opción b del usuario; discos duros y pendrives, por tipo), icono de película en discos de
+vídeo (`video_disc` en tt_units) y nota musical en las pistas de CD de audio.
