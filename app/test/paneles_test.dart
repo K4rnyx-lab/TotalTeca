@@ -84,4 +84,37 @@ void main() {
     e.cerrarTodos();
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('Clic en el hueco de la lista: no queda nada elegido', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_hueco_lista_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final datos = Directory(p.join(dir.path, 'datos'))..createSync();
+    for (final n in ['a.txt', 'b.txt']) {
+      File(p.join(datos.path, n)).writeAsStringSync('x');
+    }
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.pumpWidget(TotalTecaApp(estado: e));
+    await tester.runAsync(() async {
+      await e.abrir(p.join(dir.path, 'Prueba.tteca'));
+      await e.catalogo!.anadirUnidad(datos.path, nombre: 'Datos');
+    });
+    e.conectadas.parar();
+    e.recargar();
+    e.verCatalogo();
+    e.irA(e.unidades.first.id, null);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('a.txt'));
+    await tester.pump(const Duration(milliseconds: 500)); // espera del doble clic
+    await tester.pumpAndSettle();
+    expect(e.entradaMarcada?.nombre, 'a.txt');
+    final lista = tester.getRect(find.byType(ListView).at(1));
+    await tester.tapAt(Offset(lista.center.dx, lista.bottom - 20), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(e.entradaMarcada, isNull);
+    e.cerrarTodos();
+    await tester.pumpWidget(const SizedBox());
+  });
 }

@@ -358,6 +358,17 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
   EstadoApp get e => widget.estado;
 
   @override
+  void initState() {
+    super.initState();
+    // Como en Windows: lo elegido se ve en gris cuando se trabaja en otro sitio.
+    _foco.addListener(_alCambiarFoco);
+  }
+
+  void _alCambiarFoco() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
     _desplegar?.cancel();
     _scroll.dispose();
@@ -626,7 +637,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                       color: marcada
                           ? cs.tertiaryContainer
                           : elegido
-                          ? cs.secondaryContainer
+                          ? (_foco.hasFocus ? cs.secondaryContainer : cs.surfaceContainerHighest)
                           : Colors.transparent,
                       shape: marcada ? Border(left: BorderSide(color: cs.tertiary, width: 4)) : null,
                       child: InkWell(
@@ -900,6 +911,17 @@ class _ListaContenidoState extends State<ListaContenido> {
   Object? _ultimaVista;
 
   EstadoApp get e => widget.estado;
+
+  @override
+  void initState() {
+    super.initState();
+    // Como en Windows: lo elegido se ve en gris cuando se trabaja en otro sitio.
+    _foco.addListener(_alCambiarFoco);
+  }
+
+  void _alCambiarFoco() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
@@ -1253,6 +1275,8 @@ class _ListaContenidoState extends State<ListaContenido> {
                           itemBuilder: (context, i) {
                             final x = entradas[i];
                             return _Fila(
+                              activa: _foco.hasFocus,
+                              hayMarcas: e.marcados.isNotEmpty,
                               elegida: i == iMarcada,
                               marcada: e.marcados.contains(claves[i]),
                               conCasilla: e.modoSeleccion,
@@ -1414,6 +1438,8 @@ class _ListaContenidoState extends State<ListaContenido> {
                     itemBuilder: (context, i) {
                       final u = us[i];
                       return _Fila(
+                        activa: _foco.hasFocus,
+                        hayMarcas: e.marcados.isNotEmpty,
                         elegida: _unidadMarcada == u.nodo.clave,
                         marcada: e.marcados.contains(claves[i]),
                         conCasilla: e.modoSeleccion,
@@ -1681,7 +1707,15 @@ class _Fila extends StatelessWidget {
     this.conCasilla = false,
     this.alMarcar,
     this.ayuda,
+    this.activa = true,
+    this.hayMarcas = false,
   });
+
+  /// La lista tiene el foco (si no, la fila elegida se ve en gris, como en Windows).
+  final bool activa;
+
+  /// Hay filas marcadas: la elegida que no lo está solo lleva un contorno (no parece marcada).
+  final bool hayMarcas;
 
   /// Lo que se muestra al dejar el ratón encima (tipo, tamaño, fechas…), como en Windows.
   final String? ayuda;
@@ -1701,17 +1735,24 @@ class _Fila extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final fila = Semantics(
       selected: elegida,
       checked: conCasilla ? marcada : null,
       label: semantica,
       child: Material(
         color: marcada
-            ? Theme.of(context).colorScheme.tertiaryContainer
-            : elegida
-            ? Theme.of(context).colorScheme.secondaryContainer
-            : Colors.transparent,
-        shape: marcada ? Border(left: BorderSide(color: Theme.of(context).colorScheme.tertiary, width: 4)) : null,
+            ? cs.tertiaryContainer
+            : !elegida || hayMarcas
+            ? Colors.transparent
+            : activa
+            ? cs.secondaryContainer
+            : cs.surfaceContainerHighest,
+        shape: marcada
+            ? Border(left: BorderSide(color: cs.tertiary, width: 4))
+            : elegida && hayMarcas
+            ? Border.all(color: cs.outline)
+            : null,
         child: InkWell(
           onTap: onTap,
           onDoubleTap: onDoubleTap,
@@ -1916,9 +1957,9 @@ class _RecuadroSeleccionState extends State<_RecuadroSeleccion> {
     if (ev.localPosition.dy + _desp >= widget.claves.length * widget.alto &&
         !teclado.isControlPressed &&
         !teclado.isShiftPressed &&
-        widget.estado.marcados.isNotEmpty &&
         !widget.estado.modoSeleccion) {
-      widget.estado.quitarMarcas();
+      if (widget.estado.marcados.isNotEmpty) widget.estado.quitarMarcas();
+      if (widget.estado.entradaMarcada != null) widget.estado.marcar(null);
     }
     _inicioY = ev.localPosition.dy + _desp;
     _inicio = ev.localPosition;

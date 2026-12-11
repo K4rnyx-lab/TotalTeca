@@ -79,6 +79,9 @@ class _TablaState<T> extends State<Tabla<T>> {
   final _scroll = ScrollController();
   final _lados = ScrollController();
 
+  /// El último clic fue dentro de la tabla. Si no, la fila elegida se ve en gris (como en Windows).
+  bool _activa = true;
+
   Map<String, double> get _anchos => widget.estado.ajustes.anchosColumnas;
   double _ancho(ColumnaTabla<T> c) => _anchos['${widget.prefijo}.${c.id}'] ?? c.ancho;
 
@@ -227,7 +230,11 @@ class _TablaState<T> extends State<Tabla<T>> {
                     final elegida = widget.elegida?.call(x) ?? false;
                     final color = widget.colorTexto?.call(context, x);
                     Widget fila = Material(
-                      color: elegida ? cs.secondaryContainer : Colors.transparent,
+                      color: !elegida
+                          ? Colors.transparent
+                          : _activa
+                          ? cs.secondaryContainer
+                          : cs.surfaceContainerHighest,
                       child: InkWell(
                         onTap: widget.alPulsar == null ? null : () => widget.alPulsar!(x),
                         onDoubleTap: widget.alDobleClic == null ? null : () => widget.alDobleClic!(x),
@@ -266,6 +273,14 @@ class _TablaState<T> extends State<Tabla<T>> {
         ),
       ],
     );
+    return TapRegion(
+      onTapInside: (_) => _activa ? null : setState(() => _activa = true),
+      onTapOutside: (_) => _activa ? setState(() => _activa = false) : null,
+      child: _conLados(tabla, anchoTotal),
+    );
+  }
+
+  Widget _conLados(Widget tabla, double anchoTotal) {
     return LayoutBuilder(
       builder: (context, caja) {
         if (anchoTotal <= caja.maxWidth + 0.5) return tabla;
