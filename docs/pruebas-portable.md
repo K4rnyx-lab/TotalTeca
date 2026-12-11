@@ -382,3 +382,5 @@ el tutorial.
   Iguales (con su lista); las de 0 en gris.
 - Ficha rápida de REPERTORIOS (3 carpetas): ponía a la vez «Ruta de origen: Unidad completa» y «Solo las carpetas…»
   → arreglado: con carpetas elegidas ya no sale «Unidad completa», y «Usado» pasa a «Usado (lo leído)».
+- Pedido: la ficha rápida no deja claro a qué se refiere cada dato → elegido: por apartados («Disco», «Lo
+  catalogado», «Espacio del disco» con barra ocupado/libre), nombres claros y explicación al pasar el ratón.
