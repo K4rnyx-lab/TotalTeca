@@ -655,6 +655,7 @@ UnitComparison compare_with_catalog(Catalog& cat, int64_t unit_id, const ScanRes
         } else {
             ++r.unchanged;
             if (!e.is_dir) r.unchanged_bytes += e.size;
+            r.same.push_back(std::move(c));
         }
     }
     for (auto& [p, e] : existing) {
@@ -670,6 +671,7 @@ UnitComparison compare_with_catalog(Catalog& cat, int64_t unit_id, const ScanRes
     std::sort(r.added.begin(), r.added.end(), by_path);
     std::sort(r.removed.begin(), r.removed.end(), by_path);
     std::sort(r.changed.begin(), r.changed.end(), by_path);
+    std::sort(r.same.begin(), r.same.end(), by_path);
     if (u->source_path != s.source_path) {
         r.scope_mismatch = true;
         r.warning = "La unidad «" + u->name + "» se catalogó desde «" +

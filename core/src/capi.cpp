@@ -1587,6 +1587,7 @@ char* tt_compare_unit(TTCatalog* c, const char* path, int64_t unit_id) {
             .boolean("scope_mismatch", r.scope_mismatch).str("warning", r.warning)
             .num("unchanged", r.unchanged).num("unchanged_bytes", r.unchanged_bytes)
             .add("added", list(r.added, 0)).add("removed", list(r.removed, 1)).add("changed", list(r.changed, 2))
+            .add("same", list(r.same, 0))
             .num("added_count", static_cast<int64_t>(r.added.size()))
             .num("removed_count", static_cast<int64_t>(r.removed.size()))
             .num("changed_count", static_cast<int64_t>(r.changed.size()))

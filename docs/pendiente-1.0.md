@@ -19,7 +19,7 @@ ratón y tutorial → instalador.
 
 8. ✅ Audio y vídeo: leer solo lo necesario (sin carátulas: de 2 min a unos segundos en REPERTORIOS) y, al añadir,
    una lista de 3 niveles: «Nada» / «Solo duración y calidad» / «Duración, calidad y etiquetas».
-9. Comparar con lo catalogado: pestañas claras (Todas, Nuevos, Ya no están, Cambiados, Iguales con su lista); las
+9. ✅ Comparar con lo catalogado: pestañas claras (Todas, Nuevos, Ya no están, Cambiados, Iguales con su lista); las
    de 0 en gris.
 10. Ficha rápida por apartados: «Disco», «Lo catalogado» (carpetas leídas, contenido, añadida el / actualizada el)
     y «Espacio del disco» con barra ocupado/libre; explicación de cada dato al pasar el ratón.

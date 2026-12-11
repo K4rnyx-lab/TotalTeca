@@ -522,9 +522,9 @@ class ResultadoImportacionPrestamos {
 // --- Comparar una unidad con lo catalogado -----------------------------------------
 
 /// Qué le pasa a un elemento al comparar.
-enum Diferencia { nuevo, eliminado, cambiado }
+enum Diferencia { nuevo, eliminado, cambiado, igual }
 
-/// Un archivo o carpeta distinto en el disco y en el catálogo. Ruta relativa con «/».
+/// Un archivo o carpeta comparado (distinto o igual en el disco y en el catálogo). Ruta relativa con «/».
 class ElementoComparado {
   ElementoComparado.desdeJson(Map<String, dynamic> j, this.diferencia)
     : ruta = _s(j['path']),
@@ -579,6 +579,10 @@ class Comparacion {
       cambiados = [
         for (final x in (j['changed'] as List? ?? const []))
           ElementoComparado.desdeJson(x as Map<String, dynamic>, Diferencia.cambiado),
+      ],
+      igualesLista = [
+        for (final x in (j['same'] as List? ?? const []))
+          ElementoComparado.desdeJson(x as Map<String, dynamic>, Diferencia.igual),
       ];
   final int unidad;
   final String nombreUnidad, ruta;
@@ -593,6 +597,9 @@ class Comparacion {
   final int nNuevos, nEliminados, nCambiados;
   final bool recortada;
   final List<ElementoComparado> nuevos, eliminados, cambiados;
+
+  /// Los iguales (hasta 100.000; [iguales] dice cuántos son en total).
+  final List<ElementoComparado> igualesLista;
 
   bool get sinCambios => nNuevos + nEliminados + nCambiados == 0;
 }

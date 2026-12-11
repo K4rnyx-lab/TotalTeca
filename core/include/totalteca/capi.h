@@ -272,7 +272,7 @@ TT_API char* tt_loans_import(TTCatalog* c, const char* path, int apply);
  * tiene), sin cambiar el catálogo. Se puede cancelar con tt_cancel_scan.
  * {"unit_id","unit_name","path","items","errors","scope_mismatch","warning","unchanged","unchanged_bytes",
  *  "added":[{"path","is_dir","size","mtime"}] (lo del disco),"removed":[igual, con lo del catálogo],
- *  "changed":[{"path","size_before","size_now","mtime_before","mtime_now"}],
+ *  "changed":[{"path","size_before","size_now","mtime_before","mtime_now"}],"same":[como "added"] (iguales),
  *  "added_count","removed_count","changed_count","truncated"}
  * Cada lista llega como mucho a 100.000 elementos (truncated = true si hay más). */
 TT_API char* tt_compare_unit(TTCatalog* c, const char* path, int64_t unit_id);

@@ -155,6 +155,7 @@ int main() {
     CHECK(has(cmp, "\"path\":\"Viejo/c.txt\",\"is_dir\":false,\"size\":1"));
     CHECK(has(cmp, "\"path\":\"Fotos/b.jpg\",\"is_dir\":false,\"size_before\":200,\"size_now\":250"));
     CHECK(has(cmp, "\"unchanged\":3"));  // Fotos, Fotos/a.jpg y notas.txt
+    CHECK(has(cmp, "\"same\":[{\"path\":\"Fotos\"") && has(cmp, "{\"path\":\"notas.txt\""));  // y su lista
     CHECK(has(cmp, "\"scope_mismatch\":false"));
     // Sigue igual en el catálogo: comparar otra vez da lo mismo.
     CHECK(take(tt_compare_unit(c, disco.c_str(), u1)) == cmp);
