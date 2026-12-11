@@ -151,6 +151,43 @@ void main() {
     await tester.pump(const Duration(seconds: 11)); // que se quite cualquier ayuda pendiente
   });
 
+  testWidgets('no calcula nada sin pedirlo; «Limpiar» quita lo calculado', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final e = EstadoApp(Ajustes.enMemoria());
+    // Sin catálogo abierto, la sesión vacía es compartida: puede traer datos de otra prueba.
+    e.sesion.estadisticasDetalle = null;
+    Widget vista() => MaterialApp(
+      home: Scaffold(
+        body: ListenableBuilder(
+          listenable: e,
+          builder: (_, _) => VistaEstadisticas(estado: e),
+        ),
+      ),
+    );
+    await tester.pumpWidget(vista());
+    await tester.pump();
+    expect(e.tarea, isNull);
+    expect(e.sesion.estadisticasDetalle, isNull);
+    expect(find.textContaining('Pulsa «Calcular»'), findsOneWidget);
+    expect(find.text('Calcular'), findsOneWidget);
+    // Lo calculado se queda al salir y volver a la pantalla.
+    e.sesion.estadisticasDetalle = _ejemplo();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(vista());
+    await tester.pump();
+    expect(find.text('Tamaño total'), findsOneWidget);
+    expect(find.text('Volver a calcular'), findsOneWidget);
+    // Los totales del ejemplo no son los del catálogo: avisa en vez de recalcular solo.
+    expect(find.textContaining('El catálogo ha cambiado desde que se calcularon'), findsOneWidget);
+    await tester.tap(find.text('Limpiar'));
+    await tester.pump();
+    expect(e.sesion.estadisticasDetalle, isNull);
+    expect(find.textContaining('Pulsa «Calcular»'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 11));
+  });
+
   testWidgets('catálogo vacío: aviso en vez de gráficos', (tester) async {
     final e = EstadoApp(Ajustes.enMemoria());
     await tester.pumpWidget(
