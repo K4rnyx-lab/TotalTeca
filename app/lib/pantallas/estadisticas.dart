@@ -6,11 +6,16 @@
 // categórica comprobada para daltonismo, con un tono para el tema claro y otro para el oscuro.
 // Al pasar el ratón por una barra sale el valor exacto.
 
+import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 import '../estado.dart';
+import '../main.dart' show tema;
 import '../nucleo/estadisticas.dart';
 import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
@@ -164,9 +169,10 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Gráficos: en Word, LibreOffice Writer, RTF, Página web y Texto cada fila lleva una barra '
-                  '(columna «Gráfico»). Excel, LibreOffice Calc y CSV llevan solo las cifras, para poder '
-                  'trabajar con ellas.',
+                  'Gráficos: Word, LibreOffice Writer, RTF y Página web llevan los mismos gráficos de la pantalla '
+                  '(el anillo, las barras y las columnas de los años) debajo del título de cada apartado. Texto '
+                  'lleva una barra hecha con caracteres en cada fila. Excel, LibreOffice Calc y CSV llevan solo '
+                  'las cifras, para poder trabajar con ellas.',
                   style: TextStyle(color: Theme.of(d).colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 16),
@@ -205,19 +211,34 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
     s.formatoInformeEstadisticas = formato;
     final ruta = await elegirDestinoInforme(e, '${c.nombre} - Estadísticas', formato);
     if (ruta == null || !mounted) return;
+    final d = s.estadisticasDetalle;
+    final m = s.medidaEstadisticas;
+    Directory? temporal;
     try {
+      // Los gráficos, dibujados igual que en pantalla, para los formatos que llevan imágenes.
+      var graficos = '';
+      if (d != null && formatosConGraficos.contains(formato)) {
+        temporal = Directory.systemTemp.createTempSync('tt_graficos_');
+        graficos = await dibujarGraficosEstadisticas(context, d, m, _apartados, temporal);
+        if (!mounted) return;
+      }
       await e.enTarea(
         'Creando el informe de estadísticas…',
         () => c.informeEstadisticas(
           formato,
           ruta,
           apartados: _apartados,
-          porArchivos: s.medidaEstadisticas == Medida.archivos,
+          porArchivos: m == Medida.archivos,
+          graficos: graficos,
         ),
       );
     } catch (err) {
       if (mounted) await mostrarError(context, err);
       return;
+    } finally {
+      try {
+        temporal?.deleteSync(recursive: true);
+      } catch (_) {}
     }
     if (mounted) await avisarInformeCreado(context, e, ruta, abrir: abrir);
   }
@@ -340,22 +361,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
 
   Widget _contenido(BuildContext context, EstadisticasDetalle d, Medida m) {
     final cs = Theme.of(context).colorScheme;
-    final tarjetas = Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      children: [
-        _Tarjeta(icono: Icons.folder_special_outlined, titulo: 'Grupos', valor: miles(d.grupos)),
-        _Tarjeta(icono: Icons.storage_outlined, titulo: 'Unidades', valor: miles(d.unidades)),
-        _Tarjeta(icono: Icons.folder_outlined, titulo: 'Carpetas', valor: miles(d.carpetas)),
-        _Tarjeta(icono: Icons.insert_drive_file_outlined, titulo: 'Archivos', valor: miles(d.archivos)),
-        _Tarjeta(
-          icono: Icons.data_usage,
-          titulo: 'Tamaño total',
-          valor: tamanoLegible(d.bytes),
-          ayuda: '${miles(d.bytes)} bytes',
-        ),
-      ],
-    );
+    final tarjetas = piezaEstadisticas(context, ApartadoEstadisticas.totales, d, m);
     if (d.archivos == 0 && d.unidades == 0) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,75 +375,10 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
         ],
       );
     }
-    final principal = cs.primary;
     final ap = _apartados;
     final paneles = <Widget>[
-      if (ApartadoEstadisticas.tipos.en(ap))
-        _Panel(
-          titulo: 'Por tipo de archivo',
-          child: _Categorias(datos: d, medida: m),
-        ),
-      if (ApartadoEstadisticas.extensiones.en(ap))
-        _Panel(
-          titulo: m == Medida.tamano ? 'Extensiones con más tamaño' : 'Extensiones con más archivos',
-          child: _Barras(
-            datos: d,
-            medida: m,
-            color: principal,
-            filas: [
-              for (final b in d.extensionesPor(m))
-                _DatoBarra(nombreExtension(b.clave), b, icono: Icons.insert_drive_file_outlined),
-            ],
-          ),
-        ),
-      if (ApartadoEstadisticas.soportes.en(ap))
-        _Panel(
-          titulo: 'Por soporte',
-          child: _Barras(
-            datos: d,
-            medida: m,
-            color: principal,
-            filas: [
-              for (final b in _ordenar(d.soportes, m))
-                _DatoBarra(
-                  nombreSoporte(b.bluray ? soporteBluRay : b.id),
-                  b,
-                  icono: iconoSoporte(b.bluray ? soporteBluRay : b.id),
-                  colorIcono: colorSoporte(context, b.bluray ? soporteBluRay : b.id),
-                  detalle: cuenta(b.unidades, 'unidad', 'unidades'),
-                ),
-            ],
-          ),
-        ),
-      if (ApartadoEstadisticas.grupos.en(ap))
-        _Panel(
-          titulo: 'Por grupo',
-          child: _Barras(
-            datos: d,
-            medida: m,
-            color: principal,
-            maximo: 15,
-            filas: [
-              for (final b in _ordenar(d.porGrupo, m))
-                _DatoBarra(
-                  b.clave,
-                  b,
-                  icono: b.id == 0 ? Icons.folder_off_outlined : Icons.folder_special_outlined,
-                  detalle: cuenta(b.unidades, 'unidad', 'unidades'),
-                ),
-            ],
-          ),
-        ),
-      if (ApartadoEstadisticas.anios.en(ap))
-        _Panel(
-          titulo: 'Por año de modificación',
-          child: _Anios(datos: d, medida: m, color: principal),
-        ),
-      if (ApartadoEstadisticas.mayores.en(ap))
-        _Panel(
-          titulo: 'Unidades más grandes',
-          child: _Mayores(datos: d, color: principal),
-        ),
+      for (final a in ApartadoEstadisticas.values)
+        if (a != ApartadoEstadisticas.totales && a.en(ap)) piezaEstadisticas(context, a, d, m),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -477,8 +418,150 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
       ],
     );
   }
+}
 
-  static List<Barra> _ordenar(List<Barra> l, Medida m) => [...l]..sort((a, z) => z.valor(m).compareTo(a.valor(m)));
+/// Un apartado de Estadísticas tal como se ve en pantalla: las tarjetas de los totales o el panel con su gráfico.
+/// Se usa en la pantalla y para dibujar los gráficos de los informes.
+Widget piezaEstadisticas(BuildContext context, ApartadoEstadisticas a, EstadisticasDetalle d, Medida m) {
+  final principal = Theme.of(context).colorScheme.primary;
+  List<Barra> ordenar(List<Barra> l) => [...l]..sort((x, z) => z.valor(m).compareTo(x.valor(m)));
+  return switch (a) {
+    ApartadoEstadisticas.totales => Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        _Tarjeta(icono: Icons.folder_special_outlined, titulo: 'Grupos', valor: miles(d.grupos)),
+        _Tarjeta(icono: Icons.storage_outlined, titulo: 'Unidades', valor: miles(d.unidades)),
+        _Tarjeta(icono: Icons.folder_outlined, titulo: 'Carpetas', valor: miles(d.carpetas)),
+        _Tarjeta(icono: Icons.insert_drive_file_outlined, titulo: 'Archivos', valor: miles(d.archivos)),
+        _Tarjeta(
+          icono: Icons.data_usage,
+          titulo: 'Tamaño total',
+          valor: tamanoLegible(d.bytes),
+          ayuda: '${miles(d.bytes)} bytes',
+        ),
+      ],
+    ),
+    ApartadoEstadisticas.tipos => _Panel(
+      titulo: 'Por tipo de archivo',
+      child: _Categorias(datos: d, medida: m),
+    ),
+    ApartadoEstadisticas.extensiones => _Panel(
+      titulo: m == Medida.tamano ? 'Extensiones con más tamaño' : 'Extensiones con más archivos',
+      child: _Barras(
+        datos: d,
+        medida: m,
+        color: principal,
+        filas: [
+          for (final b in d.extensionesPor(m))
+            _DatoBarra(nombreExtension(b.clave), b, icono: Icons.insert_drive_file_outlined),
+        ],
+      ),
+    ),
+    ApartadoEstadisticas.soportes => _Panel(
+      titulo: 'Por soporte',
+      child: _Barras(
+        datos: d,
+        medida: m,
+        color: principal,
+        filas: [
+          for (final b in ordenar(d.soportes))
+            _DatoBarra(
+              nombreSoporte(b.bluray ? soporteBluRay : b.id),
+              b,
+              icono: iconoSoporte(b.bluray ? soporteBluRay : b.id),
+              colorIcono: colorSoporte(context, b.bluray ? soporteBluRay : b.id),
+              detalle: cuenta(b.unidades, 'unidad', 'unidades'),
+            ),
+        ],
+      ),
+    ),
+    ApartadoEstadisticas.grupos => _Panel(
+      titulo: 'Por grupo',
+      child: _Barras(
+        datos: d,
+        medida: m,
+        color: principal,
+        maximo: 15,
+        filas: [
+          for (final b in ordenar(d.porGrupo))
+            _DatoBarra(
+              b.clave,
+              b,
+              icono: b.id == 0 ? Icons.folder_off_outlined : Icons.folder_special_outlined,
+              detalle: cuenta(b.unidades, 'unidad', 'unidades'),
+            ),
+        ],
+      ),
+    ),
+    ApartadoEstadisticas.anios => _Panel(
+      titulo: 'Por año de modificación',
+      child: _Anios(datos: d, medida: m, color: principal),
+    ),
+    ApartadoEstadisticas.mayores => _Panel(
+      titulo: 'Unidades más grandes',
+      child: _Mayores(datos: d, color: principal),
+    ),
+  };
+}
+
+/// Formatos de informe que llevan los gráficos de la pantalla como imágenes.
+const formatosConGraficos = {'docx', 'odt', 'rtf', 'html'};
+
+/// Dibuja el gráfico de cada apartado de [apartados] igual que en pantalla (tema claro, 680 puntos de ancho, al
+/// doble de resolución) como PNG en [carpeta]. Devuelve las líneas para `informeEstadisticas(graficos: …)`.
+Future<String> dibujarGraficosEstadisticas(
+  BuildContext context,
+  EstadisticasDetalle d,
+  Medida m,
+  int apartados,
+  Directory carpeta,
+) async {
+  final overlay = Overlay.of(context, rootOverlay: true);
+  final lineas = StringBuffer();
+  for (final a in ApartadoEstadisticas.values) {
+    if (!a.en(apartados)) continue;
+    final clave = GlobalKey();
+    // Fuera de la vista (no se ve en la ventana), pero se pinta y se puede copiar como imagen.
+    final entrada = OverlayEntry(
+      builder: (_) => Positioned(
+        left: -20000,
+        top: 0,
+        width: 680,
+        child: Theme(
+          data: tema(Brightness.light),
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+            child: RepaintBoundary(
+              key: clave,
+              child: Material(
+                color: Colors.white,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Builder(builder: (c) => piezaEstadisticas(c, a, d, m)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    overlay.insert(entrada);
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      final caja = clave.currentContext?.findRenderObject();
+      if (caja is! RenderRepaintBoundary) continue;
+      final imagen = await caja.toImage(pixelRatio: 2);
+      final datos = await imagen.toByteData(format: ui.ImageByteFormat.png);
+      if (datos == null) continue;
+      final f = File(p.join(carpeta.path, 'grafico_${a.bit}.png'))..writeAsBytesSync(datos.buffer.asUint8List());
+      lineas.writeln('${a.bit}\t${imagen.width}\t${imagen.height}\t${f.path}');
+      imagen.dispose();
+    } finally {
+      entrada.remove();
+    }
+  }
+  return lineas.toString();
 }
 
 // --- piezas -------------------------------------------------------------------

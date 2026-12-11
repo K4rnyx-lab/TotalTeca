@@ -80,6 +80,6 @@ ratón y tutorial → instalador.
 - Juntar con árbol de todos los catálogos; tamaño de los grupos en el árbol; paneles arrastrables en todas las
   pantallas; barra de herramientas en una línea; resaltado como en Windows.
 
-15. Pedido por el usuario (11/12/2026): informes de estadísticas con los gráficos como en pantalla (anillo, barras,
+15. ✅ Pedido por el usuario (11/12/2026): informes de estadísticas con los gráficos como en pantalla (anillo, barras,
     columnas), no solo barras de texto. Plan: Flutter dibuja cada apartado a PNG (tema claro) y el núcleo los mete
-    tras el título de cada apartado en Word, Writer, RTF y HTML.
+    tras el título de cada apartado en Word, Writer, RTF y HTML. Hecho (dibujarGraficosEstadisticas, tt_report_stats_img).

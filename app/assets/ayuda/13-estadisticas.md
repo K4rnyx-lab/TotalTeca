@@ -26,4 +26,7 @@ Las estadísticas **no se calculan solas**: al entrar, pulsa **Calcular**. Lo ca
   2. Pulsa **Crear informe…**, elige el formato y pulsa **Crear informe…** otra vez.
   3. Elige la carpeta y el nombre del archivo.
 
-  En **Word**, **LibreOffice Writer**, **RTF**, **Página web (HTML)** y **Texto**, cada fila lleva una barra en la columna **Gráfico**, como las de la pantalla. La barra más larga de cada apartado es la que más archivos o tamaño tiene. En **Excel**, **LibreOffice Calc** y **CSV** salen solo las cifras, para que puedas hacer cuentas o tus propios gráficos con ellas.
+  Qué lleva cada formato:
+  - **Word**, **LibreOffice Writer**, **RTF** y **Página web (HTML)**: los **mismos gráficos de la pantalla** (el anillo de los tipos de archivo, las barras, las columnas de los años y las tarjetas de los totales), cada uno debajo del título de su apartado, y debajo sus cifras en la tabla. Los gráficos salen siempre con colores claros, aunque uses el tema oscuro, para que se lean bien al imprimir.
+  - **Texto**: una barra hecha con caracteres en cada fila (columna **Gráfico**). La barra más larga de cada apartado es la que más archivos o tamaño tiene.
+  - **Excel**, **LibreOffice Calc** y **CSV**: solo las cifras, para que puedas hacer cuentas o tus propios gráficos con ellas.
