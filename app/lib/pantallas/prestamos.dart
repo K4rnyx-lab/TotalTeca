@@ -17,6 +17,7 @@ import '../util/formato.dart';
 import 'acciones.dart';
 import 'tabla.dart';
 import 'emoji.dart';
+import 'menus.dart';
 
 // --- fechas ------------------------------------------------------------------------
 
@@ -230,7 +231,7 @@ Future<void> menuUbicacion(BuildContext context, EstadoApp e, Unidad u, Offset p
           ],
         ),
       );
-  final f = await showMenu<VoidCallback>(
+  final f = await menuUnico<VoidCallback>(
     context: context,
     position: RelativeRect.fromRect((pos + const Offset(180, 0)) & const Size(1, 1), Offset.zero & caja.size),
     items: [
@@ -950,7 +951,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
             ],
           ),
         );
-    final f = await showMenu<VoidCallback>(
+    final f = await menuUnico<VoidCallback>(
       context: context,
       position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
       items: [

@@ -10,6 +10,7 @@ import '../estado.dart';
 import '../nucleo/modelos.dart';
 import 'acciones.dart';
 import 'emoji.dart';
+import 'menus.dart';
 
 /// Colores para elegir al crear o cambiar una etiqueta (ARGB). El primero es el de TotalTeca.
 const coloresEtiqueta = <int>[
@@ -145,7 +146,7 @@ PopupMenuItem<VoidCallback> _item(Widget icono, String texto, VoidCallback? f, {
 
 Future<void> _menu(BuildContext context, Offset pos, List<PopupMenuEntry<VoidCallback>> items) async {
   final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
-  final f = await showMenu<VoidCallback>(
+  final f = await menuUnico<VoidCallback>(
     context: context,
     position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
     items: items,

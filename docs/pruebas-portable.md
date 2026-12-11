@@ -354,3 +354,9 @@ el tutorial.
   resaltado se quedaba al hacer clic en otro sitio (arreglado: como en Windows).
 - Pedidos ya hechos: separadores arrastrables (↔ ↕) en todas las pantallas con tamaño recordado y doble clic para el
   de serie; barra de herramientas siempre en una línea.
+- 17 (n142): la ventana antigua sí elegía la WD320 de «Archivo General 030325» (la de Pruebas es la de origen y no
+  sale en la lista); como eran copias iguales y la casilla «Quitar…» estaba sin marcar, juntar no cambiaba nada a
+  la vista. En la nueva se lee «De:» y «A:» con la ruta completa.
+- Vídeo del usuario: con el menú de una unidad abierto, otro botón derecho abría encima el menú del hueco del
+  árbol → todos los menús del botón derecho pasan por `menuUnico` (no se abre uno si ya hay otro abierto) y el del
+  hueco sale al soltar.

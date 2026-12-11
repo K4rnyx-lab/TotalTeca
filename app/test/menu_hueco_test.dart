@@ -41,6 +41,22 @@ void main() {
     expect(find.text('Nuevo catálogo…'), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
+    // Con el menú de la fila abierto, otro botón derecho en la misma fila: no se abre otro encima.
+    await tester.tap(find.text('Prueba').first, buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.text('Prueba').first,
+      buttons: kSecondaryButton,
+      kind: PointerDeviceKind.mouse,
+      warnIfMissed: false,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Nuevo catálogo…'), findsNothing, reason: 'se ha abierto el menú del hueco encima');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
     // Con el botón derecho pulsado un rato sobre la fila: tampoco se abre el del hueco encima.
     final g = await tester.startGesture(
       tester.getCenter(find.text('Prueba').first),
