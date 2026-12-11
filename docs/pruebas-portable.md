@@ -406,3 +406,6 @@ el tutorial.
   y el catálogo con su tamaño, unidades, archivos y fechas; columnas a elegir (Tamaño, Tipo, Unidades, Archivos,
   Añadido, Actualizado) con el botón derecho en la cabecera; el menú de marcar solo en las filas y el hueco.
 - 29 Bien: «LaCie:\OPOS 2022 (en árbol, con subcarpetas)», solo esa carpeta (3 carpetas, 22 archivos, 5,76 GB).
+- Regla pedida (para todo el programa): lo que se abre con un clic normal (menú, lista desplegable, mensaje) se
+  cierra también con otro clic normal, en el mismo botón o fuera, como en la mayoría de programas; y Esc cierra
+  siempre lo que está en primer plano.
