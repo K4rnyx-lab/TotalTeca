@@ -330,3 +330,5 @@ el tutorial.
 - 4 Bien, pero en Inicio F1 solo abre «Bienvenida» (no explica la pantalla de Inicio). Hecho (lo recomendado): tema
   nuevo «La pantalla de Inicio» (assets/ayuda/02-inicio.md; los demás temas se renumeran) y F1 en Inicio lo abre.
 - 5 Bien.
+- Puntos 6-13 (n142): colecciones bien (recientes, «2 catálogos», abiertos con «Continuar», aviso de catálogo que
+  falta). Retoque: con un solo catálogo que falta, el aviso va en singular («Quitarlo de la colección»).

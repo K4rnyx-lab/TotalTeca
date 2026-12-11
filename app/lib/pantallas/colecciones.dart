@@ -200,6 +200,7 @@ Future<void> abrirColeccion(BuildContext context, EstadoApp estado, [String? rut
 
 /// Algunos catálogos de la colección no están: se dice cuáles y se ofrece quitarlos de ella.
 Future<void> _avisarQueFaltan(BuildContext context, EstadoApp estado, String coleccion, List<String> faltan) async {
+  final uno = faltan.length == 1;
   final quitar = await showDialog<bool>(
     context: context,
     builder: (d) => AlertDialog(
@@ -212,19 +213,29 @@ Future<void> _avisarQueFaltan(BuildContext context, EstadoApp estado, String col
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('No se han encontrado (¿se han movido, borrado o están en un disco desconectado?):'),
+          Text(
+            uno
+                ? 'No se ha encontrado (¿se ha movido, borrado o está en un disco desconectado?):'
+                : 'No se han encontrado (¿se han movido, borrado o están en un disco desconectado?):',
+          ),
           const SizedBox(height: 8),
           for (final f in faltan) Text('•  $f'),
           const SizedBox(height: 12),
-          const Text(
-            'Puedes dejar la colección como está (se abrirán cuando vuelvan a estar) o quitarlos de ella. '
-            'Quitarlos no borra ningún archivo.',
+          Text(
+            uno
+                ? 'Puedes dejar la colección como está (se abrirá cuando vuelva a estar) o quitarlo de ella. '
+                      'Quitarlo no borra ningún archivo.'
+                : 'Puedes dejar la colección como está (se abrirán cuando vuelvan a estar) o quitarlos de ella. '
+                      'Quitarlos no borra ningún archivo.',
           ),
         ],
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Dejarla como está')),
-        FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Quitarlos de la colección')),
+        FilledButton(
+          onPressed: () => Navigator.pop(d, true),
+          child: Text(uno ? 'Quitarlo de la colección' : 'Quitarlos de la colección'),
+        ),
       ],
     ),
   );
