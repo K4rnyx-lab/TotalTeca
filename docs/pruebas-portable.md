@@ -397,3 +397,7 @@ el tutorial.
   informes, y elegir qué apartados salen (en pantalla y en el informe).
 - Pedido: Estadísticas (y las pantallas parecidas) no deben calcular nada al entrar: primero se elige qué se quiere
   y se pulsa un botón para hacerlo; otro botón limpia la pantalla. Nada se genera si el usuario no lo pide.
+- 28 Bien: «3 de 15 unidades» en Por unidades y Espacio, y sin marcar nada salen las 15. Visto en los informes:
+  las filas iban por nombre de unidad y la celda de grupo en blanco (repetido) hacía que SSD512, sin grupo,
+  pareciera de «Archivo General»; y el CD de audio salía con capacidad y libre «0 B» → arreglado: ordenado por
+  grupo, «Sin grupo» escrito y al final, y capacidad/libre en blanco si no se conocen.
