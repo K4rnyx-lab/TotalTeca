@@ -369,3 +369,9 @@ el tutorial.
 - 22 Bien: con la raíz de COPIA PRUEBA elegida, un pendrive (REPERTORIOS, E:) propone «Pendrives y tarjetas».
   Pedidos: la ventana «Añadir unidad o carpeta» debe verse entera sin barra de desplazamiento (se corta por abajo);
   Esc cierra siempre lo que está en primer plano (lista desplegable, ventana, menú), aquí y en todo el programa.
+- 22 (paso 4): REPERTORIOS entró en «Pendrives y tarjetas». 23: añadir REPERTORIOS (unos 20.000 archivos, Kingston
+  DataTraveler lento; bastantes MP3, pero no la mayoría) tarda 2 min con «Leer propiedades de audio y vídeo» y 3 s
+  sin ella. Causa: de cada MP3 se leía hasta 1 MB (etiqueta ID3 con carátula), y 2 MB de cada MKV y 256 KB de
+  FLAC/WAV/OGG/AVI. Decidido por el usuario (para después de estas pruebas): leer solo lo necesario (saltando
+  carátulas) y cambiar la casilla por una lista de 3 niveles: «Nada» / «Solo duración y calidad» (duración,
+  bitrate, frecuencia, canales, resolución, códecs) / «Duración, calidad y etiquetas» (título, artista, álbum, año, género).
