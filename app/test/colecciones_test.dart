@@ -65,14 +65,14 @@ void main() {
 
     var hecho = false;
     abrirColeccion(ctx, e, col).then((_) => hecho = true);
-    for (var i = 0; i < 100 && find.text('Quitarlos de la colección').evaluate().isEmpty; i++) {
+    for (var i = 0; i < 100 && find.textContaining(RegExp('Quitarlos? de la colección')).evaluate().isEmpty; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(e.sesiones.map((s) => s.catalogo!.nombre), ['Uno', 'Dos']);
     expect(e.catalogo!.nombre, 'Uno'); // se queda en el primero de la colección
     expect(find.text('Falta un catálogo de la colección'), findsOneWidget);
-    await tester.tap(find.text('Quitarlos de la colección'));
+    await tester.tap(find.textContaining(RegExp('Quitarlos? de la colección')));
     for (var i = 0; i < 100 && !hecho; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump(const Duration(milliseconds: 50));

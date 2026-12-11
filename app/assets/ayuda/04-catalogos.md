@@ -38,7 +38,7 @@ Una **colección** guarda la lista de los catálogos que tienes abiertos para ab
 - **Guardar los abiertos como colección…** (botón derecho sobre un catálogo o en el hueco del árbol): eliges el nombre y dónde se guarda el archivo **.ttcol**.
 - **Abrir colección…** (en Inicio o en el hueco del árbol) abre todos sus catálogos. En Inicio, la pestaña **Colecciones recientes** las tiene a mano.
 - La colección **no copia** los catálogos: solo apunta a sus archivos .tteca, y cada catálogo se sigue guardando en el suyo. Si están en el mismo pendrive que la colección, la encuentra aunque cambie de letra.
-- Si falta algún catálogo (movido, borrado o en un disco desconectado), te lo dice y eliges **Quitarlos de la colección** o **Dejarla como está**.
+- Si falta algún catálogo (movido, borrado o en un disco desconectado), te lo dice y eliges **Quitarlo de la colección** (o **Quitarlos**, si falta más de uno) o **Dejarla como está**.
 
 ## Unir catálogos
 
