@@ -405,6 +405,38 @@ VolumeInfo volume_of(const std::string& path) {
     return v;
 }
 
+namespace {
+
+std::string lower_ascii(std::string s) {
+    for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+}  // namespace
+
+bool is_system_folder(const std::string& name) {
+    static const char* names[] = {"system volume information", "$recycle.bin", "recycler", "recycled",
+                                  "$windows.~bt", "$windows.~ws", "$sysreset", "$winreagent",
+                                  ".trashes", ".spotlight-v100", ".fseventsd", ".temporaryitems"};
+    const auto n = lower_ascii(name);
+    for (auto* x : names)
+        if (n == x) return true;
+    return false;
+}
+
+// La carpeta está entre las elegidas a mano (o es parte del camino a una de ellas).
+static bool chosen_by_name(const std::vector<std::string>& only, const std::string& name) {
+    const auto n = lower_ascii(name);
+    for (auto o : only) {
+        for (auto& ch : o)
+            if (ch == '\\') ch = '/';
+        while (!o.empty() && o.front() == '/') o.erase(o.begin());
+        o = lower_ascii(o);
+        if (o == n || o.rfind(n + "/", 0) == 0) return true;
+    }
+    return false;
+}
+
 ScanResult scan(const std::string& path, const ScanOptions& opt) {
     ScanResult r;
     r.volume = volume_of(path);
@@ -483,6 +515,11 @@ ScanResult scan(const std::string& path, const ScanOptions& opt) {
         if (de.is_symlink(e2)) {
             if (is_dir) it.disable_recursion_pending();
             continue;  // no seguir enlaces: evita bucles y duplicados
+        }
+        if (is_dir && !opt.include_system && it.depth() == 0 && is_system_folder(to_utf8(de.path().filename())) &&
+            !chosen_by_name(opt.only, to_utf8(de.path().filename()))) {
+            it.disable_recursion_pending();
+            continue;
         }
         if (opt.folders_only && !is_dir) continue;
         ScannedEntry se;

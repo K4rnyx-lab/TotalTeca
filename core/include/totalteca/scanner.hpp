@@ -58,11 +58,17 @@ struct ScanOptions {
     bool folders_only = false;  // «Leer sólo carpetas», como en CD Bank
     // Propiedades de audio y vídeo: 0 = no se leen, 1 = duración y calidad, 2 = también las etiquetas.
     int media = 2;
+    // Carpetas internas del sistema en el primer nivel (System Volume Information, papeleras de
+    // Windows y las de macOS en pendrives): false = no se leen (salvo que se elijan en «only»).
+    bool include_system = false;
     // Solo estas carpetas (rutas relativas a la ruta leída, con '/'), con todo su
     // contenido; vacío = todo. Se incluyen también las carpetas que llevan hasta ellas.
     std::vector<std::string> only;
     std::function<bool(int64_t items, const std::string& current)> progress;  // false = cancelar
 };
+
+// Carpeta interna del sistema (System Volume Information, $RECYCLE.BIN, .Trashes…), sin distinguir mayúsculas.
+bool is_system_folder(const std::string& name);
 
 // Lee una unidad completa o una carpeta.
 ScanResult scan(const std::string& path, const ScanOptions& opt = {});

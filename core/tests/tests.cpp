@@ -236,6 +236,17 @@ static void test_scanner() {
     fs::create_directories(base / "Musica");
     std::ofstream(base / "PERALTA" / "fotos" / "boda.jpg") << std::string(500, 'x');
     std::ofstream(base / "Musica" / "01.flac") << std::string(300, 'x');
+    // Carpetas del sistema: no se leen salvo que se pida.
+    fs::create_directories(base / "System Volume Information");
+    std::ofstream(base / "System Volume Information" / "x.dat") << "x";
+    {
+        ScanOptions con;
+        con.include_system = true;
+        CHECK_EQ(scan(base.string(), con).entries.size(), size_t(7));
+        fs::remove_all(base / "System Volume Information");
+        fs::create_directories(base / "System Volume Information");
+        std::ofstream(base / "System Volume Information" / "x.dat") << "x";
+    }
     const std::string cat_path = "tt_test_scan.ttc";
     std::remove(cat_path.c_str());
     {
