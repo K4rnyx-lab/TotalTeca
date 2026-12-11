@@ -2028,22 +2028,29 @@ class _RecuadroSeleccionState extends State<_RecuadroSeleccion> {
       onPointerMove: _mueve,
       onPointerUp: _arriba,
       onPointerCancel: _arriba,
-      child: Stack(
-        children: [
-          widget.child,
-          if (r != null)
-            Positioned.fromRect(
-              rect: r,
-              child: IgnorePointer(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: cs.primary.withValues(alpha: 0.12),
-                    border: Border.all(color: cs.primary),
+      // Botón derecho en el hueco bajo las filas (las filas tienen su propio menú): pegar aquí.
+      child: GestureDetector(
+        onSecondaryTapUp: (d) {
+          if (d.localPosition.dy + _desp < widget.claves.length * widget.alto) return;
+          menuHuecoLista(context, widget.estado, d.globalPosition);
+        },
+        child: Stack(
+          children: [
+            widget.child,
+            if (r != null)
+              Positioned.fromRect(
+                rect: r,
+                child: IgnorePointer(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: cs.primary.withValues(alpha: 0.12),
+                      border: Border.all(color: cs.primary),
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

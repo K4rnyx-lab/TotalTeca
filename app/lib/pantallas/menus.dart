@@ -1066,6 +1066,20 @@ Future<void> editarNotasEntrada(BuildContext context, EstadoApp e, Entrada x) as
 }
 
 /// Botón derecho en el hueco del árbol (fuera de las filas): lo general de los catálogos.
+/// Botón derecho en el hueco de la lista de la derecha: pegar en lo que se está viendo.
+Future<void> menuHuecoLista(BuildContext context, EstadoApp e, Offset pos) async {
+  final pp = portapapeles;
+  final n = e.seleccion;
+  await _mostrar(context, pos, [
+    _opcion(
+      Icons.content_paste,
+      pp == null ? 'Pegar' : 'Pegar «${pp.que.texto}»${pp.cortar ? ' (cortado)' : ''}',
+      e.tarea == null && pp != null && n is! NodoCarpeta ? () => pegar(context, e, en: n) : null,
+      atajo: 'Ctrl+V',
+    ),
+  ]);
+}
+
 Future<void> menuHuecoArbol(BuildContext context, EstadoApp e, Offset pos) async {
   final libre = e.tarea == null;
   VoidCallback? si(bool ok, VoidCallback f) => ok && libre ? f : null;
@@ -1077,7 +1091,18 @@ Future<void> menuHuecoArbol(BuildContext context, EstadoApp e, Offset pos) async
     for (final s in e.sesiones)
       if (s.catalogo?.cambiosSinGuardar ?? false) s,
   ];
+  final pp = portapapeles;
   await _mostrar(context, pos, [
+    // Pegar en el catálogo activo (lo copiado o cortado con Ctrl+C / Ctrl+X).
+    if (pp != null && e.catalogo != null) ...[
+      _opcion(
+        Icons.content_paste,
+        'Pegar «${pp.que.texto}»${pp.cortar ? ' (cortado)' : ''} en «${e.catalogo!.nombre}»',
+        si(true, () => pegar(context, e, en: const NodoRaiz())),
+        atajo: 'Ctrl+V',
+      ),
+      const PopupMenuDivider(),
+    ],
     _opcion(Icons.note_add_outlined, 'Nuevo catálogo…', si(true, () => nuevoCatalogo(context, e)), atajo: 'Ctrl+N'),
     _opcion(Icons.folder_open_outlined, 'Abrir catálogo…', si(true, () => abrirCatalogo(context, e)), atajo: 'Ctrl+O'),
     if (recientes.isNotEmpty)

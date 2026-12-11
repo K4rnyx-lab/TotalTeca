@@ -3,6 +3,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -159,6 +160,23 @@ void main() {
     await atajo(LogicalKeyboardKey.keyZ);
     await esperar();
     expect(c.historial.deshacer, 'Copiar «Disco A»');
+
+    // «Pegar» también en el botón derecho del hueco del árbol y del hueco de la lista.
+    final arbol = find.bySemanticsLabel('Árbol del catálogo');
+    await tester.tapAt(
+      tester.getBottomLeft(arbol) + const Offset(40, -20),
+      buttons: kSecondaryButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Pegar «Disco A» en «Prueba»'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(1100, 450), buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(find.text('Pegar «Disco A»'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
 
     // Cortar la original (en «Sin grupo») y pegarla en «Fotos»: la mueve.
     e.seleccionar(NodoUnidad(u));
