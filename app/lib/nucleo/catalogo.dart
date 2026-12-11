@@ -699,11 +699,13 @@ class Catalogo {
     return EstadisticasDetalle.desdeJson(jsonDecode(texto) as Map<String, dynamic>);
   }
 
-  /// Informe de estadísticas (todos los apartados) en [formato] ('xlsx', 'html'…).
-  Future<void> informeEstadisticas(String formato, String destino) => _tarea((n, c) {
-    final r = conCadenas([formato, destino], (s) => n.reportStats(c, s[0], s[1]));
-    if (r != 0) throw ErrorNucleo(n.ultimoError());
-  });
+  /// Informe de estadísticas en [formato] ('xlsx', 'html'…) con los [apartados] elegidos (bits, ver
+  /// `ApartadoEstadisticas`) y las barras y el orden por número de archivos ([porArchivos]) o por tamaño.
+  Future<void> informeEstadisticas(String formato, String destino, {int apartados = 0x7f, bool porArchivos = false}) =>
+      _tarea((n, c) {
+        final r = conCadenas([formato, destino], (s) => n.reportStatsEx(c, s[0], s[1], apartados, porArchivos ? 1 : 0));
+        if (r != 0) throw ErrorNucleo(n.ultimoError());
+      });
 
   Future<ResultadoImportacion> importarCdBank(String cba) async {
     _comprobarLibre();

@@ -8,6 +8,24 @@ String _s(Object? v) => v is String ? v : '';
 /// Qué se mide en los gráficos: nº de archivos o tamaño.
 enum Medida { archivos, tamano }
 
+/// Apartados de Estadísticas: se eligen en la pantalla y son los que salen en el informe
+/// (el bit es el mismo que usa el núcleo en `tt_report_stats_ex`).
+enum ApartadoEstadisticas {
+  totales('Totales', 1),
+  tipos('Tipos de archivo', 2),
+  extensiones('Extensiones', 4),
+  soportes('Soportes', 8),
+  grupos('Grupos', 16),
+  anios('Años', 32),
+  mayores('Unidades más grandes', 64);
+
+  const ApartadoEstadisticas(this.nombre, this.bit);
+  final String nombre;
+  final int bit;
+
+  bool en(int apartados) => apartados & bit != 0;
+}
+
 /// Categorías de archivo, en el orden del núcleo (y de los colores del gráfico).
 const categoriasEstadisticas = <(String, String)>[
   ('video', 'Vídeo'),

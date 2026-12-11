@@ -53,6 +53,12 @@ struct ReportTable {
     std::vector<int> row_levels;
     std::vector<bool> row_bold;
     bool bold_row(size_t i) const { return i < row_bold.size() && row_bold[i]; }
+    // Opcional: barra de cada fila (0..1; negativo = sin barra). Si hay alguna, los informes de
+    // Word, LibreOffice Writer, RTF, HTML y texto añaden al final la columna [bar_header] con
+    // la barra dibujada; Excel, Calc y CSV solo llevan las cifras.
+    std::vector<double> row_bar;
+    std::string bar_header = "Gráfico";
+    int bar_column = -1;  // interno: columna donde se dibuja (la pone el exportador)
 };
 
 struct UnitsReportOptions {

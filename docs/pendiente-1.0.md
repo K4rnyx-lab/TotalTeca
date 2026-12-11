@@ -29,7 +29,10 @@ ratón y tutorial → instalador.
     catálogo o unidades, botón «Calcular» y botón «Limpiar»; lo calculado se queda aunque se cambie de módulo;
     informe como en pantalla (con gráficos donde el formato lo admita) y con los apartados elegidos.
     ✅ Hecho (11/12/2026): no calcula al entrar, «Calcular» / «Volver a calcular» y «Limpiar», lo calculado se
-    queda, y aviso si el catálogo cambió (Duplicados ya lo cumplía). Falta: elegir apartados e informe con gráficos.
+    queda, y aviso si el catálogo cambió (Duplicados ya lo cumplía). ✅ También (11/12/2026): casillas «Apartados» (se
+    recuerdan) y el informe sale con esos apartados, ordenado por archivos o tamaño como en pantalla y con columna
+    «Gráfico» de barras (Word, Writer, RTF, HTML, texto; Excel, Calc y CSV solo cifras). Sin hacer: elegir unidades
+    concretas (las estadísticas son siempre del catálogo activo entero).
 13. Grupos e iconos por tipo de multimedia (CD de audio, películas en DVD/Blu-ray/Video CD, datos…) e icono de
     nota musical en las pistas. Antes, consultar las opciones (grupos separados o Música/Películas/Datos; iconos
     automáticos y cambiables).

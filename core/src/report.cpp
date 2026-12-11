@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <ctime>
 #include <functional>
@@ -1222,10 +1223,15 @@ std::string render_docx(const ReportTable& t) {
                 body += "<w:tc><w:tcPr><w:tcW w:w=\"" + std::to_string(tw[i]) + "\" w:type=\"dxa\"/>";
                 if (kind == 1) body += "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"0F766E\"/>";
                 if (kind == 2) body += "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"F1F5F9\"/>";
+                if (static_cast<int>(i) == t.bar_column) body += "<w:noWrap/>";
                 body += "</w:tcPr>";
                 std::string rpr = kind ? "<w:b/>" : "";
                 if (kind == 1) rpr += "<w:color w:val=\"FFFFFF\"/>";
+                else if (static_cast<int>(i) == t.bar_column) rpr += "<w:color w:val=\"0F766E\"/>";
                 rpr += wide ? "<w:sz w:val=\"16\"/><w:szCs w:val=\"16\"/>" : "<w:sz w:val=\"18\"/><w:szCs w:val=\"18\"/>";
+                // Barras: letra pequeña y en una sola línea (los bloques son más anchos que las letras).
+                if (kind != 1 && static_cast<int>(i) == t.bar_column)
+                    rpr = "<w:color w:val=\"0F766E\"/><w:sz w:val=\"12\"/><w:szCs w:val=\"12\"/>";
                 std::string ppr = "<w:spacing w:before=\"20\" w:after=\"20\"/>";
                 if (is_right(t, i)) ppr += "<w:jc w:val=\"right\"/>";
                 body += docx_para(cell_at(r, i), rpr, ppr);
@@ -1394,6 +1400,8 @@ std::string render_odt(const ReportTable& t) {
         "<style:text-properties fo:font-size=\"9pt\" fo:font-weight=\"bold\" fo:color=\"#ffffff\"/></style:style>"
         "<style:style style:name=\"PNota\" style:family=\"paragraph\"><style:text-properties fo:font-size=\"9pt\" "
         "fo:font-style=\"italic\" fo:color=\"#6b7280\"/></style:style>"
+        "<style:style style:name=\"PG\" style:family=\"paragraph\"><style:text-properties fo:font-size=\"6pt\" "
+        "fo:color=\"#0f766e\"/></style:style>"
         "</office:automatic-styles>";
 
     std::string body = "<text:p text:style-name=\"PTitulo\">" + odf_text(t.title) + "</text:p>";
@@ -1410,6 +1418,7 @@ std::string render_odt(const ReportTable& t) {
                 const char* cs = kind == 1 ? "CeldaEnc" : kind == 2 ? "CeldaTot" : "Celda";
                 const char* ps = kind == 1 ? (rr ? "PEncR" : "PEnc")
                                  : kind >= 2 ? (rr ? "PBR" : "PB")  // 3: fila en negrita sin fondo
+                                 : static_cast<int>(i) == t.bar_column ? "PG"
                                              : (rr ? "PR" : "P");
                 body += std::string("<table:table-cell table:style-name=\"") + cs +
                         "\" office:value-type=\"string\"><text:p text:style-name=\"" + ps + "\">" +
@@ -1462,8 +1471,44 @@ static ReportTable with_indent(const ReportTable& t, ReportFormat f) {
     return c;
 }
 
+// Barra de [cells] caracteres de ancho como máximo, con bloques (y octavos para el final).
+static std::string bar_text(double frac, int cells) {
+    if (frac < 0) return "";
+    static const char* partes[] = {"", "\u258F", "\u258E", "\u258D", "\u258C", "\u258B", "\u258A", "\u2589"};
+    const int octavos = static_cast<int>(std::lround(std::min(frac, 1.0) * cells * 8));
+    std::string o;
+    for (int i = 0; i < octavos / 8; ++i) o += "\u2588";
+    o += partes[octavos % 8];
+    if (o.empty() && frac > 0) o = "\u258F";  // algo que no es cero se ve siempre
+    return o;
+}
+
+// Columna de barras (ver ReportTable::row_bar). Excel, Calc y CSV solo llevan las cifras.
+static ReportTable with_bars(const ReportTable& t, ReportFormat f) {
+    ReportTable c = t;
+    if (f == ReportFormat::Xlsx || f == ReportFormat::Ods || f == ReportFormat::Csv) {
+        c.row_bar.clear();
+        return c;
+    }
+    c.bar_column = static_cast<int>(c.headers.size());
+    c.headers.push_back(c.bar_header);
+    c.right_align.resize(c.headers.size() - 1, false);
+    c.right_align.push_back(false);
+    for (size_t k = 0; k < c.rows.size(); ++k) {
+        c.rows[k].resize(c.headers.size() - 1);
+        // En texto, 20 caracteres; en Word, Writer y RTF, 12 (los bloques son más anchos que las letras).
+        c.rows[k].push_back(k < c.row_bar.size() ? bar_text(c.row_bar[k], f == ReportFormat::Text ? 20 : 12) : "");
+    }
+    if (!c.totals.empty()) {
+        c.totals.resize(c.headers.size() - 1);
+        c.totals.push_back("");
+    }
+    return c;
+}
+
 std::string render_report(const ReportTable& t0, ReportFormat f) {
     if (!t0.row_levels.empty()) return render_report(with_indent(t0, f), f);
+    if (!t0.row_bar.empty() && t0.bar_column < 0) return render_report(with_bars(t0, f), f);
     const ReportTable& t = t0;
     switch (f) {
         case ReportFormat::Xlsx: return render_xlsx(t);
@@ -1482,7 +1527,8 @@ std::string render_report(const ReportTable& t0, ReportFormat f) {
                    "table{border-collapse:collapse;font-size:13px}th,td{padding:4px 10px;border-bottom:1px solid #e5e7eb}"
                    "th{background:#0F766E;color:#fff;text-align:left}td.r,th.r{text-align:right}"
                    "tr:nth-child(even) td{background:#f8fafc}tfoot td{font-weight:600;border-top:2px solid #0F766E}tr.b td{font-weight:600}"
-                   "p.note{color:#6b7280;font-size:12px}</style></head><body>\n";
+                   "p.note{color:#6b7280;font-size:12px}td.g{min-width:210px}"
+                   "div.g{height:12px;background:#0F766E;border-radius:2px}</style></head><body>\n";
             out += "<h1>" + html_escape(t.title) + "</h1>\n<p class=\"sub\">" + html_escape(t.subtitle) + "</p>\n<table>\n<thead><tr>";
             for (size_t i = 0; i < t.headers.size(); ++i)
                 out += std::string("<th") + (right(i) ? " class=\"r\"" : "") + ">" + html_escape(t.headers[i]) + "</th>";
@@ -1490,8 +1536,21 @@ std::string render_report(const ReportTable& t0, ReportFormat f) {
             for (size_t k = 0; k < t.rows.size(); ++k) {
                 auto& r = t.rows[k];
                 out += t.bold_row(k) ? "<tr class=\"b\">" : "<tr>";
-                for (size_t i = 0; i < r.size(); ++i)
+                for (size_t i = 0; i < r.size(); ++i) {
+                    if (static_cast<int>(i) == t.bar_column) {
+                        // Barra de verdad (hasta 200 píxeles) en vez de los bloques de texto.
+                        const double fr = k < t.row_bar.size() ? t.row_bar[k] : -1;
+                        out += "<td class=\"g\">";
+                        if (fr >= 0) {
+                            char w[32];
+                            std::snprintf(w, sizeof w, "%.1f", std::max(fr > 0 ? 1.0 : 0.0, fr * 200));
+                            out += std::string("<div class=\"g\" style=\"width:") + w + "px\"></div>";
+                        }
+                        out += "</td>";
+                        continue;
+                    }
                     out += std::string("<td") + (right(i) ? " class=\"r\"" : "") + ">" + html_escape(r[i]) + "</td>";
+                }
                 out += "</tr>\n";
             }
             out += "</tbody>\n";
@@ -1557,7 +1616,8 @@ std::string render_report(const ReportTable& t0, ReportFormat f) {
             for (auto x : aj) suma += x;
             std::vector<int> tw(ncols);
             for (size_t i = 0; i < ncols; ++i) tw[i] = suma > 0 ? static_cast<int>(util * aj[i] / suma) : util;
-            out += std::string("{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0\\fswiss Segoe UI;}}\\f0") +
+            out += std::string("{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0\\fswiss Segoe UI;}}"
+                               "{\\colortbl;\\red15\\green118\\blue110;}\\f0") +
                    (wide ? "\\fs16\n" : "\\fs18\n");
             out += "\\paperw11906\\paperh16838\\margl1134\\margr1134\\margt1134\\margb1134\n";
             out += "{\\b\\fs28 " + rtf_escape(t.title) + "}\\par\n" + rtf_escape(t.subtitle) + "\\par\\par\n";
@@ -1571,7 +1631,7 @@ std::string render_report(const ReportTable& t0, ReportFormat f) {
                 out += "\n";
                 for (size_t i = 0; i < r.size(); ++i)
                     out += std::string("\\pard\\intbl") + (right(i) ? "\\qr" : "") + (bold ? "{\\b " : "{") +
-                           rtf_escape(r[i]) + "}\\cell ";
+                           (static_cast<int>(i) == t.bar_column && &r != &t.headers ? "\\cf1\\fs12 " : "") + rtf_escape(r[i]) + "}\\cell ";
                 out += "\\row\n";
             };
             row(t.headers, true);
