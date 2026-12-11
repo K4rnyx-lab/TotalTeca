@@ -615,7 +615,8 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
         // Botón derecho en el hueco (las filas tienen su propio menú): nuevo, abrir, importar, guardar todos.
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
-          onSecondaryTapDown: (d) => menuHuecoArbol(context, e, d.globalPosition),
+          // Al soltar (no al pulsar): si el botón derecho fue sobre una fila, solo sale el menú de la fila.
+          onSecondaryTapUp: (d) => menuHuecoArbol(context, e, d.globalPosition),
           child: ListView.builder(
             controller: _scroll,
             itemExtent: _alto,
@@ -1530,7 +1531,8 @@ class _ListaContenidoState extends State<ListaContenido> {
     return Material(
       color: cs.surfaceContainer,
       child: GestureDetector(
-        onSecondaryTapDown: alMenu == null ? null : (d) => alMenu(null, d.globalPosition),
+        // Al soltar: sobre una columna, solo sale el menú de la columna.
+        onSecondaryTapUp: alMenu == null ? null : (d) => alMenu(null, d.globalPosition),
         child: SizedBox(
           height: 30,
           child: Row(

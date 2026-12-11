@@ -332,3 +332,25 @@ el tutorial.
 - 5 Bien.
 - Puntos 6-13 (n142): colecciones bien (recientes, «2 catálogos», abiertos con «Continuar», aviso de catálogo que
   falta). Retoque: con un solo catálogo que falta, el aviso va en singular («Quitarlo de la colección»).
+
+## Resultados de la portable n142 (11/12/2026, puntos 6-21)
+
+- 6 Importar y crear: unos 45 + 5 s; abrir el .tteca: algo menos de 10 s. 7 Guardar un cambio: 3-5 s (antes 35-38).
+  8 Tamaño: 45,7 MB, igual tras guardar. Objetivo cumplido.
+- 9 Bien (5 s). Fallo: clic en el hueco del árbol no quita el resaltado del último catálogo elegido.
+- 10 Bien. Pedido: «Guardar los abiertos como colección…» → «Guardar los catálogos abiertos como colección…».
+- 11 Bien (5 s). 12, 13 y 14 Bien.
+- 15 Bien, pero el segundo Ctrl+V crea «WD320 (2)» directamente, sin ofrecer «Juntar con la existente». 16 Bien.
+- 17 «Juntar con otra unidad…»: la lista no distingue catálogos ni deja desplegar → hecho: árbol con todos los
+  catálogos abiertos, grupos, unidades y carpetas (se puede juntar dentro de una carpeta). Prueba: juntar_test.dart.
+- 18 Igual que 15: crea «(2)» sin ofrecer juntar. Pedido: «Pegar» en el menú del botón derecho tras copiar o cortar.
+  Visto: dos menús de botón derecho abiertos a la vez (fila del catálogo y hueco del árbol) → arreglado: el del hueco
+  sale al soltar y solo si el clic no fue en una fila.
+- 19 Se despliega solo: bien. Fallo: al soltar no pregunta Mover / Copiar / Cancelar.
+- 20 Sin probar: no había «Sin grupo».
+- 21 Bien. Pedido: el texto «Añadirlo a los abiertos». Al cerrar «Prueba unión» desde Inicio no pidió guardar
+  (revisar si ya estaba guardado al crearlo).
+- Visto también: arrastrar la barra de desplazamiento de la lista hacía el recuadro de selección (arreglado) y lo
+  resaltado se quedaba al hacer clic en otro sitio (arreglado: como en Windows).
+- Pedidos ya hechos: separadores arrastrables (↔ ↕) en todas las pantallas con tamaño recordado y doble clic para el
+  de serie; barra de herramientas siempre en una línea.
