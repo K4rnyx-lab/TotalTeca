@@ -380,3 +380,5 @@ el tutorial.
   daba «sin diferencias» porque admite 2 s) → arreglado. Pedido: en Comparar, los botones Nuevos/Ya no están/
   Cambiados no se notan y «Iguales» no se pulsa → pestañas claras (elegido): Todas, Nuevos, Ya no están, Cambiados,
   Iguales (con su lista); las de 0 en gris.
+- Ficha rápida de REPERTORIOS (3 carpetas): ponía a la vez «Ruta de origen: Unidad completa» y «Solo las carpetas…»
+  → arreglado: con carpetas elegidas ya no sale «Unidad completa», y «Usado» pasa a «Usado (lo leído)».

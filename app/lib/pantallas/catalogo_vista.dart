@@ -2131,10 +2131,12 @@ class FichaRapida extends StatelessWidget {
           ('Etiqueta', u.etiqueta),
           ('Número de serie', u.serie),
           ('Sistema de archivos', u.sistemaArchivos),
-          ('Ruta de origen', u.rutaOrigen.isEmpty ? 'Unidad completa' : u.rutaOrigen),
+          // Con solo algunas carpetas no se pone «Unidad completa» (se contradecía con la línea siguiente).
+          if (u.soloCarpetas.isEmpty || u.rutaOrigen.isNotEmpty)
+            ('Ruta de origen', u.rutaOrigen.isEmpty ? 'Unidad completa' : u.rutaOrigen),
           if (u.soloCarpetas.isNotEmpty) ('Solo las carpetas', u.soloCarpetas.join(', ')),
           ('Contenido', '${cuenta(u.archivos, 'archivo', 'archivos')} en ${cuenta(u.carpetas, 'carpeta', 'carpetas')}'),
-          ('Usado', u.usado > 0 ? tamanoLegible(u.usado) : ''),
+          (u.soloCarpetas.isEmpty ? 'Usado' : 'Usado (lo leído)', u.usado > 0 ? tamanoLegible(u.usado) : ''),
           ('Libre', u.libre > 0 ? tamanoLegible(u.libre) : ''),
           ('Capacidad', u.capacidad > 0 ? tamanoLegible(u.capacidad) : ''),
           ('Catalogada', fechaIsoLegible(u.catalogada)),
