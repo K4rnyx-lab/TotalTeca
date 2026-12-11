@@ -5,6 +5,7 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -60,6 +61,8 @@ enum StatsSection : unsigned {
 struct StatsReportOptions {
     unsigned sections = kSecAll;
     bool by_files = false;  // barras y orden por número de archivos (si no, por tamaño), como en pantalla
+    // Gráfico de cada apartado (clave: su bit), dibujado por la ventana igual que en pantalla.
+    std::map<unsigned, ReportTable::Image> images;
 };
 
 // Informe con los apartados elegidos (cada apartado en negrita y sus filas debajo) y una columna

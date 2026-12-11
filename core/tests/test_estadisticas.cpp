@@ -209,6 +209,42 @@ int main() {
             std::remove("tt_estadisticas.html");
             std::remove("tt_estadisticas.bin");
         }
+        {
+            // Gráficos como imágenes: PNG de 1×1 punto debajo del título de su apartado.
+            static const unsigned char png1[] = {
+                0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+                0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+                0x89, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0xF8, 0xCF, 0xC0, 0xF0,
+                0x1F, 0x00, 0x05, 0x00, 0x01, 0xFF, 0x89, 0x99, 0x3D, 0x1D, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45,
+                0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82};
+            StatsReportOptions o;
+            ReportTable::Image im;
+            im.png.assign(reinterpret_cast<const char*>(png1), sizeof png1);
+            im.width = im.height = 400;
+            o.images[kSecCategories] = im;
+            auto r = report_stats(s, txt, o);
+            CHECK_EQ(r.images.size(), size_t(1));
+            CHECK(r.images[0].row < r.rows.size() && r.rows[r.images[0].row][0] == "Por tipo de archivo");
+            save_report(r, ReportFormat::Html, "tt_estadisticas.html");
+            std::ifstream h("tt_estadisticas.html", std::ios::binary);
+            std::string html((std::istreambuf_iterator<char>(h)), {});
+            CHECK(html.find("data:image/png;base64,iVBORw0KGgo") != std::string::npos);
+            CHECK(html.find("<div class=\"g\"") == std::string::npos);  // con gráficos, sin columna de barras
+            for (auto f : {ReportFormat::Docx, ReportFormat::Odt}) {
+                save_report(r, f, "tt_estadisticas.bin");
+                std::ifstream z("tt_estadisticas.bin", std::ios::binary);
+                std::string zip((std::istreambuf_iterator<char>(z)), {});
+                CHECK(zip.find(f == ReportFormat::Docx ? "word/media/grafico1.png" : "Pictures/grafico1.png") !=
+                      std::string::npos);
+            }
+            save_report(r, ReportFormat::Rtf, "tt_estadisticas.bin");
+            std::ifstream rf("tt_estadisticas.bin", std::ios::binary);
+            std::string rtf((std::istreambuf_iterator<char>(rf)), {});
+            CHECK(rtf.find("\\pngblip") != std::string::npos);
+            save_report(r, ReportFormat::Text, "tt_estadisticas.bin");  // en texto, barras y sin imagen
+            std::remove("tt_estadisticas.html");
+            std::remove("tt_estadisticas.bin");
+        }
         std::remove("tt_estadisticas.txt");
         std::remove("tt_estadisticas.xlsx");
 

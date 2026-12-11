@@ -1,4 +1,5 @@
 // TotalTeca 2026 – interfaz en C del núcleo (ver capi.h).
+#include "totalteca/ruta.hpp"
 #include "totalteca/capi.h"
 
 #include <atomic>
@@ -11,6 +12,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <fstream>
+#include <iterator>
 #include <sstream>
 #include <string>
 #include <ctime>
@@ -1380,6 +1383,37 @@ int tt_report_stats(TTCatalog* c, const char* format, const char* out_path) {
         if (!out_path || !*out_path) throw std::runtime_error("Falta el archivo del informe.");
         TextOptions txt;
         save_report(report_stats(detailed_stats(*c->cat), txt), formato_informe(format), out_path);
+    });
+}
+
+int tt_report_stats_img(TTCatalog* c, const char* format, const char* out_path, unsigned sections, int by_files,
+                        const char* images) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        using namespace totalteca;
+        if (!out_path || !*out_path) throw std::runtime_error("Falta el archivo del informe.");
+        if ((sections & kSecAll) == 0) throw std::runtime_error("No se ha elegido ningún apartado.");
+        TextOptions txt;
+        StatsReportOptions o;
+        o.sections = sections & kSecAll;
+        o.by_files = by_files != 0;
+        std::istringstream lines(images ? images : "");
+        std::string line;
+        while (std::getline(lines, line)) {
+            std::istringstream f(line);
+            std::string bit, w, h, path;
+            if (!std::getline(f, bit, '\t') || !std::getline(f, w, '\t') || !std::getline(f, h, '\t') ||
+                !std::getline(f, path))
+                continue;
+            std::ifstream in(ruta_utf8(path), std::ios::binary);
+            if (!in) continue;  // sin la imagen, el apartado sale igual (con sus cifras)
+            ReportTable::Image im;
+            im.png.assign(std::istreambuf_iterator<char>(in), {});
+            im.width = std::stoi(w);
+            im.height = std::stoi(h);
+            o.images[static_cast<unsigned>(std::stoul(bit))] = std::move(im);
+        }
+        save_report(report_stats(detailed_stats(*c->cat), txt, o), formato_informe(format), out_path);
     });
 }
 
