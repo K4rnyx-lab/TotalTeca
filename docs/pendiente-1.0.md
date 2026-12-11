@@ -23,7 +23,7 @@ ratón y tutorial → instalador.
    de 0 en gris.
 10. ✅ Ficha rápida por apartados: «Disco», «Lo catalogado» (carpetas leídas, contenido, añadida el / actualizada el)
     y «Espacio del disco» con barra ocupado/libre; explicación de cada dato al pasar el ratón.
-11. Propiedades de CD de audio y de archivos de audio/vídeo: carátula fija a la izquierda, datos a la derecha,
+11. ✅ Propiedades de CD de audio y de archivos de audio/vídeo: carátula fija a la izquierda, datos a la derecha,
     sin barra de desplazamiento.
 12. Estadísticas (y pantallas parecidas, como Duplicados): no calcular nada al entrar; elegir apartados y de qué
     catálogo o unidades, botón «Calcular» y botón «Limpiar»; lo calculado se queda aunque se cambie de módulo;

@@ -188,9 +188,19 @@ void main() {
         e.cambiarModulo(Modulo.catalogo);
         await tester.pump();
         final ctx = tester.element(find.byType(Scaffold).first);
+        // Un archivo de audio con carátula (MusicBrainz): carátula fija a la izquierda y datos a la derecha.
+        final carpeta = e.catalogo!.contenido(u.id, null).first;
+        final cancion = e.catalogo!.contenido(u.id, carpeta.id).first;
+        e.catalogo!.ponerMultimedia(
+          cancion.id,
+          'ti=Una canción con un título bastante largo\nar=Artista\nal=Álbum\ny=1999\n'
+          'g=Rock\nv=H.264\na=AAC\nw=1920\nh=1080\nch=2\nhz=44100\nbr=192\nmb=00000000-0000-0000-0000-000000000000',
+        );
+        final cancionLeida = e.catalogo!.contenido(u.id, carpeta.id).firstWhere((x) => x.id == cancion.id);
         for (final (nombre, abrir) in [
           ('Propiedades de unidad', () => mostrarPropiedadesNodo(ctx, e, NodoUnidad(u.id))),
           ('Propiedades de grupo', () => mostrarPropiedadesNodo(ctx, e, NodoGrupo(e.grupos.first.id))),
+          ('Propiedades de audio con carátula', () => mostrarPropiedadesEntrada(ctx, e, cancionLeida)),
           ('Mover grupo', () => moverGrupo(ctx, e, e.grupos.last)),
           ('Mover unidad', () => moverUnidad(ctx, e, u)),
           ('Eliminar unidad', () => eliminarNodo(ctx, e, NodoUnidad(u.id))),

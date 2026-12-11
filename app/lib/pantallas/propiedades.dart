@@ -230,7 +230,7 @@ Future<void> mostrarPropiedadesEntrada(BuildContext context, EstadoApp e, Entrad
 }
 
 /// [valor] es un texto o un `Future<String>` (lo que tarda, p. ej. buscar si la unidad está conectada).
-Widget _fila(BuildContext context, String etiqueta, Object valor) {
+Widget _fila(BuildContext context, String etiqueta, Object valor, {double anchoEtiqueta = 170}) {
   final cs = Theme.of(context).colorScheme;
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 5),
@@ -238,7 +238,7 @@ Widget _fila(BuildContext context, String etiqueta, Object valor) {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 170,
+          width: anchoEtiqueta,
           child: Text(etiqueta, style: TextStyle(color: cs.onSurfaceVariant)),
         ),
         Expanded(
@@ -281,20 +281,68 @@ Future<void> _dialogo(
           ),
         ],
       ),
-      content: SizedBox(
-        width: 560,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (portada != null) _Portada(portada),
-              const Divider(),
-              for (final (k, v) in filas) _fila(d, k, v),
-              ?extra,
-            ],
-          ),
-        ),
-      ),
+      // Con carátula (audio, vídeo, CD de audio): la carátula fija a la izquierda y los datos a su derecha, en
+      // columnas, para que se vea todo sin desplazarse; una lista larga (las pistas) va en su propia columna.
+      // Sin carátula, una sola columna. Si la ventana es muy pequeña, se puede desplazar.
+      content: portada == null
+          ? SizedBox(
+              width: 560,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [const Divider(), for (final (k, v) in filas) _fila(d, k, v), ?extra],
+                ),
+              ),
+            )
+          : SizedBox(
+              width: (MediaQuery.sizeOf(d).width - 96).clamp(480.0, 1100.0),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Divider(),
+                    LayoutBuilder(
+                      builder: (context, caja) {
+                        bool larga(Object v) => v is String && '\n'.allMatches(v).length >= 6;
+                        final largas = [
+                          for (final f in filas)
+                            if (larga(f.$2)) f,
+                        ];
+                        final cortas = [
+                          for (final f in filas)
+                            if (!larga(f.$2)) f,
+                        ];
+                        final anchoDatos = caja.maxWidth - _ladoPortada - 20;
+                        Widget columna(List<(String, Object)> fs) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [for (final (k, v) in fs) _fila(context, k, v, anchoEtiqueta: 120)],
+                        );
+                        // Con una lista larga: los datos en una columna y la lista en otra. Si no, los datos en
+                        // dos columnas cuando caben.
+                        final List<List<(String, Object)>> columnas;
+                        if (largas.isNotEmpty) {
+                          columnas = [cortas, largas];
+                        } else if (anchoDatos >= 760) {
+                          final mitad = (cortas.length / 2).ceil();
+                          columnas = [cortas.take(mitad).toList(), cortas.skip(mitad).toList()];
+                        } else {
+                          columnas = [cortas];
+                        }
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _Portada(portada),
+                            for (final c in columnas) ...[const SizedBox(width: 20), Expanded(child: columna(c))],
+                          ],
+                        );
+                      },
+                    ),
+                    ?extra,
+                  ],
+                ),
+              ),
+            ),
       actions: [FilledButton(autofocus: true, onPressed: () => Navigator.pop(d), child: const Text('Cerrar'))],
     );
   },
@@ -308,24 +356,35 @@ List<Entrada>? _pistasCd(EstadoApp e, Unidad u) {
   return carpeta == null ? null : e.contenido(u.id, carpeta.id).where((x) => x.duracion > 0).toList();
 }
 
-/// Carátula del disco desde Cover Art Archive (no se guarda en el catálogo; sin conexión no sale).
+/// Lado de la carátula en Propiedades (siempre el mismo: no se mueve ni cambia de tamaño al cargarse).
+const _ladoPortada = 200.0;
+
+/// Carátula del disco desde Cover Art Archive (no se guarda en el catálogo). Mientras se carga, o si no hay
+/// conexión, se ve un recuadro con una nota musical del mismo tamaño.
 class _Portada extends StatelessWidget {
   const _Portada(this.url);
   final String url;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: ClipRRect(
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final hueco = Container(
+      color: cs.surfaceContainerHighest,
+      alignment: Alignment.center,
+      child: Icono(Icons.album_outlined, size: 72, color: cs.outline),
+    );
+    return ClipRRect(
       borderRadius: BorderRadius.circular(6),
-      child: Image.network(
-        url,
-        height: 180,
-        fit: BoxFit.contain,
-        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-        loadingBuilder: (_, hijo, progreso) => progreso == null ? hijo : const SizedBox(height: 180),
+      child: SizedBox.square(
+        dimension: _ladoPortada,
+        child: Image.network(
+          url,
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => hueco,
+          loadingBuilder: (_, hijo, progreso) => progreso == null ? hijo : hueco,
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Líneas «Dato: valor» de audio y vídeo (recuadro al pasar el ratón y Propiedades).
