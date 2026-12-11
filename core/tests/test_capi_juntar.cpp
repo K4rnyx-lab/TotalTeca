@@ -85,6 +85,16 @@ int main() {
     CHECK(tt_merge_unit(c, c, u1, -1, u1) == nullptr);  // consigo misma, no
     CHECK(tt_merge_unit(c, c, u2, 999999, u1) == nullptr);
 
+    // Dentro de una carpeta de la unidad de destino: todo «Dos» va a parar a «Uno/Fotos».
+    const auto fotos1 = take(tt_search(c, "fotos", u1, -1, nullptr, 0, 10));
+    const int64_t cf1 = std::stoll(fotos1.substr(fotos1.find("\"id\":") + 5));
+    const auto r3 = take(tt_merge_into(c, c, u2, -1, u1, cf1));
+    CHECK(tiene(r3, "\"added\":4"));  // fotos/PLAYA.jpg, fotos/sol.jpg, musica.mp3 y notas.txt, todo nuevo allí
+    CHECK(tiene(take(tt_search(c, "musica", u1, -1, nullptr, 0, 10)), "Fotos"));
+    CHECK(tt_merge_into(c, c, u1, -1, u1, cf1) == nullptr);   // una unidad dentro de sí misma, no
+    CHECK(tt_merge_into(c, c, u1, cf1, u1, cf1) == nullptr);  // una carpeta dentro de sí misma, no
+    CHECK(tt_merge_into(c, c, u2, -1, u1, 999999) == nullptr);
+
     // Entre dos catálogos.
     TTCatalog* k = tt_open((base / "k.db").u8string().c_str());
     const int64_t ku = tt_scan_add(k, (base / "uno").u8string().c_str(), "Uno", -1);

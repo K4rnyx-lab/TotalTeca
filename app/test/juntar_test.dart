@@ -50,6 +50,41 @@ void main() {
     return e;
   }
 
+  testWidgets('«Juntar con otra unidad…» dentro de una carpeta', (tester) async {
+    final e = await preparar(tester);
+    await tester.runAsync(() => e.abrir(p.join(dir.path, 'Prueba.tteca')));
+    final c = e.catalogo!;
+    await tester.runAsync(() => c.anadirUnidad(a, nombre: 'Viejo'));
+    final ub = (await tester.runAsync(() => c.anadirUnidad(b, nombre: 'Nuevo')))!;
+    e.recargar();
+    e.verCatalogo();
+    await tester.pumpAndSettle();
+
+    final viejo = e.unidades.firstWhere((u) => u.nombre == 'Viejo');
+    juntarConOtra(tester.element(find.byType(Scaffold).first), e, viejo);
+    await tester.pumpAndSettle();
+    final dialogo = find.byType(AlertDialog);
+    await tester.tap(find.descendant(of: dialogo, matching: find.text('Sin grupo')));
+    await tester.pumpAndSettle();
+    // Solo «Nuevo» se despliega (la de origen no se puede elegir ni desplegar).
+    await tester.tap(find.descendant(of: dialogo, matching: find.byTooltip('Desplegar')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: dialogo, matching: find.text('Fotos')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: dialogo, matching: find.text('Prueba › Sin grupo › Nuevo › Fotos')), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Juntar en «Fotos»'));
+    await esperar(tester, e);
+
+    // «Viejo/Fotos/playa.jpg» queda en «Nuevo/Fotos/Fotos/playa.jpg».
+    expect(e.unidades.map((u) => u.nombre), ['Nuevo']);
+    final fotos = c.contenido(ub, null).firstWhere((x) => x.nombre == 'Fotos');
+    final dentro = c.contenido(ub, fotos.id).firstWhere((x) => x.nombre == 'Fotos');
+    expect(c.contenido(ub, dentro.id).map((x) => x.nombre), ['playa.jpg']);
+    e.cerrarTodos();
+    await tester.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('Botón derecho: «Juntar con otra unidad…»', (tester) async {
     final e = await preparar(tester);
     await tester.runAsync(() => e.abrir(p.join(dir.path, 'Prueba.tteca')));
@@ -64,12 +99,18 @@ void main() {
     juntarConOtra(tester.element(find.byType(Scaffold).first), e, viejo);
     await tester.pumpAndSettle();
     expect(find.text('Juntar «Viejo» con otra unidad'), findsOneWidget);
-    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Nuevo')));
+    // Árbol: el catálogo desplegado; «Sin grupo» se despliega al pulsarlo.
+    final dialogo = find.byType(AlertDialog);
+    await tester.tap(find.descendant(of: dialogo, matching: find.text('Sin grupo')));
     await tester.pumpAndSettle();
+    expect(find.descendant(of: dialogo, matching: find.text('la que se junta')), findsOneWidget);
+    await tester.tap(find.descendant(of: dialogo, matching: find.text('Nuevo')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: dialogo, matching: find.text('Prueba › Sin grupo › Nuevo')), findsOneWidget);
     if (const bool.fromEnvironment('CAPTURAS')) {
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('capturas/juntar.png'));
     }
-    await tester.tap(find.widgetWithText(FilledButton, 'Juntar con «Nuevo»'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Juntar en «Nuevo»'));
     await esperar(tester, e);
 
     // Queda solo «Nuevo», con lo de las dos; «Fotos» es una sola carpeta.

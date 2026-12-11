@@ -28,6 +28,8 @@ typedef CopyUnitC = Int64 Function(Pointer<TTCatalog>, Pointer<TTCatalog>, Int64
 typedef CopyUnitD = int Function(Pointer<TTCatalog>, Pointer<TTCatalog>, int, int, int, Pointer<Utf8>);
 typedef MergeUnitC = Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<TTCatalog>, Int64, Int64, Int64);
 typedef MergeUnitD = Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<TTCatalog>, int, int, int);
+typedef MergeIntoC = Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<TTCatalog>, Int64, Int64, Int64, Int64);
+typedef MergeIntoD = Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<TTCatalog>, int, int, int, int);
 typedef IdC = Int32 Function(Pointer<TTCatalog>, Int64);
 typedef IdD = int Function(Pointer<TTCatalog>, int);
 typedef DelGroupC = Int32 Function(Pointer<TTCatalog>, Int64, Int32);
@@ -202,6 +204,7 @@ class Nucleo {
       rename = l.lookupFunction<RenameC, RenameD>('tt_rename'),
       copyUnit = l.lookupFunction<CopyUnitC, CopyUnitD>('tt_copy_unit'),
       mergeUnit = l.lookupFunction<MergeUnitC, MergeUnitD>('tt_merge_unit'),
+      mergeInto = l.lookupFunction<MergeIntoC, MergeIntoD>('tt_merge_into'),
       deleteUnit = l.lookupFunction<IdC, IdD>('tt_delete_unit'),
       deleteGroup = l.lookupFunction<DelGroupC, DelGroupD>('tt_delete_group'),
       deleteEntry = l.lookupFunction<IdC, IdD>('tt_delete_entry'),
@@ -294,6 +297,7 @@ class Nucleo {
   final RenameD rename;
   final CopyUnitD copyUnit;
   final MergeUnitD mergeUnit;
+  final MergeIntoD mergeInto;
   final IdD deleteUnit;
   final DelGroupD deleteGroup;
   final IdD deleteEntry;
