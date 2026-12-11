@@ -405,3 +405,4 @@ el tutorial.
   botón derecho en la cabecera; el menú de marcar/plegar salía también en la cabecera → hecho: grupos, «Sin grupo»
   y el catálogo con su tamaño, unidades, archivos y fechas; columnas a elegir (Tamaño, Tipo, Unidades, Archivos,
   Añadido, Actualizado) con el botón derecho en la cabecera; el menú de marcar solo en las filas y el hueco.
+- 29 Bien: «LaCie:\OPOS 2022 (en árbol, con subcarpetas)», solo esa carpeta (3 carpetas, 22 archivos, 5,76 GB).
