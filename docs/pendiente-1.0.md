@@ -1,0 +1,72 @@
+# TotalTeca 2026 – lo pendiente para la versión 1.0 de Windows (11/12/2026)
+
+Orden acordado: arreglos y pedidos de las pruebas → ayuda y manual → portable de pruebas → inglés, casillas al pasar el
+ratón y tutorial → instalador.
+
+## A. Arreglos que salieron en las pruebas de la portable n142
+
+1. Pegar dos veces la misma unidad en un grupo donde ya está: ofrecer «Juntar con la existente» en vez de crear
+   «WD320 (2)» directamente (puntos 15 y 18).
+2. «Pegar» en el menú del botón derecho después de copiar o cortar.
+3. Arrastrar y soltar en el árbol: preguntar «Mover / Copiar / Cancelar» al soltar (punto 19).
+4. Textos: «Guardar los catálogos abiertos como colección…» y cambiar «Añadirlo a los abiertos».
+5. Clic en el hueco del árbol: que deje de verse resaltado el último catálogo elegido (punto 9).
+6. Ventana «Añadir unidad o carpeta» entera, sin barra de desplazamiento (en dos columnas, más compacta).
+7. Regla para todo el programa: Esc cierra siempre lo que está en primer plano, y lo que se abre con un clic normal
+   (menú, lista desplegable, mensaje) se cierra con otro clic, en el mismo botón o fuera.
+
+## B. Mejoras pedidas y ya decididas
+
+8. Audio y vídeo: leer solo lo necesario (sin carátulas: de 2 min a unos segundos en REPERTORIOS) y, al añadir,
+   una lista de 3 niveles: «Nada» / «Solo duración y calidad» / «Duración, calidad y etiquetas».
+9. Comparar con lo catalogado: pestañas claras (Todas, Nuevos, Ya no están, Cambiados, Iguales con su lista); las
+   de 0 en gris.
+10. Ficha rápida por apartados: «Disco», «Lo catalogado» (carpetas leídas, contenido, añadida el / actualizada el)
+    y «Espacio del disco» con barra ocupado/libre; explicación de cada dato al pasar el ratón.
+11. Propiedades de CD de audio y de archivos de audio/vídeo: carátula fija a la izquierda, datos a la derecha,
+    sin barra de desplazamiento.
+12. Estadísticas (y pantallas parecidas, como Duplicados): no calcular nada al entrar; elegir apartados y de qué
+    catálogo o unidades, botón «Calcular» y botón «Limpiar»; lo calculado se queda aunque se cambie de módulo;
+    informe como en pantalla (con gráficos donde el formato lo admita) y con los apartados elegidos.
+13. Grupos e iconos por tipo de multimedia (CD de audio, películas en DVD/Blu-ray/Video CD, datos…) e icono de
+    nota musical en las pistas. Antes, consultar las opciones (grupos separados o Música/Películas/Datos; iconos
+    automáticos y cambiables).
+14. Propuesta por consultar: no catalogar «System Volume Information» ni otras carpetas internas de Windows
+    (casilla para incluirlas).
+
+## C. Antes de la próxima portable
+
+15. Ayuda reescrita entera, muy bien explicada y paso a paso (como las guías de las pruebas), con todo lo nuevo;
+    rehacer las capturas y el manual PDF.
+16. Nueva portable y su lista de pruebas paso a paso, con los nombres de tus catálogos.
+
+## D. Después, y antes de la 1.0
+
+17. Inglés: programa, ayuda y manual; el idioma se elige en el primer arranque y se cambia en Inicio.
+18. Casillas al pasar el ratón por las filas (como «Casillas de elementos» del Explorador).
+19. Tutorial inicial.
+20. Instalador: instalar en cualquier carpeta o unidad, sin depender de carpetas del sistema, y con todo lo que
+    necesita dentro (bibliotecas de Visual C++, etc.). Opcional: firma digital (evita el aviso de Windows
+    SmartScreen; cuesta dinero al año).
+
+## E. Ideas apuntadas, por consultar (no son de la 1.0 salvo que decidas lo contrario)
+
+- Acciones rápidas sin añadir nada al catálogo: abrir o importar solo para consultar, informes rápidos de una
+  unidad o carpeta, ver los datos de un CD o disco multimedia (o buscarlos en MusicBrainz) e informes con ellos.
+- Google Drive: en Windows ya sirve Google Drive para escritorio; el botón con cuenta dentro del programa
+  necesitaría registrarlo en Google Cloud.
+- Android (aparte de Windows): desde Android 5.0 (tus tabletas), pantallas adaptadas al móvil y la tableta, Drive
+  con el selector del sistema y carpetas en la memoria interna o la microSD.
+
+## Ya arreglado durante las pruebas de la n142 (entra en la próxima portable)
+
+- Actualizar daba «Modificados» falsos (la fecha de los archivos variaba un segundo).
+- Ficha: «Unidad completa» y «Solo las carpetas» a la vez.
+- Dos menús del botón derecho abiertos a la vez.
+- Menú de columnas también en el hueco vacío de la cabecera.
+- Flecha ▾ de Buscar que no desplegaba el historial.
+- Informe por unidades: ordenado por grupo, «Sin grupo» escrito, sin «0 B» en el CD de audio.
+- Informes: grupos con tamaño, unidades y fechas; columnas a elegir; menú de marcar solo fuera de la cabecera;
+  «Quitar la elección» en «Lista de archivos».
+- Juntar con árbol de todos los catálogos; tamaño de los grupos en el árbol; paneles arrastrables en todas las
+  pantallas; barra de herramientas en una línea; resaltado como en Windows.
