@@ -4,6 +4,8 @@ TotalTeca 2026 guarda en un **catálogo** la lista de todo lo que tienes en tus 
 
 ![La pantalla de Inicio](capturas/inicio.png)
 
+Cada parte de esta pantalla se explica en [La pantalla de Inicio](#inicio).
+
 ## Primeros pasos
 
 1. Crea un catálogo con **Nuevo catálogo** o trae el tuyo de CD Bank con **Importar de CD Bank**. Ver [Catálogos](#catalogos) e [Importar de CD Bank](#cdbank).

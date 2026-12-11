@@ -324,6 +324,9 @@ el tutorial.
   recientes» sigue en su sitio, vacío y con una explicación. Prueba: app/test/inicio_sin_recientes_test.dart.
 - 2 Bien. 3 Bien (iconos clásicos/colores). Pedido: en «Unidades conectadas» un clic no hace nada y la unidad se queda
   marcada: buscarle opciones (menú de acciones, acción directa) o dejarla solo informativa; «lo que más completo veas».
-  Pendiente de que el usuario elija.
-- 4 Bien, pero en Inicio F1 solo abre «Bienvenida» (no explica la pantalla de Inicio). Pendiente de aclarar.
+  Elegida la recomendada y hecho: un clic abre el menú de la unidad (resaltada solo mientras está abierto); doble clic
+  = verla en el catálogo o añadirla; sin catálogo abierto, «Añadir a un catálogo nuevo…» y «Añadir a un catálogo que
+  ya tengo…»; «Propiedades del disco» para todas. Prueba: app/test/panel_clic_test.dart.
+- 4 Bien, pero en Inicio F1 solo abre «Bienvenida» (no explica la pantalla de Inicio). Hecho (lo recomendado): tema
+  nuevo «La pantalla de Inicio» (assets/ayuda/02-inicio.md; los demás temas se renumeran) y F1 en Inicio lo abre.
 - 5 Bien.

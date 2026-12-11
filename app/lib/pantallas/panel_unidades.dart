@@ -1,6 +1,9 @@
 // TotalTeca 2026 – panel «Unidades conectadas» (debajo del árbol y en Inicio): lo que hay
 // conectado ahora, si ya está en el catálogo, y los botones Añadir, Actualizar y Expulsar.
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 import '../estado.dart';
 import '../nucleo/modelos.dart';
@@ -12,7 +15,8 @@ import 'comparar.dart';
 import 'iconos.dart';
 import 'emoji.dart';
 
-/// Unidad elegida en el panel (con un clic o con el botón derecho), para que se vea cuál es.
+/// Unidad resaltada en el panel mientras está abierto su menú (clic, botón derecho o pulsación larga),
+/// para que se vea de cuál es. Al cerrar el menú deja de estar resaltada.
 final _elegida = ValueNotifier<String?>(null);
 
 /// Dónde se estaba cuando se eligió (pantalla y elemento del árbol): al cambiar de sitio se quita
@@ -320,27 +324,22 @@ class PanelUnidades extends StatelessWidget {
           'Añadirla otra vez como unidad nueva…',
           libre ? () => anadirUnidad(context, estado, u.raiz) : null,
         ),
+      // Sin ningún catálogo abierto (por ejemplo en Inicio): añadirla a uno nuevo o a uno que ya tengas.
+      if (u.legible && !hay)
+        (
+          Icons.add_to_drive_outlined,
+          'Añadir a un catálogo nuevo…',
+          libre ? () => _anadirEnCatalogo(context, estado, u.raiz, nuevo: true) : null,
+        ),
+      if (u.legible && !hay)
+        (
+          Icons.folder_open_outlined,
+          'Añadir a un catálogo que ya tengo…',
+          libre ? () => _anadirEnCatalogo(context, estado, u.raiz, nuevo: false) : null,
+        ),
       if (!u.sinDisco && !u.enBlanco)
         (Icons.folder_open_outlined, 'Abrir en el Explorador', () => abrirConElSistema(u.raiz)),
     ];
-
-    Future<void> mostrarMenu(Offset pos) async {
-      _elegir(estado, u.raiz);
-      final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
-      final f = await showMenu<VoidCallback>(
-        context: context,
-        position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
-        items: [
-          for (final (i, t, f) in menu)
-            PopupMenuItem<VoidCallback>(
-              value: f,
-              enabled: f != null,
-              child: Row(children: [Icono(i, size: 20), const SizedBox(width: 12), Text(t)]),
-            ),
-        ],
-      );
-      f?.call();
-    }
 
     final ayuda = [
       '${u.letra}  $nombre',
@@ -352,15 +351,60 @@ class PanelUnidades extends StatelessWidget {
       if (lleno) 'Casi lleno: quedan ${tamanoLegible(v.libre)}',
       if (antigua != null) '$antigua: conviene actualizarla',
       if (u.expulsable) (quitar ? 'Se puede quitar con seguridad' : 'Se puede expulsar'),
-      'Botón derecho: más opciones',
     ].join('\n');
+    menu.add((
+      Icons.info_outline,
+      'Propiedades del disco',
+      () => _propiedades(context, '${u.letra}  $nombre', ayuda.split('\n').skip(1).toList()),
+    ));
+
+    // Doble clic: lo principal. Ver si ya está catalogada; si no, añadirla (si no hay catálogo, el menú).
+    VoidCallback? principal;
+    if (u.legible && ya.isNotEmpty) {
+      principal = menu.firstWhere((m) => m.$2 == 'Ver en el catálogo').$3;
+    } else if (u.legible && hay && libre) {
+      principal = () => anadirUnidad(context, estado, u.raiz);
+    }
+
+    Future<void> mostrarMenu(Offset pos) async {
+      _elegir(estado, u.raiz);
+      final raiz = Navigator.of(context, rootNavigator: true).context;
+      final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
+      final f = await showMenu<VoidCallback>(
+        context: context,
+        position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
+        constraints: const BoxConstraints(minWidth: 112, maxWidth: 380),
+        items: [
+          for (final (i, t, f) in menu)
+            PopupMenuItem<VoidCallback>(
+              value: f,
+              enabled: f != null,
+              child: Row(
+                children: [
+                  Icono(i, size: 20),
+                  const SizedBox(width: 12),
+                  Flexible(child: Text(t)),
+                ],
+              ),
+            ),
+        ],
+      );
+      _elegida.value = null;
+      // Lo elegido se hace con el contexto de la ventana: la fila puede desaparecer (p. ej. al abrir un catálogo
+      // desde Inicio) y aun así hay que seguir con los diálogos.
+      if (f != null && raiz.mounted) f();
+    }
+
     return AyudaRaton(
-      mensaje: ayuda,
+      mensaje:
+          '$ayuda\n${principal != null ? 'Clic: opciones · Doble clic: ${ya.isNotEmpty ? 'verla en el catálogo' : 'añadirla'}' : 'Clic: opciones'}',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onSecondaryTapDown: (d) => mostrarMenu(d.globalPosition),
         onLongPressStart: (d) => mostrarMenu(d.globalPosition),
-        onTapDown: (_) => _elegir(estado, u.raiz),
+        onTapUp: (d) => mostrarMenu(d.globalPosition),
+        onDoubleTapDown: principal == null ? null : (_) {},
+        onDoubleTap: principal,
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
           decoration: _elegida.value == u.raiz
@@ -438,4 +482,59 @@ class PanelUnidades extends StatelessWidget {
       ),
     );
   }
+}
+
+/// «Propiedades del disco»: lo mismo que sale al pasar el ratón, en una ventana.
+Future<void> _propiedades(BuildContext context, String titulo, List<String> lineas) => showDialog<void>(
+  context: Navigator.of(context, rootNavigator: true).context,
+  builder: (d) => AlertDialog(
+    scrollable: true,
+    icon: const Icono(Icons.info_outline),
+    title: Text(titulo),
+    content: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [for (final l in lineas) Padding(padding: const EdgeInsets.only(bottom: 6), child: SelectableText(l))],
+    ),
+    actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Cerrar'))],
+  ),
+);
+
+/// Sin catálogo abierto: crea uno nuevo o abre uno que ya tengas y, si se abre, añade la unidad.
+Future<void> _anadirEnCatalogo(BuildContext context, EstadoApp estado, String raiz, {required bool nuevo}) async {
+  final ctx = Navigator.of(context, rootNavigator: true).context;
+  if (nuevo) {
+    await nuevoCatalogo(ctx, estado);
+  } else {
+    final recientes = estado.ajustes.recientes.where((r) => File(r).existsSync()).toList();
+    String? elegido;
+    if (recientes.isNotEmpty) {
+      elegido = await showDialog<String>(
+        context: ctx,
+        builder: (d) => SimpleDialog(
+          title: const Text('¿En qué catálogo la añado?'),
+          children: [
+            for (final r in recientes.take(10))
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(d, r),
+                child: ListTile(
+                  leading: const Icono(Icons.history),
+                  title: Text(p.basenameWithoutExtension(r)),
+                  subtitle: Text(r, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(d, ''),
+              child: const ListTile(leading: Icono(Icons.folder_open_outlined), title: Text('Elegir otro archivo…')),
+            ),
+          ],
+        ),
+      );
+      if (elegido == null) return;
+    }
+    if (!ctx.mounted) return;
+    await abrirCatalogo(ctx, estado, elegido == null || elegido.isEmpty ? null : elegido);
+  }
+  if (estado.catalogo == null || !ctx.mounted) return;
+  await anadirUnidad(ctx, estado, raiz);
 }

@@ -4,10 +4,13 @@ Debajo del árbol (y en la pantalla de Inicio) está el panel **Unidades conecta
 
 ## Qué puedes hacer
 
+- **Un clic** en una unidad abre su menú con todo lo que se puede hacer con ella (mientras el menú está abierto, la unidad se ve resaltada). **Doble clic**: si ya está en un catálogo abierto, la enseña; si no, la añade.
+- **Propiedades del disco** (en el menú): etiqueta, soporte, sistema de archivos, número de serie y espacio libre.
+- Sin ningún catálogo abierto (por ejemplo, en Inicio): **Añadir a un catálogo nuevo…** o **Añadir a un catálogo que ya tengo…** (elige entre los recientes u otro archivo); se abre el catálogo y se añade la unidad.
 - **Añadir al catálogo…** si todavía no está.
 - **Ver en el catálogo** o **Actualizar** si ya está.
 - **Expulsar** un CD/DVD o **Quitar con seguridad** un pendrive o disco USB (como el icono de Windows).
-- Con el **botón derecho**: abrir en el Explorador, añadirla otra vez como unidad nueva o [comparar con lo catalogado](#prestamos).
+- En el menú (también con el **botón derecho**): abrir en el Explorador, añadirla otra vez como unidad nueva o [comparar con lo catalogado](#prestamos).
 - **Volver a mirar** (la flecha circular) actualiza la lista al momento.
 
 El panel se puede plegar con la flecha de su título.

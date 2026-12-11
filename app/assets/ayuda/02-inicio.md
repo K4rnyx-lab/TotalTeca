@@ -1,0 +1,40 @@
+# La pantalla de Inicio
+
+Es lo primero que ves al abrir TotalTeca y a donde vuelves con el botón **Inicio** de la barra de módulos. Desde aquí empiezas a trabajar: crear, abrir o importar un catálogo, volver a uno que ya usaste y ver qué discos tienes conectados.
+
+![La pantalla de Inicio](capturas/inicio.png)
+
+## Las cuatro tarjetas
+
+- **Nuevo catálogo**: crea un catálogo vacío; luego le añades tus unidades. Ver [Catálogos](#catalogos).
+- **Abrir catálogo**: abre un catálogo de TotalTeca (.tteca) que ya tengas.
+- **Importar de CD Bank**: trae tu catálogo .cba de CD Bank con sus grupos, unidades y archivos. Ver [Importar de CD Bank](#cdbank).
+- **Abrir colección**: abre de una vez varios catálogos guardados juntos en una colección (.ttcol). Ver [Catálogos](#catalogos).
+
+Si ya hay un catálogo abierto, al abrir, crear o importar otro te pregunta si quieres **añadirlo a los abiertos** o **cerrar los abiertos y abrir solo ese** (se puede cambiar en [Opciones](#opciones)).
+
+## Abiertos, recientes y colecciones
+
+El recuadro de la izquierda tiene pestañas:
+
+- **Abiertos (N)**: los catálogos que tienes abiertos ahora. **Continuar** te lleva a cada uno tal como lo dejaste.
+- **Catálogos recientes**: los últimos que has usado. Un clic lo abre. Los que no se encuentran (por ejemplo, porque están en un disco desconectado) salen en rojo. La **X** de cada fila lo quita de la lista (el archivo no se toca) y el menú **⋮** de arriba quita de una vez los que faltan o vacía la lista.
+- **Colecciones recientes**: las últimas colecciones, con cuántos catálogos tiene cada una.
+
+Mientras no hay ninguno, el recuadro dice cómo empezar y se queda en su sitio, para que el resto de la pantalla no se mueva.
+
+## Unidades conectadas
+
+A la derecha (o debajo, si la ventana es estrecha) están los discos, pendrives, tarjetas y lectores de CD/DVD conectados ahora, con su espacio libre y si ya están en algún catálogo abierto.
+
+- **Un clic** en una unidad abre su menú. Sin catálogo abierto ofrece **Añadir a un catálogo nuevo…**, **Añadir a un catálogo que ya tengo…**, **Abrir en el Explorador**, **Propiedades del disco** y **Expulsar** o **Quitar con seguridad**.
+- **Doble clic**: si ya está en un catálogo abierto, la enseña en el catálogo; si no, la añade.
+- Los botones pequeños de la derecha de cada unidad hacen lo mismo sin abrir el menú.
+
+Más detalles (orden, candado, avisos al conectar) en [Unidades conectadas](#conectadas).
+
+## Arriba y abajo
+
+- Arriba a la derecha: el botón **Tema y avisos** (la paleta) y el de **ayuda** (?). Ver [Opciones](#opciones).
+- **F1** abre esta ayuda en cualquier pantalla, con el tema de esa pantalla.
+- La barra de abajo dice qué catálogo está abierto y cuántas unidades, carpetas y archivos tiene.
