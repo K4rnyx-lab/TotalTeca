@@ -327,13 +327,25 @@ ReportTable report_units(Catalog& cat, const UnitsReportOptions& opt, const Text
     std::vector<std::string> col_stars, col_tags;
     int64_t tc = 0, tu = 0, tf = 0, tfo = 0, tfi = 0;
     int n = 0;
-    std::string last_group;
-    for (auto& u : cat.units()) {
+    std::string last_group = "\x01";
+    // Ordenadas por grupo (los grupos por nombre y «Sin grupo» al final): el nombre del grupo solo se pone en su
+    // primera fila y, antes, al ir por nombre de unidad, una fila en blanco parecía del grupo de la anterior.
+    auto unidades = cat.units();
+    auto minus = [](std::string x) {
+        for (auto& c : x) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return x;
+    };
+    std::stable_sort(unidades.begin(), unidades.end(), [&](const Unit& a, const Unit& b) {
+        const bool ga = unit_group.count(a.id), gb = unit_group.count(b.id);
+        if (ga != gb) return ga;
+        return ga && minus(unit_group[a.id]) < minus(unit_group[b.id]);
+    });
+    for (auto& u : unidades) {
         if (opt.group_id && !allowed.count(u.id)) continue;
         if (!opt.only_units.empty() && !opt.only_units.count(u.id)) continue;
         int64_t folders = counts.count(u.id) ? counts[u.id].first : 0;
         int64_t files = counts.count(u.id) ? counts[u.id].second : 0;
-        std::string g = unit_group.count(u.id) ? unit_group[u.id] : "";
+        std::string g = unit_group.count(u.id) ? unit_group[u.id] : "Sin grupo";
         std::string g_cell = (opt.group_name_every_row || g != last_group) ? txtf(g, txt) : "";
         last_group = g;
         int64_t when = 0;
@@ -352,9 +364,11 @@ ReportTable report_units(Catalog& cat, const UnitsReportOptions& opt, const Text
             }
         }
         t.rows.push_back({g_cell, txtf(u.name, txt), u.code, txtf(u.location, txt), u.filesystem,
-                          human_size(u.capacity, txt.size_base, txt.numbers),
+                          // Sin capacidad conocida (p. ej. un CD de audio): en blanco, no «0 B».
+                          u.capacity > 0 ? human_size(u.capacity, txt.size_base, txt.numbers) : "",
                           human_size(u.used, txt.size_base, txt.numbers),
-                          human_size(u.free_space, txt.size_base, txt.numbers), pct(u.used, u.capacity, txt.numbers),
+                          u.capacity > 0 ? human_size(u.free_space, txt.size_base, txt.numbers) : "",
+                          pct(u.used, u.capacity, txt.numbers),
                           group_thousands(folders, txt.numbers), group_thousands(files, txt.numbers),
                           format_date(when, txt.date_format)});
         col_stars.push_back(stars_label(u.rating));
@@ -831,9 +845,10 @@ ReportTable report_space(Catalog& cat, const TextOptions& txt, const std::set<in
     int64_t tc = 0, tu = 0, tf = 0;
     for (auto& u : cat.units()) {
         if (!only_units.empty() && !only_units.count(u.id)) continue;
-        t.rows.push_back({txtf(u.name, txt), human_size(u.capacity, txt.size_base, txt.numbers),
+        t.rows.push_back({txtf(u.name, txt), u.capacity > 0 ? human_size(u.capacity, txt.size_base, txt.numbers) : "",
                           human_size(u.used, txt.size_base, txt.numbers),
-                          human_size(u.free_space, txt.size_base, txt.numbers), pct(u.used, u.capacity, txt.numbers)});
+                          u.capacity > 0 ? human_size(u.free_space, txt.size_base, txt.numbers) : "",
+                          pct(u.used, u.capacity, txt.numbers)});
         tc += u.capacity;
         tu += u.used;
         tf += u.free_space;

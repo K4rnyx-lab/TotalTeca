@@ -298,10 +298,62 @@ static void test_scanner() {
     fs::remove_all(base);
 }
 
+// Informe por unidades: ordenado por grupo, «Sin grupo» escrito y sin «0 B» si no se sabe la capacidad.
+static void test_report_units_grupos() {
+    const std::string path = "tt_test_informe_unidades.ttc";
+    std::remove(path.c_str());
+    {
+        Catalog cat(path);
+        Group g;
+        g.name = "Archivo";
+        int64_t ga = cat.add_group(g);
+        g.name = "CD de audio";
+        int64_t gc = cat.add_group(g);
+        auto unidad = [&](const char* n, int64_t cap, std::optional<int64_t> grupo) {
+            Unit u;
+            u.name = n;
+            u.capacity = cap;
+            u.used = cap ? cap / 2 : 500;
+            u.free_space = cap / 2;
+            int64_t id = cat.add_unit(u);
+            if (grupo) cat.add_unit_to_group(id, *grupo);
+        };
+        unidad("A disco", 1000, ga);
+        unidad("B suelta", 1000, std::nullopt);
+        unidad("C disco", 1000, ga);
+        unidad("D musica", 0, gc);
+        TextOptions txt;
+        auto t = report_units(cat, {}, txt);
+        CHECK_EQ(t.rows.size(), size_t(4));
+        // Archivo (A, C), CD de audio (D), Sin grupo (B) al final; el grupo solo en su primera fila.
+        CHECK_EQ(t.rows[0][1], std::string("A disco"));
+        CHECK_EQ(t.rows[0][0], std::string("Archivo"));
+        CHECK_EQ(t.rows[1][1], std::string("C disco"));
+        CHECK_EQ(t.rows[1][0], std::string(""));
+        CHECK_EQ(t.rows[2][0], std::string("CD de audio"));
+        CHECK_EQ(t.rows[2][5], std::string(""));  // capacidad desconocida
+        CHECK_EQ(t.rows[2][7], std::string(""));  // libre
+        CHECK_EQ(t.rows[3][0], std::string("Sin grupo"));
+        CHECK_EQ(t.rows[3][1], std::string("B suelta"));
+        auto e = report_space(cat, txt);
+        bool vacia = false;
+        for (auto& r : e.rows)
+            if (r[0] == "D musica") vacia = r[1].empty() && r[3].empty();
+        CHECK(vacia);
+    }
+    std::remove(path.c_str());
+}
+
 int main() {
     test_text();
     test_query();
     test_report_text();
+    try {
+        test_report_units_grupos();
+    } catch (const std::exception& e) {
+        ++failures;
+        std::cerr << "FALLO excepción (informe por unidades): " << e.what() << "\n";
+    }
     try {
         test_scanner();
     } catch (const std::exception& e) {
