@@ -5,7 +5,7 @@ El botón **Tema y avisos**, arriba a la derecha (la paleta; con los iconos clá
 - **Tema**: del sistema, claro u oscuro.
 - **Iconos de colores** o **Iconos clásicos (de un solo color)**: dos aspectos para todo el programa.
 - **Avisar al conectar una unidad**: los avisos de la parte de arriba (ver [Unidades conectadas](#conectadas)).
-- **Al abrir otro catálogo**: **Preguntar** (por defecto), **Añadirlo a los abiertos** o **Cerrar los abiertos y abrir solo ese**.
+- **Al abrir otro catálogo**: **Preguntar** (por defecto), **Abrirlo junto a los abiertos** o **Cerrar los abiertos y abrir solo ese**.
 - **Abrir el último catálogo al arrancar**: vuelve a abrir los catálogos que estaban abiertos.
 - **Copias de seguridad al guardar**: ninguna, la última, las 2 últimas (por defecto) o las 3 últimas. Ver [Catálogos](#catalogos).
 - **Avisar de unidades sin actualizar desde hace**: nunca, 1, 3, 6 (por defecto) o 12 meses.

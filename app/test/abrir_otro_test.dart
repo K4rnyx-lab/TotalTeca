@@ -1,4 +1,4 @@
-// Al abrir otro catálogo con alguno abierto: «Añadirlo a los abiertos» o «Cerrar los abiertos y abrir solo este».
+// Al abrir otro catálogo con alguno abierto: «Abrirlo junto a los abiertos» o «Cerrar los abiertos y abrir solo este».
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -50,7 +50,7 @@ void main() {
       expect(hecho, isTrue);
     }
 
-    await abrir(rutas[1], 'Añadirlo a los abiertos');
+    await abrir(rutas[1], 'Abrirlo junto a los abiertos');
     expect(e.sesiones, hasLength(2));
     await abrir(rutas[2], 'Cerrar los abiertos y abrir solo este');
     expect(e.sesiones, hasLength(1));

@@ -34,7 +34,7 @@ Fuera del catálogo (en Buscar, Duplicados, Estadísticas, Préstamos e Informes
 
 Puedes cambiar el ancho del árbol arrastrando la línea que lo separa de la lista.
 
-Con el **botón derecho en el hueco vacío del árbol** tienes un menú con Nuevo catálogo, Abrir catálogo, Importar de CD Bank, Unir catálogos, Abrir colección, Guardar los abiertos como colección y los recientes.
+Con el **botón derecho en el hueco vacío del árbol** tienes un menú con Nuevo catálogo, Abrir catálogo, Importar de CD Bank, Unir catálogos, Abrir colección, Guardar los catálogos abiertos como colección y los recientes.
 
 Mientras se lee una unidad o se guarda un catálogo grande sale un cuadro en el centro con lo que va haciendo y, al leer, el botón **Cancelar**.
 

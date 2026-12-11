@@ -198,7 +198,7 @@ lo que se haga después (arrastrar con asa ⠿, atajos Ctrl+C/X/V/Z/Y, unir cat�
   colores» / «Iconos clásicos (de un solo color)» (ajuste `iconos_colores`).
 - Colecciones (10/12/2026): `pantallas/colecciones.dart`. Archivo .ttcol (JSON) con la ruta de cada catálogo relativa
   a la colección y la absoluta. «Abrir colección» en Inicio (cuarta tarjeta) y en el menú del hueco del árbol;
-  «Colecciones recientes» en Inicio (con nº de catálogos y X con confirmación) y en ese menú; «Guardar los abiertos
+  «Colecciones recientes» en Inicio (con nº de catálogos y X con confirmación) y en ese menú; «Guardar los catálogos abiertos
   como colección…» en el menú del hueco y en el de la raíz (los catálogos nuevos sin archivo se guardan antes).
   Al abrirla: pregunta «Añadirla a los abiertos / Cerrar los abiertos y abrir solo esta» (los que están en la colección
   no se cierran); si faltan catálogos, los enseña y ofrece «Quitarlos de la colección» o «Dejarla como está». Un .ttcol
@@ -265,7 +265,7 @@ abrirlos todos de una vez. No guarda los datos; los catálogos siguen siendo arc
 
 9. Abre dos catálogos (por ejemplo, el de Música y el de Películas). Al abrir el segundo, pregunta: elige
    «Añadirlo a los abiertos». Los dos salen en el árbol.
-10. Botón derecho en el hueco del árbol (debajo de las filas) → «Guardar los abiertos como colección…». Ponle de
+10. Botón derecho en el hueco del árbol (debajo de las filas) → «Guardar los catálogos abiertos como colección…». Ponle de
     nombre «Mis discos de casa» y guárdala junto a los catálogos.
 11. Cierra el programa. Ábrelo y, en Inicio, «Abrir colección» → «Mis discos de casa.ttcol»: se abren los dos a la vez.
 12. En Inicio, «Colecciones recientes» debe mostrarla con «2 catálogos». Ábrela desde ahí también.
@@ -348,7 +348,7 @@ el tutorial.
   sale al soltar y solo si el clic no fue en una fila.
 - 19 Se despliega solo: bien. Fallo: al soltar no pregunta Mover / Copiar / Cancelar.
 - 20 Sin probar: no había «Sin grupo».
-- 21 Bien. Pedido: el texto «Añadirlo a los abiertos». Al cerrar «Prueba unión» desde Inicio no pidió guardar
+- 21 Bien. Pedido: el texto «Añadirlo a los abiertos» → hecho: «Abrirlo junto a los abiertos». Al cerrar «Prueba unión» desde Inicio no pidió guardar
   (revisar si ya estaba guardado al crearlo).
 - Visto también: arrastrar la barra de desplazamiento de la lista hacía el recuadro de selección (arreglado) y lo
   resaltado se quedaba al hacer clic en otro sitio (arreglado: como en Windows).

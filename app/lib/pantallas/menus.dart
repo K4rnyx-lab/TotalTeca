@@ -123,7 +123,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         _opcion(Icons.merge_type, 'Unir catálogos…', si(e.sesiones.length > 1, () => unirCatalogos(context, e))),
         _opcion(
           Icons.library_add_check_outlined,
-          'Guardar los abiertos como colección…',
+          'Guardar los catálogos abiertos como colección…',
           si(true, () => guardarColeccion(context, e)),
         ),
         _opcion(Icons.close, 'Cerrar catálogo', si(true, () => cerrarCatalogo(context, e))),
@@ -1134,7 +1134,7 @@ Future<void> menuHuecoArbol(BuildContext context, EstadoApp e, Offset pos) async
       ),
     _opcion(
       Icons.library_add_check_outlined,
-      'Guardar los abiertos como colección…',
+      'Guardar los catálogos abiertos como colección…',
       si(e.sesiones.isNotEmpty, () => guardarColeccion(context, e)),
     ),
     const PopupMenuDivider(),

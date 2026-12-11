@@ -35,7 +35,7 @@ Con el **candado** abierto puedes cambiar el orden de los catálogos arrastránd
 
 Una **colección** guarda la lista de los catálogos que tienes abiertos para abrirlos todos de una vez otro día (por ejemplo, «Casa» con tres catálogos y «Trabajo» con otros dos).
 
-- **Guardar los abiertos como colección…** (botón derecho sobre un catálogo o en el hueco del árbol): eliges el nombre y dónde se guarda el archivo **.ttcol**.
+- **Guardar los catálogos abiertos como colección…** (botón derecho sobre un catálogo o en el hueco del árbol): eliges el nombre y dónde se guarda el archivo **.ttcol**.
 - **Abrir colección…** (en Inicio o en el hueco del árbol) abre todos sus catálogos. En Inicio, la pestaña **Colecciones recientes** las tiene a mano.
 - La colección **no copia** los catálogos: solo apunta a sus archivos .tteca, y cada catálogo se sigue guardando en el suyo. Si están en el mismo pendrive que la colección, la encuentra aunque cambie de letra.
 - Si falta algún catálogo (movido, borrado o en un disco desconectado), te lo dice y eliges **Quitarlo de la colección** (o **Quitarlos**, si falta más de uno) o **Dejarla como está**.
@@ -55,7 +55,7 @@ El resultado queda sin guardar hasta que pulses Guardar.
 
 - **Pegar** lo copiado o cortado (ver [Organizar el catálogo](#organizar)).
 - **Cambiar nombre del catálogo…**: cambia el nombre del archivo.
-- **Unir catálogos…** y **Guardar los abiertos como colección…**.
+- **Unir catálogos…** y **Guardar los catálogos abiertos como colección…**.
 - **Cerrar catálogo**.
 - **Eliminar…**: manda el archivo del catálogo a la papelera, después de **dos** confirmaciones.
 - **Propiedades** (Alt+Intro): ruta, tamaño, fechas y totales.

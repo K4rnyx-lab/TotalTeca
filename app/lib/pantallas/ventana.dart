@@ -968,7 +968,7 @@ class _BarraModulos extends StatelessWidget {
                 const PopupMenuItem(enabled: false, height: 28, child: Text('Al abrir otro catálogo:')),
                 for (final (v, t) in [
                   ('preguntar', 'Preguntar'),
-                  ('anadir', 'Añadirlo a los abiertos'),
+                  ('anadir', 'Abrirlo junto a los abiertos'),
                   ('solo', 'Cerrar los abiertos y abrir solo ese'),
                 ])
                   CheckedPopupMenuItem(value: 'otro:$v', checked: estado.ajustes.alAbrirOtro == v, child: Text(t)),
