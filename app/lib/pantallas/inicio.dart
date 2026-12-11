@@ -10,6 +10,7 @@ import '../util/formato.dart';
 import '../util/ayuda_raton.dart';
 import 'acciones.dart';
 import 'colecciones.dart';
+import 'divisor.dart';
 import 'logo.dart';
 import 'panel_unidades.dart';
 import 'emoji.dart';
@@ -162,7 +163,7 @@ class Inicio extends StatelessWidget {
                       if (ancho >= 1000) {
                         return SizedBox(
                           width: ancho,
-                          child: FilaMismoAlto(izquierda: recientesW, derecha: panel, separacion: 8),
+                          child: _FilaInicio(ajustes: estado.ajustes, izquierda: recientesW, derecha: panel),
                         );
                       }
                       return SizedBox(
@@ -470,28 +471,93 @@ class _CuadroRecientesState extends State<_CuadroRecientes> {
 const altoListaInicio = 280.0;
 
 /// Dos recuadros uno al lado del otro con el mismo alto: el del más alto de los dos.
+/// «Recientes» y «Unidades conectadas» uno al lado del otro, con un separador que se arrastra (↔).
+class _FilaInicio extends StatefulWidget {
+  const _FilaInicio({required this.ajustes, required this.izquierda, required this.derecha});
+  final Ajustes ajustes;
+  final Widget izquierda, derecha;
+  @override
+  State<_FilaInicio> createState() => _FilaInicioState();
+}
+
+class _FilaInicioState extends State<_FilaInicio> {
+  static const _clave = 'inicio_recientes'; // parte del ancho para «Recientes» (0,3 a 0,7)
+  double? _arrastrando;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, caja) {
+      final f = (_arrastrando ?? widget.ajustes.paneles[_clave] ?? 0.5).clamp(0.3, 0.7);
+      final util = caja.maxWidth - 9;
+      return FilaMismoAlto(
+        izquierda: widget.izquierda,
+        derecha: widget.derecha,
+        separacion: 9,
+        fraccion: f,
+        centro: Divisor(
+          horizontal: true,
+          grosor: 9,
+          alEmpezar: () => _arrastrando = f,
+          alArrastrar: (d) => setState(() => _arrastrando = ((_arrastrando ?? f) + d / util).clamp(0.3, 0.7)),
+          alSoltar: () {
+            final v = _arrastrando;
+            if (v == null) return;
+            widget.ajustes.paneles[_clave] = v;
+            widget.ajustes.guardar();
+            setState(() => _arrastrando = null);
+          },
+          alRestaurar: () {
+            widget.ajustes.paneles.remove(_clave);
+            widget.ajustes.guardar();
+            setState(() => _arrastrando = null);
+          },
+        ),
+      );
+    },
+  );
+}
+
 class FilaMismoAlto extends MultiChildRenderObjectWidget {
-  FilaMismoAlto({super.key, required Widget izquierda, required Widget derecha, this.separacion = 8})
-    : super(children: [izquierda, derecha]);
+  FilaMismoAlto({
+    super.key,
+    required Widget izquierda,
+    required Widget derecha,
+    this.separacion = 8,
+    this.fraccion = 0.5,
+    Widget? centro,
+  }) : super(children: [izquierda, derecha, ?centro]);
   final double separacion;
 
-  @override
-  RenderObject createRenderObject(BuildContext context) => RenderFilaMismoAlto(separacion);
+  /// Parte del ancho (sin la separación) para el de la izquierda.
+  final double fraccion;
 
   @override
-  void updateRenderObject(BuildContext context, RenderFilaMismoAlto renderObject) =>
-      renderObject.separacion = separacion;
+  RenderObject createRenderObject(BuildContext context) => RenderFilaMismoAlto(separacion, fraccion);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderFilaMismoAlto renderObject) => renderObject
+    ..separacion = separacion
+    ..fraccion = fraccion;
 }
 
 class _DatosFila extends ContainerBoxParentData<RenderBox> {}
 
+/// Dos hijos uno al lado del otro con el alto del más alto; un tercero (si lo hay) ocupa la
+/// separación (el separador que se arrastra).
 class RenderFilaMismoAlto extends RenderBox
     with ContainerRenderObjectMixin<RenderBox, _DatosFila>, RenderBoxContainerDefaultsMixin<RenderBox, _DatosFila> {
-  RenderFilaMismoAlto(this._separacion);
-  double _separacion;
+  RenderFilaMismoAlto(this._separacion, this._fraccion);
+  double _separacion, _fraccion;
   set separacion(double v) {
     if (v != _separacion) {
       _separacion = v;
+      markNeedsLayout();
+    }
+  }
+
+  set fraccion(double v) {
+    if (v != _fraccion) {
+      _fraccion = v;
       markNeedsLayout();
     }
   }
@@ -504,23 +570,34 @@ class RenderFilaMismoAlto extends RenderBox
   @override
   void performLayout() {
     final ancho = constraints.maxWidth;
-    final cada = ((ancho - _separacion) / 2).clamp(0.0, double.infinity);
+    final util = (ancho - _separacion).clamp(0.0, double.infinity);
+    final izq = (util * _fraccion).roundToDouble();
+    final anchos = [izq, util - izq];
+    final hijos = <RenderBox>[];
+    for (var c = firstChild; c != null; c = childAfter(c)) {
+      hijos.add(c);
+    }
+    final lados = hijos.take(2).toList();
     // Primero cada uno con su alto natural; luego los dos con el del más alto.
     var alto = 0.0;
-    for (var c = firstChild; c != null; c = childAfter(c)) {
-      c.layout(BoxConstraints(maxWidth: cada, maxHeight: constraints.maxHeight), parentUsesSize: true);
+    for (final (i, c) in lados.indexed) {
+      c.layout(BoxConstraints(maxWidth: anchos[i], maxHeight: constraints.maxHeight), parentUsesSize: true);
       if (c.size.height > alto) alto = c.size.height;
     }
     alto = constraints.constrainHeight(alto);
     var x = 0.0;
-    for (var c = firstChild; c != null; c = childAfter(c)) {
+    for (final (i, c) in lados.indexed) {
       // Alto mínimo (no fijo): así, si cambia el contenido de uno, se vuelve a medir la fila entera.
       c.layout(
-        BoxConstraints(minWidth: cada, maxWidth: cada, minHeight: alto, maxHeight: constraints.maxHeight),
+        BoxConstraints(minWidth: anchos[i], maxWidth: anchos[i], minHeight: alto, maxHeight: constraints.maxHeight),
         parentUsesSize: true,
       );
       (c.parentData! as _DatosFila).offset = Offset(x, 0);
-      x += cada + _separacion;
+      x += anchos[i] + _separacion;
+    }
+    if (hijos.length > 2) {
+      hijos[2].layout(BoxConstraints.tight(Size(_separacion, alto)));
+      (hijos[2].parentData! as _DatosFila).offset = Offset(izq, 0);
     }
     size = constraints.constrain(Size(ancho, alto));
   }

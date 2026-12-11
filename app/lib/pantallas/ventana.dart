@@ -584,94 +584,113 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     ];
   }
 
+  /// Barra de herramientas siempre en una línea (decisión del usuario): si no cabe, primero los botones
+  /// menos usados se quedan solo con el icono (el nombre sale al pasar el ratón), luego todos; y si ni
+  /// así cabe, se desplaza a los lados con su barra.
   Widget _barraHerramientas(BuildContext context) => LayoutBuilder(
-    // Con la ventana estrecha, los botones solo con icono (el nombre sale al pasar el ratón).
-    builder: (context, caja) =>
-        _BotonesCompactos(compactos: caja.maxWidth < 1150, child: _botonesHerramientas(context)),
+    builder: (context, caja) {
+      final botones = _botonesHerramientas(context);
+      final estilo = Theme.of(context).textTheme.labelLarge;
+      final escala = MediaQuery.textScalerOf(context);
+      var nivel = 0;
+      while (nivel < 2 && anchoBarra(botones, nivel, estilo, escala) > caja.maxWidth - 16) {
+        nivel++;
+      }
+      final cabe = anchoBarra(botones, nivel, estilo, escala) <= caja.maxWidth - 16;
+      final fila = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Row(mainAxisSize: MainAxisSize.min, children: botones),
+      );
+      return _BotonesCompactos(
+        nivel: nivel,
+        child: cabe ? Align(alignment: Alignment.centerLeft, child: fila) : DesplazableHorizontal(child: fila),
+      );
+    },
   );
 
-  Widget _botonesHerramientas(BuildContext context) {
+  List<Widget> _botonesHerramientas(BuildContext context) {
     final recientes = estado.ajustes.recientes;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: Wrap(
-        spacing: 4,
-        runSpacing: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          // Fuera del catálogo (Buscar, Duplicados, Estadísticas, Préstamos, Informes): volver a él.
-          if (!estado.enInicio && estado.modulo != Modulo.catalogo && estado.catalogo != null) ...[
-            _Boton(Icons.arrow_back, 'Volver al catálogo', 'Volver al catálogo (Esc)', estado.verCatalogo),
-            const SizedBox(height: 24, child: VerticalDivider()),
-          ],
-          _Boton(
-            Icons.note_add_outlined,
-            'Nuevo',
-            'Nuevo catálogo (Ctrl+N)',
-            _con(nuevoCatalogo, necesitaCatalogo: false),
-          ),
-          _Boton(
-            Icons.folder_open_outlined,
-            'Abrir',
-            'Abrir catálogo (Ctrl+O)',
-            _con(abrirCatalogo, necesitaCatalogo: false),
-          ),
-          if (recientes.isNotEmpty)
-            MenuAnchor(
-              menuChildren: [
-                for (final r in recientes)
-                  MenuItemButton(onPressed: _libre ? () => abrirCatalogo(context, estado, r) : null, child: Text(r)),
-                const Divider(),
-                MenuItemButton(
-                  leadingIcon: const Icono(Icons.cleaning_services_outlined),
-                  onPressed: () => quitarRecientesQueFaltan(context, estado),
-                  child: const Text('Quitar los que ya no se encuentran'),
-                ),
-                MenuItemButton(
-                  leadingIcon: const Icono(Icons.delete_sweep_outlined),
-                  onPressed: () => vaciarRecientes(context, estado),
-                  child: const Text('Vaciar la lista…'),
-                ),
-              ],
-              builder: (context, ctl, _) => IconButton(
-                tooltip: 'Catálogos recientes',
-                icon: const Icono(Icons.history),
-                onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
-              ),
-            ),
-          _Boton(Icons.save_outlined, 'Guardar', 'Guardar (Ctrl+S)', _con(guardarCatalogo)),
-          _Boton(
-            Icons.save_as_outlined,
-            'Guardar como',
-            'Guardar con otro nombre o en otra carpeta (Ctrl+Mayús+S)',
-            _con(guardarCatalogoComo),
-          ),
-          const _Separador(),
-          ..._botonesDeshacer(),
-          const _Separador(),
-          _Boton(
-            Icons.download_outlined,
-            'Importar CD Bank',
-            'Importar un catálogo de CD Bank (.cba) (Ctrl+I)',
-            _con(importarCdBank, necesitaCatalogo: false),
-          ),
-          const _Separador(),
-          _Boton(
-            Icons.add_to_drive_outlined,
-            'Añadir unidad',
-            'Leer una unidad o carpeta y añadirla (Ctrl+D)',
-            _con(anadirUnidad),
-          ),
-          _Boton(Icons.sync, 'Actualizar unidad', 'Volver a leer la unidad seleccionada (F5)', _con(actualizarUnidad)),
-          _Boton(Icons.create_new_folder_outlined, 'Nuevo grupo', 'Crear un grupo (Ctrl+G)', _con(nuevoGrupo)),
-        ],
+    return [
+      // Fuera del catálogo (Buscar, Duplicados, Estadísticas, Préstamos, Informes): volver a él.
+      if (!estado.enInicio && estado.modulo != Modulo.catalogo && estado.catalogo != null) ...[
+        _Boton(Icons.arrow_back, 'Volver al catálogo', 'Volver al catálogo (Esc)', estado.verCatalogo),
+        const _Separador(),
+      ],
+      _Boton(Icons.note_add_outlined, 'Nuevo', 'Nuevo catálogo (Ctrl+N)', _con(nuevoCatalogo, necesitaCatalogo: false)),
+      _Boton(
+        Icons.folder_open_outlined,
+        'Abrir',
+        'Abrir catálogo (Ctrl+O)',
+        _con(abrirCatalogo, necesitaCatalogo: false),
       ),
-    );
+      if (recientes.isNotEmpty)
+        MenuAnchor(
+          menuChildren: [
+            for (final r in recientes)
+              MenuItemButton(onPressed: _libre ? () => abrirCatalogo(context, estado, r) : null, child: Text(r)),
+            const Divider(),
+            MenuItemButton(
+              leadingIcon: const Icono(Icons.cleaning_services_outlined),
+              onPressed: () => quitarRecientesQueFaltan(context, estado),
+              child: const Text('Quitar los que ya no se encuentran'),
+            ),
+            MenuItemButton(
+              leadingIcon: const Icono(Icons.delete_sweep_outlined),
+              onPressed: () => vaciarRecientes(context, estado),
+              child: const Text('Vaciar la lista…'),
+            ),
+          ],
+          builder: (context, ctl, _) => IconButton(
+            tooltip: 'Catálogos recientes',
+            icon: const Icono(Icons.history),
+            onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
+          ),
+        ),
+      _Boton(Icons.save_outlined, 'Guardar', 'Guardar (Ctrl+S)', _con(guardarCatalogo)),
+      _Boton(
+        Icons.save_as_outlined,
+        'Guardar como',
+        'Guardar con otro nombre o en otra carpeta (Ctrl+Mayús+S)',
+        _con(guardarCatalogoComo),
+        secundario: true,
+      ),
+      const _Separador(),
+      ..._botonesDeshacer(),
+      const _Separador(),
+      _Boton(
+        Icons.download_outlined,
+        'Importar CD Bank',
+        'Importar un catálogo de CD Bank (.cba) (Ctrl+I)',
+        _con(importarCdBank, necesitaCatalogo: false),
+        secundario: true,
+      ),
+      const _Separador(),
+      _Boton(
+        Icons.add_to_drive_outlined,
+        'Añadir unidad',
+        'Leer una unidad o carpeta y añadirla (Ctrl+D)',
+        _con(anadirUnidad),
+      ),
+      _Boton(
+        Icons.sync,
+        'Actualizar unidad',
+        'Volver a leer la unidad seleccionada (F5)',
+        _con(actualizarUnidad),
+        secundario: true,
+      ),
+      _Boton(
+        Icons.create_new_folder_outlined,
+        'Nuevo grupo',
+        'Crear un grupo (Ctrl+G)',
+        _con(nuevoGrupo),
+        secundario: true,
+      ),
+    ];
   }
 }
 
 class _Boton extends StatelessWidget {
-  const _Boton(this.icono, this.texto, this.ayuda, this.accion, {this.soloIcono = false});
+  const _Boton(this.icono, this.texto, this.ayuda, this.accion, {this.soloIcono = false, this.secundario = false});
   final IconData icono;
   final String texto, ayuda;
   final VoidCallback? accion;
@@ -679,21 +698,60 @@ class _Boton extends StatelessWidget {
   /// Siempre solo con el icono (el nombre sale al pasar el ratón), para que la barra quepa.
   final bool soloIcono;
 
+  /// De los menos usados: es de los primeros en quedarse solo con el icono si no cabe la barra.
+  final bool secundario;
+
+  /// Con [nivel] de compactación (0 = todos con nombre, 1 = los secundarios sin él, 2 = ninguno).
+  bool soloIconoEn(int nivel) => soloIcono || nivel >= 2 || (nivel >= 1 && secundario);
+
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: _BotonesCompactos.de(context) && !soloIcono ? '$texto: $ayuda' : ayuda,
-    child: _BotonesCompactos.de(context) || soloIcono
-        ? IconButton(onPressed: accion, icon: Icono(icono, size: 20))
-        : TextButton.icon(onPressed: accion, icon: Icono(icono, size: 20), label: Text(texto)),
-  );
+  Widget build(BuildContext context) {
+    final icono = soloIconoEn(_BotonesCompactos.de(context));
+    return Tooltip(
+      message: icono && !soloIcono ? '$texto: $ayuda' : ayuda,
+      child: icono
+          ? IconButton(onPressed: accion, icon: Icono(this.icono, size: 20))
+          : TextButton.icon(
+              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8)),
+              onPressed: accion,
+              icon: Icono(this.icono, size: 20),
+              label: Text(texto),
+            ),
+    );
+  }
+}
+
+/// Ancho que ocupa la barra de herramientas con [nivel] de compactación.
+double anchoBarra(List<Widget> botones, int nivel, TextStyle? estilo, TextScaler escala) {
+  var total = 0.0;
+  for (final b in botones) {
+    if (b is _Boton) {
+      if (b.soloIconoEn(nivel)) {
+        total += 40;
+      } else {
+        final t = TextPainter(
+          text: TextSpan(text: b.texto, style: estilo),
+          textDirection: TextDirection.ltr,
+          textScaler: escala,
+        )..layout();
+        total += 8 + 20 + 8 + t.width + 8 + 4; // relleno, icono, hueco, texto, relleno y margen
+        t.dispose();
+      }
+    } else if (b is _Separador) {
+      total += 12;
+    } else {
+      total += 40;
+    }
+  }
+  return total;
 }
 
 class _BotonesCompactos extends InheritedWidget {
-  const _BotonesCompactos({required this.compactos, required super.child});
-  final bool compactos;
-  static bool de(BuildContext c) => c.dependOnInheritedWidgetOfExactType<_BotonesCompactos>()?.compactos ?? false;
+  const _BotonesCompactos({required this.nivel, required super.child});
+  final int nivel;
+  static int de(BuildContext c) => c.dependOnInheritedWidgetOfExactType<_BotonesCompactos>()?.nivel ?? 0;
   @override
-  bool updateShouldNotify(_BotonesCompactos old) => old.compactos != compactos;
+  bool updateShouldNotify(_BotonesCompactos old) => old.nivel != nivel;
 }
 
 class _Separador extends StatelessWidget {

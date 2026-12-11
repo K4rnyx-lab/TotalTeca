@@ -1,7 +1,7 @@
 // Botón derecho en el hueco del árbol: menú general (y en una fila, el de la fila).
 import 'dart:io';
 
-import 'package:flutter/gestures.dart' show kSecondaryButton;
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +36,19 @@ void main() {
     await tester.pumpAndSettle();
     // En la fila del catálogo sale su propio menú.
     await tester.tap(find.text('Prueba').first, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Cerrar catálogo'), findsOneWidget);
+    expect(find.text('Nuevo catálogo…'), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    // Con el botón derecho pulsado un rato sobre la fila: tampoco se abre el del hueco encima.
+    final g = await tester.startGesture(
+      tester.getCenter(find.text('Prueba').first),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryButton,
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await g.up();
     await tester.pumpAndSettle();
     expect(find.text('Cerrar catálogo'), findsOneWidget);
     expect(find.text('Nuevo catálogo…'), findsNothing);
