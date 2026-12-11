@@ -33,7 +33,7 @@ void main() {
     await tester.runAsync(() => e.abrir(p.join(dir.path, 'Prueba.tteca')));
     e.verCatalogo();
     await tester.pumpAndSettle();
-    final esperado = grupoPorSoporte(Catalogo.volumen(a.path)?.soporteMostrado ?? 0);
+    final esperado = grupoPorContenido(a.path, Catalogo.volumen(a.path)?.soporteMostrado ?? 0);
 
     Future<void> esperar() async {
       for (var i = 0; i < 100; i++) {
@@ -71,7 +71,7 @@ void main() {
     e.seleccionar(NodoRaiz());
     await anadir(b.path, 'Disco B');
     expect(find.text('＋ Grupo nuevo…'), findsNothing);
-    expect(find.text('Propuesto por el tipo de disco. Puedes elegir otro grupo.'), findsOneWidget);
+    expect(find.text('Propuesto por el tipo de disco y lo que tiene. Puedes elegir otro grupo.'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Añadir'));
     await esperar();
     expect(e.grupos.where((x) => x.nombre == esperado).length, 1);

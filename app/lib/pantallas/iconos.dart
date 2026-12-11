@@ -27,6 +27,20 @@ extension SoporteUnidad on Unidad {
   int get soporteMostrado => soporteVisible(tipoSoporte, capacidad);
 }
 
+extension IconoUnidad on Unidad {
+  /// Icono de la unidad en el árbol, la lista y Propiedades: una película si es un disco de vídeo
+  /// (DVD-Vídeo, Blu-ray o Video CD); si no, el de su soporte. El color es siempre el del soporte.
+  IconData get icono => discoVideo.isEmpty ? iconoSoporte(soporteMostrado) : Icons.local_movies_outlined;
+
+  /// Nombre de lo que es: «DVD-Vídeo», «Blu-ray (película)», «Video CD» o el del soporte.
+  String get clase => switch (discoVideo) {
+    'dvd' => 'DVD-Vídeo',
+    'bluray' => 'Blu-ray (película)',
+    'vcd' => 'Video CD',
+    _ => nombreSoporte(soporteMostrado),
+  };
+}
+
 extension SoporteVolumen on Volumen {
   /// Tipo de soporte para el icono, su color y su nombre (distingue los Blu-ray).
   int get soporteMostrado => soporteVisible(tipoSoporte, capacidad);
@@ -183,6 +197,8 @@ const tiposArchivo = <TipoArchivo>[
     'dts',
     'mka',
   ]),
+  // Las pistas de un CD de audio («Pista 01»…) se catalogan con la extensión cda.
+  TipoArchivo('Pista de CD de audio', Icons.music_note, Color(0xFF7E22CE), Color(0xFFD8B4FE), ['cda']),
   TipoArchivo('Lista de reproducción', Icons.queue_music, Color(0xFF7E22CE), Color(0xFFD8B4FE), [
     'm3u',
     'm3u8',

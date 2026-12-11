@@ -899,6 +899,7 @@ char* tt_units(TTCatalog* c) {
     if (!check(c)) return nullptr;
     return guard([&] {
         auto counts = c->cat->unit_counts();
+        auto video = c->cat->video_discs();
         std::string out = "[";
         for (auto& u : c->cat->units()) {
             Obj o;
@@ -912,7 +913,8 @@ char* tt_units(TTCatalog* c) {
                 .num("location_id", u.location_id.value_or(0))
                 .num("order", orden_de(c, "units", u.id))
                 .num("folders", counts.count(u.id) ? counts[u.id].first : 0)
-                .num("files", counts.count(u.id) ? counts[u.id].second : 0);
+                .num("files", counts.count(u.id) ? counts[u.id].second : 0)
+                .str("video_disc", video.count(u.id) ? video[u.id] : "");
             out += (out.size() > 1 ? "," : "") + o.done();
         }
         return out + "]";

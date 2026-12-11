@@ -124,9 +124,9 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
       final album = pistas?.map((x) => x.multimedia).where((m) => m.album.isNotEmpty).firstOrNull;
       return _dialogo(
         context,
-        iconoSoporte(u.soporteMostrado),
+        u.icono,
         u.nombre,
-        claseUnidad(u.soporteMostrado),
+        u.discoVideo.isEmpty ? claseUnidad(u.soporteMostrado) : 'Unidad · ${u.clase}',
         colorIcono: colorSoporte(context, u.soporteMostrado),
         portada: album == null || album.idMusicBrainz.isEmpty ? null : DiscoMB.caratula(album.idMusicBrainz),
         [

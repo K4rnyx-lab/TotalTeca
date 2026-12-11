@@ -47,8 +47,13 @@ class Grupo {
       modificado = _s(j['modified']),
       unidades = [for (final u in (j['units'] as List? ?? const [])) _i(u)],
       unidadesDirectas = [for (final u in (j['direct_units'] as List? ?? const [])) _i(u)],
-      orden = _i(j['order']);
+      orden = _i(j['order']),
+      discoVideo = _s(j['video_disc']);
   final int id;
+
+  /// Disco de vídeo, por sus carpetas: 'dvd' (DVD-Vídeo), 'bluray' (película en Blu-ray), 'vcd'
+  /// (Video CD o Super Video CD) o '' si no lo es.
+  final String discoVideo;
 
   /// Posición en el orden manual del árbol (0 = sin orden propio).
   final int orden;
@@ -93,8 +98,13 @@ class Unidad {
       archivos = _i(j['files']),
       valoracion = _i(j['rating']),
       etiquetas = _ids(j['tags']),
-      orden = _i(j['order']);
+      orden = _i(j['order']),
+      discoVideo = _s(j['video_disc']);
   final int id;
+
+  /// Disco de vídeo, por sus carpetas: 'dvd' (DVD-Vídeo), 'bluray' (película en Blu-ray), 'vcd'
+  /// (Video CD o Super Video CD) o '' si no lo es.
+  final String discoVideo;
 
   /// Posición en el orden manual del árbol (0 = sin orden propio).
   final int orden;

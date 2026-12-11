@@ -356,6 +356,21 @@ int main() {
     }
 
     CHECK(tt_save_as(c, "tt_capi.ttcz", 1) == 0);
+    {
+        // Disco de vídeo: una carpeta VIDEO_TS (aunque esté en minúsculas) en el primer nivel.
+        const fs::path peli = fs::temp_directory_path() / "tt_capi_peli";
+        fs::remove_all(peli);
+        fs::create_directories(peli / "video_ts");
+        std::ofstream(peli / "video_ts" / "VTS_01_1.VOB") << std::string(100, 'v');
+        int64_t pid = tt_scan_add(c, peli.u8string().c_str(), "Peli", -1);
+        CHECK(pid > 0);
+        const auto us = take(tt_units(c));
+        const auto at = us.find("\"name\":\"Peli\"");
+        CHECK(at != std::string::npos && us.find("\"video_disc\":\"dvd\"", at) != std::string::npos);
+        CHECK(us.find("\"video_disc\":\"\"") != std::string::npos);  // las demás, no
+        CHECK(tt_delete_unit(c, pid) == 0);
+        fs::remove_all(peli);
+    }
     tt_close(c);
     TTCatalog* c2 = tt_open_compressed("tt_capi.ttcz", "tt_capi_abierto.ttc");
     CHECK(c2 != nullptr);

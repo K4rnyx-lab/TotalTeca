@@ -110,6 +110,8 @@ TT_API char* tt_groups(TTCatalog* c);
    (reciben 1, 2, 3…). Grupos y unidades traen ese número en "order" (0 = sin orden propio). */
 TT_API int tt_set_order(TTCatalog* c, const char* kind, const char* ids);
 TT_API char* tt_units(TTCatalog* c);   /* [{"id","name","label","serial","filesystem","source_path",...}] */
+/* Cada unidad trae también "video_disc": "dvd" (DVD-Vídeo, carpeta VIDEO_TS), "bluray" (BDMV), "vcd"
+ * (Video CD o Super Video CD: MPEGAV, MPEG2, SVCD, VCD) o "" (no es un disco de vídeo). */
 /* Contenido de una carpeta (parent_id < 0 = raíz de la unidad), carpetas primero. */
 TT_API char* tt_children(TTCatalog* c, int64_t unit_id, int64_t parent_id);
 /* Un archivo o carpeta por su id: {"id","unit_id","parent_id","is_dir","name",...} (para subir a sus padres). */
