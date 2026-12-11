@@ -662,6 +662,11 @@ int64_t tt_copy_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t fo
 }
 
 char* tt_merge_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t folder_id, int64_t into_unit) {
+    return tt_merge_into(src, dst, unit_id, folder_id, into_unit, -1);
+}
+
+char* tt_merge_into(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t folder_id, int64_t into_unit,
+                    int64_t into_folder) {
     if (!check(src) || !check(dst)) return nullptr;
     return guard([&] {
         using namespace totalteca;
@@ -681,8 +686,22 @@ char* tt_merge_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t fol
             if (e.id == folder_id && e.is_dir) hay_carpeta = true;
         }
         if (!hay_carpeta) throw std::runtime_error("La carpeta no está en esa unidad.");
-        if (src == dst && folder_id >= 0 && unit_id == into_unit)
-            throw std::runtime_error("La carpeta ya está en esa unidad.");
+        if (src == dst && unit_id == into_unit && (folder_id < 0 || into_folder < 0))
+            throw std::runtime_error(folder_id < 0 ? "No se puede juntar una unidad dentro de sí misma."
+                                                   : "La carpeta ya está en esa unidad.");
+        if (into_folder >= 0) {
+            const Entry* dest = nullptr;
+            for (auto& e : mine)
+                if (e.id == into_folder) dest = &e;
+            if (!dest || !dest->is_dir) throw std::runtime_error("La carpeta de destino no está en esa unidad.");
+            // Dentro de la misma unidad, una carpeta no puede ir a parar dentro de sí misma.
+            if (src == dst && unit_id == into_unit) {
+                std::unordered_map<int64_t, std::optional<int64_t>> padre;
+                for (auto& e : mine) padre[e.id] = e.parent_id;
+                for (std::optional<int64_t> x = into_folder; x; x = padre[*x])
+                    if (*x == folder_id) throw std::runtime_error("No se puede juntar una carpeta dentro de sí misma.");
+            }
+        }
         // Lo que ya hay en el destino, por carpeta y nombre (sin distinguir mayúsculas, como Windows).
         auto lower = [](std::string s) {
             for (auto& ch : s) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
@@ -743,7 +762,8 @@ char* tt_merge_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t fol
                     }
                 }
             };
-            merge(folder_id >= 0 ? folder_id : -1, std::nullopt);
+            merge(folder_id >= 0 ? folder_id : -1,
+                  into_folder >= 0 ? std::optional<int64_t>(into_folder) : std::nullopt);
             if (!to_delete.empty()) dst->cat->delete_entries(to_delete);
             for (auto [old_id, new_id] : copied) {
                 auto it = entry_tags.find(old_id);

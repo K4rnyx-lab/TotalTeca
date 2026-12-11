@@ -528,12 +528,14 @@ class Catalogo {
   /// Junta el contenido de [unidad] (o solo de su [carpeta]) en la unidad [en] de [destino] (puede ser
   /// este mismo catálogo): las carpetas con el mismo nombre se juntan, de un archivo repetido se queda
   /// el más reciente y lo demás se añade. Esta unidad no cambia. Devuelve cuántos archivos se añadieron,
-  /// se sustituyeron por uno más reciente y se quedaron como estaban.
+  /// se sustituyeron por uno más reciente y se quedaron como estaban. Con [enCarpeta], dentro de esa
+  /// carpeta de la unidad [en] en vez de en su raíz.
   Future<({int anadidos, int sustituidos, int iguales})> juntarEn(
     Catalogo destino,
     int unidad, {
     int? carpeta,
     required int en,
+    int? enCarpeta,
   }) async {
     final otro = !identical(destino, this);
     if (otro) destino._comprobarLibre();
@@ -543,7 +545,7 @@ class Catalogo {
     if (otro) destino._ocupado = true;
     try {
       final texto = await _tarea((n, c) {
-        final r = n.mergeUnit(c, Pointer<TTCatalog>.fromAddress(dst), unidad, carpeta ?? -1, en);
+        final r = n.mergeInto(c, Pointer<TTCatalog>.fromAddress(dst), unidad, carpeta ?? -1, en, enCarpeta ?? -1);
         if (r == nullptr) throw ErrorNucleo(n.ultimoError());
         return n.tomar(r);
       });

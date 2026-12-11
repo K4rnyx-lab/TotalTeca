@@ -9,6 +9,7 @@ import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
 import 'emoji.dart';
+import 'iconos.dart';
 
 /// Texto con lo que ha pasado al juntar.
 String resumenJuntar(({int anadidos, int sustituidos, int iguales}) r) {
@@ -38,144 +39,194 @@ Unidad? unidadConNombre(Catalogo c, int? grupo, String nombre) {
   return null;
 }
 
-/// Botón derecho de una unidad: «Juntar con otra unidad…» del mismo catálogo.
+/// Dónde se junta: una unidad (o una carpeta suya) de un catálogo abierto.
+typedef DestinoJuntar = ({SesionCatalogo sesion, Unidad unidad, Entrada? carpeta, bool quitar});
+
+/// Botón derecho de una unidad: «Juntar con otra unidad…». El destino se elige en un árbol con todos
+/// los catálogos abiertos, sus grupos, unidades y carpetas (se puede juntar dentro de una carpeta).
 Future<void> juntarConOtra(BuildContext context, EstadoApp e, Unidad u) async {
   final c = e.catalogo;
+  final origen = e.sesion;
   if (c == null || e.tarea != null) return;
-  final otras = [
-    for (final x in e.unidades)
-      if (x.id != u.id) x,
-  ]..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
-  if (otras.isEmpty) {
-    await mostrarError(context, 'No hay otra unidad en el catálogo con la que juntarla.');
+  final hayOtra = e.sesiones.any((s) => s.unidades.any((x) => !(identical(s, origen) && x.id == u.id)));
+  if (!hayOtra) {
+    await mostrarError(context, 'No hay otra unidad en los catálogos abiertos con la que juntarla.');
     return;
   }
-  final r = await showDialog<(Unidad, bool)>(
+  final r = await showDialog<DestinoJuntar>(
     context: context,
-    builder: (d) => _DialogoJuntar(estado: e, origen: u, otras: otras),
+    builder: (d) => DialogoJuntar(estado: e, origen: origen, unidad: u),
   );
   if (r == null || !context.mounted) return;
-  final (destino, quitar) = r;
-  final paso = 'Juntar «${u.nombre}» con «${destino.nombre}»';
+  final destino = r.unidad, carpeta = r.carpeta, ses = r.sesion;
+  final mismo = identical(ses, origen);
+  final donde = carpeta == null ? '«${destino.nombre}»' : '«${destino.nombre} › ${carpeta.nombre}»';
+  final paso = 'Juntar «${u.nombre}» con $donde';
   ({int anadidos, int sustituidos, int iguales})? res;
   final ok = await intentar(
     context,
     () => e.enTarea(
-      'Juntando «${u.nombre}» con «${destino.nombre}»…',
+      'Juntando «${u.nombre}» con $donde…',
       () => c.agrupar(paso, () async {
-        res = await c.juntarEn(c, u.id, en: destino.id);
-        if (quitar) await c.eliminarUnidad(u.id);
+        res = await c.juntarEn(ses.catalogo!, u.id, en: destino.id, enCarpeta: carpeta?.id);
+        if (r.quitar) await c.eliminarUnidad(u.id);
       }),
     ),
   );
-  e.recargar(conservarCarpeta: !quitar);
-  e.desplegarHasta(e.rutaUnidad(destino.id));
-  e.seleccionar(NodoUnidad(destino.id));
+  if (!mismo) e.recargarSesion(ses);
+  e.recargar(conservarCarpeta: !r.quitar);
+  if (mismo) {
+    e.desplegarHasta(e.rutaUnidad(destino.id));
+    e.seleccionar(NodoUnidad(destino.id));
+  }
   if (!ok || res == null || !context.mounted) return;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         content: Text(
-          'Juntada «${u.nombre}» en «${destino.nombre}»: ${resumenJuntar(res!)}'
-          '${quitar ? '; «${u.nombre}» se ha quitado' : ''} (sin guardar todavía).',
+          'Juntada «${u.nombre}» en $donde${mismo ? '' : ' (${ses.catalogo!.nombre})'}: ${resumenJuntar(res!)}'
+          '${r.quitar ? '; «${u.nombre}» se ha quitado' : ''} (sin guardar todavía).',
         ),
       ),
     );
 }
 
-class _DialogoJuntar extends StatefulWidget {
-  const _DialogoJuntar({required this.estado, required this.origen, required this.otras});
+/// Elegir dónde se junta [unidad] (de [origen]): árbol desplegable con los catálogos abiertos.
+class DialogoJuntar extends StatefulWidget {
+  const DialogoJuntar({super.key, required this.estado, required this.origen, required this.unidad});
   final EstadoApp estado;
-  final Unidad origen;
-  final List<Unidad> otras;
+  final SesionCatalogo origen;
+  final Unidad unidad;
   @override
-  State<_DialogoJuntar> createState() => _DialogoJuntarState();
+  State<DialogoJuntar> createState() => _DialogoJuntarState();
 }
 
-class _DialogoJuntarState extends State<_DialogoJuntar> {
-  Unidad? _elegida;
+/// Un elemento elegible del árbol.
+class _Eleccion {
+  _Eleccion(this.sesion, this.unidad, this.ruta, [this.carpeta]);
+  final SesionCatalogo sesion;
+  final Unidad unidad;
+  final Entrada? carpeta;
+
+  /// «Catálogo › Grupo › Unidad › Carpeta», calculada al elegir (al cerrar, el catálogo está ocupado).
+  final String ruta;
+  bool es(SesionCatalogo s, Unidad u, [Entrada? c]) =>
+      identical(s, sesion) && u.id == unidad.id && c?.id == carpeta?.id;
+}
+
+class _DialogoJuntarState extends State<DialogoJuntar> {
+  _Eleccion? _elegida;
   bool _quitar = true;
   String _filtro = '';
+
+  /// Ramas desplegadas: `c0` catálogo, `c0/g7` grupo, `c0/s` sin grupo, `c0/u3` unidad y `c0/e9` carpeta.
+  final Set<String> _abiertas = {};
+  final _scroll = ScrollController();
+
+  List<SesionCatalogo> get _sesiones => widget.estado.sesiones;
+  String _c(SesionCatalogo s) => 'c${_sesiones.indexOf(s)}';
 
   @override
   void initState() {
     super.initState();
-    // Si hay otra con el mismo nombre, es la candidata más probable.
-    final n = widget.origen.nombre.toLowerCase();
-    _elegida = widget.otras.where((x) => x.nombre.toLowerCase() == n).firstOrNull;
+    // El catálogo de la unidad, desplegado; si hay otra unidad con el mismo nombre, es la candidata
+    // más probable: se elige y se despliega su grupo.
+    final o = widget.origen;
+    _abiertas.add(_c(o));
+    final n = widget.unidad.nombre.toLowerCase();
+    for (final s in [o, ..._sesiones.where((x) => !identical(x, o))]) {
+      final igual = s.unidades.where((x) => x.nombre.toLowerCase() == n && !_esOrigen(s, x)).firstOrNull;
+      if (igual == null) continue;
+      _elegida = _Eleccion(s, igual, _ruta(s, igual));
+      _abiertas.add(_c(s));
+      for (final g in s.grupos) {
+        if (g.unidadesDirectas.contains(igual.id)) _abrirGrupo(s, g);
+      }
+      break;
+    }
   }
 
-  String _grupos(Unidad x) {
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _abrirGrupo(SesionCatalogo s, Grupo g) {
+    _abiertas.add('${_c(s)}/g${g.id}');
+    final padre = g.padre == null ? null : s.grupo(g.padre!);
+    if (padre != null) _abrirGrupo(s, padre);
+  }
+
+  bool _esOrigen(SesionCatalogo s, Unidad u) => identical(s, widget.origen) && u.id == widget.unidad.id;
+
+  /// «Catálogo › Grupo › Unidad › Carpeta».
+  String _ruta(SesionCatalogo s, Unidad u, [Entrada? carpeta]) {
     final gs = [
-      for (final g in widget.estado.grupos)
-        if (g.unidadesDirectas.contains(x.id)) g.nombre,
+      for (final g in s.grupos)
+        if (g.unidadesDirectas.contains(u.id)) g,
     ];
-    return gs.isEmpty ? 'Sin grupo' : gs.join(', ');
+    final grupos = <String>[];
+    for (Grupo? g = gs.firstOrNull; g != null; g = g.padre == null ? null : s.grupo(g.padre!)) {
+      grupos.insert(0, g.nombre);
+    }
+    return [
+      s.catalogo!.nombre,
+      if (gs.isEmpty) 'Sin grupo' else ...grupos,
+      u.nombre,
+      // antepasados() ya incluye la propia carpeta.
+      if (carpeta != null)
+        for (final a in s.catalogo!.antepasados(carpeta.id)) a.nombre,
+    ].join(' › ');
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final u = widget.origen;
-    final f = _filtro.toLowerCase();
-    final lista = [
-      for (final x in widget.otras)
-        if (f.isEmpty || x.nombre.toLowerCase().contains(f)) x,
-    ];
-    final alto = MediaQuery.sizeOf(context).height;
+    final u = widget.unidad;
+    final tam = MediaQuery.sizeOf(context);
+    final el = _elegida;
+    final filas = _filtro.isEmpty ? _arbol(context) : _encontradas(context);
     return AlertDialog(
       title: Text('Juntar «${u.nombre}» con otra unidad'),
       content: SizedBox(
-        width: 520,
+        width: (tam.width - 80).clamp(320.0, 620.0),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('El contenido de «${u.nombre}» pasa a la unidad que elijas. $explicacionJuntar'),
-            const SizedBox(height: 12),
-            if (widget.otras.length > 8)
-              TextField(
-                autofocus: true,
-                decoration: const InputDecoration(
-                  prefixIcon: Icono(Icons.search),
-                  hintText: 'Buscar unidad por nombre',
-                  isDense: true,
-                ),
-                onChanged: (v) => setState(() => _filtro = v),
+            Text(
+              'El contenido de «${u.nombre}» pasa a la unidad o carpeta que elijas (despliega con ▸; '
+              'puede ser de otro catálogo abierto). $explicacionJuntar',
+            ),
+            const SizedBox(height: 8),
+            _linea(context, 'De:', _ruta(widget.origen, u)),
+            _linea(context, 'A:', el == null ? 'elige abajo una unidad o una carpeta' : el.ruta, apagado: el == null),
+            const SizedBox(height: 8),
+            TextField(
+              decoration: const InputDecoration(
+                prefixIcon: Icono(Icons.search),
+                hintText: 'Buscar unidad por nombre',
+                isDense: true,
               ),
+              onChanged: (v) => setState(() => _filtro = v.trim()),
+            ),
             const SizedBox(height: 4),
-            ConstrainedBox(
-              // Nada fuera de pantalla: la lista se ajusta al alto de la ventana.
-              constraints: BoxConstraints(maxHeight: (alto * 0.4).clamp(120, 360)),
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(color: cs.outlineVariant),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: lista.isEmpty
-                    ? const Padding(padding: EdgeInsets.all(12), child: Text('Ninguna unidad con ese nombre.'))
-                    // Lista sencilla (no perezosa): dentro de un diálogo, una ListView no se puede medir.
-                    : SingleChildScrollView(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (final x in lista)
-                              ListTile(
-                                dense: true,
-                                selected: x.id == _elegida?.id,
-                                leading: Icono(
-                                  x.id == _elegida?.id ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                                  size: 20,
-                                ),
-                                title: Text(x.nombre),
-                                subtitle: Text('${_grupos(x)} · ${tamanoLegible(x.usado)}'),
-                                onTap: () => setState(() => _elegida = x),
-                              ),
-                          ],
-                        ),
-                      ),
+            Container(
+              // Nada fuera de pantalla: el árbol se ajusta al alto de la ventana y se desplaza por dentro.
+              height: (tam.height * 0.42).clamp(140.0, 420.0),
+              decoration: BoxDecoration(
+                border: Border.all(color: cs.outlineVariant),
+                borderRadius: BorderRadius.circular(6),
               ),
+              child: filas.isEmpty
+                  ? const Padding(padding: EdgeInsets.all(12), child: Text('Ninguna unidad con ese nombre.'))
+                  : Scrollbar(
+                      controller: _scroll,
+                      thumbVisibility: true,
+                      child: ListView(controller: _scroll, children: filas),
+                    ),
             ),
             const SizedBox(height: 8),
             CheckboxListTile(
@@ -193,10 +244,227 @@ class _DialogoJuntarState extends State<_DialogoJuntar> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
         FilledButton(
-          onPressed: _elegida == null ? null : () => Navigator.pop(context, (_elegida!, _quitar)),
-          child: Text(_elegida == null ? 'Juntar' : 'Juntar con «${_elegida!.nombre}»'),
+          onPressed: el == null
+              ? null
+              : () => Navigator.pop<DestinoJuntar>(context, (
+                  sesion: el.sesion,
+                  unidad: el.unidad,
+                  carpeta: el.carpeta,
+                  quitar: _quitar,
+                )),
+          child: Text(el == null ? 'Juntar' : 'Juntar en «${(el.carpeta?.nombre ?? el.unidad.nombre)}»'),
         ),
       ],
+    );
+  }
+
+  Widget _linea(BuildContext context, String que, String texto, {bool apagado = false}) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 32,
+            child: Text(que, style: const TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          Expanded(
+            child: Text(
+              texto,
+              style: TextStyle(
+                color: apagado ? cs.onSurfaceVariant : null,
+                fontStyle: apagado ? FontStyle.italic : null,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Con texto en el buscador: las unidades que lo contienen, de todos los catálogos abiertos.
+  List<Widget> _encontradas(BuildContext context) {
+    final f = _filtro.toLowerCase();
+    return [
+      for (final s in _sesiones)
+        for (final x in s.unidades)
+          if (x.nombre.toLowerCase().contains(f) && !_esOrigen(s, x))
+            _fila(
+              context,
+              nivel: 0,
+              icono: iconoSoporte(x.tipoSoporte),
+              texto: x.nombre,
+              detalle:
+                  '${_ruta(s, x).split(' › ').reversed.skip(1).toList().reversed.join(' › ')} · '
+                  '${tamanoLegible(x.usado)}',
+              elegida: _elegida?.es(s, x) ?? false,
+              alElegir: () => setState(() => _elegida = _Eleccion(s, x, _ruta(s, x))),
+            ),
+    ];
+  }
+
+  List<Widget> _arbol(BuildContext context) {
+    final filas = <Widget>[];
+    for (final s in _sesiones) {
+      final k = _c(s);
+      final abierto = _abiertas.contains(k);
+      filas.add(
+        _fila(
+          context,
+          nivel: 0,
+          clave: k,
+          desplegable: true,
+          icono: Icons.library_books_outlined,
+          texto: s.catalogo!.nombre,
+          negrita: true,
+          detalle: identical(s, widget.origen) ? 'este catálogo' : null,
+        ),
+      );
+      if (!abierto) continue;
+      void grupos(int? padre, int nivel) {
+        for (final g in s.gruposHijos(padre)) {
+          final kg = '$k/g${g.id}';
+          filas.add(
+            _fila(
+              context,
+              nivel: nivel,
+              clave: kg,
+              desplegable: true,
+              icono: Icons.folder_special_outlined,
+              texto: g.nombre,
+            ),
+          );
+          if (!_abiertas.contains(kg)) continue;
+          grupos(g.id, nivel + 1);
+          for (final x in s.unidadesDeGrupo(g.id)) {
+            _unidad(context, filas, s, x, nivel + 1);
+          }
+        }
+      }
+
+      grupos(null, 1);
+      final sueltas = s.unidadesSinGrupo();
+      if (sueltas.isNotEmpty) {
+        final ks = '$k/s';
+        filas.add(
+          _fila(context, nivel: 1, clave: ks, desplegable: true, icono: Icons.inbox_outlined, texto: 'Sin grupo'),
+        );
+        if (_abiertas.contains(ks)) {
+          for (final x in sueltas) {
+            _unidad(context, filas, s, x, 2);
+          }
+        }
+      }
+    }
+    return filas;
+  }
+
+  void _unidad(BuildContext context, List<Widget> filas, SesionCatalogo s, Unidad x, int nivel) {
+    final origen = _esOrigen(s, x);
+    final ku = '${_c(s)}/u${x.id}';
+    final subs = origen ? const <Entrada>[] : s.subcarpetas(x.id, null);
+    filas.add(
+      _fila(
+        context,
+        nivel: nivel,
+        clave: ku,
+        desplegable: subs.isNotEmpty,
+        icono: iconoSoporte(x.tipoSoporte),
+        texto: x.nombre,
+        detalle: origen ? 'la que se junta' : tamanoLegible(x.usado),
+        apagada: origen,
+        elegida: _elegida?.es(s, x) ?? false,
+        alElegir: origen ? null : () => setState(() => _elegida = _Eleccion(s, x, _ruta(s, x))),
+      ),
+    );
+    if (_abiertas.contains(ku)) _carpetas(context, filas, s, x, subs, nivel + 1);
+  }
+
+  void _carpetas(BuildContext context, List<Widget> filas, SesionCatalogo s, Unidad x, List<Entrada> l, int nivel) {
+    for (final c in l) {
+      final kc = '${_c(s)}/e${c.id}';
+      final subs = s.subcarpetas(x.id, c.id);
+      filas.add(
+        _fila(
+          context,
+          nivel: nivel,
+          clave: kc,
+          desplegable: subs.isNotEmpty,
+          icono: Icons.folder_outlined,
+          texto: c.nombre,
+          elegida: _elegida?.es(s, x, c) ?? false,
+          alElegir: () => setState(() => _elegida = _Eleccion(s, x, _ruta(s, x, c), c)),
+        ),
+      );
+      if (_abiertas.contains(kc)) _carpetas(context, filas, s, x, subs, nivel + 1);
+    }
+  }
+
+  /// Una fila del árbol. Las que no se pueden elegir (catálogo, grupo) se despliegan al pulsarlas.
+  Widget _fila(
+    BuildContext context, {
+    required int nivel,
+    required IconData icono,
+    required String texto,
+    String? clave,
+    bool desplegable = false,
+    String? detalle,
+    bool negrita = false,
+    bool apagada = false,
+    bool elegida = false,
+    VoidCallback? alElegir,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+    final abierta = clave != null && _abiertas.contains(clave);
+    void alternar() => setState(() => abierta ? _abiertas.remove(clave) : _abiertas.add(clave!));
+    final color = apagada ? cs.onSurface.withValues(alpha: 0.38) : (elegida ? cs.onSecondaryContainer : null);
+    return Material(
+      color: elegida ? cs.secondaryContainer : Colors.transparent,
+      child: InkWell(
+        onTap: alElegir ?? (desplegable && clave != null ? alternar : null),
+        child: Padding(
+          padding: EdgeInsets.only(left: 4.0 + nivel * 18, right: 8),
+          child: SizedBox(
+            height: 30,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 24,
+                  child: desplegable
+                      ? IconButton(
+                          padding: EdgeInsets.zero,
+                          iconSize: 18,
+                          tooltip: abierta ? 'Plegar' : 'Desplegar',
+                          icon: Icono(abierta ? Icons.expand_more : Icons.chevron_right),
+                          onPressed: alternar,
+                        )
+                      : null,
+                ),
+                Icono(icono, size: 18, color: color),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    texto,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: color, fontWeight: negrita || elegida ? FontWeight.bold : null),
+                  ),
+                ),
+                if (detalle != null) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      detalle,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: apagada ? color : cs.onSurfaceVariant),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
