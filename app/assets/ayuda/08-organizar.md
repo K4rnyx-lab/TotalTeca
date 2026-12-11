@@ -1,67 +1,148 @@
 # Organizar el catálogo
 
+En este apartado se explica, paso a paso, cómo ordenar lo que tienes catalogado: crear grupos, cambiar nombres, mover, copiar, juntar, eliminar, deshacer y arrastrar. **Nada de esto toca tus discos**: solo cambia el catálogo. Y el archivo del catálogo no cambia hasta que pulsas **Guardar** (Ctrl+S).
+
 ## Grupos
 
-Los grupos son como carpetas para ordenar tus unidades («Música», «Copias», «Juegos de PC»…). Un grupo puede tener grupos dentro.
+Los grupos son como carpetas para ordenar tus unidades: por ejemplo «Música», «Copias de seguridad» o «Juegos de PC». Un grupo puede tener otros grupos dentro.
 
-- **Nuevo grupo** (Ctrl+G), o con el botón derecho **Nuevo grupo dentro…**.
-- Las unidades que no están en ningún grupo salen en **Sin grupo**. Con su botón derecho puedes **Mover todas a un grupo…**, **Copiar o mover todas a otro catálogo…** o **Eliminar todas del catálogo…** (pregunta antes).
+### Crear un grupo
 
-## Botón derecho
+1. En el árbol de la izquierda, pulsa sobre el **nombre del catálogo**.
+2. Pulsa **Nuevo grupo** en la barra de herramientas (o **Ctrl+G**). Para crearlo dentro de otro grupo, pulsa con el **botón derecho** sobre ese grupo y elige **Nuevo grupo dentro…**.
+3. Escribe el nombre, por ejemplo «Fotos», y pulsa **Crear**.
+4. Verás el grupo nuevo en el árbol, con un icono de carpeta.
 
-Sobre un grupo, una unidad, una carpeta o un archivo aparece un menú con lo que puedes hacer con él. Lo más habitual:
+Para quitarlo: **Ctrl+Z** (deshacer) o botón derecho → **Eliminar grupo…**.
+
+### Unidades sin grupo
+
+Las unidades que no están en ningún grupo salen juntas en **Sin grupo**. Con el botón derecho sobre «Sin grupo» tienes:
+
+- **Mover todas a un grupo…**: eliges el grupo (por ejemplo «Discos duros») y pasan todas allí.
+- **Copiar o mover todas a otro catálogo…**.
+- **Eliminar todas del catálogo…** (siempre pregunta antes).
+
+## El menú del botón derecho
+
+Pulsa con el **botón derecho** sobre un grupo, una unidad, una carpeta o un archivo y verás lo que puedes hacer con él. Lo que no se puede hacer en ese momento sale en gris.
 
 ![Botón derecho sobre una unidad](capturas/menu.png)
 
+- Sobre una **unidad**: Actualizar unidad, Comparar con lo catalogado, Crear informe de esta unidad, Copiar / Cortar / Pegar, Cambiar nombre, Mover a otro grupo, Juntar con otra unidad, Copiar o Mover a otro catálogo o grupo, Eliminar unidad del catálogo, Etiquetas, Valoración, Prestar, Ubicación y Propiedades.
+- Sobre un **grupo**: Nuevo grupo dentro, Añadir unidad a este grupo, Buscar duplicados en este grupo, Cambiar nombre, Mover a otro grupo, Copiar o mover a otro catálogo o grupo, Eliminar grupo y Propiedades.
+- Sobre una **carpeta o un archivo**: Abrir, Crear informe de esta carpeta, Copiar ruta, Cambiar nombre, Comentario y nombres alternativos, Etiquetas, Valoración y Propiedades.
 
-- **Copiar**, **Cortar** y **Pegar** (Ctrl+C, Ctrl+X, Ctrl+V), justo encima de «Cambiar nombre», como en el Explorador. Ver «Copiar, cortar y pegar» más abajo.
-- **Cambiar nombre…** (F2, o un clic sobre lo que ya está elegido, como en Windows).
-- **Mover a otro grupo…**, **Copiar** o **Mover a otro catálogo o grupo…**. Al copiar una carpeta a un grupo, pasa a ser una unidad nueva. Los grupos se copian o mueven enteros, con sus subgrupos y unidades.
-- **Juntar con otra unidad…** (en una unidad): su contenido pasa a la unidad o a la carpeta que elijas. El destino se elige en un árbol con todos los catálogos abiertos (cada uno con su nombre en negrita), sus grupos, unidades y carpetas: despliega con ▸ y pulsa donde quieras juntarla; arriba se lee **De:** y **A:** con la ruta completa. La unidad de origen sale en gris. Las carpetas con el mismo nombre se juntan en una; si un archivo está en las dos, se queda el más reciente; lo demás se añade. Puedes quitar después la unidad de origen para que quede una sola. Al copiar, mover, pegar o soltar una unidad donde ya hay otra con el mismo nombre, también se ofrece **Juntar con la existente**. Se deshace con Ctrl+Z.
-- **Eliminar…** (Supr): siempre pregunta antes. Solo se quita del catálogo; tus discos no se tocan. Al eliminar un grupo eliges entre eliminar solo el grupo (sus unidades pasan arriba) o el grupo y sus unidades.
-- **Etiquetas** y **Valoración** (ver [Etiquetas, estrellas y notas](#marcas)).
-- **Comentario y nombres alternativos…**: la búsqueda también encuentra el archivo por esos nombres.
-- **Prestar…** y **Ubicación ▸** (ver [Préstamos y ubicaciones](#prestamos)).
-- **Crear informe de esto…**, **Buscar duplicados…**, **Estadísticas…**.
-- **Copiar ruta**.
-- **Propiedades** (Alt+Intro): todos los datos (tamaño, fechas, número de serie, espacio libre, soporte, pistas de un CD, datos de audio y vídeo, carátula de un CD de audio…). Si hay carátula (CD de audio o canción con datos de MusicBrainz), sale fija a la izquierda y los datos a su derecha, en una o dos columnas según el ancho de la ventana; la lista de pistas va en su propia columna. Si no hay conexión a Internet, en su lugar se ve un disco gris.
+Etiquetas y Valoración se explican en [Etiquetas, estrellas y notas](#marcas); Prestar y Ubicación, en [Préstamos y ubicaciones](#prestamos).
 
-![Propiedades de una unidad](capturas/propiedades.png)
+## Cambiar el nombre
+
+1. Elige la unidad, grupo, carpeta o archivo (un clic).
+2. Pulsa **F2**, o vuelve a hacer **un clic** sobre el nombre ya elegido (como en el Explorador de Windows), o botón derecho → **Cambiar nombre…**.
+3. El nombre se vuelve editable en la misma fila. Escribe el nuevo, por ejemplo «Disco de fotos 2025», y pulsa **Intro**.
+4. Para dejarlo como estaba, pulsa **Esc** mientras escribes. Si ya lo habías cambiado, **Ctrl+Z**.
+
+## Mover a otro grupo
+
+1. Botón derecho sobre la unidad (o el grupo) → **Mover a otro grupo…**.
+2. En la ventana, elige el grupo de destino, por ejemplo «Copias de seguridad», o **Sin grupo**, y acepta.
+3. La unidad aparece ahora dentro de ese grupo.
+
+Se deshace con **Ctrl+Z**. Los grupos se mueven enteros, con sus subgrupos y unidades.
+
+## Copiar o mover a otro catálogo o grupo
+
+Sirve para pasar unidades, carpetas o grupos de un catálogo a otro (o a otro grupo del mismo).
+
+1. Botón derecho sobre la unidad → **Copiar a otro catálogo o grupo…** o **Mover a otro catálogo o grupo…** (en un grupo: **Copiar o mover a otro catálogo o grupo…**).
+2. Elige el **catálogo**: este, otro de los abiertos, otro guardado o uno nuevo.
+3. Elige el **grupo** de destino (o crea uno nuevo).
+4. La casilla **Quitar la unidad del origen (mover)** decide si se mueve (marcada) o se copia (sin marcar).
+5. Pulsa **Copiar** o **Mover**.
+
+Al copiar una **carpeta** a un grupo, pasa a ser una **unidad nueva** con el nombre de la carpeta. Si en el destino ya hay una unidad con el mismo nombre, eliges **Juntar con la existente**, **Cambiar el nombre a «Nombre (2)»** o **Cancelar**.
 
 ## Copiar, cortar y pegar
 
-Con grupos, unidades y carpetas, como en el Explorador de Windows:
+Funciona igual que en el Explorador de Windows, con grupos, unidades y carpetas.
 
-- **Ctrl+C** (Copiar) o **Ctrl+X** (Cortar) sobre lo que tengas elegido en el árbol o en la lista. Los archivos sueltos no se copian (TotalTeca lo avisa).
-- Elige dónde ponerlo (el catálogo, un grupo, «Sin grupo», o una unidad o carpeta de ese grupo) y pulsa **Ctrl+V** (Pegar). Sirve también para otro catálogo abierto.
-- Pegar **siempre pregunta** antes. Copiar y pegar en el mismo catálogo hace una copia («Nombre (2)» si hace falta); cortar y pegar la **mueve**.
-- Si donde pegas ya hay una unidad con el mismo nombre, eliges **Juntar con la existente**, **Cambiar el nombre a «Nombre (2)»** o Cancelar.
+**Ejemplo: copiar la unidad «Pendrive azul» al grupo «Copias».**
 
-Mientras escribes en una casilla de texto, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z y Ctrl+Y son del texto.
+1. Pulsa sobre «Pendrive azul» en el árbol o en la lista.
+2. Pulsa **Ctrl+C** (o botón derecho → **Copiar**). Para moverla en vez de copiarla, usa **Ctrl+X** (**Cortar**).
+3. Pulsa sobre el grupo «Copias». También vale el catálogo, «Sin grupo», una unidad o carpeta de ese grupo, o incluso otro catálogo abierto.
+4. Pulsa **Ctrl+V** (o botón derecho → **Pegar**).
+5. TotalTeca **pregunta siempre** antes de pegar: acepta para pegar o pulsa **Cancelar** para no hacer nada.
+6. Verás la copia dentro de «Copias». Si la copia queda junto al original, se llama «Pendrive azul (2)».
+
+Si donde pegas ya hay una unidad con ese nombre, eliges **Juntar con la existente**, **Cambiar el nombre a «Nombre (2)»** o **Cancelar**. Los **archivos sueltos** no se copian (TotalTeca lo avisa).
+
+Mientras escribes en una casilla de texto, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z y Ctrl+Y actúan sobre el texto, no sobre el catálogo.
+
+## Juntar dos unidades
+
+Útil cuando tienes el mismo disco catalogado dos veces, o dos partes de algo que quieres ver como una sola unidad.
+
+**Ejemplo: juntar «Fotos 2024 (copia)» con «Fotos 2024».**
+
+1. Botón derecho sobre «Fotos 2024 (copia)» → **Juntar con otra unidad…**.
+2. Se abre un árbol con todos los catálogos abiertos (el nombre de cada uno en negrita), sus grupos, unidades y carpetas. La unidad de origen sale en gris. Despliega con **▸** lo que necesites.
+3. Pulsa sobre «Fotos 2024» (o sobre una carpeta suya, si quieres que el contenido vaya allí). Arriba se lee **De:** y **A:** con la ruta completa: comprueba que es lo que quieres.
+4. Pulsa **Juntar**.
+5. Las carpetas con el mismo nombre se juntan en una; si un archivo está en las dos, se queda el más reciente; lo demás se añade.
+6. Después puedes eliminar «Fotos 2024 (copia)» para que quede una sola.
+
+Se deshace con **Ctrl+Z** (todo de una vez).
+
+## Eliminar del catálogo
+
+1. Elige lo que quieres quitar y pulsa **Supr** (o botón derecho → **Eliminar…**).
+2. **Siempre pregunta antes**. Lee el aviso y pulsa **Eliminar** o **Cancelar**.
+3. Al eliminar un **grupo**, eliges **Eliminar solo el grupo** (sus unidades pasan al nivel de arriba) o **Eliminar el grupo y sus unidades**.
+
+Solo se quita del catálogo: **tus discos y archivos no se tocan**. Si te equivocas, **Ctrl+Z**.
+
+## Comentario y nombres alternativos
+
+1. En un archivo o carpeta, botón derecho → **Comentario y nombres alternativos…**.
+2. Escribe un comentario («Película vista en 2023») y, si quieres, nombres alternativos (por ejemplo «El Padrino» para «The Godfather.mkv»).
+3. Pulsa **Aceptar**.
+
+La búsqueda también encontrará el archivo por esos nombres.
+
+## Propiedades
+
+1. Elige algo y pulsa **Alt+Intro** (o botón derecho → **Propiedades**).
+2. Verás todos sus datos: tamaño, fechas, número de serie, espacio libre, soporte, pistas de un CD, datos de audio y vídeo…
+3. Si hay **carátula** (CD de audio o canción con datos de MusicBrainz), sale fija a la izquierda y los datos a su derecha, en una o dos columnas según el ancho de la ventana; la lista de pistas va en su propia columna. Sin conexión a Internet, en lugar de la carátula se ve un disco gris.
+4. Ciérrala con **Cerrar** o con **Esc**.
+
+![Propiedades de una unidad](capturas/propiedades.png)
 
 ## Deshacer y rehacer
 
-**Ctrl+Z** deshace el último cambio del catálogo y **Ctrl+Y** (o Ctrl+Mayús+Z) lo vuelve a hacer. También con las flechas de la barra de herramientas; al pasar el ratón dicen qué se deshace.
-
-- No pregunta, como en Word: abajo sale un aviso («Deshecho: «Crear el grupo «Fotos»»») con el botón **Rehacer** (y, después de rehacer, **Deshacer**).
+- **Ctrl+Z** deshace el último cambio del catálogo; **Ctrl+Y** (o Ctrl+Mayús+Z) lo vuelve a hacer. También con las **flechas** de la barra de herramientas: al pasar el ratón por encima dicen qué se deshace.
+- No pregunta, como en Word: abajo sale un aviso («Deshecho: Crear el grupo «Fotos»») con el botón **Rehacer** (y, después de rehacer, **Deshacer**).
 - Se pueden deshacer las **20 últimas acciones** de cada catálogo abierto, también después de guardar.
-- Lo que se hace de una vez (añadir una unidad con su grupo nuevo y los datos de MusicBrainz, copiar un grupo entero, juntar, unir catálogos, eliminar varias cosas…) se deshace de una vez.
+- Lo que se hace de una vez (añadir una unidad con su grupo nuevo y sus datos de MusicBrainz, copiar un grupo entero, juntar, unir catálogos, eliminar varias cosas…) se deshace de una vez.
 
 ## Ordenar
 
-Encima del árbol, el menú **Ordenar** decide cómo se ordenan grupos y unidades:
-
-- **Nombre** (alfabético), **Tamaño**, **Fecha**, **Tipo** (soporte).
-- **Manual**: el orden que tú pongas arrastrando.
+1. Encima del árbol, pulsa el menú **Ordenar**.
+2. Elige cómo se ordenan grupos y unidades: **Nombre** (alfabético), **Tamaño**, **Fecha**, **Tipo** (soporte) o **Manual** (el orden que tú pongas arrastrando).
+3. El árbol se reordena al momento y el programa lo recuerda.
 
 ## Arrastrar (el candado)
 
-Para no mover nada sin querer, arrastrar está **fijado** por defecto. Pulsa el **candado** de encima del árbol para desbloquearlo. Con el candado abierto, cada fila tiene a la izquierda un **asa ⠿**: arrastra desde ella.
+Para no mover nada sin querer, arrastrar está **fijado** por defecto.
 
-- Arrastra un grupo o una unidad **sobre** otro grupo, sobre «Sin grupo» o sobre el catálogo para moverlo allí. Al soltar, TotalTeca **pregunta** antes de hacer nada (Cancelar no cambia nada).
-- Si pasas con algo arrastrado por encima de una rama cerrada, se despliega al poco (como en el Explorador).
-- Arrastra una unidad, una carpeta o un grupo entero a **otro catálogo abierto**: pregunta si quieres **Copiar** o **Mover**. Si allí ya hay una unidad con ese nombre, ofrece **Juntar con la existente** o **Cambiar el nombre a «Nombre (2)»**; si hay un grupo con ese nombre, **Juntar con el existente** o cambiarle el nombre.
-- Con el orden **Manual**, suelta en el **borde de arriba o de abajo** de otra fila del mismo nivel para colocarla antes o después (esto no pregunta: solo cambia el orden).
-- Arrastra un catálogo arriba o abajo para cambiar el orden de los catálogos abiertos.
+1. Pulsa el **candado** de encima del árbol para abrirlo. Cada fila muestra a la izquierda un **asa ⠿**.
+2. Pulsa sobre el asa de la fila que quieres mover y, sin soltar, llévala adonde quieras. Una línea o un recuadro indica dónde caerá. Si pasas por encima de una rama cerrada, se despliega al poco (como en el Explorador).
+3. Suelta el botón:
+   - **Sobre otro grupo**, sobre «Sin grupo» o sobre el catálogo: TotalTeca pregunta si quieres moverlo allí. Aceptar lo mueve; **Cancelar** no cambia nada.
+   - **Sobre otro catálogo abierto**: eliges **Copiar**, **Mover** o **Cancelar**. Si allí ya hay una unidad (o un grupo) con ese nombre, ofrece **Juntar con la existente** o cambiarle el nombre.
+   - Con el orden **Manual**, en el **borde de arriba o de abajo** de otra fila del mismo nivel: la coloca antes o después (esto no pregunta: solo cambia el orden).
+   - Un **catálogo** arrastrado arriba o abajo cambia el orden de los catálogos abiertos.
+4. Cuando termines, vuelve a pulsar el candado para fijarlo.
 
-Mientras arrastras, una línea o un recuadro indica dónde caerá. Vuelve a pulsar el candado para fijarlo.
+Todo lo que se hace arrastrando se deshace con **Ctrl+Z**.
