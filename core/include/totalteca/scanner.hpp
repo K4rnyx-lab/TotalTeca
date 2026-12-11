@@ -104,6 +104,7 @@ struct UnitComparison {
     // Nuevos (solo en el disco), eliminados (solo en el catálogo) y archivos cambiados
     // (tamaño o fecha distintos), ordenados por ruta.
     std::vector<ComparedItem> added, removed, changed;
+    std::vector<ComparedItem> same;  // iguales (también ordenados por ruta)
     int64_t unchanged = 0;        // carpetas y archivos iguales
     int64_t unchanged_bytes = 0;  // tamaño de los archivos iguales
     bool scope_mismatch = false;  // ver UpdatePlan

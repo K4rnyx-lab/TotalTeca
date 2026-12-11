@@ -127,6 +127,7 @@ void main() {
     expect(r.cambiados.single.tamanoAntes, 5000);
     expect(r.cambiados.single.carpeta, r'\Fotos');
     expect(r.iguales, 1); // la carpeta Fotos
+    expect(r.igualesLista.single.ruta, 'Fotos');
     expect(r.sinCambios, isFalse);
     expect(c.cambiosSinGuardar, isFalse); // comparar no cambia el catálogo
     await c.actualizarUnidad(datos.path, u);
@@ -134,7 +135,7 @@ void main() {
     e.cerrarTodos();
   });
 
-  testWidgets('pantalla de comparación: filtros y botón Actualizar', (tester) async {
+  testWidgets('pantalla de comparación: pestañas y botón Actualizar', (tester) async {
     tester.view.physicalSize = const Size(1600, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -169,11 +170,25 @@ void main() {
     expect(find.text('Ya no están (1)'), findsOneWidget);
     expect(find.text('nuevo.txt'), findsOneWidget);
     expect(find.text('notas.txt'), findsOneWidget);
-    // Quitar «Nuevos» deja solo lo eliminado.
-    await tester.tap(find.text('Nuevos (1)'));
+    // Pestañas: «Todas» enseña todo (también lo igual); «Ya no están» solo lo eliminado; «Cambiados» (0) está en gris
+    // y no se elige; «Iguales» tiene su lista.
+    expect(find.textContaining('Todas ('), findsOneWidget);
+    if (const bool.fromEnvironment('CAPTURAS')) {
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('capturas/comparar.png'));
+    }
+    expect(find.text('Fotos'), findsWidgets);
+    await tester.tap(find.text('Ya no están (1)'));
     await tester.pump();
     expect(find.text('nuevo.txt'), findsNothing);
     expect(find.text('notas.txt'), findsOneWidget);
+    await tester.tap(find.text('Cambiados (0)'));
+    await tester.pump();
+    expect(find.text('notas.txt'), findsOneWidget);
+    await tester.tap(find.textContaining('Iguales ('));
+    await tester.pump();
+    expect(find.text('notas.txt'), findsNothing);
+    expect(find.text('Fotos'), findsWidgets);
+    expect(find.text('Igual'), findsWidgets);
     await tester.tap(find.text('Actualizar la unidad…'));
     await tester.pumpAndSettle();
     expect(actualizar, isTrue);

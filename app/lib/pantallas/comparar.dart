@@ -48,7 +48,8 @@ Future<void> compararUnidad(BuildContext context, EstadoApp e, {Unidad? unidad, 
   }
 }
 
-/// Resultado de la comparación, con filtros (Nuevos, Eliminados, Cambiados) y búsqueda por nombre.
+/// Resultado de la comparación, con pestañas (Todas, Nuevos, Ya no están, Cambiados, Iguales) y búsqueda
+/// por nombre. Las pestañas sin nada salen en gris.
 class DialogoComparacion extends StatefulWidget {
   const DialogoComparacion({super.key, required this.estado, required this.comparacion});
   final EstadoApp estado;
@@ -59,16 +60,33 @@ class DialogoComparacion extends StatefulWidget {
 
 class _DialogoComparacionState extends State<DialogoComparacion> {
   Comparacion get r => widget.comparacion;
-  final Set<Diferencia> _ver = {...Diferencia.values};
+
+  /// Pestaña elegida: null = Todas.
+  Diferencia? _ver;
   bool _carpetas = true;
   String _texto = '';
 
+  List<ElementoComparado> _lista(Diferencia d) => switch (d) {
+    Diferencia.nuevo => r.nuevos,
+    Diferencia.eliminado => r.eliminados,
+    Diferencia.cambiado => r.cambiados,
+    Diferencia.igual => r.igualesLista,
+  };
+
+  int _cuantos(Diferencia? d) => switch (d) {
+    null => r.nNuevos + r.nEliminados + r.nCambiados + r.iguales,
+    Diferencia.nuevo => r.nNuevos,
+    Diferencia.eliminado => r.nEliminados,
+    Diferencia.cambiado => r.nCambiados,
+    Diferencia.igual => r.iguales,
+  };
+
   List<ElementoComparado> get _filas {
     final t = _texto.trim().toLowerCase();
+    // En «Todas», primero las diferencias y al final los iguales.
     return [
-      if (_ver.contains(Diferencia.nuevo)) ...r.nuevos,
-      if (_ver.contains(Diferencia.eliminado)) ...r.eliminados,
-      if (_ver.contains(Diferencia.cambiado)) ...r.cambiados,
+      for (final d in Diferencia.values)
+        if (_ver == null || _ver == d) ..._lista(d),
     ].where((x) => (_carpetas || !x.esCarpeta) && (t.isEmpty || x.ruta.toLowerCase().contains(t))).toList();
   }
 
@@ -81,27 +99,62 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
           : x.cambiaTamano
           ? 'Cambiado (tamaño)'
           : 'Cambiado (fecha)',
+    Diferencia.igual => 'Igual',
   };
 
   static IconData _icono(Diferencia d) => switch (d) {
     Diferencia.nuevo => Icons.add_circle_outline,
     Diferencia.eliminado => Icons.remove_circle_outline,
     Diferencia.cambiado => Icons.change_circle_outlined,
+    Diferencia.igual => Icons.check_circle_outline,
   };
 
   Color _color(BuildContext context, Diferencia d) => switch (d) {
     Diferencia.nuevo => Colors.green.shade700,
     Diferencia.eliminado => Theme.of(context).colorScheme.error,
     Diferencia.cambiado => Colors.orange.shade800,
+    Diferencia.igual => Theme.of(context).colorScheme.onSurface,
   };
 
-  Widget _filtro(Diferencia d, String texto, int n) => FilterChip(
-    avatar: Icono(_icono(d), size: 18, color: _color(context, d)),
-    label: Text('$texto (${miles(n)})'),
-    selected: _ver.contains(d),
-    showCheckmark: false,
-    onSelected: (v) => setState(() => v ? _ver.add(d) : _ver.remove(d)),
-  );
+  /// Pestaña: la elegida, rellena y con borde de color; las que no tienen nada, en gris (y no se eligen).
+  Widget _pestana(Diferencia? d, String texto) {
+    final cs = Theme.of(context).colorScheme;
+    final n = _cuantos(d);
+    final elegida = _ver == d;
+    final vacia = n == 0;
+    final color = vacia ? cs.outline : (d == null ? cs.primary : _color(context, d));
+    return Padding(
+      padding: const EdgeInsets.only(right: 4),
+      child: Material(
+        color: elegida ? cs.secondaryContainer : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+          side: BorderSide(color: elegida ? color : cs.outlineVariant, width: elegida ? 2 : 1),
+        ),
+        child: InkWell(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+          onTap: vacia || elegida ? null : () => setState(() => _ver = d),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icono(d == null ? Icons.list_alt : _icono(d), size: 18, color: color),
+                const SizedBox(width: 6),
+                Text(
+                  '$texto (${miles(n)})',
+                  style: TextStyle(
+                    color: vacia ? cs.outline : cs.onSurface,
+                    fontWeight: elegida ? FontWeight.bold : FontWeight.normal,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -135,24 +188,34 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
                   [
                     if (r.otroOrigen) r.aviso,
                     if (r.errores > 0) 'No se ha podido leer ${cuenta(r.errores, 'elemento', 'elementos')}.',
-                    if (r.recortada) 'Hay demasiadas diferencias: se ven las 100.000 primeras de cada tipo.',
+                    if (r.recortada) 'Hay demasiados elementos: se ven los 100.000 primeros de cada pestaña.',
                   ].join(' '),
                 ),
               ),
             ],
+            const SizedBox(height: 8),
+            // Pestañas: si no caben en una línea, pasan a la siguiente.
+            Wrap(
+              runSpacing: 4,
+              children: [
+                _pestana(null, 'Todas'),
+                _pestana(Diferencia.nuevo, 'Nuevos'),
+                _pestana(Diferencia.eliminado, 'Ya no están'),
+                _pestana(Diferencia.cambiado, 'Cambiados'),
+                _pestana(Diferencia.igual, 'Iguales'),
+              ],
+            ),
+            const Divider(height: 1),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                _filtro(Diferencia.nuevo, 'Nuevos', r.nNuevos),
-                _filtro(Diferencia.eliminado, 'Ya no están', r.nEliminados),
-                _filtro(Diferencia.cambiado, 'Cambiados', r.nCambiados),
-                Chip(
-                  avatar: Icono(Icons.check_circle_outline, size: 18, color: cs.primary),
-                  label: Text('Iguales: ${miles(r.iguales)} (${tamanoLegible(r.bytesIguales)})'),
-                ),
+                if (_ver == Diferencia.igual)
+                  Text(
+                    '${cuenta(r.iguales, 'elemento igual', 'elementos iguales')}, ${tamanoLegible(r.bytesIguales)}.',
+                  ),
                 FilterChip(
                   label: const Text('Mostrar carpetas'),
                   selected: _carpetas,
@@ -177,7 +240,7 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
                 estado: widget.estado,
                 prefijo: 'cmp',
                 filas: _filas,
-                vacia: r.sinCambios ? 'No hay diferencias.' : 'Nada con estos filtros.',
+                vacia: 'Nada con estos filtros.',
                 colorTexto: (context, x) => _color(context, x.diferencia),
                 ayuda: (x) => [
                   '${_que(x)}: ${x.ruta.replaceAll('/', '\\')}',
