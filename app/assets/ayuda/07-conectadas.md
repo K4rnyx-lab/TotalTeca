@@ -15,6 +15,26 @@ Debajo del árbol (y en la pantalla de Inicio) está el panel **Unidades conecta
 
 El panel se puede plegar con la flecha de su título.
 
+## Ejemplos paso a paso
+
+**Añadir un disco que todavía no está en el catálogo** (por ejemplo «Disco USB 2 TB»):
+
+1. Abre el catálogo donde quieres guardarlo.
+2. En el panel, haz un clic sobre «Disco USB 2 TB» y elige **Añadir al catálogo…**.
+3. Revisa el nombre y el grupo en la ventana de lectura (ver [Añadir y actualizar unidades](#anadir)) y pulsa **Añadir**.
+4. En el panel, la unidad pasa a decir que ya está en el catálogo.
+
+**Actualizar un pendrive al que has copiado cosas nuevas:**
+
+1. Conéctalo. En el panel (y en el aviso de arriba) se ve que ya está catalogado.
+2. Haz un clic sobre él y elige **Actualizar**.
+3. TotalTeca lo vuelve a leer y te dice qué hay nuevo, cambiado y quitado.
+
+**Quitar un pendrive con seguridad:**
+
+1. Haz un clic sobre él y elige **Quitar con seguridad** (en un CD o DVD: **Expulsar**).
+2. Cuando Windows lo permita, desaparece del panel y ya puedes desconectarlo.
+
 ## Orden
 
 Con el botón de ordenar del panel eliges:
