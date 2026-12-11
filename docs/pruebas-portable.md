@@ -361,3 +361,7 @@ el tutorial.
   árbol → todos los menús del botón derecho pasan por `menuUnico` (no se abre uno si ya hay otro abierto) y el del
   hueco sale al soltar.
 - Pedido (n142): en el árbol, los grupos muestran solo el número de unidades → hecho (elegido por el usuario): «3 unid. · 786 GB» en grupos, «Sin grupo» y la fila del catálogo.
+- 17 Bien (con la casilla «Quitar…» marcada). 20 Bien: mover todas, copiar al original y deshacer allí, eliminar todas
+  (con confirmación) y Ctrl+Z. Al abrir el menú de «Sin grupo» salía primero el del hueco (ya arreglado).
+- Pedido: la ayuda tiene que explicarlo todo muy bien y paso a paso (como estas guías). Pendiente antes de la
+  próxima portable.
