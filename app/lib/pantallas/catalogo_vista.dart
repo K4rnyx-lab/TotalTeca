@@ -445,11 +445,11 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           Icons.folder_special_outlined,
           hijos.isNotEmpty || us.isNotEmpty,
           detalle: () {
-            final n = e.unidadesDeGrupo(g.id, conSubgrupos: true).length;
+            final r = resumenUnidades(e.unidadesDeGrupo(g.id, conSubgrupos: true));
             final f = widget.estado.ajustes.ordenArbol == OrdenArbol.fecha && fechaGrupo(g).isNotEmpty
                 ? fechaIsoLegible(fechaGrupo(g)).split(' ').first
                 : null;
-            return [?f, if (n > 0) '$n'].isEmpty ? null : [?f, if (n > 0) '$n'].join(' · ');
+            return [?f, ?r].isEmpty ? null : [?f, ?r].join(' · ');
           }(),
           enGrupo: g.padre,
         ),
@@ -472,8 +472,11 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
         e.catalogo?.nombre ?? 'Catálogo',
         Icons.library_books_outlined,
         true,
-        // Con varios catálogos abiertos, se ve cuál tiene cambios sin guardar.
-        detalle: e.catalogo?.cambiosSinGuardar ?? false ? 'sin guardar' : null,
+        // Tamaño de todo el catálogo y, con varios abiertos, cuál tiene cambios sin guardar.
+        detalle: () {
+          final l = [?resumenUnidades(e.unidades), if (e.catalogo?.cambiosSinGuardar ?? false) 'sin guardar'];
+          return l.isEmpty ? null : l.join(' · ');
+        }(),
       ),
     );
     if (abiertos.contains('r')) {
@@ -491,7 +494,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
             'Sin grupo',
             Icons.inventory_2_outlined,
             true,
-            detalle: '${sueltas.length}',
+            detalle: resumenUnidades(sueltas),
           ),
         );
         if (abiertos.contains('r/s')) {
@@ -1917,6 +1920,13 @@ class _Elemento {
 
   /// Ruta en el árbol de los grupos (para desplegarlo al entrar).
   final String? rutaArbol;
+}
+
+/// En el árbol, junto a un catálogo o grupo: «3 unid. · 786 GB» (null si no tiene unidades).
+String? resumenUnidades(List<Unidad> us) {
+  if (us.isEmpty) return null;
+  final total = us.fold<int>(0, (s, u) => s + u.usado);
+  return [cuenta(us.length, 'unid.', 'unid.'), if (total > 0) tamanoLegible(total)].join(' · ');
 }
 
 /// Ancho de la franja de la derecha donde está la barra de desplazamiento vertical.
