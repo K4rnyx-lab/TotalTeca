@@ -8,6 +8,8 @@ import '../estado.dart';
 import 'acciones.dart';
 import 'arrastrar.dart';
 import 'destino.dart';
+import 'juntar.dart' show unidadConNombre;
+import '../nucleo/modelos.dart' show Unidad;
 
 /// Lo copiado o cortado (hasta que se pegue lo cortado, o se copie o corte otra cosa).
 class Portapapeles {
@@ -140,7 +142,16 @@ Future<void> _duplicar(BuildContext context, EstadoApp e, Arrastre o, Nodo desti
     _aviso(context, 'Un grupo no puede ir en «Sin grupo»: elige el catálogo u otro grupo.');
     return;
   }
-  if (!await confirmar(
+  // Una unidad con el mismo nombre ya en el destino (p. ej. al pegar dos veces): se ofrece juntarla con
+  // la existente o hacer la copia con otro nombre.
+  Unidad? juntarCon;
+  var nombreCopia = esGrupo ? '' : o.texto;
+  if (!esGrupo && unidadConNombre(c, grupo, o.texto) != null) {
+    final r = await nombreSinChoque(context, c, grupo, o.texto, donde, juntar: true);
+    if (r == null || !context.mounted) return;
+    juntarCon = r.juntarCon;
+    nombreCopia = r.nombre;
+  } else if (!await confirmar(
     context,
     'Pegar una copia',
     '¿Copiar $que en $donde?\n\nSe crea una copia en el catálogo; los archivos de tus discos no se tocan.',
@@ -149,6 +160,22 @@ Future<void> _duplicar(BuildContext context, EstadoApp e, Arrastre o, Nodo desti
     return;
   }
   if (!context.mounted) return;
+  if (juntarCon != null) {
+    final id = (o.nodo as NodoUnidad).id;
+    final en = juntarCon;
+    try {
+      await e.enTarea(
+        'Juntando $que con la existente…',
+        () => c.agrupar('Juntar $que con «${en.nombre}»', () => c.juntarEn(c, id, en: en.id)),
+      );
+    } catch (err) {
+      if (context.mounted) await mostrarError(context, err);
+      return;
+    }
+    e.recargarSesion(o.sesion, conservarCarpeta: true);
+    if (context.mounted) _aviso(context, 'Hecho: $que juntada con «${en.nombre}» en $donde (sin guardar todavía).');
+    return;
+  }
   try {
     if (esGrupo) {
       final g = o.sesion.grupo((o.nodo as NodoGrupo).id);
@@ -159,7 +186,7 @@ Future<void> _duplicar(BuildContext context, EstadoApp e, Arrastre o, Nodo desti
       }
       await e.enTarea('Copiando $que…', () => copiarArbolDeGrupo(o.sesion, g, c, grupo, nombre: nombre));
     } else {
-      final nombre = nombreLibreUnidad(c, grupo, o.texto);
+      final nombre = nombreCopia;
       final id = (o.nodo as NodoUnidad).id;
       await e.enTarea(
         'Copiando $que…',

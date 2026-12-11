@@ -148,6 +148,18 @@ void main() {
     expect(e.unidadesDeGrupo(g).map((x) => x.nombre), ['Disco A']);
     expect(c.historial.deshacer, 'Copiar «Disco A»');
 
+    // Pegar otra vez en «Fotos», donde ya hay una «Disco A»: ofrece juntarla con la existente.
+    await atajo(LogicalKeyboardKey.keyV);
+    expect(find.text('Ya hay una unidad con ese nombre'), findsOneWidget);
+    expect(find.text('Cambiar el nombre a «Disco A (2)»'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Juntar con la existente'));
+    await esperar();
+    expect(e.unidades.length, 2); // no se crea «Disco A (2)»
+    expect(c.historial.deshacer, startsWith('Juntar «Disco A»'));
+    await atajo(LogicalKeyboardKey.keyZ);
+    await esperar();
+    expect(c.historial.deshacer, 'Copiar «Disco A»');
+
     // Cortar la original (en «Sin grupo») y pegarla en «Fotos»: la mueve.
     e.seleccionar(NodoUnidad(u));
     await atajo(LogicalKeyboardKey.keyX);
