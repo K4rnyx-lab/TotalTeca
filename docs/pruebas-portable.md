@@ -384,3 +384,8 @@ el tutorial.
   → arreglado: con carpetas elegidas ya no sale «Unidad completa», y «Usado» pasa a «Usado (lo leído)».
 - Pedido: la ficha rápida no deja claro a qué se refiere cada dato → elegido: por apartados («Disco», «Lo
   catalogado», «Espacio del disco» con barra ocupado/libre), nombres claros y explicación al pasar el ratón.
+- 25 Bien: CD «Hevia - Al otro lado: Al otru llau» (3 ediciones en MusicBrainz, elegida una), grupo nuevo «CD de
+  audio» propuesto, pistas con título/artista/álbum/año/duración, Propiedades con carátula, género y código de
+  barras. Pedidos: grupos e iconos por tipo de multimedia (CD de audio, películas en DVD/Blu-ray/Video CD,
+  datos…; opciones por consultar al hacerlo); las pistas llevan icono de documento (→ nota musical). El menú de
+  columnas no salía en el hueco vacío de la cabecera → arreglado. Menú doble del vídeo: ya arreglado (`menuUnico`).
