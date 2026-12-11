@@ -11,7 +11,7 @@ ratón y tutorial → instalador.
 3. ✅ Arrastrar y soltar en el árbol: preguntar «Mover / Copiar / Cancelar» al soltar (punto 19).
 4. ✅ Textos: «Guardar los catálogos abiertos como colección…» y «Abrirlo junto a los abiertos» (antes «Añadirlo a los abiertos»).
 5. ✅ Clic en el hueco del árbol: que deje de verse resaltado el último catálogo elegido (punto 9).
-6. Ventana «Añadir unidad o carpeta» entera, sin barra de desplazamiento (en dos columnas, más compacta).
+6. ✅ Ventana «Añadir unidad o carpeta» entera, sin barra de desplazamiento (en dos columnas, más compacta).
 7. Regla para todo el programa: Esc cierra siempre lo que está en primer plano, y lo que se abre con un clic normal
    (menú, lista desplegable, mensaje) se cierra con otro clic, en el mismo botón o fuera.
 
