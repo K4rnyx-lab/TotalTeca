@@ -233,6 +233,12 @@ TT_API int tt_report_stats(TTCatalog* c, const char* format, const char* out_pat
  * 16 grupos, 32 años, 64 unidades más grandes) y las barras y el orden por número de archivos
  * (by_files != 0) o por tamaño. Word, LibreOffice Writer, RTF, HTML y texto llevan la columna «Gráfico». */
 TT_API int tt_report_stats_ex(TTCatalog* c, const char* format, const char* out_path, unsigned sections, int by_files);
+/* Igual, con el gráfico de cada apartado tal como se ve en pantalla (PNG dibujados por la ventana). images: una
+ * línea por gráfico, "bit<TAB>ancho<TAB>alto<TAB>ruta del PNG" (ancho y alto en píxeles, dibujado al doble).
+ * Word, LibreOffice Writer, RTF y HTML los llevan debajo del título de cada apartado (y entonces no la
+ * columna de barras); texto lleva las barras; Excel, Calc y CSV, solo cifras. */
+TT_API int tt_report_stats_img(TTCatalog* c, const char* format, const char* out_path, unsigned sections, int by_files,
+                               const char* images);
 /* Ubicaciones (dónde está guardado cada disco). Solo cambian el catálogo. tt_units da
  * "location" (nombre) y "location_id" (0 = sin ubicación) de cada unidad.
  * tt_locations: [{"id","name","description","units"}] (units = cuántas unidades hay en ella), por nombre. */

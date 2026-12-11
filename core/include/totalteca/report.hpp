@@ -59,6 +59,15 @@ struct ReportTable {
     std::vector<double> row_bar;
     std::string bar_header = "Gráfico";
     int bar_column = -1;  // interno: columna donde se dibuja (la pone el exportador)
+    // Opcional: imágenes PNG (p. ej. los gráficos de Estadísticas tal como se ven en pantalla), cada una
+    // en una fila propia justo debajo de la fila [row]. Word, LibreOffice Writer, RTF y HTML las llevan
+    // (y entonces no la columna de barras); texto, CSV, Excel y Calc, no.
+    struct Image {
+        size_t row = 0;
+        std::string png;           // bytes del archivo PNG
+        int width = 0, height = 0;  // en píxeles (dibujadas al doble de resolución: se muestran a la mitad)
+    };
+    std::vector<Image> images;
 };
 
 struct UnitsReportOptions {

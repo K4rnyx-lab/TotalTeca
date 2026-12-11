@@ -1046,6 +1046,41 @@ std::string cell_at(const std::vector<std::string>& r, size_t i) { return i < r.
 
 // --- XLSX (Excel) ---
 
+std::string base64(const std::string& in) {
+    static const char* t = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string o;
+    o.reserve((in.size() + 2) / 3 * 4);
+    size_t i = 0;
+    for (; i + 2 < in.size(); i += 3) {
+        const unsigned v = (static_cast<unsigned char>(in[i]) << 16) | (static_cast<unsigned char>(in[i + 1]) << 8) |
+                           static_cast<unsigned char>(in[i + 2]);
+        o += t[v >> 18];
+        o += t[(v >> 12) & 63];
+        o += t[(v >> 6) & 63];
+        o += t[v & 63];
+    }
+    if (i < in.size()) {
+        unsigned v = static_cast<unsigned char>(in[i]) << 16;
+        if (i + 1 < in.size()) v |= static_cast<unsigned char>(in[i + 1]) << 8;
+        o += t[v >> 18];
+        o += t[(v >> 12) & 63];
+        o += i + 1 < in.size() ? t[(v >> 6) & 63] : '=';
+        o += '=';
+    }
+    return o;
+}
+
+// Tamaño en que se muestra una imagen (dibujada al doble): la mitad de sus píxeles, sin pasar de
+// [max_px] de ancho (a 96 puntos por pulgada).
+std::pair<double, double> image_px(const ReportTable::Image& im, double max_px) {
+    double w = im.width / 2.0, h = im.height / 2.0;
+    if (w > max_px && w > 0) {
+        h = h * max_px / w;
+        w = max_px;
+    }
+    return {w, h};
+}
+
 std::string xlsx_col(size_t i) {
     std::string s;
     for (size_t n = i + 1; n > 0; n = (n - 1) / 26) s.insert(s.begin(), static_cast<char>('A' + (n - 1) % 26));
@@ -1239,8 +1274,33 @@ std::string render_docx(const ReportTable& t) {
             }
             body += "</w:tr>";
         };
+        // Imagen en una fila con una sola celda que ocupa todo el ancho.
+        int img_n = 0;
+        auto image_row = [&](const ReportTable::Image& im) {
+            ++img_n;
+            const auto [w, h] = image_px(im, (text_w - 160) / 15.0);  // veinteavos de punto → píxeles
+            const long cx = static_cast<long>(w * 9525), cy = static_cast<long>(h * 9525);
+            const std::string id = std::to_string(img_n);
+            body += "<w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w=\"" + std::to_string(text_w) +
+                    "\" w:type=\"dxa\"/><w:gridSpan w:val=\"" + std::to_string(ncols) + "\"/></w:tcPr>"
+                    "<w:p><w:pPr><w:spacing w:before=\"60\" w:after=\"60\"/><w:jc w:val=\"center\"/></w:pPr><w:r><w:drawing>"
+                    "<wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"" + std::to_string(cx) +
+                    "\" cy=\"" + std::to_string(cy) + "\"/><wp:docPr id=\"" + id + "\" name=\"Gráfico " + id + "\"/>"
+                    "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">"
+                    "<a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">"
+                    "<pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">"
+                    "<pic:nvPicPr><pic:cNvPr id=\"" + id + "\" name=\"grafico" + id + ".png\"/><pic:cNvPicPr/></pic:nvPicPr>"
+                    "<pic:blipFill><a:blip r:embed=\"rIdImg" + id + "\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>"
+                    "<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"" + std::to_string(cx) + "\" cy=\"" +
+                    std::to_string(cy) + "\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>"
+                    "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:tc></w:tr>";
+        };
         row(t.headers, 1);
-        for (size_t k = 0; k < t.rows.size(); ++k) row(t.rows[k], t.bold_row(k) ? 3 : 0);
+        for (size_t k = 0; k < t.rows.size(); ++k) {
+            row(t.rows[k], t.bold_row(k) ? 3 : 0);
+            for (auto& im : t.images)
+                if (im.row == k) image_row(im);
+        }
         if (!t.totals.empty()) row(t.totals, 2);
         body += "</w:tbl>";
     }
@@ -1255,6 +1315,7 @@ std::string render_docx(const ReportTable& t) {
 
     std::string document = std::string(kXmlHead) +
         "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" "
+        "xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" "
         "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"><w:body>" +
         body + "</w:body></w:document>";
 
@@ -1263,6 +1324,7 @@ std::string render_docx(const ReportTable& t) {
         "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
         "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
         "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+        "<Default Extension=\"png\" ContentType=\"image/png\"/>"
         "<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/>"
         "</Types>");
     z.add("_rels/.rels", std::string(kXmlHead) +
@@ -1270,6 +1332,18 @@ std::string render_docx(const ReportTable& t) {
         "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/>"
         "</Relationships>");
     z.add("word/document.xml", document);
+    if (!t.images.empty()) {
+        std::string rels = std::string(kXmlHead) +
+            "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">";
+        for (size_t i = 0; i < t.images.size(); ++i) {
+            const std::string id = std::to_string(i + 1);
+            rels += "<Relationship Id=\"rIdImg" + id +
+                    "\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" "
+                    "Target=\"media/grafico" + id + ".png\"/>";
+            z.add("word/media/grafico" + id + ".png", t.images[i].png, false);
+        }
+        z.add("word/_rels/document.xml.rels", rels + "</Relationships>");
+    }
     return z.finish();
 }
 
@@ -1281,19 +1355,29 @@ const char* kOdfNs =
     " xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\""
     " xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\""
     " xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\""
+    " xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\""
+    " xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\""
+    " xmlns:xlink=\"http://www.w3.org/1999/xlink\""
     " office:version=\"1.2\"";
 
-std::string odf_package(const std::string& mimetype, const std::string& content, const std::string& styles) {
+std::string odf_package(const std::string& mimetype, const std::string& content, const std::string& styles,
+                        const std::vector<ReportTable::Image>& pictures = {}) {
     ZipWriter z;
     z.add("mimetype", mimetype, false);  // primera entrada y sin comprimir, como pide OpenDocument
+    std::string pics;
+    for (size_t i = 0; i < pictures.size(); ++i)
+        pics += "<manifest:file-entry manifest:full-path=\"Pictures/grafico" + std::to_string(i + 1) +
+                ".png\" manifest:media-type=\"image/png\"/>";
     z.add("META-INF/manifest.xml", std::string(kXmlHead) +
         "<manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.2\">"
         "<manifest:file-entry manifest:full-path=\"/\" manifest:version=\"1.2\" manifest:media-type=\"" + mimetype + "\"/>"
         "<manifest:file-entry manifest:full-path=\"content.xml\" manifest:media-type=\"text/xml\"/>"
-        "<manifest:file-entry manifest:full-path=\"styles.xml\" manifest:media-type=\"text/xml\"/>"
+        "<manifest:file-entry manifest:full-path=\"styles.xml\" manifest:media-type=\"text/xml\"/>" + pics +
         "</manifest:manifest>");
     z.add("content.xml", content);
     z.add("styles.xml", styles);
+    for (size_t i = 0; i < pictures.size(); ++i)
+        z.add("Pictures/grafico" + std::to_string(i + 1) + ".png", pictures[i].png, false);
     return z.finish();
 }
 
@@ -1400,6 +1484,7 @@ std::string render_odt(const ReportTable& t) {
         "<style:text-properties fo:font-size=\"9pt\" fo:font-weight=\"bold\" fo:color=\"#ffffff\"/></style:style>"
         "<style:style style:name=\"PNota\" style:family=\"paragraph\"><style:text-properties fo:font-size=\"9pt\" "
         "fo:font-style=\"italic\" fo:color=\"#6b7280\"/></style:style>"
+        "<style:style style:name=\"PC\" style:family=\"paragraph\"><style:paragraph-properties fo:text-align=\"center\"/></style:style>"
         "<style:style style:name=\"PG\" style:family=\"paragraph\"><style:text-properties fo:font-size=\"6pt\" "
         "fo:color=\"#0f766e\"/></style:style>"
         "</office:automatic-styles>";
@@ -1429,7 +1514,25 @@ std::string render_odt(const ReportTable& t) {
         body += "<table:table-header-rows>";
         row(t.headers, 1);
         body += "</table:table-header-rows>";
-        for (size_t k = 0; k < t.rows.size(); ++k) row(t.rows[k], t.bold_row(k) ? 3 : 0);
+        size_t img_n = 0;
+        auto image_row = [&](const ReportTable::Image& im) {
+            const size_t n = ++img_n;
+            const auto [w, h] = image_px(im, (text_w - 0.4) / 2.54 * 96);  // cm → píxeles
+            auto to_cm = [](double px) { return cm(px / 96 * 2.54); };
+            body += "<table:table-row><table:table-cell table:style-name=\"Celda\" table:number-columns-spanned=\"" +
+                    std::to_string(ncols) + "\" office:value-type=\"string\"><text:p text:style-name=\"PC\">"
+                    "<draw:frame draw:name=\"Gráfico " + std::to_string(n) + "\" text:anchor-type=\"as-char\" svg:width=\"" +
+                    to_cm(w) + "\" svg:height=\"" + to_cm(h) + "\"><draw:image xlink:href=\"Pictures/grafico" +
+                    std::to_string(n) + ".png\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"/>"
+                    "</draw:frame></text:p></table:table-cell>";
+            for (size_t i = 1; i < ncols; ++i) body += "<table:covered-table-cell/>";
+            body += "</table:table-row>";
+        };
+        for (size_t k = 0; k < t.rows.size(); ++k) {
+            row(t.rows[k], t.bold_row(k) ? 3 : 0);
+            for (auto& im : t.images)
+                if (im.row == k) image_row(im);
+        }
         if (!t.totals.empty()) row(t.totals, 2);
         body += "</table:table>";
     }
@@ -1447,7 +1550,7 @@ std::string render_odt(const ReportTable& t) {
         "</style:page-layout></office:automatic-styles>"
         "<office:master-styles><style:master-page style:name=\"Standard\" style:page-layout-name=\"Pagina\"/>"
         "</office:master-styles></office:document-styles>";
-    return odf_package("application/vnd.oasis.opendocument.text", content, styles);
+    return odf_package("application/vnd.oasis.opendocument.text", content, styles, t.images);
 }
 
 }  // namespace
@@ -1486,8 +1589,10 @@ static std::string bar_text(double frac, int cells) {
 // Columna de barras (ver ReportTable::row_bar). Excel, Calc y CSV solo llevan las cifras.
 static ReportTable with_bars(const ReportTable& t, ReportFormat f) {
     ReportTable c = t;
-    if (f == ReportFormat::Xlsx || f == ReportFormat::Ods || f == ReportFormat::Csv) {
-        c.row_bar.clear();
+    const bool imagenes = !c.images.empty() &&
+        (f == ReportFormat::Docx || f == ReportFormat::Odt || f == ReportFormat::Rtf || f == ReportFormat::Html);
+    if (f == ReportFormat::Xlsx || f == ReportFormat::Ods || f == ReportFormat::Csv || imagenes) {
+        c.row_bar.clear();  // con los gráficos de verdad no hace falta la columna de barras
         return c;
     }
     c.bar_column = static_cast<int>(c.headers.size());
@@ -1528,7 +1633,8 @@ std::string render_report(const ReportTable& t0, ReportFormat f) {
                    "th{background:#0F766E;color:#fff;text-align:left}td.r,th.r{text-align:right}"
                    "tr:nth-child(even) td{background:#f8fafc}tfoot td{font-weight:600;border-top:2px solid #0F766E}tr.b td{font-weight:600}"
                    "p.note{color:#6b7280;font-size:12px}td.g{min-width:210px}"
-                   "div.g{height:12px;background:#0F766E;border-radius:2px}</style></head><body>\n";
+                   "div.g{height:12px;background:#0F766E;border-radius:2px}tr.i td{text-align:center;background:#fff;padding:8px}"
+                   "</style></head><body>\n";
             out += "<h1>" + html_escape(t.title) + "</h1>\n<p class=\"sub\">" + html_escape(t.subtitle) + "</p>\n<table>\n<thead><tr>";
             for (size_t i = 0; i < t.headers.size(); ++i)
                 out += std::string("<th") + (right(i) ? " class=\"r\"" : "") + ">" + html_escape(t.headers[i]) + "</th>";
@@ -1552,6 +1658,15 @@ std::string render_report(const ReportTable& t0, ReportFormat f) {
                     out += std::string("<td") + (right(i) ? " class=\"r\"" : "") + ">" + html_escape(r[i]) + "</td>";
                 }
                 out += "</tr>\n";
+                for (auto& im : t.images) {
+                    if (im.row != k) continue;
+                    const auto [w, h] = image_px(im, 900);
+                    char sz[64];
+                    std::snprintf(sz, sizeof sz, "width:%.0fpx;height:%.0fpx", w, h);
+                    out += "<tr class=\"i\"><td colspan=\"" + std::to_string(t.headers.size()) +
+                           "\"><img alt=\"Gráfico\" style=\"" + sz + ";max-width:100%;height:auto\" src=\"data:image/png;base64," +
+                           base64(im.png) + "\"></td></tr>\n";
+                }
             }
             out += "</tbody>\n";
             if (!t.totals.empty()) {
@@ -1634,8 +1749,26 @@ std::string render_report(const ReportTable& t0, ReportFormat f) {
                            (static_cast<int>(i) == t.bar_column && &r != &t.headers ? "\\cf1\\fs12 " : "") + rtf_escape(r[i]) + "}\\cell ";
                 out += "\\row\n";
             };
+            static const char* hexd = "0123456789abcdef";
+            auto image_row = [&](const ReportTable::Image& im) {
+                const auto [w, h] = image_px(im, (util - 200) / 15.0);
+                out += "\\trowd\\trgaph80\\cellx" + std::to_string(util) + "\n\\pard\\intbl\\qc{\\pict\\pngblip\\picw" +
+                       std::to_string(im.width) + "\\pich" + std::to_string(im.height) + "\\picwgoal" +
+                       std::to_string(static_cast<int>(w * 15)) + "\\pichgoal" + std::to_string(static_cast<int>(h * 15)) + "\n";
+                for (size_t i = 0; i < im.png.size(); ++i) {
+                    const auto c = static_cast<unsigned char>(im.png[i]);
+                    out += hexd[c >> 4];
+                    out += hexd[c & 15];
+                    if (i % 64 == 63) out += "\n";
+                }
+                out += "}\\cell\\row\n";
+            };
             row(t.headers, true);
-            for (size_t k = 0; k < t.rows.size(); ++k) row(t.rows[k], t.bold_row(k));
+            for (size_t k = 0; k < t.rows.size(); ++k) {
+                row(t.rows[k], t.bold_row(k));
+                for (auto& im : t.images)
+                    if (im.row == k) image_row(im);
+            }
             if (!t.totals.empty()) row(t.totals, true);
             out += "\\pard\\par\n";
             for (auto& n : t.notes) out += "{\\i " + rtf_escape(n) + "}\\par\n";
