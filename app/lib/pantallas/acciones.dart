@@ -240,7 +240,7 @@ Future<String?> elegirDestinoCatalogo(String nombreSugerido, {String? carpeta, S
   return conExtensionCatalogo(r.path);
 }
 
-/// Antes de abrir, crear o importar otro catálogo con alguno ya abierto: añadirlo a los abiertos o
+/// Antes de abrir, crear o importar otro catálogo con alguno ya abierto: abrirlo junto a los abiertos o
 /// cerrarlos y quedarse solo con el nuevo (según el ajuste, o preguntando, con «No volver a preguntar»).
 /// false = cancelar.
 Future<bool> antesDeAbrirOtro(
@@ -290,7 +290,7 @@ Future<bool> antesDeAbrirOtro(
             ),
             FilledButton(
               onPressed: () => Navigator.pop(d, 'anadir'),
-              child: Text(coleccion ? 'Añadirla a los abiertos' : 'Añadirlo a los abiertos'),
+              child: Text(coleccion ? 'Abrirla junto a los abiertos' : 'Abrirlo junto a los abiertos'),
             ),
           ],
         ),

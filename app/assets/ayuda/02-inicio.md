@@ -11,7 +11,7 @@ Es lo primero que ves al abrir TotalTeca y a donde vuelves con el botón **Inici
 - **Importar de CD Bank**: trae tu catálogo .cba de CD Bank con sus grupos, unidades y archivos. Ver [Importar de CD Bank](#cdbank).
 - **Abrir colección**: abre de una vez varios catálogos guardados juntos en una colección (.ttcol). Ver [Catálogos](#catalogos).
 
-Si ya hay un catálogo abierto, al abrir, crear o importar otro te pregunta si quieres **añadirlo a los abiertos** o **cerrar los abiertos y abrir solo ese** (se puede cambiar en [Opciones](#opciones)).
+Si ya hay un catálogo abierto, al abrir, crear o importar otro te pregunta si quieres **abrirlo junto a los abiertos** o **cerrar los abiertos y abrir solo ese** (se puede cambiar en [Opciones](#opciones)).
 
 ## Abiertos, recientes y colecciones
 
