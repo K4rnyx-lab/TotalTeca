@@ -721,7 +721,18 @@ class _Marca {
     this.desplegable = false,
     this.suelta = false,
     this.negrita = true,
+    this.unidades,
+    this.archivos,
+    this.creado = '',
+    this.actualizado = '',
   });
+
+  /// Para grupos y catálogos: cuántas unidades tienen (con las de sus subgrupos).
+  final int? unidades;
+  final int? archivos;
+
+  /// Fechas ya escritas: añadido al catálogo y última actualización (en carpetas y archivos, su fecha).
+  final String creado, actualizado;
   final String clave;
   final int nivel;
   final IconData icono;
@@ -763,8 +774,35 @@ class _ListaMarcasState extends State<_ListaMarcas> {
 
   bool _desplegada(_Marca x) => x.desplegable ? _abiertos.contains(x.clave) : !_plegados.contains(x.clave);
 
+  /// Totales de unas unidades para la fila de un grupo, de «Sin grupo» o del catálogo.
+  _Marca _resumen(String clave, int nivel, IconData icono, String texto, List<Unidad> us, {String creado = ''}) {
+    var ultima = '';
+    for (final u in us) {
+      final f = u.modificada.isNotEmpty ? u.modificada : u.catalogada;
+      if (f.compareTo(ultima) > 0) ultima = f;
+    }
+    return _Marca(
+      clave,
+      nivel,
+      icono,
+      texto,
+      null,
+      tipo: clave == 'r' ? 'Catálogo' : 'Grupo',
+      tamano: us.fold<int>(0, (t, u) => t + u.usado),
+      unidades: us.length,
+      archivos: us.fold<int>(0, (t, u) => t + u.archivos),
+      creado: creado.isEmpty ? '' : fechaIsoLegible(creado),
+      actualizado: ultima.isEmpty ? '' : fechaIsoLegible(ultima),
+    );
+  }
+
+  /// Unidades de un grupo y de sus subgrupos.
+  List<Unidad> _deGrupo(Grupo g) => [...e.unidadesDeGrupo(g.id), for (final h in e.gruposHijos(g.id)) ..._deGrupo(h)];
+
   List<_Marca> _todas(BuildContext context) {
-    final filas = <_Marca>[_Marca('r', 0, Icons.library_books_outlined, 'Catálogo: ${e.catalogo?.nombre ?? ''}', null)];
+    final filas = <_Marca>[
+      _resumen('r', 0, Icons.library_books_outlined, 'Catálogo: ${e.catalogo?.nombre ?? ''}', e.unidades),
+    ];
     final enArbol = <String>{};
     void entradas(int unidad, int? carpeta, int nivel) {
       for (final x in e.contenido(unidad, carpeta)) {
@@ -780,6 +818,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
           tipo: x.esCarpeta ? 'Carpeta' : (x.tipo.isEmpty ? tipoDe(x).nombre : x.tipo),
           desplegable: x.esCarpeta,
           negrita: x.esCarpeta,
+          actualizado: fechaLegible(x.fecha),
         );
         filas.add(m);
         enArbol.add(m.clave);
@@ -797,13 +836,20 @@ class _ListaMarcasState extends State<_ListaMarcas> {
         tamano: u.usado,
         tipo: nombreSoporte(u.soporteMostrado),
         desplegable: _modo != _Modo.unidades,
+        archivos: u.archivos,
+        creado: u.catalogada.isEmpty ? '' : fechaIsoLegible(u.catalogada),
+        actualizado: (u.modificada.isNotEmpty ? u.modificada : u.catalogada).isEmpty
+            ? ''
+            : fechaIsoLegible(u.modificada.isNotEmpty ? u.modificada : u.catalogada),
       );
       filas.add(m);
       if (_modo != _Modo.unidades && _abiertos.contains(m.clave)) entradas(u.id, null, nivel + 1);
     }
 
     void grupo(Grupo g, int nivel) {
-      filas.add(_Marca('g${g.id}', nivel, Icons.folder_special_outlined, 'Grupo: ${g.nombre}', null, tipo: 'Grupo'));
+      filas.add(
+        _resumen('g${g.id}', nivel, Icons.folder_special_outlined, 'Grupo: ${g.nombre}', _deGrupo(g), creado: g.creado),
+      );
       if (_plegados.contains('g${g.id}')) return;
       for (final h in e.gruposHijos(g.id)) {
         grupo(h, nivel + 1);
@@ -819,7 +865,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
       }
       final sueltas = e.unidadesSinGrupo();
       if (sueltas.isNotEmpty) {
-        filas.add(const _Marca('s', 1, Icons.inventory_2_outlined, 'Sin grupo', null, tipo: 'Grupo'));
+        filas.add(_resumen('s', 1, Icons.inventory_2_outlined, 'Sin grupo', sueltas));
         if (!_plegados.contains('s')) {
           for (final u in sueltas) {
             unidad(u, 2);
@@ -965,13 +1011,72 @@ class _ListaMarcasState extends State<_ListaMarcas> {
     }
   }
 
+  static const _columnasMarca = {
+    'tamano': ('Tamaño', 100.0),
+    'tipo': ('Tipo', 150.0),
+    'unidades': ('Unidades', 90.0),
+    'archivos': ('Archivos', 100.0),
+    'creado': ('Añadido', 140.0),
+    'actualizado': ('Actualizado', 140.0),
+  };
+
+  static bool _derecha(String id) => id == 'tamano' || id == 'unidades' || id == 'archivos';
+
+  static String _celda(_Marca x, String id) => switch (id) {
+    'tamano' => x.tamano == null ? '' : tamanoLegible(x.tamano!),
+    'tipo' => x.tipo,
+    'unidades' => x.unidades == null ? '' : miles(x.unidades!),
+    'archivos' => x.archivos == null ? '' : miles(x.archivos!),
+    'creado' => x.creado,
+    'actualizado' => x.actualizado,
+    _ => '',
+  };
+
+  Future<void> _menuColumnas(Offset pos) async {
+    final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
+    final cols = e.ajustes.columnasMarcas;
+    const ayuda = {
+      'unidades': 'En grupos y en el catálogo: cuántas unidades tienen',
+      'archivos': 'Archivos que contiene',
+      'creado': 'Cuándo se añadió al catálogo (grupos y unidades)',
+      'actualizado': 'Última vez que se leyó la unidad (en grupos, la más reciente); en carpetas y archivos, su fecha',
+    };
+    final id = await menuUnico<String>(
+      context: context,
+      position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
+      items: [
+        for (final c in columnasMarcasDisponibles)
+          CheckedPopupMenuItem(
+            value: c,
+            checked: cols.contains(c),
+            child: AyudaRaton(mensaje: ayuda[c] ?? '', child: Text(_columnasMarca[c]!.$1)),
+          ),
+      ],
+    );
+    if (id == null) return;
+    setState(() {
+      final nuevas = [...cols];
+      nuevas.contains(id) ? nuevas.remove(id) : nuevas.add(id);
+      // En el orden de la lista de columnas disponibles.
+      e.ajustes.columnasMarcas = [
+        for (final c in columnasMarcasDisponibles)
+          if (nuevas.contains(c)) c,
+      ];
+    });
+    e.ajustes.guardar();
+  }
+
   double _ancho(String id, double inicial) => e.ajustes.anchosColumnas['m.$id'] ?? inicial;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final filas = _todas(context);
-    final columnas = [('nombre', 'Nombre', 380.0), ('tamano', 'Tamaño', 100.0), ('tipo', 'Tipo', 150.0)];
+    final columnas = [
+      ('nombre', 'Nombre', 380.0),
+      for (final id in e.ajustes.columnasMarcas)
+        if (_columnasMarca[id] case final c?) (id, c.$1, c.$2),
+    ];
     final anchoTotal = 8 + columnas.fold<double>(0, (s, c) => s + _ancho(c.$1, c.$3));
 
     void ajustar(String id) {
@@ -985,11 +1090,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
       )..layout()).width;
       var w = 30.0;
       for (final x in filas) {
-        final m = switch (id) {
-          'nombre' => medir(x.texto) + 4 + x.nivel * 20 + 22 + 40 + 24,
-          'tamano' => x.tamano == null ? 0.0 : medir(tamanoLegible(x.tamano!)),
-          _ => medir(x.tipo),
-        };
+        final m = id == 'nombre' ? medir(x.texto) + 4 + x.nivel * 20 + 22 + 40 + 24 : medir(_celda(x, id));
         if (m > w) w = m;
       }
       setState(() => e.ajustes.anchosColumnas['m.$id'] = (w + 16).clamp(50, 1200).toDouble());
@@ -998,47 +1099,54 @@ class _ListaMarcasState extends State<_ListaMarcas> {
 
     final encabezado = Material(
       color: cs.surfaceContainer,
-      child: SizedBox(
-        height: 28,
-        child: Row(
-          children: [
-            for (final (id, titulo, inicial) in columnas)
-              SizedBox(
-                width: _ancho(id, inicial),
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Align(
-                          alignment: id == 'tamano' ? Alignment.centerRight : Alignment.centerLeft,
-                          child: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      right: 0,
-                      top: 4,
-                      bottom: 4,
-                      width: 8,
-                      child: MouseRegion(
-                        cursor: SystemMouseCursors.resizeColumn,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onHorizontalDragUpdate: (d) => setState(
-                            () =>
-                                e.ajustes.anchosColumnas['m.$id'] = (_ancho(id, inicial) + d.delta.dx).clamp(50, 1200),
+      // Botón derecho en la cabecera: qué columnas se ven (como en la lista del catálogo).
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onSecondaryTapUp: (d) => _menuColumnas(d.globalPosition),
+        child: SizedBox(
+          height: 28,
+          child: Row(
+            children: [
+              for (final (id, titulo, inicial) in columnas)
+                SizedBox(
+                  width: _ancho(id, inicial),
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Align(
+                            alignment: _derecha(id) ? Alignment.centerRight : Alignment.centerLeft,
+                            child: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
                           ),
-                          onHorizontalDragEnd: (_) => e.ajustes.guardar(),
-                          onDoubleTap: () => ajustar(id),
-                          child: Center(child: Container(width: 1, color: cs.outlineVariant)),
                         ),
                       ),
-                    ),
-                  ],
+                      Positioned(
+                        right: 0,
+                        top: 4,
+                        bottom: 4,
+                        width: 8,
+                        child: MouseRegion(
+                          cursor: SystemMouseCursors.resizeColumn,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onHorizontalDragUpdate: (d) => setState(
+                              () => e.ajustes.anchosColumnas['m.$id'] = (_ancho(id, inicial) + d.delta.dx).clamp(
+                                50,
+                                1200,
+                              ),
+                            ),
+                            onHorizontalDragEnd: (_) => e.ajustes.guardar(),
+                            onDoubleTap: () => ajustar(id),
+                            child: Center(child: Container(width: 1, color: cs.outlineVariant)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1047,157 +1155,148 @@ class _ListaMarcasState extends State<_ListaMarcas> {
       children: [
         encabezado,
         Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            itemExtent: _alto,
-            itemCount: filas.length,
-            itemBuilder: (context, i) {
-              final x = filas[i];
-              final por = _incluidaPor(filas, i);
-              final heredada = por != null && por != i;
-              // Plegada, no se ven sus filas, pero sigue teniendo dentro: se puede volver a desplegar
-              // (y lo que estaba desplegado más abajo se recuerda).
-              final tieneDentro =
-                  !x.suelta && (x.desplegable || _plegados.contains(x.clave) || _dentro(filas, i).isNotEmpty);
-              final abierta = _desplegada(x);
-              void plegar() => setState(() {
-                if (x.desplegable) {
-                  abierta ? _abiertos.remove(x.clave) : _abiertos.add(x.clave);
-                } else {
-                  abierta ? _plegados.add(x.clave) : _plegados.remove(x.clave);
-                }
-              });
-              // Para elegir qué listar: solo unidades y carpetas, una cada vez (como un botón de opción).
-              final elegible = _modo != _Modo.una || x.clave.startsWith('u') || x.clave.startsWith('c');
-              final esLaElegida = _modo == _Modo.una && widget.elegida == x.clave;
-              return AyudaRaton(
-                mensaje: _ayuda(x),
-                child: InkWell(
-                  onTap: _modo == _Modo.una
-                      ? (elegible ? () => widget.alElegir?.call(x.clave) : (tieneDentro ? plegar : null))
-                      : () => _alternar(filas, i),
-                  onDoubleTap: tieneDentro ? plegar : null,
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: _ancho('nombre', 380),
-                        child: Padding(
-                          padding: EdgeInsets.only(left: 4.0 + x.nivel * 20),
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                width: 22,
-                                child: tieneDentro
-                                    ? InkResponse(
-                                        radius: 14,
-                                        onTap: plegar,
-                                        child: Icono(abierta ? Icons.expand_more : Icons.chevron_right, size: 18),
-                                      )
-                                    : null,
-                              ),
-                              if (_modo == _Modo.una)
+          // El menú de marcar, desmarcar y plegar sale en las filas y en el hueco, no en la cabecera.
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onSecondaryTapUp: (d) => _menu(d.globalPosition, filas),
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              itemExtent: _alto,
+              itemCount: filas.length,
+              itemBuilder: (context, i) {
+                final x = filas[i];
+                final por = _incluidaPor(filas, i);
+                final heredada = por != null && por != i;
+                // Plegada, no se ven sus filas, pero sigue teniendo dentro: se puede volver a desplegar
+                // (y lo que estaba desplegado más abajo se recuerda).
+                final tieneDentro =
+                    !x.suelta && (x.desplegable || _plegados.contains(x.clave) || _dentro(filas, i).isNotEmpty);
+                final abierta = _desplegada(x);
+                void plegar() => setState(() {
+                  if (x.desplegable) {
+                    abierta ? _abiertos.remove(x.clave) : _abiertos.add(x.clave);
+                  } else {
+                    abierta ? _plegados.add(x.clave) : _plegados.remove(x.clave);
+                  }
+                });
+                // Para elegir qué listar: solo unidades y carpetas, una cada vez (como un botón de opción).
+                final elegible = _modo != _Modo.una || x.clave.startsWith('u') || x.clave.startsWith('c');
+                final esLaElegida = _modo == _Modo.una && widget.elegida == x.clave;
+                return AyudaRaton(
+                  mensaje: _ayuda(x),
+                  child: InkWell(
+                    onTap: _modo == _Modo.una
+                        ? (elegible ? () => widget.alElegir?.call(x.clave) : (tieneDentro ? plegar : null))
+                        : () => _alternar(filas, i),
+                    onDoubleTap: tieneDentro ? plegar : null,
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: _ancho('nombre', 380),
+                          child: Padding(
+                            padding: EdgeInsets.only(left: 4.0 + x.nivel * 20),
+                            child: Row(
+                              children: [
                                 SizedBox(
-                                  width: 40,
-                                  child: elegible
-                                      ? Icon(
-                                          esLaElegida ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                                          size: 18,
-                                          color: esLaElegida ? cs.primary : cs.onSurfaceVariant,
+                                  width: 22,
+                                  child: tieneDentro
+                                      ? InkResponse(
+                                          radius: 14,
+                                          onTap: plegar,
+                                          child: Icono(abierta ? Icons.expand_more : Icons.chevron_right, size: 18),
                                         )
                                       : null,
-                                )
-                              else
-                                Tooltip(
-                                  message: heredada
-                                      ? 'Incluido con «${filas[por].texto}». Quita la marca para dejarlo fuera.'
-                                      : '',
-                                  child: Checkbox(
-                                    visualDensity: VisualDensity.compact,
-                                    tristate: true,
-                                    // A medias si no va entera pero hay algo marcado dentro.
-                                    value: por != null
-                                        ? true
-                                        : _dentro(filas, i).any((j) => e.marcados.contains(filas[j].clave))
-                                        ? null
-                                        : false,
-                                    onChanged: (_) => _alternar(filas, i),
+                                ),
+                                if (_modo == _Modo.una)
+                                  SizedBox(
+                                    width: 40,
+                                    child: elegible
+                                        ? Icon(
+                                            esLaElegida ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                                            size: 18,
+                                            color: esLaElegida ? cs.primary : cs.onSurfaceVariant,
+                                          )
+                                        : null,
+                                  )
+                                else
+                                  Tooltip(
+                                    message: heredada
+                                        ? 'Incluido con «${filas[por].texto}». Quita la marca para dejarlo fuera.'
+                                        : '',
+                                    child: Checkbox(
+                                      visualDensity: VisualDensity.compact,
+                                      tristate: true,
+                                      // A medias si no va entera pero hay algo marcado dentro.
+                                      value: por != null
+                                          ? true
+                                          : _dentro(filas, i).any((j) => e.marcados.contains(filas[j].clave))
+                                          ? null
+                                          : false,
+                                      onChanged: (_) => _alternar(filas, i),
+                                    ),
+                                  ),
+                                Icono(x.icono, size: 18, color: x.color ?? cs.primary),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    x.texto,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontWeight: x.negrita ? FontWeight.w600 : null),
                                   ),
                                 ),
-                              Icono(x.icono, size: 18, color: x.color ?? cs.primary),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  x.texto,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontWeight: x.negrita ? FontWeight.w600 : null),
-                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        for (final (id, _, inicial) in columnas.skip(1))
+                          SizedBox(
+                            width: _ancho(id, inicial),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              child: Text(
+                                _celda(x, id),
+                                textAlign: _derecha(id) ? TextAlign.right : TextAlign.left,
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: _ancho('tamano', 100),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Text(
-                            x.tamano == null ? '' : tamanoLegible(x.tamano!),
-                            textAlign: TextAlign.right,
-                            maxLines: 1,
-                            softWrap: false,
-                            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: _ancho('tipo', 150),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Text(
-                            x.tipo,
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                          ),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ],
     );
 
     // Alto fijo, como en cualquier lista de Windows: si hay pocas filas, queda espacio en blanco.
-    return GestureDetector(
-      onSecondaryTapDown: (d) => _menu(d.globalPosition, filas),
-      child: Container(
-        height: _altoLista,
-        decoration: BoxDecoration(
-          border: Border.all(color: cs.outlineVariant),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: LayoutBuilder(
-          builder: (context, caja) {
-            if (anchoTotal <= caja.maxWidth) return lista;
-            return Scrollbar(
+    return Container(
+      height: _altoLista,
+      decoration: BoxDecoration(
+        border: Border.all(color: cs.outlineVariant),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: LayoutBuilder(
+        builder: (context, caja) {
+          if (anchoTotal <= caja.maxWidth) return lista;
+          return Scrollbar(
+            controller: _lados,
+            thumbVisibility: true,
+            child: SingleChildScrollView(
               controller: _lados,
-              thumbVisibility: true,
-              child: SingleChildScrollView(
-                controller: _lados,
-                scrollDirection: Axis.horizontal,
-                child: SizedBox(width: anchoTotal, child: lista),
-              ),
-            );
-          },
-        ),
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(width: anchoTotal, child: lista),
+            ),
+          );
+        },
       ),
     );
   }
