@@ -837,11 +837,11 @@ class _ListaMarcasState extends State<_ListaMarcas> {
       final m = _Marca(
         'u${u.id}',
         nivel,
-        iconoSoporte(u.soporteMostrado),
+        u.icono,
         'Unidad: ${u.nombre}',
         colorSoporte(context, u.soporteMostrado),
         tamano: u.usado,
-        tipo: nombreSoporte(u.soporteMostrado),
+        tipo: u.clase,
         desplegable: _modo != _Modo.unidades,
         archivos: u.archivos,
         creado: u.catalogada.isEmpty ? '' : fechaIsoLegible(u.catalogada),

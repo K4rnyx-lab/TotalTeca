@@ -140,6 +140,9 @@ public:
     std::optional<Unit> unit(int64_t unit_id);
     // Nº de carpetas y archivos de cada entrada: {unit_id: {carpetas, archivos}}.
     std::map<int64_t, std::pair<int64_t, int64_t>> unit_counts();
+    // Discos de vídeo, por las carpetas de primer nivel de la unidad: "dvd" (VIDEO_TS), "bluray"
+    // (BDMV) o "vcd" (MPEGAV, MPEG2, SVCD o VCD: Video CD y Super Video CD). Las demás no salen.
+    std::map<int64_t, std::string> video_discs();
 
     // Reconstruye el índice de búsqueda tras una importación masiva.
     void rebuild_search_index();

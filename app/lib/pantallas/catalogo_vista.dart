@@ -410,7 +410,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           NodoUnidad(u.id),
           nivel,
           u.nombre,
-          iconoSoporte(u.soporteMostrado),
+          u.icono,
           u.carpetas > 0,
           detalle: () {
             // Ordenado por fecha o por tipo, se ve también la fecha o el tipo (además del tamaño).
@@ -418,7 +418,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
             final extra = switch (orden) {
               OrdenArbol.fecha =>
                 fechaUnidad(u).isEmpty ? 'sin fecha' : fechaIsoLegible(fechaUnidad(u)).split(' ').first,
-              OrdenArbol.tipo => nombreSoporte(u.soporteMostrado),
+              OrdenArbol.tipo => u.clase,
               _ => null,
             };
             final tam = u.usado > 0 ? tamanoLegible(u.usado) : null;
@@ -1107,9 +1107,9 @@ class _ListaContenidoState extends State<ListaContenido> {
       u.nombre,
       u.usado,
       u.archivos,
-      nombreSoporte(u.soporteMostrado),
+      u.clase,
       u.catalogada,
-      iconoSoporte(u.soporteMostrado),
+      u.icono,
       colorSoporte(context, u.soporteMostrado) ?? cs.primary,
       null,
     );
@@ -1855,7 +1855,7 @@ String ayudaNodo(SesionCatalogo e, Nodo n) {
           if (g.unidadesDirectas.contains(u.id)) g.nombre,
       ];
       return [
-        '${nombreSoporte(u.soporteMostrado)}: ${u.nombre}',
+        '${u.clase}: ${u.nombre}',
         if (u.etiqueta.isNotEmpty && u.etiqueta != u.nombre) 'Etiqueta: ${u.etiqueta}',
         if (u.alias.isNotEmpty) 'Otros nombres: ${u.alias}',
         if (grupos.isNotEmpty) 'Grupo: ${grupos.join(', ')}',
@@ -2213,7 +2213,7 @@ class FichaRapida extends StatelessWidget {
       return [
         _Apartado('Disco', [
           _Dato('Unidad', u.nombre, 'Nombre con el que ves la unidad en el catálogo (lo puedes cambiar con F2).'),
-          _Dato('Soporte', nombreSoporte(u.soporteMostrado), 'Tipo de disco: disco duro, pendrive, CD, DVD, Blu-ray…'),
+          _Dato('Soporte', u.clase, 'Tipo de disco: disco duro, pendrive, CD, DVD, Blu-ray…'),
           _Dato('Etiqueta', u.etiqueta, 'Nombre que tiene el disco en Windows (la etiqueta del volumen).'),
           _Dato(
             'Número de serie',

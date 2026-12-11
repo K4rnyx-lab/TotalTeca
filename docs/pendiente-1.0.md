@@ -33,9 +33,12 @@ ratón y tutorial → instalador.
     recuerdan) y el informe sale con esos apartados, ordenado por archivos o tamaño como en pantalla y con columna
     «Gráfico» de barras (Word, Writer, RTF, HTML, texto; Excel, Calc y CSV solo cifras). Sin hacer: elegir unidades
     concretas (las estadísticas son siempre del catálogo activo entero).
-13. Grupos e iconos por tipo de multimedia (CD de audio, películas en DVD/Blu-ray/Video CD, datos…) e icono de
+13. ✅ Grupos e iconos por tipo de multimedia (CD de audio, películas en DVD/Blu-ray/Video CD, datos…) e icono de
     nota musical en las pistas. Antes, consultar las opciones (grupos separados o Música/Películas/Datos; iconos
-    automáticos y cambiables).
+    automáticos y cambiables). Elegido por el usuario (11/12/2026): opción b. Hecho: al añadir un CD/DVD/Blu-ray se
+    propone «Música», «Películas» o «Datos» según lo que tiene (discos duros y pendrives, por tipo, como antes);
+    icono de película en los discos de vídeo (VIDEO_TS, BDMV, MPEGAV/MPEG2/SVCD/VCD; núcleo `video_disc` en tt_units)
+    y nota musical en las pistas. Iconos cambiables a mano: no hecho (no se pidió en la opción elegida).
 14. Propuesta por consultar: no catalogar «System Volume Information» ni otras carpetas internas de Windows
     (casilla para incluirlas).
 

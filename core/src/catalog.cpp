@@ -446,6 +446,21 @@ std::map<int64_t, std::pair<int64_t, int64_t>> Catalog::unit_counts() {
     return out;
 }
 
+std::map<int64_t, std::string> Catalog::video_discs() {
+    std::map<int64_t, std::string> out;
+    Stmt s(db_,
+           "SELECT unit_id, upper(name) FROM entries WHERE parent_id IS NULL AND is_dir=1 AND "
+           "upper(name) IN ('VIDEO_TS','BDMV','MPEGAV','MPEG2','SVCD','VCD')");
+    while (s.step()) {
+        const std::string n = s.col_text(1);
+        const std::string kind = n == "VIDEO_TS" ? "dvd" : n == "BDMV" ? "bluray" : "vcd";
+        auto& k = out[s.col_i64(0)];
+        // Si hubiera varias (raro), manda la de más calidad.
+        if (k.empty() || kind == "bluray" || (kind == "dvd" && k == "vcd")) k = kind;
+    }
+    return out;
+}
+
 void Catalog::rebuild_search_index() {
     exec("INSERT INTO entries_fts(entries_fts) VALUES('rebuild');"
          "INSERT INTO aliases_fts(aliases_fts) VALUES('rebuild');");

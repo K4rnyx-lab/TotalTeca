@@ -9,7 +9,10 @@ Una **unidad** es un disco, pendrive, tarjeta, CD, DVD o Blu-ray (o una carpeta)
 3. Elige la unidad o carpeta.
 4. En la ventana de lectura revisa:
    - **Nombre en el catálogo**: el que verás en el árbol. Si el disco no tiene etiqueta, escribe un nombre.
-   - **Catálogo** y **grupo** donde se añade (puedes crear un grupo nuevo o elegir otro catálogo abierto). Si no tenías un grupo elegido en el árbol, TotalTeca **propone uno según el tipo de disco** («Discos duros», «Pendrives y tarjetas», «CD y DVD», «CD de audio», «Blu-ray» u «Otras unidades»): si ya existe, sale elegido; si no, se crea al añadir. Puedes cambiarlo o elegir «Sin grupo».
+   - **Catálogo** y **grupo** donde se añade (puedes crear un grupo nuevo o elegir otro catálogo abierto). Si no tenías un grupo elegido en el árbol, TotalTeca **propone uno según el disco**: si ya existe, sale elegido; si no, se crea al añadir. Puedes cambiarlo o elegir «Sin grupo».
+     - Un **CD, DVD o Blu-ray** va según lo que tiene: **Música** si es un CD de audio (o mixto), **Películas** si es un disco de vídeo (DVD-Vídeo, película en Blu-ray o Video CD) y **Datos** si no.
+     - Un **disco duro**, un **pendrive o tarjeta** y las demás unidades van según el tipo: «Discos duros», «Pendrives y tarjetas» u «Otras unidades» (lo que llevan dentro no se sabe hasta leerlas).
+     - En el árbol y en la lista, los discos de vídeo llevan el icono de una **película** (del color de su soporte) y en Propiedades y en la ficha dicen «DVD-Vídeo», «Blu-ray (película)» o «Video CD». Las pistas de un CD de audio llevan una **nota musical**.
    - **Qué leer**: toda la unidad o solo algunas carpetas o archivos (con casillas). Las carpetas elegidas pueden ir juntas, como una sola unidad que recuerda la selección, o cada una como unidad aparte.
    - **Archivos de audio y vídeo**: qué se lee de cada canción o vídeo. Solo se lee el principio de cada archivo y nunca las carátulas:
      - **No leer nada (lo más rápido)**.

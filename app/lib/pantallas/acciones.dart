@@ -865,6 +865,29 @@ class _EleccionLectura {
   final int? actualizar;
 }
 
+/// Grupo propuesto al añadir un disco (CD, DVD, Blu-ray), según lo que tiene (decisión del usuario,
+/// 11/12/2026): «Música» si es un CD de audio o mixto, «Películas» si es un disco de vídeo (DVD-Vídeo,
+/// Blu-ray o Video CD, por sus carpetas) y «Datos» si no. Para discos duros, pendrives y demás, según
+/// el tipo de unidad ([grupoPorSoporte]): lo que llevan no se sabe hasta leerlos.
+String grupoPorContenido(String ruta, int soporte) {
+  const opticos = {1, 2, 5, 6, soporteBluRay};
+  if (!opticos.contains(soporte)) return grupoPorSoporte(soporte);
+  if (soporte == 5 || soporte == 6) return 'Música';
+  return esDiscoVideo(ruta) ? 'Películas' : 'Datos';
+}
+
+/// La carpeta (o la raíz del disco) tiene en su primer nivel VIDEO_TS, BDMV, MPEGAV, MPEG2, SVCD o VCD.
+bool esDiscoVideo(String ruta) {
+  const video = {'VIDEO_TS', 'BDMV', 'MPEGAV', 'MPEG2', 'SVCD', 'VCD'};
+  try {
+    return Directory(ruta)
+        .listSync(followLinks: false)
+        .any((x) => x is Directory && video.contains(p.basename(x.path).toUpperCase()));
+  } catch (_) {
+    return false; // sin disco o sin permiso: no se sabe
+  }
+}
+
 /// Grupo propuesto al añadir una unidad, según su tipo de disco.
 String grupoPorSoporte(int soporte) => switch (soporte) {
   1 || 2 => 'CD y DVD',
@@ -1060,7 +1083,7 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
     _actualizar = _destino != null;
     // Para que lo añadido no quede en «Sin grupo»: un grupo según el tipo de disco (se puede cambiar).
     if (widget.actualizar == null && widget.grupoInicial == null) {
-      _dest.sugerencia = grupoPorSoporte(Catalogo.volumen(widget.ruta)?.soporteMostrado ?? 0);
+      _dest.sugerencia = grupoPorContenido(widget.ruta, Catalogo.volumen(widget.ruta)?.soporteMostrado ?? 0);
       _dest.aplicarSugerencia();
     }
     _dest.addListener(_alCambiarDestino);

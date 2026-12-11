@@ -284,8 +284,8 @@ class _SelectorDestinoState extends State<SelectorDestino> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   d.creaGrupo
-                      ? 'Propuesto por el tipo de disco (se crea al añadir). Puedes cambiarle el nombre o elegir otro grupo.'
-                      : 'Propuesto por el tipo de disco. Puedes elegir otro grupo.',
+                      ? 'Propuesto por el tipo de disco y lo que tiene (se crea al añadir). Puedes cambiarle el nombre o elegir otro grupo.'
+                      : 'Propuesto por el tipo de disco y lo que tiene. Puedes elegir otro grupo.',
                   style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                 ),
               ),
