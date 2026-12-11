@@ -313,3 +313,7 @@ el tutorial.
 - Al importar un .cba (y al guardar cualquier catálogo con la barra de progreso) salía «No se ha podido completar …
   object is unsendable» y no quedaba nada importado: la tarea de guardar, que va en otro hilo, arrastraba el reloj
   de la barra. Ahora va en una función aparte (como ya iba la de abrir). Prueba: app/test/guardar_progreso_test.dart.
+- Icono nuevo (11/12/2026, elegido por el usuario entre varias propuestas: «opción 7»): fondo verde con degradado, disco
+  con brillo, «T» con relieve y círculo rojo teja con aro claro y «play» blanco. En el .exe, la ventana (Inicio), Android,
+  la portada del manual y las capturas de la ayuda. Probar: el icono del .exe en el Explorador, en la barra de tareas y en
+  Alt+Tab (si Windows enseña el antiguo, es su caché de iconos: se va al reiniciar o cambiando de carpeta).

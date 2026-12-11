@@ -22,7 +22,10 @@ Requisitos aprobados por el usuario el 07/12/2026 en el documento
 - Linux solo se usa como entorno de desarrollo y pruebas del núcleo, no como producto.
 - Windows: instalador y versión portable (el usuario prefiere «portable», no «portátil»).
 - Interfaz amigable al estilo Easy CD-DA, no al de CD Bank.
-- Icono: cuadrado redondeado verde azulado (#0F766E), disco claro, «T» ámbar (#F59E0B) en el centro, triángulo de reproducción rojo teja (#B5574E).
+- Icono (opción 7, elegida por el usuario el 11/12/2026): cuadrado redondeado verde azulado con degradado (#14928A→#0B5D57),
+  disco claro con brillo, «T» ámbar (#F59E0B) con relieve y, abajo a la derecha, círculo rojo teja (#B5574E) con aro claro y
+  triángulo de reproducir blanco (se ve también a 16 px). Original: `app/assets/totalteca.svg`; de él salen el .ico, Android,
+  `assets/totalteca.png` (portada del manual) y `pantallas/logo.dart` (mismo dibujo en CustomPaint).
 - Extensiones de catálogo (08/12/2026): .tteca (comprimido, el principal) y .ttecadb (sin comprimir);
   se siguen abriendo .ttecaz, .ttc, .ttcz y los .tteca de antes sin comprimir (se mira el contenido).
 - Versión: TotalTeca 2026, versión interna 1.0.0 (20261207).

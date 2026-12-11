@@ -142,40 +142,8 @@ pw.Widget _pie(pw.Context c) => pw.Container(
   child: pw.Text('$programa · página ${c.pageNumber}', style: const pw.TextStyle(fontSize: 9, color: gris)),
 );
 
-/// El icono del programa: cuadrado redondeado verde azulado, disco claro, «T» ámbar y triángulo rojo teja.
-pw.Widget _icono() => pw.Container(
-  width: 120,
-  height: 120,
-  decoration: const pw.BoxDecoration(color: verde, borderRadius: pw.BorderRadius.all(pw.Radius.circular(24))),
-  child: pw.Stack(
-    alignment: pw.Alignment.center,
-    children: [
-      pw.Container(
-        width: 84,
-        height: 84,
-        decoration: const pw.BoxDecoration(color: PdfColor.fromInt(0xFFE6F2F1), shape: pw.BoxShape.circle),
-      ),
-      pw.Text(
-        'T',
-        style: pw.TextStyle(fontSize: 58, fontWeight: pw.FontWeight.bold, color: ambar),
-      ),
-      pw.Positioned(
-        right: 14,
-        bottom: 18,
-        child: pw.CustomPaint(
-          size: const PdfPoint(22, 24),
-          painter: (g, s) => g
-            ..setFillColor(const PdfColor.fromInt(0xFFB5574E))
-            ..moveTo(0, 0)
-            ..lineTo(0, s.y)
-            ..lineTo(s.x, s.y / 2)
-            ..closePath()
-            ..fillPath(),
-        ),
-      ),
-    ],
-  ),
-);
+/// El icono del programa (el mismo que el del .exe: assets/totalteca.png, hecho de assets/totalteca.svg).
+pw.Widget _icono() => pw.Image(pw.MemoryImage(File('assets/totalteca.png').readAsBytesSync()), width: 120, height: 120);
 
 pw.TextSpan _trozos(List<Trozo> trozos, Map<String, String> titulos, {pw.TextStyle? estilo}) => pw.TextSpan(
   style: estilo,
