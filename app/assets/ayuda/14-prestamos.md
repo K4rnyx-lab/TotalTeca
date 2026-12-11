@@ -6,10 +6,34 @@ El módulo **Préstamos** tiene tres pestañas.
 
 Dónde guardas cada disco: «Estantería 2», «Caja azul», «Casa de mis padres»…
 
-- **Nueva ubicación…** y, con el botón derecho de una unidad en el catálogo, **Ubicación ▸** para ponérsela o quitársela.
+Para poner una ubicación:
+
+1. Botón derecho sobre la unidad en el catálogo → **Ubicación ▸**.
+2. Elige una ubicación de la lista, o **Nueva ubicación…** para crearla (por ejemplo «Estantería 2»).
+3. Para quitarla, vuelve a **Ubicación ▸** y elige **Sin ubicación**.
+
+**Administrar ubicaciones…** (en el mismo menú) lleva a esta pestaña.
 - Al elegir una ubicación ves sus unidades.
 
 ## Préstamos
+
+### Prestar un disco, paso a paso
+
+**Ejemplo: prestar «DVD Vacaciones 2024» a Ana durante 15 días.**
+
+1. En el catálogo, botón derecho sobre «DVD Vacaciones 2024» → **Prestar…** (o en el módulo **Préstamos**, botón **Prestar…**, y eliges la unidad).
+2. En la ventana «Prestar «DVD Vacaciones 2024»», elige a **Ana** en la lista de personas. Si no está, pulsa **Nueva persona…**, escribe su nombre (y, si quieres, un teléfono o correo) y acepta.
+3. Comprueba el día del préstamo y escribe el **Plazo (días)**: 15.
+4. Si quieres, escribe algo en **Notas (opcional)**.
+5. Pulsa **Prestar**. En la lista del módulo Préstamos sale el préstamo con la fecha en que debe volver.
+
+### Cuando te lo devuelvan
+
+1. En **Préstamos**, elige el préstamo (o botón derecho sobre la unidad en el catálogo).
+2. Pulsa **Devolver…**, comprueba la fecha y pulsa **Devolver**.
+3. El préstamo pasa al historial (filtro **Todos (historial)**).
+
+### Más opciones
 
 - **Prestar…** (aquí o con el botón derecho de una unidad): eliges la unidad, a quién, el día y el plazo en días.
 - **Devolver…** cuando te la devuelvan.
@@ -28,6 +52,6 @@ A quién prestas, con un contacto opcional (teléfono, correo…). Se crean aqu�
 
 ## Comparar con lo catalogado
 
-Con el botón derecho de una unidad conectada, **Comparar con lo catalogado…** muestra qué hay nuevo, cambiado o quitado en el disco respecto al catálogo, **sin cambiar nada**. Si quieres guardar los cambios, usa **Actualizar**.
+Con el botón derecho de una unidad del catálogo cuyo disco esté conectado, **Comparar con lo catalogado…** muestra qué hay nuevo, cambiado o quitado en el disco respecto al catálogo, **sin cambiar nada**. Si quieres guardar los cambios, usa **Actualizar**.
 
 El resultado sale en pestañas: **Todas**, **Nuevos** (solo en el disco), **Ya no están** (solo en el catálogo), **Cambiados** (tamaño o fecha distintos) e **Iguales**. Cada una dice cuántos elementos tiene; las que no tienen nada salen en gris. Pulsa una pestaña para ver su lista. **Mostrar carpetas** y el cuadro **Filtrar por nombre o carpeta** afinan la lista, y **Actualizar la unidad…** pasa los cambios al catálogo.

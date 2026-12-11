@@ -4,6 +4,16 @@ Encuentra archivos y carpetas repetidos en tus unidades y cuánto espacio se lib
 
 ![Pantalla Duplicados](capturas/duplicados.png)
 
+## Buscar duplicados, paso a paso
+
+**Ejemplo: ver qué películas grandes tienes repetidas.**
+
+1. Pulsa **Duplicados** en la barra de módulos (o botón derecho sobre un grupo → **Buscar duplicados en este grupo…**).
+2. En **Qué buscar**, deja **Mismo nombre y tamaño**.
+3. En **Tamaño mínimo**, pon por ejemplo 1 GB.
+4. Pulsa **Buscar duplicados**.
+5. A la derecha sale cada archivo repetido con sus copias y el espacio que liberarías. Haz **doble clic** en una copia para ver en qué unidad y carpeta está.
+
 ## Opciones (a la izquierda)
 
 - **Qué buscar**:
