@@ -2095,34 +2095,193 @@ class FichaRapida extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final datos = _datos();
-    return Container(
-      width: double.infinity,
-      alignment: Alignment.topLeft,
-      color: cs.surfaceContainerLowest,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-      child: SingleChildScrollView(
-        child: Wrap(
-          spacing: 32,
-          runSpacing: 6,
+    final apartados = _apartados();
+    final etiqueta = TextStyle(fontSize: 12, color: cs.onSurfaceVariant);
+    Widget dato(_Dato d) => AyudaRaton(
+      mensaje: d.ayuda,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 120, maxWidth: 560),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            for (final (k, v) in datos)
-              if (v.isNotEmpty)
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 140, maxWidth: 760),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(k, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-                      SelectableText(v),
-                    ],
-                  ),
-                ),
+            Text(d.nombre, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+            SelectableText(d.valor),
           ],
         ),
       ),
     );
+    // Un apartado: título y una línea por dato («Dato   valor»), en una columna estrecha; los apartados van
+    // uno al lado de otro y, si no caben, debajo.
+    Widget apartado(_Apartado a, double ancho) => SizedBox(
+      width: ancho,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            a.titulo,
+            style: TextStyle(fontWeight: FontWeight.bold, color: cs.primary, fontSize: 12.5),
+          ),
+          const SizedBox(height: 3),
+          Table(
+            columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},
+            defaultVerticalAlignment: TableCellVerticalAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              for (final d in a.datos)
+                if (d.valor.isNotEmpty)
+                  TableRow(
+                    children: [
+                      AyudaRaton(
+                        mensaje: d.ayuda,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 12, bottom: 2),
+                          child: Text(d.nombre, style: etiqueta),
+                        ),
+                      ),
+                      AyudaRaton(
+                        mensaje: d.ayuda,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 2),
+                          child: SelectableText(d.valor, style: const TextStyle(fontSize: 13)),
+                        ),
+                      ),
+                    ],
+                  ),
+            ],
+          ),
+          if (a.extra != null) ...[const SizedBox(height: 4), a.extra!],
+        ],
+      ),
+    );
+    return Container(
+      width: double.infinity,
+      alignment: Alignment.topLeft,
+      color: cs.surfaceContainerLowest,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: LayoutBuilder(
+        builder: (context, caja) {
+          // Los apartados con título se reparten el ancho (hasta 3 por línea; nunca más estrechos de 250).
+          final conTitulo = apartados.where((a) => a.titulo.isNotEmpty).length;
+          const hueco = 28.0;
+          final porLinea = conTitulo == 0
+              ? 1
+              : math.max(1, math.min(conTitulo, ((caja.maxWidth + hueco) / (250 + hueco)).floor()));
+          final ancho = ((caja.maxWidth - hueco * (porLinea - 1)) / porLinea).clamp(200.0, 460.0);
+          return SingleChildScrollView(
+            child: Wrap(
+              spacing: hueco,
+              runSpacing: 10,
+              children: [
+                for (final a in apartados)
+                  if (a.datos.any((d) => d.valor.isNotEmpty) || a.extra != null)
+                    a.titulo.isEmpty
+                        ? Wrap(
+                            spacing: 32,
+                            runSpacing: 6,
+                            children: [
+                              for (final d in a.datos)
+                                if (d.valor.isNotEmpty) dato(d),
+                            ],
+                          )
+                        : apartado(a, ancho),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// Datos de la ficha, por apartados. Una unidad lleva tres: «Disco», «Lo catalogado» y «Espacio del
+  /// disco» (con barra ocupado/libre); lo demás, uno solo sin título.
+  List<_Apartado> _apartados() {
+    final c = estado.catalogo;
+    if (c == null) return const [];
+    final m = estado.entradaMarcada;
+    final sel = estado.seleccion;
+    if ((m == null || estado.ubicacion == null) && (sel is NodoUnidad || sel is NodoCarpeta)) {
+      final id = switch (sel) {
+        NodoUnidad(:final id) => id,
+        NodoCarpeta(:final carpeta) => carpeta.unidad,
+        _ => -1,
+      };
+      final u = estado.unidad(id);
+      if (u == null) return const [];
+      final soloAlgo = u.soloCarpetas.isNotEmpty;
+      return [
+        _Apartado('Disco', [
+          _Dato('Unidad', u.nombre, 'Nombre con el que ves la unidad en el catálogo (lo puedes cambiar con F2).'),
+          _Dato('Soporte', nombreSoporte(u.soporteMostrado), 'Tipo de disco: disco duro, pendrive, CD, DVD, Blu-ray…'),
+          _Dato('Etiqueta', u.etiqueta, 'Nombre que tiene el disco en Windows (la etiqueta del volumen).'),
+          _Dato(
+            'Número de serie',
+            u.serie,
+            'Número de serie del volumen: así se reconoce el disco al conectarlo, aunque cambie de letra.',
+          ),
+          _Dato('Sistema de archivos', u.sistemaArchivos, 'Formato del disco: NTFS, FAT32, exFAT, CDFS, UDF…'),
+          _Dato('Ubicación', u.ubicacion, 'Dónde guardas el disco (se elige en Préstamos y ubicaciones).'),
+          _Dato('Código', u.codigo, 'Código que le has puesto al disco.'),
+          _Dato('Nombre alternativo', u.alias, 'Otro nombre con el que también se encuentra al buscar.'),
+          _Dato('Valoración', estrellasTexto(u.valoracion), 'Estrellas que le has dado (botón derecho → Valoración).'),
+          _Dato(
+            'Etiquetas',
+            nombresEtiquetas(estado.sesion, u.etiquetas),
+            'Etiquetas que le has puesto (botón derecho → Etiquetas).',
+          ),
+          _Dato('Notas', u.notas, 'Tus notas sobre esta unidad (en Propiedades).'),
+        ]),
+        _Apartado('Lo catalogado', [
+          // Con solo algunas carpetas no se pone «Unidad completa» (se contradecía con la línea siguiente).
+          if (!soloAlgo || u.rutaOrigen.isNotEmpty)
+            _Dato(
+              'Qué se leyó',
+              u.rutaOrigen.isEmpty ? 'Toda la unidad' : u.rutaOrigen,
+              'Parte del disco que está en el catálogo: toda la unidad o solo una carpeta suya.',
+            ),
+          if (soloAlgo)
+            _Dato(
+              'Solo las carpetas',
+              u.soloCarpetas.join(', '),
+              'Al añadirla elegiste solo estas carpetas (cada una con todo su contenido). «Actualizar» relee solo ellas.',
+            ),
+          _Dato(
+            'Contenido',
+            '${cuenta(u.archivos, 'archivo', 'archivos')} en ${cuenta(u.carpetas, 'carpeta', 'carpetas')}',
+            'Archivos y carpetas que hay en el catálogo de esta unidad.',
+          ),
+          _Dato(
+            'Tamaño de lo leído',
+            u.usado > 0 ? tamanoLegible(u.usado) : '',
+            'Lo que ocupan todos los archivos catalogados de esta unidad.',
+          ),
+          _Dato('Añadida el', fechaIsoLegible(u.catalogada), 'Cuándo se añadió esta unidad al catálogo.'),
+          _Dato(
+            'Actualizada el',
+            u.modificada.isNotEmpty && u.modificada != u.catalogada ? fechaIsoLegible(u.modificada) : '',
+            'La última vez que se actualizó (se volvió a leer el disco).',
+          ),
+        ]),
+        if (u.capacidad > 0 || u.libre > 0)
+          _Apartado('Espacio del disco', [
+            _Dato('Capacidad', u.capacidad > 0 ? tamanoLegible(u.capacidad) : '', 'Tamaño total del disco.'),
+            _Dato(
+              'Ocupado',
+              u.capacidad > 0 ? tamanoLegible((u.capacidad - u.libre).clamp(0, u.capacidad)) : '',
+              'Lo que estaba ocupado en el disco la última vez que se leyó (todo el disco, no solo lo catalogado).',
+            ),
+            _Dato(
+              'Libre',
+              u.libre > 0 ? tamanoLegible(u.libre) : '',
+              'Espacio libre del disco la última vez que se leyó.',
+            ),
+          ], extra: u.capacidad > 0 ? _BarraEspacio(capacidad: u.capacidad, libre: u.libre) : null),
+      ];
+    }
+    return [
+      _Apartado('', [for (final (k, v) in _datos()) _Dato(k, v, '')]),
+    ];
   }
 
   List<(String, String)> _datos() {
@@ -2140,31 +2299,6 @@ class FichaRapida extends StatelessWidget {
       ];
     }
     switch (estado.seleccion) {
-      case NodoUnidad(:final id) || NodoCarpeta(carpeta: Entrada(unidad: final id)):
-        final u = estado.unidad(id);
-        if (u == null) return const [];
-        return [
-          ('Unidad', u.nombre),
-          ('Soporte', nombreSoporte(u.soporteMostrado)),
-          ('Etiqueta', u.etiqueta),
-          ('Número de serie', u.serie),
-          ('Sistema de archivos', u.sistemaArchivos),
-          // Con solo algunas carpetas no se pone «Unidad completa» (se contradecía con la línea siguiente).
-          if (u.soloCarpetas.isEmpty || u.rutaOrigen.isNotEmpty)
-            ('Ruta de origen', u.rutaOrigen.isEmpty ? 'Unidad completa' : u.rutaOrigen),
-          if (u.soloCarpetas.isNotEmpty) ('Solo las carpetas', u.soloCarpetas.join(', ')),
-          ('Contenido', '${cuenta(u.archivos, 'archivo', 'archivos')} en ${cuenta(u.carpetas, 'carpeta', 'carpetas')}'),
-          (u.soloCarpetas.isEmpty ? 'Usado' : 'Usado (lo leído)', u.usado > 0 ? tamanoLegible(u.usado) : ''),
-          ('Libre', u.libre > 0 ? tamanoLegible(u.libre) : ''),
-          ('Capacidad', u.capacidad > 0 ? tamanoLegible(u.capacidad) : ''),
-          ('Catalogada', fechaIsoLegible(u.catalogada)),
-          ('Ubicación', u.ubicacion),
-          ('Código', u.codigo),
-          ('Nombre alternativo', u.alias),
-          ('Valoración', estrellasTexto(u.valoracion)),
-          ('Etiquetas', nombresEtiquetas(estado.sesion, u.etiquetas)),
-          ('Notas', u.notas),
-        ];
       case NodoGrupo(:final id):
         final g = estado.grupo(id);
         if (g == null) return const [];
@@ -2187,5 +2321,52 @@ class FichaRapida extends StatelessWidget {
           ('Tamaño total', tamanoLegible(s.bytes)),
         ];
     }
+  }
+}
+
+class _Dato {
+  const _Dato(this.nombre, this.valor, this.ayuda);
+  final String nombre, valor, ayuda;
+}
+
+class _Apartado {
+  const _Apartado(this.titulo, this.datos, {this.extra});
+  final String titulo;
+  final List<_Dato> datos;
+  final Widget? extra;
+}
+
+/// Barra del espacio del disco: ocupado (en color) y libre, con el porcentaje.
+class _BarraEspacio extends StatelessWidget {
+  const _BarraEspacio({required this.capacidad, required this.libre});
+  final int capacidad, libre;
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final ocupado = (capacidad - libre).clamp(0, capacidad);
+    final f = capacidad == 0 ? 0.0 : ocupado / capacidad;
+    final casiLleno = f >= 0.9;
+    return AyudaRaton(
+      mensaje: 'Ocupado: ${tamanoLegible(ocupado)} (${(f * 100).round()} %). Libre: ${tamanoLegible(libre)}.',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 160,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: f,
+                minHeight: 10,
+                color: casiLleno ? cs.error : cs.primary,
+                backgroundColor: cs.surfaceContainerHighest,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text('${(f * 100).round()} % ocupado', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+        ],
+      ),
+    );
   }
 }

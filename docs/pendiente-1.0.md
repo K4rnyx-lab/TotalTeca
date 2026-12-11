@@ -21,7 +21,7 @@ ratón y tutorial → instalador.
    una lista de 3 niveles: «Nada» / «Solo duración y calidad» / «Duración, calidad y etiquetas».
 9. ✅ Comparar con lo catalogado: pestañas claras (Todas, Nuevos, Ya no están, Cambiados, Iguales con su lista); las
    de 0 en gris.
-10. Ficha rápida por apartados: «Disco», «Lo catalogado» (carpetas leídas, contenido, añadida el / actualizada el)
+10. ✅ Ficha rápida por apartados: «Disco», «Lo catalogado» (carpetas leídas, contenido, añadida el / actualizada el)
     y «Espacio del disco» con barra ocupado/libre; explicación de cada dato al pasar el ratón.
 11. Propiedades de CD de audio y de archivos de audio/vídeo: carátula fija a la izquierda, datos a la derecha,
     sin barra de desplazamiento.
