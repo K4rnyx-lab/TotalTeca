@@ -1,6 +1,12 @@
 # Opciones
 
-El botón **Tema y avisos**, arriba a la derecha (la paleta; con los iconos clásicos, el sol y la luna), abre las opciones:
+Para cambiar una opción:
+
+1. Pulsa el botón **Tema y avisos**, arriba a la derecha (la paleta; con los iconos clásicos, el sol y la luna).
+2. Se despliega un menú: pulsa la opción que quieras cambiar. El cambio se aplica al momento y el programa lo recuerda.
+3. Para cerrar el menú sin cambiar nada, pulsa **Esc** o fuera de él.
+
+Las opciones son:
 
 - **Tema**: del sistema, claro u oscuro.
 - **Iconos de colores** o **Iconos clásicos (de un solo color)**: dos aspectos para todo el programa.
@@ -17,4 +23,4 @@ El botón **Tema y avisos**, arriba a la derecha (la paleta; con los iconos clá
 
 ## Al añadir unidades
 
-En la ventana de lectura se recuerdan lo elegido en **Archivos de audio y vídeo** y la casilla **Buscar los datos del disco en MusicBrainz**.
+En la ventana de lectura se recuerdan lo elegido en **Archivos de audio y vídeo** y las casillas **Buscar los datos del disco en MusicBrainz** e **Incluir las carpetas del sistema**. Ver [Añadir y actualizar unidades](#anadir).
