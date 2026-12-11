@@ -15,5 +15,8 @@ Arriba eliges si los gráficos cuentan **archivos** o **tamaño**. Pasa el rató
 
 Una unidad que esté en dos grupos cuenta en los dos.
 
-- **Actualizar** vuelve a calcular (por ejemplo, después de añadir unidades).
+Las estadísticas **no se calculan solas**: al entrar, pulsa **Calcular**. Lo calculado se queda aunque vayas a otra pantalla y vuelvas, hasta que pulses **Limpiar** o vuelvas a calcular.
+
+- **Calcular** (o **Volver a calcular**, si ya hay datos): las calcula con lo que tiene ahora el catálogo. Si el catálogo ha cambiado desde la última vez (por ejemplo, has añadido unidades), arriba sale un aviso para que las vuelvas a calcular.
+- **Limpiar** quita lo calculado de la pantalla.
 - **Crear informe…** guarda todos los apartados en una tabla, en cualquiera de los formatos de [Informes](#informes).

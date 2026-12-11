@@ -28,6 +28,8 @@ ratón y tutorial → instalador.
 12. Estadísticas (y pantallas parecidas, como Duplicados): no calcular nada al entrar; elegir apartados y de qué
     catálogo o unidades, botón «Calcular» y botón «Limpiar»; lo calculado se queda aunque se cambie de módulo;
     informe como en pantalla (con gráficos donde el formato lo admita) y con los apartados elegidos.
+    ✅ Hecho (11/12/2026): no calcula al entrar, «Calcular» / «Volver a calcular» y «Limpiar», lo calculado se
+    queda, y aviso si el catálogo cambió (Duplicados ya lo cumplía). Falta: elegir apartados e informe con gráficos.
 13. Grupos e iconos por tipo de multimedia (CD de audio, películas en DVD/Blu-ray/Video CD, datos…) e icono de
     nota musical en las pistas. Antes, consultar las opciones (grupos separados o Música/Películas/Datos; iconos
     automáticos y cambiables).

@@ -249,6 +249,8 @@ void main() {
     await captura(tester, e, 'duplicados');
 
     e.cambiarModulo(Modulo.estadisticas);
+    await tester.pump();
+    await tester.tap(find.text('Calcular'));
     await esperar(tester, e, 6);
     await captura(tester, e, 'estadisticas');
 

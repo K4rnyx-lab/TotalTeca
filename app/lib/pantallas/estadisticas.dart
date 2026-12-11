@@ -56,11 +56,9 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
   @override
   void initState() {
     super.initState();
-    if (widget.datos != null) {
-      s.estadisticasDetalle = widget.datos;
-    } else if (_hayQueCalcular) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _calcular());
-    }
+    // No se calcula nada sin pedirlo (decisión del usuario): solo con «Calcular». Lo calculado se queda
+    // (aunque se cambie de módulo) hasta «Limpiar» o volver a calcular.
+    if (widget.datos != null) s.estadisticasDetalle = widget.datos;
   }
 
   @override
@@ -69,8 +67,8 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
     super.dispose();
   }
 
-  /// Lo calculado ya no vale si el catálogo ha cambiado (otros totales).
-  bool get _hayQueCalcular {
+  /// Lo calculado ya no coincide con el catálogo (ha cambiado desde entonces).
+  bool get _desfasadas {
     final d = s.estadisticasDetalle;
     final b = e.estadisticas;
     return d == null ||
@@ -194,12 +192,28 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
             ],
           ),
         ),
+        if (d != null && _desfasadas && libre)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              'El catálogo ha cambiado desde que se calcularon: pulsa «Volver a calcular» para ponerlas al día.',
+              style: TextStyle(color: cs.tertiary),
+            ),
+          ),
         Expanded(
           child: d == null
               ? Center(
-                  child: Text(
-                    _error ?? 'Calculando las estadísticas…',
-                    style: TextStyle(color: _error == null ? cs.onSurfaceVariant : cs.error),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      _error ??
+                          (libre
+                              ? 'Pulsa «Calcular» para ver las estadísticas de «$nombre»: totales, tipos de archivo, '
+                                    'extensiones, soportes, grupos, años y las unidades más grandes.'
+                              : 'Calculando las estadísticas…'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: _error == null ? cs.onSurfaceVariant : cs.error),
+                    ),
                   ),
                 )
               : Scrollbar(
@@ -226,8 +240,20 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                 onPressed: libre && e.catalogo != null ? _calcular : null,
-                icon: const Icono(Icons.refresh),
-                label: const Text('Actualizar'),
+                icon: Icono(d == null ? Icons.play_arrow : Icons.refresh),
+                label: Text(d == null ? 'Calcular' : 'Volver a calcular'),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
+                onPressed: libre && d != null
+                    ? () => setState(() {
+                        s.estadisticasDetalle = null;
+                        _error = null;
+                      })
+                    : null,
+                icon: const Icono(Icons.cleaning_services_outlined),
+                label: const Text('Limpiar'),
               ),
               const SizedBox(width: 8),
               OutlinedButton.icon(
@@ -244,7 +270,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
                 label: const Text('Cerrar'),
               ),
             ],
-            anchoMinimo: 720,
+            anchoMinimo: 900,
           ),
         ),
       ],
