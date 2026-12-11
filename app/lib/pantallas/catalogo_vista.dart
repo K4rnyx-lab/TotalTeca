@@ -2,6 +2,7 @@
 // izquierda; contenido a la derecha; ficha rápida abajo.
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/gestures.dart';
@@ -13,6 +14,7 @@ import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import '../util/orden_arbol.dart';
 import 'arrastrar.dart';
+import 'divisor.dart';
 import 'iconos.dart';
 import '../util/columnas.dart';
 import 'panel_unidades.dart';
@@ -30,57 +32,89 @@ class VistaCatalogo extends StatefulWidget {
 }
 
 class _VistaCatalogoState extends State<VistaCatalogo> {
-  double _anchoArbol = 320;
+  /// Alto de la lista de «Unidades conectadas» y de la ficha rápida mientras se arrastra su separador.
+  double? _altoUnidades, _altoFicha;
+  final _claveListaUnidades = GlobalKey();
+
+  Ajustes get _ajustes => widget.estado.ajustes;
+
+  void _guardarPanel(String clave, double? v) {
+    if (v == null) return;
+    _ajustes.paneles[clave] = v;
+    _ajustes.guardar();
+  }
+
+  void _restaurarPanel(String clave) {
+    _ajustes.paneles.remove(clave);
+    _ajustes.guardar();
+    setState(() => _altoUnidades = _altoFicha = null);
+  }
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, caja) {
-        final ancho = _anchoArbol.clamp(200.0, caja.maxWidth * 0.6);
         // Con poco alto (ventana pequeña o muchos avisos), el panel de unidades y la ficha
         // encogen para que el árbol y la lista sigan viéndose; ambos se desplazan por dentro.
+        // Sus separadores se arrastran (↕) y el tamaño elegido se recuerda.
         final alto = caja.maxHeight;
-        final altoFicha = (alto * 0.3).clamp(0.0, 170.0);
-        return Row(
+        final escala = MediaQuery.textScalerOf(context).scale(1);
+        final maxUnidades = math.max(40.0, alto - 30 - 120 - 40 * escala);
+        final altoUnidades =
+            (_altoUnidades ?? _ajustes.paneles['catalogo_unidades'] ?? (alto * 0.4 - 60 * escala).clamp(40.0, 220.0))
+                .clamp(0.0, maxUnidades);
+        final maxFicha = math.max(0.0, alto - 150);
+        final altoFicha = (_altoFicha ?? _ajustes.paneles['catalogo_ficha'] ?? (alto * 0.3).clamp(0.0, 170.0)).clamp(
+          0.0,
+          maxFicha,
+        );
+        final arbol = Column(
           children: [
-            SizedBox(
-              width: ancho,
-              child: Column(
-                children: [
-                  _BarraArbol(estado: widget.estado),
-                  Expanded(child: ArbolCatalogo(estado: widget.estado)),
-                  const Divider(height: 1),
-                  PanelUnidades(
-                    estado: widget.estado,
-                    altoMaximo: (alto * 0.4 - 60 * MediaQuery.textScalerOf(context).scale(1)).clamp(40.0, 220.0),
-                  ),
-                ],
+            _BarraArbol(estado: widget.estado),
+            Expanded(child: ArbolCatalogo(estado: widget.estado)),
+            Divisor(
+              horizontal: false,
+              // Se parte del alto que ocupa de verdad la lista (puede ser menor que el máximo).
+              alEmpezar: () => _altoUnidades = math.min(
+                altoUnidades,
+                _claveListaUnidades.currentContext?.size?.height ?? altoUnidades,
               ),
+              alArrastrar: (d) =>
+                  setState(() => _altoUnidades = ((_altoUnidades ?? altoUnidades) - d).clamp(0.0, maxUnidades)),
+              alSoltar: () => _guardarPanel('catalogo_unidades', _altoUnidades),
+              alRestaurar: () => _restaurarPanel('catalogo_unidades'),
             ),
-            MouseRegion(
-              cursor: SystemMouseCursors.resizeColumn,
-              child: GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onHorizontalDragUpdate: (d) => setState(() => _anchoArbol = ancho + d.delta.dx),
-                child: const SizedBox(width: 6, child: VerticalDivider(width: 6)),
-              ),
-            ),
-            Expanded(
-              child: Column(
-                children: [
-                  _Cabecera(estado: widget.estado),
-                  const Divider(),
-                  Expanded(child: ListaContenido(estado: widget.estado)),
-                  const Divider(),
-                  if (altoFicha >= 80)
-                    SizedBox(
-                      height: altoFicha,
-                      child: FichaRapida(estado: widget.estado),
-                    ),
-                ],
-              ),
-            ),
+            PanelUnidades(estado: widget.estado, altoMaximo: altoUnidades, claveLista: _claveListaUnidades),
           ],
+        );
+        final lista = Column(
+          children: [
+            _Cabecera(estado: widget.estado),
+            const Divider(),
+            Expanded(child: ListaContenido(estado: widget.estado)),
+            Divisor(
+              horizontal: false,
+              alEmpezar: () => _altoFicha = altoFicha,
+              alArrastrar: (d) => setState(() => _altoFicha = ((_altoFicha ?? altoFicha) - d).clamp(0.0, maxFicha)),
+              alSoltar: () => _guardarPanel('catalogo_ficha', _altoFicha),
+              alRestaurar: () => _restaurarPanel('catalogo_ficha'),
+            ),
+            // Muy baja no cabe nada útil: se oculta, pero el separador sigue para volver a subirla.
+            if (altoFicha >= 50)
+              SizedBox(
+                height: altoFicha,
+                child: FichaRapida(estado: widget.estado),
+              ),
+          ],
+        );
+        return DosPaneles(
+          ajustes: _ajustes,
+          clave: 'catalogo_arbol',
+          tamano: 320,
+          minimo: 200,
+          minimoResto: 300,
+          primero: arbol,
+          segundo: lista,
         );
       },
     );
@@ -1842,6 +1876,9 @@ class _Elemento {
   final String? rutaArbol;
 }
 
+/// Ancho de la franja de la derecha donde está la barra de desplazamiento vertical.
+const anchoFranjaBarra = 18.0;
+
 /// Marcar arrastrando el ratón: un recuadro, como en las ventanas de Windows. Las filas que
 /// toca el recuadro se marcan; las que deja de tocar vuelven a como estaban.
 class _RecuadroSeleccion extends StatefulWidget {
@@ -1871,6 +1908,9 @@ class _RecuadroSeleccionState extends State<_RecuadroSeleccion> {
 
   void _abajo(PointerDownEvent ev) {
     if (ev.kind != PointerDeviceKind.mouse || ev.buttons != kPrimaryMouseButton) return;
+    // En la franja de la barra de desplazamiento (a la derecha) se arrastra la barra, no un recuadro.
+    final ancho = context.size?.width;
+    if (ancho != null && ancho - ev.localPosition.dx <= anchoFranjaBarra) return;
     final teclado = HardwareKeyboard.instance;
     // Clic en el hueco que queda debajo de las filas: se quita la selección (como en Windows).
     if (ev.localPosition.dy + _desp >= widget.claves.length * widget.alto &&

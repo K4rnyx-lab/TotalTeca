@@ -461,7 +461,8 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       const SingleActivator(LogicalKeyboardKey.digit1, control: true): () => estado.cambiarModulo(Modulo.catalogo),
       const SingleActivator(LogicalKeyboardKey.keyF, control: true): () => estado.cambiarModulo(Modulo.buscar),
       const SingleActivator(LogicalKeyboardKey.keyR, control: true): () => estado.cambiarModulo(Modulo.informes),
-      const SingleActivator(LogicalKeyboardKey.f1): () => mostrarAyudaCompleta(context, tema: temaDePantalla(estado)),
+      const SingleActivator(LogicalKeyboardKey.f1): () =>
+          mostrarAyudaCompleta(context, tema: temaDePantalla(estado), ajustes: estado.ajustes),
       const SingleActivator(LogicalKeyboardKey.equal, control: true): () =>
           estado.cambiarEscalaTexto(estado.ajustes.escalaTexto + 0.1),
       const SingleActivator(LogicalKeyboardKey.numpadAdd, control: true): () =>
@@ -946,7 +947,7 @@ class _BarraModulos extends StatelessWidget {
             IconButton(
               tooltip: 'Ayuda (F1)',
               icon: Icono(Icons.help_outline, color: frente),
-              onPressed: () => mostrarAyudaCompleta(context, tema: temaDePantalla(estado)),
+              onPressed: () => mostrarAyudaCompleta(context, tema: temaDePantalla(estado), ajustes: estado.ajustes),
             ),
           ],
         ),

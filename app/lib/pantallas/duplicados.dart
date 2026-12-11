@@ -4,6 +4,8 @@
 //
 // Solo muestra lo repetido: no borra nada ni del catálogo ni de los discos.
 
+import 'divisor.dart';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -567,284 +569,280 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     final tamanos = [
       for (final u in const ['KB', 'MB', 'GB']) DropdownMenuItem(value: u, child: Text(u)),
     ];
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          width: 330,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text('Qué buscar', style: t.titleSmall),
-              CheckboxListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                value: b.nombreYTamano,
-                onChanged: (v) => setState(() => b.nombreYTamano = v ?? false),
-                title: const Text('Mismo nombre y tamaño'),
-                subtitle: const Text('Sin distinguir mayúsculas ni tildes.'),
-              ),
-              CheckboxListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                value: b.soloTamano,
-                onChanged: (v) => setState(() => b.soloTamano = v ?? false),
-                title: const Text('Solo mismo tamaño (archivos grandes)'),
-                subtitle: const Text('Aunque se llamen distinto: compruébalos antes de borrar nada.'),
-              ),
-              if (b.soloTamano)
-                Padding(
-                  padding: const EdgeInsets.only(left: 16, bottom: 8),
-                  child: Row(
-                    children: [
-                      const Text('A partir de'),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        width: 80,
-                        child: TextField(
-                          controller: _minimoSoloTamano,
-                          keyboardType: TextInputType.number,
-                          onSubmitted: (_) => _buscar(),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      const Text('MB'),
-                    ],
-                  ),
-                ),
-              CheckboxListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                value: b.carpetas,
-                onChanged: (v) => setState(() => b.carpetas = v ?? false),
-                title: const Text('Carpetas duplicadas'),
-                subtitle: const Text(
-                  'Mismo nombre, número de archivos y tamaño total. Sus archivos no se repiten uno a uno.',
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text('Tamaño mínimo', style: t.titleSmall),
-              Row(
+    return DosPaneles(
+      ajustes: e.ajustes,
+      clave: 'duplicados_opciones',
+      tamano: 330,
+      minimo: 220,
+      minimoResto: 300,
+      primero: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text('Qué buscar', style: t.titleSmall),
+          CheckboxListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            value: b.nombreYTamano,
+            onChanged: (v) => setState(() => b.nombreYTamano = v ?? false),
+            title: const Text('Mismo nombre y tamaño'),
+            subtitle: const Text('Sin distinguir mayúsculas ni tildes.'),
+          ),
+          CheckboxListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            value: b.soloTamano,
+            onChanged: (v) => setState(() => b.soloTamano = v ?? false),
+            title: const Text('Solo mismo tamaño (archivos grandes)'),
+            subtitle: const Text('Aunque se llamen distinto: compruébalos antes de borrar nada.'),
+          ),
+          if (b.soloTamano)
+            Padding(
+              padding: const EdgeInsets.only(left: 16, bottom: 8),
+              child: Row(
                 children: [
-                  Expanded(
+                  const Text('A partir de'),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 80,
                     child: TextField(
-                      controller: _minimo,
-                      decoration: const InputDecoration(hintText: 'Cualquiera'),
+                      controller: _minimoSoloTamano,
                       keyboardType: TextInputType.number,
                       onSubmitted: (_) => _buscar(),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  DropdownButton<String>(
-                    value: b.unidadTamano,
-                    items: tamanos,
-                    onChanged: (v) => setState(() => b.unidadTamano = v ?? 'MB'),
-                  ),
+                  const Text('MB'),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Los archivos vacíos (0 bytes) no se cuentan nunca.',
-                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
-              ),
-              const SizedBox(height: 16),
-              Text('Dónde buscar', style: t.titleSmall),
-              RadioGroup<bool>(
-                groupValue: b.soloAlgunasUnidades,
-                onChanged: (v) => setState(() => b.soloAlgunasUnidades = v ?? false),
-                child: const Column(
-                  children: [
-                    RadioListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      value: false,
-                      title: Text('En todas las unidades'),
-                    ),
-                    RadioListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      value: true,
-                      title: Text('Solo en estas unidades:'),
-                    ),
-                  ],
+            ),
+          CheckboxListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            value: b.carpetas,
+            onChanged: (v) => setState(() => b.carpetas = v ?? false),
+            title: const Text('Carpetas duplicadas'),
+            subtitle: const Text(
+              'Mismo nombre, número de archivos y tamaño total. Sus archivos no se repiten uno a uno.',
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text('Tamaño mínimo', style: t.titleSmall),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _minimo,
+                  decoration: const InputDecoration(hintText: 'Cualquiera'),
+                  keyboardType: TextInputType.number,
+                  onSubmitted: (_) => _buscar(),
                 ),
               ),
-              if (b.soloAlgunasUnidades) ...[
-                Row(
-                  children: [
-                    TextButton(
-                      onPressed: () => setState(() => b.unidades.addAll(unidades.map((u) => u.id))),
-                      child: const Text('Marcar todas'),
-                    ),
-                    TextButton(onPressed: () => setState(b.unidades.clear), child: const Text('Ninguna')),
-                  ],
+              const SizedBox(width: 8),
+              DropdownButton<String>(
+                value: b.unidadTamano,
+                items: tamanos,
+                onChanged: (v) => setState(() => b.unidadTamano = v ?? 'MB'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Los archivos vacíos (0 bytes) no se cuentan nunca.',
+            style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+          ),
+          const SizedBox(height: 16),
+          Text('Dónde buscar', style: t.titleSmall),
+          RadioGroup<bool>(
+            groupValue: b.soloAlgunasUnidades,
+            onChanged: (v) => setState(() => b.soloAlgunasUnidades = v ?? false),
+            child: const Column(
+              children: [
+                RadioListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: false,
+                  title: Text('En todas las unidades'),
                 ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 280),
-                  child: Material(
-                    shape: RoundedRectangleBorder(
-                      side: BorderSide(color: cs.outlineVariant),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: unidades.isEmpty
-                        ? const Padding(padding: EdgeInsets.all(12), child: Text('El catálogo no tiene unidades.'))
-                        : ListView(
-                            shrinkWrap: true,
-                            children: [
-                              for (final u in unidades)
-                                CheckboxListTile(
-                                  dense: true,
-                                  controlAffinity: ListTileControlAffinity.leading,
-                                  value: b.unidades.contains(u.id),
-                                  onChanged: (v) =>
-                                      setState(() => v == true ? b.unidades.add(u.id) : b.unidades.remove(u.id)),
-                                  secondary: Icono(iconoSoporte(u.tipoSoporte), size: 18),
-                                  title: Text(u.nombre, maxLines: 1, overflow: TextOverflow.ellipsis),
-                                ),
-                            ],
-                          ),
+                RadioListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: true,
+                  title: Text('Solo en estas unidades:'),
+                ),
+              ],
+            ),
+          ),
+          if (b.soloAlgunasUnidades) ...[
+            Row(
+              children: [
+                TextButton(
+                  onPressed: () => setState(() => b.unidades.addAll(unidades.map((u) => u.id))),
+                  child: const Text('Marcar todas'),
+                ),
+                TextButton(onPressed: () => setState(b.unidades.clear), child: const Text('Ninguna')),
+              ],
+            ),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 280),
+              child: Material(
+                shape: RoundedRectangleBorder(
+                  side: BorderSide(color: cs.outlineVariant),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: unidades.isEmpty
+                    ? const Padding(padding: EdgeInsets.all(12), child: Text('El catálogo no tiene unidades.'))
+                    : ListView(
+                        shrinkWrap: true,
+                        children: [
+                          for (final u in unidades)
+                            CheckboxListTile(
+                              dense: true,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              value: b.unidades.contains(u.id),
+                              onChanged: (v) =>
+                                  setState(() => v == true ? b.unidades.add(u.id) : b.unidades.remove(u.id)),
+                              secondary: Icono(iconoSoporte(u.tipoSoporte), size: 18),
+                              title: Text(u.nombre, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            ),
+                        ],
+                      ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text('Mostrar como máximo'),
+              const SizedBox(width: 8),
+              DropdownButton<int>(
+                value: b.limite,
+                items: const [
+                  DropdownMenuItem(value: 1000, child: Text('1.000')),
+                  DropdownMenuItem(value: 5000, child: Text('5.000')),
+                  DropdownMenuItem(value: 20000, child: Text('20.000')),
+                ],
+                onChanged: (v) => setState(() => b.limite = v ?? 5000),
+              ),
+              const Text(' grupos'),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: cs.surfaceContainer, borderRadius: BorderRadius.circular(8)),
+            child: Row(
+              children: [
+                Icono(Icons.info_outline, size: 18, color: cs.onSurfaceVariant),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Esta pantalla solo muestra lo repetido: no borra nada, ni del catálogo ni de los discos.',
+                    style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  const Text('Mostrar como máximo'),
-                  const SizedBox(width: 8),
-                  DropdownButton<int>(
-                    value: b.limite,
+            ),
+          ),
+        ],
+      ),
+      segundo: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            child: BarraAdaptable(
+              principal: Text(
+                r == null
+                    ? 'Duplicados de ${e.catalogo?.nombre ?? 'el catálogo'}'
+                    : r.grupos.isEmpty
+                    ? 'Sin duplicados'
+                    : '${cuenta(r.grupos.length, 'grupo', 'grupos')} · '
+                          '${cuenta(r.copiasDeMas, 'copia de más', 'copias de más')} · '
+                          'se liberarían ${tamanoLegible(r.ahorroTotal)}',
+                style: t.titleMedium,
+                overflow: TextOverflow.ellipsis,
+              ),
+              acciones: [
+                if (r != null && r.grupos.isNotEmpty) ...[
+                  const Text('Ordenar por '),
+                  DropdownButton<String>(
+                    value: b.orden,
                     items: const [
-                      DropdownMenuItem(value: 1000, child: Text('1.000')),
-                      DropdownMenuItem(value: 5000, child: Text('5.000')),
-                      DropdownMenuItem(value: 20000, child: Text('20.000')),
+                      DropdownMenuItem(value: 'ahorro', child: Text('Espacio que se liberaría')),
+                      DropdownMenuItem(value: 'tamano', child: Text('Tamaño')),
+                      DropdownMenuItem(value: 'copias', child: Text('Número de copias')),
+                      DropdownMenuItem(value: 'nombre', child: Text('Nombre')),
                     ],
-                    onChanged: (v) => setState(() => b.limite = v ?? 5000),
+                    onChanged: (v) => setState(() => b.orden = v ?? 'ahorro'),
                   ),
-                  const Text(' grupos'),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'Desplegar todo',
+                    icon: const Icono(Icons.unfold_more),
+                    onPressed: () => setState(b.plegados.clear),
+                  ),
+                  IconButton(
+                    tooltip: 'Plegar todo',
+                    icon: const Icono(Icons.unfold_less),
+                    onPressed: () => setState(() {
+                      b.plegados.addAll(r.grupos);
+                      if (_elegida != null) _elegida = _Fila(_elegida!.grupo);
+                    }),
+                  ),
                 ],
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: cs.surfaceContainer, borderRadius: BorderRadius.circular(8)),
-                child: Row(
-                  children: [
-                    Icono(Icons.info_outline, size: 18, color: cs.onSurfaceVariant),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Esta pantalla solo muestra lo repetido: no borra nada, ni del catálogo ni de los discos.',
-                        style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+              anchoMinimo: 600,
+            ),
           ),
-        ),
-        const VerticalDivider(),
-        Expanded(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                child: BarraAdaptable(
-                  principal: Text(
-                    r == null
-                        ? 'Duplicados de ${e.catalogo?.nombre ?? 'el catálogo'}'
-                        : r.grupos.isEmpty
-                        ? 'Sin duplicados'
-                        : '${cuenta(r.grupos.length, 'grupo', 'grupos')} · '
-                              '${cuenta(r.copiasDeMas, 'copia de más', 'copias de más')} · '
-                              'se liberarían ${tamanoLegible(r.ahorroTotal)}',
-                    style: t.titleMedium,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  acciones: [
-                    if (r != null && r.grupos.isNotEmpty) ...[
-                      const Text('Ordenar por '),
-                      DropdownButton<String>(
-                        value: b.orden,
-                        items: const [
-                          DropdownMenuItem(value: 'ahorro', child: Text('Espacio que se liberaría')),
-                          DropdownMenuItem(value: 'tamano', child: Text('Tamaño')),
-                          DropdownMenuItem(value: 'copias', child: Text('Número de copias')),
-                          DropdownMenuItem(value: 'nombre', child: Text('Nombre')),
-                        ],
-                        onChanged: (v) => setState(() => b.orden = v ?? 'ahorro'),
-                      ),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        tooltip: 'Desplegar todo',
-                        icon: const Icono(Icons.unfold_more),
-                        onPressed: () => setState(b.plegados.clear),
-                      ),
-                      IconButton(
-                        tooltip: 'Plegar todo',
-                        icon: const Icono(Icons.unfold_less),
-                        onPressed: () => setState(() {
-                          b.plegados.addAll(r.grupos);
-                          if (_elegida != null) _elegida = _Fila(_elegida!.grupo);
-                        }),
-                      ),
-                    ],
-                  ],
-                  anchoMinimo: 600,
-                ),
+          Expanded(child: _resultados(context)),
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: BarraAdaptable(
+              ocultable: r == null || r.encontrados <= r.grupos.length,
+              principal: Text(
+                r == null
+                    ? 'Busca archivos y carpetas repetidos en varias unidades o carpetas.'
+                    : r.encontrados > r.grupos.length
+                    ? 'Se muestran los ${miles(r.grupos.length)} grupos que más espacio liberan de '
+                          '${miles(r.encontrados)}; el informe los incluye todos.'
+                    : 'Doble clic en una copia para verla en el catálogo.',
+                style: TextStyle(color: cs.onSurfaceVariant),
               ),
-              Expanded(child: _resultados(context)),
-              const Divider(),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: BarraAdaptable(
-                  ocultable: r == null || r.encontrados <= r.grupos.length,
-                  principal: Text(
-                    r == null
-                        ? 'Busca archivos y carpetas repetidos en varias unidades o carpetas.'
-                        : r.encontrados > r.grupos.length
-                        ? 'Se muestran los ${miles(r.grupos.length)} grupos que más espacio liberan de '
-                              '${miles(r.encontrados)}; el informe los incluye todos.'
-                        : 'Doble clic en una copia para verla en el catálogo.',
-                    style: TextStyle(color: cs.onSurfaceVariant),
-                  ),
-                  acciones: [
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
-                      onPressed: libre && r != null && r.grupos.isNotEmpty ? _crearInforme : null,
-                      icon: const Icono(Icons.summarize_outlined),
-                      label: const Text('Crear informe…'),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
-                      onPressed: _limpiar,
-                      icon: const Icono(Icons.clear_all),
-                      label: const Text('Limpiar'),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
-                      onPressed: e.verCatalogo,
-                      icon: const Icono(Icons.close),
-                      label: const Text('Cerrar'),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
-                      onPressed: libre ? _buscar : null,
-                      icon: const Icono(Icons.find_replace),
-                      label: const Text('Buscar duplicados'),
-                    ),
-                  ],
+              acciones: [
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
+                  onPressed: libre && r != null && r.grupos.isNotEmpty ? _crearInforme : null,
+                  icon: const Icono(Icons.summarize_outlined),
+                  label: const Text('Crear informe…'),
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
+                  onPressed: _limpiar,
+                  icon: const Icono(Icons.clear_all),
+                  label: const Text('Limpiar'),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
+                  onPressed: e.verCatalogo,
+                  icon: const Icono(Icons.close),
+                  label: const Text('Cerrar'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
+                  onPressed: libre ? _buscar : null,
+                  icon: const Icono(Icons.find_replace),
+                  label: const Text('Buscar duplicados'),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

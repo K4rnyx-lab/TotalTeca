@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../ayuda/texto_ayuda.dart';
 import '../estado.dart';
 import '../nucleo/catalogo.dart';
+import 'divisor.dart';
 import 'emoji.dart';
 
 List<TemaAyuda>? _temas;
@@ -34,18 +35,21 @@ String temaDePantalla(EstadoApp e) {
   };
 }
 
-Future<void> mostrarAyudaCompleta(BuildContext context, {String? tema}) async {
+Future<void> mostrarAyudaCompleta(BuildContext context, {String? tema, Ajustes? ajustes}) async {
   final temas = await cargarTemasAyuda();
   if (!context.mounted) return;
   await showDialog<void>(
     context: context,
-    builder: (_) => VentanaAyuda(temas: temas, inicial: tema),
+    builder: (_) => VentanaAyuda(temas: temas, inicial: tema, ajustes: ajustes),
   );
 }
 
 class VentanaAyuda extends StatefulWidget {
-  const VentanaAyuda({super.key, required this.temas, this.inicial});
+  const VentanaAyuda({super.key, required this.temas, this.inicial, this.ajustes});
   final List<TemaAyuda> temas;
+
+  /// Para recordar el ancho del índice.
+  final Ajustes? ajustes;
   final String? inicial;
   @override
   State<VentanaAyuda> createState() => _VentanaAyudaState();
@@ -89,7 +93,6 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
     final alto = (tam.height - 48).clamp(300.0, 900.0);
     final estrecha = ancho < 700;
     final indice = SizedBox(
-      width: estrecha ? 190 : 250,
       child: Column(
         children: [
           Padding(
@@ -191,23 +194,22 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
               ),
             ),
             Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  indice,
-                  const VerticalDivider(),
-                  Expanded(
-                    child: Scrollbar(
-                      controller: _scroll,
-                      thumbVisibility: true,
-                      child: SingleChildScrollView(
-                        controller: _scroll,
-                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-                        child: ContenidoAyuda(tema: _tema, irA: _irA),
-                      ),
-                    ),
+              child: DosPaneles(
+                ajustes: widget.ajustes,
+                clave: 'ayuda_indice',
+                tamano: estrecha ? 190 : 250,
+                minimo: 150,
+                minimoResto: 200,
+                primero: indice,
+                segundo: Scrollbar(
+                  controller: _scroll,
+                  thumbVisibility: true,
+                  child: SingleChildScrollView(
+                    controller: _scroll,
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+                    child: ContenidoAyuda(tema: _tema, irA: _irA),
                   ),
-                ],
+                ),
               ),
             ),
             const Divider(),
