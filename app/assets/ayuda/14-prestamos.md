@@ -52,6 +52,6 @@ A quién prestas, con un contacto opcional (teléfono, correo…). Se crean aqu�
 
 ## Comparar con lo catalogado
 
-Con el botón derecho de una unidad del catálogo cuyo disco esté conectado, **Comparar con lo catalogado…** muestra qué hay nuevo, cambiado o quitado en el disco respecto al catálogo, **sin cambiar nada**. Si quieres guardar los cambios, usa **Actualizar**.
+Con el botón derecho de una unidad del catálogo cuyo disco esté conectado (o desde su menú en el panel Unidades conectadas), **Comparar con lo catalogado…** muestra qué hay nuevo, cambiado o quitado en el disco respecto al catálogo, **sin cambiar nada**. Si quieres guardar los cambios, usa **Actualizar**.
 
 El resultado sale en pestañas: **Todas**, **Nuevos** (solo en el disco), **Ya no están** (solo en el catálogo), **Cambiados** (tamaño o fecha distintos) e **Iguales**. Cada una dice cuántos elementos tiene; las que no tienen nada salen en gris. Pulsa una pestaña para ver su lista. **Mostrar carpetas** y el cuadro **Filtrar por nombre o carpeta** afinan la lista, y **Actualizar la unidad…** pasa los cambios al catálogo.
