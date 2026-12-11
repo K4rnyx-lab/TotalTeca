@@ -1,6 +1,16 @@
 # Buscar
 
-Pulsa **Buscar** (Ctrl+F), escribe lo que buscas y pulsa Intro o el botón **Buscar**.
+## Buscar, paso a paso
+
+**Ejemplo: encontrar dónde tienes la película «Casablanca».**
+
+1. Pulsa **Buscar** en la barra de módulos (o **Ctrl+F**).
+2. Escribe «casablanca» en la barra de arriba (no importan tildes ni mayúsculas).
+3. Pulsa **Intro** o el botón **Buscar**.
+4. Abajo salen los resultados con su **Unidad** y su **Ubicación** (la carpeta). Si tienes varias copias, la columna **Copias** lo dice.
+5. Haz **doble clic** en un resultado para verlo en el catálogo, en su carpeta.
+
+Para volver a buscar otra cosa, pulsa la **X** de dentro de la barra (borra el texto) y escribe de nuevo.
 
 ![Pantalla Buscar](capturas/buscar.png)
 
@@ -34,7 +44,7 @@ Puedes buscar sin escribir nada, solo con filtros (por ejemplo, todos los vídeo
 ## Historial y búsquedas guardadas
 
 - Al pulsar en la barra se despliegan las **últimas 50 búsquedas**. Cada una se quita con su X; «Borrar el historial de búsquedas» las borra todas (pide confirmación).
-- **Guardar búsqueda…** guarda el texto y todos los filtros con un nombre («Películas grandes»). Se recuperan en **Búsquedas guardadas**.
+- **Guardar búsqueda…** (pulsa, escribe un nombre y acepta) guarda el texto y todos los filtros con un nombre («Películas grandes»). Se recuperan en el menú **Búsquedas guardadas (N)**: elige una y se rellenan el texto y los filtros.
 - La X dentro de la barra y el botón **Limpiar** borran el texto, los filtros y los resultados. **Esc** no borra nada.
 
 La búsqueda trabaja con el catálogo **activo**.
