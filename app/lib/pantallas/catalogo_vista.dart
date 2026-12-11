@@ -1534,6 +1534,8 @@ class _ListaContenidoState extends State<ListaContenido> {
     return Material(
       color: cs.surfaceContainer,
       child: GestureDetector(
+        // También en el hueco sin columnas, a la derecha (antes solo salía sobre los títulos).
+        behavior: HitTestBehavior.opaque,
         // Al soltar: sobre una columna, solo sale el menú de la columna.
         onSecondaryTapUp: alMenu == null ? null : (d) => alMenu(null, d.globalPosition),
         child: SizedBox(
