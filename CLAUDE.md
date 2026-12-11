@@ -256,3 +256,16 @@ ayuda, casillas al pasar el ratón (como el Explorador) y tutorial inicial; 3) i
 Catálogo grande del usuario (medidas en la memoria del proyecto): guardar tardaba demasiado; objetivo < 10 s sin que
 crezca el archivo (mejorado el 09/12/2026, falta medirlo en su PC).
 Repositorio público desde el 09/12/2026 (minutos gratis de GitHub Actions): no subir nada personal del usuario.
+Apuntes del usuario (11/12/2026, documento «A mandar para instalable y APK de Android»):
+- Instalador de Windows: que se pueda instalar en CUALQUIER carpeta o unidad, sin depender de carpetas del sistema
+  (Archivos de programa, Windows…), y que lleve dentro todo lo que necesite (bibliotecas de Visual C++, etc.).
+- Android: que sirva desde Android 5.0 hasta el más actual. OJO: Flutter 3.50 solo admite Android 7.0 (API 24) o
+  superior (`flutter.minSdkVersion` = 24): Android 5.0 obligaría a una versión antigua de Flutter solo para Android.
+  Consultado con el usuario el 11/12/2026 (ver su respuesta en docs/pruebas-portable.md).
+Ideas nuevas del usuario (11/12/2026), «acciones rápidas» de consulta e informes SIN añadir nada a ningún catálogo
+(apuntadas; consultar con el usuario cómo hacerlas antes de empezar):
+1. Apertura o importación rápida de un catálogo (.tteca o .cba de CD Bank) solo para consultar: sin convertir ni guardar
+   (al cerrar no queda nada; recordar que el 08/12 dijo NO a la apertura rápida para el trabajo normal: esto es aparte).
+2. Informes rápidos de una unidad, una carpeta o una lista de carpetas (con sus archivos, etc.) leídos al momento.
+3. Información de un CD de audio u otro disco multimedia metido en el lector, o buscado a mano (p. ej. en MusicBrainz),
+   solo para ver sus datos y poder sacar informes con ellos.

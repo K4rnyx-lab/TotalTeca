@@ -138,23 +138,28 @@ class Inicio extends StatelessWidget {
                         altoListaInicio,
                       );
                       final hayColecciones = estado.ajustes.coleccionesRecientes.isNotEmpty;
-                      final recientesW = recientes.isEmpty && !hayColecciones && estado.sesiones.isEmpty
-                          ? null
-                          : _CuadroRecientes(
-                              pestanas: [
-                                if (estado.sesiones.isNotEmpty)
-                                  ('Abiertos (${estado.sesiones.length})', _filasAbiertos(context), null),
-                                if (recientes.isNotEmpty)
-                                  ('Catálogos recientes', _filasRecientes(context), _menuRecientes(context)),
-                                if (hayColecciones) ('Colecciones recientes', _filasColecciones(context), null),
-                              ],
-                              alto: altoLista,
-                            );
+                      // Sin nada reciente el cuadro sigue en su sitio (vacío, con una explicación) para que
+                      // las unidades conectadas no cambien de tamaño ni de posición (pedido por el usuario).
+                      final vacio = recientes.isEmpty && !hayColecciones && estado.sesiones.isEmpty;
+                      final Widget recientesW = _CuadroRecientes(
+                        pestanas: [
+                          if (estado.sesiones.isNotEmpty)
+                            ('Abiertos (${estado.sesiones.length})', _filasAbiertos(context), null),
+                          if (recientes.isNotEmpty || vacio)
+                            (
+                              'Catálogos recientes',
+                              vacio ? [_sinRecientes(context)] : _filasRecientes(context),
+                              vacio ? null : _menuRecientes(context),
+                            ),
+                          if (hayColecciones) ('Colecciones recientes', _filasColecciones(context), null),
+                        ],
+                        alto: altoLista,
+                      );
                       final panel = Card(
                         clipBehavior: Clip.antiAlias,
                         child: PanelUnidades(estado: estado, altoMaximo: altoLista),
                       );
-                      if (ancho >= 1000 && recientesW != null) {
+                      if (ancho >= 1000) {
                         return SizedBox(
                           width: ancho,
                           child: FilaMismoAlto(izquierda: recientesW, derecha: panel, separacion: 8),
@@ -162,9 +167,7 @@ class Inicio extends StatelessWidget {
                       }
                       return SizedBox(
                         width: ancho,
-                        child: Column(
-                          children: [?recientesW, if (recientesW != null) const SizedBox(height: 16), panel],
-                        ),
+                        child: Column(children: [recientesW, const SizedBox(height: 16), panel]),
                       );
                     },
                   ),
@@ -274,6 +277,27 @@ class Inicio extends StatelessWidget {
           },
         ),
     ];
+  }
+
+  /// Lo que se ve en «Catálogos recientes» cuando todavía no hay ninguno.
+  Widget _sinRecientes(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Icono(Icons.history, size: 28, color: cs.outline),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Aún no hay catálogos recientes. Crea uno con «Nuevo catálogo», abre uno que ya tengas o trae '
+              'el tuyo con «Importar de CD Bank»: aquí aparecerán los últimos que uses.',
+              style: TextStyle(color: cs.onSurfaceVariant),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Menú «⋮» de los catálogos recientes (limpiar la lista).

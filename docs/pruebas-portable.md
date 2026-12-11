@@ -317,3 +317,13 @@ el tutorial.
   con brillo, «T» con relieve y círculo rojo teja con aro claro y «play» blanco. En el .exe, la ventana (Inicio), Android,
   la portada del manual y las capturas de la ayuda. Probar: el icono del .exe en el Explorador, en la barra de tareas y en
   Alt+Tab (si Windows enseña el antiguo, es su caché de iconos: se va al reiniciar o cambiando de carpeta).
+
+## Resultados de la portable n139 (11/12/2026, apartado 1)
+
+- 1 Bien. Pedido: sin recientes, «Unidades conectadas» con el mismo tamaño y sitio → hecho: el cuadro «Catálogos
+  recientes» sigue en su sitio, vacío y con una explicación. Prueba: app/test/inicio_sin_recientes_test.dart.
+- 2 Bien. 3 Bien (iconos clásicos/colores). Pedido: en «Unidades conectadas» un clic no hace nada y la unidad se queda
+  marcada: buscarle opciones (menú de acciones, acción directa) o dejarla solo informativa; «lo que más completo veas».
+  Pendiente de que el usuario elija.
+- 4 Bien, pero en Inicio F1 solo abre «Bienvenida» (no explica la pantalla de Inicio). Pendiente de aclarar.
+- 5 Bien.
