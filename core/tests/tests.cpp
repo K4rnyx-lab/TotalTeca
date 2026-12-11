@@ -245,6 +245,13 @@ static void test_scanner() {
         int64_t u1 = add_scan_as_unit(cat, whole, "USB");
         CHECK_EQ(cat.stats().files, 2);
 
+        // Leer otra vez sin cambiar nada no debe dar «modificados» (antes la fecha bailaba un segundo).
+        for (int i = 0; i < 20; ++i) {
+            auto otra = plan_update(cat, u1, scan(base.string()));
+            CHECK_EQ(otra.modified, 0);
+            CHECK_EQ(otra.added + otra.removed, 0);
+        }
+
         // Catalogar solo una carpeta NO sustituye la unidad completa (fallo de CD Bank).
         auto part = scan((base / "PERALTA").string());
         CHECK_EQ(find_matching_unit(cat, part), int64_t(0));
