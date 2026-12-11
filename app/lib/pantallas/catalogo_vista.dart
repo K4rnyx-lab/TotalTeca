@@ -526,8 +526,12 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     return mejor;
   }
 
+  /// Fila elegida que no se ve resaltada (tras un clic en el hueco del árbol); null = se ve.
+  String? _filaSinResaltar;
+
   void _elegir(_FilaArbol f) {
     _rutaSeleccionada = f.id;
+    if (_filaSinResaltar != null) setState(() => _filaSinResaltar = null);
     // Una fila de otro catálogo abierto lo hace el activo.
     e.activar(f.sesion);
     e.seleccionar(f.nodo);
@@ -620,6 +624,11 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           behavior: HitTestBehavior.translucent,
           // Al soltar (no al pulsar): si el botón derecho fue sobre una fila, solo sale el menú de la fila.
           onSecondaryTapUp: (d) => menuHuecoArbol(context, e, d.globalPosition),
+          // Clic en el hueco (debajo de las filas): deja de verse resaltada la fila elegida, como en Windows.
+          // Lo que se ve a la derecha no cambia.
+          onTap: () {
+            if (sel >= 0) setState(() => _filaSinResaltar = filas[sel].id);
+          },
           child: ListView.builder(
             controller: _scroll,
             itemExtent: _alto,
@@ -628,7 +637,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
               final f = filas[i];
               final abierto = f.sesion.desplegados.contains(f.ruta);
               final marcada = f.sesion.marcados.contains(f.nodo.clave);
-              final elegido = i == sel;
+              final elegido = i == sel && f.id != _filaSinResaltar;
               return _conArrastre(
                 f,
                 Semantics(
