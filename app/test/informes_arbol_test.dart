@@ -75,6 +75,14 @@ void main() {
     await clic('Unidad: Disco B');
     expect(find.text('Unidad: Disco B'), findsNWidgets(2)); // en el árbol y debajo, como elegida
     expect(e.marcados, isEmpty); // elegir qué listar no marca nada
+    // Un clic en la ya elegida la quita; «Quitar la elección» también.
+    await clic('Unidad: Disco B');
+    expect(find.text('Unidad: Disco B'), findsOneWidget);
+    expect(find.text('Quitar la elección'), findsNothing);
+    await clic('Unidad: Disco B');
+    await tester.tap(find.text('Quitar la elección'));
+    await tester.pumpAndSettle();
+    expect(find.text('Elige en el árbol la unidad o la carpeta que quieres listar.'), findsOneWidget);
 
     // Los informes con solo esas unidades (el núcleo, sin el diálogo de guardar).
     final f = p.join(dir.path, 'u.txt');
