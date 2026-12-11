@@ -4,6 +4,19 @@ Es lo primero que ves al abrir TotalTeca y a donde vuelves con el botón **Inici
 
 ![La pantalla de Inicio](capturas/inicio.png)
 
+## Empezar desde cero, paso a paso
+
+**Ejemplo: catalogar por primera vez el pendrive «KINGSTON».**
+
+1. Conecta el pendrive. Aparece en **Unidades conectadas**, a la derecha.
+2. Haz **un clic** sobre él y elige **Añadir a un catálogo nuevo…**.
+3. Escribe el nombre del catálogo, por ejemplo «Mis discos», elige la carpeta y pulsa **Guardar**.
+4. Se abre la ventana de lectura con el nombre «KINGSTON» y el grupo propuesto «Pendrives y tarjetas». Pulsa **Añadir**.
+5. Al terminar verás el catálogo en el árbol, con el pendrive dentro y su contenido a la derecha.
+6. Pulsa **Guardar** (Ctrl+S) para que quede en el archivo.
+
+Si ya tienes un catálogo de CD Bank, empieza mejor por **Importar de CD Bank**.
+
 ## Las cuatro tarjetas
 
 - **Nuevo catálogo**: crea un catálogo vacío; luego le añades tus unidades. Ver [Catálogos](#catalogos).
