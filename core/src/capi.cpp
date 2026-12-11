@@ -372,7 +372,7 @@ void delete_units(sqlite3* db, const std::vector<int64_t>& ids) {
 std::atomic<long long> g_leidos{-1};
 std::atomic<bool> g_cancelar_lectura{false};
 // Leer propiedades y etiquetas de audio y vídeo al leer unidades (se puede desactivar).
-std::atomic<bool> g_leer_multimedia{true};
+std::atomic<int> g_leer_multimedia{2};  // 0 nada, 1 duración y calidad, 2 también etiquetas
 
 totalteca::ScanResult escanear(const char* path, const totalteca::ScanOptions& opt) {
     g_cancelar_lectura = false;
@@ -1360,7 +1360,7 @@ int tt_unit_set_notes(TTCatalog* c, int64_t unit_id, const char* notes) {
 
 long long tt_scan_progress(void) { return g_leidos.load(); }
 
-void tt_set_read_media(int on) { g_leer_multimedia = on != 0; }
+void tt_set_read_media(int level) { g_leer_multimedia = level < 0 ? 0 : level > 2 ? 2 : level; }
 void tt_cancel_scan(void) { g_cancelar_lectura = true; }
 
 char* tt_stats_detail(TTCatalog* c) {

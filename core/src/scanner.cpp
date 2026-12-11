@@ -508,7 +508,7 @@ ScanResult scan(const std::string& path, const ScanOptions& opt) {
             if (opt.media) {
                 auto ext = extension_of(to_utf8(de.path().filename()));
                 if (is_media_ext(ext)) {
-                    auto m = read_media(de.path(), ext, se.size);
+                    auto m = read_media(de.path(), ext, se.size, opt.media);
                     se.duration_ms = m.duration_ms;
                     se.media = media_to_string(m);
                 }
