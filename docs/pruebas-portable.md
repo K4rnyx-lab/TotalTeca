@@ -395,3 +395,5 @@ el tutorial.
   vacía) → arreglado: la flecha muestra siempre todas las búsquedas recientes, y otra pulsación o Esc la cierra.
 - 27 Bien. Pedido: en Estadísticas, sacar la información tal como está en pantalla en los mismos formatos que los
   informes, y elegir qué apartados salen (en pantalla y en el informe).
+- Pedido: Estadísticas (y las pantallas parecidas) no deben calcular nada al entrar: primero se elige qué se quiere
+  y se pulsa un botón para hacerlo; otro botón limpia la pantalla. Nada se genera si el usuario no lo pide.
