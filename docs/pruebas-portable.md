@@ -393,3 +393,5 @@ el tutorial.
   sitio) a la izquierda y los datos a su derecha, como en los programas de música.
 - 26 Bien, salvo la flecha ▾: con «OPOS» escrito no desplegaba nada (la lista se filtraba por lo escrito y quedaba
   vacía) → arreglado: la flecha muestra siempre todas las búsquedas recientes, y otra pulsación o Esc la cierra.
+- 27 Bien. Pedido: en Estadísticas, sacar la información tal como está en pantalla en los mismos formatos que los
+  informes, y elegir qué apartados salen (en pantalla y en el informe).
