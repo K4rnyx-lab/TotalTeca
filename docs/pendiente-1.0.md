@@ -39,7 +39,8 @@ ratón y tutorial → instalador.
     propone «Música», «Películas» o «Datos» según lo que tiene (discos duros y pendrives, por tipo, como antes);
     icono de película en los discos de vídeo (VIDEO_TS, BDMV, MPEGAV/MPEG2/SVCD/VCD; núcleo `video_disc` en tt_units)
     y nota musical en las pistas. Iconos cambiables a mano: no hecho (no se pidió en la opción elegida).
-14. Propuesta por consultar: no catalogar «System Volume Information» ni otras carpetas internas de Windows
+14. Aceptado (11/12/2026). Núcleo hecho (ScanOptions.include_system, tt_set_include_system); falta la casilla en
+    «Añadir» y la ayuda. No catalogar «System Volume Information» ni otras carpetas internas de Windows
     (casilla para incluirlas).
 
 ## C. Antes de la próxima portable
@@ -78,3 +79,7 @@ ratón y tutorial → instalador.
   «Quitar la elección» en «Lista de archivos».
 - Juntar con árbol de todos los catálogos; tamaño de los grupos en el árbol; paneles arrastrables en todas las
   pantallas; barra de herramientas en una línea; resaltado como en Windows.
+
+15. Pedido por el usuario (11/12/2026): informes de estadísticas con los gráficos como en pantalla (anillo, barras,
+    columnas), no solo barras de texto. Plan: Flutter dibuja cada apartado a PNG (tema claro) y el núcleo los mete
+    tras el título de cada apartado en Word, Writer, RTF y HTML.

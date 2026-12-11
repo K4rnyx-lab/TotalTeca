@@ -45,6 +45,9 @@ TT_API long long tt_scan_progress(void);
  * 1 = duración y calidad (resolución, códecs, canales, frecuencia, bitrate); 2 (por defecto) =
  * también las etiquetas (título, artista, álbum, año, género). Las carátulas nunca se leen. */
 TT_API void tt_set_read_media(int level);
+/* Al leer unidades: 0 (por defecto) = no leer las carpetas internas del sistema del primer nivel
+ * (System Volume Information, $RECYCLE.BIN, RECYCLER, .Trashes, .Spotlight-V100…); 1 = leerlas. */
+TT_API void tt_set_include_system(int include);
 TT_API void tt_cancel_scan(void);
 
 /* Lectores de CD/DVD/Blu-ray: [{"root","media","blank","profile","profile_name","blank_capacity",
