@@ -1080,179 +1080,205 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
             !p.equals(widget.actualizar!.rutaOrigen, plan.rutaOrigen.isEmpty ? widget.ruta : plan.rutaOrigen));
     return AlertDialog(
       title: Text(widget.actualizar != null ? 'Actualizar «${widget.actualizar!.nombre}»' : 'Añadir unidad o carpeta'),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _Tabla([
-                ('Ruta', widget.ruta),
-                if (plan.etiqueta.isNotEmpty) ('Etiqueta del volumen', plan.etiqueta),
-                if (plan.serie.isNotEmpty) ('Número de serie', plan.serie),
-                if (plan.sistemaArchivos.isNotEmpty) ('Sistema de archivos', plan.sistemaArchivos),
-                if (_solo.isNotEmpty)
-                  (_solo.length == 1 ? 'Solo la carpeta' : 'Solo las carpetas', _solo.join(_porSeparado ? ', ' : '\n')),
-                if (!_porSeparado) ('Elementos encontrados', _examinando ? 'Examinando…' : miles(plan.elementos)),
-                if (plan.errores > 0) ('No se pudieron leer', cuenta(plan.errores, 'elemento', 'elementos')),
-              ]),
+      // En dos columnas (lo que se va a leer | nombre, catálogo y grupo) para que se vea entera sin
+      // desplazamiento; con una ventana estrecha, en una sola columna que se puede desplazar.
+      content: Builder(
+        builder: (context) {
+          final ancho = MediaQuery.sizeOf(context).width;
+          final dos = ancho >= 1000;
+          final izquierda = <Widget>[
+            _Tabla([
+              ('Ruta', widget.ruta),
+              if (plan.etiqueta.isNotEmpty) ('Etiqueta del volumen', plan.etiqueta),
+              if (plan.serie.isNotEmpty) ('Número de serie', plan.serie),
+              if (plan.sistemaArchivos.isNotEmpty) ('Sistema de archivos', plan.sistemaArchivos),
+              if (_solo.isNotEmpty)
+                (_solo.length == 1 ? 'Solo la carpeta' : 'Solo las carpetas', _solo.join(_porSeparado ? ', ' : '\n')),
+              if (!_porSeparado) ('Elementos encontrados', _examinando ? 'Examinando…' : miles(plan.elementos)),
+              if (plan.errores > 0) ('No se pudieron leer', cuenta(plan.errores, 'elemento', 'elementos')),
+            ]),
+            if (widget.actualizar == null) ...[
+              const SizedBox(height: 8),
+              RadioGroup<bool>(
+                groupValue: _solo.isNotEmpty,
+                onChanged: (v) {
+                  if (_examinando) return;
+                  if (v == true) {
+                    _elegirCarpetas();
+                  } else {
+                    _cambiarSeleccion(const [], false);
+                  }
+                },
+                child: Column(
+                  children: [
+                    const RadioListTile(
+                      dense: true,
+                      value: false,
+                      title: Text('Toda la unidad'),
+                      subtitle: Text('Todas sus carpetas y archivos'),
+                    ),
+                    RadioListTile(
+                      dense: true,
+                      value: true,
+                      title: const Text('Solo algunas carpetas o archivos…'),
+                      subtitle: const Text(
+                        'Los eliges con casillas: cada carpeta entra con todo su contenido; también archivos o pistas sueltas',
+                      ),
+                      secondary: _solo.isEmpty
+                          ? null
+                          : TextButton(onPressed: _examinando ? null : _elegirCarpetas, child: const Text('Cambiar…')),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            // Actualizar: se puede ampliar (o reducir) qué carpetas o archivos de la unidad se leen.
+            if (widget.actualizar != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _solo.isEmpty
+                          ? 'Se lee toda la unidad.'
+                          : 'Se leen ${cuenta(_solo.length, 'carpeta o archivo', 'carpetas o archivos')} elegidos.',
+                    ),
+                  ),
+                  TextButton.icon(
+                    icon: const Icono(Icons.checklist, size: 18),
+                    onPressed: _examinando ? null : _elegirCarpetas,
+                    label: const Text('Elegir qué se lee…'),
+                  ),
+                  if (_solo.isNotEmpty)
+                    TextButton(
+                      onPressed: _examinando ? null : () => _cambiarSeleccion(const [], false),
+                      child: const Text('Toda la unidad'),
+                    ),
+                ],
+              ),
+            ],
+            if (_porSeparado) ...[
+              const SizedBox(height: 12),
+              Text(
+                'Se añadirán ${cuenta(_solo.length, 'unidad', 'unidades')}, una por carpeta, cada una con el '
+                'nombre de su carpeta y todo su contenido.',
+              ),
+            ],
+            if (plan.mismoVolumen.isNotEmpty && destino == null && !_dest.esOtro && !_porSeparado) ...[
+              const SizedBox(height: 12),
+              Text(
+                'Del mismo volumen ya hay en el catálogo: '
+                '${plan.mismoVolumen.map((u) => '«${u.nombre}» (${u.ruta.isEmpty ? 'unidad completa' : u.ruta})').join(', ')}. '
+                'Se añadirá como entrada aparte, sin tocar las demás.',
+              ),
+            ],
+            if (destino != null && !_dest.esOtro) ...[
+              const SizedBox(height: 16),
+              if (widget.actualizar == null)
+                Text(
+                  'Esta ruta ya está catalogada como «${destino.nombre}».',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              if (cambios != null) ...[
+                const SizedBox(height: 8),
+                _Tabla([
+                  ('Nuevos', miles(cambios.nuevos)),
+                  ('Quitados', miles(cambios.quitados)),
+                  ('Modificados', miles(cambios.modificados)),
+                  ('Sin cambios', miles(cambios.iguales)),
+                ]),
+              ],
+              if (avisoAmbito || (cambios?.aviso.isNotEmpty ?? false)) ...[
+                const SizedBox(height: 8),
+                _Aviso(
+                  cambios?.aviso.isNotEmpty ?? false
+                      ? cambios!.aviso
+                      : 'La ruta no es la misma que se catalogó. Si actualizas, el contenido de «${destino.nombre}» '
+                            'se sustituirá por el de esta ruta.',
+                ),
+              ],
               if (widget.actualizar == null) ...[
                 const SizedBox(height: 8),
                 RadioGroup<bool>(
-                  groupValue: _solo.isNotEmpty,
-                  onChanged: (v) {
-                    if (_examinando) return;
-                    if (v == true) {
-                      _elegirCarpetas();
-                    } else {
-                      _cambiarSeleccion(const [], false);
-                    }
-                  },
-                  child: Column(
+                  groupValue: _actualizar,
+                  onChanged: (v) => setState(() => _actualizar = v ?? true),
+                  child: const Column(
                     children: [
-                      const RadioListTile(
-                        dense: true,
-                        value: false,
-                        title: Text('Toda la unidad'),
-                        subtitle: Text('Todas sus carpetas y archivos'),
-                      ),
-                      RadioListTile(
-                        dense: true,
-                        value: true,
-                        title: const Text('Solo algunas carpetas o archivos…'),
-                        subtitle: const Text(
-                          'Los eliges con casillas: cada carpeta entra con todo su contenido; también archivos o pistas sueltas',
-                        ),
-                        secondary: _solo.isEmpty
-                            ? null
-                            : TextButton(
-                                onPressed: _examinando ? null : _elegirCarpetas,
-                                child: const Text('Cambiar…'),
-                              ),
-                      ),
+                      RadioListTile(value: true, title: Text('Actualizar la unidad existente')),
+                      RadioListTile(value: false, title: Text('Añadir como unidad nueva')),
                     ],
                   ),
                 ),
               ],
-              // Actualizar: se puede ampliar (o reducir) qué carpetas o archivos de la unidad se leen.
-              if (widget.actualizar != null) ...[
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _solo.isEmpty
-                            ? 'Se lee toda la unidad.'
-                            : 'Se leen ${cuenta(_solo.length, 'carpeta o archivo', 'carpetas o archivos')} elegidos.',
-                      ),
-                    ),
-                    TextButton.icon(
-                      icon: const Icono(Icons.checklist, size: 18),
-                      onPressed: _examinando ? null : _elegirCarpetas,
-                      label: const Text('Elegir qué se lee…'),
-                    ),
-                    if (_solo.isNotEmpty)
-                      TextButton(
-                        onPressed: _examinando ? null : () => _cambiarSeleccion(const [], false),
-                        child: const Text('Toda la unidad'),
-                      ),
-                  ],
-                ),
-              ],
-              if (_porSeparado) ...[
-                const SizedBox(height: 12),
-                Text(
-                  'Se añadirán ${cuenta(_solo.length, 'unidad', 'unidades')}, una por carpeta, cada una con el '
-                  'nombre de su carpeta y todo su contenido.',
-                ),
-              ],
-              if (plan.mismoVolumen.isNotEmpty && destino == null && !_dest.esOtro && !_porSeparado) ...[
-                const SizedBox(height: 12),
-                Text(
-                  'Del mismo volumen ya hay en el catálogo: '
-                  '${plan.mismoVolumen.map((u) => '«${u.nombre}» (${u.ruta.isEmpty ? 'unidad completa' : u.ruta})').join(', ')}. '
-                  'Se añadirá como entrada aparte, sin tocar las demás.',
-                ),
-              ],
-              if (destino != null && !_dest.esOtro) ...[
-                const SizedBox(height: 16),
-                if (widget.actualizar == null)
-                  Text(
-                    'Esta ruta ya está catalogada como «${destino.nombre}».',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                if (cambios != null) ...[
-                  const SizedBox(height: 8),
-                  _Tabla([
-                    ('Nuevos', miles(cambios.nuevos)),
-                    ('Quitados', miles(cambios.quitados)),
-                    ('Modificados', miles(cambios.modificados)),
-                    ('Sin cambios', miles(cambios.iguales)),
-                  ]),
-                ],
-                if (avisoAmbito || (cambios?.aviso.isNotEmpty ?? false)) ...[
-                  const SizedBox(height: 8),
-                  _Aviso(
-                    cambios?.aviso.isNotEmpty ?? false
-                        ? cambios!.aviso
-                        : 'La ruta no es la misma que se catalogó. Si actualizas, el contenido de «${destino.nombre}» '
-                              'se sustituirá por el de esta ruta.',
-                  ),
-                ],
-                if (widget.actualizar == null) ...[
-                  const SizedBox(height: 8),
-                  RadioGroup<bool>(
-                    groupValue: _actualizar,
-                    onChanged: (v) => setState(() => _actualizar = v ?? true),
-                    child: const Column(
-                      children: [
-                        RadioListTile(value: true, title: Text('Actualizar la unidad existente')),
-                        RadioListTile(value: false, title: Text('Añadir como unidad nueva')),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-              if (!_actualizar || _dest.esOtro) ...[
-                const SizedBox(height: 16),
-                if (!_porSeparado) ...[
-                  TextField(
-                    controller: _nombre,
-                    autofocus: true,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      labelText: 'Nombre en el catálogo',
-                      helperText: plan.etiqueta.isEmpty || plan.etiqueta == '/'
-                          ? 'El disco no tiene etiqueta: escribe aquí el nombre con el que quieres verlo.'
-                          : null,
-                      errorText: _nombre.text.trim().isEmpty ? 'Escribe un nombre' : null,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                SelectorDestino(destino: _dest),
-              ],
-              const SizedBox(height: 8),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: widget.estado.ajustes.leerMultimedia,
-                onChanged: (v) => setState(() {
-                  widget.estado.ajustes
-                    ..leerMultimedia = v ?? true
-                    ..guardar();
-                }),
-                title: const Text('Leer propiedades de audio y vídeo'),
-                subtitle: const Text(
-                  'Duración, resolución, códecs, bitrate y etiquetas (título, artista, álbum, año, género). '
-                  'Solo se lee el principio de cada archivo.',
-                ),
-              ),
-              if (_cdAudio) _musicBrainz(),
             ],
-          ),
-        ),
+          ];
+          final derecha = <Widget>[
+            if (!_actualizar || _dest.esOtro) ...[
+              if (!_porSeparado) ...[
+                TextField(
+                  controller: _nombre,
+                  autofocus: true,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: 'Nombre en el catálogo',
+                    helperText: plan.etiqueta.isEmpty || plan.etiqueta == '/'
+                        ? 'El disco no tiene etiqueta: escribe aquí el nombre con el que quieres verlo.'
+                        : null,
+                    errorText: _nombre.text.trim().isEmpty ? 'Escribe un nombre' : null,
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              SelectorDestino(destino: _dest),
+              const SizedBox(height: 8),
+            ],
+            CheckboxListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: widget.estado.ajustes.leerMultimedia,
+              onChanged: (v) => setState(() {
+                widget.estado.ajustes
+                  ..leerMultimedia = v ?? true
+                  ..guardar();
+              }),
+              title: const Text('Leer propiedades de audio y vídeo'),
+              subtitle: const Text('Duración, resolución, códecs, bitrate y etiquetas (título, artista, álbum…).'),
+            ),
+            if (_cdAudio) _musicBrainz(),
+          ];
+          return SizedBox(
+            width: dos ? 880 : 520,
+            child: SingleChildScrollView(
+              child: dos
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: izquierda,
+                          ),
+                        ),
+                        const SizedBox(width: 24),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [const SizedBox(height: 4), ...derecha],
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [...izquierda, const SizedBox(height: 16), ...derecha],
+                    ),
+            ),
+          );
+        },
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
