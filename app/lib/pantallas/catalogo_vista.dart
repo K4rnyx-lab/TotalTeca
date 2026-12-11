@@ -1038,7 +1038,7 @@ class _ListaContenidoState extends State<ListaContenido> {
       );
     }
     items.addAll([const PopupMenuDivider(), const PopupMenuItem(value: '*', child: Text('Restablecer columnas'))]);
-    final r = await showMenu<String>(
+    final r = await menuUnico<String>(
       context: context,
       position: RelativeRect.fromLTRB(pos.dx, pos.dy, pos.dx, pos.dy),
       items: items,

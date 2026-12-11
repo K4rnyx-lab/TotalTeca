@@ -57,9 +57,29 @@ PopupMenuItem<VoidCallback> _opcion(
   ),
 );
 
+/// Hay un menú del botón derecho abierto: mientras tanto no se abre otro encima (en Windows, un
+/// segundo clic con el botón derecho llegaba a abrir otro menú sobre el primero).
+bool _hayMenuAbierto = false;
+
+/// Como showMenu, pero nunca abre un menú si ya hay otro abierto.
+Future<T?> menuUnico<T>({
+  required BuildContext context,
+  required RelativeRect position,
+  required List<PopupMenuEntry<T>> items,
+  BoxConstraints? constraints,
+}) async {
+  if (_hayMenuAbierto) return null;
+  _hayMenuAbierto = true;
+  try {
+    return await showMenu<T>(context: context, position: position, items: items, constraints: constraints);
+  } finally {
+    _hayMenuAbierto = false;
+  }
+}
+
 Future<void> _mostrar(BuildContext context, Offset pos, List<PopupMenuEntry<VoidCallback>> items) async {
   final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
-  final f = await showMenu<VoidCallback>(
+  final f = await menuUnico<VoidCallback>(
     context: context,
     position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
     items: items,
@@ -1112,7 +1132,7 @@ Future<void> menuHuecoArbol(BuildContext context, EstadoApp e, Offset pos) async
 /// Submenú «Abrir reciente ▸» (se abre en el mismo sitio, con barra si hay muchos).
 Future<String?> _mostrarRecientes(BuildContext context, Offset pos, List<String> recientes) {
   final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
-  return showMenu<String>(
+  return menuUnico<String>(
     context: context,
     position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
     items: [

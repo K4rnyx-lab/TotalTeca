@@ -19,6 +19,7 @@ import 'adaptable.dart';
 import 'catalogo_vista.dart' show ayudaNodo, ayudaEntrada;
 import 'iconos.dart';
 import 'emoji.dart';
+import 'menus.dart';
 
 class _Tipo {
   const _Tipo(this.clave, this.titulo, this.texto, this.icono, this.archivo);
@@ -916,7 +917,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
         ],
       ),
     );
-    final f = await showMenu<VoidCallback>(
+    final f = await menuUnico<VoidCallback>(
       context: context,
       // Ancho suficiente para que ningún texto se salga del menú.
       constraints: const BoxConstraints(minWidth: 280, maxWidth: 440),

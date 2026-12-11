@@ -14,6 +14,7 @@ import 'acciones.dart';
 import 'comparar.dart';
 import 'iconos.dart';
 import 'emoji.dart';
+import 'menus.dart';
 
 /// Unidad resaltada en el panel mientras está abierto su menú (clic, botón derecho o pulsación larga),
 /// para que se vea de cuál es. Al cerrar el menú deja de estar resaltada.
@@ -374,7 +375,7 @@ class PanelUnidades extends StatelessWidget {
       _elegir(estado, u.raiz);
       final raiz = Navigator.of(context, rootNavigator: true).context;
       final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
-      final f = await showMenu<VoidCallback>(
+      final f = await menuUnico<VoidCallback>(
         context: context,
         position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
         constraints: const BoxConstraints(minWidth: 112, maxWidth: 380),

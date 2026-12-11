@@ -18,9 +18,9 @@ import 'acciones.dart';
 import 'adaptable.dart';
 import 'iconos.dart';
 import 'informes.dart' show avisarInformeCreado, elegirDestinoInforme, formatosInforme;
-import 'menus.dart' show copiarRuta, irAEntrada;
 import 'propiedades.dart';
 import 'emoji.dart';
+import 'menus.dart';
 
 /// Una fila de la lista: un grupo o, con [copia], una de sus copias.
 class _Fila {
@@ -168,7 +168,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
           ),
         );
     final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
-    final f = await showMenu<VoidCallback>(
+    final f = await menuUnico<VoidCallback>(
       context: context,
       position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
       items: [
