@@ -1378,6 +1378,20 @@ int tt_report_stats(TTCatalog* c, const char* format, const char* out_path) {
     });
 }
 
+int tt_report_stats_ex(TTCatalog* c, const char* format, const char* out_path, unsigned sections, int by_files) {
+    if (!check(c)) return -1;
+    return guard_int([&] {
+        using namespace totalteca;
+        if (!out_path || !*out_path) throw std::runtime_error("Falta el archivo del informe.");
+        if ((sections & kSecAll) == 0) throw std::runtime_error("No se ha elegido ningún apartado.");
+        TextOptions txt;
+        StatsReportOptions o;
+        o.sections = sections & kSecAll;
+        o.by_files = by_files != 0;
+        save_report(report_stats(detailed_stats(*c->cat), txt, o), formato_informe(format), out_path);
+    });
+}
+
 }  // extern "C"
 
 

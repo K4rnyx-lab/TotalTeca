@@ -45,7 +45,25 @@ struct DetailedStats {
 DetailedStats detailed_stats(Catalog& cat);
 std::string detailed_stats_json(const DetailedStats& s);
 
-// Informe con todos los apartados (cada apartado en negrita y sus filas debajo).
-ReportTable report_stats(const DetailedStats& s, const TextOptions& txt);
+// Apartados del informe de estadísticas (bits de StatsReportOptions::sections).
+enum StatsSection : unsigned {
+    kSecTotals = 1u << 0,
+    kSecCategories = 1u << 1,
+    kSecExtensions = 1u << 2,
+    kSecMedia = 1u << 3,
+    kSecGroups = 1u << 4,
+    kSecYears = 1u << 5,
+    kSecLargest = 1u << 6,
+    kSecAll = 0x7f,
+};
+
+struct StatsReportOptions {
+    unsigned sections = kSecAll;
+    bool by_files = false;  // barras y orden por número de archivos (si no, por tamaño), como en pantalla
+};
+
+// Informe con los apartados elegidos (cada apartado en negrita y sus filas debajo) y una columna
+// «Gráfico» con barras (en Word, LibreOffice Writer, RTF, HTML y texto).
+ReportTable report_stats(const DetailedStats& s, const TextOptions& txt, const StatsReportOptions& opt = {});
 
 }  // namespace totalteca

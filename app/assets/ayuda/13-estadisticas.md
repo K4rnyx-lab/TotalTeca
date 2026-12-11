@@ -11,7 +11,9 @@ Gráficos del catálogo activo:
 
 ![Pantalla Estadísticas](capturas/estadisticas.png)
 
-Arriba eliges si los gráficos cuentan **archivos** o **tamaño**. Pasa el ratón por una barra para ver su valor exacto. Los colores se distinguen bien también con daltonismo.
+Arriba eliges si los gráficos cuentan **archivos** o **tamaño**.
+
+Debajo, en **Apartados**, marca o desmarca los apartados que quieres ver (Totales, Tipos de archivo, Extensiones, Soportes, Grupos, Años y Unidades más grandes). El programa recuerda lo que elijas. Siempre queda al menos uno marcado: el último no se puede quitar. Pasa el ratón por una barra para ver su valor exacto. Los colores se distinguen bien también con daltonismo.
 
 Una unidad que esté en dos grupos cuenta en los dos.
 
@@ -19,4 +21,9 @@ Las estadísticas **no se calculan solas**: al entrar, pulsa **Calcular**. Lo ca
 
 - **Calcular** (o **Volver a calcular**, si ya hay datos): las calcula con lo que tiene ahora el catálogo. Si el catálogo ha cambiado desde la última vez (por ejemplo, has añadido unidades), arriba sale un aviso para que las vuelvas a calcular.
 - **Limpiar** quita lo calculado de la pantalla.
-- **Crear informe…** guarda todos los apartados en una tabla, en cualquiera de los formatos de [Informes](#informes).
+- **Crear informe…** guarda en una tabla los apartados que tienes marcados, ordenados igual que en la pantalla (por archivos o por tamaño), con sus cifras y porcentajes. Pasos:
+  1. Marca arriba los apartados que quieres y elige **Archivos** o **Tamaño**.
+  2. Pulsa **Crear informe…**, elige el formato y pulsa **Crear informe…** otra vez.
+  3. Elige la carpeta y el nombre del archivo.
+
+  En **Word**, **LibreOffice Writer**, **RTF**, **Página web (HTML)** y **Texto**, cada fila lleva una barra en la columna **Gráfico**, como las de la pantalla. La barra más larga de cada apartado es la que más archivos o tamaño tiene. En **Excel**, **LibreOffice Calc** y **CSV** salen solo las cifras, para que puedas hacer cuentas o tus propios gráficos con ellas.

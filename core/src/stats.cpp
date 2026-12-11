@@ -305,12 +305,13 @@ std::string detailed_stats_json(const DetailedStats& s) {
            ",\"largest_units\":" + units + "}";
 }
 
-ReportTable report_stats(const DetailedStats& s, const TextOptions& txt) {
+ReportTable report_stats(const DetailedStats& s, const TextOptions& txt, const StatsReportOptions& opt) {
     ReportTable t;
     t.title = "Estadísticas del catálogo";
     t.subtitle = "Generado el " + format_date(std::time(nullptr), txt.date_format) + " por TotalTeca 2026";
     t.headers = {"Apartado", "Unidades", "Archivos", "Tamaño", "% del tamaño", "% de archivos"};
     t.right_align = {false, true, true, true, true, true};
+    t.bar_header = opt.by_files ? "Gráfico (archivos)" : "Gráfico (tamaño)";
     auto num = [&](int64_t n) { return group_thousands(n, txt.numbers); };
     auto size = [&](int64_t b) { return human_size(b, txt.size_base, txt.numbers); };
     auto pct = [&](int64_t part, int64_t total) {
@@ -322,42 +323,82 @@ ReportTable report_stats(const DetailedStats& s, const TextOptions& txt) {
             if (c == '.') c = txt.numbers.decimal_sep;
         return o;
     };
-    auto section = [&](const std::string& name) {
+    bool by_files = opt.by_files;
+    auto value = [&](const StatsBucket& b) { return by_files ? b.files : b.bytes; };
+    auto sorted = [&](std::vector<StatsBucket> v) {
+        std::stable_sort(v.begin(), v.end(), [&](const StatsBucket& a, const StatsBucket& z) { return value(a) > value(z); });
+        return v;
+    };
+    auto plain = [&](std::vector<std::string> r) {
+        t.rows.push_back(std::move(r));
+        t.row_levels.push_back(1);
+        t.row_bold.push_back(false);
+        t.row_bar.push_back(-1);
+    };
+    // Cada apartado: título en negrita y sus filas, con la barra en proporción a la mayor del apartado.
+    auto section = [&](const std::string& name, const std::vector<std::pair<std::string, const StatsBucket*>>& rows,
+                       bool with_units) {
         t.rows.push_back({name, "", "", "", "", ""});
         t.row_levels.push_back(0);
         t.row_bold.push_back(true);
+        t.row_bar.push_back(-1);
+        int64_t max = 0;
+        for (auto& [k, b] : rows) max = std::max(max, value(*b));
+        for (auto& [k, b] : rows) {
+            t.rows.push_back({k, with_units ? num(b->units) : "", num(b->files), size(b->bytes), pct(b->bytes, s.bytes),
+                              pct(b->files, s.files)});
+            t.row_levels.push_back(1);
+            t.row_bold.push_back(false);
+            t.row_bar.push_back(max > 0 ? static_cast<double>(value(*b)) / static_cast<double>(max) : 0.0);
+        }
     };
-    auto row = [&](const std::string& name, const std::string& units, const StatsBucket& b) {
-        t.rows.push_back({name, units, num(b.files), size(b.bytes), pct(b.bytes, s.bytes), pct(b.files, s.files)});
-        t.row_levels.push_back(1);
-        t.row_bold.push_back(false);
-    };
 
-    section("Totales");
-    t.rows.push_back({"Grupos: " + num(s.groups) + " · Carpetas: " + num(s.folders), num(s.units), num(s.files),
-                      size(s.bytes), "", ""});
-    t.row_levels.push_back(1);
-    t.row_bold.push_back(false);
-
-    section("Por tipo de archivo");
-    for (int k = 0; k < kStatsCategories; ++k)
-        row(stats_category_label(static_cast<StatsCategory>(k)), "", s.categories[k]);
-
-    section("Extensiones con más tamaño");
-    for (size_t k = 0; k < s.extensions.size() && k < 15; ++k)
-        row(s.extensions[k].key.empty() ? "(sin extensión)" : "." + s.extensions[k].key, "", s.extensions[k]);
-
-    section("Por soporte");
-    for (auto& b : s.media) row(b.key, num(b.units), b);
-
-    section("Por grupo");
-    for (auto& b : s.groups_top) row(b.key, num(b.units), b);
-
-    section("Por año de modificación");
-    for (auto& b : s.years) row(b.id == 0 ? "Sin fecha" : b.key, "", b);
-
-    section("Unidades más grandes");
-    for (auto& b : s.largest_units) row(b.key + " (" + media_label(static_cast<int>(b.units), b.bluray) + ")", "", b);
+    if (opt.sections & kSecTotals) {
+        t.rows.push_back({"Totales", "", "", "", "", ""});
+        t.row_levels.push_back(0);
+        t.row_bold.push_back(true);
+        t.row_bar.push_back(-1);
+        plain({"Grupos: " + num(s.groups) + " · Carpetas: " + num(s.folders), num(s.units), num(s.files), size(s.bytes),
+               "", ""});
+    }
+    if (opt.sections & kSecCategories) {
+        std::vector<std::pair<std::string, const StatsBucket*>> r;
+        for (int k = 0; k < kStatsCategories && k < static_cast<int>(s.categories.size()); ++k)
+            r.push_back({stats_category_label(static_cast<StatsCategory>(k)), &s.categories[k]});
+        section("Por tipo de archivo", r, false);
+    }
+    if (opt.sections & kSecExtensions) {
+        auto ext = sorted(s.extensions);
+        if (ext.size() > 15) ext.resize(15);
+        std::vector<std::pair<std::string, const StatsBucket*>> r;
+        for (auto& b : ext) r.push_back({b.key.empty() ? "(sin extensión)" : "." + b.key, &b});
+        section(opt.by_files ? "Extensiones con más archivos" : "Extensiones con más tamaño", r, false);
+    }
+    if (opt.sections & kSecMedia) {
+        auto v = sorted(s.media);
+        std::vector<std::pair<std::string, const StatsBucket*>> r;
+        for (auto& b : v) r.push_back({b.key, &b});
+        section("Por soporte", r, true);
+    }
+    if (opt.sections & kSecGroups) {
+        auto v = sorted(s.groups_top);
+        std::vector<std::pair<std::string, const StatsBucket*>> r;
+        for (auto& b : v) r.push_back({b.key, &b});
+        section("Por grupo", r, true);
+    }
+    if (opt.sections & kSecYears) {
+        std::vector<std::pair<std::string, const StatsBucket*>> r;
+        for (auto& b : s.years) r.push_back({b.id == 0 ? "Sin fecha" : b.key, &b});
+        section("Por año de modificación", r, false);
+    }
+    if (opt.sections & kSecLargest) {
+        // Siempre por tamaño (son las que más ocupan); la barra también.
+        std::vector<std::pair<std::string, const StatsBucket*>> r;
+        for (auto& b : s.largest_units)
+            r.push_back({b.key + " (" + media_label(static_cast<int>(b.units), b.bluray) + ")", &b});
+        by_files = false;
+        section("Unidades más grandes", r, false);
+    }
 
     t.notes.push_back("Tamaños en unidades decimales (1 KB = 1000 bytes).");
     return t;

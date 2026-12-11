@@ -154,6 +154,8 @@ typedef ReportStatsC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer
 typedef ReportUnitsC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>);
 typedef ReportUnitsD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>);
 typedef ReportStatsD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>);
+typedef ReportStatsExC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Uint32, Int32);
+typedef ReportStatsExD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, int, int);
 typedef ReportDupD = int Function(Pointer<TTCatalog>, int, int, int, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, int);
 
 // Ubicaciones, personas y préstamos; comparar una unidad con lo catalogado.
@@ -263,6 +265,7 @@ class Nucleo {
       reportDuplicates = l.lookupFunction<ReportDupC, ReportDupD>('tt_report_duplicates'),
       statsDetail = l.lookupFunction<JsonC, JsonC>('tt_stats_detail'),
       reportStats = l.lookupFunction<ReportStatsC, ReportStatsD>('tt_report_stats'),
+      reportStatsEx = l.lookupFunction<ReportStatsExC, ReportStatsExD>('tt_report_stats_ex'),
       reportUnits = l.lookupFunction<ReportUnitsC, ReportUnitsD>('tt_report_units'),
       locations = l.lookupFunction<JsonC, JsonC>('tt_locations'),
       locationAdd = l.lookupFunction<TxtTxtIdC, TxtTxtIdD>('tt_location_add'),
@@ -347,6 +350,7 @@ class Nucleo {
   final ReportDupD reportDuplicates;
   final Pointer<Utf8> Function(Pointer<TTCatalog>) statsDetail;
   final ReportStatsD reportStats;
+  final ReportStatsExD reportStatsEx;
   final Pointer<Utf8> Function(Pointer<TTCatalog>) locations, borrowers;
   final TxtTxtIdD locationAdd;
   final IdTxtTxtD locationUpdate, loanUpdate;

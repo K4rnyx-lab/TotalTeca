@@ -95,6 +95,50 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
     }
   }
 
+  int get _apartados => e.ajustes.apartadosEstadisticas;
+
+  String _nombresApartados() {
+    final l = [
+      for (final a in ApartadoEstadisticas.values)
+        if (a.en(_apartados)) a.nombre.toLowerCase(),
+    ];
+    if (l.length == ApartadoEstadisticas.values.length) return 'todos';
+    return l.length == 1 ? l.first : '${l.take(l.length - 1).join(', ')} y ${l.last}';
+  }
+
+  void _cambiarApartado(ApartadoEstadisticas a, bool si) {
+    final nuevo = si ? _apartados | a.bit : _apartados & ~a.bit;
+    if (nuevo == 0) return; // siempre queda alguno
+    setState(() => e.ajustes.apartadosEstadisticas = nuevo);
+    e.ajustes.guardar();
+  }
+
+  /// Casillas para elegir qué apartados se ven (y salen en el informe).
+  Widget _elegirApartados(BuildContext context) {
+    final solo = ApartadoEstadisticas.values.where((a) => a.en(_apartados)).length == 1;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          AyudaRaton(
+            mensaje: 'Marca los apartados que quieres ver. Los mismos salen en el informe. Siempre queda al menos uno.',
+            child: Text('Apartados:', style: Theme.of(context).textTheme.titleSmall),
+          ),
+          for (final a in ApartadoEstadisticas.values)
+            FilterChip(
+              label: Text(a.nombre),
+              selected: a.en(_apartados),
+              // El último marcado no se puede quitar.
+              onSelected: solo && a.en(_apartados) ? null : (v) => _cambiarApartado(a, v),
+            ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _crearInforme() async {
     final c = e.catalogo;
     if (c == null) return;
@@ -113,9 +157,17 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Todos los apartados de esta pantalla en una tabla: totales, tipos de archivo, '
-                  'extensiones, soportes, grupos, años y unidades más grandes, con sus porcentajes.',
+                Text(
+                  'Salen los apartados marcados en la pantalla (${_nombresApartados()}), con sus cifras y '
+                  'porcentajes, ordenados por ${s.medidaEstadisticas == Medida.archivos ? 'número de archivos' : 'tamaño'} '
+                  'como en la pantalla.',
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Gráficos: en Word, LibreOffice Writer, RTF, Página web y Texto cada fila lleva una barra '
+                  '(columna «Gráfico»). Excel, LibreOffice Calc y CSV llevan solo las cifras, para poder '
+                  'trabajar con ellas.',
+                  style: TextStyle(color: Theme.of(d).colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 16),
                 Text('Formato', style: Theme.of(d).textTheme.titleSmall),
@@ -154,7 +206,15 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
     final ruta = await elegirDestinoInforme(e, '${c.nombre} - Estadísticas', formato);
     if (ruta == null || !mounted) return;
     try {
-      await e.enTarea('Creando el informe de estadísticas…', () => c.informeEstadisticas(formato, ruta));
+      await e.enTarea(
+        'Creando el informe de estadísticas…',
+        () => c.informeEstadisticas(
+          formato,
+          ruta,
+          apartados: _apartados,
+          porArchivos: s.medidaEstadisticas == Medida.archivos,
+        ),
+      );
     } catch (err) {
       if (mounted) await mostrarError(context, err);
       return;
@@ -192,6 +252,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
             ],
           ),
         ),
+        _elegirApartados(context),
         if (d != null && _desfasadas && libre)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -309,73 +370,79 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
       );
     }
     final principal = cs.primary;
+    final ap = _apartados;
     final paneles = <Widget>[
-      _Panel(
-        titulo: 'Por tipo de archivo',
-        child: _Categorias(datos: d, medida: m),
-      ),
-      _Panel(
-        titulo: m == Medida.tamano ? 'Extensiones con más tamaño' : 'Extensiones con más archivos',
-        child: _Barras(
-          datos: d,
-          medida: m,
-          color: principal,
-          filas: [
-            for (final b in d.extensionesPor(m))
-              _DatoBarra(nombreExtension(b.clave), b, icono: Icons.insert_drive_file_outlined),
-          ],
+      if (ApartadoEstadisticas.tipos.en(ap))
+        _Panel(
+          titulo: 'Por tipo de archivo',
+          child: _Categorias(datos: d, medida: m),
         ),
-      ),
-      _Panel(
-        titulo: 'Por soporte',
-        child: _Barras(
-          datos: d,
-          medida: m,
-          color: principal,
-          filas: [
-            for (final b in _ordenar(d.soportes, m))
-              _DatoBarra(
-                nombreSoporte(b.bluray ? soporteBluRay : b.id),
-                b,
-                icono: iconoSoporte(b.bluray ? soporteBluRay : b.id),
-                colorIcono: colorSoporte(context, b.bluray ? soporteBluRay : b.id),
-                detalle: cuenta(b.unidades, 'unidad', 'unidades'),
-              ),
-          ],
+      if (ApartadoEstadisticas.extensiones.en(ap))
+        _Panel(
+          titulo: m == Medida.tamano ? 'Extensiones con más tamaño' : 'Extensiones con más archivos',
+          child: _Barras(
+            datos: d,
+            medida: m,
+            color: principal,
+            filas: [
+              for (final b in d.extensionesPor(m))
+                _DatoBarra(nombreExtension(b.clave), b, icono: Icons.insert_drive_file_outlined),
+            ],
+          ),
         ),
-      ),
-      _Panel(
-        titulo: 'Por grupo',
-        child: _Barras(
-          datos: d,
-          medida: m,
-          color: principal,
-          maximo: 15,
-          filas: [
-            for (final b in _ordenar(d.porGrupo, m))
-              _DatoBarra(
-                b.clave,
-                b,
-                icono: b.id == 0 ? Icons.folder_off_outlined : Icons.folder_special_outlined,
-                detalle: cuenta(b.unidades, 'unidad', 'unidades'),
-              ),
-          ],
+      if (ApartadoEstadisticas.soportes.en(ap))
+        _Panel(
+          titulo: 'Por soporte',
+          child: _Barras(
+            datos: d,
+            medida: m,
+            color: principal,
+            filas: [
+              for (final b in _ordenar(d.soportes, m))
+                _DatoBarra(
+                  nombreSoporte(b.bluray ? soporteBluRay : b.id),
+                  b,
+                  icono: iconoSoporte(b.bluray ? soporteBluRay : b.id),
+                  colorIcono: colorSoporte(context, b.bluray ? soporteBluRay : b.id),
+                  detalle: cuenta(b.unidades, 'unidad', 'unidades'),
+                ),
+            ],
+          ),
         ),
-      ),
-      _Panel(
-        titulo: 'Por año de modificación',
-        child: _Anios(datos: d, medida: m, color: principal),
-      ),
-      _Panel(
-        titulo: 'Unidades más grandes',
-        child: _Mayores(datos: d, color: principal),
-      ),
+      if (ApartadoEstadisticas.grupos.en(ap))
+        _Panel(
+          titulo: 'Por grupo',
+          child: _Barras(
+            datos: d,
+            medida: m,
+            color: principal,
+            maximo: 15,
+            filas: [
+              for (final b in _ordenar(d.porGrupo, m))
+                _DatoBarra(
+                  b.clave,
+                  b,
+                  icono: b.id == 0 ? Icons.folder_off_outlined : Icons.folder_special_outlined,
+                  detalle: cuenta(b.unidades, 'unidad', 'unidades'),
+                ),
+            ],
+          ),
+        ),
+      if (ApartadoEstadisticas.anios.en(ap))
+        _Panel(
+          titulo: 'Por año de modificación',
+          child: _Anios(datos: d, medida: m, color: principal),
+        ),
+      if (ApartadoEstadisticas.mayores.en(ap))
+        _Panel(
+          titulo: 'Unidades más grandes',
+          child: _Mayores(datos: d, color: principal),
+        ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        tarjetas,
-        const SizedBox(height: 16),
+        if (ApartadoEstadisticas.totales.en(ap)) ...[tarjetas, const SizedBox(height: 16)],
         LayoutBuilder(
           builder: (context, c) {
             // Dos columnas en pantallas anchas; una en las estrechas.

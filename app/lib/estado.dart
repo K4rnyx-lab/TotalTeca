@@ -103,6 +103,9 @@ class Ajustes {
   /// 1 = solo duración y calidad, 2 = duración, calidad y etiquetas (título, artista…).
   int nivelMultimedia = 2;
 
+  /// Apartados que se ven en Estadísticas y salen en su informe (bits, ver [apartadosEstadisticas]).
+  int apartadosEstadisticas = 0x7f;
+
   /// Al añadir o actualizar un CD de audio, buscar sus datos en MusicBrainz (Internet).
   bool musicBrainz = true;
 
@@ -196,6 +199,8 @@ class Ajustes {
       a.nivelMultimedia =
           ((j['nivel_multimedia'] as num?)?.toInt() ?? ((j['leer_multimedia'] as bool? ?? true) ? 2 : 0)).clamp(0, 2);
       a.musicBrainz = j['musicbrainz'] as bool? ?? true;
+      final ap = (j['apartados_estadisticas'] as num?)?.toInt() ?? 0x7f;
+      a.apartadosEstadisticas = ap & 0x7f == 0 ? 0x7f : ap & 0x7f;
       a.panelUnidades = j['panel_unidades'] as bool? ?? true;
       a.unidadesPorEspacioLibre = j['unidades_por_espacio_libre'] as bool? ?? false;
       a.conectadasManual = j['conectadas_manual'] as bool? ?? false;
@@ -316,6 +321,7 @@ class Ajustes {
           'avisar_unidades': avisarUnidades,
           'nivel_multimedia': nivelMultimedia,
           'musicbrainz': musicBrainz,
+          'apartados_estadisticas': apartadosEstadisticas,
           'panel_unidades': panelUnidades,
           'unidades_por_espacio_libre': unidadesPorEspacioLibre,
           'conectadas_manual': conectadasManual,

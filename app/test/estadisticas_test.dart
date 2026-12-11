@@ -188,6 +188,51 @@ void main() {
     await tester.pump(const Duration(seconds: 11));
   });
 
+  testWidgets('las casillas de apartados quitan y ponen paneles; siempre queda uno', (tester) async {
+    tester.view.physicalSize = const Size(1600, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final e = EstadoApp(Ajustes.enMemoria());
+    e.sesion.medidaEstadisticas = Medida.tamano; // la sesión vacía es compartida entre pruebas
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: e,
+            builder: (_, _) => VistaEstadisticas(estado: e, datos: _ejemplo()),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    Finder chip(String n) => find.widgetWithText(FilterChip, n);
+    expect(find.text('Extensiones con más tamaño'), findsOneWidget);
+    await tester.tap(chip('Extensiones'));
+    await tester.pump();
+    expect(find.text('Extensiones con más tamaño'), findsNothing);
+    expect(e.ajustes.apartadosEstadisticas & ApartadoEstadisticas.extensiones.bit, 0);
+    await tester.tap(chip('Totales'));
+    await tester.pump();
+    expect(find.text('Tamaño total'), findsNothing);
+    // Se quitan todos menos «Años»: ese ya no se puede quitar.
+    for (final a in ApartadoEstadisticas.values) {
+      if (a != ApartadoEstadisticas.anios && a.en(e.ajustes.apartadosEstadisticas)) {
+        await tester.tap(chip(a.nombre));
+        await tester.pump();
+      }
+    }
+    expect(e.ajustes.apartadosEstadisticas, ApartadoEstadisticas.anios.bit);
+    expect(tester.widget<FilterChip>(chip('Años')).onSelected, isNull);
+    expect(find.text('Por año de modificación'), findsOneWidget);
+    expect(find.text('Por tipo de archivo'), findsNothing);
+    // Y se vuelven a poner.
+    await tester.tap(chip('Extensiones'));
+    await tester.pump();
+    expect(find.text('Extensiones con más tamaño'), findsOneWidget);
+    expect(tester.widget<FilterChip>(chip('Años')).onSelected, isNotNull);
+    await tester.pump(const Duration(seconds: 11));
+  });
+
   testWidgets('catálogo vacío: aviso en vez de gráficos', (tester) async {
     final e = EstadoApp(Ajustes.enMemoria());
     await tester.pumpWidget(
@@ -222,6 +267,18 @@ void main() {
     final informe = p.join(trabajo.path, 'est.html');
     await e.catalogo!.informeEstadisticas('html', informe);
     expect(File(informe).readAsStringSync(), contains('Por tipo de archivo'));
+    expect(File(informe).readAsStringSync(), contains('<div class="g"'));
+    // Solo los apartados elegidos, por número de archivos.
+    await e.catalogo!.informeEstadisticas(
+      'html',
+      informe,
+      apartados: ApartadoEstadisticas.extensiones.bit,
+      porArchivos: true,
+    );
+    final h = File(informe).readAsStringSync();
+    expect(h, contains('Extensiones con más archivos'));
+    expect(h, contains('Gráfico (archivos)'));
+    expect(h, isNot(contains('Por tipo de archivo')));
     e.cerrarTodos();
   });
 }

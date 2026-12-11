@@ -1,4 +1,5 @@
 // TotalTeca 2026 – pruebas de las estadísticas detalladas (pantalla «Estadísticas» e informe).
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
@@ -174,6 +175,40 @@ int main() {
         CHECK(t.find(".m2ts") != std::string::npos);
         CHECK(t.find("Sin fecha") != std::string::npos);
         save_report(report_stats(s, txt), ReportFormat::Xlsx, "tt_estadisticas.xlsx");
+        // Barras en texto (columna «Gráfico») y solo los apartados elegidos.
+        CHECK(t.find("Gr\xC3\xA1""fico (tama\xC3\xB1o)") != std::string::npos);
+        CHECK(t.find("\xE2\x96\x88") != std::string::npos);  // bloque de la barra
+        {
+            StatsReportOptions o;
+            o.sections = kSecCategories | kSecYears;
+            o.by_files = true;
+            auto r = report_stats(s, txt, o);
+            bool hay_ext = false, hay_tipos = false, hay_anios = false;
+            double mayor = 0;
+            for (size_t k = 0; k < r.rows.size(); ++k) {
+                if (r.rows[k][0].rfind("Extensiones", 0) == 0) hay_ext = true;
+                if (r.rows[k][0] == "Por tipo de archivo") hay_tipos = true;
+                if (r.rows[k][0] == "Por a\xC3\xB1o de modificaci\xC3\xB3n") hay_anios = true;
+                mayor = std::max(mayor, r.row_bar[k]);
+            }
+            CHECK(!hay_ext && hay_tipos && hay_anios);
+            CHECK_EQ(r.rows.size(), r.row_bar.size());
+            CHECK(mayor > 0.999 && mayor < 1.001);  // la mayor de cada apartado llena la barra
+            CHECK(r.bar_header == "Gr\xC3\xA1""fico (archivos)");
+            save_report(r, ReportFormat::Html, "tt_estadisticas.html");
+            std::ifstream h("tt_estadisticas.html", std::ios::binary);
+            std::string html((std::istreambuf_iterator<char>(h)), {});
+            CHECK(html.find("<div class=\"g\" style=\"width:200.0px\">") != std::string::npos);
+            for (auto f : {ReportFormat::Docx, ReportFormat::Odt, ReportFormat::Rtf, ReportFormat::Csv, ReportFormat::Ods})
+                save_report(r, f, "tt_estadisticas.bin");
+            // En CSV no hay columna de barras.
+            save_report(r, ReportFormat::Csv, "tt_estadisticas.bin");
+            std::ifstream c("tt_estadisticas.bin", std::ios::binary);
+            std::string csv((std::istreambuf_iterator<char>(c)), {});
+            CHECK(csv.find("Gr\xC3\xA1""fico") == std::string::npos);
+            std::remove("tt_estadisticas.html");
+            std::remove("tt_estadisticas.bin");
+        }
         std::remove("tt_estadisticas.txt");
         std::remove("tt_estadisticas.xlsx");
 

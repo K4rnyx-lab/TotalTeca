@@ -222,8 +222,12 @@ TT_API int tt_report_duplicates(TTCatalog* c, int what, int64_t min_size, int64_
  *  "years":[{"id"=año (0 = sin fecha),"files","bytes"}],
  *  "largest_units":[{"id","name","media_type","bluray","files","bytes","capacity"}] (las 10 mayores)} */
 TT_API char* tt_stats_detail(TTCatalog* c);
-/* Informe de estadísticas (todos los apartados) en el formato pedido. */
+/* Informe de estadísticas (todos los apartados, barras por tamaño) en el formato pedido. */
 TT_API int tt_report_stats(TTCatalog* c, const char* format, const char* out_path);
+/* Igual, con los apartados elegidos (bits: 1 totales, 2 tipos de archivo, 4 extensiones, 8 soportes,
+ * 16 grupos, 32 años, 64 unidades más grandes) y las barras y el orden por número de archivos
+ * (by_files != 0) o por tamaño. Word, LibreOffice Writer, RTF, HTML y texto llevan la columna «Gráfico». */
+TT_API int tt_report_stats_ex(TTCatalog* c, const char* format, const char* out_path, unsigned sections, int by_files);
 /* Ubicaciones (dónde está guardado cada disco). Solo cambian el catálogo. tt_units da
  * "location" (nombre) y "location_id" (0 = sin ubicación) de cada unidad.
  * tt_locations: [{"id","name","description","units"}] (units = cuántas unidades hay en ella), por nombre. */
