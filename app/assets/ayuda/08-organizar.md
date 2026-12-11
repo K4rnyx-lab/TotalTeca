@@ -24,7 +24,7 @@ Sobre un grupo, una unidad, una carpeta o un archivo aparece un menú con lo que
 - **Prestar…** y **Ubicación ▸** (ver [Préstamos y ubicaciones](#prestamos)).
 - **Crear informe de esto…**, **Buscar duplicados…**, **Estadísticas…**.
 - **Copiar ruta**.
-- **Propiedades** (Alt+Intro): todos los datos (tamaño, fechas, número de serie, espacio libre, soporte, pistas de un CD, datos de audio y vídeo, carátula de un CD de audio…).
+- **Propiedades** (Alt+Intro): todos los datos (tamaño, fechas, número de serie, espacio libre, soporte, pistas de un CD, datos de audio y vídeo, carátula de un CD de audio…). Si hay carátula (CD de audio o canción con datos de MusicBrainz), sale fija a la izquierda y los datos a su derecha, en una o dos columnas según el ancho de la ventana; la lista de pistas va en su propia columna. Si no hay conexión a Internet, en su lugar se ve un disco gris.
 
 ![Propiedades de una unidad](capturas/propiedades.png)
 
