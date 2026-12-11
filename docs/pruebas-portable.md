@@ -375,3 +375,8 @@ el tutorial.
   FLAC/WAV/OGG/AVI. Decidido por el usuario (para después de estas pruebas): leer solo lo necesario (saltando
   carátulas) y cambiar la casilla por una lista de 3 niveles: «Nada» / «Solo duración y calidad» (duración,
   bitrate, frecuencia, canales, resolución, códecs) / «Duración, calidad y etiquetas» (título, artista, álbum, año, género).
+- 24 Bien: añadir REPERTORIOS con 2 carpetas, ampliar a 3 con «Elegir qué se lee…». Fallo: al volver a actualizar
+  sin cambios salían «Modificados 1.139» (la fecha de cada archivo variaba un segundo entre lecturas; Comparar sí
+  daba «sin diferencias» porque admite 2 s) → arreglado. Pedido: en Comparar, los botones Nuevos/Ya no están/
+  Cambiados no se notan y «Iguales» no se pulsa → pestañas claras (elegido): Todas, Nuevos, Ya no están, Cambiados,
+  Iguales (con su lista); las de 0 en gris.
