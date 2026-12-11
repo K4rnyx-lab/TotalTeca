@@ -168,6 +168,9 @@ class Ajustes {
   /// Columnas de la lista dentro de un CD de audio o mixto (aparte de las demás).
   List<String> columnasCd = [...columnasPorDefectoCd];
   Map<String, double> anchosColumnas = {};
+
+  /// Tamaño de los apartados que se ajustan arrastrando su separador (en píxeles lógicos).
+  Map<String, double> paneles = {};
   String ordenArchivos = 'nombre';
   bool ordenAscendente = true;
 
@@ -221,6 +224,10 @@ class Ajustes {
       a.anchosColumnas = {
         for (final MapEntry(:key, :value) in (j['anchos_columnas'] as Map? ?? const {}).entries)
           key as String: (value as num).toDouble(),
+      };
+      a.paneles = {
+        for (final MapEntry(:key, :value) in (j['paneles'] as Map? ?? const {}).entries)
+          if (value is num && value.isFinite) key as String: value.toDouble(),
       };
       final orden = j['orden_archivos'] as String?;
       if (orden != null && columnaArchivos(orden) != null) a.ordenArchivos = orden;
@@ -314,6 +321,7 @@ class Ajustes {
           'columnas_archivos': columnasArchivos,
           'columnas_cd': columnasCd,
           'anchos_columnas': anchosColumnas,
+          'paneles': paneles,
           'orden_archivos': ordenArchivos,
           'orden_ascendente': ordenAscendente,
           if (carpetaInformes != null) 'carpeta_informes': _aGuardar(carpetaInformes!),

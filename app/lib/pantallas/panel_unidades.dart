@@ -72,9 +72,12 @@ List<UnidadConectada> ordenarManual(List<UnidadConectada> lista, List<String> or
 }
 
 class PanelUnidades extends StatelessWidget {
-  const PanelUnidades({super.key, required this.estado, this.altoMaximo = 220});
+  const PanelUnidades({super.key, required this.estado, this.altoMaximo = 220, this.claveLista});
   final EstadoApp estado;
   final double altoMaximo;
+
+  /// Para medir el alto que ocupa de verdad la lista (al arrastrar su separador).
+  final Key? claveLista;
 
   @override
   Widget build(BuildContext context) {
@@ -170,6 +173,7 @@ class PanelUnidades extends StatelessWidget {
               ),
               if (abierto)
                 ConstrainedBox(
+                  key: claveLista,
                   constraints: BoxConstraints(maxHeight: altoMaximo),
                   child: lista.isEmpty
                       ? const Padding(

@@ -1,6 +1,8 @@
 // TotalTeca 2026 – módulo Buscar: opciones a la izquierda, resultados en el
 // centro y botón de acción grande debajo.
 
+import 'divisor.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -520,287 +522,279 @@ class _VistaBuscarState extends State<VistaBuscar> {
     final ubic = e.ubicacion;
     final carpetaActual = ubic?.carpeta;
     final libre = e.tarea == null;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          width: 330,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
+    return DosPaneles(
+      ajustes: e.ajustes,
+      clave: 'buscar_filtros',
+      tamano: 330,
+      minimo: 220,
+      minimoResto: 300,
+      primero: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          _guardadas(context),
+          const SizedBox(height: 16),
+          Text('Dónde buscar', style: Theme.of(context).textTheme.titleSmall),
+          RadioGroup<AmbitoBusqueda>(
+            groupValue: _ambito,
+            onChanged: (v) => setState(() => _ambito = v ?? AmbitoBusqueda.todo),
+            child: Column(
+              children: [
+                const RadioListTile(dense: true, value: AmbitoBusqueda.todo, title: Text('Todo el catálogo')),
+                RadioListTile(
+                  dense: true,
+                  value: AmbitoBusqueda.unidad,
+                  enabled: e.unidades.isNotEmpty,
+                  title: DropdownButton<int>(
+                    isExpanded: true,
+                    value: e.unidad(_unidad ?? -1) == null ? null : _unidad,
+                    hint: const Text('Una unidad'),
+                    items: [for (final u in e.unidades) DropdownMenuItem(value: u.id, child: Text(u.nombre))],
+                    onChanged: (v) => setState(() {
+                      _unidad = v;
+                      _ambito = AmbitoBusqueda.unidad;
+                    }),
+                  ),
+                ),
+                RadioListTile(
+                  dense: true,
+                  value: AmbitoBusqueda.carpeta,
+                  enabled: carpetaActual != null,
+                  title: const Text('Dentro de la carpeta abierta'),
+                  subtitle: Text(
+                    carpetaActual == null
+                        ? 'Abre una carpeta en el catálogo para usar esta opción'
+                        : e.catalogo!.rutaDe(carpetaActual.id),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text('Qué buscar', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          SegmentedButton<int>(
+            segments: const [
+              ButtonSegment(value: 0, label: Text('Todo')),
+              ButtonSegment(value: 1, label: Text('Archivos')),
+              ButtonSegment(value: 2, label: Text('Carpetas')),
+            ],
+            selected: {_que},
+            onSelectionChanged: (s) => setState(() => _que = s.first),
+          ),
+          const SizedBox(height: 16),
+          Text('Categorías', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
             children: [
-              _guardadas(context),
-              const SizedBox(height: 16),
-              Text('Dónde buscar', style: Theme.of(context).textTheme.titleSmall),
-              RadioGroup<AmbitoBusqueda>(
-                groupValue: _ambito,
-                onChanged: (v) => setState(() => _ambito = v ?? AmbitoBusqueda.todo),
-                child: Column(
-                  children: [
-                    const RadioListTile(dense: true, value: AmbitoBusqueda.todo, title: Text('Todo el catálogo')),
-                    RadioListTile(
-                      dense: true,
-                      value: AmbitoBusqueda.unidad,
-                      enabled: e.unidades.isNotEmpty,
-                      title: DropdownButton<int>(
-                        isExpanded: true,
-                        value: e.unidad(_unidad ?? -1) == null ? null : _unidad,
-                        hint: const Text('Una unidad'),
-                        items: [for (final u in e.unidades) DropdownMenuItem(value: u.id, child: Text(u.nombre))],
-                        onChanged: (v) => setState(() {
-                          _unidad = v;
-                          _ambito = AmbitoBusqueda.unidad;
-                        }),
-                      ),
-                    ),
-                    RadioListTile(
-                      dense: true,
-                      value: AmbitoBusqueda.carpeta,
-                      enabled: carpetaActual != null,
-                      title: const Text('Dentro de la carpeta abierta'),
-                      subtitle: Text(
-                        carpetaActual == null
-                            ? 'Abre una carpeta en el catálogo para usar esta opción'
-                            : e.catalogo!.rutaDe(carpetaActual.id),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
+              for (final cat in categorias.keys)
+                FilterChip(
+                  label: Text(cat),
+                  selected: _categorias.contains(cat),
+                  onSelected: (s) => setState(() => s ? _categorias.add(cat) : _categorias.remove(cat)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _extensiones,
+            decoration: const InputDecoration(labelText: 'Extensiones', hintText: 'flac, mp3, zip'),
+            onSubmitted: (_) => _buscar(),
+          ),
+          const SizedBox(height: 16),
+          Text('Tamaño', style: Theme.of(context).textTheme.titleSmall),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _min,
+                  decoration: const InputDecoration(labelText: 'Desde'),
+                  keyboardType: TextInputType.number,
+                  onSubmitted: (_) => _buscar(),
                 ),
               ),
-              const SizedBox(height: 12),
-              Text('Qué buscar', style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 6),
-              SegmentedButton<int>(
-                segments: const [
-                  ButtonSegment(value: 0, label: Text('Todo')),
-                  ButtonSegment(value: 1, label: Text('Archivos')),
-                  ButtonSegment(value: 2, label: Text('Carpetas')),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: _max,
+                  decoration: const InputDecoration(labelText: 'Hasta'),
+                  keyboardType: TextInputType.number,
+                  onSubmitted: (_) => _buscar(),
+                ),
+              ),
+              const SizedBox(width: 8),
+              DropdownButton<String>(
+                value: _unidadTamano,
+                items: const [
+                  DropdownMenuItem(value: 'KB', child: Text('KB')),
+                  DropdownMenuItem(value: 'MB', child: Text('MB')),
+                  DropdownMenuItem(value: 'GB', child: Text('GB')),
                 ],
-                selected: {_que},
-                onSelectionChanged: (s) => setState(() => _que = s.first),
+                onChanged: (v) => setState(() => _unidadTamano = v ?? 'MB'),
               ),
-              const SizedBox(height: 16),
-              Text('Categorías', style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final cat in categorias.keys)
-                    FilterChip(
-                      label: Text(cat),
-                      selected: _categorias.contains(cat),
-                      onSelected: (s) => setState(() => s ? _categorias.add(cat) : _categorias.remove(cat)),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _extensiones,
-                decoration: const InputDecoration(labelText: 'Extensiones', hintText: 'flac, mp3, zip'),
-                onSubmitted: (_) => _buscar(),
-              ),
-              const SizedBox(height: 16),
-              Text('Tamaño', style: Theme.of(context).textTheme.titleSmall),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _min,
-                      decoration: const InputDecoration(labelText: 'Desde'),
-                      keyboardType: TextInputType.number,
-                      onSubmitted: (_) => _buscar(),
-                    ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text('Etiquetas', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          if (e.sesion.etiquetas.isEmpty)
+            Text(
+              'Aún no hay etiquetas. Ponlas con el botón derecho en unidades, carpetas y archivos.',
+              style: TextStyle(color: cs.onSurfaceVariant),
+            )
+          else
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final t in e.sesion.etiquetas)
+                  FilterChip(
+                    avatar: CircleAvatar(backgroundColor: colorDeEtiqueta(context, t), radius: 6),
+                    label: Text(t.nombre),
+                    tooltip: 'Solo lo que lleve esta etiqueta (si eliges varias, todas)',
+                    selected: _etiquetas.contains(t.id),
+                    onSelected: (s) => setState(() => s ? _etiquetas.add(t.id) : _etiquetas.remove(t.id)),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: _max,
-                      decoration: const InputDecoration(labelText: 'Hasta'),
-                      keyboardType: TextInputType.number,
-                      onSubmitted: (_) => _buscar(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  DropdownButton<String>(
-                    value: _unidadTamano,
-                    items: const [
-                      DropdownMenuItem(value: 'KB', child: Text('KB')),
-                      DropdownMenuItem(value: 'MB', child: Text('MB')),
-                      DropdownMenuItem(value: 'GB', child: Text('GB')),
+              ],
+            ),
+          const SizedBox(height: 16),
+          Text('Valoración', style: Theme.of(context).textTheme.titleSmall),
+          DropdownButton<int>(
+            isExpanded: true,
+            value: _valoracionMin,
+            items: [
+              const DropdownMenuItem(value: 0, child: Text('Con o sin estrellas')),
+              for (var n = 1; n <= 5; n++)
+                DropdownMenuItem(
+                  value: n,
+                  child: Row(
+                    children: [
+                      Estrellas(valor: n, tamano: 16),
+                      const SizedBox(width: 8),
+                      Text(n == 5 ? '5 estrellas' : 'o más'),
                     ],
-                    onChanged: (v) => setState(() => _unidadTamano = v ?? 'MB'),
                   ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text('Etiquetas', style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 6),
-              if (e.sesion.etiquetas.isEmpty)
-                Text(
-                  'Aún no hay etiquetas. Ponlas con el botón derecho en unidades, carpetas y archivos.',
-                  style: TextStyle(color: cs.onSurfaceVariant),
-                )
-              else
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final t in e.sesion.etiquetas)
-                      FilterChip(
-                        avatar: CircleAvatar(backgroundColor: colorDeEtiqueta(context, t), radius: 6),
-                        label: Text(t.nombre),
-                        tooltip: 'Solo lo que lleve esta etiqueta (si eliges varias, todas)',
-                        selected: _etiquetas.contains(t.id),
-                        onSelected: (s) => setState(() => s ? _etiquetas.add(t.id) : _etiquetas.remove(t.id)),
-                      ),
-                  ],
                 ),
-              const SizedBox(height: 16),
-              Text('Valoración', style: Theme.of(context).textTheme.titleSmall),
+            ],
+            onChanged: (v) => setState(() => _valoracionMin = v ?? 0),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text('Mostrar como máximo'),
+              const SizedBox(width: 8),
               DropdownButton<int>(
-                isExpanded: true,
-                value: _valoracionMin,
-                items: [
-                  const DropdownMenuItem(value: 0, child: Text('Con o sin estrellas')),
-                  for (var n = 1; n <= 5; n++)
-                    DropdownMenuItem(
-                      value: n,
-                      child: Row(
-                        children: [
-                          Estrellas(valor: n, tamano: 16),
-                          const SizedBox(width: 8),
-                          Text(n == 5 ? '5 estrellas' : 'o más'),
-                        ],
-                      ),
-                    ),
+                value: _limite,
+                items: const [
+                  DropdownMenuItem(value: 200, child: Text('200')),
+                  DropdownMenuItem(value: 1000, child: Text('1.000')),
+                  DropdownMenuItem(value: 5000, child: Text('5.000')),
+                  DropdownMenuItem(value: 20000, child: Text('20.000')),
                 ],
-                onChanged: (v) => setState(() => _valoracionMin = v ?? 0),
+                onChanged: (v) => setState(() => _limite = v ?? 1000),
               ),
-              const SizedBox(height: 16),
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  const Text('Mostrar como máximo'),
-                  const SizedBox(width: 8),
-                  DropdownButton<int>(
-                    value: _limite,
-                    items: const [
-                      DropdownMenuItem(value: 200, child: Text('200')),
-                      DropdownMenuItem(value: 1000, child: Text('1.000')),
-                      DropdownMenuItem(value: 5000, child: Text('5.000')),
-                      DropdownMenuItem(value: 20000, child: Text('20.000')),
+              const Text(' resultados'),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Buscar también desde aquí, tras elegir los filtros (sin volver a la barra de arriba).
+          FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
+            icon: const Icono(Icons.search),
+            label: const Text('Buscar'),
+            onPressed: _buscar,
+          ),
+        ],
+      ),
+      segundo: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: _conHistorial(
+              TextField(
+                controller: _consulta,
+                onTap: _mostrarHistorial,
+                onChanged: (_) => setState(_mostrarHistorial),
+                focusNode: _focoConsulta,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => _buscar(),
+                decoration: InputDecoration(
+                  prefixIcon: const Icono(Icons.search),
+                  border: const OutlineInputBorder(),
+                  labelText: 'Buscar',
+                  hintText: '"frase exacta"  palabra -excluir  una O otra  comodín*',
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Flecha ▾ para desplegar las últimas búsquedas, como en el Explorador.
+                      IconButton(
+                        tooltip: 'Últimas búsquedas',
+                        icon: const Icono(Icons.arrow_drop_down),
+                        onPressed: e.ajustes.busquedas.isEmpty
+                            ? null
+                            : () {
+                                _focoConsulta.requestFocus();
+                                _historial.isShowing ? _historial.hide() : _historial.show();
+                              },
+                      ),
+                      // X para limpiar, como en la barra de búsqueda de otros programas.
+                      if (_consulta.text.isNotEmpty || e.resultados != null)
+                        IconButton(tooltip: 'Limpiar la búsqueda', icon: const Icono(Icons.close), onPressed: _limpiar),
+                      IconButton(
+                        tooltip: 'Ayuda de búsqueda (F1)',
+                        icon: const Icono(Icons.help_outline),
+                        onPressed: () => mostrarAyudaCompleta(context, tema: 'buscar', ajustes: e.ajustes),
+                      ),
                     ],
-                    onChanged: (v) => setState(() => _limite = v ?? 1000),
-                  ),
-                  const Text(' resultados'),
-                ],
-              ),
-              const SizedBox(height: 12),
-              // Buscar también desde aquí, tras elegir los filtros (sin volver a la barra de arriba).
-              FilledButton.icon(
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-                icon: const Icono(Icons.search),
-                label: const Text('Buscar'),
-                onPressed: _buscar,
-              ),
-            ],
-          ),
-        ),
-        const VerticalDivider(),
-        Expanded(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: _conHistorial(
-                  TextField(
-                    controller: _consulta,
-                    onTap: _mostrarHistorial,
-                    onChanged: (_) => setState(_mostrarHistorial),
-                    focusNode: _focoConsulta,
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: (_) => _buscar(),
-                    decoration: InputDecoration(
-                      prefixIcon: const Icono(Icons.search),
-                      border: const OutlineInputBorder(),
-                      labelText: 'Buscar',
-                      hintText: '"frase exacta"  palabra -excluir  una O otra  comodín*',
-                      suffixIcon: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Flecha ▾ para desplegar las últimas búsquedas, como en el Explorador.
-                          IconButton(
-                            tooltip: 'Últimas búsquedas',
-                            icon: const Icono(Icons.arrow_drop_down),
-                            onPressed: e.ajustes.busquedas.isEmpty
-                                ? null
-                                : () {
-                                    _focoConsulta.requestFocus();
-                                    _historial.isShowing ? _historial.hide() : _historial.show();
-                                  },
-                          ),
-                          // X para limpiar, como en la barra de búsqueda de otros programas.
-                          if (_consulta.text.isNotEmpty || e.resultados != null)
-                            IconButton(
-                              tooltip: 'Limpiar la búsqueda',
-                              icon: const Icono(Icons.close),
-                              onPressed: _limpiar,
-                            ),
-                          IconButton(
-                            tooltip: 'Ayuda de búsqueda (F1)',
-                            icon: const Icono(Icons.help_outline),
-                            onPressed: () => mostrarAyudaCompleta(context, tema: 'buscar'),
-                          ),
-                        ],
-                      ),
-                    ),
                   ),
                 ),
               ),
-              Expanded(child: _resultados(context)),
-              const Divider(),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: BarraAdaptable(
-                  ocultable: e.resultados == null,
-                  principal: Text(
-                    e.resultados == null
-                        ? 'Sin tildes ni mayúsculas: «cancion» encuentra «Canción».'
-                        : e.resultados!.length >= _limite
-                        ? 'Se muestran los ${miles(_limite)} primeros resultados; afina la búsqueda para ver otros.'
-                        : cuenta(e.resultados!.length, 'resultado', 'resultados'),
-                    style: TextStyle(color: cs.onSurfaceVariant),
-                  ),
-                  acciones: [
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
-                      onPressed: _limpiar,
-                      icon: const Icono(Icons.clear_all),
-                      label: const Text('Limpiar'),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
-                      onPressed: e.verCatalogo,
-                      icon: const Icono(Icons.close),
-                      label: const Text('Cerrar'),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
-                      onPressed: libre ? _buscar : null,
-                      icon: const Icono(Icons.search),
-                      label: const Text('Buscar'),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
-      ],
+          Expanded(child: _resultados(context)),
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: BarraAdaptable(
+              ocultable: e.resultados == null,
+              principal: Text(
+                e.resultados == null
+                    ? 'Sin tildes ni mayúsculas: «cancion» encuentra «Canción».'
+                    : e.resultados!.length >= _limite
+                    ? 'Se muestran los ${miles(_limite)} primeros resultados; afina la búsqueda para ver otros.'
+                    : cuenta(e.resultados!.length, 'resultado', 'resultados'),
+                style: TextStyle(color: cs.onSurfaceVariant),
+              ),
+              acciones: [
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
+                  onPressed: _limpiar,
+                  icon: const Icono(Icons.clear_all),
+                  label: const Text('Limpiar'),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
+                  onPressed: e.verCatalogo,
+                  icon: const Icono(Icons.close),
+                  label: const Text('Cerrar'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
+                  onPressed: libre ? _buscar : null,
+                  icon: const Icono(Icons.search),
+                  label: const Text('Buscar'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
