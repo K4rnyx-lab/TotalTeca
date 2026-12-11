@@ -8,8 +8,8 @@ Gráficos del catálogo activo: cuánto tienes de cada tipo, en qué soportes, d
 2. Pulsa **Calcular**. En un catálogo grande puede tardar unos segundos.
 3. Arriba, elige si los gráficos cuentan **Archivos** o **Tamaño**.
 4. En **Apartados**, deja marcados solo los que te interesen (por ejemplo, quita «Años» y «Grupos»).
-5. Pasa el ratón por una barra o un trozo del anillo para ver su valor exacto.
-6. Para volver al catálogo, pulsa **Catálogo** en la barra de módulos. Lo calculado se queda para la próxima vez.
+5. Pasa el ratón por una barra para ver su valor exacto.
+6. Para volver al catálogo, pulsa **Cerrar**, **← Volver al catálogo** o **Esc**. Lo calculado se queda para la próxima vez.
 
 ## Qué se muestra
 
