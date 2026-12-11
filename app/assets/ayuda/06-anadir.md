@@ -14,6 +14,7 @@ Una **unidad** es un disco, pendrive, tarjeta, CD, DVD o Blu-ray (o una carpeta)
      - Un **disco duro**, un **pendrive o tarjeta** y las demás unidades van según el tipo: «Discos duros», «Pendrives y tarjetas» u «Otras unidades» (lo que llevan dentro no se sabe hasta leerlas).
      - En el árbol y en la lista, los discos de vídeo llevan el icono de una **película** (del color de su soporte) y en Propiedades y en la ficha dicen «DVD-Vídeo», «Blu-ray (película)» o «Video CD». Las pistas de un CD de audio llevan una **nota musical**.
    - **Qué leer**: toda la unidad o solo algunas carpetas o archivos (con casillas). Las carpetas elegidas pueden ir juntas, como una sola unidad que recuerda la selección, o cada una como unidad aparte.
+   - **Incluir las carpetas del sistema**: Windows y macOS guardan en el primer nivel de cada unidad carpetas internas suyas (System Volume Information, la papelera $RECYCLE.BIN, .Trashes…). No sirven para buscar nada y por eso, si no marcas esta casilla, **no se leen**. Si eliges una de ellas a mano en «Qué leer», sí se lee. El programa recuerda la casilla, y **Actualizar** y **Comparar** hacen lo mismo.
    - **Archivos de audio y vídeo**: qué se lee de cada canción o vídeo. Solo se lee el principio de cada archivo y nunca las carátulas:
      - **No leer nada (lo más rápido)**.
      - **Solo duración y calidad**: duración, códecs, resolución, canales, frecuencia y bitrate.

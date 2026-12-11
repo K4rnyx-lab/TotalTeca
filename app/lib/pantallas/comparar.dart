@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
+import '../nucleo/catalogo.dart';
 import '../nucleo/ffi.dart' show ErrorNucleo;
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
@@ -25,6 +26,7 @@ Future<void> compararUnidad(BuildContext context, EstadoApp e, {Unidad? unidad, 
   final ruta = await localizarUnidad(context, e, u, rutaDada: rutaDada, boton: 'Comparar con esta carpeta');
   if (ruta == null || !context.mounted) return;
   Comparacion r;
+  Catalogo.incluirSistema = e.ajustes.incluirSistema; // como al añadir: si no, saldrían como diferencias
   try {
     r = await e.enTarea('Comparando «${u.nombre}» con lo catalogado…', () => c.comparar(ruta, u.id), lectura: true);
   } catch (err) {
