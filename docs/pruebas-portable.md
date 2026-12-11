@@ -366,3 +366,6 @@ el tutorial.
 - Pedido: la ayuda tiene que explicarlo todo muy bien y paso a paso (como estas guías). Pendiente antes de la
   próxima portable.
 - 21 Bien: con cambios, al cerrar «Prueba unión» desde el árbol y desde la X de Inicio pregunta si se guarda. Estaba vacío porque la vez anterior se cerró sin guardar.
+- 22 Bien: con la raíz de COPIA PRUEBA elegida, un pendrive (REPERTORIOS, E:) propone «Pendrives y tarjetas».
+  Pedidos: la ventana «Añadir unidad o carpeta» debe verse entera sin barra de desplazamiento (se corta por abajo);
+  Esc cierra siempre lo que está en primer plano (lista desplegable, ventana, menú), aquí y en todo el programa.
