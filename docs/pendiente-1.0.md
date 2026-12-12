@@ -86,6 +86,22 @@ instalador. El inglés sale de la 1.0 (decidido el 12/12/2026): irá más tarde,
     necesita dentro (bibliotecas de Visual C++, etc.). Opcional: firma digital (evita el aviso de Windows
     SmartScreen; cuesta dinero al año).
 
+Decidido por el usuario (12/12/2026, tras cerrar las pruebas con la n230):
+- Tutorial (19): visita guiada sobre la ventana real (se oscurece todo menos la zona explicada y un globo dice qué
+  es y qué hacer; Siguiente / Anterior / Saltar; Esc lo cierra). Solo lo básico, unos 8-10 pasos: crear o importar
+  un catálogo (también de CD Bank), añadir una unidad, árbol y lista, buscar, guardar (guardado manual) y la ayuda
+  (F1). Sale solo en el primer arranque (no en una portable que hereda ajustes de otra) y se vuelve a ver desde la
+  Ayuda e Inicio («Ver el tutorial»). Debe caber en 800×600 (prueba de pantallas pequeñas) y entrar en la ayuda y
+  el manual.
+- Instalador (20): Inno Setup, compilado por GitHub junto a la portable; bibliotecas de Visual C++ y manual PDF
+  dentro; sin firma digital. Al instalar pregunta «Solo para mí» (sin administrador) o «Para todos» (con él), y en
+  los dos casos deja elegir cualquier carpeta o unidad. Ajustes como ahora (%APPDATA%\TotalTeca; copias de
+  seguridad en Documentos\TotalTeca). Casillas: acceso en el menú Inicio (con manual y desinstalador), icono en el
+  escritorio (marcado), asociar .tteca (doble clic lo abre). NO asociar .cba. Al desinstalar pregunta si borrar
+  también ajustes y copias (No por defecto; los catálogos nunca se tocan). Actualizar: detecta la instalación
+  anterior y usa su carpeta sin preguntar, conservando ajustes; si TotalTeca está abierto, pide cerrarlo. Solo x64
+  (en PC con ARM funciona emulado); ARM propio, más adelante.
+
 ## E. Ideas apuntadas, por consultar (no son de la 1.0 salvo que decidas lo contrario)
 
 - Acciones rápidas sin añadir nada al catálogo: abrir o importar solo para consultar, informes rápidos de una
