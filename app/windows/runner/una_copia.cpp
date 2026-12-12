@@ -4,6 +4,7 @@
 #include <wchar.h>
 
 #include <cstdint>
+#include <initializer_list>
 #include <string>
 
 namespace {

@@ -28,11 +28,12 @@ Todo esto, con los requisitos, la versión portable y los primeros pasos, está 
 
 - **Versión portable** (sin instalar; vale en un pendrive): pestaña «Actions» de este repositorio → la última
   compilación correcta → artefacto «TotalTeca-…-Windows-x64-portable» (hace falta haber iniciado sesión en GitHub).
-- **Instalador**: en preparación.
+- **Instalador** (en pruebas): en la misma compilación, artefacto «TotalTeca-…-Windows-x64-instalador».
+  Cuando pase las pruebas, la portable y el instalador estarán en la página de versiones (Releases).
 
 ## Estado
 
-Versión 1.0 de Windows (catálogo) terminada y en pruebas; falta el instalador. Más adelante: versión en inglés,
+Versión 1.0 de Windows (catálogo) terminada; el instalador, en pruebas. Más adelante: versión en inglés,
 versión para Android y «TotalTeca 2026 Multimedia Suite» (ripeo, conversión, etiquetado, vídeo y juegos), del mismo
 código.
 
@@ -81,6 +82,11 @@ cada cambio la **versión portable** (pestaña «Actions», artefacto
 lleva dentro las bibliotecas de Visual C++ y, gracias a `portable.txt`, guarda
 los ajustes en su propia carpeta. Los catálogos recientes de la misma unidad se
 guardan con ruta relativa, así que siguen valiendo aunque cambie la letra.
+
+En la misma compilación sale el **instalador** (artefacto «…-Windows-x64-instalador»), hecho con Inno Setup a partir
+de `distribucion/TotalTeca.iss` con los mismos archivos que la portable, sin `portable.txt`. Para publicar una versión
+en la página de versiones: pestaña «Actions» → «Compilar y probar» → «Run workflow» con «Publicar» marcado (crea la
+etiqueta `vX.Y.Z` con la portable, el instalador y `distribucion/notas-version.md`).
 
 Pruebas de las pantallas con el núcleo real (en Linux, para desarrollo):
 

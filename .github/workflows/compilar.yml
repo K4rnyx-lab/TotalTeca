@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      publicar:
+        description: 'Publicar esta versión en la página de versiones (Releases) con la portable y el instalador'
+        type: boolean
+        default: false
 
 jobs:
   nucleo:
@@ -46,6 +51,8 @@ jobs:
   aplicacion:
     name: Aplicación · Windows 64 bits
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -87,6 +94,8 @@ jobs:
           $hora = [System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId((Get-Date), 'Romance Standard Time')
           $nombre = "TotalTeca-$version-$($hora.ToString('yyyyMMdd-HHmm'))-n${{ github.run_number }}"
           "NOMBRE_PORTABLE=$nombre-Windows-x64-portable" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "NOMBRE_BASE=$nombre" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "VERSION=$version" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
           $dest = "portable/$nombre"
           New-Item -ItemType Directory -Force $dest | Out-Null
           Copy-Item -Recurse app/build/windows/x64/runner/Release/* $dest
@@ -110,3 +119,55 @@ jobs:
           name: ${{ env.NOMBRE_PORTABLE }}
           path: portable/
           retention-days: 14
+
+      # Instalador (Inno Setup, distribucion/TotalTeca.iss): los mismos archivos que la portable,
+      # sin portable.txt, para que el programa sepa que está instalado.
+      - name: Preparar instalador
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "No se pudo instalar Inno Setup" }
+          }
+          $origen = (Resolve-Path "portable/$env:NOMBRE_BASE").Path
+          $salida = Join-Path (Get-Location) "instalador"
+          $nombre = "$env:NOMBRE_BASE-Windows-x64-instalador"
+          "NOMBRE_INSTALADOR=$nombre" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          & $iscc "/DVersion=$env:VERSION" "/DOrigen=$origen" "/DSalida=$salida" "/DNombreSalida=$nombre" distribucion/TotalTeca.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup no pudo crear el instalador" }
+          Get-ChildItem instalador | Select-Object Name, Length
+
+      - name: Guardar instalador
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NOMBRE_INSTALADOR }}
+          path: instalador/*.exe
+          retention-days: 14
+
+      # Solo al lanzar la compilación a mano con «Publicar» marcado: crea la versión (etiqueta vX.Y.Z)
+      # en la página de versiones, con los nombres acordados para la portable y el instalador.
+      - name: Publicar versión
+        if: github.event_name == 'workflow_dispatch' && inputs.publicar
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $partes = $env:VERSION.Split('.')
+          $corta = if ($partes[2] -eq '0') { "$($partes[0]).$($partes[1])" } else { $env:VERSION }
+          $titulo = "TotalTeca 2026 $corta"
+          New-Item -ItemType Directory -Force publicar | Out-Null
+          # Portable: la carpeta de dentro del ZIP con un nombre claro (empieza por «TotalTeca», así una
+          # portable nueva puesta al lado hereda los ajustes).
+          $carpeta = "publicar/$titulo - Portable"
+          Copy-Item -Recurse "portable/$env:NOMBRE_BASE" $carpeta
+          $zip = "publicar/$titulo - Portable (Windows 64 bits).zip"
+          Compress-Archive -Path $carpeta -DestinationPath $zip
+          $exe = "publicar/$titulo - Instalador (Windows 64 bits).exe"
+          Copy-Item (Get-ChildItem instalador/*.exe | Select-Object -First 1).FullName $exe
+          # GitHub cambia los espacios del nombre de archivo por puntos; la etiqueta (#…) se ve tal cual.
+          gh release create "v$env:VERSION" --target "$env:GITHUB_SHA" --title $titulo `
+            --notes-file distribucion/notas-version.md `
+            "$zip#$titulo - Portable (Windows 64 bits).zip" `
+            "$exe#$titulo - Instalador (Windows 64 bits).exe"
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo publicar la versión" }

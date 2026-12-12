@@ -57,6 +57,11 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     );
     _canalVentana.setMethodCallHandler((llamada) async {
       if (llamada.method == 'cerrar') return _puedeSalir();
+      // Doble clic en un catálogo o una colección con TotalTeca ya abierto (windows/runner/una_copia.cpp).
+      if (llamada.method == 'abrir' && llamada.arguments is String) {
+        _abrirRecibido(llamada.arguments as String);
+        return null;
+      }
       throw MissingPluginException();
     });
     // Atajos globales: funcionan aunque el foco se haya perdido (p. ej. tras cambiar de módulo).
@@ -103,6 +108,20 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   }
 
   static const _canalVentana = MethodChannel('totalteca/ventana');
+
+  /// Abre el archivo que pasa otra copia del programa, como si se hubiera elegido con «Abrir».
+  Future<void> _abrirRecibido(String ruta) async {
+    // Si hay una tarea en marcha (guardar, leer una unidad…), se espera a que termine.
+    while (mounted && !_libre) {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }
+    if (!mounted) return;
+    if (p.extension(ruta).toLowerCase() == extColeccion) {
+      await abrirColeccion(context, estado, ruta);
+    } else {
+      await abrirCatalogo(context, estado, ruta);
+    }
+  }
 
   Future<bool> _puedeSalir() async {
     if (!mounted) return true;

@@ -4,8 +4,11 @@
 #include <flutter/standard_method_codec.h>
 
 #include <optional>
+#include <string>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "una_copia.h"
+#include "utils.h"
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -78,6 +81,17 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
             [cerrar](const std::string&, const std::string&, const flutter::EncodableValue*) { cerrar(true); },
             [cerrar]() { cerrar(true); }));
     return 0;
+  }
+  // Otra copia de TotalTeca (doble clic en un .tteca con el programa ya abierto) pasa el archivo.
+  if (message == WM_COPYDATA && canal_ventana_) {
+    const auto* datos = reinterpret_cast<const COPYDATASTRUCT*>(lparam);
+    if (datos != nullptr && datos->dwData == kCopiaAbrirArchivo && datos->lpData != nullptr &&
+        datos->cbData >= sizeof(wchar_t)) {
+      std::wstring ruta(static_cast<const wchar_t*>(datos->lpData), datos->cbData / sizeof(wchar_t));
+      while (!ruta.empty() && ruta.back() == L'\0') ruta.pop_back();
+      canal_ventana_->InvokeMethod("abrir", std::make_unique<flutter::EncodableValue>(Utf8FromUtf16(ruta.c_str())));
+      return TRUE;
+    }
   }
   if (message == WM_CLOSE && cerrar_permitido_) {
     // Ya se preguntó: se cierra sin volver a pasar por Flutter.
