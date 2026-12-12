@@ -124,6 +124,14 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       // El mensaje de abajo (si lo hay) también se quita con Esc.
       ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
       if (antesDeEsc?.call() ?? false) return true;
+      // Con «Seleccionar» pulsado, Esc lo apaga antes que nada, en cualquier momento (pedido por el usuario),
+      // salvo cambiando un nombre en el catálogo, donde Esc cancela el cambio.
+      if (estado.modoSeleccion &&
+          (estado.modulo != Modulo.catalogo ||
+              FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() == null)) {
+        estado.alternarModoSeleccion();
+        return true;
+      }
       if (!estado.enInicio && estado.modulo != Modulo.catalogo && estado.catalogo != null) {
         // Como en el catálogo (pedido por el usuario): si hay algo marcado (p. ej. en «Lo que elijas»
         // de Informes), el primer Esc lo desmarca ahí mismo; el siguiente vuelve al catálogo.

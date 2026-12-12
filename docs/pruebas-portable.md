@@ -683,3 +683,9 @@ Todo BIEN. Pedidos, hechos:
 - Todo BIEN (Esc en Informes, Esc sube y pliega, flecha sin plegar, Ctrl+V con aviso, copiar la ayuda, fila de Esc).
 - Retoque: con nada elegido, la cabecera de la lista (flecha, «Catálogo» y nombre) quedaba visible; ahora queda en blanco
   (solo «Seleccionar»).
+
+## Resultados de la portable n228 (12/12/2026)
+
+- Cabecera en blanco: BIEN.
+- Pedido: con «Seleccionar» pulsado, el primer Esc lo apaga en cualquier pantalla; después Esc sigue con lo de siempre. Hecho.
+- Pedido: el programa empieza maximizado (runner de Windows, SW_SHOWMAXIMIZED). Hecho.

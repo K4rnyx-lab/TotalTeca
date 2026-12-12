@@ -52,10 +52,18 @@ void main() {
     }
     expect(e.marcados.length, 2);
 
-    // Esc quita las marcas aunque el foco no esté en la lista.
+    // Con «Seleccionar» pulsado, el primer Esc lo apaga, antes que nada (pedido por el usuario).
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
+    expect(e.modoSeleccion, isFalse);
+    expect((e.seleccion as NodoCarpeta).carpeta.id, viaje.id);
+
+    // Después, Esc quita las marcas que queden, aunque el foco no esté en la lista.
+    if (e.marcados.isNotEmpty) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    }
     expect(e.marcados, isEmpty);
     expect(e.sinSeleccion, isFalse);
     expect(find.text('uno.jpg'), findsWidgets);
@@ -106,10 +114,13 @@ void main() {
 
     // En Informes (pedido por el usuario): el primer Esc quita las marcas ahí mismo y el siguiente vuelve
     // al catálogo.
+    e.alternarModoSeleccion();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('uno.jpg').last, kind: PointerDeviceKind.mouse);
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(e.marcados, isNotEmpty);
+    e.alternarModoSeleccion(); // apagado: en Informes, el primer Esc quita las marcas
     e.cambiarModulo(Modulo.informes);
     await tester.pumpAndSettle();
     FocusManager.instance.primaryFocus?.unfocus();
@@ -120,5 +131,15 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(e.modulo, Modulo.catalogo);
+
+    // En otro módulo, con «Seleccionar» pulsado, el primer Esc también lo apaga.
+    e.alternarModoSeleccion();
+    e.cambiarModulo(Modulo.buscar);
+    await tester.pumpAndSettle();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(e.modoSeleccion, isFalse);
+    expect(e.modulo, Modulo.buscar);
   });
 }

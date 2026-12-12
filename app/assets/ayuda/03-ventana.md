@@ -45,7 +45,7 @@ Mientras se lee una unidad o se guarda un catálogo grande sale un cuadro en el 
 
 ## La tecla Esc y los clics
 
-- **Esc** cierra lo que esté delante: un menú, una ventana, la lista del historial de Buscar o un recuadro de ayuda. Si no hay nada abierto: fuera del catálogo, el primer **Esc** quita las marcas (si las hay) y el siguiente vuelve al catálogo. En el catálogo, quita las marcas; después, cada **Esc** sube un nivel y pliega el árbol hasta dejar solo los catálogos plegados; y uno más deja el árbol sin nada elegido, con la lista en blanco.
+- **Esc** cierra lo que esté delante: un menú, una ventana, la lista del historial de Buscar o un recuadro de ayuda. Si no hay nada abierto y el botón **Seleccionar** está pulsado, lo apaga. Si no: fuera del catálogo, el primer **Esc** quita las marcas (si las hay) y el siguiente vuelve al catálogo. En el catálogo, quita las marcas; después, cada **Esc** sube un nivel y pliega el árbol hasta dejar solo los catálogos plegados; y uno más deja el árbol sin nada elegido, con la lista en blanco.
 - Lo que se abre con un clic (por ejemplo, el menú de una unidad conectada o el menú Ordenar) se cierra con otro clic en el mismo sitio.
 
 ## Avisos

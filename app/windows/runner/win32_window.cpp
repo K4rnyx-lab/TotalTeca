@@ -150,7 +150,8 @@ bool Win32Window::Create(const std::wstring& title,
 }
 
 bool Win32Window::Show() {
-  return ShowWindow(window_handle_, SW_SHOWNORMAL);
+  // Pedido por el usuario (12/12/2026): el programa empieza maximizado.
+  return ShowWindow(window_handle_, SW_SHOWMAXIMIZED);
 }
 
 // static
