@@ -689,3 +689,9 @@ Todo BIEN. Pedidos, hechos:
 - Cabecera en blanco: BIEN.
 - Pedido: con «Seleccionar» pulsado, el primer Esc lo apaga en cualquier pantalla; después Esc sigue con lo de siempre. Hecho.
 - Pedido: el programa empieza maximizado (runner de Windows, SW_SHOWMAXIMIZED). Hecho.
+
+## Resultados de la portable n230 (12/12/2026)
+
+- Todo BIEN: empieza maximizado; Esc apaga «Seleccionar» antes que nada (también desde otras pantallas), luego
+  quita marcas, sube y pliega el árbol y deja todo en blanco; con F2, Esc solo cancela el cambio de nombre.
+- Fase de pruebas de la portable CERRADA. Siguiente: tutorial inicial y luego instalador (en una sesión nueva).

@@ -310,3 +310,4 @@ luego cada Esc sube un nivel plegando el árbol (`recogerUnNivel`) hasta dejar s
 elegido (`sinSeleccion`). La flecha «Subir un nivel» no pliega.
 Confirmado por el usuario (12/12/2026): sin Windows 7 ni XP, tampoco como edición aparte en el futuro; solo Windows 10/11.
 Esc con «Seleccionar» pulsado: lo apaga antes que nada en cualquier pantalla (salvo cambiando un nombre). El programa empieza maximizado (12/12/2026).
+Pruebas de la portable cerradas con la n230 (12/12/2026). Siguiente: tutorial inicial y luego instalador, en una sesión nueva.
