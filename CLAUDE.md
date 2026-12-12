@@ -276,6 +276,7 @@ Hecho (11/12/2026): Propiedades con carátula fija a la izquierda; Estadísticas
 `tt_report_stats_ex`; Excel/Calc/CSV solo cifras); al añadir un disco óptico se propone «Música», «Películas» o
 «Datos» según lo que tiene (opción b del usuario; discos duros y pendrives, por tipo), icono de película en discos de
 vídeo (`video_disc` en tt_units) y nota musical en las pistas de CD de audio.
+Regla del usuario (12/12/2026): ningún separador ↕ ↔ puede llevar un panel más allá del borde de su ventana o del programa (prueba app/test/divisores_borde_test.dart).
 Hecho (11-12/12/2026, noche): carpetas del sistema (System Volume Information, papeleras…) no se leen salvo casilla
 «Incluir las carpetas del sistema» (`tt_set_include_system`, ajuste `incluir_sistema`); informes de Estadísticas con los
 gráficos de la pantalla como imágenes en Word/Writer/RTF/HTML (`tt_report_stats_img`, `dibujarGraficosEstadisticas`);

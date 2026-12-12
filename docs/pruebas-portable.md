@@ -483,3 +483,13 @@ Anota en cada punto **Bien** o lo que falle, con los pasos para que vuelva a pas
 21. Abre el menú de una unidad conectada, el menú Ordenar, el menú de tema y un recuadro de ayuda: cada uno se cierra
     con **Esc** y también con otro clic en el mismo botón o fuera.
 22. Guarda tu catálogo grande y anota cuánto tarda (objetivo: menos de 10 s) y cuánto ocupa el archivo.
+
+## Resultados de la portable n201 (12/12/2026)
+
+- Ficha rápida (apartados y explicación al pasar el ratón): **Bien**.
+- Regla pedida (para todo el programa): los separadores ↕ ↔ no pueden llevar un panel más allá del borde de su
+  ventana ni del programa (se perdería el separador). Revisado: ya tenían límites; se añade la prueba
+  `divisores_borde_test.dart` (todos los módulos, 1280×800, 1024×600 y 800×600, letra 1,0 y 1,3, 14 unidades
+  conectadas), que arrastra cada separador 3000 px a cada lado. Arreglado lo que se salía por la derecha al
+  estrechar mucho: cabecera de la lista (etiqueta y textos de botones pasan a icono), detalle de las filas del
+  árbol y barra de espacio de la ficha (se recortan con «…»), y la barra de herramientas con letra grande.
