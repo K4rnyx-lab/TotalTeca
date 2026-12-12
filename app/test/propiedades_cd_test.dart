@@ -56,6 +56,7 @@ Future<void> _abrir(WidgetTester tester, Size tamano) async {
                   content: ContenidoPropiedades(
                     filas: _filasCd,
                     portada: 'http://localhost:1/no.jpg',
+                    alGuardarCaratula: () {},
                     // Lo que ocupa el editor de valoración, etiquetas y notas.
                     extra: const SizedBox(height: 260, width: double.infinity),
                   ),
@@ -125,5 +126,6 @@ void main() {
     await _abrir(tester, const Size(1920, 1040));
     expect(find.widgetWithText(SelectableText, 'Código de barras'), findsOneWidget);
     expect(find.widgetWithText(SelectableText, '724352929023'), findsOneWidget);
+    expect(find.text('Guardar carátula…'), findsOneWidget);
   });
 }

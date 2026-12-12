@@ -3,12 +3,14 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 
 import '../estado.dart';
 import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import '../util/musicbrainz.dart';
+import 'caratula.dart';
 import 'desplazar_arrastrando.dart';
 import 'iconos.dart';
 import 'marcas.dart';
@@ -129,7 +131,9 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
         u.nombre,
         u.discoVideo.isEmpty ? claseUnidad(u.soporteMostrado) : 'Unidad · ${u.clase}',
         colorIcono: colorSoporte(context, u.soporteMostrado),
-        portada: album == null || album.idMusicBrainz.isEmpty ? null : DiscoMB.caratula(album.idMusicBrainz),
+        caratula: album == null || album.idMusicBrainz.isEmpty
+            ? null
+            : (id: album.idMusicBrainz, nombre: nombreCaratula(album.artista, album.album, u.nombre), e: e),
         [
           if (album != null) ...[
             ('Álbum', album.album),
@@ -206,7 +210,13 @@ Future<void> mostrarPropiedadesEntrada(BuildContext context, EstadoApp e, Entrad
       if (u != null) ('Unidad actualizada', u.modificada.isEmpty ? _sinFecha : fechaIsoLegible(u.modificada)),
     ],
     colorIcono: colorIcono(context, x),
-    portada: x.multimedia.idMusicBrainz.isEmpty ? null : DiscoMB.caratula(x.multimedia.idMusicBrainz),
+    caratula: x.multimedia.idMusicBrainz.isEmpty
+        ? null
+        : (
+            id: x.multimedia.idMusicBrainz,
+            nombre: nombreCaratula(x.multimedia.artista, x.multimedia.album, p.basenameWithoutExtension(x.nombre)),
+            e: e,
+          ),
     extra: Column(
       children: [
         if (totales != null)
@@ -260,7 +270,7 @@ Future<void> _dialogo(
   List<(String, Object)> filas, {
   Color? colorIcono,
   Widget? extra,
-  String? portada,
+  ({String id, String nombre, EstadoApp e})? caratula,
 }) => showDialog<void>(
   context: context,
   builder: (d) {
@@ -282,7 +292,14 @@ Future<void> _dialogo(
           ),
         ],
       ),
-      content: ContenidoPropiedades(filas: filas, portada: portada, extra: extra),
+      content: ContenidoPropiedades(
+        filas: filas,
+        portada: caratula == null ? null : DiscoMB.caratula(caratula.id),
+        alGuardarCaratula: caratula == null
+            ? null
+            : () => guardarCaratula(context, caratula.e, caratula.id, caratula.nombre),
+        extra: extra,
+      ),
       actions: [FilledButton(autofocus: true, onPressed: () => Navigator.pop(d), child: const Text('Cerrar'))],
     );
   },
@@ -293,9 +310,12 @@ Future<void> _dialogo(
 /// columna. Sin carátula, una sola columna. Si la ventana es muy pequeña, se puede desplazar (también arrastrando
 /// desde un hueco; arrastrar sobre un texto lo selecciona).
 class ContenidoPropiedades extends StatelessWidget {
-  const ContenidoPropiedades({super.key, required this.filas, this.portada, this.extra});
+  const ContenidoPropiedades({super.key, required this.filas, this.portada, this.alGuardarCaratula, this.extra});
   final List<(String, Object)> filas;
   final String? portada;
+
+  /// Botón «Guardar carátula…» bajo la carátula (null = sin botón).
+  final VoidCallback? alGuardarCaratula;
   final Widget? extra;
 
   @override
@@ -349,7 +369,23 @@ class ContenidoPropiedades extends StatelessWidget {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _Portada(portada),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _Portada(portada),
+                        if (alGuardarCaratula != null) ...[
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: _ladoPortada,
+                            child: OutlinedButton.icon(
+                              onPressed: alGuardarCaratula,
+                              icon: const Icono(Icons.download_outlined, size: 18),
+                              label: const Text('Guardar carátula…'),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                     for (final c in columnas) ...[const SizedBox(width: 20), Expanded(child: columna(c))],
                   ],
                 );
