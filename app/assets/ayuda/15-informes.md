@@ -30,7 +30,7 @@ Con varios catálogos abiertos, encima del árbol hay un botón por catálogo pa
 6. Pulsa **Crear informe**, elige la carpeta y escribe el nombre del archivo.
 7. Sale la ventana **Informe creado**: pulsa **Abrir informe** para verlo, **Abrir carpeta** para ir a donde está, o **Cerrar**.
 
-La casilla **Abrir el informe al terminar** se recuerda (aunque cambies de formato o cierres el programa) y es la misma en Informes, Estadísticas y Duplicados: si la desmarcas, el informe no se abre solo.
+La casilla **Abrir el informe al terminar** (abajo, siempre a la vista junto a **Crear informe**; en Estadísticas y Duplicados, en la ventana de **Crear informe…**) se recuerda (aunque cambies de formato o cierres el programa) y es la misma en Informes, Estadísticas y Duplicados: si la desmarcas, el informe no se abre solo.
 
 **Ejemplo: informe de varias unidades sueltas («Lo que elijas»).**
 

@@ -568,7 +568,7 @@ Anota en cada punto **Bien** o lo que falle, con los pasos para que vuelva a pas
     columnas (Básicas, Disco, Del catálogo). Marca **Capacidad**, **Libre** y **Etiquetas** seguidas: el menú **no se
     cierra** al marcar. Ciérralo con Esc o con un clic fuera. Ordena por **Libre** pulsando su título.
 11. Haz lo mismo en la lista de archivos de una unidad (Multimedia → Artista y Duración): tampoco se cierra.
-12. En **Informes**, desmarca **Abrir el informe al terminar**, cambia de formato y de módulo, y cierra el programa: al
+12. En **Informes**, desmarca **Abrir el informe al terminar** (abajo, junto a «Crear informe», sin desplazar nada), cambia de formato y de módulo, y cierra el programa: al
     volver sigue desmarcada (también en Estadísticas y Duplicados, que usan la misma casilla). Vuelve a marcarla.
 
 ## 4. Pegar, MusicBrainz y manual (puntos 21, 28 y 30)
