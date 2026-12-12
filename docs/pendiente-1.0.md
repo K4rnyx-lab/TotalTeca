@@ -58,7 +58,7 @@ ratón y tutorial → instalador.
     fecha…» al guardar al cerrar.
 30. Lista de ediciones de MusicBrainz al añadir: la segunda línea sale cortada.
 31. ✅ Hecho: al arrancar, los catálogos de la última vez se abren sin preguntar.
-Por comprobar el usuario: Juntar al pegar con una unidad distinta del mismo nombre; un Blu-ray de película.
+Por comprobar el usuario: Juntar al pegar con una unidad distinta del mismo nombre. Blu-ray: el usuario no tiene lector; queda cubierto solo por las pruebas automáticas (carpeta BDMV).
 
 ## C. Antes de la próxima portable (✅ hecho el 12/12/2026)
 
