@@ -37,7 +37,11 @@ final _filasCd = <(String, Object)>[
   ('Código de barras', '724352929023'),
 ];
 
+/// Lo seleccionado en la ventana (como en Propiedades, toda ella es una SelectionArea).
+String? _seleccion;
+
 Future<void> _abrir(WidgetTester tester, Size tamano) async {
+  _seleccion = null;
   debugDefaultTargetPlatformOverride = TargetPlatform.windows;
   addTearDown(() => debugDefaultTargetPlatformOverride = null);
   tester.view.physicalSize = tamano;
@@ -50,17 +54,20 @@ Future<void> _abrir(WidgetTester tester, Size tamano) async {
             child: TextButton(
               onPressed: () => showDialog<void>(
                 context: context,
-                builder: (_) => AlertDialog(
-                  title: const Text('Propiedades'),
-                  // La portada no carga en las pruebas: se ve el hueco del mismo tamaño.
-                  content: ContenidoPropiedades(
-                    filas: _filasCd,
-                    portada: 'http://localhost:1/no.jpg',
-                    alGuardarCaratula: () {},
-                    // Lo que ocupa el editor de valoración, etiquetas y notas.
-                    extra: const SizedBox(height: 260, width: double.infinity),
+                builder: (_) => SelectionArea(
+                  onSelectionChanged: (c) => _seleccion = c?.plainText,
+                  child: AlertDialog(
+                    title: const Text('Propiedades'),
+                    // La portada no carga en las pruebas: se ve el hueco del mismo tamaño.
+                    content: ContenidoPropiedades(
+                      filas: _filasCd,
+                      portada: 'http://localhost:1/no.jpg',
+                      alGuardarCaratula: () {},
+                      // Lo que ocupa el editor de valoración, etiquetas y notas.
+                      extra: const SizedBox(height: 260, width: double.infinity),
+                    ),
+                    actions: [TextButton(onPressed: () {}, child: const Text('Cerrar'))],
                   ),
-                  actions: [TextButton(onPressed: () {}, child: const Text('Cerrar'))],
                 ),
               ),
               child: const Text('abrir'),
@@ -92,7 +99,7 @@ void main() {
     });
   }
 
-  testWidgets('arrastrar desde un hueco desplaza; sobre un texto, no', (tester) async {
+  testWidgets('arrastrar desde la carátula desplaza; desde un texto, selecciona', (tester) async {
     addTearDown(tester.view.reset);
     await _abrir(tester, const Size(1000, 600));
     final pos = _desplazamiento(tester);
@@ -106,8 +113,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(pos.pixels, 0);
+    expect(_seleccion, isNotEmpty);
 
-    // Desde la carátula (un hueco sin texto): desplaza.
+    // Desde la carátula: desplaza y no selecciona nada nuevo.
+    _seleccion = null;
     final caratula = tester.getCenter(
       find.descendant(of: find.byType(ContenidoPropiedades), matching: find.byType(ClipRRect)).first,
     );
@@ -119,13 +128,24 @@ void main() {
     await g.up();
     await tester.pumpAndSettle();
     expect(pos.pixels, closeTo(80, 1));
+    expect(_seleccion ?? '', isEmpty);
   });
 
-  testWidgets('los nombres de los datos se pueden seleccionar', (tester) async {
+  testWidgets('se selecciona de una vez desde un nombre de dato hasta otro valor', (tester) async {
     addTearDown(tester.view.reset);
     await _abrir(tester, const Size(1920, 1040));
-    expect(find.widgetWithText(SelectableText, 'Código de barras'), findsOneWidget);
-    expect(find.widgetWithText(SelectableText, '724352929023'), findsOneWidget);
+    // Desde el principio de «Álbum» hasta el final de «Pink Floyd» (dos filas, nombres y valores).
+    final desde = tester.getTopLeft(find.text('Álbum')) + const Offset(1, 4);
+    final hasta = tester.getBottomRight(find.text('Pink Floyd')) - const Offset(1, 4);
+    final g = await tester.startGesture(desde, kind: PointerDeviceKind.mouse);
+    await g.moveTo(hasta);
+    await tester.pump();
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(_seleccion, contains('Álbum'));
+    expect(_seleccion, contains('The Dark Side of the Moon'));
+    expect(_seleccion, contains('Artista'));
+    expect(_seleccion, contains('Pink Floyd'));
     expect(find.text('Guardar carátula…'), findsOneWidget);
   });
 }

@@ -71,6 +71,9 @@ Por comprobar el usuario: Juntar al pegar con una unidad distinta del mismo nomb
 
 ## D. Después, y antes de la 1.0
 
+Orden decidido por el usuario (12/12/2026): casillas al pasar el ratón (en curso, con los arreglos de la n213), tutorial,
+instalador y, lo último de todo, el inglés (antes de la portable y el instalador finales de Windows).
+
 17. Inglés: programa, ayuda y manual; el idioma se elige en el primer arranque y se cambia en Inicio.
 18. Casillas al pasar el ratón por las filas (como «Casillas de elementos» del Explorador).
 19. Tutorial inicial.

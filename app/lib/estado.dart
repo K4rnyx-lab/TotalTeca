@@ -112,6 +112,9 @@ class Ajustes {
   /// Al arrancar, recordar cómo conservar los catálogos originales (hasta marcar «No volver a mostrar»).
   bool avisoOriginales = true;
 
+  /// «Guardar carátula…»: tamaño ('500', '1200' o '' = original) y formato ('jpg' o 'png') de la última vez.
+  String caratulaTamano = '1200', caratulaFormato = 'jpg';
+
   /// Apartados que se ven en Estadísticas y salen en su informe (bits, ver [apartadosEstadisticas]).
   int apartadosEstadisticas = 0x7f;
 
@@ -214,6 +217,8 @@ class Ajustes {
       a.incluirSistema = j['incluir_sistema'] as bool? ?? false;
       a.abrirInforme = j['abrir_informe'] as bool? ?? true;
       a.avisoOriginales = j['aviso_originales'] as bool? ?? true;
+      a.caratulaTamano = j['caratula_tamano'] as String? ?? '1200';
+      a.caratulaFormato = j['caratula_formato'] as String? ?? 'jpg';
       final ap = (j['apartados_estadisticas'] as num?)?.toInt() ?? 0x7f;
       a.apartadosEstadisticas = ap & 0x7f == 0 ? 0x7f : ap & 0x7f;
       a.panelUnidades = j['panel_unidades'] as bool? ?? true;
@@ -344,6 +349,8 @@ class Ajustes {
           'incluir_sistema': incluirSistema,
           'abrir_informe': abrirInforme,
           'aviso_originales': avisoOriginales,
+          'caratula_tamano': caratulaTamano,
+          'caratula_formato': caratulaFormato,
           'apartados_estadisticas': apartadosEstadisticas,
           'panel_unidades': panelUnidades,
           'unidades_por_espacio_libre': unidadesPorEspacioLibre,

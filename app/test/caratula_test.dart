@@ -28,8 +28,9 @@ void main() {
   });
 
   test('nombre propuesto', () {
-    expect(nombreCaratula('Pink Floyd', 'The Wall', 'x'), 'Pink Floyd - The Wall');
-    expect(nombreCaratula('', 'The Wall', 'x'), 'The Wall');
-    expect(nombreCaratula('Pink Floyd', '', 'Disco 3'), 'Disco 3');
+    expect(nombreCaratula('Hevia', 'Al otro lado', '2000', 'x'), 'Hevia - Al otro lado - 2000');
+    expect(nombreCaratula('Pink Floyd', 'The Wall', '', 'x'), 'Pink Floyd - The Wall');
+    expect(nombreCaratula('', 'The Wall', '1979', 'x'), 'The Wall - 1979');
+    expect(nombreCaratula('Pink Floyd', '', '1979', 'Disco 3'), 'Disco 3');
   });
 }

@@ -58,7 +58,9 @@ Future<Uint8List> _descargar(String url) async {
 
 /// Pregunta el tamaño y el formato, dónde guardarla, y la descarga.
 Future<void> guardarCaratula(BuildContext context, EstadoApp e, String idEdicion, String nombre) async {
-  var tamano = '1200', formato = 'jpg';
+  // Las opciones de la última vez.
+  var tamano = tamanosCaratula.any((x) => x.$1 == e.ajustes.caratulaTamano) ? e.ajustes.caratulaTamano : '1200';
+  var formato = e.ajustes.caratulaFormato == 'png' ? 'png' : 'jpg';
   final ok = await showDialog<bool>(
     context: context,
     builder: (d) => StatefulBuilder(
@@ -120,6 +122,10 @@ Future<void> guardarCaratula(BuildContext context, EstadoApp e, String idEdicion
     ),
   );
   if (ok != true || !context.mounted) return;
+  e.ajustes
+    ..caratulaTamano = tamano
+    ..caratulaFormato = formato
+    ..guardar();
   final nombreTam = tamanosCaratula.firstWhere((x) => x.$1 == tamano).$2;
   final carpeta = e.ajustes.carpetaInformes;
   final destino = await getSaveLocation(
@@ -164,6 +170,6 @@ Future<void> guardarCaratula(BuildContext context, EstadoApp e, String idEdicion
   }
 }
 
-/// Para MusicBrainz: el nombre del disco a partir de los datos de audio («Artista - Álbum»).
-String nombreCaratula(String artista, String album, String otro) =>
-    album.isEmpty ? otro : (artista.isEmpty ? album : '$artista - $album');
+/// Nombre propuesto para la carátula: «Artista - Álbum - Año» (sin lo que falte; [otro] si no hay álbum).
+String nombreCaratula(String artista, String album, String anio, String otro) =>
+    album.isEmpty ? otro : [if (artista.isNotEmpty) artista, album, if (anio.isNotEmpty) anio].join(' - ');

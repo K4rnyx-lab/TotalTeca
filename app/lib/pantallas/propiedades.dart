@@ -133,7 +133,7 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
         colorIcono: colorSoporte(context, u.soporteMostrado),
         caratula: album == null || album.idMusicBrainz.isEmpty
             ? null
-            : (id: album.idMusicBrainz, nombre: nombreCaratula(album.artista, album.album, u.nombre), e: e),
+            : (id: album.idMusicBrainz, nombre: nombreCaratula(album.artista, album.album, album.anio, u.nombre), e: e),
         [
           if (album != null) ...[
             ('Álbum', album.album),
@@ -214,7 +214,12 @@ Future<void> mostrarPropiedadesEntrada(BuildContext context, EstadoApp e, Entrad
         ? null
         : (
             id: x.multimedia.idMusicBrainz,
-            nombre: nombreCaratula(x.multimedia.artista, x.multimedia.album, p.basenameWithoutExtension(x.nombre)),
+            nombre: nombreCaratula(
+              x.multimedia.artista,
+              x.multimedia.album,
+              x.multimedia.anio,
+              p.basenameWithoutExtension(x.nombre),
+            ),
             e: e,
           ),
     extra: Column(
@@ -250,12 +255,12 @@ Widget _fila(BuildContext context, String etiqueta, Object valor, {double anchoE
       children: [
         SizedBox(
           width: anchoEtiqueta,
-          child: SelectableText(etiqueta, style: TextStyle(color: cs.onSurfaceVariant)),
+          child: Text(etiqueta, style: TextStyle(color: cs.onSurfaceVariant)),
         ),
         Expanded(
           child: valor is Future<String>
-              ? FutureBuilder<String>(future: valor, builder: (_, f) => SelectableText(f.data ?? 'Comprobando…'))
-              : SelectableText('$valor'),
+              ? FutureBuilder<String>(future: valor, builder: (_, f) => Text(f.data ?? 'Comprobando…'))
+              : Text('$valor'),
         ),
       ],
     ),
@@ -276,31 +281,39 @@ Future<void> _dialogo(
   builder: (d) {
     final cs = Theme.of(d).colorScheme;
     final t = Theme.of(d).textTheme;
-    return AlertDialog(
-      title: Row(
-        children: [
-          Icono(icono, size: 36, color: colorIcono ?? cs.primary),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SelectableText(titulo, style: t.titleLarge, minLines: 1, maxLines: 2),
-                SelectableText(subtitulo, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-              ],
+    // Todo el texto de la ventana (título, nombres de los datos y valores) se selecciona de una vez, como en
+    // una página web: arrastrando desde cualquier sitio, o Ctrl+A; Ctrl+C lo copia.
+    return SelectionArea(
+      child: AlertDialog(
+        title: Row(
+          children: [
+            Icono(icono, size: 36, color: colorIcono ?? cs.primary),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(titulo, style: t.titleLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text(subtitulo, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                ],
+              ),
             ),
+          ],
+        ),
+        content: ContenidoPropiedades(
+          filas: filas,
+          portada: caratula == null ? null : DiscoMB.caratula(caratula.id),
+          alGuardarCaratula: caratula == null
+              ? null
+              : () => guardarCaratula(context, caratula.e, caratula.id, caratula.nombre),
+          extra: extra,
+        ),
+        actions: [
+          SelectionContainer.disabled(
+            child: FilledButton(autofocus: true, onPressed: () => Navigator.pop(d), child: const Text('Cerrar')),
           ),
         ],
       ),
-      content: ContenidoPropiedades(
-        filas: filas,
-        portada: caratula == null ? null : DiscoMB.caratula(caratula.id),
-        alGuardarCaratula: caratula == null
-            ? null
-            : () => guardarCaratula(context, caratula.e, caratula.id, caratula.nombre),
-        extra: extra,
-      ),
-      actions: [FilledButton(autofocus: true, onPressed: () => Navigator.pop(d), child: const Text('Cerrar'))],
     );
   },
 );
@@ -372,15 +385,17 @@ class ContenidoPropiedades extends StatelessWidget {
                     Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _Portada(portada),
+                        AsaArrastre(child: _Portada(portada)),
                         if (alGuardarCaratula != null) ...[
                           const SizedBox(height: 8),
                           SizedBox(
                             width: _ladoPortada,
-                            child: OutlinedButton.icon(
-                              onPressed: alGuardarCaratula,
-                              icon: const Icono(Icons.download_outlined, size: 18),
-                              label: const Text('Guardar carátula…'),
+                            child: SelectionContainer.disabled(
+                              child: OutlinedButton.icon(
+                                onPressed: alGuardarCaratula,
+                                icon: const Icono(Icons.download_outlined, size: 18),
+                                label: const Text('Guardar carátula…'),
+                              ),
                             ),
                           ),
                         ],
