@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -108,5 +109,15 @@ void main() {
     expect(e.marcados.length, 2);
     final casillaA = tester.widget<Checkbox>(casillaDe('A'));
     expect(casillaA.value, isFalse); // se sigue viendo (es la elegida), pero sin marcar
+
+    // Esc quita todas las marcas.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(e.marcados, isEmpty);
+    // Después, un clic en «Disco B» marca solo esa (antes se sumaba también «Disco A», la última pulsada).
+    await tester.tap(fila('B'), kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(e.marcados.length, 1);
   });
 }

@@ -65,9 +65,10 @@ Por comprobar el usuario: Juntar al pegar con una unidad distinta del mismo nomb
 
 ## C. Antes de la próxima portable (✅ hecho el 12/12/2026)
 
-15. Ayuda reescrita entera, muy bien explicada y paso a paso (como las guías de las pruebas), con todo lo nuevo;
+15. ✅ Ayuda reescrita entera, muy bien explicada y paso a paso (como las guías de las pruebas), con todo lo nuevo;
     rehacer las capturas y el manual PDF.
-16. Nueva portable y su lista de pruebas paso a paso, con los nombres de tus catálogos.
+16. ✅ Nueva portable y su lista de pruebas paso a paso (n213 → n223, 12/12/2026: todo BIEN; últimos retoques de las
+    casillas al pasar el ratón en la n224).
 
 ## D. Después, y antes de la 1.0
 

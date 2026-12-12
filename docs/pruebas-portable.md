@@ -651,3 +651,11 @@ Todo BIEN salvo dos detalles, arreglados:
 2. Ayuda (F1): selecciona un trozo, pulsa un enlace o elige otro tema en el índice: el tema nuevo sale sin nada
    seleccionado.
 
+## Resultados de la n223 (12/12/2026)
+
+Todo BIEN (copiar Propiedades con la valoración aparte; la ayuda sin selección al cambiar de tema; Informes). Arreglado:
+
+- Casillas al pasar el ratón: a veces se marcaban dos filas de golpe. Era la última fila pulsada, que seguía «elegida»
+  aunque se hubiera desmarcado y se sumaba al siguiente clic con la lista vacía. Ahora el clic marca solo esa fila.
+- Esc quita todas las marcas de la lista (pedido por el usuario), con cualquier modo de casillas.
+

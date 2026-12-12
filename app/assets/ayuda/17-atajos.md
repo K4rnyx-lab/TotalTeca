@@ -25,4 +25,4 @@
 | Ctrl+clic / Mayús+clic | Elegir varias filas |
 | Ctrl + más / Ctrl + menos | Tamaño de la letra |
 | F1 | Ayuda de la pantalla en la que estás |
-| Esc | Cerrar el cuadro abierto; fuera del catálogo, volver al catálogo |
+| Esc | Cerrar el cuadro abierto; en la lista, quitar todas las marcas; fuera del catálogo, volver al catálogo |

@@ -949,10 +949,12 @@ class _ListaContenidoState extends State<ListaContenido> {
   /// La lista reserva la columna de las casillas (todas a la vista o al pasar el ratón).
   bool get _columnaCasilla => e.modoSeleccion || e.ajustes.casillasRaton;
 
-  /// La casilla de una fila: suma o quita esa fila de lo marcado. Con las casillas al pasar el
-  /// ratón, la fila que ya estaba elegida con un clic cuenta como marcada, como en el Explorador.
+  /// La casilla de una fila: suma o quita esa fila de lo marcado. Con las casillas siempre a la vista, la
+  /// fila que ya estaba elegida con un clic cuenta como marcada, como en el Explorador. Con las casillas al
+  /// pasar el ratón no hace falta: ahí el clic ya marca la fila. (Antes se sumaba también
+  /// la última fila pulsada aunque se hubiera desmarcado, y parecía que se marcaban dos de golpe.)
   void _marcarConCasilla(String clave, String? elegida) {
-    if (_casillaRaton && e.marcados.isEmpty && elegida != null && elegida != clave) e.ponerMarcas([elegida], true);
+    if (!_casillaRaton && e.marcados.isEmpty && elegida != null && elegida != clave) e.ponerMarcas([elegida], true);
     e.alternarMarca(clave);
   }
 
@@ -2184,6 +2186,15 @@ class _RecuadroSeleccion extends StatefulWidget {
 }
 
 class _RecuadroSeleccionState extends State<_RecuadroSeleccion> {
+  /// Para que Esc quite las marcas (pedido por el usuario): la lista toma el foco al pulsar en ella.
+  final _foco = FocusNode(debugLabel: 'lista con marcas');
+
+  @override
+  void dispose() {
+    _foco.dispose();
+    super.dispose();
+  }
+
   double? _inicioY; // en coordenadas del contenido (con el desplazamiento incluido)
   Offset? _inicio, _actual; // en coordenadas de la vista
   bool _activo = false;
@@ -2192,6 +2203,8 @@ class _RecuadroSeleccionState extends State<_RecuadroSeleccion> {
   double get _desp => widget.scroll.hasClients ? widget.scroll.offset : 0;
 
   void _abajo(PointerDownEvent ev) {
+    // Si lo que tiene el foco está dentro (la lista de archivos, un nombre que se está cambiando), se deja.
+    if (!_foco.hasFocus) _foco.requestFocus();
     if (ev.kind != PointerDeviceKind.mouse || ev.buttons != kPrimaryMouseButton) return;
     // En la franja de la barra de desplazamiento (a la derecha) se arrastra la barra, no un recuadro.
     final ancho = context.size?.width;
@@ -2256,33 +2269,44 @@ class _RecuadroSeleccionState extends State<_RecuadroSeleccion> {
     if (_activo && _inicioY != null && _inicio != null && _actual != null) {
       r = Rect.fromPoints(Offset(_inicio!.dx, _inicioY! - _desp), _actual!);
     }
-    return Listener(
-      onPointerDown: _abajo,
-      onPointerMove: _mueve,
-      onPointerUp: _arriba,
-      onPointerCancel: _arriba,
-      // Botón derecho en el hueco bajo las filas (las filas tienen su propio menú): pegar aquí.
-      child: GestureDetector(
-        onSecondaryTapUp: (d) {
-          if (d.localPosition.dy + _desp < widget.claves.length * widget.alto) return;
-          menuHuecoLista(context, widget.estado, d.globalPosition);
-        },
-        child: Stack(
-          children: [
-            widget.child,
-            if (r != null)
-              Positioned.fromRect(
-                rect: r,
-                child: IgnorePointer(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: cs.primary.withValues(alpha: 0.12),
-                      border: Border.all(color: cs.primary),
+    return Focus(
+      focusNode: _foco,
+      // Esc quita todas las marcas de la lista (como el hueco vacío o «Desmarcar todo»).
+      onKeyEvent: (_, ev) {
+        if (ev is KeyDownEvent && ev.logicalKey == LogicalKeyboardKey.escape && widget.estado.marcados.isNotEmpty) {
+          widget.estado.quitarMarcas();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: Listener(
+        onPointerDown: _abajo,
+        onPointerMove: _mueve,
+        onPointerUp: _arriba,
+        onPointerCancel: _arriba,
+        // Botón derecho en el hueco bajo las filas (las filas tienen su propio menú): pegar aquí.
+        child: GestureDetector(
+          onSecondaryTapUp: (d) {
+            if (d.localPosition.dy + _desp < widget.claves.length * widget.alto) return;
+            menuHuecoLista(context, widget.estado, d.globalPosition);
+          },
+          child: Stack(
+            children: [
+              widget.child,
+              if (r != null)
+                Positioned.fromRect(
+                  rect: r,
+                  child: IgnorePointer(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: cs.primary.withValues(alpha: 0.12),
+                        border: Border.all(color: cs.primary),
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
