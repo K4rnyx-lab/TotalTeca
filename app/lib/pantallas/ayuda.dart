@@ -45,8 +45,11 @@ Future<void> mostrarAyudaCompleta(BuildContext context, {String? tema, Ajustes? 
 }
 
 class VentanaAyuda extends StatefulWidget {
-  const VentanaAyuda({super.key, required this.temas, this.inicial, this.ajustes});
+  const VentanaAyuda({super.key, required this.temas, this.inicial, this.ajustes, this.alSeleccionar});
   final List<TemaAyuda> temas;
+
+  /// Texto seleccionado en el tema (para las pruebas).
+  final ValueChanged<String?>? alSeleccionar;
 
   /// Para recordar el ancho del índice.
   final Ajustes? ajustes;
@@ -210,6 +213,9 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                     // Todo el texto del tema se puede seleccionar arrastrando y copiar (Ctrl+C);
                     // Ctrl+A selecciona el tema entero. Los enlaces siguen funcionando con un clic.
                     child: SelectionArea(
+                      onSelectionChanged: widget.alSeleccionar == null
+                          ? null
+                          : (c) => widget.alSeleccionar!(c?.plainText),
                       child: ContenidoAyuda(tema: _tema, irA: _irA),
                     ),
                   ),
