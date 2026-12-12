@@ -83,7 +83,8 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         // Se queda activo el primero, como estaba.
         for (final r in rutas) {
           if (!mounted) return;
-          await abrirCatalogo(context, estado, r);
+          // Solo los de la última vez se abren sin preguntar; un catálogo pasado al programa sí pregunta.
+          await abrirCatalogo(context, estado, r, widget.abrirAlEmpezar == null);
         }
         final primero = estado.sesionDe(rutas.first);
         if (primero != null) estado.activar(primero);
