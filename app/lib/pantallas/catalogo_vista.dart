@@ -14,6 +14,7 @@ import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import '../util/orden_arbol.dart';
 import 'arrastrar.dart';
+import 'casilla_menu.dart';
 import 'divisor.dart';
 import 'iconos.dart';
 import '../util/columnas.dart';
@@ -1068,11 +1069,19 @@ class _ListaContenidoState extends State<ListaContenido> {
         );
       }
       items.add(
-        CheckedPopupMenuItem(
-          value: c.id,
+        CasillaMenu(
           height: 34,
-          checked: _columnas.contains(c.id),
+          marcada: _columnas.contains(c.id),
           enabled: c.id != 'nombre',
+          // Se ve al momento y el menú sigue abierto para marcar más.
+          alCambiar: (v) {
+            final cols = _columnas;
+            v ? cols.add(c.id) : cols.remove(c.id);
+            if (!cols.contains(a.ordenArchivos)) a.ordenArchivos = 'nombre';
+            a.guardar();
+            setState(() {});
+            return true;
+          },
           child: Text.rich(
             TextSpan(
               text: c.titulo,
@@ -1109,10 +1118,6 @@ class _ListaContenidoState extends State<ListaContenido> {
       cols[j] = id;
     } else if (r.startsWith('-')) {
       cols.remove(r.substring(1));
-    } else if (cols.contains(r)) {
-      cols.remove(r);
-    } else {
-      cols.add(r);
     }
     if (!cols.contains(a.ordenArchivos)) a.ordenArchivos = 'nombre';
     a.guardar();
