@@ -1,0 +1,169 @@
+// TotalTeca 2026 – «Guardar carátula…» en Propiedades: la carátula del disco desde Cover Art Archive
+// (la misma que se ve, no se guarda en el catálogo) en el tamaño y formato que se elijan.
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:image/image.dart' as img;
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+
+import '../estado.dart';
+
+/// Tamaños que ofrece Cover Art Archive: (sufijo de la dirección, nombre, explicación).
+const tamanosCaratula = [
+  ('500', 'Mediana', '500 píxeles de lado'),
+  ('1200', 'Grande', '1200 píxeles de lado'),
+  ('', 'Original', 'tal como se subió a MusicBrainz (puede ser muy grande)'),
+];
+
+/// Dirección de la carátula de la edición [idEdicion] en el tamaño [tamano] ('' = original).
+String direccionCaratula(String idEdicion, String tamano) =>
+    'https://coverartarchive.org/release/$idEdicion/front${tamano.isEmpty ? '' : '-$tamano'}';
+
+/// Pasa la imagen [datos] al formato [formato] ('jpg' o 'png'); si ya lo está, la deja como viene
+/// (sin perder calidad). null si no se puede leer la imagen.
+Uint8List? convertirCaratula(Uint8List datos, String formato) {
+  final esPng = datos.length > 8 && datos[0] == 0x89 && datos[1] == 0x50 && datos[2] == 0x4E && datos[3] == 0x47;
+  final esJpg = datos.length > 3 && datos[0] == 0xFF && datos[1] == 0xD8 && datos[2] == 0xFF;
+  if ((formato == 'png' && esPng) || (formato == 'jpg' && esJpg)) return datos;
+  final imagen = img.decodeImage(datos);
+  if (imagen == null) return null;
+  return formato == 'png' ? img.encodePng(imagen) : img.encodeJpg(imagen, quality: 95);
+}
+
+/// Nombre de archivo sin caracteres que Windows no admite.
+String _nombreArchivo(String t) => t.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), '_').trim();
+
+Future<Uint8List> _descargar(String url) async {
+  final cliente = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+  try {
+    final pet = await cliente.getUrl(Uri.parse(url));
+    pet.headers.set(HttpHeaders.userAgentHeader, 'TotalTeca/1.0.0 (catalogador de discos)');
+    final resp = await pet.close().timeout(const Duration(seconds: 60));
+    if (resp.statusCode != 200) {
+      throw HttpException(
+        resp.statusCode == 404 ? 'Esta edición no tiene carátula en ese tamaño.' : 'Error ${resp.statusCode}.',
+      );
+    }
+    final b = BytesBuilder(copy: false);
+    await for (final trozo in resp.timeout(const Duration(seconds: 60))) {
+      b.add(trozo);
+    }
+    return b.takeBytes();
+  } finally {
+    cliente.close();
+  }
+}
+
+/// Pregunta el tamaño y el formato, dónde guardarla, y la descarga.
+Future<void> guardarCaratula(BuildContext context, EstadoApp e, String idEdicion, String nombre) async {
+  var tamano = '1200', formato = 'jpg';
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (d) => StatefulBuilder(
+      builder: (d, ponerEstado) => AlertDialog(
+        scrollable: true,
+        title: const Text('Guardar carátula'),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Tamaño', style: Theme.of(d).textTheme.titleSmall),
+              RadioGroup<String>(
+                groupValue: tamano,
+                onChanged: (v) => ponerEstado(() => tamano = v ?? tamano),
+                child: Column(
+                  children: [
+                    for (final (k, t, ayuda) in tamanosCaratula)
+                      RadioListTile(dense: true, value: k, title: Text(t), subtitle: Text(ayuda)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text('Formato', style: Theme.of(d).textTheme.titleSmall),
+              RadioGroup<String>(
+                groupValue: formato,
+                onChanged: (v) => ponerEstado(() => formato = v ?? formato),
+                child: const Column(
+                  children: [
+                    RadioListTile(
+                      dense: true,
+                      value: 'jpg',
+                      title: Text('JPG'),
+                      subtitle: Text('Ocupa poco; el de casi todas las carátulas'),
+                    ),
+                    RadioListTile(
+                      dense: true,
+                      value: 'png',
+                      title: Text('PNG'),
+                      subtitle: Text('Sin pérdida de calidad al convertirla; ocupa más'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Se descarga de Cover Art Archive (hace falta conexión a Internet).',
+                style: Theme.of(d).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Guardar…')),
+        ],
+      ),
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  final nombreTam = tamanosCaratula.firstWhere((x) => x.$1 == tamano).$2;
+  final carpeta = e.ajustes.carpetaInformes;
+  final destino = await getSaveLocation(
+    suggestedName: '${_nombreArchivo(nombre.isEmpty ? 'Carátula' : nombre)} ($nombreTam).$formato',
+    initialDirectory: carpeta != null && Directory(carpeta).existsSync() ? carpeta : null,
+    acceptedTypeGroups: [
+      formato == 'png'
+          ? const XTypeGroup(label: 'Imagen PNG', extensions: ['png'])
+          : const XTypeGroup(label: 'Imagen JPG', extensions: ['jpg', 'jpeg']),
+      const XTypeGroup(label: 'Todos los archivos (*.*)', extensions: ['*']),
+    ],
+  );
+  if (destino == null || !context.mounted) return;
+  var ruta = destino.path;
+  if (!{'.$formato', if (formato == 'jpg') '.jpeg'}.contains(p.extension(ruta).toLowerCase())) ruta += '.$formato';
+  try {
+    final datos = await e.enTarea('Descargando la carátula…', () => _descargar(direccionCaratula(idEdicion, tamano)));
+    final listo = convertirCaratula(datos, formato);
+    if (listo == null) throw const FormatException('La imagen descargada no se puede leer.');
+    await File(ruta).writeAsBytes(listo);
+    e.ajustes
+      ..carpetaInformes = p.dirname(ruta)
+      ..guardar();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('Carátula guardada en «$ruta».')));
+  } catch (err) {
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('No se ha podido guardar la carátula'),
+        content: Text(
+          err is SocketException || err is HandshakeException
+              ? 'No hay conexión con Cover Art Archive. Comprueba la conexión a Internet y vuelve a intentarlo.'
+              : '$err',
+        ),
+        actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Aceptar'))],
+      ),
+    );
+  }
+}
+
+/// Para MusicBrainz: el nombre del disco a partir de los datos de audio («Artista - Álbum»).
+String nombreCaratula(String artista, String album, String otro) =>
+    album.isEmpty ? otro : (artista.isEmpty ? album : '$artista - $album');
