@@ -75,7 +75,7 @@ Funciona igual que en el Explorador de Windows, con grupos, unidades y carpetas.
 5. TotalTeca **pregunta siempre** antes de pegar: acepta para pegar o pulsa **Cancelar** para no hacer nada.
 6. Verás la copia dentro de «Copias». Si la copia queda junto al original, se llama «Pendrive azul (2)».
 
-Si donde pegas ya hay una unidad con ese nombre, eliges **Juntar con la existente**, **Cambiar el nombre a «Nombre (2)»** o **Cancelar**. Los **archivos sueltos** no se copian (TotalTeca lo avisa).
+Si donde pegas ya hay **otra** unidad con ese nombre, eliges **Juntar con la existente**, **Cambiar el nombre a «Nombre (2)»** o **Cancelar**. Si pegas una unidad en su **mismo grupo**, no se ofrece juntarla consigo misma: eliges **Cambiar el nombre a «Nombre (2)»** o **Cancelar**. Los **archivos sueltos** no se copian (TotalTeca lo avisa).
 
 Mientras escribes en una casilla de texto, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z y Ctrl+Y actúan sobre el texto, no sobre el catálogo.
 
@@ -116,6 +116,18 @@ La búsqueda también encontrará el archivo por esos nombres.
 2. Verás todos sus datos: tamaño, fechas, número de serie, espacio libre, soporte, pistas de un CD, datos de audio y vídeo…
 3. Si hay **carátula** (CD de audio o canción con datos de MusicBrainz), sale fija a la izquierda y los datos a su derecha, en una o dos columnas según el ancho de la ventana; la lista de pistas va en su propia columna. Sin conexión a Internet, en lugar de la carátula se ve un disco gris.
 4. Ciérrala con **Cerrar** o con **Esc**.
+
+**Copiar un dato.** Todo el texto se puede seleccionar, también los nombres de los datos: pulsa al principio del texto, arrastra hasta el final y suelta; luego **Ctrl+C**. Doble clic elige una palabra.
+
+**Moverse por la ventana.** Si no cabe todo, usa la rueda del ratón, la barra de la derecha o **arrastra desde un hueco** sin texto (los márgenes, el espacio entre filas o la carátula): el contenido se mueve con el ratón. Arrastrar **sobre un texto** lo selecciona, no mueve la ventana.
+
+**Guardar la carátula.** Debajo de la carátula está el botón **Guardar carátula…** (hace falta conexión a Internet):
+
+1. Pulsa **Guardar carátula…**.
+2. Elige el **tamaño**: **Mediana** (500 píxeles), **Grande** (1200 píxeles) u **Original** (tal como está en MusicBrainz; puede ser muy grande).
+3. Elige el **formato**: **JPG** (ocupa poco) o **PNG** (sin perder calidad al convertirla; ocupa más).
+4. Pulsa **Guardar…**, elige la carpeta y el nombre (propone «Artista - Álbum (Grande).jpg») y pulsa **Guardar**.
+5. Abajo sale «Carátula guardada en…». Si no hay conexión, TotalTeca lo avisa y no se guarda nada.
 
 ![Propiedades de una unidad](capturas/propiedades.png)
 

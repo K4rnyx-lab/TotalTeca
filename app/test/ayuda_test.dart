@@ -87,7 +87,8 @@ Texto con **negrita** y un [enlace](#otro).
     final temas = leerTemas();
     final r = buscarEnAyuda(temas, 'musicbrainz carátula');
     expect(r, isNotEmpty);
-    expect(r.first.tema.id, 'anadir');
+    // «Añadir» (datos de MusicBrainz al leer un CD) y «Organizar» (Propiedades: Guardar carátula), los primeros.
+    expect(r.take(2).map((x) => x.tema.id), containsAll(['anadir', 'organizar']));
     expect(buscarEnAyuda(temas, 'duplicados').first.tema.id, 'duplicados');
     expect(buscarEnAyuda(temas, 'palabraquenoexiste'), isEmpty);
   });

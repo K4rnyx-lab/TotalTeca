@@ -25,6 +25,7 @@ Un catálogo es un archivo **.tteca** con la lista de tus unidades. Puedes tener
 
 - **Guardar** (Ctrl+S): escribe los cambios en el archivo del catálogo activo.
 - **Guardar como** (Ctrl+Mayús+S): guarda una copia con otro nombre o en otra carpeta; a partir de ahí trabajas con esa copia, como en Word.
+- **Copia con fecha** (en la barra de herramientas y en el botón derecho del catálogo, **Guardar como copia con fecha…**): igual que Guardar como, pero propone el mismo nombre con la fecha de hoy, en la misma carpeta.
 
 Mientras trabajas, TotalTeca usa una copia en la carpeta temporal de Windows: **el archivo del catálogo solo cambia al pulsar Guardar**. En el árbol, un catálogo con cambios pendientes lo indica con «sin guardar».
 
@@ -32,7 +33,24 @@ Al cerrar el programa o un catálogo con cambios, pregunta «¿Guardar los cambi
 
 - **Guardar**: guarda y cierra.
 - **No guardar**: cierra y pierde los cambios hechos desde la última vez que guardaste.
+- **Guardar como copia con fecha…**: guarda los cambios en una copia nueva (ver abajo) y cierra; el catálogo original queda como estaba.
 - **Cancelar**: no cierra nada y sigues trabajando.
+
+## Conservar el catálogo original
+
+Si quieres guardar un catálogo tal como está (por ejemplo, antes de hacer muchos cambios), guarda los cambios en otro archivo con **Copia con fecha**:
+
+1. Haz los cambios que quieras en el catálogo, por ejemplo «Discos».
+2. Pulsa **Copia con fecha** en la barra de herramientas (o botón derecho sobre el catálogo → **Guardar como copia con fecha…**).
+3. Se abre la ventana de guardar con el nombre **«Discos (12-12-2026).tteca»**, en la misma carpeta que el original. Puedes cambiar el nombre o la carpeta.
+4. Pulsa **Guardar copia**. Abajo sale el aviso «Copia guardada en…».
+5. «Discos.tteca» queda **como estaba**; desde ahora trabajas en la copia (su nombre sale en el árbol).
+
+Si ese día ya hiciste una copia, propone «Discos (12-12-2026) (2).tteca». Si haces una copia de una copia, cambia la fecha en vez de añadir otra.
+
+Lo mismo se puede hacer al cerrar: en la pregunta «¿Guardar los cambios en …?», pulsa **Guardar como copia con fecha…**.
+
+Al arrancar, TotalTeca lo recuerda en la ventana **Conserva tus catálogos originales**. Para que no vuelva a salir, marca **No volver a mostrar** y pulsa **Entendido**. Los archivos de CD Bank (.cba) nunca se cambian.
 
 ## El formato .tteca
 
@@ -87,6 +105,7 @@ El resultado queda sin guardar hasta que pulses Guardar.
 
 - **Pegar** lo copiado o cortado (ver [Organizar el catálogo](#organizar)).
 - **Cambiar nombre del catálogo…**: cambia el nombre del archivo.
+- **Guardar como copia con fecha…** (ver [Conservar el catálogo original](#catalogos)).
 - **Unir catálogos…** y **Guardar los catálogos abiertos como colección…**.
 - **Cerrar catálogo**.
 - **Eliminar…**: manda el archivo del catálogo a la papelera, después de **dos** confirmaciones.
