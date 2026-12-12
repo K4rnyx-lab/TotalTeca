@@ -178,6 +178,9 @@ class Ajustes {
   /// Columnas de la lista dentro de un CD de audio o mixto (aparte de las demás).
   List<String> columnasCd = [...columnasPorDefectoCd];
 
+  /// Columnas de la lista de un grupo (subgrupos y unidades), en su orden.
+  List<String> columnasUnidades = [...columnasUnidadesPorDefecto];
+
   /// Columnas de la lista para marcar qué entra en un informe (aparte de «Nombre», que siempre está).
   List<String> columnasMarcas = [...columnasMarcasPorDefecto];
   Map<String, double> anchosColumnas = {};
@@ -246,6 +249,11 @@ class Ajustes {
           if (columnaArchivos(c as String) != null) c,
       ];
       if (colsCd.contains('nombre')) a.columnasCd = colsCd;
+      final colsU = [
+        for (final c in j['columnas_unidades'] as List? ?? const [])
+          if (columnaUnidades(c as String) != null) c,
+      ];
+      if (colsU.contains('nombre')) a.columnasUnidades = colsU;
       a.anchosColumnas = {
         for (final MapEntry(:key, :value) in (j['anchos_columnas'] as Map? ?? const {}).entries)
           key as String: (value as num).toDouble(),
@@ -348,6 +356,7 @@ class Ajustes {
           'avisar_sin_fecha': avisarSinFecha,
           'columnas_archivos': columnasArchivos,
           'columnas_cd': columnasCd,
+          'columnas_unidades': columnasUnidades,
           'columnas_marcas': columnasMarcas,
           'anchos_columnas': anchosColumnas,
           'paneles': paneles,

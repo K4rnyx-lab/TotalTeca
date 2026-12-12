@@ -58,6 +58,10 @@ void main() {
     await tester.tap(find.text('Añadido'));
     await tester.pumpAndSettle();
     expect(e.ajustes.columnasMarcas, contains('creado'));
+    // El menú sigue abierto (se pueden marcar varias) y la columna ya se ve detrás.
+    expect(find.text('Añadido'), findsNWidgets(2));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
     expect(find.text('Añadido'), findsOneWidget); // ahora es una columna
 
     // En el hueco bajo las filas: el menú de marcar y plegar.

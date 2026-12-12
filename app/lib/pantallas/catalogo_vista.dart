@@ -882,8 +882,6 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
 
 // --- lista de contenido ---------------------------------------------------------
 
-enum _Orden { nombre, tamano, tipo, fecha }
-
 class ListaContenido extends StatefulWidget {
   const ListaContenido({super.key, required this.estado});
   final EstadoApp estado;
@@ -956,7 +954,9 @@ class _ListaContenidoState extends State<ListaContenido> {
   }
 
   static const _alto = 26.0;
-  _Orden _orden = _Orden.nombre;
+
+  /// Columna por la que se ordena la lista de un grupo (id de [columnasUnidadesDisponibles]).
+  String _orden = 'nombre';
   bool _asc = true;
   final _scroll = ScrollController();
   final _scrollLados = ScrollController();
@@ -984,7 +984,7 @@ class _ListaContenidoState extends State<ListaContenido> {
     super.dispose();
   }
 
-  void _ordenar(_Orden o) => setState(() {
+  void _ordenar(String o) => setState(() {
     if (_orden == o) {
       _asc = !_asc;
     } else {
@@ -1124,6 +1124,107 @@ class _ListaContenidoState extends State<ListaContenido> {
     setState(() {});
   }
 
+  /// Texto de la columna [id] de la lista de un grupo para la fila [x] (también para ajustar el ancho).
+  String _textoElemento(String id, _Elemento x) {
+    final u = x.unidad;
+    String tam(int? n) => n == null || n <= 0 ? '' : tamanoLegible(n);
+    return switch (id) {
+      'nombre' => x.nombre,
+      'tamano' => tamanoLegible(x.usado),
+      'tipo' => x.tipo,
+      'fecha' => x.fecha.isEmpty ? '' : fechaIsoLegible(x.fecha),
+      'archivos' => miles(x.archivos),
+      'carpetas' => u == null ? '' : miles(u.carpetas),
+      'capacidad' => tam(u?.capacidad),
+      'libre' => tam(u?.libre),
+      'etiqueta' => u?.etiqueta ?? '',
+      'serie' => u?.serie ?? '',
+      'sistema' => u?.sistemaArchivos ?? '',
+      'codigo_barras' => u?.codigoBarras ?? '',
+      // Para ajustar el ancho: en pantalla siempre se ven las cinco estrellas.
+      'valoracion' => '★★★★★',
+      'etiquetas' => u == null ? '' : nombresEtiquetas(e.sesion, u.etiquetas),
+      'ubicacion' => u?.ubicacion ?? '',
+      'notas' => u?.notas.replaceAll('\n', ' ') ?? '',
+      _ => '',
+    };
+  }
+
+  /// Botón derecho sobre los títulos de la lista de un grupo: casillas para mostrar u ocultar
+  /// columnas (el menú sigue abierto para marcar varias) y moverlas.
+  Future<void> _menuColumnasUnidades(Offset pos, String? sobre) async {
+    final a = e.ajustes;
+    final cs = Theme.of(context).colorScheme;
+    final items = <PopupMenuEntry<String>>[];
+    if (sobre != null && sobre != 'nombre') {
+      final t = columnaUnidades(sobre)!.titulo;
+      final i = a.columnasUnidades.indexOf(sobre);
+      items.addAll([
+        PopupMenuItem(value: '<$sobre', enabled: i > 1, child: Text('Mover «$t» a la izquierda')),
+        PopupMenuItem(
+          value: '>$sobre',
+          enabled: i < a.columnasUnidades.length - 1,
+          child: Text('Mover «$t» a la derecha'),
+        ),
+        PopupMenuItem(value: '-$sobre', child: Text('Ocultar «$t»')),
+        const PopupMenuDivider(),
+      ]);
+    }
+    String? grupo;
+    for (final c in columnasUnidadesDisponibles) {
+      if (c.grupo != grupo) {
+        grupo = c.grupo;
+        items.add(
+          PopupMenuItem(
+            enabled: false,
+            height: 28,
+            child: Text(
+              grupo,
+              style: TextStyle(fontWeight: FontWeight.w600, color: cs.primary),
+            ),
+          ),
+        );
+      }
+      items.add(
+        CasillaMenu(
+          height: 34,
+          marcada: a.columnasUnidades.contains(c.id),
+          enabled: c.id != 'nombre',
+          alCambiar: (v) {
+            final cols = a.columnasUnidades;
+            v ? cols.add(c.id) : cols.remove(c.id);
+            if (!cols.contains(_orden)) _orden = 'nombre';
+            a.guardar();
+            setState(() {});
+            return true;
+          },
+          child: Text(c.titulo),
+        ),
+      );
+    }
+    items.addAll([const PopupMenuDivider(), const PopupMenuItem(value: '*', child: Text('Restablecer columnas'))]);
+    final r = await menuUnico<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(pos.dx, pos.dy, pos.dx, pos.dy),
+      items: items,
+    );
+    if (r == null || !mounted) return;
+    final cols = a.columnasUnidades;
+    if (r == '*') {
+      a.columnasUnidades = [...columnasUnidadesPorDefecto];
+      a.anchosColumnas.removeWhere((k, _) => k.startsWith('u.'));
+    } else if (r.startsWith('<') || r.startsWith('>')) {
+      final id = r.substring(1), i = cols.indexOf(id), j = r.startsWith('<') ? i - 1 : i + 1;
+      cols[i] = cols[j];
+      cols[j] = id;
+    } else if (r.startsWith('-')) {
+      cols.remove(r.substring(1));
+    }
+    if (!a.columnasUnidades.contains(_orden)) _orden = 'nombre';
+    a.guardar();
+    setState(() {});
+  }
+
   /// Lo que hay en el nivel elegido del árbol, como en el Explorador: en el catálogo, sus
   /// grupos y «Sin grupo»; en un grupo, sus subgrupos y sus unidades; en «Sin grupo», sus unidades.
   List<_Elemento> _elementos(BuildContext context) {
@@ -1156,6 +1257,7 @@ class _ListaContenidoState extends State<ListaContenido> {
       u.icono,
       colorSoporte(context, u.soporteMostrado) ?? cs.primary,
       null,
+      unidad: u,
     );
 
     final contenedores = <_Elemento>[];
@@ -1189,10 +1291,15 @@ class _ListaContenidoState extends State<ListaContenido> {
     }
     int cmp(_Elemento a, _Elemento b) {
       final r = switch (_orden) {
-        _Orden.nombre => _cmpTexto(a.nombre, b.nombre),
-        _Orden.tamano => a.usado.compareTo(b.usado),
-        _Orden.tipo => _cmpTexto(a.tipo, b.tipo),
-        _Orden.fecha => a.fecha.compareTo(b.fecha),
+        'tamano' => a.usado.compareTo(b.usado),
+        'fecha' => a.fecha.compareTo(b.fecha),
+        'archivos' => a.archivos.compareTo(b.archivos),
+        'carpetas' => (a.unidad?.carpetas ?? -1).compareTo(b.unidad?.carpetas ?? -1),
+        'capacidad' => (a.unidad?.capacidad ?? -1).compareTo(b.unidad?.capacidad ?? -1),
+        'libre' => (a.unidad?.libre ?? -1).compareTo(b.unidad?.libre ?? -1),
+        'valoracion' => (a.unidad?.valoracion ?? -1).compareTo(b.unidad?.valoracion ?? -1),
+        'nombre' => _cmpTexto(a.nombre, b.nombre),
+        final id => _cmpTexto(_textoElemento(id, a), _textoElemento(id, b)),
       };
       return _asc ? r : -r;
     }
@@ -1431,19 +1538,13 @@ class _ListaContenidoState extends State<ListaContenido> {
   Widget _listaUnidades(BuildContext context) {
     final us = _elementos(context);
     double ancho(String id, double inicial) => e.ajustes.anchosColumnas['u.$id'] ?? inicial;
+    final ids = e.ajustes.columnasUnidades;
     final columnas = [
-      _Col('Nombre', _Orden.nombre, ancho: ancho('nombre', 340)),
-      _Col('Usado', _Orden.tamano, ancho: ancho('tamano', 100), derecha: true),
-      _Col('Tipo', _Orden.tipo, ancho: ancho('tipo', 220)),
-      _Col('Catalogada / cambio', _Orden.fecha, ancho: ancho('fecha', 170)),
+      for (final id in ids)
+        if (columnaUnidades(id) case final c?) _Col(c.titulo, id, ancho: ancho(id, c.ancho), derecha: c.derecha),
     ];
-    String idCol(_Col c) => (c.clave as _Orden).name;
-    List<String> textos(_Col c) => switch (c.clave as _Orden) {
-      _Orden.nombre => [for (final u in us) u.nombre],
-      _Orden.tamano => [for (final u in us) tamanoLegible(u.usado)],
-      _Orden.tipo => [for (final u in us) u.tipo],
-      _Orden.fecha => [for (final u in us) u.fecha.isEmpty ? '' : fechaIsoLegible(u.fecha)],
-    };
+    String idCol(_Col c) => c.clave as String;
+    List<String> textos(_Col c) => [for (final u in us) _textoElemento(idCol(c), u)];
     final total = us.fold<int>(0, (s, u) => s + u.usado);
     final archivos = us.fold<int>(0, (s, u) => s + u.archivos);
     final claves = [for (final u in us) u.nodo.clave];
@@ -1457,7 +1558,8 @@ class _ListaContenidoState extends State<ListaContenido> {
           columnas,
           actual: _orden,
           asc: _asc,
-          alPulsar: (c) => _ordenar(c.clave as _Orden),
+          alPulsar: (c) => _ordenar(c.clave as String),
+          alMenu: (c, pos) => _menuColumnasUnidades(pos, c?.clave as String?),
           alRedimensionar: (c, w) => setState(() => e.ajustes.anchosColumnas['u.${idCol(c)}'] = w.clamp(50, 900)),
           alSoltar: e.ajustes.guardar,
           alAjustar: (c) {
@@ -1466,8 +1568,8 @@ class _ListaContenidoState extends State<ListaContenido> {
                 context,
                 c.titulo,
                 textos(c),
-                icono: c.clave == _Orden.nombre,
-                negrita: c.clave == _Orden.nombre,
+                icono: c.clave == 'nombre',
+                negrita: c.clave == 'nombre',
               ),
             );
             e.ajustes.guardar();
@@ -1514,23 +1616,36 @@ class _ListaContenidoState extends State<ListaContenido> {
                           menuNodo(context, e, u.nodo, d.globalPosition);
                         },
                         celdas: [
-                          Row(
-                            children: [
-                              Icono(u.icono, size: 18, color: u.color),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  u.nombre,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: u.nodo is NodoUnidad ? null : const TextStyle(fontWeight: FontWeight.w600),
-                                ),
+                          for (final c in columnas)
+                            switch (idCol(c)) {
+                              'nombre' => Row(
+                                children: [
+                                  Icono(u.icono, size: 18, color: u.color),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      u.nombre,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: u.nodo is NodoUnidad ? null : const TextStyle(fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                          Text(tamanoLegible(u.usado), textAlign: TextAlign.right),
-                          Text(u.tipo, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          Text(u.fecha.isEmpty ? '' : fechaIsoLegible(u.fecha), maxLines: 1, softWrap: false),
+                              'valoracion' => Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: u.unidad == null
+                                    ? const SizedBox.shrink()
+                                    : Estrellas(valor: u.unidad!.valoracion, tamano: 14),
+                              ),
+                              final id => Text(
+                                _textoElemento(id, u),
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: c.derecha ? TextAlign.right : null,
+                              ),
+                            },
                         ],
                         columnas: columnas,
                       );
@@ -1965,9 +2080,13 @@ class _Elemento {
     this.fecha,
     this.icono,
     this.color,
-    this.rutaArbol,
-  );
+    this.rutaArbol, {
+    this.unidad,
+  });
   final Nodo nodo;
+
+  /// La unidad, si la fila es de una unidad (null en los grupos).
+  final Unidad? unidad;
   final String nombre, tipo, fecha;
   final int usado, archivos;
   final IconData icono;
