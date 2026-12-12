@@ -107,11 +107,12 @@ Texto con **negrita** y un [enlace](#otro).
     );
     expect(find.text('Bienvenida'), findsWidgets);
     // Un enlace lleva a su tema y «Atrás» vuelve.
-    // El enlace «Buscar» del texto (el índice no lo ha construido aún: está más abajo).
-    final enlace = find.text('Buscar').last;
-    await tester.ensureVisible(enlace);
+    // El enlace «Buscar» de «Ver Buscar.» (es parte del párrafo: se pulsa sobre esa palabra).
+    final parrafo = find.textContaining('Ver Buscar.', findRichText: true);
+    await tester.ensureVisible(parrafo);
     await tester.pumpAndSettle();
-    await tester.tap(enlace);
+    await tester.tapOnText(find.textRange.ofSubstring('Buscar.').first);
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
     expect(find.text('Cómo escribir la búsqueda'), findsOneWidget);
     await tester.tap(find.byTooltip('Atrás'));

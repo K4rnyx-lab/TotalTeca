@@ -1,5 +1,6 @@
 // TotalTeca 2026 – ventana de ayuda: índice, buscador y el tema elegido (F1 abre el de la
 // pantalla en la que estás). El texto está en assets/ayuda/*.md, el mismo del manual en PDF.
+import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +9,7 @@ import '../estado.dart';
 import '../nucleo/catalogo.dart';
 import 'divisor.dart';
 import 'emoji.dart';
+import 'texto_separado.dart';
 
 List<TemaAyuda>? _temas;
 
@@ -210,7 +212,10 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                     // Todo el texto del tema se puede seleccionar arrastrando y copiar (Ctrl+C);
                     // Ctrl+A selecciona el tema entero. Los enlaces siguen funcionando con un clic.
                     child: SelectionArea(
-                      child: ContenidoAyuda(tema: _tema, irA: _irA),
+                      // Al copiar, cada párrafo en su línea (y las celdas de una tabla, con tabuladores).
+                      child: TextoSeparado(
+                        child: ContenidoAyuda(tema: _tema, irA: _irA),
+                      ),
                     ),
                   ),
                 ),
@@ -252,13 +257,42 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
 }
 
 /// Los bloques de un tema, con su formato.
-class ContenidoAyuda extends StatelessWidget {
+class ContenidoAyuda extends StatefulWidget {
   const ContenidoAyuda({super.key, required this.tema, required this.irA});
   final TemaAyuda tema;
   final void Function(String id) irA;
+  @override
+  State<ContenidoAyuda> createState() => _ContenidoAyudaState();
+}
+
+class _ContenidoAyudaState extends State<ContenidoAyuda> {
+  /// Los enlaces del texto: se crean en cada dibujo y se sueltan en el siguiente.
+  final _enlaces = <TapGestureRecognizer>[];
+
+  void _soltarEnlaces() {
+    for (final r in _enlaces) {
+      r.dispose();
+    }
+    _enlaces.clear();
+  }
+
+  TapGestureRecognizer _enlace(VoidCallback alPulsar) {
+    final r = TapGestureRecognizer()..onTap = alPulsar;
+    _enlaces.add(r);
+    return r;
+  }
+
+  @override
+  void dispose() {
+    _soltarEnlaces();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    _soltarEnlaces();
+    final tema = widget.tema;
+    final irA = widget.irA;
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     TextSpan spans(List<Trozo> trozos, TextStyle? base) => TextSpan(
@@ -266,19 +300,12 @@ class ContenidoAyuda extends StatelessWidget {
       children: [
         for (final x in trozos)
           if (x.enlace != null)
-            WidgetSpan(
-              alignment: PlaceholderAlignment.baseline,
-              baseline: TextBaseline.alphabetic,
-              child: MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  onTap: () => irA(x.enlace!),
-                  child: Text(
-                    x.texto,
-                    style: base?.copyWith(color: cs.primary, decoration: TextDecoration.underline),
-                  ),
-                ),
-              ),
+            // Parte del mismo texto (se selecciona y se copia con él), con la mano al pasar el ratón.
+            TextSpan(
+              text: x.texto,
+              style: TextStyle(color: cs.primary, decoration: TextDecoration.underline),
+              mouseCursor: SystemMouseCursors.click,
+              recognizer: _enlace(() => irA(x.enlace!)),
             )
           else
             TextSpan(

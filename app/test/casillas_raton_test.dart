@@ -76,13 +76,14 @@ void main() {
     expect(casillaDe('B'), findsOneWidget);
     expect(casillaDe('C'), findsNothing);
 
-    // Clic normal en «Disco A»: queda elegida y su casilla se ve.
+    // Clic normal en «Disco A»: queda marcada (con esta opción el clic suma) y su casilla se ve.
     await tester.tap(fila('A'), kind: PointerDeviceKind.mouse);
     await tester.pump(const Duration(milliseconds: 400));
     await raton.moveTo(tester.getCenter(fila('B')));
     await tester.pumpAndSettle();
     expect(casillaDe('A'), findsOneWidget);
-    // Marcar la casilla de «Disco B»: se marcan las dos (la elegida cuenta), como en el Explorador.
+    expect(e.marcados.length, 1);
+    // Marcar la casilla de «Disco B»: quedan las dos.
     await tester.tap(casillaDe('B'), kind: PointerDeviceKind.mouse);
     // La fila admite doble clic: el clic se resuelve pasado el tiempo del doble clic.
     await tester.pump(const Duration(milliseconds: 400));
@@ -94,5 +95,18 @@ void main() {
     expect(casillaDe('A'), findsOneWidget);
     expect(casillaDe('B'), findsOneWidget);
     expect(casillaDe('C'), findsNothing);
+
+    // Clic en el NOMBRE de «Disco C»: también suma, no desmarca las otras (pedido por el usuario).
+    await tester.tap(fila('C'), kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(e.marcados.length, 3);
+    // Otro clic en «Disco A» la quita.
+    await tester.tap(fila('A'), kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(e.marcados.length, 2);
+    final casillaA = tester.widget<Checkbox>(casillaDe('A'));
+    expect(casillaA.value, isFalse); // se sigue viendo (es la elegida), pero sin marcar
   });
 }

@@ -72,9 +72,9 @@ Por comprobar el usuario: Juntar al pegar con una unidad distinta del mismo nomb
 ## D. Después, y antes de la 1.0
 
 Orden decidido por el usuario (12/12/2026): casillas al pasar el ratón (✅ hecho), tutorial,
-instalador y, lo último de todo, el inglés (antes de la portable y el instalador finales de Windows).
+instalador. El inglés sale de la 1.0 (decidido el 12/12/2026): irá más tarde, en versiones duales de Windows y Android.
 
-17. Inglés: programa, ayuda y manual; el idioma se elige en el primer arranque y se cambia en Inicio. Con 3 ayudantes
+17. (Fuera de la 1.0: versiones duales posteriores de Windows y Android.) Inglés: programa, ayuda y manual; el idioma se elige en el primer arranque y se cambia en Inicio. Con 3 ayudantes
     en paralelo (aceptado el 12/12/2026): recordar antes al usuario el gasto y esperar a que diga el uso que lleva.
 18. ✅ Casillas al pasar el ratón por las filas (como «Casillas de elementos» del Explorador), hecho el 12/12/2026:
     menú del tema «Casillas al pasar el ratón por la lista» (ajuste `casillas_raton`); en la lista de archivos y en la

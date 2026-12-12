@@ -902,13 +902,15 @@ class _ListaContenidoState extends State<ListaContenido> {
 
   /// Ctrl+clic alterna la marca; Mayús+clic marca desde la última fila pulsada.
   /// Devuelve true si el clic era para marcar.
-  bool _clicDeMarca(int i, List<String> claves, {String? elegida}) {
+  /// Con las casillas al pasar el ratón, un clic normal suma o quita la fila (como su casilla) y
+  /// [alElegir] la deja además como fila elegida.
+  bool _clicDeMarca(int i, List<String> claves, {String? elegida, VoidCallback? alElegir}) {
     final teclado = HardwareKeyboard.instance;
     if (teclado.isShiftPressed && _ancla != null && _ancla! < claves.length) {
       final a = _ancla! < i ? _ancla! : i, b = _ancla! < i ? i : _ancla!;
       // Mayús: de la fila de partida a esta (con Ctrl además, se suma a lo que ya había).
       final rango = claves.sublist(a, b + 1);
-      if (teclado.isControlPressed || e.modoSeleccion) {
+      if (teclado.isControlPressed || e.modoSeleccion || _casillaRaton) {
         e.ponerMarcas(rango, true);
       } else {
         e.fijarMarcas(rango.toSet());
@@ -922,6 +924,12 @@ class _ListaContenidoState extends State<ListaContenido> {
       e.alternarMarca(claves[i]);
       return true;
     }
+    if (_casillaRaton) {
+      // Pedido por el usuario (12/12/2026): con esta opción, el clic en el nombre también suma.
+      _marcarConCasilla(claves[i], elegida);
+      alElegir?.call();
+      return true;
+    }
     // Un clic normal deja solo esa fila elegida, como en Windows: se quitan las demás marcas
     // (en el modo «Seleccionar», las casillas se cambian con su propia casilla).
     if (!e.modoSeleccion && e.marcados.isNotEmpty) e.quitarMarcas();
@@ -931,7 +939,8 @@ class _ListaContenidoState extends State<ListaContenido> {
   /// Botón derecho: sobre una fila marcada se mantiene la selección (el menú actúa sobre todo lo
   /// marcado); sobre otra, se quitan las marcas y queda solo esa, como en Windows.
   void _derechoSobre(String clave) {
-    if (!e.modoSeleccion && e.marcados.isNotEmpty && !e.marcados.contains(clave)) e.quitarMarcas();
+    // Con las casillas a la vista o al pasar el ratón, lo marcado se mantiene (como con el clic).
+    if (!e.modoSeleccion && !_casillaRaton && e.marcados.isNotEmpty && !e.marcados.contains(clave)) e.quitarMarcas();
   }
 
   /// Casillas al pasar el ratón (ajuste del menú del tema), si no están ya todas a la vista.
@@ -1470,6 +1479,10 @@ class _ListaContenidoState extends State<ListaContenido> {
                                   i,
                                   claves,
                                   elegida: iMarcada >= 0 && iMarcada < claves.length ? claves[iMarcada] : null,
+                                  alElegir: () {
+                                    _foco.requestFocus();
+                                    e.marcar(x);
+                                  },
                                 )) {
                                   return;
                                 }
@@ -1625,7 +1638,14 @@ class _ListaContenidoState extends State<ListaContenido> {
                         semantica: '${u.nodo is NodoUnidad ? 'Unidad' : 'Grupo'} ${u.nombre}',
                         ayuda: ayudaNodo(e.sesion, u.nodo),
                         onTap: () {
-                          if (_clicDeMarca(i, claves, elegida: _unidadMarcada)) return;
+                          if (_clicDeMarca(
+                            i,
+                            claves,
+                            elegida: _unidadMarcada,
+                            alElegir: () => setState(() => _unidadMarcada = u.nodo.clave),
+                          )) {
+                            return;
+                          }
                           setState(() => _unidadMarcada = u.nodo.clave);
                         },
                         onDoubleTap: () => _entrar(u),
@@ -2199,7 +2219,10 @@ class _RecuadroSeleccionState extends State<_RecuadroSeleccion> {
       if ((ev.localPosition.dy + _desp - y0).abs() < 8) return;
       _activo = true;
       // Arrastrar sin Ctrl empieza una selección nueva; con Ctrl se añade a la que había.
-      final sumar = HardwareKeyboard.instance.isControlPressed || widget.estado.modoSeleccion;
+      final sumar =
+          HardwareKeyboard.instance.isControlPressed ||
+          widget.estado.modoSeleccion ||
+          widget.estado.ajustes.casillasRaton;
       _antes = sumar ? {...widget.estado.marcados} : {};
     }
     // Si el ratón sale por arriba o por abajo, la lista se desplaza.

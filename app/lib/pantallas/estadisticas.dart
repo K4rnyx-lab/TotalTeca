@@ -22,7 +22,7 @@ import '../util/formato.dart';
 import 'acciones.dart';
 import 'adaptable.dart';
 import 'iconos.dart';
-import 'informes.dart' show avisarInformeCreado, elegirDestinoInforme, formatosInforme;
+import 'informes.dart' show FilaFormatos, avisarInformeCreado, elegirDestinoInforme;
 import 'emoji.dart';
 
 /// Colores de las 7 categorías, en el orden de [categoriasEstadisticas] (claro, oscuro).
@@ -177,18 +177,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
                 const SizedBox(height: 16),
                 Text('Formato', style: Theme.of(d).textTheme.titleSmall),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final (k, nombre) in formatosInforme)
-                      ChoiceChip(
-                        label: Text(nombre),
-                        selected: formato == k,
-                        onSelected: (_) => ponerEstado(() => formato = k),
-                      ),
-                  ],
-                ),
+                FilaFormatos(formato: formato, alCambiar: (k) => ponerEstado(() => formato = k)),
                 const SizedBox(height: 8),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,

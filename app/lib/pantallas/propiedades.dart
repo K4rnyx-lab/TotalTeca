@@ -15,6 +15,7 @@ import 'desplazar_arrastrando.dart';
 import 'iconos.dart';
 import 'marcas.dart';
 import 'prestamos.dart' show textoPrestamo;
+import 'texto_separado.dart';
 import 'emoji.dart';
 
 /// Qué es cada elemento del árbol, en palabras (también para la cabecera).
@@ -284,35 +285,38 @@ Future<void> _dialogo(
     // Todo el texto de la ventana (título, nombres de los datos y valores) se selecciona de una vez, como en
     // una página web: arrastrando desde cualquier sitio, o Ctrl+A; Ctrl+C lo copia.
     return SelectionArea(
-      child: AlertDialog(
-        title: Row(
-          children: [
-            Icono(icono, size: 36, color: colorIcono ?? cs.primary),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(titulo, style: t.titleLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  Text(subtitulo, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                ],
+      // Al copiar, cada dato en su línea y su nombre separado del valor por un tabulador.
+      child: TextoSeparado(
+        child: AlertDialog(
+          title: Row(
+            children: [
+              Icono(icono, size: 36, color: colorIcono ?? cs.primary),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(titulo, style: t.titleLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    Text(subtitulo, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                  ],
+                ),
               ),
+            ],
+          ),
+          content: ContenidoPropiedades(
+            filas: filas,
+            portada: caratula == null ? null : DiscoMB.caratula(caratula.id),
+            alGuardarCaratula: caratula == null
+                ? null
+                : () => guardarCaratula(context, caratula.e, caratula.id, caratula.nombre),
+            extra: extra,
+          ),
+          actions: [
+            SelectionContainer.disabled(
+              child: FilledButton(autofocus: true, onPressed: () => Navigator.pop(d), child: const Text('Cerrar')),
             ),
           ],
         ),
-        content: ContenidoPropiedades(
-          filas: filas,
-          portada: caratula == null ? null : DiscoMB.caratula(caratula.id),
-          alGuardarCaratula: caratula == null
-              ? null
-              : () => guardarCaratula(context, caratula.e, caratula.id, caratula.nombre),
-          extra: extra,
-        ),
-        actions: [
-          SelectionContainer.disabled(
-            child: FilledButton(autofocus: true, onPressed: () => Navigator.pop(d), child: const Text('Cerrar')),
-          ),
-        ],
       ),
     );
   },
@@ -364,10 +368,13 @@ class ContenidoPropiedades extends StatelessWidget {
                     if (!larga(f.$2)) f,
                 ];
                 final anchoDatos = caja.maxWidth - _ladoPortada - 20;
-                Widget columna(List<(String, Object)> fs) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [for (final (k, v) in fs) _fila(context, k, v, anchoEtiqueta: 120)],
+                // Cada columna se copia entera, una detrás de otra (no mezcladas fila a fila).
+                Widget columna(List<(String, Object)> fs) => TextoSeparado(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [for (final (k, v) in fs) _fila(context, k, v, anchoEtiqueta: 120)],
+                  ),
                 );
                 List<List<(String, Object)>> enDos(List<(String, Object)> fs) {
                   final mitad = (fs.length / 2).ceil();

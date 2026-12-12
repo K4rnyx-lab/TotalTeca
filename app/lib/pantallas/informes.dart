@@ -71,6 +71,49 @@ const formatosInforme = <(String, String)>[
   ('odt', 'LibreOffice Writer (.odt)'),
 ];
 
+/// Nombre corto de un formato, para la fila de formatos (el completo sale al pasar el ratón).
+String nombreCortoFormato(String ext) => switch (ext) {
+  'xlsx' => 'Excel',
+  'docx' => 'Word',
+  'txt' => 'Texto',
+  'csv' => 'CSV',
+  'html' => 'Web (HTML)',
+  'rtf' => 'RTF',
+  'ods' => 'Calc (.ods)',
+  'odt' => 'Writer (.odt)',
+  _ => ext,
+};
+
+/// Los formatos de informe en una sola fila (pedido por el usuario): si no caben, se encogen. Se usa
+/// en Informes, Estadísticas y Duplicados.
+class FilaFormatos extends StatelessWidget {
+  const FilaFormatos({super.key, required this.formato, required this.alCambiar});
+  final String formato;
+  final ValueChanged<String> alCambiar;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: Row(
+      children: [
+        for (final (k, nombre) in formatosInforme) ...[
+          if (k != formatosInforme.first.$1) const SizedBox(width: 6),
+          Tooltip(
+            message: nombre,
+            child: ChoiceChip(
+              label: Text(nombreCortoFormato(k)),
+              selected: formato == k,
+              visualDensity: VisualDensity.compact,
+              onSelected: (_) => alCambiar(k),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
 /// Pide dónde guardar un informe (en la última carpeta usada) con el nombre [base] y la extensión
 /// de [formato]. Devuelve la ruta (con la extensión puesta) o null si se cancela.
 Future<String?> elegirDestinoInforme(EstadoApp e, String base, String formato) async {
@@ -420,215 +463,223 @@ class _VistaInformesState extends State<VistaInformes> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text('Formato', style: t.titleSmall),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+            child: LayoutBuilder(
+              builder: (context, caja) {
+                // La lista de unidades o carpetas ocupa lo que deja libre el resto del panel (medido con la
+                // ventana maximizada a 1536×800, texto al 125 %), entre 160 y 360 de alto: así, con la ventana
+                // grande, el panel entero cabe sin barra de desplazamiento (pedido por el usuario).
+                final resto = switch (_tipo) {
+                  'lista' => 390.0,
+                  'seleccion' => 345.0 + 56.0 * _otros.length,
+                  _ => 232.0,
+                };
+                final altoLista = (caja.maxHeight - resto).clamp(160.0, 360.0);
+                return ListView(
+                  padding: const EdgeInsets.all(16),
                   children: [
-                    for (final (k, nombre) in formatosInforme)
-                      ChoiceChip(
-                        label: Text(nombre),
-                        selected: _formato == k,
-                        onSelected: (_) => setState(() => _formato = k),
-                      ),
-                  ],
-                ),
-                if (_tipo == 'seleccion') ...[
-                  const SizedBox(height: 24),
-                  Text('Qué incluir', style: t.titleSmall),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Marca lo que quieras. También puedes marcar en el catálogo con el botón «Seleccionar», '
-                    'con Ctrl+clic o con el botón derecho.',
-                    style: TextStyle(color: cs.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 8),
-                  // Se marca en todos los catálogos abiertos; aquí se elige cuál se ve.
-                  catalogos(conMarcas: true),
-                  _ListaMarcas(
-                    // Al cambiar de catálogo, la lista empieza de nuevo (sus claves son de cada catálogo).
-                    key: ObjectKey(e.sesion),
-                    estado: e,
-                    alAnadirCatalogo: _anadirOtro,
-                    alAnadirCba: _anadirCba,
-                  ),
-                  const SizedBox(height: 8),
-                  for (final o in _otros)
-                    ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icono(Icons.library_books_outlined),
-                      title: Text('Catálogo: ${p.basenameWithoutExtension(o)} (entero)'),
-                      subtitle: Text(o, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      trailing: IconButton(
-                        tooltip: 'Quitar del informe',
-                        icon: const Icono(Icons.close),
-                        onPressed: () => setState(() => _otros.remove(o)),
-                      ),
-                    ),
-                  Row(
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: e.tarea == null ? _anadirOtro : null,
-                        icon: const Icono(Icons.library_add_outlined),
-                        label: const Text('Añadir otro catálogo…'),
-                      ),
-                      const SizedBox(width: 8),
-                      if (e.hayMarcas)
-                        TextButton.icon(
-                          onPressed: e.quitarMarcas,
-                          icon: const Icono(Icons.deselect),
-                          label: const Text('Desmarcar todo'),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Text('Cómo mostrarlo', style: t.titleSmall),
-                  const SizedBox(height: 8),
-                  SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(value: true, icon: Icono(Icons.account_tree_outlined), label: Text('En árbol')),
-                      ButtonSegment(
-                        value: false,
-                        icon: Icono(Icons.view_list_outlined),
-                        label: Text('Lista con columna «Ruta»'),
-                      ),
-                    ],
-                    selected: {_arbol},
-                    onSelectionChanged: (v) => setState(() => _arbol = v.first),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Cada catálogo, grupo, unidad y carpeta sale en negrita, con su tipo delante '
-                    '(«Catálogo:», «Grupo:», «Unidad:», «Carpeta:») y, en árbol, con sangría por niveles.',
-                    style: TextStyle(color: cs.onSurfaceVariant),
-                  ),
-                ],
-                if (_tipo == 'unidades' || _tipo == 'espacio') ...[
-                  const SizedBox(height: 24),
-                  Text('Qué unidades', style: t.titleSmall),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Marca el catálogo, grupos o unidades. Si no marcas nada, entran todas las unidades del '
-                    'catálogo. Lo marcado es lo mismo que en el catálogo (botón «Seleccionar»).',
-                    style: TextStyle(color: cs.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 8),
-                  catalogos(conMarcas: false),
-                  _ListaMarcas(key: ValueKey(('u', e.sesion)), estado: e, modo: _Modo.unidades),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icono(
-                        elegidas != null && elegidas.isEmpty ? Icons.info_outline : Icons.storage_outlined,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          elegidas == null
-                              ? 'Entran todas las unidades de «${e.catalogo?.nombre ?? ''}» '
-                                    '(${e.unidades.length}).'
-                              : elegidas.isEmpty
-                              ? 'Lo marcado no tiene unidades: marca una unidad, un grupo o el catálogo.'
-                              : 'Entran ${cuenta(elegidas.length, 'unidad', 'unidades')}.',
-                        ),
-                      ),
-                      if (e.marcados.isNotEmpty)
-                        TextButton.icon(
-                          onPressed: e.quitarMarcas,
-                          icon: const Icono(Icons.deselect),
-                          label: const Text('Desmarcar todo'),
-                        ),
-                    ],
-                  ),
-                ],
-                if (_tipo == 'lista') ...[
-                  const SizedBox(height: 24),
-                  Text('Qué listar', style: t.titleSmall),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Elige una unidad o una carpeta. Doble clic, o la flecha, despliega lo que tiene dentro.',
-                    style: TextStyle(color: cs.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 8),
-                  catalogos(conMarcas: false),
-                  _ListaMarcas(
-                    key: ValueKey(('l', e.sesion)),
-                    estado: e,
-                    modo: _Modo.una,
-                    elegida: claveLista,
-                    abiertasAlEmpezar: _abiertasLista,
-                    // Un clic en la ya elegida la quita (como desmarcar una casilla).
-                    alElegir: (k) => setState(() => _listaDe = _listaDe == k ? null : k),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icono(
-                        claveLista == null
-                            ? Icons.info_outline
-                            : claveLista.startsWith('u')
-                            ? Icons.storage_outlined
-                            : Icons.folder_outlined,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          listaDe ?? 'Elige en el árbol la unidad o la carpeta que quieres listar.',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (claveLista != null)
-                        TextButton.icon(
-                          onPressed: () => setState(() => _listaDe = null),
-                          icon: const Icono(Icons.deselect),
-                          label: const Text('Quitar la elección'),
-                        ),
-                    ],
-                  ),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: _recursivo,
-                    onChanged: (v) => setState(() => _recursivo = v ?? true),
-                    title: const Text('Incluir subcarpetas'),
-                    subtitle: const Text('Sin marcar, solo el nivel de la carpeta, como hacía CD Bank.'),
-                  ),
-                  if (_recursivo) ...[
+                    Text('Formato', style: t.titleSmall),
                     const SizedBox(height: 8),
-                    Text('Cómo mostrar las carpetas', style: t.titleSmall),
-                    const SizedBox(height: 8),
-                    SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(value: true, icon: Icono(Icons.account_tree_outlined), label: Text('En árbol')),
-                        ButtonSegment(
-                          value: false,
-                          icon: Icono(Icons.view_list_outlined),
-                          label: Text('Lista con columna «Carpeta»'),
+                    FilaFormatos(formato: _formato, alCambiar: (k) => setState(() => _formato = k)),
+                    if (_tipo == 'seleccion') ...[
+                      const SizedBox(height: 24),
+                      Text('Qué incluir', style: t.titleSmall),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Marca lo que quieras. También puedes marcar en el catálogo con el botón «Seleccionar», '
+                        'con Ctrl+clic o con el botón derecho.',
+                        style: TextStyle(color: cs.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 8),
+                      // Se marca en todos los catálogos abiertos; aquí se elige cuál se ve.
+                      catalogos(conMarcas: true),
+                      _ListaMarcas(
+                        // Al cambiar de catálogo, la lista empieza de nuevo (sus claves son de cada catálogo).
+                        key: ObjectKey(e.sesion),
+                        estado: e,
+                        alto: altoLista,
+                        alAnadirCatalogo: _anadirOtro,
+                        alAnadirCba: _anadirCba,
+                      ),
+                      const SizedBox(height: 8),
+                      for (final o in _otros)
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icono(Icons.library_books_outlined),
+                          title: Text('Catálogo: ${p.basenameWithoutExtension(o)} (entero)'),
+                          subtitle: Text(o, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          trailing: IconButton(
+                            tooltip: 'Quitar del informe',
+                            icon: const Icono(Icons.close),
+                            onPressed: () => setState(() => _otros.remove(o)),
+                          ),
+                        ),
+                      Row(
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: e.tarea == null ? _anadirOtro : null,
+                            icon: const Icono(Icons.library_add_outlined),
+                            label: const Text('Añadir otro catálogo…'),
+                          ),
+                          const SizedBox(width: 8),
+                          if (e.hayMarcas)
+                            TextButton.icon(
+                              onPressed: e.quitarMarcas,
+                              icon: const Icono(Icons.deselect),
+                              label: const Text('Desmarcar todo'),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text('Cómo mostrarlo', style: t.titleSmall),
+                      const SizedBox(height: 8),
+                      SegmentedButton<bool>(
+                        segments: const [
+                          ButtonSegment(value: true, icon: Icono(Icons.account_tree_outlined), label: Text('En árbol')),
+                          ButtonSegment(
+                            value: false,
+                            icon: Icono(Icons.view_list_outlined),
+                            label: Text('Lista con columna «Ruta»'),
+                          ),
+                        ],
+                        selected: {_arbol},
+                        onSelectionChanged: (v) => setState(() => _arbol = v.first),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Cada catálogo, grupo, unidad y carpeta sale en negrita, con su tipo delante '
+                        '(«Catálogo:», «Grupo:», «Unidad:», «Carpeta:») y, en árbol, con sangría por niveles.',
+                        style: TextStyle(color: cs.onSurfaceVariant),
+                      ),
+                    ],
+                    if (_tipo == 'unidades' || _tipo == 'espacio') ...[
+                      const SizedBox(height: 24),
+                      Text('Qué unidades', style: t.titleSmall),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Marca el catálogo, grupos o unidades. Si no marcas nada, entran todas las unidades del '
+                        'catálogo. Lo marcado es lo mismo que en el catálogo (botón «Seleccionar»).',
+                        style: TextStyle(color: cs.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 8),
+                      catalogos(conMarcas: false),
+                      _ListaMarcas(key: ValueKey(('u', e.sesion)), estado: e, modo: _Modo.unidades, alto: altoLista),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icono(
+                            elegidas != null && elegidas.isEmpty ? Icons.info_outline : Icons.storage_outlined,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              elegidas == null
+                                  ? 'Entran todas las unidades de «${e.catalogo?.nombre ?? ''}» '
+                                        '(${e.unidades.length}).'
+                                  : elegidas.isEmpty
+                                  ? 'Lo marcado no tiene unidades: marca una unidad, un grupo o el catálogo.'
+                                  : 'Entran ${cuenta(elegidas.length, 'unidad', 'unidades')}.',
+                            ),
+                          ),
+                          if (e.marcados.isNotEmpty)
+                            TextButton.icon(
+                              onPressed: e.quitarMarcas,
+                              icon: const Icono(Icons.deselect),
+                              label: const Text('Desmarcar todo'),
+                            ),
+                        ],
+                      ),
+                    ],
+                    if (_tipo == 'lista') ...[
+                      const SizedBox(height: 24),
+                      Text('Qué listar', style: t.titleSmall),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Elige una unidad o una carpeta. Doble clic, o la flecha, despliega lo que tiene dentro.',
+                        style: TextStyle(color: cs.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 8),
+                      catalogos(conMarcas: false),
+                      _ListaMarcas(
+                        key: ValueKey(('l', e.sesion)),
+                        estado: e,
+                        modo: _Modo.una,
+                        alto: altoLista,
+                        elegida: claveLista,
+                        abiertasAlEmpezar: _abiertasLista,
+                        // Un clic en la ya elegida la quita (como desmarcar una casilla).
+                        alElegir: (k) => setState(() => _listaDe = _listaDe == k ? null : k),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Icono(
+                            claveLista == null
+                                ? Icons.info_outline
+                                : claveLista.startsWith('u')
+                                ? Icons.storage_outlined
+                                : Icons.folder_outlined,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              listaDe ?? 'Elige en el árbol la unidad o la carpeta que quieres listar.',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (claveLista != null)
+                            TextButton.icon(
+                              onPressed: () => setState(() => _listaDe = null),
+                              icon: const Icono(Icons.deselect),
+                              label: const Text('Quitar la elección'),
+                            ),
+                        ],
+                      ),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: _recursivo,
+                        onChanged: (v) => setState(() => _recursivo = v ?? true),
+                        title: const Text('Incluir subcarpetas'),
+                        subtitle: const Text('Sin marcar, solo el nivel de la carpeta, como hacía CD Bank.'),
+                      ),
+                      if (_recursivo) ...[
+                        const SizedBox(height: 8),
+                        Text('Cómo mostrar las carpetas', style: t.titleSmall),
+                        const SizedBox(height: 8),
+                        SegmentedButton<bool>(
+                          segments: const [
+                            ButtonSegment(
+                              value: true,
+                              icon: Icono(Icons.account_tree_outlined),
+                              label: Text('En árbol'),
+                            ),
+                            ButtonSegment(
+                              value: false,
+                              icon: Icono(Icons.view_list_outlined),
+                              label: Text('Lista con columna «Carpeta»'),
+                            ),
+                          ],
+                          selected: {_arbol},
+                          onSelectionChanged: (v) => setState(() => _arbol = v.first),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          _formato == 'csv'
+                              ? 'En CSV siempre va como lista, con la carpeta de cada archivo en su columna.'
+                              : _arbol
+                              ? 'Cada carpeta en negrita con el tamaño de todo su contenido y, debajo y con sangría, sus archivos y subcarpetas, por niveles.'
+                              : 'Una fila por archivo, con la carpeta a la que pertenece en su propia columna (cómoda para ordenar y filtrar en Excel).',
+                          style: TextStyle(color: cs.onSurfaceVariant),
                         ),
                       ],
-                      selected: {_arbol},
-                      onSelectionChanged: (v) => setState(() => _arbol = v.first),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _formato == 'csv'
-                          ? 'En CSV siempre va como lista, con la carpeta de cada archivo en su columna.'
-                          : _arbol
-                          ? 'Cada carpeta en negrita con el tamaño de todo su contenido y, debajo y con sangría, sus archivos y subcarpetas, por niveles.'
-                          : 'Una fila por archivo, con la carpeta a la que pertenece en su propia columna (cómoda para ordenar y filtrar en Excel).',
-                      style: TextStyle(color: cs.onSurfaceVariant),
-                    ),
+                    ],
+                    const SizedBox(height: 24),
                   ],
-                ],
-                const SizedBox(height: 24),
-              ],
+                );
+              },
             ),
           ),
           const Divider(),
@@ -725,7 +776,11 @@ class _ListaMarcas extends StatefulWidget {
     this.elegida,
     this.alElegir,
     this.abiertasAlEmpezar = const {},
+    this.alto = 360,
   });
+
+  /// Alto de la lista: el que deja libre la ventana (así el panel cabe sin barra de desplazamiento).
+  final double alto;
   final EstadoApp estado;
   final _Modo modo;
   final VoidCallback? alAnadirCatalogo, alAnadirCba;
@@ -795,7 +850,6 @@ class _ListaMarcasState extends State<_ListaMarcas> {
   }
 
   static const _alto = 30.0;
-  static const _altoLista = 360.0;
 
   @override
   void dispose() {
@@ -1310,7 +1364,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
 
     // Alto fijo, como en cualquier lista de Windows: si hay pocas filas, queda espacio en blanco.
     return Container(
-      height: _altoLista,
+      height: widget.alto,
       decoration: BoxDecoration(
         border: Border.all(color: cs.outlineVariant),
         borderRadius: BorderRadius.circular(6),

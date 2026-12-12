@@ -117,9 +117,9 @@ La búsqueda también encontrará el archivo por esos nombres.
 3. Si hay **carátula** (CD de audio o canción con datos de MusicBrainz), sale fija a la izquierda y los datos a su derecha, en una o dos columnas según el ancho de la ventana; la lista de pistas va en su propia columna. Sin conexión a Internet, en lugar de la carátula se ve un disco gris.
 4. Ciérrala con **Cerrar** o con **Esc**.
 
-**Copiar un dato.** Todo el texto se puede seleccionar, también los nombres de los datos: pulsa al principio del texto, arrastra hasta el final y suelta; luego **Ctrl+C**. Doble clic elige una palabra.
+**Copiar un dato.** Todo el texto se puede seleccionar, también los nombres de los datos: pulsa al principio del texto, arrastra hasta el final y suelta; luego **Ctrl+C**. Doble clic elige una palabra y **Ctrl+A**, toda la ventana. Al pegarlo, cada dato sale en su línea con su nombre y su valor separados por un tabulador (en Excel, cada uno en su columna); se copia solo el texto, sin colores ni negritas.
 
-**Moverse por la ventana.** Si no cabe todo, usa la rueda del ratón, la barra de la derecha o **arrastra desde un hueco** sin texto (los márgenes, el espacio entre filas o la carátula): el contenido se mueve con el ratón. Arrastrar **sobre un texto** lo selecciona, no mueve la ventana.
+**Moverse por la ventana.** Si no cabe todo (con la ventana del programa pequeña; si cabe, no hay nada que mover), usa la rueda del ratón, la barra de la derecha o **arrastra desde un hueco** sin texto (los márgenes, el espacio entre filas o la carátula): el contenido se mueve con el ratón. Arrastrar **sobre un texto** lo selecciona, no mueve la ventana.
 
 **Guardar la carátula.** Debajo de la carátula está el botón **Guardar carátula…** (hace falta conexión a Internet):
 

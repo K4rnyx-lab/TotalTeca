@@ -28,7 +28,11 @@ void main() {
   });
 
   test('nombre propuesto', () {
-    expect(nombreCaratula('Artista', 'Mi canción', '2000', 'x'), 'Artista - Mi canción - 2000');
+    expect(nombreCaratula('Artista', 'Mi canción', '2000', 'x'), 'Artista - Mi Canción - 2000');
+    expect(
+      mayusculaCadaPalabra('grandes éxitos (en directo) ¿por qué? AC/DC 2nd iPod'),
+      'Grandes Éxitos (En Directo) ¿Por Qué? AC/DC 2nd IPod',
+    );
     expect(nombreCaratula('Pink Floyd', 'The Wall', '', 'x'), 'Pink Floyd - The Wall');
     expect(nombreCaratula('', 'The Wall', '1979', 'x'), 'The Wall - 1979');
     expect(nombreCaratula('Pink Floyd', '', '1979', 'Disco 3'), 'Disco 3');

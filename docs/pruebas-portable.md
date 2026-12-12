@@ -608,3 +608,31 @@ Repite primero lo que salió mal en la n213 (puntos 7 y 9) y lo que aún no hab�
 5. Menú del tema: **Recordar al arrancar cómo conservar los originales** vuelve a mostrar el aviso al arrancar.
 6. **Informes**: «Abrir el informe al terminar» se ve abajo, junto a «Crear informe», sin desplazar nada.
 
+## Resultados de la n220 (12/12/2026) y arreglos
+
+Todo BIEN salvo estos detalles, ya arreglados para la siguiente portable:
+
+- Copiar (Propiedades y ayuda): el texto salía pegado («ÁlbumThe Wall»). Ahora cada dato o párrafo en su línea y el
+  nombre separado del valor por un tabulador (`TextoSeparado`). El formato (negritas, colores) no se copia: solo texto.
+- Enlaces de la ayuda: volvía a salir la mano al pasar el ratón (ahora son parte del texto: también se copian).
+- Nombre de la carátula con la primera letra de cada palabra en mayúscula (decidido por el usuario).
+- Casillas al pasar el ratón: con la opción activa, el clic en el nombre suma o quita (decidido por el usuario); Mayús+clic,
+  el recuadro y el botón derecho tampoco desmarcan lo anterior. Para empezar de cero: hueco vacío o «Desmarcar todo».
+- Informes (y Estadísticas, Duplicados): formatos en una sola fila con nombre corto; la lista de unidades o carpetas se
+  ajusta al alto de la ventana: maximizada (1920×1080 al 125 % o al 100 %) no hay barra de desplazamiento.
+- Arrastrar desde la carátula: solo mueve algo cuando la ventana de Propiedades no cabe (programa en ventana pequeña).
+
+## Portable siguiente: qué probar
+
+1. Propiedades de un CD de audio: Ctrl+A, Ctrl+C y pégalo en el Bloc de notas y en Excel: cada dato en su línea, nombre
+   y valor separados (en Excel, en dos columnas); las pistas, detrás.
+2. Ayuda (F1): copia un trozo con una lista y una tabla (por ejemplo en «Atajos de teclado»): cada línea por separado.
+   Pasa el ratón por un enlace subrayado: sale la mano; un clic lo abre.
+3. Guardar carátula de un disco con el título en minúsculas: propone cada palabra con mayúscula.
+4. Casillas al pasar el ratón (activadas): clic en el nombre de tres discos → los tres marcados; otro clic en uno lo
+   quita; Mayús+clic suma un tramo; botón derecho en uno sin marcar no desmarca los otros; clic en el hueco vacío
+   desmarca todo.
+5. Informes maximizado: los 8 formatos en una fila; en los cuatro tipos de informe, sin barra de desplazamiento a la
+   derecha del panel. Pasa el ratón por «Calc (.ods)»: sale «LibreOffice Calc (.ods)». Igual en Estadísticas
+   («Crear informe…») y Duplicados.
+

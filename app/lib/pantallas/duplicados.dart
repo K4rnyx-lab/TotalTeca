@@ -17,7 +17,7 @@ import '../util/formato.dart';
 import 'acciones.dart';
 import 'adaptable.dart';
 import 'iconos.dart';
-import 'informes.dart' show avisarInformeCreado, elegirDestinoInforme, formatosInforme;
+import 'informes.dart' show FilaFormatos, avisarInformeCreado, elegirDestinoInforme;
 import 'propiedades.dart';
 import 'emoji.dart';
 import 'menus.dart';
@@ -214,18 +214,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                   const SizedBox(height: 16),
                   Text('Formato', style: t.titleSmall),
                   const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final (k, nombre) in formatosInforme)
-                        ChoiceChip(
-                          label: Text(nombre),
-                          selected: b.formatoInforme == k,
-                          onSelected: (_) => ponerEstado(() => b.formatoInforme = k),
-                        ),
-                    ],
-                  ),
+                  FilaFormatos(formato: b.formatoInforme, alCambiar: (k) => ponerEstado(() => b.formatoInforme = k)),
                   const SizedBox(height: 16),
                   Text('Cómo mostrarlo', style: t.titleSmall),
                   const SizedBox(height: 8),

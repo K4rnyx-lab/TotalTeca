@@ -171,5 +171,29 @@ Future<void> guardarCaratula(BuildContext context, EstadoApp e, String idEdicion
 }
 
 /// Nombre propuesto para la carátula: «Artista - Álbum - Año» (sin lo que falte; [otro] si no hay álbum).
-String nombreCaratula(String artista, String album, String anio, String otro) =>
-    album.isEmpty ? otro : [if (artista.isNotEmpty) artista, album, if (anio.isNotEmpty) anio].join(' - ');
+/// Con la primera letra de cada palabra en mayúscula (pedido por el usuario); el resto, como venga.
+String nombreCaratula(String artista, String album, String anio, String otro) => mayusculaCadaPalabra(
+  album.isEmpty ? otro : [if (artista.isNotEmpty) artista, album, if (anio.isNotEmpty) anio].join(' - '),
+);
+
+/// «grandes éxitos (en directo)» → «Grandes Éxitos (En Directo)»: la primera letra de cada palabra en
+/// mayúscula, aunque vaya detrás de un signo («(», «¿», comillas…); las demás no se tocan («AC/DC»).
+String mayusculaCadaPalabra(String texto) {
+  final b = StringBuffer();
+  var inicio = true;
+  for (final r in texto.runes) {
+    final c = String.fromCharCode(r);
+    if (c.trim().isEmpty) {
+      inicio = true;
+      b.write(c);
+    } else if (inicio && c.toUpperCase() != c.toLowerCase()) {
+      b.write(c.toUpperCase());
+      inicio = false;
+    } else {
+      // Un signo al principio de la palabra («(», «¿», «"») no la termina; un número, sí («2nd»).
+      if (inicio && RegExp(r'[0-9]').hasMatch(c)) inicio = false;
+      b.write(c);
+    }
+  }
+  return b.toString();
+}

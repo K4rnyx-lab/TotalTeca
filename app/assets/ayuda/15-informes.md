@@ -14,7 +14,7 @@ Crea listas de tu catálogo (archivos de Excel, Word, texto…) para imprimirlas
 
 ## Formatos
 
-Excel (.xlsx), Word (.docx), Texto (.txt), CSV, Página web (HTML), RTF, LibreOffice Calc (.ods) y LibreOffice Writer (.odt). Todos con tildes, eñes y tamaños fáciles de leer (en unidades decimales: 1 GB = 1000 MB). Word, RTF y LibreOffice salen en **A4 vertical**, con las columnas a su medida (Excel, al imprimir, ajustado al ancho de la hoja).
+Excel (.xlsx), Word (.docx), Texto (.txt), CSV, Página web (HTML), RTF, LibreOffice Calc (.ods) y LibreOffice Writer (.odt). En la pantalla salen todos en una fila con el nombre corto (**Excel**, **Word**, **Texto**, **CSV**, **Web (HTML)**, **RTF**, **Calc (.ods)**, **Writer (.odt)**); al dejar el ratón encima se ve el nombre completo. Con la ventana maximizada, las opciones caben sin barra de desplazamiento: la lista de unidades o carpetas se alarga o se acorta según el alto de la ventana. Todos con tildes, eñes y tamaños fáciles de leer (en unidades decimales: 1 GB = 1000 MB). Word, RTF y LibreOffice salen en **A4 vertical**, con las columnas a su medida (Excel, al imprimir, ajustado al ancho de la hoja).
 
 Con varios catálogos abiertos, encima del árbol hay un botón por catálogo para elegir cuál se ve.
 

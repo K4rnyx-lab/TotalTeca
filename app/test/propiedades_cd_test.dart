@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:totalteca/pantallas/propiedades.dart';
+import 'package:totalteca/pantallas/texto_separado.dart';
 
 import 'fuentes_prueba.dart';
 
@@ -56,17 +57,19 @@ Future<void> _abrir(WidgetTester tester, Size tamano) async {
                 context: context,
                 builder: (_) => SelectionArea(
                   onSelectionChanged: (c) => _seleccion = c?.plainText,
-                  child: AlertDialog(
-                    title: const Text('Propiedades'),
-                    // La portada no carga en las pruebas: se ve el hueco del mismo tamaño.
-                    content: ContenidoPropiedades(
-                      filas: _filasCd,
-                      portada: 'http://localhost:1/no.jpg',
-                      alGuardarCaratula: () {},
-                      // Lo que ocupa el editor de valoración, etiquetas y notas.
-                      extra: const SizedBox(height: 260, width: double.infinity),
+                  child: TextoSeparado(
+                    child: AlertDialog(
+                      title: const Text('Propiedades'),
+                      // La portada no carga en las pruebas: se ve el hueco del mismo tamaño.
+                      content: ContenidoPropiedades(
+                        filas: _filasCd,
+                        portada: 'http://localhost:1/no.jpg',
+                        alGuardarCaratula: () {},
+                        // Lo que ocupa el editor de valoración, etiquetas y notas.
+                        extra: const SizedBox(height: 260, width: double.infinity),
+                      ),
+                      actions: [TextButton(onPressed: () {}, child: const Text('Cerrar'))],
                     ),
-                    actions: [TextButton(onPressed: () {}, child: const Text('Cerrar'))],
                   ),
                 ),
               ),
@@ -146,6 +149,9 @@ void main() {
     expect(_seleccion, contains('The Dark Side of the Moon'));
     expect(_seleccion, contains('Artista'));
     expect(_seleccion, contains('Pink Floyd'));
+    // Al copiar, cada nombre separado de su valor por un tabulador y cada dato en su línea.
+    expect(_seleccion, contains('Álbum\tThe Dark Side of the Moon'));
+    expect(_seleccion, contains('\nArtista\tPink Floyd'));
     expect(find.text('Guardar carátula…'), findsOneWidget);
   });
 }
