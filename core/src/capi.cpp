@@ -430,7 +430,8 @@ int tt_rename(TTCatalog* c, const char* kind, int64_t id, const char* name) {
                     throw std::runtime_error("El nombre no puede llevar «\\» ni «/».");
                 Sql(db, "INSERT INTO entries_fts(entries_fts,rowid,name) SELECT 'delete',id,name FROM entries WHERE id=?")
                     .i(1, id).run();
-                n = Sql(db, "UPDATE entries SET name=?, ext=CASE WHEN is_dir THEN '' ELSE ? END WHERE id=?")
+                // Una pista de CD de audio sigue siéndolo aunque se llame «01 - Título» (sin extensión en el nombre).
+                n = Sql(db, "UPDATE entries SET name=?, ext=CASE WHEN is_dir THEN '' WHEN ext='cda' THEN 'cda' ELSE ? END WHERE id=?")
                         .t(1, nn).t(2, totalteca::extension_of(nn)).i(3, id).run();
                 Sql(db, "INSERT INTO entries_fts(rowid,name) SELECT id,name FROM entries WHERE id=?").i(1, id).run();
             } else {
