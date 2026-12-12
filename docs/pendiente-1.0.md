@@ -71,11 +71,15 @@ Por comprobar el usuario: Juntar al pegar con una unidad distinta del mismo nomb
 
 ## D. Después, y antes de la 1.0
 
-Orden decidido por el usuario (12/12/2026): casillas al pasar el ratón (en curso, con los arreglos de la n213), tutorial,
+Orden decidido por el usuario (12/12/2026): casillas al pasar el ratón (✅ hecho), tutorial,
 instalador y, lo último de todo, el inglés (antes de la portable y el instalador finales de Windows).
 
-17. Inglés: programa, ayuda y manual; el idioma se elige en el primer arranque y se cambia en Inicio.
-18. Casillas al pasar el ratón por las filas (como «Casillas de elementos» del Explorador).
+17. Inglés: programa, ayuda y manual; el idioma se elige en el primer arranque y se cambia en Inicio. Con 3 ayudantes
+    en paralelo (aceptado el 12/12/2026): recordar antes al usuario el gasto y esperar a que diga el uso que lleva.
+18. ✅ Casillas al pasar el ratón por las filas (como «Casillas de elementos» del Explorador), hecho el 12/12/2026:
+    menú del tema «Casillas al pasar el ratón por la lista» (ajuste `casillas_raton`); en la lista de archivos y en la
+    de un grupo (el árbol, como en el Explorador, sin casillas salvo con «Seleccionar»). También: el texto de la
+    ventana de ayuda se selecciona y se copia.
 19. Tutorial inicial.
 20. Instalador: instalar en cualquier carpeta o unidad, sin depender de carpetas del sistema, y con todo lo que
     necesita dentro (bibliotecas de Visual C++, etc.). Opcional: firma digital (evita el aviso de Windows

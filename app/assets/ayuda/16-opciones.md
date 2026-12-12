@@ -10,6 +10,7 @@ Las opciones son:
 
 - **Tema**: del sistema, claro u oscuro.
 - **Iconos de colores** o **Iconos clásicos (de un solo color)**: dos aspectos para todo el programa.
+- **Casillas al pasar el ratón por la lista**: la casilla para marcar varias filas sale sola en la fila que tiene el ratón encima, como en el Explorador de Windows (ver [La lista](#lista)).
 - **Avisar al conectar una unidad**: los avisos de la parte de arriba (ver [Unidades conectadas](#conectadas)).
 - **Al abrir otro catálogo**: **Preguntar** (por defecto), **Abrirlo junto a los abiertos** o **Cerrar los abiertos y abrir solo ese**.
 - **Abrir el último catálogo al arrancar**: vuelve a abrir los catálogos que estaban abiertos.

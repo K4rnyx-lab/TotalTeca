@@ -112,6 +112,10 @@ class Ajustes {
   /// Al arrancar, recordar cómo conservar los catálogos originales (hasta marcar «No volver a mostrar»).
   bool avisoOriginales = true;
 
+  /// Casillas al pasar el ratón por la lista, como «Casillas de elementos» del Explorador de Windows:
+  /// la casilla sale en la fila bajo el ratón y en las marcadas (sin pulsar «Seleccionar»).
+  bool casillasRaton = false;
+
   /// «Guardar carátula…»: tamaño ('500', '1200' o '' = original) y formato ('jpg' o 'png') de la última vez.
   String caratulaTamano = '1200', caratulaFormato = 'jpg';
 
@@ -217,6 +221,7 @@ class Ajustes {
       a.incluirSistema = j['incluir_sistema'] as bool? ?? false;
       a.abrirInforme = j['abrir_informe'] as bool? ?? true;
       a.avisoOriginales = j['aviso_originales'] as bool? ?? true;
+      a.casillasRaton = j['casillas_raton'] as bool? ?? false;
       a.caratulaTamano = j['caratula_tamano'] as String? ?? '1200';
       a.caratulaFormato = j['caratula_formato'] as String? ?? 'jpg';
       final ap = (j['apartados_estadisticas'] as num?)?.toInt() ?? 0x7f;
@@ -349,6 +354,7 @@ class Ajustes {
           'incluir_sistema': incluirSistema,
           'abrir_informe': abrirInforme,
           'aviso_originales': avisoOriginales,
+          'casillas_raton': casillasRaton,
           'caratula_tamano': caratulaTamano,
           'caratula_formato': caratulaFormato,
           'apartados_estadisticas': apartadosEstadisticas,

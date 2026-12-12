@@ -265,7 +265,8 @@ class _Cabecera extends StatelessWidget {
               Tooltip(
                 message:
                     'Muestra casillas para marcar varios elementos con el ratón '
-                    '(también Ctrl+clic y, en la lista, Mayús+clic).',
+                    '(también Ctrl+clic y, en la lista, Mayús+clic). Para que la casilla salga solo al '
+                    'pasar el ratón por la lista: menú del tema, «Casillas al pasar el ratón por la lista».',
                 child: estrecho
                     ? IconButton(
                         icon: const Icono(Icons.checklist),
@@ -933,6 +934,19 @@ class _ListaContenidoState extends State<ListaContenido> {
     if (!e.modoSeleccion && e.marcados.isNotEmpty && !e.marcados.contains(clave)) e.quitarMarcas();
   }
 
+  /// Casillas al pasar el ratón (ajuste del menú del tema), si no están ya todas a la vista.
+  bool get _casillaRaton => e.ajustes.casillasRaton && !e.modoSeleccion;
+
+  /// La lista reserva la columna de las casillas (todas a la vista o al pasar el ratón).
+  bool get _columnaCasilla => e.modoSeleccion || e.ajustes.casillasRaton;
+
+  /// La casilla de una fila: suma o quita esa fila de lo marcado. Con las casillas al pasar el
+  /// ratón, la fila que ya estaba elegida con un clic cuenta como marcada, como en el Explorador.
+  void _marcarConCasilla(String clave, String? elegida) {
+    if (_casillaRaton && e.marcados.isEmpty && elegida != null && elegida != clave) e.ponerMarcas([elegida], true);
+    e.alternarMarca(clave);
+  }
+
   /// Casilla de la cabecera: marca o desmarca todas las filas a la vista.
   Widget _casillaTodas(List<String> claves) {
     final n = claves.where(e.marcados.contains).length;
@@ -1363,7 +1377,7 @@ class _ListaContenidoState extends State<ListaContenido> {
           for (final id in ids)
             _Col(columnaArchivos(id)!.titulo, id, ancho: ancho(id), derecha: columnaArchivos(id)!.derecha),
         ];
-        final anchoTotal = columnas.fold<double>(16 + (e.modoSeleccion ? 30 : 0), (s, c) => s + c.ancho!);
+        final anchoTotal = columnas.fold<double>(16 + (_columnaCasilla ? 30 : 0), (s, c) => s + c.ancho!);
         final lista = Column(
           children: [
             _encabezado(
@@ -1386,7 +1400,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                 setState(() => e.ajustes.anchosColumnas[id] = w);
                 e.ajustes.guardar();
               },
-              delante: e.modoSeleccion ? _casillaTodas(claves) : null,
+              delante: _columnaCasilla ? _casillaTodas(claves) : null,
             ),
             Expanded(
               child: entradas.isEmpty
@@ -1444,7 +1458,11 @@ class _ListaContenidoState extends State<ListaContenido> {
                               elegida: i == iMarcada,
                               marcada: e.marcados.contains(claves[i]),
                               conCasilla: e.modoSeleccion,
-                              alMarcar: () => e.alternarMarca(claves[i]),
+                              casillaRaton: _casillaRaton,
+                              alMarcar: () => _marcarConCasilla(
+                                claves[i],
+                                iMarcada >= 0 && iMarcada < claves.length ? claves[iMarcada] : null,
+                              ),
                               semantica: '${x.esCarpeta ? 'Carpeta' : 'Archivo'} ${x.nombre}',
                               ayuda: ayudaEntrada(e.sesion, x),
                               onTap: () {
@@ -1550,7 +1568,7 @@ class _ListaContenidoState extends State<ListaContenido> {
     final claves = [for (final u in us) u.nodo.clave];
     final nGrupos = us.where((x) => x.nodo is! NodoUnidad).length;
     final nUnidades = us.length - nGrupos;
-    final anchoTotal = columnas.fold<double>(16 + (e.modoSeleccion ? 30 : 0), (s, c) => s + c.ancho!);
+    final anchoTotal = columnas.fold<double>(16 + (_columnaCasilla ? 30 : 0), (s, c) => s + c.ancho!);
     final lista = Column(
       children: [
         _encabezado(
@@ -1574,7 +1592,7 @@ class _ListaContenidoState extends State<ListaContenido> {
             );
             e.ajustes.guardar();
           },
-          delante: e.modoSeleccion ? _casillaTodas(claves) : null,
+          delante: _columnaCasilla ? _casillaTodas(claves) : null,
         ),
         Expanded(
           child: us.isEmpty
@@ -1602,7 +1620,8 @@ class _ListaContenidoState extends State<ListaContenido> {
                         elegida: _unidadMarcada == u.nodo.clave,
                         marcada: e.marcados.contains(claves[i]),
                         conCasilla: e.modoSeleccion,
-                        alMarcar: () => e.alternarMarca(claves[i]),
+                        casillaRaton: _casillaRaton,
+                        alMarcar: () => _marcarConCasilla(claves[i], _unidadMarcada),
                         semantica: '${u.nodo is NodoUnidad ? 'Unidad' : 'Grupo'} ${u.nombre}',
                         ayuda: ayudaNodo(e.sesion, u.nodo),
                         onTap: () {
@@ -1868,7 +1887,7 @@ double anchoJusto(
 
 Widget _envolver(_Col c, Widget w) => SizedBox(width: c.ancho, child: w);
 
-class _Fila extends StatelessWidget {
+class _Fila extends StatefulWidget {
   const _Fila({
     required this.elegida,
     required this.semantica,
@@ -1884,7 +1903,11 @@ class _Fila extends StatelessWidget {
     this.ayuda,
     this.activa = true,
     this.hayMarcas = false,
+    this.casillaRaton = false,
   });
+
+  /// Casilla solo en la fila bajo el ratón, en la elegida y en las marcadas (como el Explorador).
+  final bool casillaRaton;
 
   /// La lista tiene el foco (si no, la fila elegida se ve en gris, como en Windows).
   final bool activa;
@@ -1909,12 +1932,22 @@ class _Fila extends StatelessWidget {
   final List<_Col> columnas;
 
   @override
+  State<_Fila> createState() => _FilaState();
+}
+
+class _FilaState extends State<_Fila> {
+  bool _encima = false;
+
+  @override
   Widget build(BuildContext context) {
+    final w = widget;
+    final marcada = w.marcada, elegida = w.elegida, hayMarcas = w.hayMarcas, activa = w.activa;
     final cs = Theme.of(context).colorScheme;
+    final casillaVisible = w.conCasilla || (w.casillaRaton && (_encima || marcada || elegida));
     final fila = Semantics(
       selected: elegida,
-      checked: conCasilla ? marcada : null,
-      label: semantica,
+      checked: casillaVisible ? marcada : null,
+      label: w.semantica,
       child: Material(
         color: marcada
             ? cs.tertiaryContainer
@@ -1929,21 +1962,25 @@ class _Fila extends StatelessWidget {
             ? Border.all(color: cs.outline)
             : null,
         child: InkWell(
-          onTap: onTap,
-          onDoubleTap: onDoubleTap,
-          onSecondaryTapDown: onSecondaryTapDown,
+          onTap: w.onTap,
+          onDoubleTap: w.onDoubleTap,
+          onSecondaryTapDown: w.onSecondaryTapDown,
+          onHover: w.casillaRaton ? (v) => setState(() => _encima = v) : null,
           child: DefaultTextStyle.merge(
-            style: TextStyle(color: color),
+            style: TextStyle(color: w.color),
             child: Row(
               children: [
                 const SizedBox(width: 8),
-                if (conCasilla)
+                if (w.conCasilla || w.casillaRaton)
                   SizedBox(
                     width: 30,
-                    child: _Casilla(marcada: marcada, alCambiar: alMarcar),
+                    child: casillaVisible ? _Casilla(marcada: marcada, alCambiar: w.alMarcar) : null,
                   ),
-                for (var i = 0; i < celdas.length; i++)
-                  _envolver(columnas[i], Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: celdas[i])),
+                for (var i = 0; i < w.celdas.length; i++)
+                  _envolver(
+                    w.columnas[i],
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: w.celdas[i]),
+                  ),
                 const SizedBox(width: 8),
               ],
             ),
@@ -1951,8 +1988,9 @@ class _Fila extends StatelessWidget {
         ),
       ),
     );
-    if (ayuda == null || ayuda!.isEmpty) return fila;
-    return AyudaRaton(mensaje: ayuda!, child: fila);
+    final ayuda = w.ayuda;
+    if (ayuda == null || ayuda.isEmpty) return fila;
+    return AyudaRaton(mensaje: ayuda, child: fila);
   }
 }
 

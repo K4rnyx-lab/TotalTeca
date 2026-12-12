@@ -949,6 +949,11 @@ class _BarraModulos extends StatelessWidget {
                   estado.ajustes.guardar();
                   estado.avisar();
                 }
+                if (v == 'casillas') {
+                  estado.ajustes.casillasRaton = !estado.ajustes.casillasRaton;
+                  estado.ajustes.guardar();
+                  estado.avisar();
+                }
                 if (v == 'originales') {
                   estado.ajustes.avisoOriginales = !estado.ajustes.avisoOriginales;
                   estado.ajustes.guardar();
@@ -981,6 +986,11 @@ class _BarraModulos extends StatelessWidget {
                   value: 'iconos:clasicos',
                   checked: !estado.ajustes.iconosColores,
                   child: const Text('Iconos clásicos (de un solo color)'),
+                ),
+                CheckedPopupMenuItem(
+                  value: 'casillas',
+                  checked: estado.ajustes.casillasRaton,
+                  child: const Text('Casillas al pasar el ratón por la lista'),
                 ),
                 const PopupMenuDivider(),
                 CheckedPopupMenuItem(

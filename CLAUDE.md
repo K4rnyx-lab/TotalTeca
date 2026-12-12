@@ -291,6 +291,9 @@ marcadores (`pw.Outline` con nombre propio, pageMode outlines); aviso «Conserva
 Siguiente: el usuario prueba la portable («Portable con los arreglos de la n201», final de docs/pruebas-portable.md).
 Decisión del usuario (12/12/2026): el inglés es lo ÚLTIMO que se añade a la versión de Windows (portable e instalable
 finales); antes, casillas al pasar el ratón (pedidas ya, junto con los arreglos de la n213), tutorial e instalador.
+Hecho (12/12/2026, noche): Propiedades con todo el texto en un `SelectionArea` (arrastrar desde la carátula desplaza),
+carátula «Artista - Álbum - Año (Tamaño)» con tamaño y formato recordados, texto de la ayuda seleccionable y casillas al
+pasar el ratón (menú del tema, ajuste `casillas_raton`, solo en las listas; prueba test/casillas_raton_test.dart).
 Regla del usuario (12/12/2026): ningún separador ↕ ↔ puede llevar un panel más allá del borde de su ventana o del programa (prueba app/test/divisores_borde_test.dart).
 Hecho (11-12/12/2026, noche): carpetas del sistema (System Volume Information, papeleras…) no se leen salvo casilla
 «Incluir las carpetas del sistema» (`tt_set_include_system`, ajuste `incluir_sistema`); informes de Estadísticas con los

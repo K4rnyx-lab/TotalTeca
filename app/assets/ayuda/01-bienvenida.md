@@ -24,4 +24,5 @@ Cada parte de esta pantalla se explica en [La pantalla de Inicio](#inicio).
 
 - Pulsa **F1** en cualquier pantalla para abrir la ayuda de esa pantalla.
 - A la izquierda tienes el índice; arriba, el buscador de la ayuda.
+- El texto se puede **copiar**: arrastra con el ratón sobre lo que quieras (o pulsa **Ctrl+A** para todo el tema) y pulsa **Ctrl+C**. Los enlaces se siguen abriendo con un clic.
 - La misma ayuda viene en el **manual en PDF** que acompaña al programa («Manual de TotalTeca 2026.pdf»).

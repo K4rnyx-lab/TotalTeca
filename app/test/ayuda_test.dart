@@ -2,6 +2,8 @@
 // y el buscador encuentra sin tildes.
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -123,5 +125,40 @@ Texto con **negrita** y un [enlace](#otro).
     await tester.tap(find.text('Préstamos y ubicaciones').first);
     await tester.pumpAndSettle();
     expect(find.text('Exportar e importar'), findsOneWidget);
+  });
+
+  testWidgets('ventana de ayuda: el texto se selecciona arrastrando y se copia con Ctrl+C', (tester) async {
+    tester.view.physicalSize = const Size(1024, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    String? copiado;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (llamada) async {
+      if (llamada.method == 'Clipboard.setData') copiado = (llamada.arguments as Map)['text'] as String?;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: VentanaAyuda(temas: leerTemas(), inicial: 'bienvenida'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final titulo = find.text('Primeros pasos');
+    final inicio = tester.getTopLeft(titulo) + const Offset(2, 8);
+    final fin = tester.getTopRight(titulo) + const Offset(-2, 8);
+    final gesto = await tester.startGesture(inicio, kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(milliseconds: 50));
+    await gesto.moveTo(fin);
+    await tester.pump();
+    await gesto.up();
+    await tester.pumpAndSettle();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(copiado, isNotNull);
+    expect(copiado, contains('Primeros'));
   });
 }
