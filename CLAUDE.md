@@ -281,6 +281,7 @@ Notas nuevas del usuario (12/12/2026), apuntadas para consultar antes de hacerla
   escritorio, ya es la misma carpeta; importa sobre todo en Android, donde se abre con el selector del sistema).
 - Reconocer discos con una foto o escaneo (cámara del aparato o imagen cargada) de la carátula, la parte trasera y el
   código de barras (el código de barras sirve para buscar la edición en MusicBrainz; la carátula, por imagen).
+Siguiente sesión: arreglos de las pruebas de la portable n201 (lista y decisiones al final de docs/pruebas-portable.md).
 Regla del usuario (12/12/2026): ningún separador ↕ ↔ puede llevar un panel más allá del borde de su ventana o del programa (prueba app/test/divisores_borde_test.dart).
 Hecho (11-12/12/2026, noche): carpetas del sistema (System Volume Information, papeleras…) no se leen salvo casilla
 «Incluir las carpetas del sistema» (`tt_set_include_system`, ajuste `incluir_sistema`); informes de Estadísticas con los
