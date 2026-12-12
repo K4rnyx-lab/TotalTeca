@@ -1002,11 +1002,27 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                 : r.discos.isEmpty
                 ? Text(r.problema)
                 : r.discos.length == 1
-                ? Text('Encontrado: ${r.discos.first.descripcion}')
+                ? Text('Encontrado: ${r.discos.first.descripcion}', maxLines: 3, overflow: TextOverflow.ellipsis)
                 : DropdownButton<DiscoMB>(
                     isExpanded: true,
                     value: _discoMB,
-                    items: [for (final d in r.discos) DropdownMenuItem(value: d, child: Text(d.descripcion))],
+                    // En la lista abierta, cada edición entera (en dos líneas si hace falta: la fila crece);
+                    // cerrada, en una línea recortada con «…».
+                    itemHeight: null,
+                    selectedItemBuilder: (_) => [
+                      for (final d in r.discos)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(d.descripcion, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    items: [
+                      for (final d in r.discos)
+                        DropdownMenuItem(
+                          value: d,
+                          child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(d.descripcion)),
+                        ),
+                    ],
                     onChanged: (d) => setState(() => _elegirDiscoMB(d)),
                   ),
           ),
