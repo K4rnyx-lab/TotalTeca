@@ -231,6 +231,8 @@ class _VisitaState extends State<_Visita> {
   int _paso = 0;
   bool _preparando = false;
   Rect? _zona;
+  Rect? _rectGlobo;
+  final _claveGlobo = GlobalKey();
   Timer? _vigilar;
   final _foco = FocusNode();
 
@@ -264,7 +266,14 @@ class _VisitaState extends State<_Visita> {
       r = r.intersect(pantalla);
       if (r.width <= 0 || r.height <= 0) r = null;
     }
-    if (r != _zona) setState(() => _zona = r);
+    final g = _claveGlobo.currentContext?.findRenderObject();
+    final rg = g is RenderBox && g.attached && g.hasSize ? g.localToGlobal(Offset.zero) & g.size : null;
+    if (r != _zona || rg != _rectGlobo) {
+      setState(() {
+        _zona = r;
+        _rectGlobo = rg;
+      });
+    }
   }
 
   Future<void> _alCambiarPaso() async {
@@ -355,9 +364,17 @@ class _VisitaState extends State<_Visita> {
               child: CustomPaint(painter: _Velo(hueco)),
             ),
           ),
+          // El recuadro, siempre fijo en el centro (decisión del usuario); una flecha señala la zona.
           Positioned.fill(
-            child: CustomSingleChildLayout(delegate: _SitioGlobo(hueco), child: _globo(context, paso)),
+            child: CustomSingleChildLayout(
+              delegate: _SitioGlobo(hueco),
+              child: KeyedSubtree(key: _claveGlobo, child: _globo(context, paso)),
+            ),
           ),
+          if (hueco != null && _rectGlobo != null)
+            Positioned.fill(
+              child: IgnorePointer(child: CustomPaint(painter: _Flecha(_rectGlobo!, hueco))),
+            ),
         ],
       ),
     );
@@ -453,6 +470,17 @@ class _Velo extends CustomPainter {
       Path.combine(PathOperation.difference, todo, Path()..addRRect(rr)),
       Paint()..color = const Color(0x99000000),
     );
+    {
+      // Halo luminoso alrededor de la zona.
+      canvas.drawRRect(
+        rr.inflate(3),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 10
+          ..color = const Color(0xCCF59E0B)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+      );
+    }
     canvas.drawRRect(
       rr,
       Paint()
@@ -466,12 +494,70 @@ class _Velo extends CustomPainter {
   bool shouldRepaint(_Velo old) => old.hueco != hueco;
 }
 
-/// Dónde va el globo: debajo de la zona si cabe; si no, encima, a la derecha o a la izquierda; y si no
-/// hay zona (o no cabe en ningún lado), en el centro. Nunca sale de la ventana.
+/// Flecha curva del recuadro a la zona señalada (elegida por el usuario, con el halo de [_Velo]). Si el
+/// recuadro tapa la zona (una zona muy grande), no hay flecha: el borde y el halo la marcan.
+class _Flecha extends CustomPainter {
+  _Flecha(this.globo, this.zona);
+  final Rect globo, zona;
+  static const _ambar = Color(0xFFF59E0B);
+
+  /// Punto del borde de [r] en la dirección de [hacia], saliendo desde su centro.
+  static Offset _borde(Rect r, Offset hacia) {
+    final d = hacia - r.center;
+    if (d.distance == 0) return r.center;
+    final tx = d.dx == 0 ? double.infinity : (r.width / 2) / d.dx.abs();
+    final ty = d.dy == 0 ? double.infinity : (r.height / 2) / d.dy.abs();
+    return r.center + d * math.min(tx, ty);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (globo.inflate(4).overlaps(zona)) return;
+    final desde = _borde(globo.inflate(6), zona.center);
+    final hasta = _borde(zona.inflate(8), globo.center);
+    final largo = (hasta - desde).distance;
+    // Muy cerca no hace falta (y quedaría un trazo feo): basta con el halo.
+    if (largo < 60) return;
+    final medio = (desde + hasta) / 2;
+    final d = (hasta - desde) / largo;
+    final control = medio + Offset(-d.dy, d.dx) * (largo * 0.25);
+    canvas.drawPath(
+      Path()
+        ..moveTo(desde.dx, desde.dy)
+        ..quadraticBezierTo(control.dx, control.dy, hasta.dx, hasta.dy),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..strokeCap = StrokeCap.round
+        ..color = _ambar,
+    );
+    // Punta de flecha y punto de salida en el recuadro.
+    final f = hasta - control;
+    final u = f / f.distance;
+    final n = Offset(-u.dy, u.dx);
+    final a = hasta - u * 18 + n * 10, b = hasta - u * 18 - n * 10;
+    canvas.drawPath(
+      Path()
+        ..moveTo(hasta.dx, hasta.dy)
+        ..lineTo(a.dx, a.dy)
+        ..lineTo(b.dx, b.dy)
+        ..close(),
+      Paint()..color = _ambar,
+    );
+    canvas.drawCircle(desde, 5, Paint()..color = _ambar);
+  }
+
+  @override
+  bool shouldRepaint(_Flecha old) => old.globo != globo || old.zona != zona;
+}
+
+/// Sitio del recuadro: en el centro de la ventana (decisión del usuario). Solo si ahí tapa la zona, va a un
+/// segundo sitio fijo: centrado arriba o abajo, o a la izquierda o la derecha, el primero donde no la tape (o el
+/// que menos la tape). Nunca sale de la ventana.
 class _SitioGlobo extends SingleChildLayoutDelegate {
   _SitioGlobo(this.zona);
   final Rect? zona;
-  static const _margen = 12.0, _separacion = 14.0;
+  static const _margen = 12.0;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints c) {
@@ -481,24 +567,44 @@ class _SitioGlobo extends SingleChildLayoutDelegate {
 
   @override
   Offset getPositionForChild(Size s, Size g) {
-    double x(double centro) => (centro - g.width / 2).clamp(_margen, math.max(_margen, s.width - g.width - _margen));
-    double y(double centro) => (centro - g.height / 2).clamp(_margen, math.max(_margen, s.height - g.height - _margen));
-    final z = zona;
-    if (z == null) return Offset(x(s.width / 2), y(s.height / 2));
-    if (z.bottom + _separacion + g.height <= s.height - _margen) {
-      return Offset(x(z.center.dx), z.bottom + _separacion);
+    final cx = (s.width - g.width) / 2, cy = (s.height - g.height) / 2;
+    final centro = Offset(cx, cy);
+    final z = zona?.inflate(8);
+    if (z == null) return centro;
+    final abajo = math.max(_margen, s.height - g.height - _margen);
+    final derecha = math.max(_margen, s.width - g.width - _margen);
+    final sitios = [
+      centro,
+      // Lo más lejos posible de la zona: si está abajo, arriba; si está arriba, abajo.
+      if (z.center.dy > s.height / 2) ...[
+        Offset(cx, _margen),
+        Offset(cx, abajo),
+      ] else ...[
+        Offset(cx, abajo),
+        Offset(cx, _margen),
+      ],
+      if (z.center.dx > s.width / 2) ...[
+        Offset(_margen, cy),
+        Offset(derecha, cy),
+      ] else ...[
+        Offset(derecha, cy),
+        Offset(_margen, cy),
+      ],
+    ];
+    double tapa(Offset o) {
+      final r = (o & g).intersect(z);
+      return r.width <= 0 || r.height <= 0 ? 0 : r.width * r.height;
     }
-    if (z.top - _separacion - g.height >= _margen) {
-      return Offset(x(z.center.dx), z.top - _separacion - g.height);
+
+    for (final o in sitios) {
+      if (tapa(o) == 0) return o;
     }
-    if (z.right + _separacion + g.width <= s.width - _margen) {
-      return Offset(z.right + _separacion, y(z.center.dy));
+    // Ninguno libre: el que menos tape (en empate, el centro, que va primero).
+    var mejor = sitios.first;
+    for (final o in sitios.skip(1)) {
+      if (tapa(o) < tapa(mejor) - 1) mejor = o;
     }
-    if (z.left - _separacion - g.width >= _margen) {
-      return Offset(z.left - _separacion - g.width, y(z.center.dy));
-    }
-    // Zona muy grande (p. ej. la lista en una ventana pequeña): el globo, dentro de ella, abajo a la derecha.
-    return Offset(math.max(_margen, s.width - g.width - _margen), math.max(_margen, s.height - g.height - _margen));
+    return mejor;
   }
 
   @override
