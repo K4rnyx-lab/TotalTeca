@@ -493,3 +493,5 @@ Anota en cada punto **Bien** o lo que falle, con los pasos para que vuelva a pas
   conectadas), que arrastra cada separador 3000 px a cada lado. Arreglado lo que se salía por la derecha al
   estrechar mucho: cabecera de la lista (etiqueta y textos de botones pasan a icono), detalle de las filas del
   árbol y barra de espacio de la ficha (se recortan con «…»), y la barra de herramientas con letra grande.
+- 17 (Comparar y Actualizar sin cambios, unidad con dos carpetas de un pendrive en otro grupo): **Bien**. Pestañas
+  con Nuevos/Ya no están/Cambiados a 0 en gris e Iguales con su lista; Actualizar sin cambios: Modificados 0.
