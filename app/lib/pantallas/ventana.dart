@@ -64,6 +64,12 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       ..alCambiar = _alCambiarUnidades
       ..alDiscoEnBlanco = _alDiscoEnBlanco
       ..empezar();
+    // Hasta marcar «No volver a mostrar»: cómo conservar los catálogos originales.
+    if (estado.ajustes.avisoOriginales) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) avisoConservarOriginales(context, estado);
+      });
+    }
     // Al arrancar con una colección (doble clic en un .ttcol): se abre esa colección.
     final arg = widget.abrirAlEmpezar;
     if (arg != null && p.extension(arg).toLowerCase() == extColeccion) {
@@ -657,6 +663,13 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         'Guardar como',
         'Guardar con otro nombre o en otra carpeta (Ctrl+Mayús+S)',
         _con(guardarCatalogoComo),
+        secundario: true,
+      ),
+      _Boton(
+        Icons.event_available_outlined,
+        'Copia con fecha',
+        'Guardar como copia con fecha: «Nombre (día-mes-año).tteca»; el catálogo original queda como estaba',
+        _con(guardarCopiaConFecha),
         secundario: true,
       ),
       const _Separador(),

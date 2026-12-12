@@ -109,6 +109,9 @@ class Ajustes {
   /// Casilla «Abrir el informe al terminar» (la misma en Informes, Estadísticas y Duplicados).
   bool abrirInforme = true;
 
+  /// Al arrancar, recordar cómo conservar los catálogos originales (hasta marcar «No volver a mostrar»).
+  bool avisoOriginales = true;
+
   /// Apartados que se ven en Estadísticas y salen en su informe (bits, ver [apartadosEstadisticas]).
   int apartadosEstadisticas = 0x7f;
 
@@ -210,6 +213,7 @@ class Ajustes {
       a.musicBrainz = j['musicbrainz'] as bool? ?? true;
       a.incluirSistema = j['incluir_sistema'] as bool? ?? false;
       a.abrirInforme = j['abrir_informe'] as bool? ?? true;
+      a.avisoOriginales = j['aviso_originales'] as bool? ?? true;
       final ap = (j['apartados_estadisticas'] as num?)?.toInt() ?? 0x7f;
       a.apartadosEstadisticas = ap & 0x7f == 0 ? 0x7f : ap & 0x7f;
       a.panelUnidades = j['panel_unidades'] as bool? ?? true;
@@ -310,7 +314,7 @@ class Ajustes {
   }
 
   /// Sin ajustes guardados (pruebas).
-  static Ajustes enMemoria() => Ajustes._(null);
+  static Ajustes enMemoria() => Ajustes._(null)..avisoOriginales = false;
 
   String _aGuardar(String ruta) {
     final base = carpetaPortable;
@@ -339,6 +343,7 @@ class Ajustes {
           'musicbrainz': musicBrainz,
           'incluir_sistema': incluirSistema,
           'abrir_informe': abrirInforme,
+          'aviso_originales': avisoOriginales,
           'apartados_estadisticas': apartadosEstadisticas,
           'panel_unidades': panelUnidades,
           'unidades_por_espacio_libre': unidadesPorEspacioLibre,
