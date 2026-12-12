@@ -276,6 +276,11 @@ Hecho (11/12/2026): Propiedades con carátula fija a la izquierda; Estadísticas
 `tt_report_stats_ex`; Excel/Calc/CSV solo cifras); al añadir un disco óptico se propone «Música», «Películas» o
 «Datos» según lo que tiene (opción b del usuario; discos duros y pendrives, por tipo), icono de película en discos de
 vídeo (`video_disc` en tt_units) y nota musical en las pistas de CD de audio.
+Notas nuevas del usuario (12/12/2026), apuntadas para consultar antes de hacerlas:
+- Al guardar, ofrecer también guardarlo en la ubicación de Google Drive de donde se abrió (en Windows, con Drive para
+  escritorio, ya es la misma carpeta; importa sobre todo en Android, donde se abre con el selector del sistema).
+- Reconocer discos con una foto o escaneo (cámara del aparato o imagen cargada) de la carátula, la parte trasera y el
+  código de barras (el código de barras sirve para buscar la edición en MusicBrainz; la carátula, por imagen).
 Regla del usuario (12/12/2026): ningún separador ↕ ↔ puede llevar un panel más allá del borde de su ventana o del programa (prueba app/test/divisores_borde_test.dart).
 Hecho (11-12/12/2026, noche): carpetas del sistema (System Volume Information, papeleras…) no se leen salvo casilla
 «Incluir las carpetas del sistema» (`tt_set_include_system`, ajuste `incluir_sistema`); informes de Estadísticas con los
