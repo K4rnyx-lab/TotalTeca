@@ -254,8 +254,12 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                   const SizedBox(height: 8),
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
-                    value: b.abrirInforme,
-                    onChanged: (v) => ponerEstado(() => b.abrirInforme = v ?? true),
+                    value: e.ajustes.abrirInforme,
+                    onChanged: (v) => ponerEstado(
+                      () => e.ajustes
+                        ..abrirInforme = v ?? true
+                        ..guardar(),
+                    ),
                     title: const Text('Abrir el informe al terminar'),
                   ),
                 ],
@@ -290,7 +294,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
       if (mounted) await mostrarError(context, err);
       return;
     }
-    if (mounted) await avisarInformeCreado(context, e, ruta, abrir: b.abrirInforme);
+    if (mounted) await avisarInformeCreado(context, e, ruta, abrir: e.ajustes.abrirInforme);
   }
 
   // --- resultados -------------------------------------------------------------
