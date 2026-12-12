@@ -512,3 +512,7 @@ Anota en cada punto **Bien** o lo que falle, con los pasos para que vuelva a pas
     guarde con otro nombre (con fecha).
   - Pedido: manual PDF con marcadores (índice lateral del lector de PDF).
   - Pregunta 20: menú de cabecera que se abre con clic derecho y se cierra con otro clic: es lo correcto.
+  Decisiones del usuario (12/12/2026): carátula → botón «Guardar carátula…» en Propiedades, tamaño Mediana (500 px),
+  Grande (1200 px) u Original y formato JPG o PNG. Conservar los originales → las dos propuestas: aviso la primera vez
+  que se abre el programa (con «No volver a mostrar») y botón «Guardar como copia con fecha…» en la ventana de guardar
+  al cerrar (propone «Nombre (12-12-2026).tteca»).
