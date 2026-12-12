@@ -495,3 +495,20 @@ Anota en cada punto **Bien** o lo que falle, con los pasos para que vuelva a pas
   árbol y barra de espacio de la ficha (se recortan con «…»), y la barra de herramientas con letra grande.
 - 17 (Comparar y Actualizar sin cambios, unidad con dos carpetas de un pendrive en otro grupo): **Bien**. Pestañas
   con Nuevos/Ya no están/Cambiados a 0 en gris e Iguales con su lista; Actualizar sin cambios: Modificados 0.
+- Documento «PRUEBAS FINALES 22 PUNTOS» (12/12/2026). Abrir dos catálogos grandes: 5 s o menos cada uno. Bien: 1, 2,
+  3, 5 (DVD-Vídeo y datos; Blu-ray sin probar), 6, 7, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20, 21, 22 (guardar el
+  catálogo grande: 3-4 s, 47,5 MB). Menús del botón derecho: no se solapan y salen todas las opciones.
+  Pendiente de arreglar o decidir:
+  - 4: el CD de audio propuso «CD de audio» y no «Música» (¿había un grupo elegido en el árbol? Entonces se usa ese).
+  - 8: Propiedades del CD de audio maximizada aún saca barra (de «Archivo más reciente» a «Notas»).
+  - Pedido: Propiedades y ventanas de información: todo el texto seleccionable (también los nombres de los datos) y
+    desplazar arrastrando con el ratón; guardar la carátula en varios formatos y en buena calidad.
+  - Pedido: menú de columnas también en la cabecera de la lista de un grupo (lista de unidades).
+  - Pedido: los menús con casillas (columnas…) no se cierran al marcar una: se pueden marcar varias seguidas.
+  - Pedido: recordar la casilla «Abrir el informe al terminar» (también al cambiar de formato).
+  - 14: al pegar una unidad en su mismo grupo se ofrece «Juntar con la existente», que es ella misma, y da error
+    «No se puede juntar una unidad consigo misma» → no ofrecer Juntar en ese caso.
+  - Pedido: recordar (al empezar o al cerrar) que, para conservar los catálogos originales, se haga una copia o se
+    guarde con otro nombre (con fecha).
+  - Pedido: manual PDF con marcadores (índice lateral del lector de PDF).
+  - Pregunta 20: menú de cabecera que se abre con clic derecho y se cierra con otro clic: es lo correcto.
