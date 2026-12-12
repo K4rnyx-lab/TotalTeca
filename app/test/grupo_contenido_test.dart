@@ -55,5 +55,15 @@ void main() {
     final pista = Entrada.desdeJson(const {'id': 1, 'unit_id': 1, 'is_dir': false, 'name': 'Pista 01', 'ext': 'cda'});
     expect(iconoEntrada(pista), Icons.music_note);
     expect(tipoDe(pista).nombre, 'Pista de CD de audio');
+    // Renombrada con MusicBrainz en un catálogo de antes del arreglo: perdió «cda», pero tiene duración.
+    final vieja = Entrada.desdeJson(const {
+      'id': 2,
+      'unit_id': 1,
+      'is_dir': false,
+      'name': '01 - Título',
+      'ext': '',
+      'duration': 215,
+    });
+    expect(iconoEntrada(vieja), Icons.music_note);
   });
 }

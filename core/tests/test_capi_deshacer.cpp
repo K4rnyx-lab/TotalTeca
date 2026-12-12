@@ -112,6 +112,16 @@ int main() {
     CHECK(tt_rename(c, "entrada", 999999, "x") != 0);
     CHECK(!tiene(take(tt_undo_state(c)), "Fallido"));
 
+    // Una pista de CD de audio renombrada «01 - Título» (como hace MusicBrainz) sigue siendo «cda».
+    {
+        const std::string h = take(tt_search(c, "playa", -1, -1, nullptr, 0, 10));
+        const int64_t e = std::stoll(h.substr(h.find("\"id\":") + 5));
+        CHECK(tt_rename(c, "entrada", e, "Pista 01.cda") == 0);
+        CHECK(tt_rename(c, "entrada", e, "01 - Mr. Blue Sky") == 0);
+        CHECK(tiene(take(tt_search(c, "blue", -1, -1, nullptr, 0, 10)), "\"ext\":\"cda\""));
+        CHECK(tt_rename(c, "entrada", e, "playa.jpg") == 0);
+    }
+
     // Guardar no lleva las anotaciones; al cerrar se borra el archivo.
     const std::string copia = (base / "c.tteca").u8string();
     CHECK(tt_save_as(c, copia.c_str(), 1) == 0);

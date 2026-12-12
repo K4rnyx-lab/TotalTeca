@@ -373,7 +373,15 @@ final _porExtension = {
     for (final x in t.extensiones) x: t,
 };
 
-TipoArchivo tipoDe(Entrada e) => e.esCarpeta ? tipoCarpeta : _porExtension[e.extension.toLowerCase()] ?? tipoOtro;
+TipoArchivo tipoDe(Entrada e) {
+  if (e.esCarpeta) return tipoCarpeta;
+  final t = _porExtension[e.extension.toLowerCase()];
+  if (t != null) return t;
+  // Pistas de CD de audio renombradas con los datos de MusicBrainz en catálogos de antes del arreglo
+  // («01 - Título», que perdían la extensión cda): sin extensión y con duración.
+  if (e.extension.isEmpty && e.duracion > 0) return _porExtension['cda']!;
+  return tipoOtro;
+}
 
 /// Tipo de un archivo por su nombre (para lo que no es una [Entrada], como las copias de Duplicados).
 TipoArchivo tipoPorNombre(String nombre, {bool carpeta = false}) {

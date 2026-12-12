@@ -521,3 +521,8 @@ Anota en cada punto **Bien** o lo que falle, con los pasos para que vuelva a pas
 - 4 repetido en un catálogo vacío: **Bien**, propone el grupo nuevo «Música» (antes había un grupo elegido en el
   árbol). Visto en la captura: la lista de ediciones de MusicBrainz corta por abajo el texto en dos líneas
   («código 724352929023») → arreglar (que quepa entero o se recorte con «…»).
+
+- Juntar al pegar con otra unidad: probado por el usuario, «BIEN TODO».
+- Fallo arreglado (12/12/2026): las pistas de CD de audio renombradas con MusicBrainz («01 - Título») salían con icono de
+  documento porque al cambiar el nombre perdían la extensión «cda». Ahora la conservan; en los catálogos ya afectados se
+  reconocen por no tener extensión y sí duración. Volver a mirarlo en la próxima portable.
