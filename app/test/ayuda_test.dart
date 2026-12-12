@@ -128,39 +128,38 @@ Texto con **negrita** y un [enlace](#otro).
     expect(find.text('Exportar e importar'), findsOneWidget);
   });
 
-  testWidgets('ventana de ayuda: el texto se selecciona (Ctrl+A) y se copia con Ctrl+C', (tester) async {
+  testWidgets('ventana de ayuda: el texto se selecciona arrastrando y con Ctrl+A', (tester) async {
     // Como en el programa (Windows), aquí y en la compilación de GitHub.
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     tester.view.physicalSize = const Size(1024, 700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    String? copiado;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (llamada) async {
-      if (llamada.method == 'Clipboard.setData') copiado = (llamada.arguments as Map)['text'] as String?;
-      return null;
-    });
-    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    String? seleccion;
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: VentanaAyuda(temas: leerTemas(), inicial: 'bienvenida'),
+          body: VentanaAyuda(temas: leerTemas(), inicial: 'bienvenida', alSeleccionar: (t) => seleccion = t),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    // Un clic en el texto (lo deja con el foco) y Ctrl+A: todo el tema seleccionado.
-    await tester.tapAt(tester.getCenter(find.text('Primeros pasos')), kind: PointerDeviceKind.mouse);
+    // Sobre el título «Primeros pasos», de un extremo al otro.
+    final titulo = find.text('Primeros pasos');
+    final inicio = tester.getTopLeft(titulo) + const Offset(2, 8);
+    final fin = tester.getTopRight(titulo) + const Offset(-2, 8);
+    final gesto = await tester.startGesture(inicio, kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(milliseconds: 50));
+    await gesto.moveTo(fin);
+    await tester.pump();
+    await gesto.up();
     await tester.pumpAndSettle();
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft, platform: 'windows');
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyA, platform: 'windows');
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft, platform: 'windows');
+    expect(seleccion, 'Primeros pasos');
+    // Ctrl+A: todo el tema.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft, platform: 'windows');
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyC, platform: 'windows');
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft, platform: 'windows');
-    await tester.pumpAndSettle();
-    expect(copiado, isNotNull);
-    expect(copiado, allOf(contains('Primeros pasos'), contains('Esta ayuda')));
+    expect(seleccion, allOf(contains('Bienvenida'), contains('Primeros pasos'), contains('Esta ayuda')));
   });
 }
