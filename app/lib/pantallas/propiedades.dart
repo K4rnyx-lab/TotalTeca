@@ -285,7 +285,7 @@ Future<void> _dialogo(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SelectableText(titulo, style: t.titleLarge, maxLines: 2),
+                SelectableText(titulo, style: t.titleLarge, minLines: 1, maxLines: 2),
                 SelectableText(subtitulo, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
               ],
             ),

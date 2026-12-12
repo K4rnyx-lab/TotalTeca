@@ -37,7 +37,7 @@ Al examinar un disco solo se mira qué hay (es rápido); las propiedades de audi
 
 ## CD de audio
 
-En un CD de audio se guardan sus pistas con la duración. Si está marcada la casilla **Buscar los datos del disco en MusicBrainz** (hace falta conexión a Internet), TotalTeca busca el disco en musicbrainz.org y pone el título, artista, álbum, año y género de cada pista y el código de barras. Si hay varias ediciones, te deja elegir. Las pistas se llaman entonces **«01 - Título»** (sin datos de Internet, «Pista 01»).
+En un CD de audio se guardan sus pistas con la duración. Si está marcada la casilla **Buscar los datos del disco en MusicBrainz** (hace falta conexión a Internet), TotalTeca busca el disco en musicbrainz.org y pone el título, artista, álbum, año y género de cada pista y el código de barras. Si hay varias ediciones, te deja elegir en una lista: abierta, cada edición sale entera (en dos líneas si hace falta); cerrada, la elegida sale en una línea y, si no cabe, termina en «…». Las pistas se llaman entonces **«01 - Título»** (sin datos de Internet, «Pista 01»).
 
 En la lista, un CD de audio muestra las columnas **Título**, **Artista** y **Duración**. En [Propiedades](#organizar) del CD está la **lista de pistas** y, si hay conexión, la carátula.
 

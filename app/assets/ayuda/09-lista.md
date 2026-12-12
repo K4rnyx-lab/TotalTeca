@@ -10,7 +10,7 @@ A la derecha del árbol se ve el contenido de lo que tengas elegido: las unidade
 
 - Haz clic en el título de una columna para **ordenar**; otro clic invierte el orden.
 - Arrastra el borde de un título para cambiar el **ancho**; doble clic en el borde lo **ajusta** al contenido.
-- Con el **botón derecho sobre los títulos** eliges qué columnas ver, por grupos:
+- Con el **botón derecho sobre los títulos** eliges qué columnas ver. El menú **no se cierra** al marcar o desmarcar una casilla, así que puedes marcar varias seguidas; ciérralo con **Esc** o con un clic fuera. Por grupos:
   - **Básicas**: nombre, tamaño, tipo, fecha…
   - **Ubicación**: carpeta, unidad, grupo…
   - **Multimedia**: duración, título, artista, álbum, año, género, resolución, códecs, bitrate, frecuencia, canales.
@@ -25,6 +25,22 @@ A la derecha del árbol se ve el contenido de lo que tengas elegido: las unidade
 5. Para quitarlas, repite los pasos y desmarca las casillas (o elige **Restablecer columnas**).
 
 TotalTeca recuerda las columnas y sus anchos.
+
+**Columnas de la lista de un grupo.** Cuando eliges un grupo (o el catálogo, o «Sin grupo»), la lista muestra sus subgrupos y unidades. También ahí el **botón derecho sobre los títulos** elige las columnas:
+
+- **Básicas**: nombre, usado, tipo, catalogada / cambio, archivos y carpetas.
+- **Disco**: capacidad, libre, etiqueta del volumen, número de serie, sistema de archivos y código de barras.
+- **Del catálogo**: valoración, etiquetas, ubicación y notas.
+
+En las filas de los grupos solo se rellenan nombre, usado, tipo, fecha y archivos.
+
+**Ejemplo: ver el espacio libre de los discos de un grupo.**
+
+1. En el árbol, pulsa sobre el grupo, por ejemplo «Discos duros».
+2. Botón derecho sobre los títulos de la lista → en **Disco**, marca **Capacidad** y **Libre**. El menú sigue abierto.
+3. Pulsa **Esc** (o un clic fuera) para cerrarlo. Las dos columnas ya se ven.
+4. Pulsa el título **Libre** para ordenar los discos por espacio libre; otro clic, al revés.
+5. Para quitarlas: botón derecho sobre los títulos → desmarca las casillas, o **Restablecer columnas**.
 
 ## Elegir varias filas
 
