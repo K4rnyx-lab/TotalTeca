@@ -659,3 +659,13 @@ Todo BIEN (copiar Propiedades con la valoración aparte; la ayuda sin selección
   aunque se hubiera desmarcado y se sumaba al siguiente clic con la lista vacía. Ahora el clic marca solo esa fila.
 - Esc quita todas las marcas de la lista (pedido por el usuario), con cualquier modo de casillas.
 
+## Resultados de la n224 (12/12/2026) y arreglos
+
+Todo BIEN. Pedidos, hechos:
+
+- Esc en el catálogo quita las marcas en cualquier nivel (también dentro de carpetas) y de todos los catálogos, aunque
+  el foco no esté en la lista; pulsado otra vez, deja el árbol sin nada elegido y la lista y la ficha en blanco
+  (`sinSeleccion`). Desde otro módulo, el primer Esc vuelve al catálogo. Cambiando un nombre, Esc lo cancela.
+- Con «Seleccionar», el clic en el nombre de una fila de la lista también marca o desmarca (en el árbol el clic
+  sigue abriendo; allí se marca con la casilla o Ctrl+clic).
+

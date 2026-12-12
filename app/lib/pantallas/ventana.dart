@@ -118,8 +118,8 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     // Con un cuadro de diálogo abierto, los atajos de la ventana no actúan.
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
     // Esc: primero cierra lo que haya encima (p. ej. el historial de Buscar); si no, desde Buscar,
-    // Duplicados, Estadísticas, Préstamos o Informes vuelve al catálogo. En el catálogo no hace nada
-    // aquí (lo usa, por ejemplo, el cambio de nombre en la fila).
+    // Duplicados, Estadísticas, Préstamos o Informes vuelve al catálogo; en el catálogo quita las marcas y
+    // después la selección del árbol (salvo cambiando un nombre en la fila: ahí lo cancela).
     if (ev.logicalKey == LogicalKeyboardKey.escape) {
       // El mensaje de abajo (si lo hay) también se quita con Esc.
       ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
@@ -127,6 +127,21 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       if (!estado.enInicio && estado.modulo != Modulo.catalogo && estado.catalogo != null) {
         estado.verCatalogo();
         return true;
+      }
+      // En el catálogo (pedido por el usuario): Esc quita las marcas de todos los niveles y catálogos; otra
+      // vez, deja el árbol sin nada elegido (la lista y la ficha en blanco). Cambiando un nombre, Esc es de él.
+      if (!estado.enInicio && estado.modulo == Modulo.catalogo && estado.catalogo != null) {
+        if (FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null) {
+          return false;
+        }
+        if (estado.hayMarcas) {
+          estado.quitarMarcas();
+          return true;
+        }
+        if (!estado.sinSeleccion) {
+          estado.quitarSeleccion();
+          return true;
+        }
       }
       return false;
     }

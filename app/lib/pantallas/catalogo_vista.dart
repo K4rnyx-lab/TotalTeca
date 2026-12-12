@@ -541,6 +541,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
   }
 
   int _indiceSeleccion(List<_FilaArbol> filas) {
+    if (e.sinSeleccion) return -1;
     final clave = e.seleccion.clave;
     final activa = e.sesion;
     final porRuta = filas.indexWhere(
@@ -924,9 +925,10 @@ class _ListaContenidoState extends State<ListaContenido> {
       e.alternarMarca(claves[i]);
       return true;
     }
-    if (_casillaRaton) {
-      // Pedido por el usuario (12/12/2026): con esta opción, el clic en el nombre también suma.
-      _marcarConCasilla(claves[i], elegida);
+    if (_clicSuma) {
+      // Pedido por el usuario (12/12/2026): con las casillas (al pasar el ratón o con «Seleccionar»), el clic
+      // en el nombre también suma o quita esa fila.
+      _marcarConCasilla(claves[i]);
       alElegir?.call();
       return true;
     }
@@ -946,17 +948,15 @@ class _ListaContenidoState extends State<ListaContenido> {
   /// Casillas al pasar el ratón (ajuste del menú del tema), si no están ya todas a la vista.
   bool get _casillaRaton => e.ajustes.casillasRaton && !e.modoSeleccion;
 
+  /// El clic en el nombre suma o quita la fila, como su casilla (con cualquier modo de casillas).
+  bool get _clicSuma => e.modoSeleccion || e.ajustes.casillasRaton;
+
   /// La lista reserva la columna de las casillas (todas a la vista o al pasar el ratón).
   bool get _columnaCasilla => e.modoSeleccion || e.ajustes.casillasRaton;
 
-  /// La casilla de una fila: suma o quita esa fila de lo marcado. Con las casillas siempre a la vista, la
-  /// fila que ya estaba elegida con un clic cuenta como marcada, como en el Explorador. Con las casillas al
-  /// pasar el ratón no hace falta: ahí el clic ya marca la fila. (Antes se sumaba también
-  /// la última fila pulsada aunque se hubiera desmarcado, y parecía que se marcaban dos de golpe.)
-  void _marcarConCasilla(String clave, String? elegida) {
-    if (!_casillaRaton && e.marcados.isEmpty && elegida != null && elegida != clave) e.ponerMarcas([elegida], true);
-    e.alternarMarca(clave);
-  }
+  /// La casilla de una fila (o el clic en su nombre): suma o quita esa fila de lo marcado, y nada más. (Antes
+  /// se sumaba también la última fila pulsada aunque se hubiera desmarcado: parecía que se marcaban dos.)
+  void _marcarConCasilla(String clave) => e.alternarMarca(clave);
 
   /// Casilla de la cabecera: marca o desmarca todas las filas a la vista.
   Widget _casillaTodas(List<String> claves) {
@@ -1355,6 +1355,8 @@ class _ListaContenidoState extends State<ListaContenido> {
 
   @override
   Widget build(BuildContext context) {
+    // Esc varias veces: nada elegido en el árbol, la lista en blanco.
+    if (e.sinSeleccion) return const SizedBox.expand();
     final ubic = e.ubicacion;
     final vista = ubic == null ? e.seleccion.clave : '${ubic.unidad}/${ubic.carpeta?.id}';
     if (vista != _ultimaVista) {
@@ -1470,10 +1472,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                               marcada: e.marcados.contains(claves[i]),
                               conCasilla: e.modoSeleccion,
                               casillaRaton: _casillaRaton,
-                              alMarcar: () => _marcarConCasilla(
-                                claves[i],
-                                iMarcada >= 0 && iMarcada < claves.length ? claves[iMarcada] : null,
-                              ),
+                              alMarcar: () => _marcarConCasilla(claves[i]),
                               semantica: '${x.esCarpeta ? 'Carpeta' : 'Archivo'} ${x.nombre}',
                               ayuda: ayudaEntrada(e.sesion, x),
                               onTap: () {
@@ -1636,7 +1635,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                         marcada: e.marcados.contains(claves[i]),
                         conCasilla: e.modoSeleccion,
                         casillaRaton: _casillaRaton,
-                        alMarcar: () => _marcarConCasilla(claves[i], _unidadMarcada),
+                        alMarcar: () => _marcarConCasilla(claves[i]),
                         semantica: '${u.nodo is NodoUnidad ? 'Unidad' : 'Grupo'} ${u.nombre}',
                         ayuda: ayudaNodo(e.sesion, u.nodo),
                         onTap: () {
@@ -2446,7 +2445,7 @@ class FichaRapida extends StatelessWidget {
   /// disco» (con barra ocupado/libre); lo demás, uno solo sin título.
   List<_Apartado> _apartados() {
     final c = estado.catalogo;
-    if (c == null) return const [];
+    if (c == null || estado.sinSeleccion) return const [];
     final m = estado.entradaMarcada;
     final sel = estado.seleccion;
     if ((m == null || estado.ubicacion == null) && (sel is NodoUnidad || sel is NodoCarpeta)) {

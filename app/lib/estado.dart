@@ -659,6 +659,7 @@ class EstadoApp extends ChangeNotifier {
   void activar(SesionCatalogo s) {
     if (identical(s, _activa) || !sesiones.contains(s)) return;
     _activa = s;
+    sinSeleccion = false;
     notifyListeners();
   }
 
@@ -822,6 +823,7 @@ class EstadoApp extends ChangeNotifier {
     final ya = sesionDe(ruta);
     if (ya != null) {
       _activa = ya;
+      sinSeleccion = false;
       enInicio = false;
       notifyListeners();
       return;
@@ -852,6 +854,7 @@ class EstadoApp extends ChangeNotifier {
     final s = SesionCatalogo(nuevo);
     sesiones.add(s);
     _activa = s;
+    sinSeleccion = false;
     enInicio = false;
     ajustes.anotarReciente(ruta);
     _anotarAbiertos();
@@ -899,6 +902,7 @@ class EstadoApp extends ChangeNotifier {
     s.catalogo?.cerrar();
     if (identical(s, _activa)) {
       _activa = sesiones.isEmpty ? null : sesiones[i.clamp(0, sesiones.length - 1)];
+      sinSeleccion = false;
     }
     if (olvidar) _anotarAbiertos();
     if (avisar) notifyListeners();
@@ -911,6 +915,7 @@ class EstadoApp extends ChangeNotifier {
     }
     sesiones.clear();
     _activa = null;
+    sinSeleccion = false;
   }
 
   /// Vuelve a leer grupos, unidades y totales (tras importar o leer unidades).
@@ -1118,7 +1123,17 @@ class EstadoApp extends ChangeNotifier {
 
   List<Entrada> contenido(int unidad, int? carpeta) => sesion.contenido(unidad, carpeta);
 
+  /// Nada elegido en el árbol (tras pulsar Esc varias veces): la lista y la ficha quedan en blanco.
+  bool sinSeleccion = false;
+
+  void quitarSeleccion() {
+    sinSeleccion = true;
+    entradaMarcada = null;
+    notifyListeners();
+  }
+
   void seleccionar(Nodo n, {Entrada? marcar}) {
+    sinSeleccion = false;
     seleccion = n;
     entradaMarcada = marcar;
     notifyListeners();
@@ -1164,11 +1179,13 @@ class EstadoApp extends ChangeNotifier {
   }
 
   /// Unidad y carpeta que se ven ahora en la lista (null si es un grupo).
-  ({int unidad, Entrada? carpeta})? get ubicacion => switch (seleccion) {
-    NodoUnidad(:final id) => (unidad: id, carpeta: null),
-    NodoCarpeta(:final carpeta) => (unidad: carpeta.unidad, carpeta: carpeta),
-    _ => null,
-  };
+  ({int unidad, Entrada? carpeta})? get ubicacion => sinSeleccion
+      ? null
+      : switch (seleccion) {
+          NodoUnidad(:final id) => (unidad: id, carpeta: null),
+          NodoCarpeta(:final carpeta) => (unidad: carpeta.unidad, carpeta: carpeta),
+          _ => null,
+        };
 
   /// Unidades que se ven en la lista cuando está seleccionado un grupo o la raíz.
   List<Unidad> unidadesVisibles() => switch (seleccion) {

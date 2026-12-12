@@ -45,7 +45,7 @@ En las filas de los grupos solo se rellenan nombre, usado, tipo, fecha y archivo
 ## Elegir varias filas
 
 - **Ctrl+clic** añade o quita una fila; **Mayús+clic** elige desde la última hasta esa.
-- El botón **Seleccionar** muestra casillas en cada fila para marcar con comodidad.
+- El botón **Seleccionar** muestra casillas en cada fila para marcar con comodidad. En la lista, un clic en el **nombre** también marca o desmarca esa fila, sin quitar las demás. (En el árbol, el clic en el nombre abre lo que pulsas; ahí se marca con la casilla o con Ctrl+clic.)
 - **Casillas al pasar el ratón** (como «Casillas de elementos» del Explorador de Windows): en el botón del tema (arriba a la derecha), marca **Casillas al pasar el ratón por la lista**. Desde entonces, sin pulsar **Seleccionar**, la casilla sale en la fila que tiene el ratón encima, en la fila elegida y en las marcadas. Las demás filas quedan limpias. Con esta opción, **un clic en el nombre hace lo mismo que la casilla**: suma esa fila a lo marcado (o la quita si ya lo estaba) sin desmarcar las demás; también **Mayús+clic**, el **recuadro** arrastrando y el **botón derecho** respetan lo ya marcado. Para empezar de cero: **Esc**, **Desmarcar todo** o un clic en el hueco vacío de la lista.
 
 **Ejemplo: marcar dos discos con las casillas al pasar el ratón.**
@@ -57,6 +57,7 @@ En las filas de los grupos solo se rellenan nombre, usado, tipo, fecha y archivo
 5. Para desmarcar uno, otro clic en su nombre o quita su casilla. Para desmarcar todos, pulsa **Esc**, un clic en el hueco vacío o **Desmarcar todo**.
 - Sin esta opción, un clic simple en una fila, o en el hueco vacío, quita la selección de varias filas (como en el Explorador de Windows).
 - Con varias filas elegidas, el botón derecho actúa sobre todas (etiquetas, valoración, eliminar, informe…).
+- **Esc** quita todas las marcas, estés en el nivel que estés (catálogo, grupo, unidad o carpeta) y en todos los catálogos abiertos. Si no hay nada marcado, **Esc** deja el árbol sin nada elegido y la lista en blanco; para volver, pulsa cualquier fila del árbol.
 
 **Ejemplo: poner 5 estrellas a tres películas a la vez.**
 

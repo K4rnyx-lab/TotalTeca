@@ -29,6 +29,8 @@ void _aviso(BuildContext context, String texto) {
 /// Lo elegido ahora: [nodo] (desde un menú) o la carpeta marcada en la lista o, si no, lo elegido
 /// en el árbol.
 Arrastre? _elegido(EstadoApp e, [Nodo? nodo]) {
+  // Sin nada elegido en el árbol (Esc), no se copia lo que estaba elegido antes y ya no se ve.
+  if (nodo == null && e.sinSeleccion) return null;
   final s = e.sesion;
   final marcada = e.entradaMarcada;
   final Nodo n = nodo ?? (marcada != null && marcada.esCarpeta ? NodoCarpeta(marcada) : e.seleccion);
@@ -104,6 +106,10 @@ Future<void> pegar(BuildContext context, EstadoApp e, {Nodo? en}) async {
   if (!e.sesiones.any((s) => identical(s, o.sesion)) || o.sesion.catalogo == null) {
     portapapeles = null;
     _aviso(context, 'El catálogo de lo copiado ya no está abierto.');
+    return;
+  }
+  if (en == null && e.sinSeleccion) {
+    _aviso(context, 'Elige primero en el árbol dónde pegar: un grupo, una unidad o una carpeta.');
     return;
   }
   final s = e.sesion;
