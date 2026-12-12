@@ -42,8 +42,9 @@ Rect? _caja(Selectable s) {
 /// Separador entre dos trozos: tabulador si están en la misma línea, salto de línea si no.
 String separadorEntre(Rect? antes, Rect? despues) {
   if (antes == null || despues == null) return '\n';
-  // Misma línea: empiezan a la misma altura y ninguno es un bloque alto (una columna entera).
-  final misma = (antes.top - despues.top).abs() < 6 && antes.height < 60 && despues.height < 60;
+  // Misma línea: empiezan a la misma altura y no son dos bloques altos (dos columnas enteras).
+  // Una viñeta o un número junto a un párrafo largo de varias líneas sigue en la misma línea.
+  final misma = (antes.top - despues.top).abs() < 6 && (antes.height < 60 || despues.height < 60);
   return misma ? '\t' : '\n';
 }
 
