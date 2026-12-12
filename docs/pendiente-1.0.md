@@ -101,6 +101,21 @@ Decidido por el usuario (12/12/2026, tras cerrar las pruebas con la n230):
   también ajustes y copias (No por defecto; los catálogos nunca se tocan). Actualizar: detecta la instalación
   anterior y usa su carpeta sin preguntar, conservando ajustes; si TotalTeca está abierto, pide cerrarlo. Solo x64
   (en PC con ARM funciona emulado); ARM propio, más adelante.
+- Publicación de la 1.0 (decidido el 12/12/2026): en la página de versiones (Releases) de GitHub, sin cuenta ni
+  caducidad, con estos nombres: «TotalTeca 2026 1.0 - Portable (Windows 64 bits).zip» y «TotalTeca 2026 1.0 -
+  Instalador (Windows 64 bits).exe». Las compilaciones de prueba siguen con su nombre largo (…-nNNN-…).
+- Apuntes para empezar el instalador (revisado el 12/12/2026):
+  - El programa ya abre el archivo que recibe al arrancar (main.dart: `args.first` → `abrirAlEmpezar`; el runner
+    pasa la línea de órdenes), así que la asociación de .tteca solo necesita el registro.
+  - Es instalado si junto al .exe NO hay portable.txt (estado.dart): el instalador no debe llevarlo.
+  - Ajustes en %APPDATA%\TotalTeca (estado.dart, hacia la línea 443); copias en Documentos\TotalTeca\Copias de
+    seguridad (`carpetaCopias`): al desinstalar, borrar solo esas dos carpetas si dice que sí, nunca otros .tteca.
+  - Mismos archivos que la portable: build/windows/x64/runner/Release, DLL de Visual C++ (paso «Preparar versión
+    portable» de .github/workflows/compilar.yml), manual PDF y Léeme.txt.
+  - «Si está abierto, pedir cerrarlo»: mejor un mutex con nombre en el runner (main.cpp) y `AppMutex` en Inno Setup,
+    sin `CloseApplications` (cerrarlo a la fuerza perdería catálogos sin guardar).
+  - Por consultar al usuario: doble clic en un .tteca con TotalTeca ya abierto: abrirlo en la ventana que ya está
+    (recomendado; el runner tiene el canal «totalteca/ventana») o en otra ventana.
 
 ## E. Ideas apuntadas, por consultar (no son de la 1.0 salvo que decidas lo contrario)
 
