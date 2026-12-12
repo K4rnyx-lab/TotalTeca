@@ -16,7 +16,9 @@ Cada parte de esta pantalla se explica en [La pantalla de Inicio](#inicio).
 
 ## El tutorial (visita guiada)
 
-La primera vez que abres TotalTeca sale sola una **visita guiada** de 10 pasos. Oscurece la ventana y deja a la vista, con un borde naranja, solo la parte que se explica; al lado, un recuadro dice qué es y qué hacer con ella.
+La primera vez que abres TotalTeca sale sola una **visita guiada** de 10 pasos. Oscurece la ventana y deja a la vista, con un borde naranja luminoso, solo la parte que se explica. El recuadro de cada paso está siempre en el **centro** de la ventana y una **flecha naranja** sale de él y señala esa parte.
+
+En los pasos 2 y 3 (pantalla de Inicio), el recuadro taparía lo que explica, así que van en dos tiempos: primero sale el recuadro con la explicación; al pulsar **Siguiente** desaparece y se ve la parte resaltada con un mensaje naranja debajo, con los botones **Volver a leer** (vuelve al recuadro) y **Siguiente**.
 
 ![La visita guiada, en el paso del árbol](capturas/tutorial.png)
 

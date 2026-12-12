@@ -38,6 +38,29 @@ Future<void> esperar(WidgetTester t) async {
   }
 }
 
+/// Pasos en dos tiempos (recuadro y luego la zona con un mensaje): el 2 y el 3.
+const dosTiempos = {1, 2};
+
+/// «Siguiente» desde el paso [n]; en los de dos tiempos, comprueba también el segundo tiempo.
+Future<void> avanzar(WidgetTester t, int n) async {
+  if (dosTiempos.contains(n)) {
+    await t.tap(find.text('Siguiente'));
+    await esperar(t);
+    expect(find.byKey(const ValueKey('globo_visita')), findsNothing);
+    final ventana = Offset.zero & t.view.physicalSize / t.view.devicePixelRatio;
+    final m = t.getRect(find.byKey(const ValueKey('mensaje_visita')));
+    expect(
+      ventana.contains(m.topLeft) && ventana.contains(m.bottomRight - const Offset(0.1, 0.1)),
+      isTrue,
+      reason: 'el mensaje del paso ${n + 1} se sale de la ventana: $m',
+    );
+    final r = claveVisita(zonas[n]!).currentContext!.findRenderObject() as RenderBox;
+    expect((r.localToGlobal(Offset.zero) & r.size).overlaps(m), isFalse, reason: 'el mensaje tapa la zona');
+  }
+  await t.tap(find.text(n == zonas.length - 1 ? 'Terminar' : 'Siguiente'));
+  await esperar(t);
+}
+
 void comprobarPaso(WidgetTester t, int n) {
   expect(find.text('Paso ${n + 1} de ${zonas.length}'), findsOneWidget, reason: 'paso ${n + 1}');
   final ventana = Offset.zero & t.view.physicalSize / t.view.devicePixelRatio;
@@ -91,8 +114,7 @@ void main() {
         } else {
           expect(e.sesiones, isEmpty);
         }
-        await t.tap(find.text(n == zonas.length - 1 ? 'Terminar' : 'Siguiente'));
-        await esperar(t);
+        await avanzar(t, n);
       }
       expect(find.byKey(const ValueKey('globo_visita')), findsNothing);
       expect(e.sesiones, isEmpty);
@@ -115,8 +137,7 @@ void main() {
     await t.tap(find.text('Ver el tutorial'));
     await esperar(t);
     for (var n = 0; n < 4; n++) {
-      await t.tap(find.text('Siguiente'));
-      await esperar(t);
+      await avanzar(t, n);
     }
     comprobarPaso(t, 4);
     expect(e.sesiones.single.ejemplo, isTrue);
@@ -127,7 +148,15 @@ void main() {
     comprobarPaso(t, 2);
     expect(e.sesiones, isEmpty);
     expect(e.enInicio || e.catalogo == null, isTrue);
-    // Con las flechas del teclado también.
+    // Con las flechas del teclado también (el paso 3 va en dos tiempos: la primera flecha enseña la zona).
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await esperar(t);
+    expect(find.byKey(const ValueKey('mensaje_visita')), findsOneWidget);
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await esperar(t);
+    comprobarPaso(t, 2);
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await esperar(t);
     await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await esperar(t);
     comprobarPaso(t, 3);
@@ -162,8 +191,7 @@ void main() {
       comprobarPaso(t, n);
       expect(e.sesiones.single.ejemplo, isFalse);
       if (n == 3) expect(find.textContaining('tu catálogo «Mis discos»'), findsOneWidget);
-      await t.tap(find.text(n == zonas.length - 1 ? 'Terminar' : 'Siguiente'));
-      await esperar(t);
+      await avanzar(t, n);
     }
     expect(e.sesiones.single.catalogo!.nombre, 'Mis discos');
     expect(e.enInicio, isFalse);

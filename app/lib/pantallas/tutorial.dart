@@ -25,7 +25,11 @@ Widget zonaVisita(String zona, Widget child) => KeyedSubtree(key: claveVisita(zo
 const nombreEjemplo = 'Catálogo de ejemplo';
 
 class _Paso {
-  const _Paso(this.zona, this.titulo, this.texto, {this.conCatalogo = false});
+  const _Paso(this.zona, this.titulo, this.texto, {this.conCatalogo = false, this.mensaje});
+
+  /// Paso en dos tiempos (elegido por el usuario para las zonas que el recuadro del centro taparía): primero
+  /// el recuadro, sin resaltar nada; con «Siguiente», la zona resaltada sin el recuadro y este mensaje corto.
+  final String? mensaje;
 
   /// Zona señalada (null = globo en el centro, sin señalar nada).
   final String? zona;
@@ -55,6 +59,7 @@ final _pasos = <_Paso>[
         '• Abrir catálogo: uno de TotalTeca ya guardado (.tteca).\n'
         '• Importar de CD Bank: trae tu catálogo .cba con sus grupos, unidades y archivos.\n'
         '• Abrir colección: varios catálogos guardados juntos, de una vez.',
+    mensaje: 'Aquí empiezas: elige una de estas cuatro opciones.',
   ),
   _Paso(
     'inicio_unidades',
@@ -63,6 +68,7 @@ final _pasos = <_Paso>[
         'Aquí salen los discos duros, pendrives y lectores de CD/DVD conectados al PC.\n\n'
         'Con un catálogo abierto, desde aquí mismo puedes añadir una unidad, actualizarla, verla en el '
         'catálogo o expulsarla con seguridad.',
+    mensaje: 'Aquí verás los discos, pendrives y lectores conectados al PC.',
   ),
   _Paso(
     'modulos',
@@ -232,7 +238,15 @@ class _VisitaState extends State<_Visita> {
   bool _preparando = false;
   Rect? _zona;
   Rect? _rectGlobo;
+
+  /// Paso en dos tiempos, segundo tiempo: sin recuadro, la zona resaltada con su mensaje.
+  bool _verPantalla = false;
+  bool get _dosTiempos => _pasos[_paso].mensaje != null;
   final _claveGlobo = GlobalKey();
+  final _medidas = [for (final _ in _pasos) GlobalKey()];
+
+  /// Reducción común de todos los recuadros (1 = sin reducir): la justa para que quepa el más alto.
+  double _escala = 1;
   Timer? _vigilar;
   final _foco = FocusNode();
 
@@ -266,12 +280,24 @@ class _VisitaState extends State<_Visita> {
       r = r.intersect(pantalla);
       if (r.width <= 0 || r.height <= 0) r = null;
     }
-    final g = _claveGlobo.currentContext?.findRenderObject();
-    final rg = g is RenderBox && g.attached && g.hasSize ? g.localToGlobal(Offset.zero) & g.size : null;
-    if (r != _zona || rg != _rectGlobo) {
+    Rect? medir(GlobalKey k) {
+      final o = k.currentContext?.findRenderObject();
+      return o is RenderBox && o.attached && o.hasSize ? o.localToGlobal(Offset.zero) & o.size : null;
+    }
+
+    final rg = medir(_claveGlobo);
+    final ventana = MediaQuery.sizeOf(context);
+    var mayor = 0.0;
+    for (final k in _medidas) {
+      final o = k.currentContext?.findRenderObject();
+      if (o is RenderBox && o.hasSize) mayor = math.max(mayor, o.size.height);
+    }
+    final escala = mayor <= 0 ? _escala : math.min(1.0, _SitioGlobo.alto(ventana.height) / mayor);
+    if (r != _zona || rg != _rectGlobo || (escala - _escala).abs() > 0.001) {
       setState(() {
         _zona = r;
         _rectGlobo = rg;
+        _escala = escala;
       });
     }
   }
@@ -289,6 +315,15 @@ class _VisitaState extends State<_Visita> {
 
   Future<void> _ir(int n) async {
     if (_preparando) return;
+    // Paso en dos tiempos: primero el recuadro; «Siguiente» enseña la pantalla y «Anterior» vuelve al recuadro.
+    if (_dosTiempos && n == _paso + 1 && !_verPantalla) {
+      setState(() => _verPantalla = true);
+      return;
+    }
+    if (_dosTiempos && n == _paso - 1 && _verPantalla) {
+      setState(() => _verPantalla = false);
+      return;
+    }
     if (n < 0) return;
     if (n >= _pasos.length) {
       _cerrar();
@@ -317,6 +352,7 @@ class _VisitaState extends State<_Visita> {
           _preparando = false;
           _paso = n;
           _zona = null;
+          _verPantalla = false;
         });
       }
     }
@@ -349,7 +385,9 @@ class _VisitaState extends State<_Visita> {
   @override
   Widget build(BuildContext context) {
     final paso = _pasos[_paso];
-    final hueco = _zona?.inflate(6);
+    // En dos tiempos, el primero es solo el recuadro (sin resaltar nada) y el segundo, solo la pantalla.
+    final hueco = _dosTiempos && !_verPantalla ? null : _zona?.inflate(6);
+    final conRecuadro = !(_dosTiempos && _verPantalla);
     return Focus(
       focusNode: _foco,
       autofocus: true,
@@ -364,14 +402,53 @@ class _VisitaState extends State<_Visita> {
               child: CustomPaint(painter: _Velo(hueco)),
             ),
           ),
-          // El recuadro, siempre fijo en el centro (decisión del usuario); una flecha señala la zona.
-          Positioned.fill(
-            child: CustomSingleChildLayout(
-              delegate: _SitioGlobo(hueco),
-              child: KeyedSubtree(key: _claveGlobo, child: _globo(context, paso)),
+          // Los recuadros de todos los pasos, sin verse, para medir el más alto.
+          Positioned(
+            left: 0,
+            top: 0,
+            child: Offstage(
+              child: ExcludeFocus(
+                child: IgnorePointer(
+                  child: Stack(
+                    children: [
+                      for (var i = 0; i < _pasos.length; i++)
+                        SizedBox(
+                          width: _SitioGlobo.ancho(MediaQuery.sizeOf(context).width),
+                          child: KeyedSubtree(key: _medidas[i], child: _globo(context, i, medida: true)),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
-          if (hueco != null && _rectGlobo != null)
+          // El recuadro, siempre fijo en el centro (decisión del usuario); una flecha señala la zona.
+          if (conRecuadro)
+            Positioned.fill(
+              child: CustomSingleChildLayout(
+                delegate: _SitioGlobo(),
+                // Sin desplazamiento (pedido por el usuario): si no cabe (ventana pequeña, letra grande), el
+                // recuadro entero se reduce lo justo para caber.
+                // Todos los pasos con la misma reducción (la que necesita el más alto), para que no se note.
+                child: KeyedSubtree(
+                  key: _claveGlobo,
+                  child: LayoutBuilder(
+                    builder: (context, caja) => SizedBox(
+                      width: caja.maxWidth * _escala,
+                      child: FittedBox(
+                        fit: BoxFit.fitWidth,
+                        child: SizedBox(width: caja.maxWidth, child: _globo(context, _paso)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (!conRecuadro && hueco != null)
+            Positioned.fill(
+              child: CustomSingleChildLayout(delegate: _SitioMensaje(hueco), child: _mensaje(context, paso)),
+            ),
+          if (conRecuadro && hueco != null && _rectGlobo != null)
             Positioned.fill(
               child: IgnorePointer(child: CustomPaint(painter: _Flecha(_rectGlobo!, hueco))),
             ),
@@ -380,12 +457,55 @@ class _VisitaState extends State<_Visita> {
     );
   }
 
-  Widget _globo(BuildContext context, _Paso paso) {
+  /// Segundo tiempo de un paso: un bocadillo naranja junto a la zona, con su mensaje y los botones.
+  Widget _mensaje(BuildContext context, _Paso paso) {
+    final t = Theme.of(context).textTheme;
+    const ambar = Color(0xFFF59E0B);
+    return Material(
+      key: const ValueKey('mensaje_visita'),
+      elevation: 8,
+      color: ambar,
+      borderRadius: BorderRadius.circular(24),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icono(Icons.touch_app_outlined, size: 22, color: Colors.black),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                paso.mensaje!,
+                style: t.titleSmall?.copyWith(color: Colors.black, fontWeight: FontWeight.w600),
+              ),
+            ),
+            const SizedBox(width: 12),
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: Colors.black),
+              onPressed: () => _ir(_paso - 1),
+              icon: const Icono(Icons.arrow_back, size: 18, color: Colors.black),
+              label: const Text('Volver a leer'),
+            ),
+            const SizedBox(width: 4),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: Colors.black, foregroundColor: ambar),
+              onPressed: () => _ir(_paso + 1),
+              icon: const Icono(Icons.arrow_forward, size: 18, color: ambar),
+              label: const Text('Siguiente'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _globo(BuildContext context, int n, {bool medida = false}) {
+    final paso = _pasos[n];
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
-    final ultimo = _paso == _pasos.length - 1;
+    final ultimo = n == _pasos.length - 1;
     return Material(
-      key: const ValueKey('globo_visita'),
+      key: medida ? null : const ValueKey('globo_visita'),
       elevation: 10,
       color: cs.surface,
       borderRadius: BorderRadius.circular(12),
@@ -402,10 +522,7 @@ class _VisitaState extends State<_Visita> {
                 Icono(Icons.tour_outlined, size: 20, color: cs.onPrimary),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    'Paso ${_paso + 1} de ${_pasos.length}',
-                    style: t.labelLarge?.copyWith(color: cs.onPrimary),
-                  ),
+                  child: Text('Paso ${n + 1} de ${_pasos.length}', style: t.labelLarge?.copyWith(color: cs.onPrimary)),
                 ),
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: cs.onPrimary),
@@ -415,17 +532,15 @@ class _VisitaState extends State<_Visita> {
               ],
             ),
           ),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(paso.titulo, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 8),
-                  Text(paso.texto(this), style: t.bodyMedium),
-                ],
-              ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(paso.titulo, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                Text(paso.texto(this), style: t.bodyMedium),
+              ],
             ),
           ),
           Padding(
@@ -433,7 +548,7 @@ class _VisitaState extends State<_Visita> {
             child: Row(
               children: [
                 OutlinedButton.icon(
-                  onPressed: _paso == 0 || _preparando ? null : () => _ir(_paso - 1),
+                  onPressed: n == 0 || _preparando ? null : () => _ir(_paso - 1),
                   icon: const Icono(Icons.arrow_back, size: 18),
                   label: const Text('Anterior'),
                 ),
@@ -551,62 +666,46 @@ class _Flecha extends CustomPainter {
   bool shouldRepaint(_Flecha old) => old.globo != globo || old.zona != zona;
 }
 
-/// Sitio del recuadro: en el centro de la ventana (decisión del usuario). Solo si ahí tapa la zona, va a un
-/// segundo sitio fijo: centrado arriba o abajo, o a la izquierda o la derecha, el primero donde no la tape (o el
-/// que menos la tape). Nunca sale de la ventana.
+/// El recuadro de cada paso, siempre fijo en el centro de la ventana (decisión del usuario), sin salirse.
 class _SitioGlobo extends SingleChildLayoutDelegate {
-  _SitioGlobo(this.zona);
-  final Rect? zona;
+  static const _margen = 12.0, _barras = 135.0;
+
+  static double ancho(double ventana) => math.max(0, math.min(420.0, ventana - 2 * _margen));
+
+  /// Alto máximo: centrado, no llega a las barras de arriba (módulos y herramientas, unos 130 px), así nunca
+  /// tapa un botón que se esté señalando. Si un recuadro no cabe, todos se reducen igual (ver [_escala]).
+  static double alto(double ventana) =>
+      math.max(0, math.min(ventana - 2 * _margen, math.max(220.0, ventana - 2 * _barras)));
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints c) =>
+      BoxConstraints(maxWidth: ancho(c.maxWidth), maxHeight: alto(c.maxHeight));
+
+  @override
+  Offset getPositionForChild(Size s, Size g) => Offset((s.width - g.width) / 2, (s.height - g.height) / 2);
+
+  @override
+  bool shouldRelayout(_SitioGlobo old) => false;
+}
+
+/// El mensaje del segundo tiempo: centrado bajo la zona (o encima si no cabe debajo), dentro de la ventana.
+class _SitioMensaje extends SingleChildLayoutDelegate {
+  _SitioMensaje(this.zona);
+  final Rect zona;
   static const _margen = 12.0;
 
   @override
-  BoxConstraints getConstraintsForChild(BoxConstraints c) {
-    final ancho = math.min(420.0, c.maxWidth - 2 * _margen);
-    return BoxConstraints(minWidth: ancho, maxWidth: ancho, maxHeight: math.max(0, c.maxHeight - 2 * _margen));
-  }
+  BoxConstraints getConstraintsForChild(BoxConstraints c) =>
+      BoxConstraints(maxWidth: math.min(760.0, c.maxWidth - 2 * _margen), maxHeight: c.maxHeight - 2 * _margen);
 
   @override
   Offset getPositionForChild(Size s, Size g) {
-    final cx = (s.width - g.width) / 2, cy = (s.height - g.height) / 2;
-    final centro = Offset(cx, cy);
-    final z = zona?.inflate(8);
-    if (z == null) return centro;
-    final abajo = math.max(_margen, s.height - g.height - _margen);
-    final derecha = math.max(_margen, s.width - g.width - _margen);
-    final sitios = [
-      centro,
-      // Lo más lejos posible de la zona: si está abajo, arriba; si está arriba, abajo.
-      if (z.center.dy > s.height / 2) ...[
-        Offset(cx, _margen),
-        Offset(cx, abajo),
-      ] else ...[
-        Offset(cx, abajo),
-        Offset(cx, _margen),
-      ],
-      if (z.center.dx > s.width / 2) ...[
-        Offset(_margen, cy),
-        Offset(derecha, cy),
-      ] else ...[
-        Offset(derecha, cy),
-        Offset(_margen, cy),
-      ],
-    ];
-    double tapa(Offset o) {
-      final r = (o & g).intersect(z);
-      return r.width <= 0 || r.height <= 0 ? 0 : r.width * r.height;
-    }
-
-    for (final o in sitios) {
-      if (tapa(o) == 0) return o;
-    }
-    // Ninguno libre: el que menos tape (en empate, el centro, que va primero).
-    var mejor = sitios.first;
-    for (final o in sitios.skip(1)) {
-      if (tapa(o) < tapa(mejor) - 1) mejor = o;
-    }
-    return mejor;
+    final x = (zona.center.dx - g.width / 2).clamp(_margen, math.max(_margen, s.width - g.width - _margen)).toDouble();
+    final debajo = zona.bottom + 18;
+    final y = debajo + g.height <= s.height - _margen ? debajo : math.max(_margen, zona.top - 18 - g.height).toDouble();
+    return Offset(x, y);
   }
 
   @override
-  bool shouldRelayout(_SitioGlobo old) => old.zona != zona;
+  bool shouldRelayout(_SitioMensaje old) => old.zona != zona;
 }
