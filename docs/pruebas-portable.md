@@ -725,3 +725,5 @@ y la visita no sale sola, como se decidió).
 12. En la carpeta de la portable hay un «Léeme.txt» que se abre bien con el Bloc de notas (acentos y ñ correctos).
 13. «Creado por KnX & Claude (Anthropic)» en Inicio, en la cabecera de la Ayuda, en la portada del manual PDF y en
     el Léeme.txt; en el .exe: botón derecho → Propiedades → Detalles → Copyright.
+
+Resultado (12/12/2026, n237): todo bien según el usuario. El punto 9 (tutorial con un catálogo propio abierto) no se probó a mano; lo cubre app/test/tutorial_test.dart.

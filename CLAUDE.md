@@ -320,4 +320,5 @@ elegido (`sinSeleccion`). La flecha «Subir un nivel» no pliega.
 Confirmado por el usuario (12/12/2026): sin Windows 7 ni XP, tampoco como edición aparte en el futuro; solo Windows 10/11.
 Esc con «Seleccionar» pulsado: lo apaga antes que nada en cualquier pantalla (salvo cambiando un nombre). El programa empieza maximizado (12/12/2026).
 Pruebas de la portable cerradas con la n230 (12/12/2026). Siguiente: tutorial inicial y luego instalador, en una sesión nueva.
+Pruebas del tutorial y del Léeme cerradas con la n237 (12/12/2026, todo bien). Siguiente: instalador (Inno Setup), en una sesión nueva.
 Crédito (12/12/2026, pedido por el usuario): «Creado por KnX & Claude (Anthropic)» en todas partes. Léeme.txt (distribucion/) va en la portable.
