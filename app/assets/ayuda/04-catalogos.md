@@ -50,7 +50,7 @@ Si ese día ya hiciste una copia, propone «Discos (12-12-2026) (2).tteca». Si 
 
 Lo mismo se puede hacer al cerrar: en la pregunta «¿Guardar los cambios en …?», pulsa **Guardar como copia con fecha…**.
 
-Al arrancar, TotalTeca lo recuerda en la ventana **Conserva tus catálogos originales**. Para que no vuelva a salir, marca **No volver a mostrar** y pulsa **Entendido**. Los archivos de CD Bank (.cba) nunca se cambian.
+Al arrancar, TotalTeca lo recuerda en la ventana **Conserva tus catálogos originales**. Para que no vuelva a salir, marca **No volver a mostrar** y pulsa **Entendido**. Para que vuelva a salir: botón **Tema y avisos** (arriba a la derecha) → marca **Recordar al arrancar cómo conservar los originales**. Los archivos de CD Bank (.cba) nunca se cambian.
 
 ## El formato .tteca
 

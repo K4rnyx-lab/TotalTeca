@@ -48,5 +48,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Conserva tus catálogos originales'), findsNothing);
     expect(a.avisoOriginales, isFalse);
+
+    // Se vuelve a activar en el menú «Tema y avisos».
+    await tester.tap(find.byTooltip('Tema y avisos'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Recordar al arrancar cómo conservar los originales'));
+    await tester.pumpAndSettle();
+    expect(a.avisoOriginales, isTrue);
   });
 }

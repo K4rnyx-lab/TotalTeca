@@ -949,6 +949,11 @@ class _BarraModulos extends StatelessWidget {
                   estado.ajustes.guardar();
                   estado.avisar();
                 }
+                if (v == 'originales') {
+                  estado.ajustes.avisoOriginales = !estado.ajustes.avisoOriginales;
+                  estado.ajustes.guardar();
+                  estado.avisar();
+                }
               },
               itemBuilder: (_) => [
                 CheckedPopupMenuItem(
@@ -995,6 +1000,11 @@ class _BarraModulos extends StatelessWidget {
                   value: 'ultimo',
                   checked: estado.ajustes.abrirUltimos,
                   child: const Text('Abrir el último catálogo al arrancar'),
+                ),
+                CheckedPopupMenuItem(
+                  value: 'originales',
+                  checked: estado.ajustes.avisoOriginales,
+                  child: const Text('Recordar al arrancar cómo conservar los originales'),
                 ),
                 const PopupMenuDivider(),
                 const PopupMenuItem(enabled: false, height: 32, child: Text('Copias de seguridad al guardar')),
