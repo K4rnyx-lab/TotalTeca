@@ -120,6 +120,11 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           si(true, () => renombrarArchivoCatalogo(context, e)),
           atajo: 'F2',
         ),
+        _opcion(
+          Icons.event_available_outlined,
+          'Guardar como copia con fecha…',
+          si(true, () => guardarCopiaConFecha(context, e)),
+        ),
         _opcion(Icons.merge_type, 'Unir catálogos…', si(e.sesiones.length > 1, () => unirCatalogos(context, e))),
         _opcion(
           Icons.library_add_check_outlined,

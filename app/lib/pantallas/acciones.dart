@@ -141,12 +141,22 @@ Future<bool> puedeCerrarCatalogo(BuildContext context, EstadoApp estado, [Sesion
       actions: [
         TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
         TextButton(onPressed: () => Navigator.pop(d, 'no'), child: const Text('No guardar')),
+        AyudaRaton(
+          mensaje:
+              'Guarda los cambios en «${p.basename(nombreCopiaConFecha(c.ruta, DateTime.now()))}» '
+              '(eliges dónde) y el catálogo original queda como estaba.',
+          child: TextButton(
+            onPressed: () => Navigator.pop(d, 'copia'),
+            child: const Text('Guardar como copia con fecha…'),
+          ),
+        ),
         FilledButton(autofocus: true, onPressed: () => Navigator.pop(d, 'si'), child: const Text('Guardar')),
       ],
     ),
   );
   if (r == null || !context.mounted) return false;
   if (r == 'no') return true;
+  if (r == 'copia') return guardarCopiaConFecha(context, estado, cual ?? estado.sesion);
   return _intentar(context, () => estado.enTarea('Guardando ${c.nombre}…', () => c.guardar(progreso: estado.avance)));
 }
 
@@ -371,6 +381,125 @@ Future<void> guardarCatalogo(BuildContext context, EstadoApp estado) async {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text('Guardado en ${c.ruta}')));
+  }
+}
+
+/// «Nombre (12-12-2026).tteca» junto a [ruta]; si el nombre ya acaba en una fecha así (otra copia), se
+/// cambia por la de [hoy]; si ese archivo ya existe, «Nombre (12-12-2026) (2).tteca»…
+String nombreCopiaConFecha(String ruta, DateTime hoy) {
+  String dos(int n) => n.toString().padLeft(2, '0');
+  final fecha = '${dos(hoy.day)}-${dos(hoy.month)}-${hoy.year}';
+  final base = p.basenameWithoutExtension(ruta).replaceFirst(RegExp(r' \(\d{2}-\d{2}-\d{4}\)( \(\d+\))?$'), '');
+  final dir = p.dirname(ruta);
+  var destino = p.join(dir, '$base ($fecha)$extCatalogo');
+  for (var n = 2; File(destino).existsSync() || p.equals(destino, ruta); n++) {
+    destino = p.join(dir, '$base ($fecha) ($n)$extCatalogo');
+  }
+  return destino;
+}
+
+/// «Guardar como copia con fecha…»: guarda los cambios de [cual] (o del activo) en una copia nueva con la
+/// fecha de hoy en el nombre; el archivo original no se toca y, desde entonces, se trabaja en la copia
+/// (como con «Guardar como»). Devuelve false si se cancela o falla.
+Future<bool> guardarCopiaConFecha(BuildContext context, EstadoApp estado, [SesionCatalogo? cual]) async {
+  final s = cual ?? estado.sesion;
+  final c = s.catalogo;
+  if (c == null) return false;
+  final propuesto = nombreCopiaConFecha(c.ruta, DateTime.now());
+  final r = await getSaveLocation(
+    acceptedTypeGroups: const [_tipoComprimido, tipoTodos],
+    initialDirectory: Directory(p.dirname(propuesto)).existsSync() ? p.dirname(propuesto) : null,
+    suggestedName: p.basename(propuesto),
+    confirmButtonText: 'Guardar copia',
+  );
+  if (r == null || !context.mounted) return false;
+  final destino = conExtensionCatalogo(r.path);
+  final original = c.ruta;
+  if (p.equals(p.absolute(destino), p.absolute(original)) || p.equals(p.absolute(destino), p.absolute(c.rutaTrabajo))) {
+    await mostrarError(context, 'Elige otro nombre: así el catálogo original queda como estaba.');
+    return false;
+  }
+  if (destino != r.path && File(destino).existsSync()) {
+    final si = await confirmar(
+      context,
+      'Reemplazar archivo',
+      'Ya existe «${p.basename(destino)}» en esa carpeta. ¿Quieres reemplazarlo por este catálogo? '
+          'Se perderá lo que contenga ahora.',
+      si: 'Reemplazar',
+    );
+    if (!si || !context.mounted) return false;
+  }
+  final ok = await _intentar(
+    context,
+    () => estado.enTarea('Guardando ${p.basename(destino)}…', () => c.guardarComo(destino, progreso: estado.avance)),
+  );
+  if (ok) {
+    final a = estado.ajustes;
+    a.anotarReciente(destino);
+    a.abiertos = [for (final x in a.abiertos) p.equals(x, original) ? destino : x];
+    a.guardar();
+  }
+  estado.avisar();
+  if (ok && context.mounted) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Copia guardada en $destino. «${p.basename(original)}» queda como estaba; '
+            'a partir de ahora trabajas en la copia.',
+          ),
+        ),
+      );
+  }
+  return ok;
+}
+
+/// Al arrancar (hasta marcar «No volver a mostrar»): cómo conservar los catálogos tal como están.
+Future<void> avisoConservarOriginales(BuildContext context, EstadoApp estado) async {
+  var noMostrar = false;
+  await showDialog<void>(
+    context: context,
+    builder: (d) => StatefulBuilder(
+      builder: (d, ponerEstado) => AlertDialog(
+        scrollable: true,
+        icon: const Icono(Icons.inventory_outlined),
+        title: const Text('Conserva tus catálogos originales'),
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'TotalTeca trabaja en una copia y el catálogo solo cambia cuando pulsas «Guardar». Si quieres '
+                'conservar un catálogo tal como está (por ejemplo, antes de hacer muchos cambios), guarda los '
+                'cambios en otro archivo:\n\n'
+                '• «Copia con fecha» (en la barra de herramientas, en el botón derecho del catálogo y al cerrar): '
+                'guarda los cambios en «Nombre (día-mes-año).tteca» y el original queda como estaba.\n'
+                '• «Guardar como»: con el nombre y en la carpeta que elijas.\n\n'
+                'Además, al guardar se aparta una copia de seguridad de la versión anterior (menú del tema: '
+                '«Copias de seguridad al guardar»). Los archivos de CD Bank (.cba) nunca se cambian.',
+              ),
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: noMostrar,
+                onChanged: (v) => ponerEstado(() => noMostrar = v ?? false),
+                title: const Text('No volver a mostrar'),
+              ),
+            ],
+          ),
+        ),
+        actions: [FilledButton(autofocus: true, onPressed: () => Navigator.pop(d), child: const Text('Entendido'))],
+      ),
+    ),
+  );
+  if (noMostrar) {
+    estado.ajustes
+      ..avisoOriginales = false
+      ..guardar();
   }
 }
 
