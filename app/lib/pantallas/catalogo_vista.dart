@@ -192,71 +192,102 @@ class _Cabecera extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ubic = estado.ubicacion;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Subir un nivel (Retroceso)',
-            icon: const Icono(Icons.arrow_upward),
-            onPressed: ubic?.carpeta == null && ubic == null && estado.seleccion is NodoRaiz
-                ? null
-                : () => subirNivel(estado),
-          ),
-          const SizedBox(width: 4),
-          // Qué es lo que se está viendo: catálogo, grupo, unidad o carpeta.
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              clase(estado.seleccion, estado.sesion),
-              style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSecondaryContainer),
-            ),
-          ),
-          const SizedBox(width: 10),
-          // Si no cabe, termina en «…» y el nombre entero sale al pasar el ratón.
-          Expanded(
-            child: Tooltip(
-              message: estado.tituloSeleccion(),
-              child: Text(
-                estado.tituloSeleccion(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium,
+    // Con la lista muy estrecha (separador ↔ llevado a la derecha), se quitan la etiqueta de la clase y los
+    // textos de los botones, que se quedan con su icono: nada se sale por el borde.
+    return LayoutBuilder(
+      builder: (context, caja) {
+        final estrecho = caja.maxWidth < 520;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: 'Subir un nivel (Retroceso)',
+                icon: const Icono(Icons.arrow_upward),
+                onPressed: ubic?.carpeta == null && ubic == null && estado.seleccion is NodoRaiz
+                    ? null
+                    : () => subirNivel(estado),
               ),
-            ),
+              const SizedBox(width: 4),
+              // Qué es lo que se está viendo: catálogo, grupo, unidad o carpeta.
+              if (!estrecho)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    clase(estado.seleccion, estado.sesion),
+                    style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSecondaryContainer),
+                  ),
+                ),
+              const SizedBox(width: 10),
+              // Si no cabe, termina en «…» y el nombre entero sale al pasar el ratón.
+              Expanded(
+                child: Tooltip(
+                  message: estado.tituloSeleccion(),
+                  child: Text(
+                    estado.tituloSeleccion(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ),
+              if (estado.marcados.isNotEmpty) ...[
+                if (!estrecho)
+                  Text(
+                    cuenta(estado.marcados.length, 'marcado', 'marcados'),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
+                const SizedBox(width: 4),
+                if (estrecho)
+                  IconButton(
+                    tooltip: 'Crear informe de lo marcado (${estado.marcados.length})',
+                    icon: const Icono(Icons.summarize_outlined, size: 18),
+                    onPressed: estado.tarea == null ? () => estado.pedirInformeSeleccion() : null,
+                  )
+                else
+                  TextButton.icon(
+                    icon: const Icono(Icons.summarize_outlined, size: 18),
+                    label: const Text('Crear informe'),
+                    onPressed: estado.tarea == null ? () => estado.pedirInformeSeleccion() : null,
+                  ),
+                IconButton(
+                  tooltip: 'Desmarcar todo',
+                  icon: const Icono(Icons.deselect),
+                  onPressed: estado.quitarMarcas,
+                ),
+              ],
+              const SizedBox(width: 4),
+              Tooltip(
+                message:
+                    'Muestra casillas para marcar varios elementos con el ratón '
+                    '(también Ctrl+clic y, en la lista, Mayús+clic).',
+                child: estrecho
+                    ? IconButton(
+                        icon: const Icono(Icons.checklist),
+                        isSelected: estado.modoSeleccion,
+                        style: IconButton.styleFrom(
+                          backgroundColor: estado.modoSeleccion
+                              ? Theme.of(context).colorScheme.secondaryContainer
+                              : null,
+                        ),
+                        onPressed: estado.alternarModoSeleccion,
+                      )
+                    : FilterChip(
+                        avatar: const Icono(Icons.checklist, size: 18),
+                        label: const Text('Seleccionar'),
+                        selected: estado.modoSeleccion,
+                        showCheckmark: false,
+                        onSelected: (_) => estado.alternarModoSeleccion(),
+                      ),
+              ),
+            ],
           ),
-          if (estado.marcados.isNotEmpty) ...[
-            Text(
-              cuenta(estado.marcados.length, 'marcado', 'marcados'),
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(width: 4),
-            TextButton.icon(
-              icon: const Icono(Icons.summarize_outlined, size: 18),
-              label: const Text('Crear informe'),
-              onPressed: estado.tarea == null ? () => estado.pedirInformeSeleccion() : null,
-            ),
-            IconButton(tooltip: 'Desmarcar todo', icon: const Icono(Icons.deselect), onPressed: estado.quitarMarcas),
-          ],
-          const SizedBox(width: 4),
-          Tooltip(
-            message:
-                'Muestra casillas para marcar varios elementos con el ratón '
-                '(también Ctrl+clic y, en la lista, Mayús+clic).',
-            child: FilterChip(
-              avatar: const Icono(Icons.checklist, size: 18),
-              label: const Text('Seleccionar'),
-              selected: estado.modoSeleccion,
-              showCheckmark: false,
-              onSelected: (_) => estado.alternarModoSeleccion(),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -720,8 +751,16 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                                         style: f.nodo is NodoRaiz ? const TextStyle(fontWeight: FontWeight.bold) : null,
                                       ),
                               ),
+                              // Con el árbol estrecho, el detalle se recorta («…») antes que salirse por el borde.
                               if (f.detalle != null && _editando != f.id)
-                                Text(f.detalle!, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                                Flexible(
+                                  child: Text(
+                                    f.detalle!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                                  ),
+                                ),
                             ],
                           ),
                         ),
@@ -2351,20 +2390,30 @@ class _BarraEspacio extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: 160,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: f,
-                minHeight: 10,
-                color: casiLleno ? cs.error : cs.primary,
-                backgroundColor: cs.surfaceContainerHighest,
+          // Se encoge si no cabe (lista muy estrecha) en vez de salirse por el borde.
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 160),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: f,
+                  minHeight: 10,
+                  color: casiLleno ? cs.error : cs.primary,
+                  backgroundColor: cs.surfaceContainerHighest,
+                ),
               ),
             ),
           ),
           const SizedBox(width: 8),
-          Text('${(f * 100).round()} % ocupado', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+          Flexible(
+            child: Text(
+              '${(f * 100).round()} % ocupado',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+            ),
+          ),
         ],
       ),
     );

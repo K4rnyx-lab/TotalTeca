@@ -595,10 +595,12 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       final estilo = Theme.of(context).textTheme.labelLarge;
       final escala = MediaQuery.textScalerOf(context);
       var nivel = 0;
-      while (nivel < 2 && anchoBarra(botones, nivel, estilo, escala) > caja.maxWidth - 16) {
+      // Margen de sobra: el cálculo es aproximado (con letra grande se quedaba corto).
+      final util = caja.maxWidth - 56;
+      while (nivel < 2 && anchoBarra(botones, nivel, estilo, escala) > util) {
         nivel++;
       }
-      final cabe = anchoBarra(botones, nivel, estilo, escala) <= caja.maxWidth - 16;
+      final cabe = anchoBarra(botones, nivel, estilo, escala) <= util;
       final fila = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         child: Row(mainAxisSize: MainAxisSize.min, children: botones),
