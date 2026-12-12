@@ -1,74 +1,72 @@
-// TotalTeca 2026 – zona con desplazamiento vertical que también se mueve arrastrando con el ratón,
-// como en los navegadores: arrastrar SOBRE un texto lo selecciona (y si se llega al borde, sigue
-// solo); arrastrar desde un hueco (márgenes, entre filas, la carátula) mueve el contenido. La rueda
-// y la barra de desplazamiento funcionan como siempre.
-import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart';
+// TotalTeca 2026 – zona con desplazamiento vertical que también se mueve arrastrando desde un [AsaArrastre]
+// (p. ej. la carátula). Dentro de una SelectionArea, arrastrar desde cualquier otro sitio selecciona el
+// texto (y al llegar al borde sigue solo). La rueda y la barra de desplazamiento funcionan como siempre.
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:material_ui/material_ui.dart';
 
 class DesplazableArrastrando extends StatefulWidget {
-  const DesplazableArrastrando({super.key, required this.child, this.controller});
+  const DesplazableArrastrando({super.key, required this.child});
   final Widget child;
-  final ScrollController? controller;
 
   @override
   State<DesplazableArrastrando> createState() => _DesplazableArrastrandoState();
 }
 
-/// Franja de la derecha donde está la barra de desplazamiento: ahí no se arrastra el contenido.
-const _franjaBarra = 18.0;
-
 class _DesplazableArrastrandoState extends State<DesplazableArrastrando> {
-  ScrollController? _propio;
-  ScrollController get _c => widget.controller ?? (_propio ??= ScrollController());
-  int? _puntero;
+  final _c = ScrollController();
 
   @override
   void dispose() {
-    _propio?.dispose();
+    _c.dispose();
     super.dispose();
   }
 
-  /// ¿Hay bajo el puntero algo que use el arrastre: texto seleccionable, un campo, un botón…?
-  bool _ocupado(PointerDownEvent ev) {
-    final r = HitTestResult();
-    WidgetsBinding.instance.hitTestInView(r, ev.position, View.of(context).viewId);
-    for (final h in r.path) {
-      final t = h.target;
-      if (t is RenderEditable) return true; // SelectableText y campos de texto
-      if (t is RenderParagraph && t.registrar != null) return true; // texto dentro de una SelectionArea
-      if (t is RenderMouseRegion && t.cursor == SystemMouseCursors.click) return true; // botones, enlaces, estrellas
-    }
-    return false;
-  }
+  @override
+  Widget build(BuildContext context) => _Ambito(
+    controller: _c,
+    child: SingleChildScrollView(controller: _c, child: widget.child),
+  );
+}
 
-  void _abajo(PointerDownEvent ev) {
-    if (ev.kind != PointerDeviceKind.mouse || ev.buttons != kPrimaryButton || !_c.hasClients) return;
-    final caja = context.findRenderObject() as RenderBox;
-    if (caja.globalToLocal(ev.position).dx > caja.size.width - _franjaBarra) return;
-    if (_ocupado(ev)) return;
-    setState(() => _puntero = ev.pointer);
-  }
+class _Ambito extends InheritedWidget {
+  const _Ambito({required this.controller, required super.child});
+  final ScrollController controller;
+  @override
+  bool updateShouldNotify(_Ambito old) => old.controller != controller;
+}
 
-  void _mover(PointerMoveEvent ev) {
-    if (ev.pointer != _puntero || !_c.hasClients) return;
-    final p = _c.position;
-    _c.jumpTo((p.pixels - ev.delta.dy).clamp(p.minScrollExtent, p.maxScrollExtent));
-  }
+/// Lo que hay dentro no se selecciona: arrastrarlo mueve el [DesplazableArrastrando] que lo contiene.
+class AsaArrastre extends StatefulWidget {
+  const AsaArrastre({super.key, required this.child});
+  final Widget child;
 
-  void _fin(PointerEvent ev) {
-    if (ev.pointer == _puntero) setState(() => _puntero = null);
+  @override
+  State<AsaArrastre> createState() => _AsaArrastreState();
+}
+
+class _AsaArrastreState extends State<AsaArrastre> {
+  bool _arrastrando = false;
+
+  void _mover(DragUpdateDetails d) {
+    final c = context.getInheritedWidgetOfExactType<_Ambito>()?.controller;
+    if (c == null || !c.hasClients) return;
+    final p = c.position;
+    c.jumpTo((p.pixels - d.delta.dy).clamp(p.minScrollExtent, p.maxScrollExtent));
   }
 
   @override
-  Widget build(BuildContext context) => Listener(
-    onPointerDown: _abajo,
-    onPointerMove: _mover,
-    onPointerUp: _fin,
-    onPointerCancel: _fin,
-    child: MouseRegion(
-      cursor: _puntero == null ? MouseCursor.defer : SystemMouseCursors.grabbing,
-      child: SingleChildScrollView(controller: _c, child: widget.child),
+  Widget build(BuildContext context) => MouseRegion(
+    cursor: _arrastrando ? SystemMouseCursors.grabbing : SystemMouseCursors.grab,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      // El contenido sigue al ratón desde que se pulsa (sin perder los primeros píxeles).
+      dragStartBehavior: DragStartBehavior.down,
+      // Gana al arrastre de la selección (está más dentro), así que aquí no se selecciona nada.
+      onPanStart: (_) => setState(() => _arrastrando = true),
+      onPanUpdate: _mover,
+      onPanEnd: (_) => setState(() => _arrastrando = false),
+      onPanCancel: () => setState(() => _arrastrando = false),
+      child: SelectionContainer.disabled(child: widget.child),
     ),
   );
 }

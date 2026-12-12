@@ -289,6 +289,8 @@ grupo (`columnasUnidades`, util/columnas.dart); `abrirInforme` común a Informes
 marcadores (`pw.Outline` con nombre propio, pageMode outlines); aviso «Conserva tus catálogos originales» al arrancar
 (`avisoOriginales`) y «Copia con fecha» (`guardarCopiaConFecha`, «Nombre (dd-mm-aaaa).tteca»; luego se trabaja en la copia).
 Siguiente: el usuario prueba la portable («Portable con los arreglos de la n201», final de docs/pruebas-portable.md).
+Decisión del usuario (12/12/2026): el inglés es lo ÚLTIMO que se añade a la versión de Windows (portable e instalable
+finales); antes, casillas al pasar el ratón (pedidas ya, junto con los arreglos de la n213), tutorial e instalador.
 Regla del usuario (12/12/2026): ningún separador ↕ ↔ puede llevar un panel más allá del borde de su ventana o del programa (prueba app/test/divisores_borde_test.dart).
 Hecho (11-12/12/2026, noche): carpetas del sistema (System Volume Information, papeleras…) no se leen salvo casilla
 «Incluir las carpetas del sistema» (`tt_set_include_system`, ajuste `incluir_sistema`); informes de Estadísticas con los
