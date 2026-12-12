@@ -46,6 +46,15 @@ En las filas de los grupos solo se rellenan nombre, usado, tipo, fecha y archivo
 
 - **Ctrl+clic** añade o quita una fila; **Mayús+clic** elige desde la última hasta esa.
 - El botón **Seleccionar** muestra casillas en cada fila para marcar con comodidad.
+- **Casillas al pasar el ratón** (como «Casillas de elementos» del Explorador de Windows): en el botón del tema (arriba a la derecha), marca **Casillas al pasar el ratón por la lista**. Desde entonces, sin pulsar **Seleccionar**, la casilla sale en la fila que tiene el ratón encima, en la fila elegida y en las marcadas. Las demás filas quedan limpias.
+
+**Ejemplo: marcar dos discos con las casillas al pasar el ratón.**
+
+1. Activa **Casillas al pasar el ratón por la lista** en el menú del tema.
+2. En el árbol, pulsa sobre un grupo. En la lista salen sus discos.
+3. Haz un clic normal sobre el primer disco: queda elegido y se ve su casilla.
+4. Pasa el ratón por otro disco: aparece su casilla. Márcala. Ahora están marcados los dos (el elegido también cuenta).
+5. Para desmarcar uno, quita su casilla; un clic normal en otra fila deja solo esa.
 - Un clic simple en una fila, o en el hueco vacío, quita la selección de varias filas (como en el Explorador de Windows).
 - Con varias filas elegidas, el botón derecho actúa sobre todas (etiquetas, valoración, eliminar, informe…).
 

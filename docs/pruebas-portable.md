@@ -586,3 +586,25 @@ Anota en cada punto **Bien** o lo que falle, con los pasos para que vuelva a pas
 16. Abre el catálogo donde renombraste pistas de CD de audio con MusicBrainz («01 - Título»): las pistas deben llevar
     la **nota musical**, no el icono de documento (arreglado el 12/12/2026).
 17. En la ayuda (F1), busca «carátula» y «copia con fecha»: salen los apartados nuevos, paso a paso.
+
+## Portable con la selección completa y las casillas al pasar el ratón (12/12/2026, noche): qué probar
+
+Repite primero lo que salió mal en la n213 (puntos 7 y 9) y lo que aún no habías visto:
+
+1. **Propiedades** (Alt+Intro) de un CD de audio: pulsa sobre el primer dato (por ejemplo «Álbum») y arrastra hasta
+   las pistas o hasta abajo: se selecciona **todo el texto de la ventana a la vez** (nombres y valores). Ctrl+C y
+   pégalo en el Bloc de notas. **Ctrl+A** selecciona toda la ventana. Arrastrar desde la carátula sigue desplazando.
+2. **Guardar carátula…**: propone «Artista - Álbum - Año (Grande).jpg». Elige Mediana + PNG y guárdala; cierra el
+   programa, vuelve a abrir Guardar carátula: siguen marcadas **Mediana** y **PNG**.
+3. **Ayuda (F1)**: arrastra sobre un párrafo, Ctrl+C y pégalo en el Bloc de notas. Ctrl+A selecciona todo el tema.
+   Los enlaces (palabras subrayadas) se siguen abriendo con un clic. Busca «carátula» y «copia con fecha»: salen los
+   apartados nuevos (el punto 17 de la lista anterior).
+4. **Casillas al pasar el ratón**: botón del tema (arriba a la derecha) → marca **Casillas al pasar el ratón por la
+   lista**. Pulsa un grupo: en la lista no hay casillas hasta pasar el ratón por una fila. Haz un clic normal en un
+   disco (se ve su casilla), pasa a otro y marca su casilla: quedan **los dos** marcados. Al apartar el ratón siguen
+   viéndose sus casillas; las demás filas, limpias. Un clic normal en otra fila deja solo esa. Repite dentro de una
+   unidad, con archivos. Desmárcala en el menú y comprueba que vuelve a ser como antes (el botón **Seleccionar** sigue
+   mostrando todas las casillas).
+5. Menú del tema: **Recordar al arrancar cómo conservar los originales** vuelve a mostrar el aviso al arrancar.
+6. **Informes**: «Abrir el informe al terminar» se ve abajo, junto a «Crear informe», sin desplazar nada.
+

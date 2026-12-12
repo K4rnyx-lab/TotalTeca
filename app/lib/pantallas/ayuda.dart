@@ -207,7 +207,11 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                   child: SingleChildScrollView(
                     controller: _scroll,
                     padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-                    child: ContenidoAyuda(tema: _tema, irA: _irA),
+                    // Todo el texto del tema se puede seleccionar arrastrando y copiar (Ctrl+C);
+                    // Ctrl+A selecciona el tema entero. Los enlaces siguen funcionando con un clic.
+                    child: SelectionArea(
+                      child: ContenidoAyuda(tema: _tema, irA: _irA),
+                    ),
                   ),
                 ),
               ),
