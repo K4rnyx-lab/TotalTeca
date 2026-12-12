@@ -308,3 +308,4 @@ puntos); luego inglés, casillas al pasar el ratón, tutorial e instalador, cada
 Esc (12/12/2026, pedido por el usuario): fuera del catálogo quita las marcas y luego vuelve al catálogo; en el catálogo quita las marcas,
 luego cada Esc sube un nivel plegando el árbol (`recogerUnNivel`) hasta dejar solo los catálogos plegados, y otro deja el árbol sin nada
 elegido (`sinSeleccion`). La flecha «Subir un nivel» no pliega.
+Confirmado por el usuario (12/12/2026): sin Windows 7 ni XP, tampoco como edición aparte en el futuro; solo Windows 10/11.
