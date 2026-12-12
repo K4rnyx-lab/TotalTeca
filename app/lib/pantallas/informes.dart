@@ -628,16 +628,6 @@ class _VistaInformesState extends State<VistaInformes> {
                   ],
                 ],
                 const SizedBox(height: 24),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: e.ajustes.abrirInforme,
-                  onChanged: (v) => setState(
-                    () => e.ajustes
-                      ..abrirInforme = v ?? true
-                      ..guardar(),
-                  ),
-                  title: const Text('Abrir el informe al terminar'),
-                ),
               ],
             ),
           ),
@@ -646,11 +636,41 @@ class _VistaInformesState extends State<VistaInformes> {
             padding: const EdgeInsets.all(12),
             child: BarraAdaptable(
               ocultable: true,
+              // Con la casilla y los botones, todo en una línea solo con sitio de sobra; si no, los botones
+              // bajan de línea (y el texto de explicación no se muestra).
+              anchoMinimo: 1050,
               principal: Text(
                 'Tamaños legibles y caracteres originales (tildes, ñ…) en todos los formatos.',
                 style: TextStyle(color: cs.onSurfaceVariant),
               ),
               acciones: [
+                // Siempre a la vista, junto a «Crear informe» (antes había que bajar hasta el final del panel).
+                InkWell(
+                  borderRadius: BorderRadius.circular(6),
+                  onTap: () => setState(
+                    () => e.ajustes
+                      ..abrirInforme = !e.ajustes.abrirInforme
+                      ..guardar(),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Checkbox(
+                          value: e.ajustes.abrirInforme,
+                          onChanged: (v) => setState(
+                            () => e.ajustes
+                              ..abrirInforme = v ?? true
+                              ..guardar(),
+                          ),
+                        ),
+                        const Flexible(child: Text('Abrir el informe al terminar')),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 if (_tipo == 'seleccion') ...[
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
