@@ -57,3 +57,33 @@ ColumnaArchivos? columnaArchivos(String id) {
 /// «RHSA» como en las propiedades de Windows (solo lectura, oculto, sistema, archivo).
 String atributosLegibles(int a) =>
     [if (a & 1 != 0) 'R', if (a & 2 != 0) 'H', if (a & 4 != 0) 'S', if (a & 32 != 0) 'A'].join();
+
+/// Columnas de la lista de un grupo (sus subgrupos y unidades). En las filas de grupos solo se
+/// rellenan Nombre, Usado, Tipo, Fecha y Archivos.
+const columnasUnidadesDisponibles = <ColumnaArchivos>[
+  ColumnaArchivos('nombre', 'Nombre', 'Básicas', ancho: 340),
+  ColumnaArchivos('tamano', 'Usado', 'Básicas', ancho: 100, derecha: true),
+  ColumnaArchivos('tipo', 'Tipo', 'Básicas', ancho: 220),
+  ColumnaArchivos('fecha', 'Catalogada / cambio', 'Básicas', ancho: 170),
+  ColumnaArchivos('archivos', 'Archivos', 'Básicas', ancho: 90, derecha: true),
+  ColumnaArchivos('carpetas', 'Carpetas', 'Básicas', ancho: 90, derecha: true),
+  ColumnaArchivos('capacidad', 'Capacidad', 'Disco', ancho: 100, derecha: true),
+  ColumnaArchivos('libre', 'Libre', 'Disco', ancho: 100, derecha: true),
+  ColumnaArchivos('etiqueta', 'Etiqueta del volumen', 'Disco', ancho: 150),
+  ColumnaArchivos('serie', 'Número de serie', 'Disco', ancho: 120),
+  ColumnaArchivos('sistema', 'Sistema de archivos', 'Disco', ancho: 120),
+  ColumnaArchivos('codigo_barras', 'Código de barras', 'Disco', ancho: 130),
+  ColumnaArchivos('valoracion', 'Valoración', 'Del catálogo', ancho: 100),
+  ColumnaArchivos('etiquetas', 'Etiquetas', 'Del catálogo', ancho: 180),
+  ColumnaArchivos('ubicacion', 'Ubicación', 'Del catálogo', ancho: 150),
+  ColumnaArchivos('notas', 'Notas', 'Del catálogo', ancho: 200),
+];
+
+const columnasUnidadesPorDefecto = ['nombre', 'tamano', 'tipo', 'fecha'];
+
+ColumnaArchivos? columnaUnidades(String id) {
+  for (final c in columnasUnidadesDisponibles) {
+    if (c.id == id) return c;
+  }
+  return null;
+}
