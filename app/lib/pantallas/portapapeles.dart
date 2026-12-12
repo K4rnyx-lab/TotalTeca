@@ -147,7 +147,7 @@ Future<void> _duplicar(BuildContext context, EstadoApp e, Arrastre o, Nodo desti
   Unidad? juntarCon;
   var nombreCopia = esGrupo ? '' : o.texto;
   if (!esGrupo && unidadConNombre(c, grupo, o.texto) != null) {
-    final r = await nombreSinChoque(context, c, grupo, o.texto, donde, juntar: true);
+    final r = await nombreSinChoque(context, c, grupo, o.texto, donde, juntar: true, salvo: (o.nodo as NodoUnidad).id);
     if (r == null || !context.mounted) return;
     juntarCon = r.juntarCon;
     nombreCopia = r.nombre;

@@ -27,13 +27,13 @@ const explicacionJuntar =
     'reciente; lo demás se añade. Los archivos de tus discos no se tocan.';
 
 /// Unidad de [c] llamada [nombre] (sin distinguir mayúsculas) en [grupo] (null = «Sin grupo»).
-Unidad? unidadConNombre(Catalogo c, int? grupo, String nombre) {
+Unidad? unidadConNombre(Catalogo c, int? grupo, String nombre, {int? salvo}) {
   final us = c.unidades();
   final gs = c.grupos();
   final conGrupo = {for (final g in gs) ...g.unidadesDirectas};
   final ids = grupo == null ? null : gs.where((g) => g.id == grupo).expand((g) => g.unidadesDirectas).toSet();
   for (final u in us) {
-    if (u.nombre.toLowerCase() != nombre.toLowerCase()) continue;
+    if (u.id == salvo || u.nombre.toLowerCase() != nombre.toLowerCase()) continue;
     if (ids == null ? !conGrupo.contains(u.id) : ids.contains(u.id)) return u;
   }
   return null;
