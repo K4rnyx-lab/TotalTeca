@@ -516,3 +516,5 @@ Anota en cada punto **Bien** o lo que falle, con los pasos para que vuelva a pas
   Grande (1200 px) u Original y formato JPG o PNG. Conservar los originales → las dos propuestas: aviso la primera vez
   que se abre el programa (con «No volver a mostrar») y botón «Guardar como copia con fecha…» en la ventana de guardar
   al cerrar (propone «Nombre (12-12-2026).tteca»).
+- Fallo visto al arrancar: al volver a abrir los catálogos de la última vez, con el segundo preguntaba «Ya hay catálogos
+  abiertos» → arreglado: los de la última vez se abren sin preguntar (un catálogo pasado al programa sí pregunta).

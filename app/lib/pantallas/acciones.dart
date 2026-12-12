@@ -332,7 +332,8 @@ Future<void> nuevoCatalogo(BuildContext context, EstadoApp estado) async {
 }
 
 /// Abre un catálogo junto a los que ya están abiertos (salen todos en el árbol).
-Future<void> abrirCatalogo(BuildContext context, EstadoApp estado, [String? ruta]) async {
+/// [alArrancar]: se están volviendo a abrir los catálogos de la última vez; no se pregunta nada.
+Future<void> abrirCatalogo(BuildContext context, EstadoApp estado, [String? ruta, bool alArrancar = false]) async {
   ruta ??= (await openFile(acceptedTypeGroups: _tiposCatalogo))?.path;
   if (ruta == null || !context.mounted) return;
   if (!File(ruta).existsSync()) {
@@ -340,7 +341,9 @@ Future<void> abrirCatalogo(BuildContext context, EstadoApp estado, [String? ruta
     return;
   }
   final r = ruta;
-  if (estado.sesionDe(r) == null && (!await antesDeAbrirOtro(context, estado, p.basename(r)) || !context.mounted)) {
+  if (!alArrancar &&
+      estado.sesionDe(r) == null &&
+      (!await antesDeAbrirOtro(context, estado, p.basename(r)) || !context.mounted)) {
     return;
   }
   if (await _intentar(context, () => estado.enTarea('Abriendo ${p.basename(r)}…', () => estado.abrir(r))) &&
