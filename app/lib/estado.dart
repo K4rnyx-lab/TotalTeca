@@ -106,6 +106,9 @@ class Ajustes {
   /// Al leer unidades, incluir System Volume Information, papeleras y demás carpetas del sistema.
   bool incluirSistema = false;
 
+  /// Casilla «Abrir el informe al terminar» (la misma en Informes, Estadísticas y Duplicados).
+  bool abrirInforme = true;
+
   /// Apartados que se ven en Estadísticas y salen en su informe (bits, ver [apartadosEstadisticas]).
   int apartadosEstadisticas = 0x7f;
 
@@ -203,6 +206,7 @@ class Ajustes {
           ((j['nivel_multimedia'] as num?)?.toInt() ?? ((j['leer_multimedia'] as bool? ?? true) ? 2 : 0)).clamp(0, 2);
       a.musicBrainz = j['musicbrainz'] as bool? ?? true;
       a.incluirSistema = j['incluir_sistema'] as bool? ?? false;
+      a.abrirInforme = j['abrir_informe'] as bool? ?? true;
       final ap = (j['apartados_estadisticas'] as num?)?.toInt() ?? 0x7f;
       a.apartadosEstadisticas = ap & 0x7f == 0 ? 0x7f : ap & 0x7f;
       a.panelUnidades = j['panel_unidades'] as bool? ?? true;
@@ -326,6 +330,7 @@ class Ajustes {
           'nivel_multimedia': nivelMultimedia,
           'musicbrainz': musicBrainz,
           'incluir_sistema': incluirSistema,
+          'abrir_informe': abrirInforme,
           'apartados_estadisticas': apartadosEstadisticas,
           'panel_unidades': panelUnidades,
           'unidades_por_espacio_libre': unidadesPorEspacioLibre,
@@ -435,7 +440,7 @@ class BusquedaDuplicados {
 
   /// Últimas opciones del informe.
   String formatoInforme = 'xlsx';
-  bool arbolInforme = true, abrirInforme = true;
+  bool arbolInforme = true;
 
   /// Vuelve a las opciones de siempre y quita el resultado (las del informe se mantienen).
   void limpiar() {

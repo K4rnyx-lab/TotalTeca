@@ -148,7 +148,6 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
     final c = e.catalogo;
     if (c == null) return;
     var formato = s.formatoInformeEstadisticas;
-    var abrir = true;
     final crear = await showDialog<bool>(
       context: context,
       builder: (d) => StatefulBuilder(
@@ -193,8 +192,12 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
                 const SizedBox(height: 8),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
-                  value: abrir,
-                  onChanged: (v) => ponerEstado(() => abrir = v ?? true),
+                  value: e.ajustes.abrirInforme,
+                  onChanged: (v) => ponerEstado(
+                    () => e.ajustes
+                      ..abrirInforme = v ?? true
+                      ..guardar(),
+                  ),
                   title: const Text('Abrir el informe al terminar'),
                 ),
               ],
@@ -240,7 +243,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
         temporal?.deleteSync(recursive: true);
       } catch (_) {}
     }
-    if (mounted) await avisarInformeCreado(context, e, ruta, abrir: abrir);
+    if (mounted) await avisarInformeCreado(context, e, ruta, abrir: e.ajustes.abrirInforme);
   }
 
   @override
