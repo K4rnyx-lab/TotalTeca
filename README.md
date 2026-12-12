@@ -5,7 +5,7 @@ lo que tienes en tus discos duros, pendrives, tarjetas, CD, DVD y Blu-ray: carpe
 la música y los vídeos, sus datos. Así sabes qué hay en cada disco y encuentras cualquier archivo aunque ese disco no
 esté conectado. Solo **lee** tus discos: nunca borra, mueve ni cambia nada en ellos.
 
-**Creado por KnX, junto con Claude (Anthropic).** Versión 1.0.0.
+**Creado por KnX & Claude (Anthropic).** Versión 1.0.0.
 
 ## Qué hace
 

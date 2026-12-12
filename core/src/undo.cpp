@@ -1,4 +1,4 @@
-// TotalTeca 2026 – deshacer y rehacer (ver undo.hpp). Creado por KnX junto con Claude (Anthropic).
+// TotalTeca 2026 – deshacer y rehacer (ver undo.hpp). Creado por KnX & Claude (Anthropic).
 #include "totalteca/undo.hpp"
 
 #include <sqlite3.h>

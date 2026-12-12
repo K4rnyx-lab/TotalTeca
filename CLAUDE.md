@@ -306,7 +306,9 @@ ayuda reescrita paso a paso (con ejemplos y nombres de botones comprobados) y ca
 estable en Windows. Siguiente: el usuario prueba la portable (docs/pruebas-portable.md, «Portable del 12/12/2026», 22
 puntos); luego inglés, casillas al pasar el ratón, tutorial e instalador, cada bloque en una sesión nueva (ahorra uso).
 Tutorial inicial hecho (12/12/2026, decisiones en docs/pendiente-1.0.md): visita guiada de 10 pasos sobre la ventana
-real (`pantallas/tutorial.dart`: velo con hueco, globo que nunca sale de la ventana; zonas marcadas con
+real (`pantallas/tutorial.dart`: velo con hueco y halo, recuadro siempre en el centro con flecha curva ámbar hacia la zona,
+pasos 2 y 3 en dos tiempos (recuadro y luego la zona con mensaje, «Volver a leer»), sin desplazamiento: si un recuadro no
+cabe, todos se reducen con la misma escala; zonas marcadas con
 `zonaVisita('id', …)`; si se envuelve un botón de la barra, `anchoBarra` mira dentro del KeyedSubtree). Sale sola si no
 había ajustes (`tutorial_visto`; `Ajustes.enMemoria` = ya visto) y con «Ver el tutorial» en Inicio y en la Ayuda. Sin
 catálogo, usa `assets/tutorial/Catálogo de ejemplo.tteca` (datos inventados; se rehace con test/ejemplo_tutorial_test.dart
@@ -318,3 +320,4 @@ elegido (`sinSeleccion`). La flecha «Subir un nivel» no pliega.
 Confirmado por el usuario (12/12/2026): sin Windows 7 ni XP, tampoco como edición aparte en el futuro; solo Windows 10/11.
 Esc con «Seleccionar» pulsado: lo apaga antes que nada en cualquier pantalla (salvo cambiando un nombre). El programa empieza maximizado (12/12/2026).
 Pruebas de la portable cerradas con la n230 (12/12/2026). Siguiente: tutorial inicial y luego instalador, en una sesión nueva.
+Crédito (12/12/2026, pedido por el usuario): «Creado por KnX & Claude (Anthropic)» en todas partes. Léeme.txt (distribucion/) va en la portable.

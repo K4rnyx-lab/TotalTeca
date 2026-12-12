@@ -1,6 +1,6 @@
 ﻿TotalTeca 2026 – Catalogador Y Gestor Multimedia
 Versión 1.0.0 · Para Windows 10 y 11 de 64 bits
-Creado por KnX, junto con Claude (Anthropic). Gratuito para uso personal.
+Creado por KnX & Claude (Anthropic). Gratuito para uso personal.
 
 ======================================================================
  QUÉ ES
@@ -114,7 +114,7 @@ juegos.
  CRÉDITOS Y AVISO LEGAL
 ======================================================================
 
-TotalTeca 2026 está creado por KnX, junto con Claude (Anthropic).
+TotalTeca 2026 está creado por KnX & Claude (Anthropic).
 Es gratuito para uso personal. Se ofrece tal cual, sin garantías de
 ningún tipo: haz copias de seguridad de tus catálogos.
 

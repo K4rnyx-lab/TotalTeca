@@ -185,7 +185,7 @@ class Inicio extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: 12,
                     children: [
-                      Text('Creado por KnX, junto con Claude (Anthropic).', style: t.bodySmall),
+                      Text('Creado por KnX & Claude (Anthropic).', style: t.bodySmall),
                       // La visita guiada del primer arranque, otra vez.
                       TextButton.icon(
                         style: TextButton.styleFrom(visualDensity: VisualDensity.compact),

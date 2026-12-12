@@ -1,5 +1,5 @@
 // TotalTeca 2026 – deshacer y rehacer cambios del catálogo (Ctrl+Z / Ctrl+Y).
-// Creado por KnX junto con Claude (Anthropic).
+// Creado por KnX & Claude (Anthropic).
 //
 // Unos disparadores temporales anotan, por cada fila que cambia, la orden SQL que la
 // devuelve a como estaba. Las anotaciones van a un archivo aparte, junto a la copia de

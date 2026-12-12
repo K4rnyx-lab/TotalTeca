@@ -696,26 +696,32 @@ Todo BIEN. Pedidos, hechos:
   quita marcas, sube y pliega el árbol y deja todo en blanco; con F2, Esc solo cancela el cambio de nombre.
 - Fase de pruebas de la portable CERRADA. Siguiente: tutorial inicial y luego instalador (en una sesión nueva).
 
-## Tutorial inicial (12/12/2026): qué probar en la portable siguiente
+## Tutorial inicial y Léeme (12/12/2026): qué probar en la portable siguiente
 
 Visita guiada de 10 pasos (decisiones del usuario en docs/pendiente-1.0.md). Para ver el primer arranque, descomprime
 la portable en una carpeta nueva **sin otras carpetas TotalTeca\* al lado** (si no, coge los ajustes de la anterior
 y la visita no sale sola, como se decidió).
 
-1. Primer arranque: se oscurece la ventana y sale «Paso 1 de 10 · Bienvenido a TotalTeca 2026». Después de la visita
-   sale el aviso de conservar los originales (como antes).
-2. Pasos 2 y 3: se ven con borde naranja las cuatro tarjetas de Inicio y luego «Unidades conectadas».
-3. «Siguiente» en el paso 3: se abre «Catálogo de ejemplo» (Fotos y vídeos 2024 elegida). Pasos 4 a 10: barra de
-   módulos, árbol, lista y ficha, «Añadir unidad», «Buscar», «Guardar» y el botón «?» de la ayuda. El recuadro
-   nunca se sale de la ventana ni tapa el botón que señala.
-4. En el paso 5, «Anterior» dos veces: vuelve a Inicio y el catálogo de ejemplo se cierra. Las flechas → y ← del
-   teclado hacen lo mismo que «Siguiente» y «Anterior». Los clics en la ventana no hacen nada mientras dura.
-5. Esc en cualquier paso cierra la visita (y el ejemplo, sin preguntar).
-6. «Terminar»: el ejemplo se cierra sin preguntar si guardar y no aparece en «Catálogos recientes». Cierra y abre
+1. Primer arranque: se oscurece la ventana y sale en el centro «Paso 1 de 10 · Bienvenido a TotalTeca 2026». Después
+   de la visita sale el aviso de conservar los originales (como antes).
+2. El recuadro de cada paso está SIEMPRE en el centro y no se mueve; la zona explicada se ve con halo naranja y una
+   flecha curva naranja que sale del recuadro hacia ella.
+3. Pasos 2 y 3 (en dos tiempos): primero el recuadro; con «Siguiente» desaparece y se ven las cuatro tarjetas de
+   Inicio (paso 2) o «Unidades conectadas» (paso 3) resaltadas, con un mensaje naranja corto y los botones «Volver a
+   leer» (vuelve al recuadro) y «Siguiente».
+4. «Siguiente» en el paso 3: se abre «Catálogo de ejemplo» (Fotos y vídeos 2024 elegida). Pasos 4 a 10: barra de
+   módulos, árbol, lista y ficha (el 6, en el centro sobre la lista), «Añadir unidad», «Buscar», «Guardar» y el «?».
+5. Ventana pequeña (sin maximizar, unos 800×600): todos los recuadros se ven un poco más pequeños, todos igual, sin
+   barra de desplazamiento y sin tapar el botón que señalan.
+6. «Anterior» y las flechas ← → del teclado; Intro = «Siguiente». Volviendo a Inicio, el ejemplo se cierra. Los clics
+   en la ventana no hacen nada mientras dura.
+7. Esc en cualquier paso cierra la visita (y el ejemplo, sin preguntar).
+8. «Terminar»: el ejemplo se cierra sin preguntar si guardar y no aparece en «Catálogos recientes». Cierra y abre
    el programa: la visita ya no sale sola y el ejemplo no se abre.
-7. Con un catálogo tuyo abierto: Inicio → «Ver el tutorial» (abajo, junto a «Creado por KnX…»). En el paso 4 dice
-   «Seguimos sobre tu catálogo «…»» y no abre el ejemplo. Al terminar vuelves al catálogo y no hay cambios sin
-   guardar.
-8. F1 → «Ver el tutorial» (arriba a la derecha de la ayuda): se cierra la ayuda y empieza la visita.
-9. Con la ventana pequeña (sin maximizar, unos 800×600): repite unos pasos; todo se ve.
-10. Ayuda → «Bienvenida» → apartado «El tutorial (visita guiada)» con su captura; lo mismo en el manual PDF.
+9. Con un catálogo tuyo abierto: Inicio → «Ver el tutorial» (abajo, junto a «Creado por KnX & Claude (Anthropic).»).
+   Sigue sobre tu catálogo, no abre el ejemplo; al terminar vuelves a él sin cambios sin guardar.
+10. F1 → «Ver el tutorial» (arriba a la derecha de la ayuda): se cierra la ayuda y empieza la visita.
+11. Ayuda → «Bienvenida» → apartado «El tutorial (visita guiada)» con su captura; lo mismo en el manual PDF.
+12. En la carpeta de la portable hay un «Léeme.txt» que se abre bien con el Bloc de notas (acentos y ñ correctos).
+13. «Creado por KnX & Claude (Anthropic)» en Inicio, en la cabecera de la Ayuda, en la portada del manual PDF y en
+    el Léeme.txt; en el .exe: botón derecho → Propiedades → Detalles → Copyright.

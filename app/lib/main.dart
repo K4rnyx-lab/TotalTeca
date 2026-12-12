@@ -1,5 +1,5 @@
 // TotalTeca 2026 – Catalogador Y Gestor Multimedia.
-// Creado por KnX, junto con Claude (Anthropic).
+// Creado por KnX & Claude (Anthropic).
 import 'package:material_ui/material_ui.dart';
 
 import 'estado.dart';
