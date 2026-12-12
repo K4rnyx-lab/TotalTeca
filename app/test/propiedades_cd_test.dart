@@ -2,6 +2,7 @@
 // puede seleccionar y, desde un hueco, se desplaza arrastrando con el ratón (punto 23).
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:totalteca/pantallas/propiedades.dart';
@@ -66,7 +67,14 @@ Future<void> _abrir(WidgetTester tester, Size tamano) async {
                         portada: 'http://localhost:1/no.jpg',
                         alGuardarCaratula: () {},
                         // Lo que ocupa el editor de valoración, etiquetas y notas.
-                        extra: const SizedBox(height: 260, width: double.infinity),
+                        extra: const SizedBox(
+                          height: 260,
+                          width: double.infinity,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [Text('Valoración'), Text('Etiquetas')],
+                          ),
+                        ),
                       ),
                       actions: [TextButton(onPressed: () {}, child: const Text('Cerrar'))],
                     ),
@@ -152,6 +160,18 @@ void main() {
     // Al copiar, cada nombre separado de su valor por un tabulador y cada dato en su línea.
     expect(_seleccion, contains('Álbum\tThe Dark Side of the Moon'));
     expect(_seleccion, contains('\nArtista\tPink Floyd'));
+  });
+
+  testWidgets('Propiedades: Ctrl+A copia también la valoración y lo de abajo, cada cosa en su línea', (tester) async {
+    await _abrir(tester, const Size(1920, 1040));
+    await tester.tapAt(tester.getCenter(find.text('Álbum')));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(_seleccion, contains('\nValoración\nEtiquetas'));
+    expect(_seleccion, isNot(contains('Valoración\tEtiquetas')));
     expect(find.text('Guardar carátula…'), findsOneWidget);
   });
 }

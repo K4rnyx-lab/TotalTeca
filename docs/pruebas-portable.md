@@ -636,3 +636,18 @@ Todo BIEN salvo estos detalles, ya arreglados para la siguiente portable:
    derecha del panel. Pasa el ratón por «Calc (.ods)»: sale «LibreOffice Calc (.ods)». Igual en Estadísticas
    («Crear informe…») y Duplicados.
 
+## Resultados de la n221 (12/12/2026) y arreglos
+
+Todo BIEN salvo dos detalles, arreglados:
+
+- Propiedades: al copiar, la valoración, etiquetas y notas salían pegadas a la última pista (la zona con
+  desplazamiento juntaba el texto; ahora `DesplazableArrastrando` lleva dentro un `TextoSeparado`).
+- Ayuda: al cambiar de tema se quedaba la selección del anterior (ahora cada tema empieza sin selección).
+
+## Portable siguiente: qué probar
+
+1. Propiedades de un CD de audio: Ctrl+A, Ctrl+C y pégalo en el Bloc de notas: después de la última pista, en
+   líneas aparte, Valoración, Etiquetas y Notas.
+2. Ayuda (F1): selecciona un trozo, pulsa un enlace o elige otro tema en el índice: el tema nuevo sale sin nada
+   seleccionado.
+

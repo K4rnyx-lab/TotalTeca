@@ -4,6 +4,8 @@
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:material_ui/material_ui.dart';
 
+import 'texto_separado.dart';
+
 class DesplazableArrastrando extends StatefulWidget {
   const DesplazableArrastrando({super.key, required this.child});
   final Widget child;
@@ -24,7 +26,11 @@ class _DesplazableArrastrandoState extends State<DesplazableArrastrando> {
   @override
   Widget build(BuildContext context) => _Ambito(
     controller: _c,
-    child: SingleChildScrollView(controller: _c, child: widget.child),
+    // La zona con desplazamiento junta sola el texto copiado sin separarlo: dentro, cada trozo en su línea.
+    child: SingleChildScrollView(
+      controller: _c,
+      child: TextoSeparado(child: widget.child),
+    ),
   );
 }
 

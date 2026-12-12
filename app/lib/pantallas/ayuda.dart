@@ -212,6 +212,8 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                     // Todo el texto del tema se puede seleccionar arrastrando y copiar (Ctrl+C);
                     // Ctrl+A selecciona el tema entero. Los enlaces siguen funcionando con un clic.
                     child: SelectionArea(
+                      // Otro tema empieza sin nada seleccionado (antes se quedaba la selección del anterior).
+                      key: ValueKey(_tema.id),
                       // Al copiar, cada párrafo en su línea (y las celdas de una tabla, con tabuladores).
                       child: TextoSeparado(
                         child: ContenidoAyuda(tema: _tema, irA: _irA),
