@@ -1,0 +1,129 @@
+// Propiedades de un CD de audio: con la ventana maximizada se ve todo sin barra (punto 22); el texto se
+// puede seleccionar y, desde un hueco, se desplaza arrastrando con el ratón (punto 23).
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:totalteca/pantallas/propiedades.dart';
+
+import 'fuentes_prueba.dart';
+
+/// Lo que sale en Propiedades de un CD de audio con datos de MusicBrainz (los más que puede tener).
+final _filasCd = <(String, Object)>[
+  ('Álbum', 'The Dark Side of the Moon'),
+  ('Artista', 'Pink Floyd'),
+  ('Año', '1973'),
+  ('Género', 'Rock progresivo'),
+  ('Pistas', '10 · 42:59'),
+  (
+    'Lista de pistas',
+    [for (var i = 1; i <= 14; i++) '${i.toString().padLeft(2, '0')} - Título de la pista número $i  (4:0$i)']
+        .join('\n'),
+  ),
+  ('Grupo', 'Catálogo › Música › Rock'),
+  ('Etiqueta del volumen', 'Audio CD'),
+  ('Número de serie', '8A0B5C0D'),
+  ('Sistema de archivos', 'CDDA'),
+  ('Conectada ahora', 'No (no se encuentra su número de serie)'),
+  ('Capacidad', '476,3 MB (476.302.656 bytes)'),
+  ('Usado', '476,3 MB (476.302.656 bytes) (100 %)'),
+  ('Contenido', '0 carpetas, 10 archivos'),
+  ('Añadida al catálogo', '12/12/2026 10:15'),
+  ('Última actualización', '12/12/2026 10:15'),
+  ('Archivo más reciente', 'Sin archivos con fecha'),
+  ('Ubicación física', 'Estantería del salón, balda 2'),
+  ('Prestada', 'A Juan desde el 01/12/2026, hasta el 20/12/2026'),
+  ('Código', 'CD-0042'),
+  ('Código de barras', '724352929023'),
+];
+
+Future<void> _abrir(WidgetTester tester, Size tamano) async {
+  debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+  addTearDown(() => debugDefaultTargetPlatformOverride = null);
+  tester.view.physicalSize = tamano;
+  tester.view.devicePixelRatio = 1;
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => Center(
+            child: TextButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => AlertDialog(
+                  title: const Text('Propiedades'),
+                  // La portada no carga en las pruebas: se ve el hueco del mismo tamaño.
+                  content: ContenidoPropiedades(
+                    filas: _filasCd,
+                    portada: 'http://localhost:1/no.jpg',
+                    // Lo que ocupa el editor de valoración, etiquetas y notas.
+                    extra: const SizedBox(height: 260, width: double.infinity),
+                  ),
+                  actions: [TextButton(onPressed: () {}, child: const Text('Cerrar'))],
+                ),
+              ),
+              child: const Text('abrir'),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('abrir'));
+  await tester.pumpAndSettle();
+}
+
+ScrollPosition _desplazamiento(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find.descendant(of: find.byType(ContenidoPropiedades), matching: find.byType(Scrollable)).first,
+    )
+    .position;
+
+void main() {
+  setUpAll(cargarFuentesReales);
+
+  for (final tamano in const [Size(1920, 1040), Size(1600, 860)]) {
+    testWidgets('CD de audio sin barra a ${tamano.width.toInt()}×${tamano.height.toInt()}', (tester) async {
+      addTearDown(tester.view.reset);
+      await _abrir(tester, tamano);
+      expect(_desplazamiento(tester).maxScrollExtent, 0);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('arrastrar desde un hueco desplaza; sobre un texto, no', (tester) async {
+    addTearDown(tester.view.reset);
+    await _abrir(tester, const Size(1000, 600));
+    final pos = _desplazamiento(tester);
+    expect(pos.maxScrollExtent, greaterThan(100));
+
+    // Sobre un dato: selecciona, no desplaza.
+    await tester.dragFrom(
+      tester.getCenter(find.text('Pink Floyd')),
+      const Offset(0, -80),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(pos.pixels, 0);
+
+    // Desde la carátula (un hueco sin texto): desplaza.
+    final caratula = tester.getCenter(
+      find.descendant(of: find.byType(ContenidoPropiedades), matching: find.byType(ClipRRect)).first,
+    );
+    final g = await tester.startGesture(caratula, kind: PointerDeviceKind.mouse);
+    for (var i = 0; i < 8; i++) {
+      await g.moveBy(const Offset(0, -10));
+      await tester.pump();
+    }
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(pos.pixels, closeTo(80, 1));
+  });
+
+  testWidgets('los nombres de los datos se pueden seleccionar', (tester) async {
+    addTearDown(tester.view.reset);
+    await _abrir(tester, const Size(1920, 1040));
+    expect(find.widgetWithText(SelectableText, 'Código de barras'), findsOneWidget);
+    expect(find.widgetWithText(SelectableText, '724352929023'), findsOneWidget);
+  });
+}

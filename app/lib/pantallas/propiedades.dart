@@ -9,6 +9,7 @@ import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import '../util/musicbrainz.dart';
+import 'desplazar_arrastrando.dart';
 import 'iconos.dart';
 import 'marcas.dart';
 import 'prestamos.dart' show textoPrestamo;
@@ -239,7 +240,7 @@ Widget _fila(BuildContext context, String etiqueta, Object valor, {double anchoE
       children: [
         SizedBox(
           width: anchoEtiqueta,
-          child: Text(etiqueta, style: TextStyle(color: cs.onSurfaceVariant)),
+          child: SelectableText(etiqueta, style: TextStyle(color: cs.onSurfaceVariant)),
         ),
         Expanded(
           child: valor is Future<String>
@@ -275,78 +276,92 @@ Future<void> _dialogo(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SelectableText(titulo, style: t.titleLarge, maxLines: 2),
-                Text(subtitulo, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                SelectableText(subtitulo, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
               ],
             ),
           ),
         ],
       ),
-      // Con carátula (audio, vídeo, CD de audio): la carátula fija a la izquierda y los datos a su derecha, en
-      // columnas, para que se vea todo sin desplazarse; una lista larga (las pistas) va en su propia columna.
-      // Sin carátula, una sola columna. Si la ventana es muy pequeña, se puede desplazar.
-      content: portada == null
-          ? SizedBox(
-              width: 560,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [const Divider(), for (final (k, v) in filas) _fila(d, k, v), ?extra],
-                ),
-              ),
-            )
-          : SizedBox(
-              width: (MediaQuery.sizeOf(d).width - 96).clamp(480.0, 1100.0),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Divider(),
-                    LayoutBuilder(
-                      builder: (context, caja) {
-                        bool larga(Object v) => v is String && '\n'.allMatches(v).length >= 6;
-                        final largas = [
-                          for (final f in filas)
-                            if (larga(f.$2)) f,
-                        ];
-                        final cortas = [
-                          for (final f in filas)
-                            if (!larga(f.$2)) f,
-                        ];
-                        final anchoDatos = caja.maxWidth - _ladoPortada - 20;
-                        Widget columna(List<(String, Object)> fs) => Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [for (final (k, v) in fs) _fila(context, k, v, anchoEtiqueta: 120)],
-                        );
-                        // Con una lista larga: los datos en una columna y la lista en otra. Si no, los datos en
-                        // dos columnas cuando caben.
-                        final List<List<(String, Object)>> columnas;
-                        if (largas.isNotEmpty) {
-                          columnas = [cortas, largas];
-                        } else if (anchoDatos >= 760) {
-                          final mitad = (cortas.length / 2).ceil();
-                          columnas = [cortas.take(mitad).toList(), cortas.skip(mitad).toList()];
-                        } else {
-                          columnas = [cortas];
-                        }
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _Portada(portada),
-                            for (final c in columnas) ...[const SizedBox(width: 20), Expanded(child: columna(c))],
-                          ],
-                        );
-                      },
-                    ),
-                    ?extra,
-                  ],
-                ),
-              ),
-            ),
+      content: ContenidoPropiedades(filas: filas, portada: portada, extra: extra),
       actions: [FilledButton(autofocus: true, onPressed: () => Navigator.pop(d), child: const Text('Cerrar'))],
     );
   },
 );
+
+/// Datos de Propiedades. Con carátula (audio, vídeo, CD de audio): la carátula fija a la izquierda y los datos
+/// a su derecha, en columnas, para que se vea todo sin desplazarse; una lista larga (las pistas) va en su propia
+/// columna. Sin carátula, una sola columna. Si la ventana es muy pequeña, se puede desplazar (también arrastrando
+/// desde un hueco; arrastrar sobre un texto lo selecciona).
+class ContenidoPropiedades extends StatelessWidget {
+  const ContenidoPropiedades({super.key, required this.filas, this.portada, this.extra});
+  final List<(String, Object)> filas;
+  final String? portada;
+  final Widget? extra;
+
+  @override
+  Widget build(BuildContext context) {
+    final portada = this.portada;
+    if (portada == null) {
+      return SizedBox(
+        width: 560,
+        child: DesplazableArrastrando(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [const Divider(), for (final (k, v) in filas) _fila(context, k, v), ?extra],
+          ),
+        ),
+      );
+    }
+    return SizedBox(
+      width: (MediaQuery.sizeOf(context).width - 96).clamp(480.0, 1500.0),
+      child: DesplazableArrastrando(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Divider(),
+            LayoutBuilder(
+              builder: (context, caja) {
+                bool larga(Object v) => v is String && '\n'.allMatches(v).length >= 6;
+                final largas = [
+                  for (final f in filas)
+                    if (larga(f.$2)) f,
+                ];
+                final cortas = [
+                  for (final f in filas)
+                    if (!larga(f.$2)) f,
+                ];
+                final anchoDatos = caja.maxWidth - _ladoPortada - 20;
+                Widget columna(List<(String, Object)> fs) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [for (final (k, v) in fs) _fila(context, k, v, anchoEtiqueta: 120)],
+                );
+                List<List<(String, Object)>> enDos(List<(String, Object)> fs) {
+                  final mitad = (fs.length / 2).ceil();
+                  return [fs.take(mitad).toList(), fs.skip(mitad).toList()];
+                }
+
+                // Los datos en dos columnas cuando caben (con una lista larga, ésta en una tercera); si no, en una.
+                final columnas = <List<(String, Object)>>[
+                  if (anchoDatos >= (largas.isEmpty ? 760 : 1000)) ...enDos(cortas) else cortas,
+                  ...largas.isEmpty ? const <List<(String, Object)>>[] : [largas],
+                ];
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Portada(portada),
+                    for (final c in columnas) ...[const SizedBox(width: 20), Expanded(child: columna(c))],
+                  ],
+                );
+              },
+            ),
+            ?extra,
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// Pistas de un CD de audio (en los CD mixtos, las de la carpeta «Pistas de audio»); null si no es un CD de audio.
 List<Entrada>? _pistasCd(EstadoApp e, Unidad u) {
