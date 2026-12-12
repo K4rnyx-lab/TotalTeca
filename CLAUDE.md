@@ -281,7 +281,14 @@ Notas nuevas del usuario (12/12/2026), apuntadas para consultar antes de hacerla
   escritorio, ya es la misma carpeta; importa sobre todo en Android, donde se abre con el selector del sistema).
 - Reconocer discos con una foto o escaneo (cámara del aparato o imagen cargada) de la carátula, la parte trasera y el
   código de barras (el código de barras sirve para buscar la edición en MusicBrainz; la carátula, por imagen).
-Siguiente sesión: arreglos de las pruebas de la portable n201 (lista y decisiones al final de docs/pruebas-portable.md).
+Arreglos de la n201 hechos (12/12/2026, noche; puntos 21-30 de docs/pendiente-1.0.md): Propiedades con todo el texto
+seleccionable y desplazar arrastrando desde un hueco (`DesplazableArrastrando`, pantallas/desplazar_arrastrando.dart),
+CD de audio en tres columnas, «Guardar carátula…» (pantallas/caratula.dart, Cover Art Archive front-500/1200/original,
+JPG o PNG con el paquete image); menús de columnas con `CasillaMenu` (no se cierran al marcar); columnas de la lista de un
+grupo (`columnasUnidades`, util/columnas.dart); `abrirInforme` común a Informes/Estadísticas/Duplicados; manual con
+marcadores (`pw.Outline` con nombre propio, pageMode outlines); aviso «Conserva tus catálogos originales» al arrancar
+(`avisoOriginales`) y «Copia con fecha» (`guardarCopiaConFecha`, «Nombre (dd-mm-aaaa).tteca»; luego se trabaja en la copia).
+Siguiente: el usuario prueba la portable («Portable con los arreglos de la n201», final de docs/pruebas-portable.md).
 Regla del usuario (12/12/2026): ningún separador ↕ ↔ puede llevar un panel más allá del borde de su ventana o del programa (prueba app/test/divisores_borde_test.dart).
 Hecho (11-12/12/2026, noche): carpetas del sistema (System Volume Information, papeleras…) no se leen salvo casilla
 «Incluir las carpetas del sistema» (`tt_set_include_system`, ajuste `incluir_sistema`); informes de Estadísticas con los
