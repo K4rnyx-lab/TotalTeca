@@ -16,6 +16,7 @@ import '../util/formato.dart';
 import '../util/ayuda_raton.dart';
 import 'acciones.dart';
 import 'adaptable.dart';
+import 'casilla_menu.dart';
 import 'catalogo_vista.dart' show ayudaNodo, ayudaEntrada;
 import 'iconos.dart';
 import 'emoji.dart';
@@ -141,7 +142,6 @@ class _VistaInformesState extends State<VistaInformes> {
   String _formato = 'xlsx';
   bool _recursivo = true;
   bool _arbol = true;
-  bool _abrirAlTerminar = true;
 
   /// Otros catálogos que se añaden enteros al informe de lo seleccionado.
   final List<String> _otros = [];
@@ -336,7 +336,7 @@ class _VistaInformesState extends State<VistaInformes> {
     await _terminado(ruta);
   }
 
-  Future<void> _terminado(String ruta) => avisarInformeCreado(context, e, ruta, abrir: _abrirAlTerminar);
+  Future<void> _terminado(String ruta) => avisarInformeCreado(context, e, ruta, abrir: e.ajustes.abrirInforme);
 
   @override
   Widget build(BuildContext context) {
@@ -630,8 +630,12 @@ class _VistaInformesState extends State<VistaInformes> {
                 const SizedBox(height: 24),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
-                  value: _abrirAlTerminar,
-                  onChanged: (v) => setState(() => _abrirAlTerminar = v ?? true),
+                  value: e.ajustes.abrirInforme,
+                  onChanged: (v) => setState(
+                    () => e.ajustes
+                      ..abrirInforme = v ?? true
+                      ..guardar(),
+                  ),
                   title: const Text('Abrir el informe al terminar'),
                 ),
               ],
@@ -1048,29 +1052,30 @@ class _ListaMarcasState extends State<_ListaMarcas> {
       'creado': 'Cuándo se añadió al catálogo (grupos y unidades)',
       'actualizado': 'Última vez que se leyó la unidad (en grupos, la más reciente); en carpetas y archivos, su fecha',
     };
-    final id = await menuUnico<String>(
+    await menuUnico<String>(
       context: context,
       position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
       items: [
         for (final c in columnasMarcasDisponibles)
-          CheckedPopupMenuItem(
-            value: c,
-            checked: cols.contains(c),
+          CasillaMenu(
+            marcada: cols.contains(c),
+            alCambiar: (v) {
+              setState(() {
+                final nuevas = [...e.ajustes.columnasMarcas];
+                v ? nuevas.add(c) : nuevas.remove(c);
+                // En el orden de la lista de columnas disponibles.
+                e.ajustes.columnasMarcas = [
+                  for (final x in columnasMarcasDisponibles)
+                    if (nuevas.contains(x)) x,
+                ];
+              });
+              e.ajustes.guardar();
+              return true;
+            },
             child: AyudaRaton(mensaje: ayuda[c] ?? '', child: Text(_columnasMarca[c]!.$1)),
           ),
       ],
     );
-    if (id == null) return;
-    setState(() {
-      final nuevas = [...cols];
-      nuevas.contains(id) ? nuevas.remove(id) : nuevas.add(id);
-      // En el orden de la lista de columnas disponibles.
-      e.ajustes.columnasMarcas = [
-        for (final c in columnasMarcasDisponibles)
-          if (nuevas.contains(c)) c,
-      ];
-    });
-    e.ajustes.guardar();
   }
 
   double _ancho(String id, double inicial) => e.ajustes.anchosColumnas['m.$id'] ?? inicial;
