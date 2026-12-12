@@ -81,7 +81,7 @@ instalador. El inglés sale de la 1.0 (decidido el 12/12/2026): irá más tarde,
     menú del tema «Casillas al pasar el ratón por la lista» (ajuste `casillas_raton`); en la lista de archivos y en la
     de un grupo (el árbol, como en el Explorador, sin casillas salvo con «Seleccionar»). También: el texto de la
     ventana de ayuda se selecciona y se copia.
-19. Tutorial inicial.
+19. ✅ Tutorial inicial (hecho el 12/12/2026, ver abajo; falta que lo pruebe el usuario en la portable).
 20. Instalador: instalar en cualquier carpeta o unidad, sin depender de carpetas del sistema, y con todo lo que
     necesita dentro (bibliotecas de Visual C++, etc.). Opcional: firma digital (evita el aviso de Windows
     SmartScreen; cuesta dinero al año).

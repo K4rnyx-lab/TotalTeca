@@ -17,6 +17,7 @@ import 'package:totalteca/nucleo/modelos.dart';
 import 'package:totalteca/pantallas/acciones.dart';
 import 'package:totalteca/pantallas/marcas.dart';
 import 'package:totalteca/pantallas/propiedades.dart';
+import 'package:totalteca/pantallas/tutorial.dart';
 import 'package:totalteca/util/conectadas.dart';
 
 import 'fuentes_prueba.dart';
@@ -257,6 +258,20 @@ void main() {
     e.cambiarModulo(Modulo.informes);
     await esperar(tester, e);
     await captura(tester, e, 'informes');
+
+    // Visita guiada: el paso del árbol, sobre el catálogo de ejemplo.
+    e.cerrarTodos();
+    e.verInicio();
+    await tester.pump();
+    unawaited(verVisitaGuiada(tester.element(find.byType(Scaffold).first), e));
+    await esperar(tester, e);
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.text('Siguiente'));
+      await esperar(tester, e, 8);
+    }
+    await captura(tester, e, 'tutorial');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await esperar(tester, e);
 
     e.cerrarTodos();
     await tester.pumpWidget(const SizedBox());

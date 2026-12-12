@@ -14,6 +14,25 @@ Cada parte de esta pantalla se explica en [La pantalla de Inicio](#inicio).
 4. Pulsa **Guardar** (Ctrl+S). Los cambios no se escriben en el archivo hasta que guardas, como en Word.
 5. Cuando busques algo, usa **Buscar** (Ctrl+F). Ver [Buscar](#buscar).
 
+## El tutorial (visita guiada)
+
+La primera vez que abres TotalTeca sale sola una **visita guiada** de 10 pasos. Oscurece la ventana y deja a la vista, con un borde naranja, solo la parte que se explica; al lado, un recuadro dice qué es y qué hacer con ella.
+
+![La visita guiada, en el paso del árbol](capturas/tutorial.png)
+
+**Para verla otra vez cuando quieras:**
+
+1. Pulsa **Ver el tutorial**: está abajo del todo en la pantalla de **Inicio** y arriba a la derecha en esta ventana de ayuda.
+2. Pulsa **Siguiente** (o la flecha → del teclado) para avanzar y **Anterior** (←) para volver.
+3. Para dejarla a medias, pulsa **Saltar** o **Esc**. En el último paso, **Terminar**.
+
+Mientras dura, la ventana no responde a los clics: solo se mira. Los cinco primeros pasos son sobre la pantalla de Inicio y los demás sobre el catálogo:
+
+- Si tienes un catálogo abierto, la visita lo enseña a él y no cambia nada.
+- Si no, abre un **«Catálogo de ejemplo»** con discos inventados («Fotos y vídeos 2024», «Música», «Películas»…). Al terminar o saltar la visita se cierra solo, sin guardar y sin preguntar, y no queda en la lista de recientes.
+
+Una versión portable nueva que coge los ajustes de la anterior (ver [Versión portable](#portable)) no vuelve a enseñar la visita al arrancar; se puede ver igualmente con **Ver el tutorial**.
+
 ## Lo que TotalTeca no hace nunca
 
 - No borra, mueve ni cambia nada de tus discos: solo **lee** lo que hay. Eliminar algo del catálogo solo lo quita de la lista.

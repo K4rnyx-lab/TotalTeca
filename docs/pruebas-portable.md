@@ -695,3 +695,27 @@ Todo BIEN. Pedidos, hechos:
 - Todo BIEN: empieza maximizado; Esc apaga «Seleccionar» antes que nada (también desde otras pantallas), luego
   quita marcas, sube y pliega el árbol y deja todo en blanco; con F2, Esc solo cancela el cambio de nombre.
 - Fase de pruebas de la portable CERRADA. Siguiente: tutorial inicial y luego instalador (en una sesión nueva).
+
+## Tutorial inicial (12/12/2026): qué probar en la portable siguiente
+
+Visita guiada de 10 pasos (decisiones del usuario en docs/pendiente-1.0.md). Para ver el primer arranque, descomprime
+la portable en una carpeta nueva **sin otras carpetas TotalTeca\* al lado** (si no, coge los ajustes de la anterior
+y la visita no sale sola, como se decidió).
+
+1. Primer arranque: se oscurece la ventana y sale «Paso 1 de 10 · Bienvenido a TotalTeca 2026». Después de la visita
+   sale el aviso de conservar los originales (como antes).
+2. Pasos 2 y 3: se ven con borde naranja las cuatro tarjetas de Inicio y luego «Unidades conectadas».
+3. «Siguiente» en el paso 3: se abre «Catálogo de ejemplo» (Fotos y vídeos 2024 elegida). Pasos 4 a 10: barra de
+   módulos, árbol, lista y ficha, «Añadir unidad», «Buscar», «Guardar» y el botón «?» de la ayuda. El recuadro
+   nunca se sale de la ventana ni tapa el botón que señala.
+4. En el paso 5, «Anterior» dos veces: vuelve a Inicio y el catálogo de ejemplo se cierra. Las flechas → y ← del
+   teclado hacen lo mismo que «Siguiente» y «Anterior». Los clics en la ventana no hacen nada mientras dura.
+5. Esc en cualquier paso cierra la visita (y el ejemplo, sin preguntar).
+6. «Terminar»: el ejemplo se cierra sin preguntar si guardar y no aparece en «Catálogos recientes». Cierra y abre
+   el programa: la visita ya no sale sola y el ejemplo no se abre.
+7. Con un catálogo tuyo abierto: Inicio → «Ver el tutorial» (abajo, junto a «Creado por KnX…»). En el paso 4 dice
+   «Seguimos sobre tu catálogo «…»» y no abre el ejemplo. Al terminar vuelves al catálogo y no hay cambios sin
+   guardar.
+8. F1 → «Ver el tutorial» (arriba a la derecha de la ayuda): se cierra la ayuda y empieza la visita.
+9. Con la ventana pequeña (sin maximizar, unos 800×600): repite unos pasos; todo se ve.
+10. Ayuda → «Bienvenida» → apartado «El tutorial (visita guiada)» con su captura; lo mismo en el manual PDF.
