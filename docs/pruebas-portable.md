@@ -727,3 +727,52 @@ y la visita no sale sola, como se decidió).
     el Léeme.txt; en el .exe: botón derecho → Propiedades → Detalles → Copyright.
 
 Resultado (12/12/2026, n237): todo bien según el usuario. El punto 9 (tutorial con un catálogo propio abierto) no se probó a mano; lo cubre app/test/tutorial_test.dart.
+
+## Instalador de Windows (12/12/2026): qué probar
+
+Descarga de la compilación nueva (pestaña «Actions») el artefacto «TotalTeca-…-nNNN-Windows-x64-instalador» y
+descomprímelo: dentro está el instalador (.exe). Si Windows dice «Windows protegió su PC»: «Más información» →
+«Ejecutar de todas formas» (sale porque no lleva firma digital).
+
+**A. Instalar solo para ti**
+1. Abre el instalador. Primera ventana: «¿Para quién instalar TotalTeca?», con «Solo para mí (sin administrador,
+   recomendado)» y «Para todos los usuarios (necesita administrador)». Elige «Solo para mí»: no pide permisos.
+2. Carpeta propuesta: …\AppData\Local\Programs\TotalTeca 2026. Pulsa «Examinar…» y comprueba que puedes elegir otra
+   carpeta u otra unidad (por ejemplo D:\Pruebas\TotalTeca 2026). Usa la que quieras.
+3. Tres casillas marcadas: menú Inicio, escritorio y «Abrir los catálogos de TotalTeca (.tteca) con doble clic».
+   Déjalas marcadas, «Instalar» y «Finalizar» con «Abrir TotalTeca 2026» marcada: el programa se abre maximizado.
+4. Como no hay ajustes, sale la visita guiada (es el primer arranque de la versión instalada). Cierra con Esc.
+5. Menú Inicio → carpeta «TotalTeca 2026» con: TotalTeca 2026, Manual de TotalTeca 2026, Léeme y Desinstalar
+   TotalTeca 2026. Abre el manual y el Léeme. Icono «TotalTeca 2026» en el escritorio con el icono del programa.
+6. En la carpeta instalada NO hay «portable.txt». Inicio → menú del tema: los ajustes van a %APPDATA%\TotalTeca
+   (escribe %APPDATA%\TotalTeca en la barra del Explorador: está la carpeta con los ajustes). Guarda un catálogo con
+   cambios: la copia de seguridad va a Documentos\TotalTeca\Copias de seguridad.
+
+**B. Doble clic en un .tteca**
+7. Con TotalTeca cerrado: doble clic en uno de tus .tteca → se abre TotalTeca con ese catálogo. Los .tteca se ven con
+   el icono de TotalTeca y el tipo «Catálogo de TotalTeca». Los .cba siguen como estaban.
+8. Con TotalTeca abierto (y otro catálogo ya abierto): doble clic en otro .tteca → NO se abre otra ventana: la que hay
+   pasa al frente y pregunta como al usar «Abrir» (abrirlo junto a los abiertos…). Prueba también con la ventana
+   minimizada: se restaura.
+9. Con TotalTeca abierto, doble clic en el icono del escritorio: solo trae al frente la ventana que ya está.
+10. La portable y la instalada pueden estar abiertas a la vez (son carpetas distintas).
+
+**C. Actualizar**
+11. Con TotalTeca abierto, vuelve a abrir el mismo instalador: sale «TotalTeca está abierto. Ciérralo (guarda antes
+    los catálogos que tengas sin guardar)…». Pulsa Cancelar: no cambia nada y tu TotalTeca sigue abierto.
+12. Ciérralo y abre otra vez el instalador: ya NO pregunta para quién ni la carpeta (usa las de antes); al terminar,
+    tus ajustes, recientes y catálogos abiertos siguen igual y no sale la visita.
+
+**D. Desinstalar**
+13. Configuración → Aplicaciones → Aplicaciones instaladas → «TotalTeca 2026» (con su icono, editor KnX) → ⋯ →
+    Desinstalar. Si está abierto, pide cerrarlo.
+14. Al terminar pregunta si borrar también los ajustes y las copias de seguridad, con la ruta de cada una; el botón
+    marcado es «No». Pulsa «No»: %APPDATA%\TotalTeca y Documentos\TotalTeca\Copias de seguridad siguen ahí.
+15. Desaparecen la carpeta del programa, el menú Inicio y el icono del escritorio; los .tteca ya no se abren con
+    TotalTeca, pero TODOS tus catálogos siguen donde estaban.
+16. Instala otra vez y desinstala respondiendo «Sí»: se borran esas dos carpetas (y Documentos\TotalTeca si se queda
+    vacía). Tus .tteca, intactos.
+
+**E. Para todos los usuarios**
+17. Instala eligiendo «Para todos los usuarios»: Windows pide permiso de administrador; carpeta propuesta
+    C:\Program Files\TotalTeca 2026 (se puede cambiar). Comprueba 3, 5, 7 y 8 y desinstala.

@@ -82,7 +82,7 @@ instalador. El inglés sale de la 1.0 (decidido el 12/12/2026): irá más tarde,
     de un grupo (el árbol, como en el Explorador, sin casillas salvo con «Seleccionar»). También: el texto de la
     ventana de ayuda se selecciona y se copia.
 19. ✅ Tutorial inicial (hecho el 12/12/2026, ver abajo; falta que lo pruebe el usuario en la portable).
-20. Instalador: instalar en cualquier carpeta o unidad, sin depender de carpetas del sistema, y con todo lo que
+20. ✅ (hecho el 12/12/2026; falta que lo pruebe el usuario) Instalador: instalar en cualquier carpeta o unidad, sin depender de carpetas del sistema, y con todo lo que
     necesita dentro (bibliotecas de Visual C++, etc.). Opcional: firma digital (evita el aviso de Windows
     SmartScreen; cuesta dinero al año).
 
@@ -114,8 +114,14 @@ Decidido por el usuario (12/12/2026, tras cerrar las pruebas con la n230):
     portable» de .github/workflows/compilar.yml), manual PDF y Léeme.txt.
   - «Si está abierto, pedir cerrarlo»: mejor un mutex con nombre en el runner (main.cpp) y `AppMutex` en Inno Setup,
     sin `CloseApplications` (cerrarlo a la fuerza perdería catálogos sin guardar).
-  - Por consultar al usuario: doble clic en un .tteca con TotalTeca ya abierto: abrirlo en la ventana que ya está
-    (recomendado; el runner tiene el canal «totalteca/ventana») o en otra ventana.
+  - Decidido por el usuario (12/12/2026, noche): doble clic en un .tteca con TotalTeca abierto → en la ventana que
+    ya está (una sola copia por carpeta del programa); instalador solo en castellano; carpeta propuesta la habitual
+    de Windows ({autopf}); la 1.0 se publica DESPUÉS de que el usuario pruebe el instalador de prueba.
+- Instalador hecho (12/12/2026, n238): distribucion/TotalTeca.iss, runner/una_copia.cpp (señal «TotalTeca2026» para
+  AppMutex y paso del archivo por WM_COPYDATA), paso «Preparar instalador» y botón «Publicar» (workflow_dispatch) en
+  compilar.yml; notas de la página de versiones en distribucion/notas-version.md. Pruebas: docs/pruebas-portable.md,
+  «Instalador de Windows». GitHub cambia los espacios de los nombres de archivo por puntos: el nombre acordado se ve
+  como etiqueta del archivo en la página de versiones.
 
 ## E. Ideas apuntadas, por consultar (no son de la 1.0 salvo que decidas lo contrario)
 

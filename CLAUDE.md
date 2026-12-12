@@ -322,3 +322,7 @@ Esc con «Seleccionar» pulsado: lo apaga antes que nada en cualquier pantalla (
 Pruebas de la portable cerradas con la n230 (12/12/2026). Siguiente: tutorial inicial y luego instalador, en una sesión nueva.
 Pruebas del tutorial y del Léeme cerradas con la n237 (12/12/2026, todo bien). Siguiente: instalador (Inno Setup), en una sesión nueva.
 Crédito (12/12/2026, pedido por el usuario): «Creado por KnX & Claude (Anthropic)» en todas partes. Léeme.txt (distribucion/) va en la portable.
+Instalador hecho (12/12/2026, noche): Inno Setup (distribucion/TotalTeca.iss), compilado por GitHub tras la portable
+(artefacto «…-Windows-x64-instalador»); una sola copia del programa por carpeta (runner/una_copia.cpp: el doble clic en
+un .tteca con TotalTeca abierto lo abre en esa ventana, método «abrir» del canal «totalteca/ventana»). Publicar la 1.0:
+Actions → «Compilar y probar» → Run workflow con «Publicar» (solo cuando el usuario apruebe las pruebas del instalador).
