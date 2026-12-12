@@ -537,7 +537,8 @@ Anota en cada punto **Bien** o lo que falle, con los pasos para que vuelva a pas
 
 1. Abre TotalTeca.exe: sale **Conserva tus catálogos originales**. Pulsa **Entendido** sin marcar nada, cierra el
    programa y ábrelo otra vez: vuelve a salir. Ahora marca **No volver a mostrar** y pulsa **Entendido**: al abrir
-   otra vez ya no sale.
+   otra vez ya no sale. Pulsa **Tema y avisos** (arriba a la derecha) y marca **Recordar al arrancar cómo conservar
+   los originales**: al abrir otra vez, vuelve a salir.
 2. Abre la copia de tu catálogo (por ejemplo «Discos»), cambia algo (el nombre de un grupo) y pulsa **Copia con
    fecha** en la barra de herramientas (icono de calendario, junto a «Guardar como»). Debe proponer «Discos
    (12-12-2026).tteca» en la misma carpeta. Pulsa **Guardar copia**: abajo dice «Copia guardada en…» y en el árbol

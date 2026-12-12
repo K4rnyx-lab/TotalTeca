@@ -13,6 +13,7 @@ Las opciones son:
 - **Avisar al conectar una unidad**: los avisos de la parte de arriba (ver [Unidades conectadas](#conectadas)).
 - **Al abrir otro catálogo**: **Preguntar** (por defecto), **Abrirlo junto a los abiertos** o **Cerrar los abiertos y abrir solo ese**.
 - **Abrir el último catálogo al arrancar**: vuelve a abrir los catálogos que estaban abiertos.
+- **Recordar al arrancar cómo conservar los originales**: muestra al abrir el programa la ventana «Conserva tus catálogos originales». Se desmarca sola si en esa ventana marcas **No volver a mostrar**; márcala aquí para que vuelva a salir (ver [Catálogos](#catalogos)).
 - **Copias de seguridad al guardar**: ninguna, la última, las 2 últimas (por defecto) o las 3 últimas. Ver [Catálogos](#catalogos).
 - **Avisar de unidades sin actualizar desde hace**: nunca, 1, 3, 6 (por defecto) o 12 meses.
 - **Avisar también si no consta cuándo se leyó** (por ejemplo, unidades importadas de CD Bank).
