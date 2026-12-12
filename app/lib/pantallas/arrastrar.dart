@@ -254,7 +254,15 @@ Future<void> _copiarOMover(
   if (r == null || !context.mounted) return;
   final mover = r;
   // Si en el destino ya hay una unidad con ese nombre, se pregunta qué hacer (también juntarlas).
-  final choque = await nombreSinChoque(context, dc, grupoDestino(destino), o.texto, donde, juntar: true);
+  final choque = await nombreSinChoque(
+    context,
+    dc,
+    grupoDestino(destino),
+    o.texto,
+    donde,
+    juntar: true,
+    salvo: mismo && carpeta == null ? unidad : null,
+  );
   if (choque == null || !context.mounted) return;
   final nombre = choque.nombre;
   if (choque.juntarCon != null) {
@@ -323,7 +331,8 @@ Future<void> _copiarOMover(
 
 /// Nombre con el que copiar una unidad en [grupo] de [dc]: el mismo si está libre; si ya hay una
 /// con ese nombre, se pregunta: cambiarlo a «Nombre (2)», juntarla con la que ya está (si [juntar])
-/// o cancelar. null = cancelar.
+/// o cancelar. null = cancelar. [salvo]: la unidad que se pega, si está en [dc] (al pegarla en su
+/// mismo grupo no se ofrece juntarla consigo misma, solo con otra del mismo nombre).
 Future<({String nombre, Unidad? juntarCon})?> nombreSinChoque(
   BuildContext context,
   Catalogo dc,
@@ -331,10 +340,11 @@ Future<({String nombre, Unidad? juntarCon})?> nombreSinChoque(
   String nombre,
   String donde, {
   bool juntar = false,
+  int? salvo,
 }) async {
   final libre = nombreLibreUnidad(dc, grupo, nombre);
   if (libre == nombre) return (nombre: nombre, juntarCon: null);
-  final existente = juntar ? unidadConNombre(dc, grupo, nombre) : null;
+  final existente = juntar ? unidadConNombre(dc, grupo, nombre, salvo: salvo) : null;
   final r = await showDialog<String>(
     context: context,
     builder: (d) => AlertDialog(
