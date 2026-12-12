@@ -112,6 +112,10 @@ class Ajustes {
   /// Al arrancar, recordar cómo conservar los catálogos originales (hasta marcar «No volver a mostrar»).
   bool avisoOriginales = true;
 
+  /// Ya se ha visto (o saltado) la visita guiada. Solo es false la primera vez que se abre el programa
+  /// (sin ajustes guardados); una portable que hereda los ajustes de otra no la vuelve a enseñar.
+  bool tutorialVisto = true;
+
   /// Casillas al pasar el ratón por la lista, como «Casillas de elementos» del Explorador de Windows:
   /// la casilla sale en la fila bajo el ratón y en las marcadas (sin pulsar «Seleccionar»).
   bool casillasRaton = false;
@@ -210,6 +214,8 @@ class Ajustes {
       dir == null ? null : File(p.join(dir, 'ajustes.json')),
       carpetaPortable: portable ? prog : null,
     );
+    // Primer arranque (aún no hay ajustes): se enseña la visita guiada.
+    if (a._archivo != null && !a._archivo.existsSync()) a.tutorialVisto = false;
     try {
       final j = jsonDecode(a._archivo!.readAsStringSync()) as Map<String, dynamic>;
       a.tema = ThemeMode.values.byName(j['tema'] as String? ?? 'system');
@@ -221,6 +227,7 @@ class Ajustes {
       a.incluirSistema = j['incluir_sistema'] as bool? ?? false;
       a.abrirInforme = j['abrir_informe'] as bool? ?? true;
       a.avisoOriginales = j['aviso_originales'] as bool? ?? true;
+      a.tutorialVisto = j['tutorial_visto'] as bool? ?? true;
       a.casillasRaton = j['casillas_raton'] as bool? ?? false;
       a.caratulaTamano = j['caratula_tamano'] as String? ?? '1200';
       a.caratulaFormato = j['caratula_formato'] as String? ?? 'jpg';
@@ -354,6 +361,7 @@ class Ajustes {
           'incluir_sistema': incluirSistema,
           'abrir_informe': abrirInforme,
           'aviso_originales': avisoOriginales,
+          'tutorial_visto': tutorialVisto,
           'casillas_raton': casillasRaton,
           'caratula_tamano': caratulaTamano,
           'caratula_formato': caratulaFormato,
@@ -491,6 +499,10 @@ class SesionCatalogo {
   SesionCatalogo(this.catalogo);
 
   final Catalogo? catalogo;
+
+  /// Catálogo de ejemplo de la visita guiada: no se anota en recientes ni en abiertos y se cierra
+  /// sin guardar ni preguntar.
+  bool ejemplo = false;
 
   List<Grupo> grupos = [];
   List<Unidad> unidades = [];
@@ -695,7 +707,8 @@ class EstadoApp extends ChangeNotifier {
       sesiones.length > 1 ? '«${x.u.nombre}» (en ${x.s.catalogo!.nombre})' : '«${x.u.nombre}»';
 
   /// Algún catálogo abierto tiene cambios sin guardar.
-  Iterable<SesionCatalogo> get conCambios => sesiones.where((s) => s.catalogo?.cambiosSinGuardar ?? false);
+  Iterable<SesionCatalogo> get conCambios =>
+      sesiones.where((s) => !s.ejemplo && (s.catalogo?.cambiosSinGuardar ?? false));
   Modulo modulo = Modulo.catalogo;
 
   /// Mostrando la pantalla de inicio aunque haya un catálogo abierto.
@@ -818,8 +831,9 @@ class EstadoApp extends ChangeNotifier {
 
   // --- catálogo -------------------------------------------------------------
 
-  /// Abre un catálogo sin cerrar los que ya están abiertos (si ya lo está, pasa a él).
-  Future<void> abrir(String ruta) async {
+  /// Abre un catálogo sin cerrar los que ya están abiertos (si ya lo está, pasa a él). Con [ejemplo]
+  /// (visita guiada) no se anota en recientes ni en abiertos.
+  Future<void> abrir(String ruta, {bool ejemplo = false}) async {
     final ya = sesionDe(ruta);
     if (ya != null) {
       _activa = ya;
@@ -851,13 +865,15 @@ class EstadoApp extends ChangeNotifier {
         inicioTarea = null;
       }
     }
-    final s = SesionCatalogo(nuevo);
+    final s = SesionCatalogo(nuevo)..ejemplo = ejemplo;
     sesiones.add(s);
     _activa = s;
     sinSeleccion = false;
     enInicio = false;
-    ajustes.anotarReciente(ruta);
-    _anotarAbiertos();
+    if (!ejemplo) {
+      ajustes.anotarReciente(ruta);
+      _anotarAbiertos();
+    }
     recargar();
   }
 
@@ -888,7 +904,10 @@ class EstadoApp extends ChangeNotifier {
   }
 
   void _anotarAbiertos() {
-    ajustes.abiertos = [for (final s in sesiones) s.catalogo!.ruta];
+    ajustes.abiertos = [
+      for (final s in sesiones)
+        if (!s.ejemplo) s.catalogo!.ruta,
+    ];
     ajustes.guardar();
   }
 

@@ -14,6 +14,7 @@ import 'divisor.dart';
 import 'logo.dart';
 import 'panel_unidades.dart';
 import 'emoji.dart';
+import 'tutorial.dart';
 
 class Inicio extends StatelessWidget {
   const Inicio({
@@ -25,9 +26,10 @@ class Inicio extends StatelessWidget {
     required this.abrirReciente,
     this.abrirColeccion,
     this.abrirColeccionReciente,
+    this.verTutorial,
   });
   final EstadoApp estado;
-  final VoidCallback? nuevo, abrir, importar, abrirColeccion;
+  final VoidCallback? nuevo, abrir, importar, abrirColeccion, verTutorial;
   final void Function(String ruta)? abrirReciente, abrirColeccionReciente;
 
   @override
@@ -108,23 +110,26 @@ class Inicio extends StatelessWidget {
                     style: alta ? t.titleLarge : (media ? t.titleMedium : t.titleSmall),
                   ),
                   SizedBox(height: alta ? 28 : (media ? 20 : 16)),
-                  SizedBox(
-                    width: ancho,
-                    child: Column(
-                      children: [
-                        for (var k = 0; k < tarjetas.length; k += porFila)
-                          IntrinsicHeight(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                for (var m = k; m < k + porFila && m < tarjetas.length; m++) ...[
-                                  if (m > k) const SizedBox(width: 8),
-                                  Expanded(child: tarjetas[m]),
+                  zonaVisita(
+                    'inicio_tarjetas',
+                    SizedBox(
+                      width: ancho,
+                      child: Column(
+                        children: [
+                          for (var k = 0; k < tarjetas.length; k += porFila)
+                            IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (var m = k; m < k + porFila && m < tarjetas.length; m++) ...[
+                                    if (m > k) const SizedBox(width: 8),
+                                    Expanded(child: tarjetas[m]),
+                                  ],
                                 ],
-                              ],
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -156,9 +161,12 @@ class Inicio extends StatelessWidget {
                         ],
                         alto: altoLista,
                       );
-                      final panel = Card(
-                        clipBehavior: Clip.antiAlias,
-                        child: PanelUnidades(estado: estado, altoMaximo: altoLista),
+                      final panel = zonaVisita(
+                        'inicio_unidades',
+                        Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: PanelUnidades(estado: estado, altoMaximo: altoLista),
+                        ),
                       );
                       if (ancho >= 1000) {
                         return SizedBox(
@@ -173,7 +181,20 @@ class Inicio extends StatelessWidget {
                     },
                   ),
                   const SizedBox(height: 12),
-                  Text('Creado por KnX, junto con Claude (Anthropic).', style: t.bodySmall),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    children: [
+                      Text('Creado por KnX, junto con Claude (Anthropic).', style: t.bodySmall),
+                      // La visita guiada del primer arranque, otra vez.
+                      TextButton.icon(
+                        style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                        onPressed: verTutorial,
+                        icon: const Icono(Icons.tour_outlined, size: 18),
+                        label: const Text('Ver el tutorial'),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),

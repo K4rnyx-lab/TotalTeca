@@ -20,6 +20,7 @@ import 'marcas.dart';
 import 'menus.dart';
 import 'propiedades.dart';
 import 'tabla.dart';
+import 'tutorial.dart';
 import 'ventana.dart' show antesDeEsc;
 import 'emoji.dart';
 
@@ -759,7 +760,12 @@ class _VistaBuscarState extends State<VistaBuscar> {
                       IconButton(
                         tooltip: 'Ayuda de búsqueda (F1)',
                         icon: const Icono(Icons.help_outline),
-                        onPressed: () => mostrarAyudaCompleta(context, tema: 'buscar', ajustes: e.ajustes),
+                        onPressed: () => mostrarAyudaCompleta(
+                          context,
+                          tema: 'buscar',
+                          ajustes: e.ajustes,
+                          verTutorial: () => verVisitaGuiada(context, e),
+                        ),
                       ),
                     ],
                   ),

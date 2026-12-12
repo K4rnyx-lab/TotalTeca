@@ -28,6 +28,7 @@ import 'informes.dart';
 import 'inicio.dart';
 import 'emoji.dart';
 import 'colecciones.dart';
+import 'tutorial.dart';
 
 /// Lo que debe cerrarse con Esc antes de volver al catálogo (lo pone la pantalla que tenga algo
 /// abierto encima, como el historial de Buscar). Devuelve true si ha cerrado algo.
@@ -64,10 +65,13 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       ..alCambiar = _alCambiarUnidades
       ..alDiscoEnBlanco = _alDiscoEnBlanco
       ..empezar();
-    // Hasta marcar «No volver a mostrar»: cómo conservar los catálogos originales.
-    if (estado.ajustes.avisoOriginales) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) avisoConservarOriginales(context, estado);
+    // Primer arranque: la visita guiada (salvo si se abre el programa con un archivo: entonces sale la
+    // próxima vez). Después, hasta marcar «No volver a mostrar»: cómo conservar los catálogos originales.
+    final visita = !estado.ajustes.tutorialVisto && widget.abrirAlEmpezar == null;
+    if (visita || estado.ajustes.avisoOriginales) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (visita && mounted) await verVisitaGuiada(context, estado);
+        if (estado.ajustes.avisoOriginales && mounted) await avisoConservarOriginales(context, estado);
       });
     }
     // Al arrancar con una colección (doble clic en un .ttcol): se abre esa colección.
@@ -499,8 +503,12 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       const SingleActivator(LogicalKeyboardKey.digit1, control: true): () => estado.cambiarModulo(Modulo.catalogo),
       const SingleActivator(LogicalKeyboardKey.keyF, control: true): () => estado.cambiarModulo(Modulo.buscar),
       const SingleActivator(LogicalKeyboardKey.keyR, control: true): () => estado.cambiarModulo(Modulo.informes),
-      const SingleActivator(LogicalKeyboardKey.f1): () =>
-          mostrarAyudaCompleta(context, tema: temaDePantalla(estado), ajustes: estado.ajustes),
+      const SingleActivator(LogicalKeyboardKey.f1): () => mostrarAyudaCompleta(
+        context,
+        tema: temaDePantalla(estado),
+        ajustes: estado.ajustes,
+        verTutorial: () => verVisitaGuiada(context, estado),
+      ),
       const SingleActivator(LogicalKeyboardKey.equal, control: true): () =>
           estado.cambiarEscalaTexto(estado.ajustes.escalaTexto + 0.1),
       const SingleActivator(LogicalKeyboardKey.numpadAdd, control: true): () =>
@@ -587,6 +595,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         abrirReciente: _libre ? (r) => abrirCatalogo(context, estado, r) : null,
         abrirColeccion: _libre ? () => abrirColeccion(context, estado) : null,
         abrirColeccionReciente: _libre ? (r) => abrirColeccion(context, estado, r) : null,
+        verTutorial: _libre ? () => verVisitaGuiada(context, estado) : null,
       );
     }
     return switch (estado.modulo) {
@@ -686,7 +695,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
             onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
           ),
         ),
-      _Boton(Icons.save_outlined, 'Guardar', 'Guardar (Ctrl+S)', _con(guardarCatalogo)),
+      zonaVisita('guardar', _Boton(Icons.save_outlined, 'Guardar', 'Guardar (Ctrl+S)', _con(guardarCatalogo))),
       _Boton(
         Icons.save_as_outlined,
         'Guardar como',
@@ -712,11 +721,14 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         secundario: true,
       ),
       const _Separador(),
-      _Boton(
-        Icons.add_to_drive_outlined,
-        'Añadir unidad',
-        'Leer una unidad o carpeta y añadirla (Ctrl+D)',
-        _con(anadirUnidad),
+      zonaVisita(
+        'anadir',
+        _Boton(
+          Icons.add_to_drive_outlined,
+          'Añadir unidad',
+          'Leer una unidad o carpeta y añadirla (Ctrl+D)',
+          _con(anadirUnidad),
+        ),
       ),
       _Boton(
         Icons.sync,
@@ -771,7 +783,9 @@ class _Boton extends StatelessWidget {
 /// Ancho que ocupa la barra de herramientas con [nivel] de compactación.
 double anchoBarra(List<Widget> botones, int nivel, TextStyle? estilo, TextScaler escala) {
   var total = 0.0;
-  for (final b in botones) {
+  for (var b in botones) {
+    // Los botones que señala la visita guiada van envueltos en su zona.
+    if (b is KeyedSubtree) b = b.child;
     if (b is _Boton) {
       if (b.soloIconoEn(nivel)) {
         total += 40;
@@ -925,7 +939,7 @@ class _BarraModulos extends StatelessWidget {
                       activoSiempre: !hay || estado.enInicio,
                     ),
                     modulo(Icons.library_books_outlined, 'Catálogo', m: Modulo.catalogo),
-                    modulo(Icons.search, 'Buscar', m: Modulo.buscar),
+                    zonaVisita('buscar', modulo(Icons.search, 'Buscar', m: Modulo.buscar)),
                     modulo(Icons.file_copy_outlined, 'Duplicados', m: Modulo.duplicados),
                     modulo(Icons.bar_chart, 'Estadísticas', m: Modulo.estadisticas),
                     modulo(Icons.handshake_outlined, 'Préstamos', m: Modulo.prestamos),
@@ -945,7 +959,7 @@ class _BarraModulos extends StatelessWidget {
                   soloIconos = caja.maxWidth / n < 80;
                   ancho = soloIconos ? (caja.maxWidth / n).clamp(44.0, 64.0) : (caja.maxWidth / n).clamp(80.0, 106.0);
                   final fila = Row(children: botones());
-                  return n * ancho <= caja.maxWidth ? fila : DesplazableHorizontal(child: fila);
+                  return zonaVisita('modulos', n * ancho <= caja.maxWidth ? fila : DesplazableHorizontal(child: fila));
                 },
               ),
             ),
@@ -1069,10 +1083,18 @@ class _BarraModulos extends StatelessWidget {
                 ),
               ],
             ),
-            IconButton(
-              tooltip: 'Ayuda (F1)',
-              icon: Icono(Icons.help_outline, color: frente),
-              onPressed: () => mostrarAyudaCompleta(context, tema: temaDePantalla(estado), ajustes: estado.ajustes),
+            zonaVisita(
+              'ayuda',
+              IconButton(
+                tooltip: 'Ayuda (F1)',
+                icon: Icono(Icons.help_outline, color: frente),
+                onPressed: () => mostrarAyudaCompleta(
+                  context,
+                  tema: temaDePantalla(estado),
+                  ajustes: estado.ajustes,
+                  verTutorial: () => verVisitaGuiada(context, estado),
+                ),
+              ),
             ),
           ],
         ),

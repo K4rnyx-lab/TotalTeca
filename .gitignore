@@ -13,6 +13,8 @@ cmake-build-*/
 *.tteca-shm
 *.ttecaz
 *.cba
+# Excepción: el catálogo de ejemplo de la visita guiada (solo datos inventados).
+!app/assets/tutorial/*.tteca
 
 # Editores y sistema
 .vs/

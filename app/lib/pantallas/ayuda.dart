@@ -37,18 +37,26 @@ String temaDePantalla(EstadoApp e) {
   };
 }
 
-Future<void> mostrarAyudaCompleta(BuildContext context, {String? tema, Ajustes? ajustes}) async {
+Future<void> mostrarAyudaCompleta(
+  BuildContext context, {
+  String? tema,
+  Ajustes? ajustes,
+  VoidCallback? verTutorial,
+}) async {
   final temas = await cargarTemasAyuda();
   if (!context.mounted) return;
   await showDialog<void>(
     context: context,
-    builder: (_) => VentanaAyuda(temas: temas, inicial: tema, ajustes: ajustes),
+    builder: (_) => VentanaAyuda(temas: temas, inicial: tema, ajustes: ajustes, verTutorial: verTutorial),
   );
 }
 
 class VentanaAyuda extends StatefulWidget {
-  const VentanaAyuda({super.key, required this.temas, this.inicial, this.ajustes});
+  const VentanaAyuda({super.key, required this.temas, this.inicial, this.ajustes, this.verTutorial});
   final List<TemaAyuda> temas;
+
+  /// «Ver el tutorial»: cierra la ayuda y abre la visita guiada.
+  final VoidCallback? verTutorial;
 
   /// Para recordar el ancho del índice.
   final Ajustes? ajustes;
@@ -185,6 +193,16 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                         style: TextStyle(color: cs.onPrimary, fontSize: 16, fontWeight: FontWeight.w500),
                       ),
                     ),
+                    if (widget.verTutorial case final ver?)
+                      TextButton.icon(
+                        style: TextButton.styleFrom(foregroundColor: cs.onPrimary),
+                        onPressed: () {
+                          Navigator.pop(context);
+                          ver();
+                        },
+                        icon: const Icono(Icons.tour_outlined, size: 18),
+                        label: const Text('Ver el tutorial'),
+                      ),
                     IconButton(
                       tooltip: 'Cerrar (Esc)',
                       color: cs.onPrimary,

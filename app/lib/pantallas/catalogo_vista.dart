@@ -24,6 +24,7 @@ import 'menus.dart';
 import 'nombre_en_linea.dart';
 import 'propiedades.dart';
 import 'emoji.dart';
+import 'tutorial.dart';
 
 class VistaCatalogo extends StatefulWidget {
   const VistaCatalogo({super.key, required this.estado});
@@ -72,7 +73,7 @@ class _VistaCatalogoState extends State<VistaCatalogo> {
         final arbol = Column(
           children: [
             _BarraArbol(estado: widget.estado),
-            Expanded(child: ArbolCatalogo(estado: widget.estado)),
+            Expanded(child: zonaVisita('arbol', ArbolCatalogo(estado: widget.estado))),
             Divisor(
               horizontal: false,
               // Se parte del alto que ocupa de verdad la lista (puede ser menor que el máximo).
@@ -88,25 +89,28 @@ class _VistaCatalogoState extends State<VistaCatalogo> {
             PanelUnidades(estado: widget.estado, altoMaximo: altoUnidades, claveLista: _claveListaUnidades),
           ],
         );
-        final lista = Column(
-          children: [
-            _Cabecera(estado: widget.estado),
-            const Divider(),
-            Expanded(child: ListaContenido(estado: widget.estado)),
-            Divisor(
-              horizontal: false,
-              alEmpezar: () => _altoFicha = altoFicha,
-              alArrastrar: (d) => setState(() => _altoFicha = ((_altoFicha ?? altoFicha) - d).clamp(0.0, maxFicha)),
-              alSoltar: () => _guardarPanel('catalogo_ficha', _altoFicha),
-              alRestaurar: () => _restaurarPanel('catalogo_ficha'),
-            ),
-            // Muy baja no cabe nada útil: se oculta, pero el separador sigue para volver a subirla.
-            if (altoFicha >= 50)
-              SizedBox(
-                height: altoFicha,
-                child: FichaRapida(estado: widget.estado),
+        final lista = zonaVisita(
+          'lista',
+          Column(
+            children: [
+              _Cabecera(estado: widget.estado),
+              const Divider(),
+              Expanded(child: ListaContenido(estado: widget.estado)),
+              Divisor(
+                horizontal: false,
+                alEmpezar: () => _altoFicha = altoFicha,
+                alArrastrar: (d) => setState(() => _altoFicha = ((_altoFicha ?? altoFicha) - d).clamp(0.0, maxFicha)),
+                alSoltar: () => _guardarPanel('catalogo_ficha', _altoFicha),
+                alRestaurar: () => _restaurarPanel('catalogo_ficha'),
               ),
-          ],
+              // Muy baja no cabe nada útil: se oculta, pero el separador sigue para volver a subirla.
+              if (altoFicha >= 50)
+                SizedBox(
+                  height: altoFicha,
+                  child: FichaRapida(estado: widget.estado),
+                ),
+            ],
+          ),
         );
         return DosPaneles(
           ajustes: _ajustes,

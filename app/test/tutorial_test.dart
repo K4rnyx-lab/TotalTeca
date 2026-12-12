@@ -1,0 +1,174 @@
+// Visita guiada (tutorial inicial): se recorre entera en ventanas pequeñas, sin nada fuera de la ventana;
+// sin catálogo abierto usa el catálogo de ejemplo y lo cierra al terminar sin dejar rastro (ni en
+// recientes ni en abiertos); con un catálogo propio lo usa a él; Esc la cierra en cualquier paso.
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:totalteca/estado.dart';
+import 'package:totalteca/main.dart';
+import 'package:totalteca/pantallas/tutorial.dart';
+
+import 'fuentes_prueba.dart';
+
+/// Zona que señala cada paso (null = globo en el centro).
+const zonas = <String?>[
+  null,
+  'inicio_tarjetas',
+  'inicio_unidades',
+  'modulos',
+  'arbol',
+  'lista',
+  'anadir',
+  'buscar',
+  'guardar',
+  'ayuda',
+];
+
+/// Zonas pequeñas: el globo no debe taparlas.
+const pequenas = {'anadir', 'guardar', 'buscar', 'ayuda', 'modulos'};
+
+Future<void> esperar(WidgetTester t) async {
+  for (var i = 0; i < 25; i++) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+    await t.pump(const Duration(milliseconds: 200));
+  }
+}
+
+void comprobarPaso(WidgetTester t, int n) {
+  expect(find.text('Paso ${n + 1} de ${zonas.length}'), findsOneWidget, reason: 'paso ${n + 1}');
+  final ventana = Offset.zero & t.view.physicalSize / t.view.devicePixelRatio;
+  final globo = t.getRect(find.byKey(const ValueKey('globo_visita')));
+  expect(
+    ventana.contains(globo.topLeft) && ventana.contains(globo.bottomRight - const Offset(0.1, 0.1)),
+    isTrue,
+    reason: 'el globo del paso ${n + 1} se sale de la ventana: $globo',
+  );
+  final zona = zonas[n];
+  if (zona == null) return;
+  final ctx = claveVisita(zona).currentContext;
+  expect(ctx, isNotNull, reason: 'no se encuentra la zona «$zona» del paso ${n + 1}');
+  if (pequenas.contains(zona)) {
+    final r = (ctx!.findRenderObject() as RenderBox);
+    final z = r.localToGlobal(Offset.zero) & r.size;
+    expect(z.overlaps(globo), isFalse, reason: 'el globo $globo tapa la zona «$zona» $z');
+  }
+}
+
+void main() {
+  setUpAll(cargarFuentesReales);
+
+  for (final (tam, escala) in const [(Size(800, 600), 1.0), (Size(800, 600), 1.3), (Size(1024, 600), 1.0)]) {
+    testWidgets('visita entera sin catálogo, ${tam.width.toInt()}×${tam.height.toInt()} texto $escala', (t) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      t.view.physicalSize = tam;
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final ajustes = Ajustes.enMemoria()
+        ..abrirUltimos = false
+        ..escalaTexto = escala
+        ..tutorialVisto = false;
+      final e = EstadoApp(ajustes);
+      await t.pumpWidget(TotalTecaApp(estado: e));
+      await esperar(t);
+      // Primer arranque: sale sola.
+      expect(ajustes.tutorialVisto, isTrue);
+      for (var n = 0; n < zonas.length; n++) {
+        comprobarPaso(t, n);
+        // Capturas para revisar a ojo (test/capturas, no se suben).
+        if (const bool.fromEnvironment('CAPTURAS') && escala == 1.0) {
+          await expectLater(
+            find.byType(TotalTecaApp),
+            matchesGoldenFile('capturas/visita_${tam.width.toInt()}_${n + 1}.png'),
+          );
+        }
+        if (n >= 3) {
+          expect(e.sesiones.single.ejemplo, isTrue);
+          expect(e.catalogo!.nombre, nombreEjemplo);
+        } else {
+          expect(e.sesiones, isEmpty);
+        }
+        await t.tap(find.text(n == zonas.length - 1 ? 'Terminar' : 'Siguiente'));
+        await esperar(t);
+      }
+      expect(find.byKey(const ValueKey('globo_visita')), findsNothing);
+      expect(e.sesiones, isEmpty);
+      expect(ajustes.recientes, isEmpty);
+      expect(ajustes.abiertos, isEmpty);
+      expect(e.enInicio || e.catalogo == null, isTrue);
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+
+  testWidgets('Anterior vuelve a Inicio y cierra el ejemplo; Esc cierra la visita', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    t.view.physicalSize = const Size(1024, 700);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await t.pumpWidget(TotalTecaApp(estado: e));
+    await t.pump();
+    // Desde el botón de Inicio.
+    await t.tap(find.text('Ver el tutorial'));
+    await esperar(t);
+    for (var n = 0; n < 4; n++) {
+      await t.tap(find.text('Siguiente'));
+      await esperar(t);
+    }
+    comprobarPaso(t, 4);
+    expect(e.sesiones.single.ejemplo, isTrue);
+    await t.tap(find.text('Anterior'));
+    await esperar(t);
+    await t.tap(find.text('Anterior'));
+    await esperar(t);
+    comprobarPaso(t, 2);
+    expect(e.sesiones, isEmpty);
+    expect(e.enInicio || e.catalogo == null, isTrue);
+    // Con las flechas del teclado también.
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await esperar(t);
+    comprobarPaso(t, 3);
+    expect(e.sesiones.single.ejemplo, isTrue);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await esperar(t);
+    expect(find.byKey(const ValueKey('globo_visita')), findsNothing);
+    expect(e.sesiones, isEmpty);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('con un catálogo propio abierto, la visita lo usa a él y lo deja como estaba', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    t.view.physicalSize = const Size(1024, 700);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_visita_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await t.pumpWidget(TotalTecaApp(estado: e));
+    await t.runAsync(() async {
+      await e.abrir(p.join(dir.path, 'Mis discos.tteca'));
+    });
+    e.catalogo!.crearGrupo('Discos duros');
+    e.recargar();
+    await t.pump();
+    final ctx = t.element(find.byType(Scaffold).first);
+    // ignore: unawaited_futures
+    verVisitaGuiada(ctx, e);
+    await esperar(t);
+    for (var n = 0; n < zonas.length; n++) {
+      comprobarPaso(t, n);
+      expect(e.sesiones.single.ejemplo, isFalse);
+      if (n == 3) expect(find.textContaining('tu catálogo «Mis discos»'), findsOneWidget);
+      await t.tap(find.text(n == zonas.length - 1 ? 'Terminar' : 'Siguiente'));
+      await esperar(t);
+    }
+    expect(e.sesiones.single.catalogo!.nombre, 'Mis discos');
+    expect(e.enInicio, isFalse);
+    expect(e.modulo, Modulo.catalogo);
+    e.cerrarTodos();
+    debugDefaultTargetPlatformOverride = null;
+  });
+}
