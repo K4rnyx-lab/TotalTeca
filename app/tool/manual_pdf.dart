@@ -51,7 +51,14 @@ Future<void> main(List<String> args) async {
     fontFallback: simbolos.toList(),
   ).copyWith(defaultTextStyle: const pw.TextStyle(fontSize: 10.5, lineSpacing: 2));
 
-  final doc = pw.Document(title: 'Manual de $programa', author: 'KnX', creator: programa, subject: 'Manual de uso');
+  // pageMode: el lector abre el panel de marcadores (índice lateral) al abrir el manual.
+  final doc = pw.Document(
+    title: 'Manual de $programa',
+    author: 'KnX',
+    creator: programa,
+    subject: 'Manual de uso',
+    pageMode: PdfPageMode.outlines,
+  );
 
   // Portada.
   doc.addPage(
@@ -90,9 +97,13 @@ Future<void> main(List<String> args) async {
       margin: const pw.EdgeInsets.fromLTRB(56, 56, 56, 48),
       footer: _pie,
       build: (c) => [
-        pw.Text(
+        _marcador(
+          0,
           'Índice',
-          style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: verde),
+          pw.Text(
+            'Índice',
+            style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: verde),
+          ),
         ),
         pw.SizedBox(height: 16),
         // (el índice automático del paquete pdf sale vacío con un capítulo por página: se hace a mano)
@@ -167,20 +178,27 @@ pw.TextSpan _trozos(List<Trozo> trozos, Map<String, String> titulos, {pw.TextSty
   ],
 );
 
+/// Marcadores del PDF (índice lateral del lector). Cada uno necesita un nombre propio: con pw.Header
+/// y un hijo todos se llamaban igual y llevaban a la misma página.
+var _marcadores = 0;
+pw.Widget _marcador(int nivel, String titulo, pw.Widget hijo) =>
+    pw.Outline(name: 'm${_marcadores++}', title: titulo, level: nivel, child: hijo);
+
 List<pw.Widget> _bloque(Bloque b, int capitulo, Map<String, String> titulos) {
   switch (b) {
     case Titulo(:final nivel, :final trozos):
       final texto = trozos.map((t) => t.texto).join();
       if (nivel == 1) {
         return [
-          pw.Header(
-            level: 0,
-            title: '$capitulo. $texto',
-            decoration: const pw.BoxDecoration(),
-            padding: const pw.EdgeInsets.only(bottom: 8),
-            child: pw.Text(
-              '$capitulo. $texto',
-              style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: verde),
+          _marcador(
+            0,
+            '$capitulo. $texto',
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 8),
+              child: pw.Text(
+                '$capitulo. $texto',
+                style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: verde),
+              ),
             ),
           ),
           pw.Divider(color: verde, thickness: 1.2),
@@ -188,15 +206,15 @@ List<pw.Widget> _bloque(Bloque b, int capitulo, Map<String, String> titulos) {
         ];
       }
       return [
-        pw.Header(
-          level: nivel - 1,
-          title: texto,
-          decoration: const pw.BoxDecoration(),
-          margin: const pw.EdgeInsets.only(top: 10, bottom: 4),
-          padding: pw.EdgeInsets.zero,
-          child: pw.Text(
-            texto,
-            style: pw.TextStyle(fontSize: nivel == 2 ? 15 : 12.5, fontWeight: pw.FontWeight.bold, color: verde),
+        _marcador(
+          nivel - 1,
+          texto,
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(top: 10, bottom: 4),
+            child: pw.Text(
+              texto,
+              style: pw.TextStyle(fontSize: nivel == 2 ? 15 : 12.5, fontWeight: pw.FontWeight.bold, color: verde),
+            ),
           ),
         ),
       ];
