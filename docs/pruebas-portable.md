@@ -526,3 +526,62 @@ Anota en cada punto **Bien** o lo que falle, con los pasos para que vuelva a pas
 - Fallo arreglado (12/12/2026): las pistas de CD de audio renombradas con MusicBrainz («01 - Título») salían con icono de
   documento porque al cambiar el nombre perdían la extensión «cda». Ahora la conservan; en los catálogos ya afectados se
   reconocen por no tener extensión y sí duración. Volver a mirarlo en la próxima portable.
+
+# Portable con los arreglos de la n201 (12/12/2026, noche): qué probar
+
+Descarga el ZIP más reciente de GitHub (Actions → la última compilación verde → «TotalTeca-portable…») y descomprímelo
+en una carpeta nueva junto a la anterior (así hereda tus ajustes). Trabaja con una **copia** de tu catálogo grande.
+Anota en cada punto **Bien** o lo que falle, con los pasos para que vuelva a pasar.
+
+## 1. Al arrancar y al guardar (punto 29)
+
+1. Abre TotalTeca.exe: sale **Conserva tus catálogos originales**. Pulsa **Entendido** sin marcar nada, cierra el
+   programa y ábrelo otra vez: vuelve a salir. Ahora marca **No volver a mostrar** y pulsa **Entendido**: al abrir
+   otra vez ya no sale.
+2. Abre la copia de tu catálogo (por ejemplo «Discos»), cambia algo (el nombre de un grupo) y pulsa **Copia con
+   fecha** en la barra de herramientas (icono de calendario, junto a «Guardar como»). Debe proponer «Discos
+   (12-12-2026).tteca» en la misma carpeta. Pulsa **Guardar copia**: abajo dice «Copia guardada en…» y en el árbol
+   sale el nombre de la copia. Abre «Discos.tteca» desde el Explorador o con Abrir: no tiene el cambio.
+3. Repite el paso 2 el mismo día: propone «… (2).tteca».
+4. Cambia algo y cierra el programa: en «¿Guardar los cambios…?» está **Guardar como copia con fecha…** (al pasar el
+   ratón dice el nombre que propone). Púlsalo y guarda: el programa se cierra y el original queda como estaba.
+5. Botón derecho sobre el catálogo en el árbol: está **Guardar como copia con fecha…**.
+
+## 2. Propiedades (puntos 22, 23 y 24)
+
+6. Maximiza la ventana. **Propiedades** (Alt+Intro) del CD de audio con datos de MusicBrainz: los datos en dos
+   columnas, las pistas en una tercera y **sin barra de desplazamiento** (antes sobraba desde «Archivo más reciente»
+   hasta «Notas»).
+7. En Propiedades, pulsa al principio de un nombre de dato (por ejemplo «Código de barras») o de un valor, arrastra
+   hasta el final y pulsa Ctrl+C: pégalo en el Bloc de notas. Doble clic elige una palabra.
+8. Pon la ventana más pequeña para que salga la barra. **Arrastra desde la carátula** o desde el espacio entre dos
+   filas: el contenido se mueve con el ratón. Arrastrar **sobre un texto** lo selecciona y no mueve nada. La rueda y
+   la barra funcionan como siempre.
+9. **Guardar carátula…** (debajo de la carátula): prueba **Grande** + **JPG** y **Mediana** + **PNG**. Propone
+   «Artista - Álbum (Grande).jpg»; ábrela y mira que se ve bien. Prueba **Original** en un disco: puede tardar algo más.
+   Desconecta Internet y repite: debe avisar de que no hay conexión.
+
+## 3. Columnas, menús e informes (puntos 25, 26 y 27)
+
+10. Pulsa un **grupo** en el árbol y, en la lista de la derecha, botón derecho sobre los títulos: sale el menú de
+    columnas (Básicas, Disco, Del catálogo). Marca **Capacidad**, **Libre** y **Etiquetas** seguidas: el menú **no se
+    cierra** al marcar. Ciérralo con Esc o con un clic fuera. Ordena por **Libre** pulsando su título.
+11. Haz lo mismo en la lista de archivos de una unidad (Multimedia → Artista y Duración): tampoco se cierra.
+12. En **Informes**, desmarca **Abrir el informe al terminar**, cambia de formato y de módulo, y cierra el programa: al
+    volver sigue desmarcada (también en Estadísticas y Duplicados, que usan la misma casilla). Vuelve a marcarla.
+
+## 4. Pegar, MusicBrainz y manual (puntos 21, 28 y 30)
+
+13. Copia una unidad (Ctrl+C) y pégala (Ctrl+V) en su **mismo grupo**: ya no ofrece «Juntar con la existente» (era
+    ella misma); solo **Cambiar el nombre a «Nombre (2)»** o Cancelar. Pegada en otro grupo donde hay **otra** unidad
+    con ese nombre, sí ofrece Juntar.
+14. Mete un CD de audio con varias ediciones en MusicBrainz (el de «código 724352929023»): en la lista de ediciones
+    abierta, cada una se lee entera (en dos líneas si hace falta); cerrada, termina en «…» si no cabe.
+15. Abre «Manual de TotalTeca 2026.pdf»: el lector debe abrir el **panel de marcadores** a la izquierda, con un
+    marcador por tema y, dentro, uno por apartado; cada uno lleva a su página (antes todos llevaban a la misma).
+
+## 5. Pendiente de otras portables
+
+16. Abre el catálogo donde renombraste pistas de CD de audio con MusicBrainz («01 - Título»): las pistas deben llevar
+    la **nota musical**, no el icono de documento (arreglado el 12/12/2026).
+17. En la ayuda (F1), busca «carátula» y «copia con fecha»: salen los apartados nuevos, paso a paso.

@@ -45,19 +45,22 @@ ratón y tutorial → instalador.
 
 ## A2. Arreglos de las pruebas de la portable n201 (12/12/2026), para la siguiente sesión
 
-21. Pegar una unidad en su mismo grupo: no ofrecer «Juntar con la existente» (es ella misma; daba error).
-22. Propiedades del CD de audio maximizada sin barra de desplazamiento.
-23. Propiedades y ventanas de información: todo el texto seleccionable (también los nombres de los datos) y
+21. ✅ Pegar una unidad en su mismo grupo: no ofrecer «Juntar con la existente» (es ella misma; daba error).
+22. ✅ Propiedades del CD de audio maximizada sin barra de desplazamiento.
+23. ✅ Propiedades y ventanas de información: todo el texto seleccionable (también los nombres de los datos) y
     desplazar arrastrando con el ratón.
-24. Botón «Guardar carátula…» en Propiedades: Mediana (500 px), Grande (1200 px) u Original; JPG o PNG.
-25. Menú de columnas también en la cabecera de la lista de un grupo.
-26. Menús con casillas (columnas…) que no se cierran al marcar una.
-27. Recordar «Abrir el informe al terminar» (también al cambiar de formato).
-28. Manual PDF con marcadores (índice lateral del lector).
-29. Conservar los originales: aviso la primera vez (con «No volver a mostrar») y botón «Guardar como copia con
+24. ✅ Botón «Guardar carátula…» en Propiedades: Mediana (500 px), Grande (1200 px) u Original; JPG o PNG.
+25. ✅ Menú de columnas también en la cabecera de la lista de un grupo.
+26. ✅ Menús con casillas (columnas…) que no se cierran al marcar una.
+27. ✅ Recordar «Abrir el informe al terminar» (también al cambiar de formato).
+28. ✅ Manual PDF con marcadores (índice lateral del lector).
+29. ✅ Conservar los originales: aviso la primera vez (con «No volver a mostrar») y botón «Guardar como copia con
     fecha…» al guardar al cerrar.
-30. Lista de ediciones de MusicBrainz al añadir: la segunda línea sale cortada.
+30. ✅ Lista de ediciones de MusicBrainz al añadir: la segunda línea sale cortada.
 31. ✅ Hecho: al arrancar, los catálogos de la última vez se abren sin preguntar.
+Hecho todo el 12/12/2026 (noche). Decisiones: 23 → arrastrar sobre un texto lo selecciona y desde un hueco desplaza
+(rueda y barra igual); 29 → «Copia con fecha» también en la barra de herramientas y en el botón derecho del catálogo,
+y tras guardarla se trabaja en la copia (el original no cambia). Lista de pruebas: final de docs/pruebas-portable.md.
 Por comprobar el usuario: Juntar al pegar con una unidad distinta del mismo nombre. Blu-ray: el usuario no tiene lector; queda cubierto solo por las pruebas automáticas (carpeta BDMV).
 
 ## C. Antes de la próxima portable (✅ hecho el 12/12/2026)
