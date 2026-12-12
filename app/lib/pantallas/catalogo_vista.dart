@@ -198,6 +198,8 @@ class _Cabecera extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, caja) {
         final estrecho = caja.maxWidth < 520;
+        // Sin nada elegido en el árbol (tras varios Esc), la cabecera queda en blanco: sin flecha ni nombre.
+        final nada = estado.sinSeleccion;
         return Padding(
           padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
           child: Row(
@@ -205,13 +207,13 @@ class _Cabecera extends StatelessWidget {
               IconButton(
                 tooltip: 'Subir un nivel (Retroceso)',
                 icon: const Icono(Icons.arrow_upward),
-                onPressed: ubic?.carpeta == null && ubic == null && estado.seleccion is NodoRaiz
+                onPressed: nada || (ubic?.carpeta == null && ubic == null && estado.seleccion is NodoRaiz)
                     ? null
                     : () => subirNivel(estado),
               ),
               const SizedBox(width: 4),
               // Qué es lo que se está viendo: catálogo, grupo, unidad o carpeta.
-              if (!estrecho)
+              if (!estrecho && !nada)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
@@ -227,9 +229,9 @@ class _Cabecera extends StatelessWidget {
               // Si no cabe, termina en «…» y el nombre entero sale al pasar el ratón.
               Expanded(
                 child: Tooltip(
-                  message: estado.tituloSeleccion(),
+                  message: nada ? '' : estado.tituloSeleccion(),
                   child: Text(
-                    estado.tituloSeleccion(),
+                    nada ? '' : estado.tituloSeleccion(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium,

@@ -87,10 +87,14 @@ void main() {
     expect(e.sinSeleccion, isFalse);
 
     // Otra vez: nada elegido en el árbol y la lista en blanco.
+    final titulo = e.tituloSeleccion();
+    final antes = find.text(titulo).evaluate().length;
     await esc();
     expect(e.sinSeleccion, isTrue);
     expect(e.ubicacion, isNull);
     expect(find.text('uno.jpg'), findsNothing);
+    // La cabecera de la lista también queda en blanco: ni «Catálogo» ni el nombre.
+    expect(find.text(titulo).evaluate().length, antes - 1);
     await esc(); // ya no hay nada más que hacer
     expect(e.sinSeleccion, isTrue);
 

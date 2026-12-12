@@ -677,3 +677,9 @@ Todo BIEN. Pedidos, hechos:
 - Ctrl+V con todo en blanco y nada copiado: salía «No hay nada copiado…». Ahora sale primero «Elige primero en el árbol dónde pegar…».
 - Pedido nuevo: en el catálogo, tras quitar las marcas, cada Esc sube un nivel y pliega el árbol hasta dejar solo los catálogos plegados; uno más deja el árbol sin nada elegido. La flecha «Subir un nivel» sigue igual (sube sin plegar).
 - Ya probados antes y no se repiten: casillas al pasar el ratón y textos de la ayuda.
+
+## Resultados de la portable n227 (12/12/2026)
+
+- Todo BIEN (Esc en Informes, Esc sube y pliega, flecha sin plegar, Ctrl+V con aviso, copiar la ayuda, fila de Esc).
+- Retoque: con nada elegido, la cabecera de la lista (flecha, «Catálogo» y nombre) quedaba visible; ahora queda en blanco
+  (solo «Seleccionar»).
