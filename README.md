@@ -1,38 +1,47 @@
 # TotalTeca 2026 – Catalogador Y Gestor Multimedia
 
-Aplicación gratuita para uso personal que une en un solo programa el catálogo de
-CD Bank Cataloguer, el ripeo y la conversión de Easy CD-DA Extractor y el
-etiquetado de Tag&Rename, con mejoras propias, vídeo y juegos.
+Programa gratuito para uso personal, para Windows 10 y 11 de 64 bits, que guarda en un **catálogo** la lista de todo
+lo que tienes en tus discos duros, pendrives, tarjetas, CD, DVD y Blu-ray: carpetas, archivos, tamaños, fechas y, en
+la música y los vídeos, sus datos. Así sabes qué hay en cada disco y encuentras cualquier archivo aunque ese disco no
+esté conectado. Solo **lee** tus discos: nunca borra, mueve ni cambia nada en ellos.
 
-**Creado por KnX, junto con Claude (Anthropic).**
-Versión interna: 1.0.0 (20261207).
+**Creado por KnX, junto con Claude (Anthropic).** Versión 1.0.0.
 
-TotalTeca no está afiliado a CD Bank Cataloguer, Easy CD-DA Extractor / EZ CD
-Audio Converter, Tag&Rename, HandBrake ni Wondershare UniConverter; sus nombres
-pertenecen a sus dueños.
+## Qué hace
+
+- Catálogos en un solo archivo comprimido (`.tteca`); varios abiertos a la vez.
+- Importa catálogos de **CD Bank** (`.cba`) con sus grupos, unidades y archivos.
+- Añade discos, pendrives, CD, DVD y Blu-ray enteros o solo las carpetas que elijas; los vuelve a leer para
+  ponerlos al día y avisa al conectar una unidad o meter un disco.
+- CD de audio con datos y carátulas de MusicBrainz; música y vídeos con duración, calidad, códecs y etiquetas.
+- Grupos, arrastrar y ordenar; etiquetas de colores, valoración con estrellas y notas.
+- **Buscar** con filtros y búsquedas guardadas, **Duplicados**, **Estadísticas** con gráficos y **Préstamos** y
+  ubicaciones.
+- Informes en Excel, Word, Texto, CSV, HTML, RTF y LibreOffice (Writer y Calc).
+- Deshacer y rehacer, copia de seguridad al guardar, tema claro u oscuro.
+- Visita guiada la primera vez, ayuda con F1 en cada pantalla y manual en PDF.
+
+Todo esto, con los requisitos, la versión portable y los primeros pasos, está explicado para quien usa el programa en
+[`distribucion/Léeme.txt`](distribucion/Léeme.txt), que va junto al programa.
+
+## Descargar
+
+- **Versión portable** (sin instalar; vale en un pendrive): pestaña «Actions» de este repositorio → la última
+  compilación correcta → artefacto «TotalTeca-…-Windows-x64-portable» (hace falta haber iniciado sesión en GitHub).
+- **Instalador**: en preparación.
 
 ## Estado
 
-Fase 1 (catálogo) en desarrollo.
+Versión 1.0 de Windows (catálogo) terminada y en pruebas; falta el instalador. Más adelante: versión en inglés,
+versión para Android y «TotalTeca 2026 Multimedia Suite» (ripeo, conversión, etiquetado, vídeo y juegos), del mismo
+código.
 
-| Parte | Estado |
-| --- | --- |
-| Núcleo del catálogo (SQLite + búsqueda de texto completo) | Hecho y probado |
-| Importación de catálogos de CD Bank (.cba) | Hecho y probado |
-| Búsqueda avanzada (frase exacta, excluir, cualquiera, comodín, sin tildes, dentro de una carpeta) | Hecho y probado |
-| Guardar el catálogo en un solo formato comprimido (.tteca) | Hecho y probado |
-| Leer unidades y carpetas (espejo), sin el fallo de CD Bank con carpetas sueltas | Hecho y probado |
-| Informes (HTML, CSV, texto, RTF, Excel, Word, LibreOffice) | Hecho y probado |
-| Préstamos, ubicaciones, plantillas y nombres alternativos | Hecho y probado |
-| Duplicados, comparar unidades, álbumes incompletos, planificador de copias | Hecho y probado |
-| Huellas e integridad de copias; verificación de ROMs (No-Intro/Redump) | Hecho y probado |
-| Etiquetado: renombrado, limpieza, numeración, buscar/reemplazar, deshacer (sin leer audio aún) | Hecho y probado |
-| Pantallas de Windows 10/11 (Flutter): catálogo, búsqueda, importar CD Bank, añadir/actualizar unidades, informes | Hecho; compilado y probado en GitHub |
-| Versión portable (pendrive, sin instalar) | Hecho: la genera GitHub |
-| Instalador | Pendiente |
-| Pantallas de Android | Pendiente (fase 6) |
+TotalTeca no está afiliado a CD Bank Cataloguer, Easy CD-DA Extractor / EZ CD Audio Converter, Tag&Rename, HandBrake
+ni Wondershare UniConverter; sus nombres pertenecen a sus dueños.
 
-## Estructura
+## Para desarrolladores
+
+### Estructura
 
 ```
 app/            Pantallas (Flutter): usa el núcleo a través de totalteca.dll
@@ -44,7 +53,7 @@ core/           Núcleo común en C++ (lo usan todas las versiones)
 .github/        Compilación automática en Windows 64 bits (y pruebas rápidas en Linux)
 ```
 
-## Compilar el núcleo
+### Compilar el núcleo
 
 Requiere CMake 3.20 o superior y un compilador de C++17. SQLite y zlib se
 descargan y se incluyen automáticamente.
@@ -55,7 +64,7 @@ cmake --build build --config Release
 ctest --test-dir build -C Release
 ```
 
-## Compilar la aplicación de Windows
+### Compilar la aplicación de Windows
 
 Requiere Flutter (canal estable), Visual Studio 2022 con «Desarrollo para el
 escritorio con C++» y CMake. La compilación de Flutter compila también el
@@ -68,7 +77,7 @@ flutter build windows --release
 
 El programa queda en `app/build/windows/x64/runner/Release/`. GitHub genera en
 cada cambio la **versión portable** (pestaña «Actions», artefacto
-«TotalTeca-Windows-x64-portable»): no se instala, funciona desde un pendrive,
+«TotalTeca-versión-fecha-nNNN-Windows-x64-portable», con el manual en PDF y `distribucion/Léeme.txt`): no se instala, funciona desde un pendrive,
 lleva dentro las bibliotecas de Visual C++ y, gracias a `portable.txt`, guarda
 los ajustes en su propia carpeta. Los catálogos recientes de la misma unidad se
 guardan con ruta relativa, así que siguen valiendo aunque cambie la letra.
@@ -80,7 +89,7 @@ cmake -S core -B build -DTT_SYSTEM_DEPS=ON && cmake --build build
 cd app && TOTALTECA_LIB=../build/libtotalteca.so flutter test
 ```
 
-## Probar con un catálogo de CD Bank
+### Probar con un catálogo de CD Bank
 
 ```
 ttcli importar  "Mi catálogo.cba" mi_catalogo.tteca
@@ -90,6 +99,6 @@ ttcli buscar    mi_catalogo.tteca "larry -traduccion" --ext zip,7z
 ttcli guardar-comprimido mi_catalogo.tteca mi_catalogo.ttecaz
 ```
 
-## Documentación
+### Documentación
 
 - Requisitos aprobados: documento «TotalTeca 2026 – Documento de requisitos».

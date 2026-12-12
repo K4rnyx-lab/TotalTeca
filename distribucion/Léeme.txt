@@ -1,0 +1,126 @@
+﻿TotalTeca 2026 – Catalogador Y Gestor Multimedia
+Versión 1.0.0 · Para Windows 10 y 11 de 64 bits
+Creado por KnX, junto con Claude (Anthropic). Gratuito para uso personal.
+
+======================================================================
+ QUÉ ES
+======================================================================
+
+TotalTeca guarda en un catálogo la lista de todo lo que tienes en tus
+discos duros, pendrives, tarjetas, CD, DVD y Blu-ray: carpetas,
+archivos, tamaños, fechas y, en la música y los vídeos, sus datos.
+Así sabes qué hay en cada disco y encuentras cualquier archivo en un
+momento, aunque ese disco no esté conectado.
+
+TotalTeca solo LEE tus discos: nunca borra, mueve ni cambia nada en
+ellos. Eliminar algo del catálogo solo lo quita de la lista.
+
+======================================================================
+ QUÉ HACE
+======================================================================
+
+- Catálogos en un solo archivo comprimido (.tteca), muy pequeño.
+  Puedes tener varios abiertos a la vez.
+- Importa tus catálogos de CD Bank (.cba) con sus grupos, unidades y
+  archivos.
+- Añade discos, pendrives, CD, DVD y Blu-ray enteros o solo las
+  carpetas que elijas. Los vuelve a leer para ponerlos al día y te
+  dice qué ha cambiado.
+- Te avisa al conectar una unidad o meter un disco: si ya está en el
+  catálogo, si hace tiempo que no se actualiza o si es nuevo.
+- CD de audio: pistas y duración y, con conexión a Internet, título,
+  artista, álbum, año y carátula desde MusicBrainz.
+- Música y vídeos: duración, calidad, resolución, códecs y etiquetas
+  (título, artista, álbum, año, género).
+- Organiza en grupos, arrastrando, y ordena por nombre, tamaño, fecha
+  o tipo. Etiquetas de colores, valoración con estrellas y notas.
+- Buscar: por nombre, tipo, tamaño, fecha, etiquetas o valoración.
+  Salen todas las copias de cada archivo y dónde está cada una.
+  Puedes guardar las búsquedas que más uses.
+- Duplicados: archivos repetidos en tus discos, con su informe.
+- Estadísticas con gráficos: tipos de archivo, soportes, grupos, años
+  y unidades más grandes.
+- Préstamos y ubicaciones: a quién has dejado cada disco, hasta cuándo
+  y dónde se guarda.
+- Informes en Excel, Word, Texto, CSV, HTML, RTF y LibreOffice (Writer
+  y Calc).
+- Casi todo se puede deshacer (Ctrl+Z) y rehacer (Ctrl+Y).
+- Copia de seguridad automática al guardar.
+- Tema claro u oscuro.
+
+======================================================================
+ REQUISITOS
+======================================================================
+
+- Windows 10 u 11 de 64 bits. En PC con procesador ARM, Windows 11.
+- No necesita instalar nada más: lleva dentro todo lo que usa.
+- Internet solo hace falta para los datos y carátulas de los CD de
+  audio (MusicBrainz). Todo lo demás funciona sin conexión.
+
+======================================================================
+ VERSIÓN PORTABLE
+======================================================================
+
+- Descomprime la carpeta donde quieras (también en un pendrive) y
+  abre TotalTeca.exe. No se instala nada en el PC.
+- Mientras el archivo «portable.txt» esté junto al programa, los
+  ajustes se guardan en la carpeta «ajustes» y las copias de seguridad
+  en «Copias de seguridad», las dos dentro de la carpeta del programa.
+- Si pones una versión portable nueva junto a la anterior (en la misma
+  carpeta que la contiene), coge sola los ajustes de la anterior.
+- Para quitarla, borra su carpeta. Antes, copia a otro sitio tus
+  catálogos (.tteca) si los guardaste dentro de ella.
+
+======================================================================
+ VERSIÓN CON INSTALADOR
+======================================================================
+
+- Se puede instalar en cualquier carpeta o unidad, solo para ti (sin
+  permisos de administrador) o para todos los usuarios del PC.
+- Ajustes: %APPDATA%\TotalTeca. Copias de seguridad:
+  Documentos\TotalTeca\Copias de seguridad.
+- Para quitarlo: Configuración de Windows > Aplicaciones > TotalTeca
+  2026 > Desinstalar. Te preguntará si borrar también los ajustes y las
+  copias de seguridad. Tus catálogos nunca se borran.
+
+======================================================================
+ PRIMEROS PASOS
+======================================================================
+
+1. La primera vez que abras TotalTeca verás una visita guiada de 10
+   pasos. Puedes saltarla con Esc y volver a verla cuando quieras con
+   «Ver el tutorial», en Inicio o en la Ayuda.
+2. Crea un catálogo con «Nuevo catálogo» o trae el tuyo de CD Bank con
+   «Importar de CD Bank».
+3. Conecta un disco o mete un CD y pulsa «Añadir unidad» (Ctrl+D).
+4. Pulsa «Guardar» (Ctrl+S). Los cambios no se escriben en el archivo
+   hasta que guardas, como en Word. Si cierras sin guardar, te lo
+   pregunta.
+5. Para encontrar algo, pulsa «Buscar» (Ctrl+F).
+
+Ayuda: pulsa F1 en cualquier pantalla. El «Manual de TotalTeca
+2026.pdf», junto al programa, lo explica todo paso a paso.
+
+======================================================================
+ NOVEDADES DE LA VERSIÓN 1.0
+======================================================================
+
+Primera versión publicada de TotalTeca 2026 (catálogo). Más adelante
+llegarán la versión en inglés, la versión para Android y «TotalTeca
+2026 Multimedia Suite», con ripeo, conversión, etiquetado, vídeo y
+juegos.
+
+======================================================================
+ CRÉDITOS Y AVISO LEGAL
+======================================================================
+
+TotalTeca 2026 está creado por KnX, junto con Claude (Anthropic).
+Es gratuito para uso personal. Se ofrece tal cual, sin garantías de
+ningún tipo: haz copias de seguridad de tus catálogos.
+
+Los datos de los CD de audio vienen de MusicBrainz (musicbrainz.org) y
+las carátulas de Cover Art Archive (coverartarchive.org).
+
+TotalTeca no está afiliado a CD Bank Cataloguer, Easy CD-DA Extractor
+/ EZ CD Audio Converter, Tag&Rename, HandBrake ni Wondershare
+UniConverter; sus nombres pertenecen a sus dueños.

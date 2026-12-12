@@ -99,6 +99,8 @@ jobs:
           dart run tool/manual_pdf.dart "../$dest/Manual de TotalTeca 2026.pdf"
           if ($LASTEXITCODE -ne 0) { throw "No se pudo crear el manual en PDF" }
           Pop-Location
+          # Léeme para quien use el programa (qué es, requisitos, primeros pasos, créditos).
+          Copy-Item "distribucion/Léeme.txt" $dest
           Set-Content -Encoding utf8 "$dest/portable.txt" "TotalTeca 2026 - versión portable.`r`nMientras este archivo esté aquí, los ajustes se guardan en la carpeta «ajustes» de esta misma carpeta y no en el PC.`r`nPuedes copiar la carpeta entera a un pendrive y usarla en cualquier Windows 10/11 de 64 bits sin instalar nada."
           Get-ChildItem $dest | Select-Object Name, Length
 
