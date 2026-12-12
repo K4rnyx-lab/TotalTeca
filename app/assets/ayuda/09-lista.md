@@ -57,7 +57,7 @@ En las filas de los grupos solo se rellenan nombre, usado, tipo, fecha y archivo
 5. Para desmarcar uno, otro clic en su nombre o quita su casilla. Para desmarcar todos, pulsa **Esc**, un clic en el hueco vacío o **Desmarcar todo**.
 - Sin esta opción, un clic simple en una fila, o en el hueco vacío, quita la selección de varias filas (como en el Explorador de Windows).
 - Con varias filas elegidas, el botón derecho actúa sobre todas (etiquetas, valoración, eliminar, informe…).
-- **Esc** quita todas las marcas, estés en el nivel que estés (catálogo, grupo, unidad o carpeta) y en todos los catálogos abiertos. Si no hay nada marcado, **Esc** deja el árbol sin nada elegido y la lista en blanco; para volver, pulsa cualquier fila del árbol.
+- **Esc** quita todas las marcas, estés en el nivel que estés (catálogo, grupo, unidad o carpeta) y en todos los catálogos abiertos. Si no hay nada marcado, cada **Esc** sube un nivel (de la subcarpeta a la carpeta, a la unidad, al grupo…) y pliega en el árbol aquel al que llega. Al llegar al catálogo se pliega todo: solo quedan los nombres de los catálogos abiertos. Un **Esc** más deja el árbol sin nada elegido y la lista en blanco; para volver, pulsa cualquier fila del árbol. (La flecha **Subir un nivel** también sube, pero no pliega nada.) En **Informes**, **Buscar** y los demás módulos pasa igual: el primer **Esc** quita las marcas allí mismo, el siguiente vuelve al catálogo y otro más deja el árbol sin nada elegido.
 
 **Ejemplo: poner 5 estrellas a tres películas a la vez.**
 

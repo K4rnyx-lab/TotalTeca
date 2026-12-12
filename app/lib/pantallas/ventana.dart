@@ -118,18 +118,26 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     // Con un cuadro de diálogo abierto, los atajos de la ventana no actúan.
     if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
     // Esc: primero cierra lo que haya encima (p. ej. el historial de Buscar); si no, desde Buscar,
-    // Duplicados, Estadísticas, Préstamos o Informes vuelve al catálogo; en el catálogo quita las marcas y
+    // Duplicados, Estadísticas, Préstamos o Informes quita las marcas y, otra vez, vuelve al catálogo; en el catálogo quita las marcas y
     // después la selección del árbol (salvo cambiando un nombre en la fila: ahí lo cancela).
     if (ev.logicalKey == LogicalKeyboardKey.escape) {
       // El mensaje de abajo (si lo hay) también se quita con Esc.
       ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
       if (antesDeEsc?.call() ?? false) return true;
       if (!estado.enInicio && estado.modulo != Modulo.catalogo && estado.catalogo != null) {
+        // Como en el catálogo (pedido por el usuario): si hay algo marcado (p. ej. en «Lo que elijas»
+        // de Informes), el primer Esc lo desmarca ahí mismo; el siguiente vuelve al catálogo.
+        if (estado.hayMarcas) {
+          estado.quitarMarcas();
+          return true;
+        }
         estado.verCatalogo();
         return true;
       }
-      // En el catálogo (pedido por el usuario): Esc quita las marcas de todos los niveles y catálogos; otra
-      // vez, deja el árbol sin nada elegido (la lista y la ficha en blanco). Cambiando un nombre, Esc es de él.
+      // En el catálogo (pedido por el usuario): Esc quita las marcas de todos los niveles y catálogos; después,
+      // cada Esc sube un nivel plegando el árbol hasta dejar solo los catálogos plegados; y otra vez, nada
+      // elegido (la lista y la ficha en blanco). La flecha «Subir un nivel» no pliega nada. Cambiando un
+      // nombre, Esc es de él.
       if (!estado.enInicio && estado.modulo == Modulo.catalogo && estado.catalogo != null) {
         if (FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null) {
           return false;
@@ -138,10 +146,8 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
           estado.quitarMarcas();
           return true;
         }
-        if (!estado.sinSeleccion) {
-          estado.quitarSeleccion();
-          return true;
-        }
+        // Sin marcas: sube un nivel y pliega el árbol; en el catálogo, lo pliega todo; luego, nada elegido.
+        if (estado.recogerUnNivel()) return true;
       }
       return false;
     }

@@ -25,4 +25,4 @@
 | Ctrl+clic / Mayús+clic | Elegir varias filas |
 | Ctrl + más / Ctrl + menos | Tamaño de la letra |
 | F1 | Ayuda de la pantalla en la que estás |
-| Esc | Cerrar el cuadro abierto; fuera del catálogo, volver al catálogo; en el catálogo, quitar todas las marcas y, otra vez, dejar el árbol sin nada elegido (la lista en blanco) |
+| Esc | Cerrar el cuadro abierto. Fuera del catálogo (Informes, Buscar…): quitar las marcas y, otra vez, volver al catálogo. En el catálogo: quitar todas las marcas; después, cada Esc sube un nivel y pliega el árbol, hasta dejar solo los catálogos plegados; y otra vez, dejar el árbol sin nada elegido (la lista en blanco) |

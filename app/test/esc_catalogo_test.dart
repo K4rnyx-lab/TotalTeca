@@ -1,5 +1,6 @@
 // Esc en el catálogo (pedido por el usuario, 12/12/2026): quita las marcas en cualquier nivel (también dentro
-// de una carpeta) y, otra vez, deja el árbol sin nada elegido, con la lista en blanco. Con «Seleccionar», el
+// de una carpeta); luego sube nivel a nivel plegando el árbol hasta dejar solo el catálogo plegado y, otra vez,
+// deja el árbol sin nada elegido, con la lista en blanco. Con «Seleccionar», el
 // clic en el nombre también marca.
 import 'dart:io';
 
@@ -59,17 +60,61 @@ void main() {
     expect(e.sinSeleccion, isFalse);
     expect(find.text('uno.jpg'), findsWidgets);
 
+    // Después, cada Esc sube un nivel y pliega aquel al que llega (la flecha «Subir un nivel» no pliega).
+    Future<void> esc() async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    }
+
+    final rFotos = e.rutaDeNodo(NodoCarpeta(fotos));
+    final rDisco = e.rutaDeNodo(NodoUnidad(u.id));
+    e.desplegarHasta('${e.rutaDeNodo(NodoCarpeta(viaje))}/x');
+    expect(e.desplegados, containsAll([rDisco, rFotos]));
+    await esc(); // Viaje → Fotos (plegada)
+    expect(e.seleccion, isA<NodoCarpeta>());
+    expect((e.seleccion as NodoCarpeta).carpeta.id, fotos.id);
+    expect(e.desplegados.contains(rFotos), isFalse);
+    expect(e.desplegados.contains(rDisco), isTrue);
+    await esc(); // Fotos → Disco A (plegado)
+    expect(e.seleccion, isA<NodoUnidad>());
+    expect(e.desplegados.contains(rDisco), isFalse);
+    // Hasta el catálogo: todo plegado, solo queda su nombre.
+    for (var i = 0; i < 4 && e.seleccion is! NodoRaiz; i++) {
+      await esc();
+    }
+    expect(e.seleccion, isA<NodoRaiz>());
+    expect(e.desplegados, isEmpty);
+    expect(e.sinSeleccion, isFalse);
+
     // Otra vez: nada elegido en el árbol y la lista en blanco.
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
+    await esc();
     expect(e.sinSeleccion, isTrue);
     expect(e.ubicacion, isNull);
     expect(find.text('uno.jpg'), findsNothing);
+    await esc(); // ya no hay nada más que hacer
+    expect(e.sinSeleccion, isTrue);
 
     // Elegir algo en el árbol lo vuelve a mostrar.
     e.seleccionar(NodoCarpeta(viaje));
     await tester.pumpAndSettle();
     expect(e.sinSeleccion, isFalse);
     expect(find.text('uno.jpg'), findsWidgets);
+
+    // En Informes (pedido por el usuario): el primer Esc quita las marcas ahí mismo y el siguiente vuelve
+    // al catálogo.
+    await tester.tap(find.text('uno.jpg').last, kind: PointerDeviceKind.mouse);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(e.marcados, isNotEmpty);
+    e.cambiarModulo(Modulo.informes);
+    await tester.pumpAndSettle();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(e.marcados, isEmpty);
+    expect(e.modulo, Modulo.informes);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(e.modulo, Modulo.catalogo);
   });
 }

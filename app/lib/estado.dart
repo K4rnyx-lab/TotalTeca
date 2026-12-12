@@ -1154,6 +1154,69 @@ class EstadoApp extends ChangeNotifier {
   String rutaGrupo(int id) => sesion.rutaGrupo(id);
   String rutaUnidad(int unidad) => sesion.rutaUnidad(unidad);
 
+  /// Clave de ruta en el árbol del catálogo activo de [n] ("r/g3/u7/c120").
+  String rutaDeNodo(Nodo n) => switch (n) {
+    NodoRaiz() => 'r',
+    NodoSinGrupo() => 'r/s',
+    NodoGrupo(:final id) => rutaGrupo(id),
+    NodoUnidad(:final id) => rutaUnidad(id),
+    NodoCarpeta(:final carpeta) => [
+      rutaUnidad(carpeta.unidad),
+      for (final c in catalogo?.antepasados(carpeta.id) ?? const <Entrada>[]) 'c${c.id}',
+    ].join('/'),
+  };
+
+  /// Esc en el catálogo, sin marcas (pedido por el usuario): sube un nivel y pliega aquel al que llega (con
+  /// todo lo que tiene dentro). Al llegar al catálogo, pliega todos los catálogos abiertos: solo quedan sus
+  /// nombres. La vez siguiente deja el árbol sin nada elegido. Devuelve false si ya no queda nada que hacer.
+  bool recogerUnNivel() {
+    if (sinSeleccion) return false;
+    final n = seleccion;
+    if (n is! NodoRaiz) {
+      final padre = _nodoPadre(n);
+      if (padre is NodoRaiz) {
+        for (final s in sesiones) {
+          s.desplegados.clear();
+        }
+      } else {
+        final r = rutaDeNodo(padre);
+        desplegados.removeWhere((d) => d == r || d.startsWith('$r/'));
+      }
+      seleccionar(padre, marcar: n is NodoCarpeta ? n.carpeta : null);
+      return true;
+    }
+    if (sesiones.any((s) => s.desplegados.isNotEmpty)) {
+      for (final s in sesiones) {
+        s.desplegados.clear();
+      }
+      notifyListeners();
+      return true;
+    }
+    quitarSeleccion();
+    return true;
+  }
+
+  Nodo _nodoPadre(Nodo n) {
+    switch (n) {
+      case NodoCarpeta(:final carpeta):
+        return carpeta.padre == null ? NodoUnidad(carpeta.unidad) : NodoCarpeta(catalogo!.entrada(carpeta.padre!));
+      case NodoUnidad(:final id):
+        final ruta = rutaUnidad(id).split('/');
+        final g = ruta.length >= 3 ? ruta[ruta.length - 2] : 'r';
+        return g.startsWith('g')
+            ? NodoGrupo(int.parse(g.substring(1)))
+            : g == 's'
+            ? const NodoSinGrupo()
+            : const NodoRaiz();
+      case NodoGrupo(:final id):
+        final padre = grupo(id)?.padre;
+        return padre == null ? const NodoRaiz() : NodoGrupo(padre);
+      case NodoSinGrupo():
+      case NodoRaiz():
+        return const NodoRaiz();
+    }
+  }
+
   /// Abre en el árbol la carpeta [carpeta] (con todos sus padres) y la selecciona;
   /// con [marcar], deja marcada esa fila en la lista de contenido.
   void irA(int unidad, Entrada? carpeta, {Entrada? marcar}) {

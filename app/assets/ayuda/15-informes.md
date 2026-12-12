@@ -36,7 +36,7 @@ La casilla **Abrir el informe al terminar** (abajo, siempre a la vista junto a *
 
 1. En el catálogo, pulsa **Seleccionar** y marca las casillas de las unidades o carpetas que quieras (o usa Ctrl+clic).
 2. Botón derecho sobre una de ellas → **Crear informe de lo seleccionado (N)…**, o ve a **Informes** y elige **Lo que elijas**: salen ya marcadas.
-3. En **Qué incluir** puedes marcar o desmarcar más cosas, también de otros catálogos abiertos (botón de cada catálogo encima del árbol).
+3. En **Qué incluir** puedes marcar o desmarcar más cosas, también de otros catálogos abiertos (botón de cada catálogo encima del árbol). Para desmarcarlo todo, pulsa **Esc**; otro **Esc** vuelve al catálogo.
 4. Elige el formato y pulsa **Crear informe**.
 
 El informe es un archivo nuevo: borrarlo no cambia nada del catálogo. Si te equivocas, vuelve a crearlo con otro nombre o encima del anterior.

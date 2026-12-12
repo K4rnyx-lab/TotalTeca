@@ -305,3 +305,6 @@ gráficos de la pantalla como imágenes en Word/Writer/RTF/HTML (`tt_report_stat
 ayuda reescrita paso a paso (con ejemplos y nombres de botones comprobados) y capturas rehechas; prueba de Comparar más
 estable en Windows. Siguiente: el usuario prueba la portable (docs/pruebas-portable.md, «Portable del 12/12/2026», 22
 puntos); luego inglés, casillas al pasar el ratón, tutorial e instalador, cada bloque en una sesión nueva (ahorra uso).
+Esc (12/12/2026, pedido por el usuario): fuera del catálogo quita las marcas y luego vuelve al catálogo; en el catálogo quita las marcas,
+luego cada Esc sube un nivel plegando el árbol (`recogerUnNivel`) hasta dejar solo los catálogos plegados, y otro deja el árbol sin nada
+elegido (`sinSeleccion`). La flecha «Subir un nivel» no pliega.

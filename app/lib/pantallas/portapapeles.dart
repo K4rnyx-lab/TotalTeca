@@ -93,6 +93,11 @@ Nodo _destino(EstadoApp e, [Nodo? en]) {
 
 /// Ctrl+V: pega lo copiado o cortado donde esté lo elegido, tras preguntar.
 Future<void> pegar(BuildContext context, EstadoApp e, {Nodo? en}) async {
+  // Con el árbol sin nada elegido (tras pulsar Esc), primero hay que elegir dónde pegar.
+  if (en == null && e.sinSeleccion) {
+    _aviso(context, 'Elige primero en el árbol dónde pegar: un grupo, una unidad o una carpeta.');
+    return;
+  }
   final pp = portapapeles;
   if (pp == null) {
     _aviso(
@@ -106,10 +111,6 @@ Future<void> pegar(BuildContext context, EstadoApp e, {Nodo? en}) async {
   if (!e.sesiones.any((s) => identical(s, o.sesion)) || o.sesion.catalogo == null) {
     portapapeles = null;
     _aviso(context, 'El catálogo de lo copiado ya no está abierto.');
-    return;
-  }
-  if (en == null && e.sinSeleccion) {
-    _aviso(context, 'Elige primero en el árbol dónde pegar: un grupo, una unidad o una carpeta.');
     return;
   }
   final s = e.sesion;

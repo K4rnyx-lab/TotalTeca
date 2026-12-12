@@ -669,3 +669,11 @@ Todo BIEN. Pedidos, hechos:
 - Con «Seleccionar», el clic en el nombre de una fila de la lista también marca o desmarca (en el árbol el clic
   sigue abriendo; allí se marca con la casilla o Ctrl+clic).
 
+
+## Resultados de la portable n226 (12/12/2026)
+
+- Bien: Esc en niveles por debajo de la unidad; «Seleccionar» con clic en el nombre; Esc varias veces; F2 + Esc; Propiedades + Esc.
+- Mal: en Informes, el primer Esc volvía al catálogo y dejaba las marcas. Arreglado: fuera del catálogo, el primer Esc quita las marcas allí mismo y el siguiente vuelve al catálogo.
+- Ctrl+V con todo en blanco y nada copiado: salía «No hay nada copiado…». Ahora sale primero «Elige primero en el árbol dónde pegar…».
+- Pedido nuevo: en el catálogo, tras quitar las marcas, cada Esc sube un nivel y pliega el árbol hasta dejar solo los catálogos plegados; uno más deja el árbol sin nada elegido. La flecha «Subir un nivel» sigue igual (sube sin plegar).
+- Ya probados antes y no se repiten: casillas al pasar el ratón y textos de la ayuda.
