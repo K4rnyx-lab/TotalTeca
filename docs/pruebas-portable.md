@@ -730,7 +730,7 @@ Resultado (12/12/2026, n237): todo bien según el usuario. El punto 9 (tutorial 
 
 ## Instalador de Windows (12/12/2026): qué probar
 
-Descarga de la compilación nueva (pestaña «Actions») el artefacto «TotalTeca-…-nNNN-Windows-x64-instalador» y
+Descarga de la compilación nueva (pestaña «Actions») el artefacto «TotalTeca-1.0.0-20261213-0029-n238-Windows-x64-instalador» (compilación n238) y
 descomprímelo: dentro está el instalador (.exe). Si Windows dice «Windows protegió su PC»: «Más información» →
 «Ejecutar de todas formas» (sale porque no lleva firma digital).
 
