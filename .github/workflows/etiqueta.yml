@@ -1,0 +1,19 @@
+# Uso único (13/12/2026): tras reescribir el historial para quitar datos personales, la etiqueta v1.0.0
+# pasa a apuntar al commit limpio equivalente. Se borra en cuanto haya funcionado.
+name: Mover la etiqueta v1.0.0
+on:
+  push:
+    branches: [claude/zen-albattani-hmb730]
+    paths: [.github/workflows/etiqueta.yml]
+permissions:
+  contents: write
+jobs:
+  mover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          git push --force origin 195f8cb98722ef79a9c17ba4f399d88c924fae69:refs/tags/v1.0.0
+          git ls-remote origin refs/tags/v1.0.0
