@@ -95,7 +95,8 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
   VoidCallback? si(bool ok, VoidCallback f) => ok && libre ? f : null;
   final items = <PopupMenuEntry<VoidCallback>>[];
   switch (n) {
-    // La sesión rápida no tiene archivo: no se cambia de nombre, no se guarda ni se elimina.
+    // La sesión rápida y las consultas no tienen archivo propio: no se cambian de nombre, no se guardan ni se
+    // eliminan (Supr las cierra).
     case NodoRaiz() when e.sesion.rapida:
       items.addAll([
         _opcion(iconoRapida, 'Consultar más…', si(true, () => consultaRapida(context, e))),
@@ -118,7 +119,11 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         const PopupMenuDivider(),
         ..._opcionesPortapapeles(context, e, n, libre),
         _opcion(Icons.drive_file_move_outline, 'Pasar a un catálogo…', si(true, () => pasarACatalogo(context, e))),
-        _opcion(Icons.close, 'Cerrar la sesión rápida', si(true, () => cerrarRapida(context, e))),
+        _opcion(
+          Icons.close,
+          e.sesion.esConsulta ? 'Cerrar la consulta' : 'Cerrar la sesión rápida',
+          si(true, () => cerrarRapida(context, e)),
+        ),
       ]);
     case NodoRaiz():
       items.addAll([

@@ -1218,7 +1218,11 @@ class _BarraEstadoState extends State<_BarraEstado> {
                 child: Text(
                   c == null
                       ? 'Sin catálogo abierto'
-                      : '${c.esTemporal ? '${EstadoApp.nombreRapida} (no se guarda)' : p.basename(c.ruta)}${c.cambiosSinGuardar ? ' (cambios sin guardar)' : ''} · '
+                      : '${c.consultaDe != null
+                                ? '${p.basename(c.consultaDe!)} (consulta, no se guarda)'
+                                : c.esTemporal
+                                ? '${EstadoApp.nombreRapida} (no se guarda)'
+                                : p.basename(c.ruta)}${c.cambiosSinGuardar ? ' (cambios sin guardar)' : ''} · '
                             '${cuenta(s.unidades, 'unidad', 'unidades')} · '
                             '${cuenta(s.carpetas, 'carpeta', 'carpetas')} · ${cuenta(s.archivos, 'archivo', 'archivos')} · '
                             '${tamanoLegible(s.bytes)}',

@@ -224,7 +224,12 @@ class _SelectorDestinoState extends State<SelectorDestino> {
         ];
         final valorCatalogo = d.otro?.ruta ?? (d.sinActual ? null : '');
         // La sesión rápida no tiene archivo: se ve por su nombre.
-        String nombre(String r) => d.estado.sesionDe(r)?.rapida ?? false ? EstadoApp.nombreRapida : p.basename(r);
+        String nombre(String r) {
+          final x = d.estado.sesionDe(r);
+          if (x?.esConsulta ?? false) return '${x!.catalogo!.nombre} (consulta)';
+          return x?.rapida ?? false ? EstadoApp.nombreRapida : p.basename(r);
+        }
+
         final grupos = d.cargando ? <(Grupo, int)>[] : gruposEnArbol(d.grupos);
         // El nombre del grupo nuevo puede venir de la sugerencia (al cambiar de catálogo).
         if (_nombreGrupo.text != d.nombreGrupoNuevo) _nombreGrupo.text = d.nombreGrupoNuevo;

@@ -38,7 +38,9 @@ void main() {
     return ruta;
   }
 
-  testWidgets('consultar catálogos: todo en la sesión rápida, sin rastro y sin tocar el archivo', (tester) async {
+  testWidgets('consultar catálogos: cada uno como un catálogo aparte, sin rastro y sin tocar el archivo', (
+    tester,
+  ) async {
     final e = EstadoApp(Ajustes.enMemoria());
     late BuildContext ctx;
     await tester.pumpWidget(
@@ -57,32 +59,31 @@ void main() {
     final bytes = File(ruta).readAsBytesSync();
     final fecha = File(ruta).lastModifiedSync();
 
-    // Un catálogo normal abierto al lado: la sesión rápida va la primera del árbol.
+    // Un catálogo normal abierto al lado y la sesión rápida (con lo leído al momento) delante.
     await tester.runAsync(() => e.abrir(p.join(trabajo.path, 'Mio.tteca')));
     e.ajustes.recientes.clear();
     e.ajustes.abiertos.clear();
+    await tester.runAsync(() => e.abrirRapida());
 
     await tester.runAsync(() => consultarCatalogos(ctx, e, [ruta]));
     await tester.runAsync(() => consultarCatalogos(ctx, e, [ruta]));
     await tester.pump();
-    final s = e.sesionRapida!;
-    expect(identical(e.sesiones.first, s), isTrue);
+    // Orden del árbol: sesión rápida, las dos consultas («Uno» y «Uno (2)») y el catálogo normal.
+    expect([for (final s in e.sesiones) s.catalogo!.nombre], [EstadoApp.nombreRapida, 'Uno', 'Uno (2)', 'Mio']);
+    expect([for (final s in e.sesiones) s.esConsulta], [false, true, true, false]);
+    expect(e.sesionRapida!.catalogo!.nombre, EstadoApp.nombreRapida);
+    final s = e.sesiones[2];
     expect(identical(e.sesion, s), isTrue);
-    expect(s.catalogo!.nombre, EstadoApp.nombreRapida);
-    // Cada catálogo en un grupo con su nombre (el segundo, «Uno (2)»), con sus grupos dentro.
-    final raices = [
-      for (final g in s.grupos)
-        if (g.padre == null) g.nombre,
-    ]..sort();
-    expect(raices, ['Uno', 'Uno (2)']);
-    final uno = s.grupos.firstWhere((g) => g.nombre == 'Uno');
-    final discos = s.gruposHijos(uno.id).single;
+    expect(s.rapida, isTrue);
+    expect(s.catalogo!.consultaDe, ruta);
+    // Igual que el original: sus grupos y unidades en la raíz.
+    final discos = s.grupos.singleWhere((g) => g.padre == null);
     expect(discos.nombre, 'Discos');
     final viejos = s.gruposHijos(discos.id).single;
     expect(s.unidadesDeGrupo(viejos.id).single.nombre, 'Disco A');
-    expect(s.unidadesDeGrupo(uno.id).single.nombre, 'Suelta');
-    expect(s.unidades.length, 4);
-    expect(s.unidadesSinGrupo(), isEmpty);
+    expect(s.unidadesSinGrupo().single.nombre, 'Suelta');
+    // Lo cargado no se «deshace».
+    expect(s.catalogo!.historial.deshacer, isEmpty);
 
     // Sin rastro: ni recientes, ni abiertos, ni «cambios sin guardar»; el archivo no cambia.
     expect(e.ajustes.recientes, isEmpty);
@@ -91,26 +92,54 @@ void main() {
     expect(File(ruta).readAsBytesSync(), bytes);
     expect(File(ruta).lastModifiedSync(), fecha);
     expect(() => s.catalogo!.guardar(), throwsA(anything));
-    expect(File(p.join(trabajo.path, '${EstadoApp.nombreRapida}.tteca')).existsSync(), isFalse);
+    expect(File(p.join(Directory.systemTemp.path, 'TotalTeca', 'Uno (2).tteca')).existsSync(), isFalse);
+    expect(p.basename(s.catalogo!.rutaTrabajo), startsWith(Catalogo.prefijoRapida));
 
     // Pasar: sin marcas, todo; con marcas, solo lo marcado (sin repetir lo que va dentro).
     var q = queSePasa(s);
     expect(q.todo, isTrue);
-    expect([for (final g in q.grupos) g.nombre]..sort(), ['Uno', 'Uno (2)']);
-    s.marcados.addAll({'g${uno.id}', 'g${discos.id}', 'u${s.unidadesDeGrupo(viejos.id).single.id}'});
+    expect([for (final g in q.grupos) g.nombre], ['Discos']);
+    expect([for (final u in q.unidades) u.nombre], ['Suelta']);
+    s.marcados.addAll({'g${discos.id}', 'g${viejos.id}', 'u${s.unidadesDeGrupo(viejos.id).single.id}'});
     q = queSePasa(s);
     expect(q.todo, isFalse);
-    expect([for (final g in q.grupos) g.nombre], ['Uno']);
+    expect([for (final g in q.grupos) g.nombre], ['Discos']);
     expect(q.unidades, isEmpty);
     expect(q.texto, '1 grupo');
 
-    // Cerrar: se borra la copia de trabajo.
+    // Cerrar una consulta: sin preguntar, se borra su copia de trabajo; las demás siguen.
     final copia = s.catalogo!.rutaTrabajo;
+    final otra = e.sesiones[1].catalogo!.rutaTrabajo;
     expect(File(copia).existsSync(), isTrue);
+    expect(await tester.runAsync(() => puedeCerrarRapida(ctx, e, s)), isTrue);
     e.cerrar(cual: s);
     expect(File(copia).existsSync(), isFalse);
-    expect(e.sesionRapida, isNull);
+    expect(File(otra).existsSync(), isTrue);
+    expect(e.sesionRapida, isNotNull);
     e.cerrarTodos();
+    expect(File(otra).existsSync(), isFalse);
+  });
+
+  testWidgets('un .cba que no es de CD Bank da error y no deja nada abierto ni copias temporales', (tester) async {
+    final e = EstadoApp(Ajustes.enMemoria());
+    final falso = File(p.join(trabajo.path, 'falso.cba'))..writeAsStringSync('no soy un catálogo');
+    final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
+    Set<String> rapidas() => {
+      for (final f in dir.listSync())
+        if (p.basename(f.path).startsWith(Catalogo.prefijoRapida)) f.path,
+    };
+    final antes = rapidas();
+    Object? error;
+    await tester.runAsync(() async {
+      try {
+        await consultarUno(e, falso.path);
+      } catch (x) {
+        error = x;
+      }
+    });
+    expect(error, isNotNull);
+    expect(e.sesiones, isEmpty);
+    expect(rapidas(), antes);
   });
 
   test('al arrancar se borran las sesiones rápidas que quedaron atrás', () {

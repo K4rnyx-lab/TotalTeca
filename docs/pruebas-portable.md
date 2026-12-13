@@ -868,3 +868,16 @@ hagas en la sesión rápida cambia tus catálogos.
 **Pendiente de portables anteriores**
 19. Abre el catálogo donde renombraste pistas de CD de audio con MusicBrainz («01 - Título»): las pistas llevan la
     **nota musical**, no el icono de documento.
+
+### Resultados de la n245 (13/12/2026, puntos 1-8) y arreglos
+
+- 1, 3, 5, 6 y 8: BIEN. 2: aclarado (es el rayo de la barra de herramientas, no la tarjeta de Inicio).
+- 4: los catálogos consultados salían como grupos dentro de «Sesión rápida». Ahora cada .tteca o .cba consultado se
+  abre aparte, como un catálogo más (rayo, cursiva, «consulta»); «Sesión rápida» queda para lo leído al momento.
+  Una consulta se cierra sin preguntar (el archivo no cambia). Decidido por el usuario.
+- 4 (captura): el aviso de abajo tapaba botones y no se iba (los avisos con botón se quedan fijos en esta versión de
+  Flutter). Los de la sesión rápida y las consultas van a la derecha de la franja ámbar y se van solos; el de
+  préstamos vencidos se va a los 10 s.
+- 7: nombres largos en el árbol: pendiente de decidir (nombre completo al pasar el ratón, doble clic en el
+  separador; columnas en el árbol como mejora posible).
+- 9-19: pendientes de probar.

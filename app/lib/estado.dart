@@ -1,4 +1,5 @@
 // TotalTeca 2026 – estado de la ventana principal.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -504,7 +505,11 @@ class SesionCatalogo {
 
   /// La sesión rápida (acciones rápidas): catálogo temporal que reúne lo consultado y se borra al
   /// cerrarla, sin dejar rastro (ni recientes, ni abiertos, ni historial de Buscar).
+  /// También los catálogos consultados ([esConsulta]): todo lo temporal sale con el rayo y no se guarda.
   bool get rapida => catalogo?.esTemporal ?? false;
+
+  /// Catálogo consultado en una consulta rápida (.tteca o .cba): sale como un catálogo más, con el rayo.
+  bool get esConsulta => catalogo?.consultaDe != null;
 
   /// Tiene algo dentro (para preguntar antes de cerrar la sesión rápida).
   bool get tieneAlgo => unidades.isNotEmpty || grupos.isNotEmpty;
@@ -716,7 +721,49 @@ class EstadoApp extends ChangeNotifier {
       sesiones.where((s) => !s.ejemplo && (s.catalogo?.cambiosSinGuardar ?? false));
 
   /// La sesión rápida, si está abierta.
-  SesionCatalogo? get sesionRapida => sesiones.where((s) => s.rapida).firstOrNull;
+  SesionCatalogo? get sesionRapida => sesiones.where((s) => s.rapida && !s.esConsulta).firstOrNull;
+
+  /// Aviso de la sesión rápida o de una consulta, en la franja ámbar (no tapa nada); se va solo.
+  String? avisoRapida;
+  Timer? _relojAviso;
+
+  void avisarRapida(String texto) {
+    avisoRapida = texto;
+    _relojAviso?.cancel();
+    _relojAviso = Timer(const Duration(seconds: 8), () {
+      avisoRapida = null;
+      notifyListeners();
+    });
+    notifyListeners();
+  }
+
+  void quitarAvisoRapida() {
+    _relojAviso?.cancel();
+    _relojAviso = null;
+    avisoRapida = null;
+  }
+
+  /// Nombre libre para una consulta nueva: «Discos», o «Discos (2)» si ya hay otro abierto con ese nombre.
+  String nombreLibreConsulta(String nombre) {
+    final usados = {for (final s in sesiones) s.catalogo?.nombre.toLowerCase()};
+    if (!usados.contains(nombre.toLowerCase())) return nombre;
+    for (var n = 2; ; n++) {
+      if (!usados.contains('$nombre ($n)'.toLowerCase())) return '$nombre ($n)';
+    }
+  }
+
+  /// Pone en el árbol un catálogo consultado (detrás de la sesión rápida y las otras consultas) y lo deja activo.
+  SesionCatalogo anadirConsulta(Catalogo c) {
+    final s = SesionCatalogo(c);
+    sesiones.insert(sesiones.takeWhile((x) => x.rapida).length, s);
+    _activa = s;
+    s.leer();
+    sinSeleccion = false;
+    enInicio = false;
+    if (modulo != Modulo.catalogo) modulo = Modulo.catalogo;
+    notifyListeners();
+    return s;
+  }
 
   /// Nombre de la sesión rápida en el árbol, los informes y los avisos.
   static const nombreRapida = 'Sesión rápida';
@@ -959,6 +1006,7 @@ class EstadoApp extends ChangeNotifier {
 
   /// Cierra todos (al salir del programa; se recuerdan para la próxima vez).
   void cerrarTodos() {
+    quitarAvisoRapida();
     for (final s in sesiones) {
       s.catalogo?.cerrar();
     }

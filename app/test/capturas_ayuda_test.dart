@@ -260,13 +260,20 @@ void main() {
     await esperar(tester, e);
     await captura(tester, e, 'informes');
 
-    // Sesión rápida: el mismo catálogo de ejemplo, consultado sin guardar nada.
+    // Sesión rápida: el mismo catálogo de ejemplo consultado (sale aparte, «Mis discos (2)») y, en la sesión
+    // rápida, un disco leído al momento.
     e.cambiarModulo(Modulo.catalogo);
     await tester.runAsync(() => consultarCatalogos(tester.element(find.byType(Scaffold).first), e, [catalogo]));
-    final r = e.sesionRapida!;
+    final r = await tester.runAsync(() => e.abrirRapida());
+    await tester.runAsync(() async {
+      final c = r!.catalogo!;
+      final g = c.crearGrupo('Pendrives y tarjetas');
+      await c.anadirUnidad(p.join(datos.path, 'Música'), nombre: 'Música', grupo: g);
+    });
+    e.recargarSesion(r!);
     r.desplegados.addAll(['r', for (final g in r.grupos) r.rutaGrupo(g.id)]);
-    e.seleccionar(NodoUnidad(e.unidades.firstWhere((x) => x.nombre == 'Música').id));
-    ScaffoldMessenger.of(tester.element(find.byType(Scaffold).first)).clearSnackBars();
+    e.seleccionar(NodoUnidad(r.unidades.single.id));
+    e.quitarAvisoRapida();
     await esperar(tester, e);
     await captura(tester, e, 'rapida');
 

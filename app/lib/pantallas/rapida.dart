@@ -1,8 +1,9 @@
 // TotalTeca 2026 – acciones rápidas (1.1): una «Sesión rápida» temporal donde se consulta todo
 // sin añadir nada a los catálogos de verdad (decisiones del usuario, 13/12/2026):
-// - una sola sesión que reúne lo consultado: catálogos .tteca o .cba de CD Bank (cada uno en un grupo
-//   con su nombre y sus grupos dentro), unidades o carpetas leídas al momento y discos del lector (con
+// - una sola sesión que reúne lo leído al momento: unidades o carpetas y discos del lector (con
 //   MusicBrainz) o buscados a mano en MusicBrainz;
+// - los catálogos .tteca o .cba consultados salen cada uno como un catálogo más, con el rayo y sin poder
+//   guardarse («consultas»; pedido por el usuario en las pruebas de la n245, para no confundirlos con grupos);
 // - dentro se puede hacer todo (buscar, informes, estadísticas, duplicados, fichas…);
 // - se distingue con una franja ámbar, icono de rayo y nombre en cursiva; Guardar no se puede usar;
 // - «Pasar a un catálogo…» lleva lo marcado (o todo) a un catálogo nuevo, abierto o guardado;
@@ -82,8 +83,9 @@ Future<void> consultaRapida(BuildContext context, EstadoApp estado) async {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Todo lo que consultes va a la «Sesión rápida», donde puedes buscar, sacar informes, ver '
-              'estadísticas o duplicados como en cualquier catálogo. Al cerrarla no queda nada guardado.',
+              'Los catálogos que consultes se abren aparte, cada uno con su nombre; lo que leas al momento va a la '
+              '«Sesión rápida». En todos puedes buscar, sacar informes, ver estadísticas o duplicados como en '
+              'cualquier catálogo, y al cerrarlos no queda nada guardado.',
             ),
             const SizedBox(height: 8),
             for (final x in AccionRapida.values)
@@ -110,22 +112,10 @@ Future<void> hacerAccionRapida(BuildContext context, EstadoApp estado, AccionRap
   AccionRapida.musicbrainz => buscarDiscoMusicBrainzRapido(context, estado),
 };
 
-/// Nombre libre para un grupo de primer nivel: «Mis discos», o «Mis discos (2)» si ya hay uno.
-String nombreLibreGrupo(SesionCatalogo s, String nombre) {
-  final usados = {
-    for (final g in s.grupos)
-      if (g.padre == null) g.nombre.toLowerCase(),
-  };
-  if (!usados.contains(nombre.toLowerCase())) return nombre;
-  for (var n = 2; ; n++) {
-    if (!usados.contains('$nombre ($n)'.toLowerCase())) return '$nombre ($n)';
-  }
-}
-
 // --- consultar catálogos ---------------------------------------------------------------------------
 
-/// Mete en la sesión rápida uno o varios catálogos (.tteca, .cba o los de una colección .ttcol), cada
-/// uno en un grupo con su nombre. Los archivos elegidos no cambian.
+/// Consulta uno o varios catálogos (.tteca, .cba o los de una colección .ttcol): cada uno se abre aparte, como
+/// un catálogo más con el rayo, que no se guarda. Los archivos elegidos no cambian.
 Future<void> consultarCatalogos(BuildContext context, EstadoApp estado, [List<String>? rutas]) async {
   rutas ??= [
     for (final f in await openFiles(
@@ -159,89 +149,57 @@ Future<void> consultarCatalogos(BuildContext context, EstadoApp estado, [List<St
     }
   }
   if (lista.isEmpty) return;
-  SesionCatalogo? ses;
-  if (!await intentar(context, () async => ses = await estado.abrirRapida()) || !context.mounted) return;
-  final s = ses!;
-  int? ultimo;
+  SesionCatalogo? ultima;
+  var hechas = 0;
   for (final r in lista) {
     if (!context.mounted) return;
     final ok = await intentar(context, () async {
-      ultimo = await _consultarUno(estado, s, r);
+      ultima = await consultarUno(estado, r);
+      hechas++;
     });
     if (!ok) break;
   }
-  estado.recargarSesion(s);
-  if (ultimo != null) {
-    s.desplegados.add('r');
-    estado.desplegarHasta('${estado.rutaGrupo(ultimo!)}/x');
-    estado.seleccionar(NodoGrupo(ultimo!));
-  }
-  if (context.mounted) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            '${lista.length == 1 ? '«${p.basenameWithoutExtension(lista.first)}» está' : '${lista.length} catálogos están'} '
-            'en la sesión rápida. Al cerrarla no queda nada guardado.',
-          ),
-        ),
-      );
+  if (ultima != null) {
+    estado.activar(ultima!);
+    ultima!.desplegados.add('r');
+    estado.seleccionar(const NodoRaiz());
+    estado.avisarRapida(
+      hechas == 1
+          ? '«${ultima!.catalogo!.nombre}» abierto para consultar: no se guarda y el archivo no cambia.'
+          : '$hechas catálogos abiertos para consultar: no se guardan y los archivos no cambian.',
+    );
   }
 }
 
-/// Mete un catálogo en la sesión rápida, dentro de un grupo con su nombre. Devuelve el id del grupo.
-Future<int> _consultarUno(EstadoApp estado, SesionCatalogo s, String ruta) async {
-  final c = s.catalogo!;
+/// Abre un catálogo para consultarlo (sin guardar) y lo pone en el árbol. Lo de antes no se puede «deshacer».
+@visibleForTesting
+Future<SesionCatalogo> consultarUno(EstadoApp estado, String ruta) async {
   if (!File(ruta).existsSync()) throw 'No se encuentra «$ruta».';
-  s.leer();
-  final nombre = nombreLibreGrupo(s, p.basenameWithoutExtension(ruta));
+  final nombre = estado.nombreLibreConsulta(p.basenameWithoutExtension(ruta));
   if (p.extension(ruta).toLowerCase() == '.cba') {
-    // CD Bank: se importa directamente en la sesión y lo nuevo se mete en su grupo.
-    final antesG = {for (final g in s.grupos) g.id};
-    final antesU = {for (final u in s.unidades) u.id};
-    return c.agrupar('Consultar «$nombre»', () async {
+    // CD Bank: se importa en un catálogo temporal (no se convierte ni se guarda nada).
+    final c = await Catalogo.temporal(nombre);
+    c.consultaDe = ruta;
+    try {
       await estado.enTarea(
         'Leyendo ${p.basename(ruta)}…',
         () => c.importarCdBank(ruta),
         lectura: true,
         cuenta: ('disco importado', 'discos importados'),
       );
-      s.leer();
-      final padre = c.crearGrupo(nombre);
-      for (final g in s.grupos) {
-        if (g.padre == null && !antesG.contains(g.id)) c.moverGrupo(g.id, padre);
-      }
-      for (final u in s.unidadesSinGrupo()) {
-        if (!antesU.contains(u.id)) c.ponerEnGrupo(u.id, padre);
-      }
-      return padre;
-    });
+      c.olvidarDeshacer();
+    } catch (_) {
+      c.cerrar();
+      rethrow;
+    }
+    return estado.anadirConsulta(c);
   }
-  // TotalTeca: se abre aparte (en su propia copia temporal, que se borra al terminar) y se copia.
-  final origen = await estado.enTarea('Abriendo ${p.basename(ruta)}…', () => Catalogo.abrir(ruta));
-  try {
-    final so = SesionCatalogo(origen)..leer();
-    return await c.agrupar('Consultar «$nombre»', () async {
-      final padre = c.crearGrupo(nombre);
-      final total = so.unidades.length;
-      var hechas = 0;
-      await estado.enTarea('Leyendo ${p.basename(ruta)}…', () async {
-        for (final g in so.grupos.where((g) => g.padre == null).toList()) {
-          await copiarArbolDeGrupo(so, g, c, padre);
-          hechas += so.unidadesDeGrupo(g.id).length;
-          if (total > 0) estado.avance((hechas / total).clamp(0, 0.99).toDouble());
-        }
-        for (final u in so.unidadesSinGrupo()) {
-          await origen.copiarA(c, u.id, grupo: padre, nombre: u.nombre);
-          if (total > 0) estado.avance((++hechas / total).clamp(0, 0.99).toDouble());
-        }
-      });
-      return padre;
-    });
-  } finally {
-    origen.cerrar();
-  }
+  // TotalTeca: se abre en una copia temporal, que se borra al cerrarla.
+  final c = await estado.enTarea(
+    'Abriendo ${p.basename(ruta)}…',
+    () => Catalogo.consulta(ruta, nombre: nombre, progreso: estado.avance),
+  );
+  return estado.anadirConsulta(c);
 }
 
 // --- leer unidades, carpetas y discos al momento ---------------------------------------------------
@@ -314,13 +272,7 @@ Future<void> leerVariasRapido(BuildContext context, EstadoApp estado, {required 
     estado.desplegarHasta(estado.rutaUnidad(ultima!));
     estado.irA(ultima!, null);
   }
-  if (leidas > 0 && context.mounted) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('${cuenta(leidas, 'unidad leída', 'unidades leídas')} en la sesión rápida.')),
-      );
-  }
+  if (leidas > 0) estado.avisarRapida('${cuenta(leidas, 'unidad leída', 'unidades leídas')} en la sesión rápida.');
 }
 
 /// «Disco (E:)» para una unidad sin etiqueta.
@@ -601,11 +553,15 @@ QueSePasa queSePasa(SesionCatalogo s) {
 /// (nuevo, abierto o guardado) y al grupo que se elija. La sesión rápida sigue como estaba.
 /// Devuelve true si se ha pasado.
 Future<bool> pasarACatalogo(BuildContext context, EstadoApp estado) async {
-  final s = estado.sesionRapida;
+  final s = estado.sesion.rapida ? estado.sesion : estado.sesionRapida;
   if (s == null || estado.tarea != null) return false;
   estado.activar(s);
+  final deDonde = s.esConsulta ? '«${s.catalogo!.nombre}»' : 'la sesión rápida';
   if (!s.tieneAlgo) {
-    await mostrarError(context, 'La sesión rápida está vacía: no hay nada que pasar.');
+    await mostrarError(
+      context,
+      '${s.esConsulta ? '«${s.catalogo!.nombre}»' : 'La sesión rápida'} está vacía: no hay nada que pasar.',
+    );
     return false;
   }
   final q = queSePasa(s);
@@ -631,7 +587,7 @@ Future<bool> pasarACatalogo(BuildContext context, EstadoApp estado) async {
           children: [
             Text(
               q.todo
-                  ? 'Se pasa todo lo de la sesión rápida (${q.texto}). Si solo quieres una parte, márcala antes con «Seleccionar».'
+                  ? 'Se pasa todo lo de $deDonde (${q.texto}). Si solo quieres una parte, márcala antes con «Seleccionar».'
                   : 'Se pasa lo marcado: ${q.texto}.',
             ),
             if (q.archivosSueltos > 0)
@@ -647,7 +603,7 @@ Future<bool> pasarACatalogo(BuildContext context, EstadoApp estado) async {
             SelectorDestino(destino: destino),
             const SizedBox(height: 8),
             Text(
-              'La sesión rápida sigue abierta, como estaba.',
+              '${s.esConsulta ? 'La consulta' : 'La sesión rápida'} sigue abierta, como estaba.',
               style: TextStyle(fontSize: 12, color: Theme.of(d).colorScheme.onSurfaceVariant),
             ),
           ],
@@ -674,7 +630,7 @@ Future<bool> pasarACatalogo(BuildContext context, EstadoApp estado) async {
   final otroAbierto = destino.abierta != null;
   final nombreDestino = destino.nombreCatalogo;
   try {
-    await destino.catalogo.agrupar('Pasar de la sesión rápida', () async {
+    await destino.catalogo.agrupar('Pasar de $deDonde', () async {
       final dentro = destino.grupoFinal();
       await estado.enTarea('Pasando a $nombreDestino…', () async {
         for (final g in q.grupos) {
@@ -706,17 +662,7 @@ Future<bool> pasarACatalogo(BuildContext context, EstadoApp estado) async {
     return false;
   }
   estado.avisar();
-  if (context.mounted) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            'Pasado a $nombreDestino: ${q.texto}${otroAbierto ? ' (sin guardar todavía)' : ' (guardado)'}.',
-          ),
-        ),
-      );
-  }
+  estado.avisarRapida('Pasado a $nombreDestino: ${q.texto}${otroAbierto ? ' (sin guardar todavía)' : ' (guardado)'}.');
   return true;
 }
 
@@ -724,6 +670,8 @@ Future<bool> pasarACatalogo(BuildContext context, EstadoApp estado) async {
 
 /// Antes de cerrar la sesión rápida: si tiene algo, se pregunta (no se guarda nada). false = no cerrar.
 Future<bool> puedeCerrarRapida(BuildContext context, EstadoApp estado, SesionCatalogo s) async {
+  // Una consulta se cierra sin preguntar: su archivo de origen sigue como estaba.
+  if (s.esConsulta) return true;
   while (s.tieneAlgo) {
     if (estado.tarea != null) {
       await mostrarError(context, 'Espera a que termine «${estado.tarea}».');
@@ -758,9 +706,10 @@ Future<bool> puedeCerrarRapida(BuildContext context, EstadoApp estado, SesionCat
   return true;
 }
 
-/// Cierra la sesión rápida (preguntando si tiene algo).
-Future<void> cerrarRapida(BuildContext context, EstadoApp estado) async {
-  final s = estado.sesionRapida;
+/// Cierra la sesión rápida o la consulta [s] (por defecto, la activa si es temporal; si no, la sesión rápida).
+/// La sesión rápida pregunta si tiene algo; una consulta se cierra sin más (su archivo no cambia).
+Future<void> cerrarRapida(BuildContext context, EstadoApp estado, [SesionCatalogo? s]) async {
+  s ??= estado.sesion.rapida ? estado.sesion : estado.sesionRapida;
   if (s == null) return;
   if (!await puedeCerrarRapida(context, estado, s) || !context.mounted) return;
   estado.cerrar(cual: s);
@@ -768,7 +717,8 @@ Future<void> cerrarRapida(BuildContext context, EstadoApp estado) async {
 
 // --- franja ----------------------------------------------------------------------------------------
 
-/// Franja ámbar encima de las pantallas mientras se trabaja en la sesión rápida.
+/// Franja ámbar encima de las pantallas mientras se trabaja en la sesión rápida o en una consulta. A la
+/// derecha, los avisos (en lugar de abajo, donde tapaban botones).
 class FranjaRapida extends StatelessWidget {
   const FranjaRapida({super.key, required this.estado});
   final EstadoApp estado;
@@ -779,6 +729,8 @@ class FranjaRapida extends StatelessWidget {
     final fondo = oscuro ? const Color(0xFF4A3305) : const Color(0xFFFEF3C7);
     final texto = oscuro ? const Color(0xFFFDE68A) : const Color(0xFF78350F);
     final libre = estado.tarea == null;
+    final consulta = estado.sesion.esConsulta;
+    final aviso = estado.avisoRapida;
     return Material(
       color: fondo,
       child: Padding(
@@ -794,13 +746,15 @@ class FranjaRapida extends StatelessWidget {
                 Icono(iconoRapida, color: oscuro ? colorRapida : const Color(0xFFB45309), size: 20),
                 const SizedBox(width: 6),
                 Text(
-                  'Sesión rápida: al cerrarla no se guarda nada',
+                  consulta
+                      ? 'Consulta: no se guarda y el archivo original no cambia'
+                      : 'Sesión rápida: al cerrarla no se guarda nada',
                   style: TextStyle(color: texto, fontWeight: FontWeight.w600),
                 ),
               ],
             ),
             AyudaRaton(
-              mensaje: 'Añadir a la sesión rápida otros catálogos, unidades, carpetas o discos.',
+              mensaje: 'Consultar otros catálogos o leer al momento unidades, carpetas o discos.',
               child: TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: texto, visualDensity: VisualDensity.compact),
                 onPressed: libre ? () => consultaRapida(context, estado) : null,
@@ -818,14 +772,28 @@ class FranjaRapida extends StatelessWidget {
               ),
             ),
             AyudaRaton(
-              mensaje: 'Cierra la sesión rápida y borra todo lo que tiene, sin dejar rastro.',
+              mensaje: consulta
+                  ? 'Cierra esta consulta. El archivo original sigue como estaba.'
+                  : 'Cierra la sesión rápida y borra todo lo que tiene, sin dejar rastro.',
               child: TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: texto, visualDensity: VisualDensity.compact),
                 onPressed: libre ? () => cerrarRapida(context, estado) : null,
                 icon: const Icono(Icons.close, size: 18),
-                label: const Text('Cerrar la sesión rápida'),
+                label: Text(consulta ? 'Cerrar la consulta' : 'Cerrar la sesión rápida'),
               ),
             ),
+            if (aviso != null)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icono(Icons.info_outline, color: texto, size: 18),
+                  const SizedBox(width: 6),
+                  Text(
+                    aviso,
+                    style: TextStyle(color: texto, fontStyle: FontStyle.italic),
+                  ),
+                ],
+              ),
           ],
         ),
       ),

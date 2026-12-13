@@ -2,17 +2,21 @@
 
 A veces solo quieres **mirar** algo: qué hay en un catálogo que te han pasado, sacar un informe de un pendrive prestado o ver los datos de un CD, **sin añadir nada a tus catálogos**. Para eso está la **Consulta rápida**.
 
-Todo lo que consultes va a un catálogo temporal llamado **Sesión rápida**. Dentro puedes hacer lo mismo que en cualquier catálogo: buscar, sacar informes, ver estadísticas, buscar duplicados, abrir las Propiedades, poner etiquetas… Pero **al cerrarla no queda nada guardado**: ni el catálogo, ni recientes, ni copias de seguridad, ni el historial de Buscar. Tus catálogos de verdad no cambian.
+- Los **catálogos que consultes** (.tteca o .cba) se abren **aparte**, cada uno con su nombre, como un catálogo más.
+- Lo que **leas al momento** (unidades, carpetas, discos o un CD buscado en MusicBrainz) va a un catálogo temporal llamado **Sesión rápida**.
 
-## Cómo se reconoce la sesión rápida
+En todos puedes hacer lo mismo que en cualquier catálogo: buscar, sacar informes, ver estadísticas, buscar duplicados, abrir las Propiedades, poner etiquetas… Pero **al cerrarlos no queda nada guardado**: ni recientes, ni copias de seguridad, ni el historial de Buscar. Tus catálogos de verdad y los archivos que consultas no cambian.
+
+## Cómo se reconocen
 
 ![La sesión rápida con un catálogo consultado](capturas/rapida.png)
 
-- En el árbol sale la primera, con un **rayo ámbar** y el nombre **Sesión rápida** en cursiva.
-- Encima de la pantalla hay una **franja ámbar**: «Sesión rápida: al cerrarla no se guarda nada», con los botones **Consultar más…**, **Pasar a un catálogo…** y **Cerrar la sesión rápida**.
-- **Guardar**, **Guardar como** y **Copia con fecha** están apagados mientras trabajas en ella. Si pulsas Ctrl+S, TotalTeca te recuerda que no se guarda y te ofrece pasarla a un catálogo.
+- En el árbol salen los primeros, con un **rayo ámbar** y el nombre en cursiva: primero **Sesión rápida** y después cada catálogo consultado, con su nombre y la palabra «consulta» a la derecha.
+- Encima de la pantalla hay una **franja ámbar** con los botones **Consultar más…**, **Pasar a un catálogo…** y **Cerrar la sesión rápida** (o **Cerrar la consulta**). En la sesión rápida dice «Sesión rápida: al cerrarla no se guarda nada»; en una consulta, «Consulta: no se guarda y el archivo original no cambia».
+- Los avisos (por ejemplo, «2 unidades leídas en la sesión rápida») salen a la derecha de la franja ámbar y se van solos.
+- **Guardar**, **Guardar como** y **Copia con fecha** están apagados mientras trabajas en ellos. Si pulsas Ctrl+S, la franja te recuerda que no se guarda y que puedes usar **Pasar a un catálogo…**.
 
-Puedes tener tus catálogos abiertos a la vez: haz clic en una fila de cualquiera de ellos para trabajar con él, y en una de la sesión rápida para volver a ella.
+Puedes tener tus catálogos abiertos a la vez: haz clic en una fila de cualquiera de ellos para trabajar con él.
 
 ## Empezar una consulta rápida
 
@@ -22,7 +26,7 @@ Puedes tener tus catálogos abiertos a la vez: haz clic en una fila de cualquier
    - **Leer unidades o carpetas…**
    - **Leer discos del lector…**
    - **Buscar un disco en MusicBrainz…**
-3. Elige una. Lo que consultes se va sumando a la misma sesión rápida: puedes repetir el paso 1 tantas veces como quieras.
+3. Elige una. Puedes repetir el paso 1 tantas veces como quieras: lo que leas al momento se va sumando a la misma sesión rápida, y cada catálogo consultado se abre aparte.
 
 ## Consultar catálogos
 
@@ -31,7 +35,7 @@ Puedes tener tus catálogos abiertos a la vez: haz clic en una fila de cualquier
 1. Pulsa **Consulta rápida** y elige **Consultar catálogos…**.
 2. Busca los archivos. Puedes elegir **varios a la vez** con Ctrl+clic: catálogos de TotalTeca (.tteca), de CD Bank (.cba) o colecciones (.ttcol, que traen todos sus catálogos).
 3. Pulsa **Consultar** y espera a que termine (sale la barra de progreso).
-4. En el árbol, dentro de **Sesión rápida**, cada catálogo está en un grupo con su nombre: «Discos de Ana» y «Películas», cada uno con sus grupos y unidades dentro, igual que en el original.
+4. En el árbol salen dos catálogos nuevos con el rayo: «Discos de Ana» y «Películas», cada uno con sus grupos y unidades, igual que en el original.
 
 Si consultas dos veces el mismo, el segundo sale como «Películas (2)». Los archivos que elegiste **no se modifican**.
 
@@ -69,17 +73,21 @@ Los pasos, con detalle, están en [Añadir un CD desde MusicBrainz](#anadir). En
 
 ## Pasar a un catálogo de verdad
 
-Si al final quieres conservar algo, pásalo a un catálogo:
+Si al final quieres conservar algo de la sesión rápida o de una consulta, pásalo a un catálogo. Primero haz clic en una fila de la que quieras pasar.
 
 1. Si solo quieres una parte, pulsa **Seleccionar** y **marca** lo que quieras pasar (grupos, unidades o carpetas). Si no marcas nada, se pasa **todo**.
-2. Pulsa **Pasar a un catálogo…** en la franja ámbar (o con el botón derecho sobre **Sesión rápida** en el árbol).
+2. Pulsa **Pasar a un catálogo…** en la franja ámbar (o con el botón derecho sobre su nombre en el árbol).
 3. En **Catálogo**, elige uno **abierto**, uno **reciente**, **Otro catálogo…** (uno que tengas guardado) o **Catálogo nuevo…**.
 4. En **Grupo**, elige dónde ponerlo o **＋ Grupo nuevo…**.
 5. Pulsa **Pasar**.
 
-Si el catálogo de destino estaba abierto, queda con cambios **sin guardar** (pulsa Guardar en él). Si no lo estaba, se guarda solo. La sesión rápida sigue abierta, como estaba. Los archivos sueltos marcados no se pasan: marca la carpeta que los tiene.
+Si el catálogo de destino estaba abierto, queda con cambios **sin guardar** (pulsa Guardar en él). Si no lo estaba, se guarda solo. Lo que pasaste sigue también donde estaba. Los archivos sueltos marcados no se pasan: marca la carpeta que los tiene.
 
 También puedes copiar una unidad o carpeta con **Copiar** y **Pegar**, o arrastrándola a otro catálogo abierto (con el candado abierto), igual que entre catálogos. Ver [Organizar el catálogo](#organizar).
+
+## Cerrar una consulta
+
+Pulsa **Cerrar la consulta** en la franja ámbar (o la **X** en **Abiertos** de Inicio, o botón derecho sobre su nombre → **Cerrar la consulta**). Se cierra sin preguntar: el archivo que consultaste sigue como estaba. Al salir del programa, las consultas se cierran solas.
 
 ## Cerrar la sesión rápida
 

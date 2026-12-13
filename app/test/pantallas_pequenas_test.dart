@@ -157,7 +157,10 @@ void main() {
         final e = await montar(tester, tam, escala: escala);
         BuildContext ctx() => tester.element(find.byType(Scaffold).first);
         await tester.runAsync(() => consultarCatalogos(ctx(), e, [catalogo]));
-        await revisar(tester, 'Sesión rápida');
+        await revisar(tester, 'Consulta');
+        await tester.runAsync(() => e.abrirRapida());
+        e.avisarRapida('La sesión rápida no se guarda. Para conservar algo, usa «Pasar a un catálogo…».');
+        await revisar(tester, 'Sesión rápida con aviso');
         for (final m in Modulo.values) {
           e.cambiarModulo(m);
           await tester.pump();

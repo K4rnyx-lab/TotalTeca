@@ -104,6 +104,7 @@ void avisarPrestamosVencidos(BuildContext context, EstadoApp e) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
       duration: const Duration(seconds: 10),
+      persist: false, // con botón se quedaría fijo hasta pulsarlo
       content: Row(
         children: [
           const Icono(Icons.schedule, color: Colors.orange),

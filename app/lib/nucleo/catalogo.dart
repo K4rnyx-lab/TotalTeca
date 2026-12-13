@@ -72,6 +72,17 @@ class Catalogo {
   /// Catálogo de la sesión rápida ([Catalogo.temporal]): no tiene archivo y no se guarda.
   bool esTemporal = false;
 
+  /// Catálogo consultado (.tteca o .cba) en una consulta rápida: el archivo de origen, que no cambia.
+  /// Es temporal ([esTemporal]) y sale en el árbol como un catálogo más.
+  String? consultaDe;
+
+  String get _noSeGuarda => consultaDe != null
+      ? 'Una consulta no se guarda: usa «Pasar a un catálogo…» (el archivo original no cambia).'
+      : 'La sesión rápida no se guarda: usa «Pasar a un catálogo…».';
+
+  /// El historial de deshacer empieza de cero (p. ej. tras cargar una consulta: no se «deshace» el catálogo).
+  void olvidarDeshacer() => conCadenas(['$rutaTrabajo$extDeshacer'], (s) => _n.undoEnable(_ptr, s[0], pasosDeshacer));
+
   /// Se trabaja en una copia: hay cambios que aún no se han escrito en [ruta].
   /// (En la sesión rápida, nunca: no hay nada que guardar.)
   bool _cambiosSinGuardar = false;
@@ -245,6 +256,29 @@ class Catalogo {
       dir.path,
       '${p.basenameWithoutExtension(ruta)}-${DateTime.now().millisecondsSinceEpoch}$extTrabajo',
     );
+    final addr = await _prepararConProgreso(ruta, trabajo, progreso);
+    return Catalogo._(Pointer.fromAddress(addr), ruta: ruta, rutaTrabajo: trabajo);
+  }
+
+  /// Consulta rápida de un catálogo de TotalTeca: se abre en una copia de trabajo temporal (como la sesión
+  /// rápida, «rapida-…», que se borra al cerrar) y no se puede guardar: el archivo [ruta] no cambia.
+  /// [nombre] es el que se ve en el árbol (por defecto, el del archivo).
+  static Future<Catalogo> consulta(String ruta, {String? nombre, void Function(double)? progreso}) async {
+    if (!File(ruta).existsSync()) throw ErrorNucleo('No se encuentra «$ruta».');
+    final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
+    final trabajo = p.join(dir.path, '$prefijoRapida${DateTime.now().microsecondsSinceEpoch}$extTrabajo');
+    final addr = await _prepararConProgreso(ruta, trabajo, progreso);
+    return Catalogo._(
+        Pointer.fromAddress(addr),
+        ruta: p.join(dir.path, '${nombre ?? p.basenameWithoutExtension(ruta)}$extCatalogo'),
+        rutaTrabajo: trabajo,
+      )
+      ..esTemporal = true
+      ..consultaDe = ruta;
+  }
+
+  /// Prepara la copia de trabajo [trabajo] de [ruta], avisando del avance con [progreso].
+  static Future<int> _prepararConProgreso(String ruta, String trabajo, void Function(double)? progreso) async {
     final comprimido = esCatalogoComprimido(ruta);
     // Progreso: en los comprimidos lo dice el núcleo; en los normales, lo que ya ocupa la copia.
     final total = File(ruta).existsSync() ? File(ruta).lengthSync() : 0;
@@ -266,7 +300,7 @@ class Catalogo {
     }
     final addr = await _prepararTrabajo(ruta, trabajo, comprimido).whenComplete(() => reloj?.cancel());
     progreso?.call(1);
-    return Catalogo._(Pointer.fromAddress(addr), ruta: ruta, rutaTrabajo: trabajo);
+    return addr;
   }
 
   /// Copia de trabajo en segundo plano. Va aparte de [abrir] para que la tarea no arrastre
@@ -313,9 +347,9 @@ class Catalogo {
   /// La sesión rápida: un catálogo temporal sin archivo propio (solo la copia de trabajo, en la
   /// carpeta temporal). No se puede [guardar]; al [cerrar] se borra.
   static Future<Catalogo> temporal(String nombre) async {
+    // Las que quedaron atrás se borran al arrancar (main.dart): aquí podría haber otras abiertas.
     final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
-    borrarRapidasViejas();
-    final trabajo = p.join(dir.path, '$prefijoRapida${DateTime.now().millisecondsSinceEpoch}$extTrabajo');
+    final trabajo = p.join(dir.path, '$prefijoRapida${DateTime.now().microsecondsSinceEpoch}$extTrabajo');
     final addr = await Isolate.run(
       () => conCadenas([trabajo], (s) {
         final n = Nucleo.cargar();
@@ -1019,7 +1053,7 @@ class Catalogo {
   /// Escribe el catálogo en [destino] (siempre comprimido) y, como en
   /// Word, a partir de ahí el catálogo abierto es ese archivo.
   Future<void> guardarComo(String destino, {void Function(double)? progreso}) async {
-    if (esTemporal) throw ErrorNucleo('La sesión rápida no se guarda: usa «Pasar a un catálogo…».');
+    if (esTemporal) throw ErrorNucleo(_noSeGuarda);
     await _escribir(destino, progreso);
     ruta = destino;
     cambiosSinGuardar = false;
@@ -1028,7 +1062,7 @@ class Catalogo {
   /// Escribe los cambios en el archivo del catálogo.
   /// Con [progreso], se va diciendo el avance (0 a 1).
   Future<void> guardar({void Function(double)? progreso}) async {
-    if (esTemporal) throw ErrorNucleo('La sesión rápida no se guarda: usa «Pasar a un catálogo…».');
+    if (esTemporal) throw ErrorNucleo(_noSeGuarda);
     await _escribir(ruta, progreso);
     cambiosSinGuardar = false;
   }

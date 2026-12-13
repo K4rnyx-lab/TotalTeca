@@ -368,15 +368,13 @@ Future<void> guardarCatalogo(BuildContext context, EstadoApp estado) async {
   final c = estado.catalogo;
   if (c == null) return;
   if (c.esTemporal) {
-    // La sesión rápida no se guarda (Ctrl+S): se explica y se ofrece pasarla a un catálogo.
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: const Text('La sesión rápida no se guarda. Para conservar algo, pásalo a un catálogo.'),
-          action: SnackBarAction(label: 'Pasar a un catálogo…', onPressed: () => pasarACatalogo(context, estado)),
-        ),
-      );
+    // La sesión rápida (o una consulta) no se guarda (Ctrl+S): se explica en la franja ámbar, que ya tiene
+    // «Pasar a un catálogo…» (abajo tapaba botones y no se iba solo).
+    estado.avisarRapida(
+      c.consultaDe != null
+          ? 'Una consulta no se guarda. Para conservar algo, usa «Pasar a un catálogo…».'
+          : 'La sesión rápida no se guarda. Para conservar algo, usa «Pasar a un catálogo…».',
+    );
     return;
   }
   final ok = await _intentar(

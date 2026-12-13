@@ -311,7 +311,9 @@ class Inicio extends StatelessWidget {
           style: Theme.of(context).textTheme.titleSmall?.copyWith(fontStyle: ses.rapida ? FontStyle.italic : null),
         ),
         subtitle: Text(
-          ses.rapida
+          ses.esConsulta
+              ? 'Consulta de ${ses.catalogo!.consultaDe}: no se guarda y el archivo no cambia'
+              : ses.rapida
               ? 'No se guarda: al cerrarla no queda nada'
               : '${ses.catalogo!.cambiosSinGuardar ? 'Cambios sin guardar · ' : ''}${ses.catalogo!.ruta}',
           overflow: TextOverflow.ellipsis,
@@ -326,7 +328,11 @@ class Inicio extends StatelessWidget {
               label: const Text('Continuar'),
             ),
             IconButton(
-              tooltip: ses.rapida ? 'Cerrar la sesión rápida' : 'Cerrar catálogo',
+              tooltip: ses.esConsulta
+                  ? 'Cerrar la consulta'
+                  : ses.rapida
+                  ? 'Cerrar la sesión rápida'
+                  : 'Cerrar catálogo',
               icon: const Icono(Icons.close, size: 18),
               onPressed: estado.tarea != null ? null : () => _cerrar(context, ses),
             ),

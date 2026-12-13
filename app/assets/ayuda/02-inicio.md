@@ -25,7 +25,7 @@ Abajo del todo, **Ver el tutorial** abre otra vez la visita guiada del primer ar
 - **Abrir catálogo**: abre un catálogo de TotalTeca (.tteca) que ya tengas.
 - **Importar de CD Bank**: trae tu catálogo .cba de CD Bank con sus grupos, unidades y archivos. Ver [Importar de CD Bank](#cdbank).
 - **Abrir colección**: abre de una vez varios catálogos guardados juntos en una colección (.ttcol). Ver [Catálogos](#catalogos).
-- **Consulta rápida**: mira catálogos, unidades, carpetas o discos sin guardar nada, en la «Sesión rápida». Ver [Consulta rápida](#rapida).
+- **Consulta rápida**: mira catálogos, unidades, carpetas o discos sin guardar nada (los catálogos se abren aparte; lo leído al momento va a la «Sesión rápida»). Ver [Consulta rápida](#rapida).
 
 Si ya hay un catálogo abierto, al abrir, crear o importar otro te pregunta si quieres **abrirlo junto a los abiertos** o **cerrar los abiertos y abrir solo ese** (se puede cambiar en [Opciones](#opciones)).
 

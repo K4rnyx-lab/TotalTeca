@@ -516,7 +516,11 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
         true,
         // Tamaño de todo el catálogo y, con varios abiertos, cuál tiene cambios sin guardar.
         detalle: () {
-          final l = [?resumenUnidades(e.unidades), if (e.catalogo?.cambiosSinGuardar ?? false) 'sin guardar'];
+          final l = [
+            if (e.esConsulta) 'consulta',
+            ?resumenUnidades(e.unidades),
+            if (e.catalogo?.cambiosSinGuardar ?? false) 'sin guardar',
+          ];
           return l.isEmpty ? null : l.join(' · ');
         }(),
       ),
