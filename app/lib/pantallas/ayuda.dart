@@ -28,7 +28,7 @@ Future<List<TemaAyuda>> cargarTemasAyuda([AssetBundle? bundle]) async {
 String temaDePantalla(EstadoApp e) {
   if (e.catalogo == null || e.enInicio) return 'inicio';
   return switch (e.modulo) {
-    Modulo.catalogo => 'ventana',
+    Modulo.catalogo => e.sesion.rapida ? 'rapida' : 'ventana',
     Modulo.buscar => 'buscar',
     Modulo.duplicados => 'duplicados',
     Modulo.estadisticas => 'estadisticas',

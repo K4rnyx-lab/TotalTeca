@@ -335,3 +335,9 @@ discos por foto y guardar en Drive). Detalle en docs/pendiente-1.0.md, apartado 
 Acciones rápidas (1.1), decididas por el usuario el 13/12/2026: una sola «Sesión rápida» temporal que no deja rastro,
 con franja ámbar, «Pasar a un catálogo…» y «Buscar disco en MusicBrainz» (también en los catálogos de verdad). Detalle
 en docs/pendiente-1.0.md, apartado E.
+Sesión rápida hecha (13/12/2026): `pantallas/rapida.dart` (Consulta rápida, consultar catálogos .tteca/.cba/.ttcol,
+leer varias unidades/carpetas/discos, Pasar a un catálogo con `Destino(sinActual: true)`, cerrar preguntando, FranjaRapida);
+`Catalogo.temporal()` (copia de trabajo «rapida-*.db» sin archivo; `esTemporal`: no guarda ni marca cambios;
+`borrarRapidasViejas()` al arrancar); `SesionCatalogo.rapida`, `EstadoApp.abrirRapida()/sesionRapida` (la primera del
+árbol; fuera de abiertos, recientes, colecciones e historial de Buscar). Tarjeta «Consulta rápida» en Inicio, botón
+«Rápido» en la barra, menú propio de la raíz; ayuda `06-rapida.md` (temas renumerados). Prueba: test/sesion_rapida_test.dart.

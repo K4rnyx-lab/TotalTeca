@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:totalteca/estado.dart';
+import 'package:totalteca/pantallas/rapida.dart';
 import 'package:totalteca/main.dart';
 import 'package:totalteca/pantallas/marcas.dart';
 import 'package:totalteca/pantallas/menus.dart';
@@ -147,6 +148,42 @@ void main() {
             await tester.pump();
           }
           await revisar(tester, m.name);
+        }
+        e.cerrarTodos();
+        await terminar(tester);
+      });
+
+      testWidgets('sesión rápida, $nombre', (tester) async {
+        final e = await montar(tester, tam, escala: escala);
+        BuildContext ctx() => tester.element(find.byType(Scaffold).first);
+        await tester.runAsync(() => consultarCatalogos(ctx(), e, [catalogo]));
+        await revisar(tester, 'Sesión rápida');
+        for (final m in Modulo.values) {
+          e.cambiarModulo(m);
+          await tester.pump();
+          for (var i = 0; i < 20 && (i < 2 || e.tarea != null); i++) {
+            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+            await tester.pump();
+          }
+          await revisar(tester, 'rápida ${m.name}');
+        }
+        e.verCatalogo();
+        e.verInicio();
+        await revisar(tester, 'Inicio con sesión rápida');
+        e.verCatalogo();
+        await tester.pump();
+        // Las ventanas de las acciones rápidas.
+        for (final (donde, abrir) in <(String, void Function())>[
+          ('Consulta rápida', () => consultaRapida(ctx(), e)),
+          ('Leer unidades', () => leerVariasRapido(ctx(), e, discos: false)),
+          ('Pasar a un catálogo', () => pasarACatalogo(ctx(), e)),
+          ('Cerrar sesión rápida', () => cerrarRapida(ctx(), e)),
+        ]) {
+          abrir();
+          await revisar(tester, donde);
+          Navigator.of(ctx()).pop();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
         }
         e.cerrarTodos();
         await terminar(tester);

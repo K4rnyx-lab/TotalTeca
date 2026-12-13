@@ -632,6 +632,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     // En la sesión rápida, una franja ámbar encima recuerda que no se guarda nada.
     if (!estado.sesion.rapida) return pantalla;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FranjaRapida(estado: estado),
         Expanded(child: pantalla),
