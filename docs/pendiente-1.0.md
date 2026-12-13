@@ -128,7 +128,10 @@ Decidido por el usuario (12/12/2026, tras cerrar las pruebas con la n230):
 
 Plan después de la 1.0 (13/12/2026; el usuario unió en un bloque Android, reconocer por foto y guardar en Drive, y en
 otro las acciones rápidas y el inglés): 1.1 = acciones rápidas + inglés, versión dual (3-5 sesiones; primero las
-acciones rápidas, luego se traduce todo junto). El usuario NO revisará la traducción en persona: la comprobación es
+acciones rápidas, luego se traduce todo junto). Acciones rápidas, aclarado por el usuario (13/12/2026): consultar uno
+o varios .tteca o .cba sin guardar nada; informes rápidos de una o VARIAS unidades o carpetas; datos e informes de uno
+o VARIOS CD o discos multimedia; y en esa sesión rápida se puede hacer TODO lo que se quiera en TotalTeca (buscar,
+informes, estadísticas, duplicados, fichas…), sin que nada quede guardado al cerrarla. El usuario NO revisará la traducción en persona: la comprobación es
 nuestra (glosario fijo; prueba que falle si falta un texto en inglés o queda castellano en la interfaz inglesa;
 pantallas pequeñas y capturas también en inglés; repaso completo de textos, ayuda y manual por una segunda pasada).
 El usuario solo prueba que el idioma se elige y se cambia y que todo funciona igual → 2.0 bloque Android
