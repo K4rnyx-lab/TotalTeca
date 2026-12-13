@@ -41,36 +41,74 @@ class Inicio extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final recientes = estado.ajustes.recientes;
-    // Texto de las tarjetas algo menor que el normal, para que quepan las cinco con el mismo alto.
-    final estiloTitulo = t.titleSmall;
+    // Texto de las tarjetas algo menor que en la 1.0, para que quepa la «Consulta rápida» a su derecha con el
+    // mismo alto. Con [como10], la tarjeta exactamente como en la 1.0 (solo para la copia invisible que fija el alto).
     final estiloTexto = t.bodySmall?.copyWith(fontSize: (t.bodySmall?.fontSize ?? 12) - 0.5);
-    Widget grande(IconData i, String titulo, String texto, VoidCallback? f, {Color? color}) => Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: f,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          // Icono al lado del texto: la tarjeta es más baja y cabe todo Inicio sin desplazar.
-          child: Row(
-            children: [
-              Icono(i, size: 28, color: color ?? Theme.of(context).colorScheme.primary),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(titulo, style: estiloTitulo),
-                    const SizedBox(height: 2),
-                    Text(texto, style: estiloTexto),
-                  ],
-                ),
+    Widget grande(IconData i, String titulo, String texto, VoidCallback? f, {Color? color, bool como10 = false}) =>
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: f,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: como10 ? 14 : 12, vertical: como10 ? 10 : 6),
+              // Icono al lado del texto: la tarjeta es más baja y cabe todo Inicio sin desplazar.
+              child: Row(
+                children: [
+                  Icono(i, size: como10 ? 30 : 28, color: color ?? Theme.of(context).colorScheme.primary),
+                  SizedBox(width: como10 ? 12 : 10),
+                  Expanded(
+                    child: como10
+                        ? Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(titulo, style: t.titleMedium),
+                              const SizedBox(height: 2),
+                              Text(texto, style: t.bodySmall),
+                            ],
+                          )
+                        // El alto lo fija la 1.0: la descripción usa las líneas que quepan (y acaba en «…»).
+                        : LayoutBuilder(
+                            builder: (context, c) {
+                              final escala = MediaQuery.textScalerOf(context);
+                              TextPainter medir(String s, TextStyle? st, int? lineas) => TextPainter(
+                                text: TextSpan(text: s, style: st),
+                                textDirection: TextDirection.ltr,
+                                textScaler: escala,
+                                maxLines: lineas,
+                                ellipsis: '…',
+                              )..layout(maxWidth: c.maxWidth);
+                              final alto = medir(titulo, t.titleSmall, 2).height;
+                              final hueco = c.maxHeight.isFinite ? c.maxHeight - alto - 2 : double.infinity;
+                              // Si la descripción no cabe entera, la letra baja un poco (hasta 10 puntos);
+                              // si ni así, se corta con «…».
+                              var estilo = estiloTexto;
+                              var caben = 3;
+                              for (var tam = estiloTexto?.fontSize ?? 11.5; tam >= 10; tam -= 0.5) {
+                                estilo = estiloTexto?.copyWith(fontSize: tam);
+                                final linea = medir('Ag', estilo, 1).height;
+                                caben = (hueco / linea).floor().clamp(0, 3);
+                                if (medir(texto, estilo, null).height <= hueco) break;
+                              }
+                              return Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(titulo, style: t.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                  if (caben > 0) ...[
+                                    const SizedBox(height: 2),
+                                    Text(texto, style: estilo, maxLines: caben, overflow: TextOverflow.ellipsis),
+                                  ],
+                                ],
+                              );
+                            },
+                          ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-    );
+        );
     // El desplazamiento ocupa toda la ventana (la barra sale en el borde derecho y solo si hace
     // falta) y el contenido va centrado dentro.
     return LayoutBuilder(
@@ -79,34 +117,30 @@ class Inicio extends StatelessWidget {
         final ancho = (ventana.maxWidth - 48).clamp(0.0, 1300.0);
         final alta = ventana.maxHeight >= 850;
         final media = !alta && ventana.maxHeight >= 600;
-        final tarjetas = [
-          grande(Icons.note_add_outlined, 'Nuevo catálogo', 'Empieza un catálogo vacío y añade tus unidades.', nuevo),
-          grande(Icons.folder_open_outlined, 'Abrir catálogo', 'Abre un catálogo de TotalTeca (.tteca).', abrir),
-          grande(
+        final datos = [
+          (Icons.note_add_outlined, 'Nuevo catálogo', 'Empieza un catálogo vacío y añade tus unidades.', nuevo),
+          (Icons.folder_open_outlined, 'Abrir catálogo', 'Abre un catálogo de TotalTeca (.tteca).', abrir),
+          (
             Icons.download_outlined,
             'Importar de CD Bank',
             'Trae tu catálogo .cba con sus grupos, unidades y archivos.',
             importar,
           ),
-          grande(
+          (
             Icons.collections_bookmark_outlined,
             'Abrir colección',
             'Abre de una vez varios catálogos guardados juntos (.ttcol).',
             abrirColeccion,
           ),
         ];
-        // «Consulta rápida», más estrecha, a la derecha de las otras cuatro (pedido por el usuario): así
-        // Inicio conserva la misma distribución y los mismos altos que antes.
+        final tarjetas = [for (final (i, ti, tx, f) in datos) grande(i, ti, tx, f)];
+        // «Consulta rápida», más estrecha, a la derecha de las otras cuatro (opción A, elegida por el usuario el
+        // 13/12/2026, como «Continuar sin código» en Visual Studio): Inicio conserva la distribución de la 1.0.
         final tarjetaRapida = grande(iconoRapida, 'Consulta rápida', 'Sin guardar nada.', rapida, color: colorRapida);
-        var anchoRapida = (ancho * 0.16).clamp(150.0, 210.0);
-        if (const bool.fromEnvironment('INICIO_IGUALES')) {
-          // Prueba: la rápida igual de ancha que las demás.
-          anchoRapida = (ancho - 32) / 5;
-          if (ancho - anchoRapida - 8 < 760) anchoRapida = (ancho - 16) / 3;
-        }
-        // 4 por fila; en ventanas estrechas, 2 (o 1). Las de una fila, todas igual de altas.
-        final anchoCuatro = ancho >= 420 ? ancho - anchoRapida - 8 : ancho;
-        final porFila = anchoCuatro >= 760 ? 4 : (anchoCuatro >= 400 ? 2 : 1);
+        final anchoRapida = (ancho * 0.16).clamp(130.0, 210.0);
+        // Como en la 1.0: 4 por fila; en ventanas estrechas, 2 (o 1).
+        final porFila = ancho >= 860 ? 4 : (ancho >= 420 ? 2 : 1);
+        final filas = [for (var k = 0; k < datos.length; k += porFila) k];
         return SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
@@ -132,34 +166,61 @@ class Inicio extends StatelessWidget {
                     SizedBox(
                       width: ancho,
                       child: () {
-                        final cuatro = Column(
+                        // Las cuatro tarjetas tal como eran en la 1.0, invisibles: dan el alto exacto de la zona,
+                        // así lo demás de Inicio queda en el mismo sitio que en la 1.0 (prueba: inicio_como_10_test).
+                        final como10 = Column(
                           children: [
-                            for (var k = 0; k < tarjetas.length; k += porFila)
+                            for (final k in filas)
                               IntrinsicHeight(
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
-                                    for (var m = k; m < k + porFila && m < tarjetas.length; m++) ...[
+                                    for (var m = k; m < k + porFila && m < datos.length; m++) ...[
                                       if (m > k) const SizedBox(width: 8),
-                                      Expanded(child: tarjetas[m]),
+                                      Expanded(
+                                        child: grande(datos[m].$1, datos[m].$2, datos[m].$3, null, como10: true),
+                                      ),
                                     ],
                                   ],
                                 ),
                               ),
                           ],
                         );
-                        // Muy estrecha: la rápida debajo, del mismo ancho.
-                        if (ancho < 420) return Column(children: [cuatro, tarjetaRapida]);
-                        // Si no, a la derecha, tan alta como las otras (una o dos filas).
-                        return IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(child: cuatro),
-                              const SizedBox(width: 8),
-                              SizedBox(width: anchoRapida, child: tarjetaRapida),
-                            ],
-                          ),
+                        // Lo que se ve: las cuatro (más estrechas) y la rápida a la derecha, en ese mismo alto.
+                        final visibles = Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                children: [
+                                  for (final k in filas)
+                                    Expanded(
+                                      child: Row(
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        children: [
+                                          for (var m = k; m < k + porFila && m < tarjetas.length; m++) ...[
+                                            if (m > k) const SizedBox(width: 8),
+                                            Expanded(child: tarjetas[m]),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            SizedBox(width: anchoRapida, child: tarjetaRapida),
+                          ],
+                        );
+                        // Muy estrecha (una por fila): la rápida debajo.
+                        if (porFila == 1) return Column(children: [...tarjetas, tarjetaRapida]);
+                        return Stack(
+                          children: [
+                            ExcludeSemantics(
+                              child: IgnorePointer(child: Opacity(opacity: 0, child: como10)),
+                            ),
+                            Positioned.fill(child: visibles),
+                          ],
                         );
                       }(),
                     ),
