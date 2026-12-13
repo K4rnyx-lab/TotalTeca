@@ -6,6 +6,8 @@ Todo lo que consultes va a un catálogo temporal llamado **Sesión rápida**. De
 
 ## Cómo se reconoce la sesión rápida
 
+![La sesión rápida con un catálogo consultado](capturas/rapida.png)
+
 - En el árbol sale la primera, con un **rayo ámbar** y el nombre **Sesión rápida** en cursiva.
 - Encima de la pantalla hay una **franja ámbar**: «Sesión rápida: al cerrarla no se guarda nada», con los botones **Consultar más…**, **Pasar a un catálogo…** y **Cerrar la sesión rápida**.
 - **Guardar**, **Guardar como** y **Copia con fecha** están apagados mientras trabajas en ella. Si pulsas Ctrl+S, TotalTeca te recuerda que no se guarda y te ofrece pasarla a un catálogo.
@@ -56,7 +58,14 @@ Después, ve a **Informes** y saca el informe que quieras, como con cualquier ca
 
 ## Buscar un disco en MusicBrainz
 
-Sirve para ver los datos de un CD **sin tenerlo en el lector**: busca por **artista y álbum** o por el **código de barras**, elige el disco de la lista y se añade a la sesión rápida con sus pistas, duraciones y datos. Necesita conexión a Internet.
+Sirve para ver los datos de un CD **sin tenerlo en el lector**. Necesita conexión a Internet.
+
+1. Pulsa **Consulta rápida** y elige **Buscar un disco en MusicBrainz…** (o, con el botón derecho sobre **Sesión rápida**, **Buscar un disco en MusicBrainz…**).
+2. Busca por **Artista y álbum** o por **Código de barras** y pulsa **Buscar**.
+3. Elige tu edición en la lista y pulsa **Siguiente**.
+4. Revisa las pistas y pulsa **Añadir**: el disco entra en la sesión rápida con sus pistas, duraciones y datos.
+
+Los pasos, con detalle, están en [Añadir un CD desde MusicBrainz](#anadir). En tus catálogos de verdad se hace igual, con el botón derecho sobre el catálogo o sobre un grupo.
 
 ## Pasar a un catálogo de verdad
 

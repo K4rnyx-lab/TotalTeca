@@ -13,7 +13,10 @@ Comprueba que la unidad está actualizada (F5 con el disco conectado) y que busc
 Mira que esté activado «Avisar al conectar una unidad» en [Opciones](#opciones). Las unidades en la nube y los lectores vacíos no avisan.
 
 **MusicBrainz no encuentra mi CD.**
-Solo aparecen los discos que están en la base de datos de musicbrainz.org y hace falta conexión a Internet. Sin esos datos, el CD se guarda igual, con sus pistas y duraciones.
+Solo aparecen los discos que están en la base de datos de musicbrainz.org y hace falta conexión a Internet. Sin esos datos, el CD se guarda igual, con sus pistas y duraciones. Si lo encuentras a mano con otra búsqueda, también puedes añadirlo sin el lector: ver [Añadir un CD desde MusicBrainz](#anadir).
+
+**Quiero mirar un catálogo o un pendrive sin añadir nada a los míos.**
+Usa la **Consulta rápida** de Inicio: al cerrarla no queda nada. Ver [Consulta rápida](#rapida).
 
 **He eliminado algo sin querer.**
 Pulsa **Ctrl+Z** (o la flecha de Deshacer de la barra): se pueden deshacer las 20 últimas acciones de cada catálogo.

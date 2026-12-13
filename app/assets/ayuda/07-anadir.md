@@ -41,6 +41,26 @@ En un CD de audio se guardan sus pistas con la duración. Si está marcada la ca
 
 En la lista, un CD de audio muestra las columnas **Título**, **Artista** y **Duración**. En [Propiedades](#organizar) del CD está la **lista de pistas** y, si hay conexión, la carátula.
 
+## Añadir un CD desde MusicBrainz (sin tenerlo en el lector)
+
+Si el CD no está a mano (lo tienes prestado, guardado en otra casa…), puedes añadirlo buscándolo en MusicBrainz: entra con sus pistas, duraciones y datos, como si lo hubieras leído. Hace falta conexión a Internet.
+
+**Ejemplo: añadir «Mecano – Descanso dominical» al grupo «Música».**
+
+1. Pulsa con el **botón derecho** sobre el nombre del catálogo en el árbol y elige **Añadir disco desde MusicBrainz…**. Para ponerlo directamente en un grupo, pulsa con el botón derecho sobre el grupo y elige **Añadir disco desde MusicBrainz a este grupo…**.
+2. Arriba eliges cómo buscar:
+   - **Artista y álbum**: escribe «Mecano» en **Artista** y «Descanso dominical» en **Álbum** (basta con uno de los dos).
+   - **Código de barras**: escribe el número que hay bajo las barras, en la parte de atrás de la caja (EAN o UPC).
+3. Pulsa **Buscar** (o Intro). Sale la lista de **ediciones** que coinciden, con el año, el país, el formato y el número de pistas. Si hay muchas, salen las 50 que más se parecen: si no está la tuya, escribe algo más.
+4. Haz clic en la tuya y pulsa **Siguiente** (o doble clic en ella).
+5. En el segundo paso ves sus datos (artista, álbum, año, género, país, sello, código de barras) y la **lista de pistas** con su duración. Aquí puedes:
+   - cambiar el **Nombre de la unidad** (se propone «Artista - Álbum»);
+   - elegir el **Grupo** (por defecto «Música», que se crea si no existe, o **Sin grupo**);
+   - si la edición tiene **varios discos**, marcar los que quieres: cada uno se añade como una unidad aparte, con « (CD 1)», « (CD 2)»… detrás del nombre.
+6. Pulsa **Añadir**. Para volver a la lista, pulsa **Atrás**; para no añadir nada, **Cancelar** (o Esc).
+
+El CD sale en el árbol con sus pistas («01 - Título»…), igual que uno leído del lector. Como no se ha leído, **no tiene número de serie**: si más adelante quieres actualizarlo o compararlo, mete el CD en el lector y elígelo cuando TotalTeca te pregunte cuál es. Para quitarlo, **Ctrl+Z** o botón derecho → **Eliminar…**.
+
 ## Discos en blanco
 
 Si metes un disco grabable vacío, TotalTeca lo avisa: no hay nada que leer.

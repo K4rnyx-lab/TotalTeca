@@ -682,14 +682,17 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       final botones = _botonesHerramientas(context);
       final estilo = Theme.of(context).textTheme.labelLarge;
       final escala = MediaQuery.textScalerOf(context);
+      // Botón de solo icono: 40 en escritorio; 48 donde se agranda la zona táctil (móvil y pruebas sin Windows).
+      final icono = Theme.of(context).materialTapTargetSize == MaterialTapTargetSize.padded ? 48.0 : 40.0;
+      double ancho(int nivel) => anchoBarra(botones, nivel, estilo, escala, icono: icono);
       var nivel = 0;
       // Margen de sobra: el cálculo es aproximado (con letra grande se quedaba corto). Comprobado con
       // test/barra_una_linea_test.dart y test/pantallas_pequenas_test.dart (texto 1,0 y 1,3).
       final util = caja.maxWidth - 24;
-      while (nivel < 2 && anchoBarra(botones, nivel, estilo, escala) > util) {
+      while (nivel < 2 && ancho(nivel) > util) {
         nivel++;
       }
-      final cabe = anchoBarra(botones, nivel, estilo, escala) <= util;
+      final cabe = ancho(nivel) <= util;
       final fila = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         child: Row(mainAxisSize: MainAxisSize.min, children: botones),
@@ -832,14 +835,15 @@ class _Boton extends StatelessWidget {
 }
 
 /// Ancho que ocupa la barra de herramientas con [nivel] de compactación.
-double anchoBarra(List<Widget> botones, int nivel, TextStyle? estilo, TextScaler escala) {
+/// [icono] es el ancho de un botón de solo icono (40 en Windows; 48 con zona táctil agrandada).
+double anchoBarra(List<Widget> botones, int nivel, TextStyle? estilo, TextScaler escala, {double icono = 40}) {
   var total = 0.0;
   for (var b in botones) {
     // Los botones que señala la visita guiada van envueltos en su zona.
     if (b is KeyedSubtree) b = b.child;
     if (b is _Boton) {
       if (b.soloIconoEn(nivel)) {
-        total += 40;
+        total += icono;
       } else {
         final t = TextPainter(
           text: TextSpan(text: b.texto, style: estilo),
@@ -852,7 +856,7 @@ double anchoBarra(List<Widget> botones, int nivel, TextStyle? estilo, TextScaler
     } else if (b is _Separador) {
       total += 12;
     } else {
-      total += 40;
+      total += icono;
     }
   }
   return total;

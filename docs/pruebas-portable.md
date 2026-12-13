@@ -803,3 +803,68 @@ se publica la 1.0.
 
 Portable 1.0 publicada (13/12/2026): primer arranque con la visita guiada y doble clic otra vez en su TotalTeca.exe →
 solo pasa al frente la ventana abierta. BIEN según el usuario. La 1.0 queda comprobada.
+
+## Versión 1.1, parte 1: Consulta rápida y discos de MusicBrainz (13/12/2026): qué probar
+
+Ten a mano: un catálogo tuyo .tteca, un .cba de CD Bank, un pendrive y, si puedes, un CD de audio. Nada de lo que
+hagas en la sesión rápida cambia tus catálogos.
+
+**A. Inicio y botones**
+1. Abre TotalTeca. En Inicio hay **cinco tarjetas** en una fila: las cuatro de siempre y, a la derecha, **Consulta
+   rápida** (rayo ámbar), algo más estrecha. Lo de debajo («Catálogos recientes», «Unidades conectadas») debe estar
+   **en el mismo sitio que en la 1.0**. Haz la ventana pequeña: las tarjetas pasan a dos filas y la rápida ocupa el
+   alto de las dos; ningún texto queda cortado.
+2. En la barra de herramientas, junto a «Importar CD Bank», hay un botón con el **rayo** (pasa el ratón: «Consulta
+   rápida sin guardar nada…»). Maximizada, la barra sigue en **una sola línea**.
+
+**B. Consultar catálogos**
+3. Pulsa **Consulta rápida** → **Consultar catálogos…**, elige con Ctrl+clic tu .tteca y tu .cba → **Consultar**.
+   Sale la barra de progreso.
+4. En el árbol sale primero **Sesión rápida** (rayo, cursiva) con un grupo por catálogo, cada uno con sus grupos y
+   unidades. Arriba, la **franja ámbar** con «Consultar más…», «Pasar a un catálogo…» y «Cerrar la sesión rápida».
+   La barra de estado dice «Sesión rápida (no se guarda)».
+5. **Guardar**, **Guardar como** y **Copia con fecha** están en gris. Pulsa **Ctrl+S**: aviso de que no se guarda,
+   con el botón «Pasar a un catálogo…».
+6. Con la sesión rápida activa, prueba **Buscar** (busca algo), **Duplicados**, **Estadísticas** e **Informes**
+   (un informe en Excel o Word): todo funciona como en un catálogo normal.
+7. Vuelve a consultar el mismo .tteca: sale otra vez como «Nombre (2)». Comprueba en el Explorador que tus archivos
+   .tteca y .cba **no han cambiado de fecha**.
+
+**C. Leer unidades, carpetas y discos al momento**
+8. Conecta el pendrive. **Consulta rápida** → **Leer unidades o carpetas…**: lista con las unidades conectadas;
+   marca el pendrive y, con **Añadir carpetas…**, una carpeta del ordenador. Pulsa **Leer 2**. Quedan en la sesión
+   rápida, cada una en su grupo («Pendrives y tarjetas», etc.). Saca un informe de ellas.
+9. Si tienes un CD de audio: mételo, **Consulta rápida** → **Leer discos del lector…** (sale ya marcado) → **Leer**.
+   Si está en MusicBrainz, salen artista, álbum y pistas con nombre y **nota musical**.
+
+**D. Buscar un disco en MusicBrainz (sin el lector)**
+10. **Consulta rápida** → **Buscar un disco en MusicBrainz…**. En «Artista y álbum» escribe un disco que conozcas →
+    **Buscar**. Sale la lista de ediciones (año, país, formato, pistas). Elige una → **Siguiente**: datos del disco y
+    pistas con duración. Pulsa **Añadir**: entra en la sesión rápida, en el grupo «Música».
+11. Repite con **Código de barras** (el número de detrás de un CD tuyo).
+12. Prueba una edición de **dos discos** (por ejemplo, un recopilatorio doble): en el segundo paso salen los dos
+    marcados; se añaden como «Nombre (CD 1)» y «Nombre (CD 2)».
+13. En un **catálogo tuyo** (no en la sesión rápida): botón derecho sobre el nombre del catálogo → **Añadir disco
+    desde MusicBrainz…**, y sobre un grupo → **Añadir disco desde MusicBrainz a este grupo…**. Añade uno y pulsa
+    **Ctrl+Z**: desaparece de una vez. (No guardes si no quieres conservarlo.)
+
+**E. Pasar a un catálogo y cerrar**
+14. En la sesión rápida, pulsa **Seleccionar**, marca una unidad y pulsa **Pasar a un catálogo…**. En «Catálogo» no
+    sale «Este catálogo»; elige **Catálogo nuevo…** (por ejemplo «Prueba rápida» en el Escritorio) y un grupo →
+    **Pasar**. Ábrelo: tiene solo esa unidad. Sin marcar nada, se pasa todo.
+15. Botón derecho sobre **Sesión rápida** en el árbol: menú propio (Consultar más…, Buscar un disco en MusicBrainz…,
+    Nuevo grupo, Pasar a un catálogo…, Cerrar la sesión rápida). No deja cambiarle el nombre.
+16. Pulsa **Cerrar la sesión rápida**: pregunta con **Cancelar / Pasar a un catálogo… / Cerrar sin guardar**.
+    Cancelar la deja como estaba; **Cerrar sin guardar** la quita del árbol.
+17. Abre otra sesión rápida con algo dentro y **cierra el programa**: pregunta lo mismo por ella. Al volver a abrir
+    TotalTeca **no aparece**: ni en el árbol, ni en «Abiertos», ni en «Catálogos recientes», ni en el historial de
+    Buscar lo que buscaste en ella. En `%TEMP%\TotalTeca` no queda ningún «rapida-…».
+
+**F. Ayuda**
+18. Pulsa **F1** con la sesión rápida activa: abre el tema nuevo **Consulta rápida**, con una captura y los pasos.
+    Busca «MusicBrainz» en la ayuda: sale «Añadir un CD desde MusicBrainz», paso a paso. El manual PDF tiene el tema
+    nuevo y su marcador.
+
+**Pendiente de portables anteriores**
+19. Abre el catálogo donde renombraste pistas de CD de audio con MusicBrainz («01 - Título»): las pistas llevan la
+    **nota musical**, no el icono de documento.

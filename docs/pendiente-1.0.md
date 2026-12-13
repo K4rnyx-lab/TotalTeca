@@ -162,6 +162,11 @@ seguridad, ni temporales, ni historial de Buscar. «Buscar disco en MusicBrainz�
 - Reconocer discos con una foto o escaneo (cámara o imagen) de la carátula, la parte trasera y el código de barras
   (12/12/2026); propuesto para después de la 1.0, junto con Android.
 - Mejoras posibles del instalador: firma digital (opcional, de pago).
+- Exportar a CD Bank (.cba), aceptado por el usuario el 13/12/2026 para una versión posterior a la 1.1: «Exportar a
+  CD Bank…» (el formato de trabajo sigue siendo .tteca). Se pierde lo que CD Bank no tiene (etiquetas, valoraciones,
+  datos multimedia y de MusicBrainz, orden manual; quizá los grupos dentro de grupos): el usuario lo da por sabido.
+  Hace falta un .cba pequeño creado desde cero en CD Bank (datos inventados) para copiar su estructura. Comprobación:
+  lo exportado se vuelve a importar igual en TotalTeca; el usuario confirma que CD Bank lo abre.
 
 ## Ya arreglado durante las pruebas de la n142 (entra en la próxima portable)
 

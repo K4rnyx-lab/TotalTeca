@@ -341,3 +341,7 @@ leer varias unidades/carpetas/discos, Pasar a un catálogo con `Destino(sinActua
 `borrarRapidasViejas()` al arrancar); `SesionCatalogo.rapida`, `EstadoApp.abrirRapida()/sesionRapida` (la primera del
 árbol; fuera de abiertos, recientes, colecciones e historial de Buscar). Tarjeta «Consulta rápida» en Inicio, botón
 «Rápido» en la barra, menú propio de la raíz; ayuda `06-rapida.md` (temas renumerados). Prueba: test/sesion_rapida_test.dart.
+Inicio 1.1 (13/12/2026, opción A elegida por el usuario): «Consulta rápida» estrecha a la derecha de las cuatro tarjetas,
+con la distribución exacta de la 1.0 (las cuatro de la 1.0, invisibles, fijan el alto; prueba test/inicio_como_10_test.dart).
+Ayuda: «Añadir un CD desde MusicBrainz» en 07-anadir.md y captura `rapida.png`. Pruebas de la parte 1: final de
+docs/pruebas-portable.md. Apuntado para después de la 1.1: «Exportar a CD Bank…» (docs/pendiente-1.0.md, apartado E).

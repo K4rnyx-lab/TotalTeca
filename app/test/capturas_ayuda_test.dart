@@ -17,6 +17,7 @@ import 'package:totalteca/nucleo/modelos.dart';
 import 'package:totalteca/pantallas/acciones.dart';
 import 'package:totalteca/pantallas/marcas.dart';
 import 'package:totalteca/pantallas/propiedades.dart';
+import 'package:totalteca/pantallas/rapida.dart';
 import 'package:totalteca/pantallas/tutorial.dart';
 import 'package:totalteca/util/conectadas.dart';
 
@@ -258,6 +259,16 @@ void main() {
     e.cambiarModulo(Modulo.informes);
     await esperar(tester, e);
     await captura(tester, e, 'informes');
+
+    // Sesión rápida: el mismo catálogo de ejemplo, consultado sin guardar nada.
+    e.cambiarModulo(Modulo.catalogo);
+    await tester.runAsync(() => consultarCatalogos(tester.element(find.byType(Scaffold).first), e, [catalogo]));
+    final r = e.sesionRapida!;
+    r.desplegados.addAll(['r', for (final g in r.grupos) r.rutaGrupo(g.id)]);
+    e.seleccionar(NodoUnidad(e.unidades.firstWhere((x) => x.nombre == 'Música').id));
+    ScaffoldMessenger.of(tester.element(find.byType(Scaffold).first)).clearSnackBars();
+    await esperar(tester, e);
+    await captura(tester, e, 'rapida');
 
     // Visita guiada: el paso del árbol, sobre el catálogo de ejemplo.
     e.cerrarTodos();
