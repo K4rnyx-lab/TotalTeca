@@ -27,6 +27,13 @@ Fuera del catálogo (en Buscar, Duplicados, Estadísticas, Préstamos e Informes
 ## El catálogo
 
 - **Árbol (izquierda)**: los catálogos abiertos, sus grupos, unidades y carpetas. Encima tienes el **candado** (para poder arrastrar) y el menú **Ordenar**. Ver [Organizar el catálogo](#organizar).
+- **Columnas del árbol**: el árbol tiene dos columnas, **Nombre** y **Detalles** (tamaño, número de unidades, «sin guardar»…). Igual que en la lista:
+  1. Para ensanchar o estrechar una columna, pasa el ratón por la raya de la derecha de su título (el cursor cambia a ↔), pulsa y arrastra.
+  2. Para que una columna tenga el ancho justo de lo más largo que hay en ella, haz **doble clic** en esa raya.
+  3. Un clic en **Nombre** ordena por nombre; en **Detalles**, por tamaño.
+  4. Con el **botón derecho** en los títulos: **Ajustar las columnas a lo escrito** o **Anchos iniciales**.
+
+  TotalTeca recuerda los anchos. Si las columnas no caben en el árbol, sale abajo una **barra para desplazarte a los lados**.
 - **Unidades conectadas (abajo a la izquierda)**: los discos conectados ahora mismo. Ver [Unidades conectadas](#conectadas).
 - **Lista (derecha)**: lo que hay dentro de lo que elijas en el árbol. Ver [La lista de contenido](#lista).
 - **Ficha (abajo a la derecha)**: los datos de lo que tengas elegido. Con una unidad elegida sale en tres apartados:

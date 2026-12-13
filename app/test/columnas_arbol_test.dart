@@ -1,0 +1,83 @@
+// Columnas del árbol («Nombre» y «Detalles»): se estrechan o ensanchan arrastrando el borde del título,
+// con doble clic en el borde se ajustan a lo escrito, el ancho se recuerda y, si no caben,
+// sale abajo una barra para desplazarse a los lados.
+import 'dart:io';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:totalteca/estado.dart';
+import 'package:totalteca/main.dart';
+
+import 'fuentes_prueba.dart';
+
+void main() {
+  setUpAll(cargarFuentesReales);
+
+  testWidgets('Columnas del árbol: arrastrar, doble clic y barra a los lados', (tester) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_columnas_arbol_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final datos = Directory(p.join(dir.path, 'datos'))..createSync();
+    File(p.join(datos.path, 'a.txt')).writeAsStringSync('hola');
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.pumpWidget(TotalTecaApp(estado: e));
+    const largo = 'Colección de discos con un nombre muy largo que no cabe en el panel';
+    await tester.runAsync(() async {
+      await e.abrir(p.join(dir.path, 'Uno.tteca'));
+      final g = e.sesion.catalogo!.crearGrupo(largo);
+      await e.sesion.catalogo!.anadirUnidad(datos.path, nombre: 'USBDISK', grupo: g);
+    });
+    e.conectadas.parar();
+    e.recargarSesion(e.sesion);
+    e.verCatalogo();
+    e.desplegarHasta(e.rutaUnidad(e.sesion.unidades.first.id));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nombre'), findsWidgets);
+    expect(find.text('Detalles'), findsOneWidget);
+    final titulo = find.ancestor(of: find.text('Detalles'), matching: find.byType(SizedBox)).first;
+    final anchoAntes = tester.getSize(titulo).width;
+
+    // Arrastrar el borde derecho de «Detalles» lo ensancha y se recuerda.
+    final borde = tester.getTopRight(titulo) + const Offset(-4, 13);
+    await tester.dragFrom(borde, const Offset(60, 0));
+    await tester.pumpAndSettle();
+    expect(e.ajustes.anchosColumnas['a.detalles'], greaterThan(anchoAntes + 30));
+
+    // Doble clic en el borde de «Nombre»: el ancho justo para el nombre más largo, que ya no cabe en el
+    // panel y deja ver la barra de abajo para desplazarse a los lados.
+    final tituloNombre = find.ancestor(of: find.text('Nombre').first, matching: find.byType(SizedBox)).first;
+    final bordeNombre = tester.getTopRight(tituloNombre) + const Offset(-4, 13);
+    await tester.tapAt(bordeNombre);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(bordeNombre);
+    await tester.pumpAndSettle();
+    final ajustado = e.ajustes.anchosColumnas['a.nombre']!;
+    // Lo que mide el nombre escrito (con su sangría e icono por delante, menos de 120 px).
+    final texto = (TextPainter(
+      text: TextSpan(text: largo, style: DefaultTextStyle.of(tester.element(find.text(largo).first)).style),
+      textDirection: TextDirection.ltr,
+    )..layout()).width;
+    expect(ajustado, greaterThan(texto + 40));
+    expect(ajustado, lessThan(texto + 140));
+    expect(ajustado, greaterThan(tester.getSize(find.byType(TotalTecaApp)).width * 0.3));
+    expect(
+      find.byWidgetPredicate((w) => w is SingleChildScrollView && w.scrollDirection == Axis.horizontal),
+      findsWidgets,
+    );
+    expect(tester.takeException(), isNull);
+
+    // Menú del encabezado: «Anchos iniciales» quita los anchos elegidos.
+    await tester.tapAt(tester.getCenter(find.text('Nombre').first), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Anchos iniciales'));
+    await tester.pumpAndSettle();
+    expect(e.ajustes.anchosColumnas.containsKey('a.nombre'), isFalse);
+    expect(e.ajustes.anchosColumnas.containsKey('a.detalles'), isFalse);
+    e.cerrarTodos();
+  });
+}

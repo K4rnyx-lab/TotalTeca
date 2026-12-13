@@ -394,6 +394,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
 
   static const _alto = 28.0;
   final _scroll = ScrollController();
+  final _scrollLados = ScrollController();
   final _foco = FocusNode(debugLabel: 'árbol');
   String? _rutaSeleccionada;
 
@@ -414,6 +415,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
   void dispose() {
     _desplegar?.cancel();
     _scroll.dispose();
+    _scrollLados.dispose();
     _foco.dispose();
     super.dispose();
   }
@@ -656,12 +658,87 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     return KeyEventResult.handled;
   }
 
+  /// Lo que ocupa a la izquierda del nombre en una fila: sangría, asa, flecha, casilla e icono.
+  double _sangria(_FilaArbol f) =>
+      4.0 +
+      f.nivel * 16 +
+      (e.ajustes.arrastrar && f.nodo is! NodoSinGrupo ? 16 : 0) +
+      24 +
+      (e.modoSeleccion ? 26 : 0) +
+      18 +
+      6;
+
+  /// Ancho justo de una columna del árbol para lo más largo que hay en ella (doble clic en su borde).
+  double _anchoJustoArbol(BuildContext context, String id, List<_FilaArbol> filas) {
+    final estilo = DefaultTextStyle.of(context).style;
+    final escala = MediaQuery.textScalerOf(context);
+    double medir(String t, TextStyle st) => (TextPainter(
+      text: TextSpan(text: t, style: st),
+      textDirection: TextDirection.ltr,
+      textScaler: escala,
+      maxLines: 1,
+    )..layout()).width;
+    var w = id == 'detalles' ? 72.0 : 60.0;
+    for (final f in filas) {
+      final m = id == 'nombre'
+          ? _sangria(f) + medir(f.texto, f.nodo is NodoRaiz ? estilo.copyWith(fontWeight: FontWeight.bold) : estilo)
+          : f.detalle == null
+          ? 0.0
+          : medir(f.detalle!, estilo.copyWith(fontSize: 11)) + 12;
+      if (m > w) w = m;
+    }
+    return (w + 12).clamp(60.0, 1200.0);
+  }
+
+  void _anchoColumna(String id, double? w) {
+    setState(() {
+      if (w == null) {
+        e.ajustes.anchosColumnas.remove('a.$id');
+      } else {
+        e.ajustes.anchosColumnas['a.$id'] = w.clamp(60.0, 1200.0);
+      }
+    });
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, caja) => _arbol(context, caja.maxWidth));
+
+  Widget _arbol(BuildContext context, double anchoPanel) {
     final cs = Theme.of(context).colorScheme;
     final filas = _filas();
     final sel = _indiceSeleccion(filas);
-    return Focus(
+    // Dos columnas, «Nombre» y «Detalles», con el ancho que se elija arrastrando su borde en el encabezado
+    // (doble clic: el justo). Sin ancho elegido, «Nombre» ocupa lo que queda del panel, como antes.
+    // «Detalles», sin ancho elegido, mide lo justo para lo que lleva (hasta 170), para dejar sitio a los nombres.
+    final anchoDetalles =
+        e.ajustes.anchosColumnas['a.detalles'] ?? math.min(170.0, _anchoJustoArbol(context, 'detalles', filas));
+    const margen = 8.0;
+    final anchoNombre = e.ajustes.anchosColumnas['a.nombre'] ?? math.max(150.0, anchoPanel - anchoDetalles - margen);
+    final anchoTotal = anchoNombre + anchoDetalles + margen;
+    final aLosLados = anchoTotal > anchoPanel + 0.5;
+    final encabezado = _EncabezadoArbol(
+      anchoNombre: anchoNombre,
+      anchoDetalles: anchoDetalles,
+      orden: e.ajustes.ordenArbol,
+      alOrdenar: e.cambiarOrdenArbol,
+      alRedimensionar: _anchoColumna,
+      alSoltar: e.ajustes.guardar,
+      alAjustar: (id) {
+        _anchoColumna(id, _anchoJustoArbol(context, id, filas));
+        e.ajustes.guardar();
+      },
+      alAjustarTodas: () {
+        _anchoColumna('nombre', _anchoJustoArbol(context, 'nombre', filas));
+        _anchoColumna('detalles', _anchoJustoArbol(context, 'detalles', filas));
+        e.ajustes.guardar();
+      },
+      alRestaurar: () {
+        _anchoColumna('nombre', null);
+        _anchoColumna('detalles', null);
+        e.ajustes.guardar();
+      },
+    );
+    final cuerpo = Focus(
       focusNode: _foco,
       onKeyEvent: (n, ev) => _tecla(n, ev, filas),
       child: Semantics(
@@ -679,6 +756,8 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           child: ListView.builder(
             controller: _scroll,
             itemExtent: _alto,
+            // Con desplazamiento a los lados, la barra vertical se pone fuera (siempre a la vista).
+            primary: false,
             itemCount: filas.length,
             itemBuilder: (context, i) {
               final f = filas[i];
@@ -723,69 +802,83 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                           _elegir(f);
                           menuNodo(context, e, f.nodo, d.globalPosition);
                         },
-                        child: Padding(
-                          padding: EdgeInsets.only(left: 4.0 + f.nivel * 16, right: 8),
-                          child: Row(
-                            children: [
-                              ?_asa(f),
-                              SizedBox(
-                                width: 24,
-                                child: f.tieneHijos
-                                    ? InkResponse(
-                                        radius: 14,
-                                        onTap: () => e.alternar(f.ruta, f.sesion),
-                                        child: Icono(abierto ? Icons.expand_more : Icons.chevron_right, size: 18),
-                                      )
-                                    : null,
-                              ),
-                              if (e.modoSeleccion)
-                                _Casilla(
-                                  marcada: marcada,
-                                  alCambiar: () {
-                                    e.activar(f.sesion);
-                                    e.alternarMarca(f.nodo.clave);
-                                  },
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: anchoNombre,
+                              child: Padding(
+                                padding: EdgeInsets.only(left: 4.0 + f.nivel * 16, right: 6),
+                                child: Row(
+                                  children: [
+                                    ?_asa(f),
+                                    SizedBox(
+                                      width: 24,
+                                      child: f.tieneHijos
+                                          ? InkResponse(
+                                              radius: 14,
+                                              onTap: () => e.alternar(f.ruta, f.sesion),
+                                              child: Icono(abierto ? Icons.expand_more : Icons.chevron_right, size: 18),
+                                            )
+                                          : null,
+                                    ),
+                                    if (e.modoSeleccion)
+                                      _Casilla(
+                                        marcada: marcada,
+                                        alCambiar: () {
+                                          e.activar(f.sesion);
+                                          e.alternarMarca(f.nodo.clave);
+                                        },
+                                      ),
+                                    Icono(
+                                      f.icono == Icons.folder_outlined && abierto
+                                          ? Icons.folder_open_outlined
+                                          : f.icono,
+                                      size: 18,
+                                      color: f.nodo is NodoCarpeta
+                                          ? colorCarpeta
+                                          : f.nodo is NodoRaiz && f.sesion.rapida
+                                          ? colorRapida
+                                          : (colorSoporte(context, f.soporte) ?? cs.primary),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: _editando == f.id
+                                          ? NombreEnLinea(
+                                              inicial: nombreDeNodo(e, f.nodo) ?? f.texto,
+                                              alTerminar: (n) => _finEdicion(f.nodo, n),
+                                            )
+                                          : Text(
+                                              f.texto,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: f.nodo is NodoRaiz
+                                                  ? TextStyle(
+                                                      fontWeight: FontWeight.bold,
+                                                      fontStyle: f.sesion.rapida ? FontStyle.italic : null,
+                                                    )
+                                                  : null,
+                                            ),
+                                    ),
+                                  ],
                                 ),
-                              Icono(
-                                f.icono == Icons.folder_outlined && abierto ? Icons.folder_open_outlined : f.icono,
-                                size: 18,
-                                color: f.nodo is NodoCarpeta
-                                    ? colorCarpeta
-                                    : f.nodo is NodoRaiz && f.sesion.rapida
-                                    ? colorRapida
-                                    : (colorSoporte(context, f.soporte) ?? cs.primary),
                               ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: _editando == f.id
-                                    ? NombreEnLinea(
-                                        inicial: nombreDeNodo(e, f.nodo) ?? f.texto,
-                                        alTerminar: (n) => _finEdicion(f.nodo, n),
-                                      )
-                                    : Text(
-                                        f.texto,
+                            ),
+                            // Si no cabe en su columna, el detalle se recorta («…»); el entero sale al pasar el ratón.
+                            SizedBox(
+                              width: anchoDetalles,
+                              child: f.detalle == null || _editando == f.id
+                                  ? null
+                                  : Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                                      child: Text(
+                                        f.detalle!,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: f.nodo is NodoRaiz
-                                            ? TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                fontStyle: f.sesion.rapida ? FontStyle.italic : null,
-                                              )
-                                            : null,
+                                        style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                                       ),
-                              ),
-                              // Con el árbol estrecho, el detalle se recorta («…») antes que salirse por el borde.
-                              if (f.detalle != null && _editando != f.id)
-                                Flexible(
-                                  child: Text(
-                                    f.detalle!,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
-                                  ),
-                                ),
-                            ],
-                          ),
+                                    ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -793,6 +886,32 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                 ),
               );
             },
+          ),
+        ),
+      ),
+    );
+    final arbol = Column(
+      children: [
+        encabezado,
+        Expanded(child: cuerpo),
+      ],
+    );
+    if (!aLosLados) return arbol;
+    // Las columnas no caben: barra de desplazamiento a los lados abajo (también con la rueda + Mayús)
+    // y la barra vertical, fuera de lo que se desplaza, sigue a la vista a la derecha.
+    return Scrollbar(
+      controller: _scroll,
+      thumbVisibility: true,
+      notificationPredicate: (n) => n.depth == 1 && n.metrics.axis == Axis.vertical,
+      child: Scrollbar(
+        controller: _scrollLados,
+        thumbVisibility: true,
+        child: ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+          child: SingleChildScrollView(
+            controller: _scrollLados,
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(width: anchoTotal, child: arbol),
           ),
         ),
       ),
@@ -899,6 +1018,112 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       ),
     );
     return destino;
+  }
+}
+
+/// Encabezado de las columnas del árbol: «Nombre» y «Detalles». Un clic ordena (por nombre o por tamaño);
+/// el borde derecho de cada título se arrastra para cambiar el ancho y con doble clic se ajusta a lo escrito.
+class _EncabezadoArbol extends StatelessWidget {
+  const _EncabezadoArbol({
+    required this.anchoNombre,
+    required this.anchoDetalles,
+    required this.orden,
+    required this.alOrdenar,
+    required this.alRedimensionar,
+    required this.alSoltar,
+    required this.alAjustar,
+    required this.alAjustarTodas,
+    required this.alRestaurar,
+  });
+  final double anchoNombre, anchoDetalles;
+  final OrdenArbol orden;
+  final void Function(OrdenArbol) alOrdenar;
+  final void Function(String, double) alRedimensionar;
+  final VoidCallback alSoltar, alAjustarTodas, alRestaurar;
+  final void Function(String) alAjustar;
+
+  void _menu(BuildContext context, Offset pos) async {
+    final r = await showMenu<int>(
+      context: context,
+      position: RelativeRect.fromLTRB(pos.dx, pos.dy, pos.dx, pos.dy),
+      items: const [
+        PopupMenuItem(value: 1, child: Text('Ajustar las columnas a lo escrito')),
+        PopupMenuItem(value: 2, child: Text('Anchos iniciales')),
+      ],
+    );
+    if (r == 1) alAjustarTodas();
+    if (r == 2) alRestaurar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    Widget columna(String id, String titulo, double ancho, OrdenArbol ordenDe, String ayuda) => SizedBox(
+      width: ancho,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Tooltip(
+              message: ayuda,
+              child: InkWell(
+                onTap: () => alOrdenar(ordenDe),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          titulo,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      if (orden == ordenDe) Icono(Icons.arrow_drop_down, size: 18),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Borde derecho: arrastrar para cambiar el ancho; doble clic, el ancho justo.
+          Positioned(
+            right: 0,
+            top: 3,
+            bottom: 3,
+            width: 8,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.resizeColumn,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragUpdate: (d) =>
+                    alRedimensionar(id, (id == 'nombre' ? anchoNombre : anchoDetalles) + d.delta.dx),
+                onHorizontalDragEnd: (_) => alSoltar(),
+                onDoubleTap: () => alAjustar(id),
+                child: Center(child: Container(width: 1, color: cs.outlineVariant)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    return Material(
+      color: cs.surfaceContainer,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onSecondaryTapUp: (d) => _menu(context, d.globalPosition),
+        child: SizedBox(
+          height: 26,
+          child: Row(
+            children: [
+              columna('nombre', 'Nombre', anchoNombre, OrdenArbol.nombre, 'Clic: ordenar por nombre'),
+              columna('detalles', 'Detalles', anchoDetalles, OrdenArbol.tamano, 'Clic: ordenar por tamaño'),
+              const Spacer(),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
