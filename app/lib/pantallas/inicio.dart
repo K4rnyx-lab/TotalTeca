@@ -102,6 +102,7 @@ class Inicio extends StatelessWidget {
         ];
         // 5 por fila; en ventanas más estrechas, 3, 2 (o 1). Las de una fila, todas igual de altas.
         final porFila = ancho >= 1100 ? 5 : (ancho >= 860 ? 3 : (ancho >= 420 ? 2 : 1));
+        final anchoTarjeta = ((ancho - 8 * (porFila - 1)) / porFila).floorToDouble();
         return SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
@@ -130,12 +131,15 @@ class Inicio extends StatelessWidget {
                         children: [
                           for (var k = 0; k < tarjetas.length; k += porFila)
                             IntrinsicHeight(
+                              // Todas las tarjetas igual de anchas; una fila incompleta (p. ej. la
+                              // quinta sola) va centrada, sin estirarse a todo el ancho.
                               child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   for (var m = k; m < k + porFila && m < tarjetas.length; m++) ...[
                                     if (m > k) const SizedBox(width: 8),
-                                    Expanded(child: tarjetas[m]),
+                                    SizedBox(width: anchoTarjeta, child: tarjetas[m]),
                                   ],
                                 ],
                               ),
