@@ -41,30 +41,47 @@ class Inicio extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final recientes = estado.ajustes.recientes;
+    // Tarjetas estrechas (las cinco en una fila en una ventana pequeña): el icono va encima del texto.
+    var estrecha = false;
     Widget grande(IconData i, String titulo, String texto, VoidCallback? f, {Color? color}) => SizedBox(
       child: Card(
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: f,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: EdgeInsets.symmetric(horizontal: estrecha ? 10 : 14, vertical: 10),
             // Icono al lado del texto: la tarjeta es más baja y cabe todo Inicio sin desplazar.
-            child: Row(
-              children: [
-                Icono(i, size: 30, color: color ?? Theme.of(context).colorScheme.primary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
+            child: estrecha
+                ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(titulo, style: t.titleMedium),
-                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          Icono(i, size: 24, color: color ?? Theme.of(context).colorScheme.primary),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(titulo, style: t.titleSmall)),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
                       Text(texto, style: t.bodySmall),
                     ],
+                  )
+                : Row(
+                    children: [
+                      Icono(i, size: 30, color: color ?? Theme.of(context).colorScheme.primary),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(titulo, style: t.titleMedium),
+                            const SizedBox(height: 2),
+                            Text(texto, style: t.bodySmall),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
@@ -77,6 +94,7 @@ class Inicio extends StatelessWidget {
         final ancho = (ventana.maxWidth - 48).clamp(0.0, 1300.0);
         final alta = ventana.maxHeight >= 850;
         final media = !alta && ventana.maxHeight >= 600;
+        estrecha = ancho >= 680 && (ancho - 32) / 5 < 250;
         final tarjetas = [
           grande(Icons.note_add_outlined, 'Nuevo catálogo', 'Empieza un catálogo vacío y añade tus unidades.', nuevo),
           grande(Icons.folder_open_outlined, 'Abrir catálogo', 'Abre un catálogo de TotalTeca (.tteca).', abrir),
@@ -100,8 +118,9 @@ class Inicio extends StatelessWidget {
             color: colorRapida,
           ),
         ];
-        // 5 por fila; en ventanas más estrechas, 3, 2 (o 1). Las de una fila, todas igual de altas.
-        final porFila = ancho >= 1100 ? 5 : (ancho >= 860 ? 3 : (ancho >= 420 ? 2 : 1));
+        // Las cinco en una fila (así lo demás de Inicio no se mueve); solo en ventanas muy estrechas, de
+        // dos en dos (o una). Las de una fila, todas igual de altas.
+        final porFila = ancho >= 680 ? 5 : (ancho >= 420 ? 2 : 1);
         final anchoTarjeta = ((ancho - 8 * (porFila - 1)) / porFila).floorToDouble();
         return SingleChildScrollView(
           padding: const EdgeInsets.all(24),
