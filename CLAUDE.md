@@ -344,4 +344,5 @@ leer varias unidades/carpetas/discos, Pasar a un catálogo con `Destino(sinActua
 Inicio 1.1 (13/12/2026, opción A elegida por el usuario): «Consulta rápida» estrecha a la derecha de las cuatro tarjetas,
 con la distribución exacta de la 1.0 (las cuatro de la 1.0, invisibles, fijan el alto; prueba test/inicio_como_10_test.dart).
 Ayuda: «Añadir un CD desde MusicBrainz» en 07-anadir.md y captura `rapida.png`. Pruebas de la parte 1: final de
-docs/pruebas-portable.md. Apuntado para después de la 1.1: «Exportar a CD Bank…» (docs/pendiente-1.0.md, apartado E).
+docs/pruebas-portable.md. «Exportar a CD Bank…» entra en la 1.1 (decidido 13/12/2026): tras las pruebas de la Consulta rápida y antes del inglés
+(docs/pendiente-1.0.md, apartado E; falta el .cba de muestra creado en CD Bank por el usuario).
