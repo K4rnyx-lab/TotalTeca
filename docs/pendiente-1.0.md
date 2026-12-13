@@ -140,6 +140,18 @@ camino «a», por confirmar al empezar); pantallas de móvil y tableta; Drive y 
 guardar en la ubicación de Drive de donde se abrió; código de barras con la cámara o una imagen → MusicBrainz (también
 en Windows con imagen); después, texto de la parte trasera; carátula por imagen, al final o descartada.
 
+Acciones rápidas, decidido por el usuario (13/12/2026, segunda sesión): UNA sola «Sesión rápida» (catálogo temporal sin
+archivo) que reúne todo: catálogos .tteca/.cba consultados (sus grupos con el nombre del catálogo delante: «Mis discos ›
+Películas»), unidades o carpetas leídas al momento (varias a la vez) y discos (del lector con MusicBrainz, o buscados a
+mano en MusicBrainz por artista/álbum o código de barras). Botones: 5.ª tarjeta «Consulta rápida» en Inicio y botón
+«Rápido ▾» en la barra. Se distingue con una franja ámbar («Sesión rápida: al cerrarla no se guarda nada» + [Pasar a un
+catálogo…] [Cerrar la sesión rápida]), icono de rayo y nombre en cursiva en el árbol; Guardar desactivado. «Pasar a un
+catálogo…»: lo marcado o, si no hay nada marcado, todo, a un catálogo nuevo, abierto o guardado (y grupo), como en
+«Añadir»; la sesión sigue abierta. Al cerrarla (botón o salir del programa): si tiene algo, preguntar con [Pasar a un
+catálogo…] [Cerrar sin guardar] [Cancelar]. NUNCA deja rastro (sin opción): ni recientes, ni abiertos, ni copias de
+seguridad, ni temporales, ni historial de Buscar. «Buscar disco en MusicBrainz» también en los catálogos de verdad
+(«Añadir disco desde MusicBrainz…» junto a Añadir unidad).
+
 - Acciones rápidas sin añadir nada al catálogo: abrir o importar solo para consultar, informes rápidos de una
   unidad o carpeta, ver los datos de un CD o disco multimedia (o buscarlos en MusicBrainz) e informes con ellos.
 - Google Drive: en Windows ya sirve Google Drive para escritorio; el botón con cuenta dentro del programa

@@ -332,3 +332,6 @@ botón derecho → Desinstalar). Colecciones (.ttcol) también asociadas. 1.0 pu
 Plan tras la 1.0 (13/12/2026): 1.1 = acciones rápidas + inglés dual (un bloque; el usuario NO revisa la traducción
 en persona: comprobarla nosotros con pruebas y una segunda pasada) → 2.0 bloque Android (unidos Android, reconocer
 discos por foto y guardar en Drive). Detalle en docs/pendiente-1.0.md, apartado E.
+Acciones rápidas (1.1), decididas por el usuario el 13/12/2026: una sola «Sesión rápida» temporal que no deja rastro,
+con franja ámbar, «Pasar a un catálogo…» y «Buscar disco en MusicBrainz» (también en los catálogos de verdad). Detalle
+en docs/pendiente-1.0.md, apartado E.
