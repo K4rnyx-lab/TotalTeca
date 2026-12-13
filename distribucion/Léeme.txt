@@ -80,8 +80,8 @@ ellos. Eliminar algo del catálogo solo lo quita de la lista.
   digital, que es de pago).
 - Se puede instalar en cualquier carpeta o unidad, solo para ti (sin
   permisos de administrador) o para todos los usuarios del PC.
-- Casillas: acceso en el menú Inicio (con el manual y el
-  desinstalador), icono en el escritorio y abrir con doble clic los
+- Casillas: acceso en el menú Inicio (con el manual y el Léeme),
+  icono en el escritorio y abrir con doble clic los
   catálogos (.tteca) y las colecciones (.ttcol). Los .cba de CD Bank
   no se tocan.
 - Con TotalTeca abierto, el doble clic en un catálogo lo abre en la
@@ -90,9 +90,11 @@ ellos. Eliminar algo del catálogo solo lo quita de la lista.
   conserva tus ajustes. Si TotalTeca está abierto, te pide cerrarlo
   (guarda antes tus catálogos).
 - Ajustes: %APPDATA%\TotalTeca. Copias de seguridad:
-  Documentos\TotalTeca\Copias de seguridad.
-- Para quitarlo: Configuración de Windows > Aplicaciones > TotalTeca
-  2026 > Desinstalar. Te preguntará si borrar también los ajustes y las
+  Documentos\TotalTeca\Copias de seguridad (en tu carpeta Documentos,
+  aunque la tengas en otra unidad).
+- Para quitarlo: botón derecho sobre TotalTeca 2026 en el menú
+  Inicio > Desinstalar, o Configuración de Windows > Aplicaciones >
+  TotalTeca 2026 > Desinstalar. Te preguntará si borrar también los ajustes y las
   copias de seguridad. Tus catálogos nunca se borran.
 
 ======================================================================

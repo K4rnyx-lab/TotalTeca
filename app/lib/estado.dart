@@ -11,6 +11,7 @@ import 'util/antiguedad.dart';
 import 'util/busquedas_guardadas.dart';
 import 'util/columnas.dart';
 import 'util/conectadas.dart';
+import 'util/documentos.dart';
 import 'util/orden_arbol.dart';
 import 'nucleo/modelos.dart';
 
@@ -80,13 +81,10 @@ class Ajustes {
   String? get carpetaCopias {
     if (_archivo == null) return null;
     if (carpetaPortable != null) return p.join(carpetaPortable!, 'Copias de seguridad');
-    final env = Platform.environment;
-    final casa = Platform.isWindows ? env['USERPROFILE'] : env['HOME'];
-    if (casa == null) return null;
-    final docs = [
-      for (final n in ['Documents', 'Documentos']) p.join(casa, n),
-    ].where((d) => Directory(d).existsSync());
-    return p.join(docs.isEmpty ? casa : docs.first, 'TotalTeca', 'Copias de seguridad');
+    // Documentos de verdad (en Windows se pregunta al sistema: puede estar en otra unidad).
+    final docs = carpetaDocumentosUsuario();
+    if (docs == null) return null;
+    return p.join(docs, 'TotalTeca', 'Copias de seguridad');
   }
 
   ThemeMode tema = ThemeMode.system;

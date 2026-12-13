@@ -779,3 +779,20 @@ descomprímelo: dentro está el instalador (.exe). Si Windows dice «Windows pro
 **E. Para todos los usuarios**
 17. Instala eligiendo «Para todos los usuarios»: Windows pide permiso de administrador; carpeta propuesta
     C:\Program Files\TotalTeca 2026 (se puede cambiar). Comprueba 3, 5, 7 y 8 y desinstala.
+
+Resultados del instalador n238/n239 (13/12/2026): todo BIEN salvo dos puntos.
+- Punto 5: Windows 10/11 no muestra en el menú Inicio el acceso «Desinstalar TotalTeca 2026» (oculta los accesos a
+  desinstaladores). Arreglo: se quita ese acceso; se desinstala con botón derecho → Desinstalar o desde Configuración.
+- Punto 8: con «Documentos» movido a otra unidad (D:), las copias de seguridad iban a C:\Users\…\Documents. Arreglo:
+  el programa pregunta a Windows dónde está Documentos (util/documentos.dart) y el desinstalador usa {userdocs}.
+- Punto 4: tras la visita sale también el aviso «Conserva tus catálogos originales»: es lo previsto (como en la n237).
+
+### Qué volver a probar con el instalador siguiente (n240 o posterior)
+1. Desinstala lo que tengas instalado (Configuración → Aplicaciones), respondiendo «Sí» a borrar ajustes y copias.
+2. Instala «Solo para mí». En la casilla del menú Inicio pone «(con el manual y el Léeme)». En el menú Inicio, carpeta
+   «TotalTeca 2026» con tres accesos: TotalTeca 2026, Manual de TotalTeca 2026 y Léeme.
+3. Botón derecho sobre «TotalTeca 2026» en el menú Inicio → «Desinstalar»: lleva a Aplicaciones instaladas (no hace
+   falta desinstalar ahora).
+4. Abre un catálogo, cambia algo y guarda: la copia de seguridad va a D:\…\Documentos\TotalTeca\Copias de seguridad
+   (tu carpeta Documentos de verdad), no a C:\Users\Usuario\Documents.
+5. Desinstala con «Sí»: la pregunta muestra la ruta real de las copias (la de D:) y se borra esa carpeta.

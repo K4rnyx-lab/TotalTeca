@@ -11,7 +11,7 @@ TotalTeca 2026 se puede usar de dos maneras, con los mismos programas y funcione
    - **Para todos los usuarios**: Windows pide permiso de administrador. Propone **Archivos de programa\TotalTeca 2026**.
 4. En **Seleccione la carpeta de destino** puedes dejar la propuesta o pulsar **Examinar…** y elegir cualquier carpeta o unidad (por ejemplo **D:\Programas\TotalTeca 2026**).
 5. Marca o desmarca las casillas (las cuatro vienen marcadas):
-   - **Crear un acceso en el menú Inicio**: TotalTeca, el manual en PDF, el Léeme y el desinstalador, en la carpeta **TotalTeca 2026** del menú Inicio.
+   - **Crear un acceso en el menú Inicio**: TotalTeca, el manual en PDF y el Léeme, en la carpeta **TotalTeca 2026** del menú Inicio.
    - **Crear un icono en el escritorio**.
    - **Abrir los catálogos de TotalTeca (.tteca) con doble clic**. Los archivos .cba de CD Bank no se tocan: siguen abriéndose con lo que tuvieras.
    - **Abrir las colecciones de catálogos (.ttcol) con doble clic**: se abren todos los catálogos de la colección.
@@ -27,7 +27,7 @@ Si TotalTeca está abierto, el instalador te pide que lo cierres. Guarda antes l
 
 ## Desinstalar
 
-1. Abre **Configuración de Windows > Aplicaciones > Aplicaciones instaladas**, busca **TotalTeca 2026**, pulsa **⋯** y **Desinstalar**. También puedes usar **Desinstalar TotalTeca 2026** en el menú Inicio.
+1. Abre **Configuración de Windows > Aplicaciones > Aplicaciones instaladas**, busca **TotalTeca 2026**, pulsa **⋯** y **Desinstalar**. También puedes hacer clic con el botón derecho sobre **TotalTeca 2026** en el menú Inicio y elegir **Desinstalar** (Windows no muestra en el menú Inicio accesos a desinstaladores).
 2. Al terminar te pregunta **si quieres borrar también tus ajustes y las copias de seguridad automáticas**. Por defecto está en **No**: pulsa **No** si vas a volver a instalarlo.
 3. **Tus catálogos (.tteca) no se borran nunca**, estén donde estén.
 
@@ -46,7 +46,7 @@ Si descomprimes una versión portable nueva al lado de otra carpeta TotalTeca, l
 ## Versión instalada
 
 - Ajustes: **%APPDATA%\TotalTeca** (la carpeta de datos de tu usuario de Windows).
-- Copias de seguridad: **Documentos\TotalTeca\Copias de seguridad**.
+- Copias de seguridad: **Documentos\TotalTeca\Copias de seguridad**, en tu carpeta Documentos de verdad (también si la has llevado a otra unidad, por ejemplo **D:\Documentos**).
 - Si en la carpeta del programa pones un archivo **portable.txt**, se comporta como portable. El instalador no lo lleva (y lo quita si lo encuentra).
 
 ## Mientras trabajas

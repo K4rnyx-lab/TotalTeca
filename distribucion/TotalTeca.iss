@@ -90,7 +90,7 @@ es.SetupAppRunningError=TotalTeca está abierto.%n%nCiérralo (guarda antes los 
 es.UninstallAppRunningError=TotalTeca está abierto.%n%nCiérralo (guarda antes los catálogos que tengas sin guardar) y pulsa Aceptar para seguir, o Cancelar para salir.
 
 [Tasks]
-Name: "menuinicio"; Description: "Crear un acceso en el menú Inicio (con el manual y el desinstalador)"; GroupDescription: "Accesos:"
+Name: "menuinicio"; Description: "Crear un acceso en el menú Inicio (con el manual y el Léeme)"; GroupDescription: "Accesos:"
 Name: "escritorio"; Description: "Crear un icono en el escritorio"; GroupDescription: "Accesos:"
 Name: "asociar"; Description: "Abrir los catálogos de TotalTeca (.tteca) con doble clic"; GroupDescription: "Archivos:"
 Name: "asociarcol"; Description: "Abrir las colecciones de catálogos (.ttcol) con doble clic"; GroupDescription: "Archivos:"
@@ -103,10 +103,11 @@ Source: "{#Origen}\*"; Excludes: "portable.txt"; DestDir: "{app}"; Flags: ignore
 Type: files; Name: "{app}\portable.txt"
 
 [Icons]
+; Sin acceso al desinstalador: Windows 10/11 lo oculta en el menú Inicio. Se desinstala con el botón
+; derecho sobre TotalTeca 2026 en el menú Inicio → Desinstalar, o desde Configuración > Aplicaciones.
 Name: "{autoprograms}\TotalTeca 2026\TotalTeca 2026"; Filename: "{app}\TotalTeca.exe"; Comment: "Catalogador y gestor multimedia"; Tasks: menuinicio
 Name: "{autoprograms}\TotalTeca 2026\Manual de TotalTeca 2026"; Filename: "{app}\Manual de TotalTeca 2026.pdf"; Tasks: menuinicio
 Name: "{autoprograms}\TotalTeca 2026\Léeme"; Filename: "{app}\Léeme.txt"; Tasks: menuinicio
-Name: "{autoprograms}\TotalTeca 2026\Desinstalar TotalTeca 2026"; Filename: "{uninstallexe}"; Tasks: menuinicio
 Name: "{autodesktop}\TotalTeca 2026"; Filename: "{app}\TotalTeca.exe"; Comment: "Catalogador y gestor multimedia"; Tasks: escritorio
 
 [Registry]
@@ -134,9 +135,21 @@ Filename: "{app}\TotalTeca.exe"; Description: "Abrir TotalTeca 2026"; Flags: now
 // Al desinstalar: ¿borrar también los ajustes y las copias de seguridad? (No por defecto).
 // Los catálogos (.tteca) nunca se tocan, estén donde estén.
 
+// «Documentos» puede estar en otra unidad ({userdocs} es la de verdad). Por si acaso, también se
+// miran Documents y Documentos dentro de la carpeta del usuario (versiones anteriores del programa).
 function CarpetaCopias(Documentos: String): String;
 begin
-  Result := AddBackslash(GetEnv('USERPROFILE')) + Documentos + '\TotalTeca\Copias de seguridad';
+  Result := AddBackslash(Documentos) + 'TotalTeca\Copias de seguridad';
+end;
+
+function DocumentosUsuario(Cual: Integer): String;
+begin
+  case Cual of
+    0: Result := ExpandConstant('{userdocs}');
+    1: Result := AddBackslash(GetEnv('USERPROFILE')) + 'Documents';
+  else
+    Result := AddBackslash(GetEnv('USERPROFILE')) + 'Documentos';
+  end;
 end;
 
 procedure BorrarCopias(Documentos: String);
@@ -159,18 +172,20 @@ begin
   if (CurUninstallStep <> usPostUninstall) or UninstallSilent then
     Exit;
   Ajustes := ExpandConstant('{userappdata}\TotalTeca');
-  if not DirExists(Ajustes) and not DirExists(CarpetaCopias('Documents')) and not DirExists(CarpetaCopias('Documentos')) then
+  if not DirExists(Ajustes) and not DirExists(CarpetaCopias(DocumentosUsuario(0))) and
+     not DirExists(CarpetaCopias(DocumentosUsuario(1))) and not DirExists(CarpetaCopias(DocumentosUsuario(2))) then
     Exit;
   if MsgBox('TotalTeca 2026 se ha desinstalado.' + #13#10#13#10 +
             '¿Quieres borrar también tus ajustes y las copias de seguridad automáticas?' + #13#10#13#10 +
             '  • Ajustes: ' + Ajustes + #13#10 +
-            '  • Copias de seguridad: Documentos\TotalTeca\Copias de seguridad' + #13#10#13#10 +
+            '  • Copias de seguridad: ' + CarpetaCopias(DocumentosUsuario(0)) + #13#10#13#10 +
             'Tus catálogos (.tteca) no se borran nunca, estén donde estén.' + #13#10 +
             'Si vas a volver a instalar TotalTeca, pulsa No para conservarlos.',
             mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
   begin
     DelTree(Ajustes, True, True, True);
-    BorrarCopias('Documents');
-    BorrarCopias('Documentos');
+    BorrarCopias(DocumentosUsuario(0));
+    BorrarCopias(DocumentosUsuario(1));
+    BorrarCopias(DocumentosUsuario(2));
   end;
 end;

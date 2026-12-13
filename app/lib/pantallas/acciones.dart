@@ -10,6 +10,7 @@ import '../nucleo/catalogo.dart';
 import '../nucleo/ffi.dart' show ErrorNucleo;
 import '../nucleo/modelos.dart';
 import '../util/ayuda_raton.dart';
+import '../util/documentos.dart';
 import '../util/formato.dart';
 import '../util/musicbrainz.dart';
 import '../util/papelera.dart';
@@ -226,16 +227,7 @@ Future<void> mostrarEnCarpeta(String ruta) async {
 }
 
 /// Carpeta «Documentos» del usuario (o su carpeta personal si no existe).
-String? carpetaDocumentos() {
-  final env = Platform.environment;
-  final casa = Platform.isWindows ? env['USERPROFILE'] : env['HOME'];
-  if (casa == null) return null;
-  for (final n in ['Documents', 'Documentos']) {
-    final d = p.join(casa, n);
-    if (Directory(d).existsSync()) return d;
-  }
-  return casa;
-}
+String? carpetaDocumentos() => carpetaDocumentosUsuario();
 
 const _tipoComprimido = XTypeGroup(label: 'Catálogo de TotalTeca (*.tteca)', extensions: ['tteca']);
 
