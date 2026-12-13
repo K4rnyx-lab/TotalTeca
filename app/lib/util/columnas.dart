@@ -1,5 +1,6 @@
 // TotalTeca 2026 – columnas de la lista de archivos (al estilo Easy CD-DA): cuáles hay,
 // su ancho inicial y a qué grupo pertenecen en el menú para mostrarlas u ocultarlas.
+import 'orden_arbol.dart';
 
 class ColumnaArchivos {
   const ColumnaArchivos(this.id, this.titulo, this.grupo, {this.ancho = 130, this.derecha = false, this.pendiente});
@@ -83,6 +84,32 @@ const columnasUnidadesPorDefecto = ['nombre', 'tamano', 'tipo', 'fecha'];
 
 ColumnaArchivos? columnaUnidades(String id) {
   for (final c in columnasUnidadesDisponibles) {
+    if (c.id == id) return c;
+  }
+  return null;
+}
+
+/// Columna del árbol del catálogo (además de «Nombre», que siempre está).
+class ColumnaArbol {
+  const ColumnaArbol(this.id, this.titulo, {this.orden, this.derecha = false});
+  final String id, titulo;
+
+  /// Orden del árbol que se elige con un clic en el título (null = ninguno).
+  final OrdenArbol? orden;
+  final bool derecha;
+}
+
+const columnasArbolDisponibles = [
+  ColumnaArbol('tamano', 'Tamaño', orden: OrdenArbol.tamano, derecha: true),
+  ColumnaArbol('unidades', 'Unidades', derecha: true),
+  ColumnaArbol('fecha', 'Fecha', orden: OrdenArbol.fecha),
+  ColumnaArbol('tipo', 'Tipo de soporte', orden: OrdenArbol.tipo),
+];
+
+const columnasArbolPorDefecto = ['tamano', 'unidades'];
+
+ColumnaArbol? columnaArbol(String id) {
+  for (final c in columnasArbolDisponibles) {
     if (c.id == id) return c;
   }
   return null;

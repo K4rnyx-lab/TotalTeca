@@ -194,6 +194,9 @@ class Ajustes {
   /// Columnas de la lista de un grupo (subgrupos y unidades), en su orden.
   List<String> columnasUnidades = [...columnasUnidadesPorDefecto];
 
+  /// Columnas del árbol del catálogo, aparte de «Nombre» (que siempre está).
+  List<String> columnasArbol = [...columnasArbolPorDefecto];
+
   /// Columnas de la lista para marcar qué entra en un informe (aparte de «Nombre», que siempre está).
   List<String> columnasMarcas = [...columnasMarcasPorDefecto];
   Map<String, double> anchosColumnas = {};
@@ -274,6 +277,12 @@ class Ajustes {
           if (columnaUnidades(c as String) != null) c,
       ];
       if (colsU.contains('nombre')) a.columnasUnidades = colsU;
+      if (j['columnas_arbol'] is List) {
+        a.columnasArbol = [
+          for (final c in j['columnas_arbol'] as List)
+            if (c is String && columnaArbol(c) != null) c,
+        ];
+      }
       a.anchosColumnas = {
         for (final MapEntry(:key, :value) in (j['anchos_columnas'] as Map? ?? const {}).entries)
           key as String: (value as num).toDouble(),
@@ -382,6 +391,7 @@ class Ajustes {
           'columnas_archivos': columnasArchivos,
           'columnas_cd': columnasCd,
           'columnas_unidades': columnasUnidades,
+          'columnas_arbol': columnasArbol,
           'columnas_marcas': columnasMarcas,
           'anchos_columnas': anchosColumnas,
           'paneles': paneles,

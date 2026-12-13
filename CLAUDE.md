@@ -346,3 +346,8 @@ con la distribución exacta de la 1.0 (las cuatro de la 1.0, invisibles, fijan e
 Ayuda: «Añadir un CD desde MusicBrainz» en 07-anadir.md y captura `rapida.png`. Pruebas de la parte 1: final de
 docs/pruebas-portable.md. «Exportar a CD Bank…» entra en la 1.1 (decidido 13/12/2026): tras las pruebas de la Consulta rápida y antes del inglés
 (docs/pendiente-1.0.md, apartado E; falta el .cba de muestra creado en CD Bank por el usuario).
+Árbol con columnas (13/12/2026, pedido por el usuario tras la n245): «Nombre» y las elegidas con el botón derecho en
+los títulos (Tamaño y Unidades por defecto; Fecha y Tipo de soporte; ajuste `columnas_arbol`, anchos `a.<id>` en
+`anchos_columnas`), arrastrar el borde y doble clic para ajustar, clic en el título = orden del árbol, barra a los
+lados si no caben; «sin guardar»/«consulta» junto al nombre del catálogo; árbol de 360 px de entrada. Prueba:
+app/test/columnas_arbol_test.dart. Consultas de .tteca/.cba: cada una es un catálogo aparte (`Catalogo.consulta`).

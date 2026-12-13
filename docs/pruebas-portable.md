@@ -878,6 +878,59 @@ hagas en la sesión rápida cambia tus catálogos.
 - 4 (captura): el aviso de abajo tapaba botones y no se iba (los avisos con botón se quedan fijos en esta versión de
   Flutter). Los de la sesión rápida y las consultas van a la derecha de la franja ámbar y se van solos; el de
   préstamos vencidos se va a los 10 s.
-- 7: nombres largos en el árbol: pendiente de decidir (nombre completo al pasar el ratón, doble clic en el
-  separador; columnas en el árbol como mejora posible).
+- 7: nombres largos en el árbol: hecho con columnas en el árbol (Nombre, Tamaño, Unidades y, a elegir, Fecha y Tipo
+  de soporte), que se estrechan y ensanchan arrastrando, se ajustan con doble clic y, si no caben, dejan una barra
+  para desplazarse a los lados (decidido por el usuario).
 - 9-19: pendientes de probar.
+
+## Portable con las columnas del árbol (13/12/2026): qué probar
+
+Primero lo que se ha cambiado tras la n245; luego lo que quedaba de la lista anterior (puntos 9-19).
+
+**G. Lo cambiado tras tus pruebas**
+1. **Rayo de la barra de herramientas** (antes punto 2): en la barra de iconos de arriba (Nuevo, Abrir…), junto a
+   «Importar CD Bank», hay un botón con un **rayo**. Pasa el ratón: dice «Consulta rápida sin guardar nada…». Con la
+   ventana maximizada, toda la barra sigue en **una sola línea**.
+2. **Catálogos consultados** (antes punto 4): **Consulta rápida** → **Consultar catálogos…**, elige un .tteca tuyo y
+   un .cba → **Consultar**. Cada uno sale en el árbol **como un catálogo aparte** (rayo, nombre en cursiva y, al lado
+   en pequeño, «consulta»), con sus grupos, unidades e iconos de siempre. La franja ámbar dice «Consulta: no se guarda
+   y el archivo original no cambia». El aviso sale **a la derecha de la franja ámbar** (no abajo tapando botones) y
+   se va solo a los pocos segundos.
+3. Consulta otra vez el mismo .tteca: sale un segundo catálogo con «(2)» detrás del nombre, para no confundirlos.
+4. Botón derecho sobre un catálogo consultado → **Cerrar la consulta**: se quita **sin preguntar** (el archivo no
+   ha cambiado). Comprueba en el Explorador que tus .tteca y .cba **conservan su fecha**.
+5. **Columnas del árbol** (antes punto 7): encima del árbol salen los títulos **Nombre**, **Tamaño** y **Unidades**.
+   - Pasa el ratón por la raya de la derecha de un título (cursor ↔), pulsa y arrastra: la columna se ensancha o se
+     estrecha.
+   - Doble clic en esa raya: la columna toma el ancho justo de lo más largo que tiene (en «Nombre», el nombre más
+     largo, con su sangría).
+   - Si las columnas ya no caben, sale **abajo del árbol una barra** para desplazarte a los lados; la barra vertical
+     sigue a la vista a la derecha.
+   - Clic en el título **Nombre**: ordena por nombre; en **Tamaño**: por tamaño (sale la flecha ▾ en el elegido).
+   - Botón derecho en los títulos: casillas para elegir columnas (**Tamaño**, **Unidades**, **Fecha**, **Tipo de
+     soporte**; el menú no se cierra al marcar), **Ajustar las columnas a lo escrito**, **Anchos iniciales** y
+     **Restablecer columnas**.
+   - Cierra y vuelve a abrir TotalTeca: las columnas y anchos elegidos se mantienen.
+   - Con el candado abierto, arrastrar grupos y unidades sigue funcionando igual.
+   - «sin guardar» sale en pequeño junto al nombre del catálogo cuando tiene cambios.
+
+**H. Lo que faltaba de la lista anterior** (mismos pasos que los puntos 9-19 de arriba)
+6. (antes 9) CD de audio en el lector: **Consulta rápida** → **Leer discos del lector…** → **Leer**. Si está en
+   MusicBrainz, salen artista, álbum y pistas con nombre y nota musical.
+7. (antes 10) **Consulta rápida** → **Buscar un disco en MusicBrainz…** → «Artista y álbum» → **Buscar** → elige
+   edición → **Siguiente** → **Añadir**: entra en la sesión rápida, grupo «Música».
+8. (antes 11) Lo mismo con **Código de barras** (el número de detrás de un CD tuyo).
+9. (antes 12) Una edición de **dos discos**: se añaden como «Nombre (CD 1)» y «Nombre (CD 2)».
+10. (antes 13) En un catálogo tuyo: botón derecho sobre el catálogo → **Añadir disco desde MusicBrainz…**, y sobre un
+    grupo → **…a este grupo…**. Añade uno y pulsa **Ctrl+Z**: desaparece de una vez.
+11. (antes 14) En la sesión rápida o en una consulta: **Seleccionar**, marca una unidad → **Pasar a un catálogo…** →
+    **Catálogo nuevo…** («Prueba rápida» en el Escritorio) y un grupo → **Pasar**. Ábrelo: solo tiene esa unidad.
+12. (antes 15) Botón derecho sobre **Sesión rápida**: menú propio; no deja cambiarle el nombre.
+13. (antes 16) **Cerrar la sesión rápida**: pregunta **Cancelar / Pasar a un catálogo… / Cerrar sin guardar**.
+14. (antes 17) Con una sesión rápida con algo dentro, **cierra el programa**: pregunta por ella; al volver a abrir no
+    aparece en ningún sitio y en `%TEMP%\TotalTeca` no queda ningún «rapida-…».
+15. (antes 18) **F1** con la sesión rápida activa: tema **Consulta rápida**. Busca «MusicBrainz» y «columnas» en la
+    ayuda. El manual PDF tiene los temas nuevos.
+16. (antes 19) El catálogo con pistas de CD de audio renombradas con MusicBrainz: las pistas llevan la **nota
+    musical**.
+

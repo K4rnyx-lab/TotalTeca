@@ -116,7 +116,7 @@ class _VistaCatalogoState extends State<VistaCatalogo> {
         return DosPaneles(
           ajustes: _ajustes,
           clave: 'catalogo_arbol',
-          tamano: 320,
+          tamano: 360,
           minimo: 200,
           minimoResto: 300,
           primero: arbol,
@@ -342,7 +342,7 @@ class _FilaArbol {
     this.texto,
     this.icono,
     this.tieneHijos, {
-    this.detalle,
+    this.datos = const {},
     this.soporte = 0,
     this.enGrupo,
   });
@@ -361,7 +361,9 @@ class _FilaArbol {
   final String texto;
   final IconData icono;
   final bool tieneHijos;
-  final String? detalle;
+
+  /// Lo que se ve en las columnas del árbol (Tamaño, Unidades, Fecha, Tipo de soporte, Estado), por su id.
+  final Map<String, String> datos;
 
   /// Tipo de soporte de una unidad (para el color de su icono).
   final int soporte;
@@ -423,6 +425,15 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
   /// Las filas de todos los catálogos abiertos, uno debajo de otro.
   List<_FilaArbol> _filas() => [for (final s in e.sesiones) ..._filasDe(s)];
 
+  /// Unidades y tamaño de un grupo, de «Sin grupo» o de todo el catálogo.
+  static Map<String, String> _resumen(List<Unidad> us) {
+    final total = us.fold<int>(0, (s, u) => s + u.usado);
+    return {
+      'unidades': us.isEmpty ? '' : cuenta(us.length, 'unid.', 'unid.'),
+      'tamano': total > 0 ? tamanoLegible(total) : '',
+    };
+  }
+
   List<_FilaArbol> _filasDe(SesionCatalogo e) {
     final filas = <_FilaArbol>[];
     final abiertos = e.desplegados;
@@ -456,18 +467,11 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           u.nombre,
           u.icono,
           u.carpetas > 0,
-          detalle: () {
-            // Ordenado por fecha o por tipo, se ve también la fecha o el tipo (además del tamaño).
-            final orden = widget.estado.ajustes.ordenArbol;
-            final extra = switch (orden) {
-              OrdenArbol.fecha =>
-                fechaUnidad(u).isEmpty ? 'sin fecha' : fechaIsoLegible(fechaUnidad(u)).split(' ').first,
-              OrdenArbol.tipo => u.clase,
-              _ => null,
-            };
-            final tam = u.usado > 0 ? tamanoLegible(u.usado) : null;
-            return [?extra, ?tam].isEmpty ? null : [?extra, ?tam].join(' · ');
-          }(),
+          datos: {
+            'tamano': u.usado > 0 ? tamanoLegible(u.usado) : '',
+            'fecha': fechaUnidad(u).isEmpty ? '' : fechaIsoLegible(fechaUnidad(u)).split(' ').first,
+            'tipo': u.clase,
+          },
           soporte: u.soporteMostrado,
           enGrupo: enGrupo,
         ),
@@ -488,13 +492,10 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           g.nombre,
           Icons.folder_special_outlined,
           hijos.isNotEmpty || us.isNotEmpty,
-          detalle: () {
-            final r = resumenUnidades(e.unidadesDeGrupo(g.id, conSubgrupos: true));
-            final f = widget.estado.ajustes.ordenArbol == OrdenArbol.fecha && fechaGrupo(g).isNotEmpty
-                ? fechaIsoLegible(fechaGrupo(g)).split(' ').first
-                : null;
-            return [?f, ?r].isEmpty ? null : [?f, ?r].join(' · ');
-          }(),
+          datos: {
+            ..._resumen(e.unidadesDeGrupo(g.id, conSubgrupos: true)),
+            'fecha': fechaGrupo(g).isEmpty ? '' : fechaIsoLegible(fechaGrupo(g)).split(' ').first,
+          },
           enGrupo: g.padre,
         ),
       );
@@ -517,14 +518,13 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
         e.rapida ? iconoRapida : Icons.library_books_outlined,
         true,
         // Tamaño de todo el catálogo y, con varios abiertos, cuál tiene cambios sin guardar.
-        detalle: () {
-          final l = [
+        datos: {
+          ..._resumen(e.unidades),
+          'estado': [
             if (e.esConsulta) 'consulta',
-            ?resumenUnidades(e.unidades),
             if (e.catalogo?.cambiosSinGuardar ?? false) 'sin guardar',
-          ];
-          return l.isEmpty ? null : l.join(' · ');
-        }(),
+          ].join(' · '),
+        },
       ),
     );
     if (abiertos.contains('r')) {
@@ -542,7 +542,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
             'Sin grupo',
             Icons.inventory_2_outlined,
             true,
-            detalle: resumenUnidades(sueltas),
+            datos: _resumen(sueltas),
           ),
         );
         if (abiertos.contains('r/s')) {
@@ -658,6 +658,36 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     return KeyEventResult.handled;
   }
 
+  /// Nombre de una fila y, junto al de un catálogo y en pequeño, «consulta» o «sin guardar».
+  Widget _nombreFila(_FilaArbol f, ColorScheme cs) {
+    final nombre = Text(
+      f.texto,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: f.nodo is NodoRaiz
+          ? TextStyle(fontWeight: FontWeight.bold, fontStyle: f.sesion.rapida ? FontStyle.italic : null)
+          : null,
+    );
+    final estado = f.datos['estado'] ?? '';
+    if (estado.isEmpty) return nombre;
+    return Row(
+      children: [
+        Flexible(child: nombre),
+        Flexible(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: Text(
+              estado,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   /// Lo que ocupa a la izquierda del nombre en una fila: sangría, asa, flecha, casilla e icono.
   double _sangria(_FilaArbol f) =>
       4.0 +
@@ -678,16 +708,22 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       textScaler: escala,
       maxLines: 1,
     )..layout()).width;
-    var w = id == 'detalles' ? 72.0 : 60.0;
+    // Sin nada escrito en la columna, el ancho de su título.
+    final col = columnaArbol(id);
+    var w = id == 'nombre' || col == null
+        ? 60.0
+        : medir(col.titulo, estilo.copyWith(fontSize: 12, fontWeight: FontWeight.w600)) + 20;
     for (final f in filas) {
       final m = id == 'nombre'
-          ? _sangria(f) + medir(f.texto, f.nodo is NodoRaiz ? estilo.copyWith(fontWeight: FontWeight.bold) : estilo)
-          : f.detalle == null
+          ? _sangria(f) +
+                medir(f.texto, f.nodo is NodoRaiz ? estilo.copyWith(fontWeight: FontWeight.bold) : estilo) +
+                ((f.datos['estado'] ?? '').isEmpty ? 0 : medir('  ${f.datos['estado']}', estilo.copyWith(fontSize: 11)))
+          : (f.datos[id] ?? '').isEmpty
           ? 0.0
-          : medir(f.detalle!, estilo.copyWith(fontSize: 11)) + 12;
+          : medir(f.datos[id]!, estilo.copyWith(fontSize: 11)) + 12;
       if (m > w) w = m;
     }
-    return (w + 12).clamp(60.0, 1200.0);
+    return (w + 4).clamp(40.0, 1200.0);
   }
 
   void _anchoColumna(String id, double? w) {
@@ -695,7 +731,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       if (w == null) {
         e.ajustes.anchosColumnas.remove('a.$id');
       } else {
-        e.ajustes.anchosColumnas['a.$id'] = w.clamp(60.0, 1200.0);
+        e.ajustes.anchosColumnas['a.$id'] = w.clamp(id == 'nombre' ? 60.0 : 30.0, 1200.0);
       }
     });
   }
@@ -707,35 +743,54 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     final cs = Theme.of(context).colorScheme;
     final filas = _filas();
     final sel = _indiceSeleccion(filas);
-    // Dos columnas, «Nombre» y «Detalles», con el ancho que se elija arrastrando su borde en el encabezado
-    // (doble clic: el justo). Sin ancho elegido, «Nombre» ocupa lo que queda del panel, como antes.
-    // «Detalles», sin ancho elegido, mide lo justo para lo que lleva (hasta 170), para dejar sitio a los nombres.
-    final anchoDetalles =
-        e.ajustes.anchosColumnas['a.detalles'] ?? math.min(170.0, _anchoJustoArbol(context, 'detalles', filas));
+    // Columnas: «Nombre» y las que se elijan con el botón derecho en los títulos, con el ancho que se elija
+    // arrastrando su borde (doble clic: el justo). Sin ancho elegido, cada columna de datos mide lo justo
+    // para lo que lleva (hasta 170) y «Nombre» ocupa lo que queda del panel.
+    final a = e.ajustes;
+    final cols = [
+      for (final c in columnasArbolDisponibles)
+        if (a.columnasArbol.contains(c.id)) c,
+    ];
+    final anchos = {
+      for (final c in cols)
+        c.id: a.anchosColumnas['a.${c.id}'] ?? math.min(170.0, _anchoJustoArbol(context, c.id, filas)),
+    };
     const margen = 8.0;
-    final anchoNombre = e.ajustes.anchosColumnas['a.nombre'] ?? math.max(150.0, anchoPanel - anchoDetalles - margen);
-    final anchoTotal = anchoNombre + anchoDetalles + margen;
+    final datos = anchos.values.fold<double>(0, (s, w) => s + w);
+    final anchoNombre = a.anchosColumnas['a.nombre'] ?? math.max(150.0, anchoPanel - datos - margen);
+    final anchoTotal = anchoNombre + datos + margen;
     final aLosLados = anchoTotal > anchoPanel + 0.5;
     final encabezado = _EncabezadoArbol(
       anchoNombre: anchoNombre,
-      anchoDetalles: anchoDetalles,
-      orden: e.ajustes.ordenArbol,
+      columnas: cols,
+      anchos: anchos,
+      elegidas: a.columnasArbol,
+      orden: a.ordenArbol,
       alOrdenar: e.cambiarOrdenArbol,
       alRedimensionar: _anchoColumna,
-      alSoltar: e.ajustes.guardar,
+      alSoltar: a.guardar,
       alAjustar: (id) {
         _anchoColumna(id, _anchoJustoArbol(context, id, filas));
-        e.ajustes.guardar();
+        a.guardar();
       },
       alAjustarTodas: () {
-        _anchoColumna('nombre', _anchoJustoArbol(context, 'nombre', filas));
-        _anchoColumna('detalles', _anchoJustoArbol(context, 'detalles', filas));
-        e.ajustes.guardar();
+        for (final id in ['nombre', for (final c in cols) c.id]) {
+          _anchoColumna(id, _anchoJustoArbol(context, id, filas));
+        }
+        a.guardar();
       },
       alRestaurar: () {
-        _anchoColumna('nombre', null);
-        _anchoColumna('detalles', null);
-        e.ajustes.guardar();
+        a.anchosColumnas.removeWhere((k, _) => k.startsWith('a.'));
+        a.guardar();
+        setState(() {});
+      },
+      alElegir: (id, ver) {
+        setState(() => ver ? a.columnasArbol.add(id) : a.columnasArbol.remove(id));
+        a.guardar();
+      },
+      alRestablecer: () {
+        setState(() => a.columnasArbol = [...columnasArbolPorDefecto]);
+        a.guardar();
       },
     );
     final cuerpo = Focus(
@@ -847,37 +902,29 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                                               inicial: nombreDeNodo(e, f.nodo) ?? f.texto,
                                               alTerminar: (n) => _finEdicion(f.nodo, n),
                                             )
-                                          : Text(
-                                              f.texto,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: f.nodo is NodoRaiz
-                                                  ? TextStyle(
-                                                      fontWeight: FontWeight.bold,
-                                                      fontStyle: f.sesion.rapida ? FontStyle.italic : null,
-                                                    )
-                                                  : null,
-                                            ),
+                                          : _nombreFila(f, cs),
                                     ),
                                   ],
                                 ),
                               ),
                             ),
-                            // Si no cabe en su columna, el detalle se recorta («…»); el entero sale al pasar el ratón.
-                            SizedBox(
-                              width: anchoDetalles,
-                              child: f.detalle == null || _editando == f.id
-                                  ? null
-                                  : Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                                      child: Text(
-                                        f.detalle!,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                            // Si no cabe en su columna, el dato se recorta («…»).
+                            for (final c in cols)
+                              SizedBox(
+                                width: anchos[c.id],
+                                child: (f.datos[c.id] ?? '').isEmpty || _editando == f.id
+                                    ? null
+                                    : Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                                        child: Text(
+                                          f.datos[c.id]!,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: c.derecha ? TextAlign.right : TextAlign.left,
+                                          style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                                        ),
                                       ),
-                                    ),
-                            ),
+                              ),
                           ],
                         ),
                       ),
@@ -1021,12 +1068,15 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
   }
 }
 
-/// Encabezado de las columnas del árbol: «Nombre» y «Detalles». Un clic ordena (por nombre o por tamaño);
-/// el borde derecho de cada título se arrastra para cambiar el ancho y con doble clic se ajusta a lo escrito.
+/// Encabezado de las columnas del árbol: «Nombre» y las elegidas. Un clic en el título ordena (si esa columna
+/// tiene orden); el borde derecho de cada título se arrastra para cambiar el ancho y con doble clic se ajusta
+/// a lo escrito. Con el botón derecho se eligen las columnas que se ven.
 class _EncabezadoArbol extends StatelessWidget {
   const _EncabezadoArbol({
     required this.anchoNombre,
-    required this.anchoDetalles,
+    required this.columnas,
+    required this.anchos,
+    required this.elegidas,
     required this.orden,
     required this.alOrdenar,
     required this.alRedimensionar,
@@ -1034,42 +1084,74 @@ class _EncabezadoArbol extends StatelessWidget {
     required this.alAjustar,
     required this.alAjustarTodas,
     required this.alRestaurar,
+    required this.alElegir,
+    required this.alRestablecer,
   });
-  final double anchoNombre, anchoDetalles;
+  final double anchoNombre;
+  final List<ColumnaArbol> columnas;
+  final Map<String, double> anchos;
+  final List<String> elegidas;
   final OrdenArbol orden;
   final void Function(OrdenArbol) alOrdenar;
   final void Function(String, double) alRedimensionar;
-  final VoidCallback alSoltar, alAjustarTodas, alRestaurar;
+  final VoidCallback alSoltar, alAjustarTodas, alRestaurar, alRestablecer;
   final void Function(String) alAjustar;
+  final void Function(String, bool) alElegir;
 
-  void _menu(BuildContext context, Offset pos) async {
-    final r = await showMenu<int>(
+  Future<void> _menu(BuildContext context, Offset pos) async {
+    final cs = Theme.of(context).colorScheme;
+    final r = await menuUnico<int>(
       context: context,
       position: RelativeRect.fromLTRB(pos.dx, pos.dy, pos.dx, pos.dy),
-      items: const [
-        PopupMenuItem(value: 1, child: Text('Ajustar las columnas a lo escrito')),
-        PopupMenuItem(value: 2, child: Text('Anchos iniciales')),
+      items: [
+        PopupMenuItem(
+          enabled: false,
+          height: 28,
+          child: Text(
+            'Columnas del árbol',
+            style: TextStyle(fontWeight: FontWeight.w600, color: cs.primary),
+          ),
+        ),
+        CasillaMenu(height: 34, marcada: true, enabled: false, alCambiar: (_) => false, child: const Text('Nombre')),
+        for (final c in columnasArbolDisponibles)
+          CasillaMenu(
+            height: 34,
+            marcada: elegidas.contains(c.id),
+            alCambiar: (v) {
+              alElegir(c.id, v);
+              return true;
+            },
+            child: Text(c.titulo),
+          ),
+        const PopupMenuDivider(),
+        const PopupMenuItem(value: 1, child: Text('Ajustar las columnas a lo escrito')),
+        const PopupMenuItem(value: 2, child: Text('Anchos iniciales')),
+        const PopupMenuItem(value: 3, child: Text('Restablecer columnas')),
       ],
     );
     if (r == 1) alAjustarTodas();
     if (r == 2) alRestaurar();
+    if (r == 3) alRestablecer();
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    Widget columna(String id, String titulo, double ancho, OrdenArbol ordenDe, String ayuda) => SizedBox(
+    Widget columna(String id, String titulo, double ancho, OrdenArbol? ordenDe, bool derecha) => SizedBox(
       width: ancho,
       child: Stack(
         children: [
           Positioned.fill(
             child: Tooltip(
-              message: ayuda,
+              message: ordenDe == null
+                  ? '$titulo: arrastra el borde para cambiar el ancho; doble clic en el borde lo ajusta'
+                  : 'Clic: ordenar ${ordenDe == OrdenArbol.tipo ? 'por tipo de soporte' : 'por ${titulo.toLowerCase()}'}',
               child: InkWell(
-                onTap: () => alOrdenar(ordenDe),
+                onTap: ordenDe == null ? null : () => alOrdenar(ordenDe),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
                   child: Row(
+                    mainAxisAlignment: derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
                     children: [
                       Flexible(
                         child: Text(
@@ -1079,7 +1161,7 @@ class _EncabezadoArbol extends StatelessWidget {
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                         ),
                       ),
-                      if (orden == ordenDe) Icono(Icons.arrow_drop_down, size: 18),
+                      if (ordenDe != null && orden == ordenDe) const Icono(Icons.arrow_drop_down, size: 18),
                     ],
                   ),
                 ),
@@ -1096,8 +1178,7 @@ class _EncabezadoArbol extends StatelessWidget {
               cursor: SystemMouseCursors.resizeColumn,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onHorizontalDragUpdate: (d) =>
-                    alRedimensionar(id, (id == 'nombre' ? anchoNombre : anchoDetalles) + d.delta.dx),
+                onHorizontalDragUpdate: (d) => alRedimensionar(id, ancho + d.delta.dx),
                 onHorizontalDragEnd: (_) => alSoltar(),
                 onDoubleTap: () => alAjustar(id),
                 child: Center(child: Container(width: 1, color: cs.outlineVariant)),
@@ -1116,8 +1197,8 @@ class _EncabezadoArbol extends StatelessWidget {
           height: 26,
           child: Row(
             children: [
-              columna('nombre', 'Nombre', anchoNombre, OrdenArbol.nombre, 'Clic: ordenar por nombre'),
-              columna('detalles', 'Detalles', anchoDetalles, OrdenArbol.tamano, 'Clic: ordenar por tamaño'),
+              columna('nombre', 'Nombre', anchoNombre, OrdenArbol.nombre, false),
+              for (final c in columnas) columna(c.id, c.titulo, anchos[c.id]!, c.orden, c.derecha),
               const Spacer(),
             ],
           ),

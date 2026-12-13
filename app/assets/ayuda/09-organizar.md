@@ -144,7 +144,7 @@ La búsqueda también encontrará el archivo por esos nombres.
 2. Elige cómo se ordenan grupos y unidades: **Nombre** (alfabético), **Tamaño**, **Fecha**, **Tipo** (soporte) o **Manual** (el orden que tú pongas arrastrando).
 3. El árbol se reordena al momento y el programa lo recuerda.
 
-Atajo: un clic en el título **Nombre** del árbol ordena por nombre, y en **Detalles**, por tamaño. La flecha ▾ junto al título indica que ese es el orden elegido.
+Atajo: un clic en el título de una columna del árbol (**Nombre**, **Tamaño**, **Fecha** o **Tipo de soporte**) ordena por ella. La flecha ▾ junto al título indica que ese es el orden elegido.
 
 ## Arrastrar (el candado)
 

@@ -1,4 +1,4 @@
-// Columnas del árbol («Nombre» y «Detalles»): se estrechan o ensanchan arrastrando el borde del título,
+// Columnas del árbol («Nombre» y las elegidas con el botón derecho: Tamaño, Unidades, Fecha…): se estrechan o ensanchan arrastrando el borde del título,
 // con doble clic en el borde se ajustan a lo escrito, el ancho se recuerda y, si no caben,
 // sale abajo una barra para desplazarse a los lados.
 import 'dart:io';
@@ -38,15 +38,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Nombre'), findsWidgets);
-    expect(find.text('Detalles'), findsOneWidget);
-    final titulo = find.ancestor(of: find.text('Detalles'), matching: find.byType(SizedBox)).first;
+    expect(find.text('Fecha'), findsNothing);
+    final titulo = find.ancestor(of: find.text('Unidades').first, matching: find.byType(SizedBox)).first;
     final anchoAntes = tester.getSize(titulo).width;
 
-    // Arrastrar el borde derecho de «Detalles» lo ensancha y se recuerda.
+    // Arrastrar el borde derecho de «Unidades» lo ensancha y se recuerda.
     final borde = tester.getTopRight(titulo) + const Offset(-4, 13);
     await tester.dragFrom(borde, const Offset(60, 0));
     await tester.pumpAndSettle();
-    expect(e.ajustes.anchosColumnas['a.detalles'], greaterThan(anchoAntes + 30));
+    expect(e.ajustes.anchosColumnas['a.unidades'], greaterThan(anchoAntes + 30));
 
     // Doble clic en el borde de «Nombre»: el ancho justo para el nombre más largo, que ya no cabe en el
     // panel y deja ver la barra de abajo para desplazarse a los lados.
@@ -71,13 +71,31 @@ void main() {
     );
     expect(tester.takeException(), isNull);
 
-    // Menú del encabezado: «Anchos iniciales» quita los anchos elegidos.
-    await tester.tapAt(tester.getCenter(find.text('Nombre').first), buttons: kSecondaryButton);
+    // Menú del encabezado: casillas para elegir las columnas (el menú sigue abierto al marcar).
+    Future<void> menu() async {
+      await tester.tapAt(tester.getCenter(find.text('Nombre').first), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+    }
+
+    await menu();
+    expect(find.text('Columnas del árbol'), findsOneWidget);
+    await tester.tap(find.text('Unidades').last);
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Fecha').last);
+    await tester.pumpAndSettle();
+    expect(e.ajustes.columnasArbol, isNot(contains('unidades')));
+    expect(e.ajustes.columnasArbol, contains('fecha'));
+    // «Anchos iniciales» quita los anchos elegidos.
     await tester.tap(find.text('Anchos iniciales'));
     await tester.pumpAndSettle();
-    expect(e.ajustes.anchosColumnas.containsKey('a.nombre'), isFalse);
-    expect(e.ajustes.anchosColumnas.containsKey('a.detalles'), isFalse);
+    expect(e.ajustes.anchosColumnas.keys.where((k) => k.startsWith('a.')), isEmpty);
+    expect(find.text('Fecha'), findsWidgets);
+    // «Restablecer columnas»: vuelven las de siempre.
+    await menu();
+    await tester.tap(find.text('Restablecer columnas'));
+    await tester.pumpAndSettle();
+    expect(e.ajustes.columnasArbol, ['tamano', 'unidades']);
+    expect(tester.takeException(), isNull);
     e.cerrarTodos();
   });
 }
