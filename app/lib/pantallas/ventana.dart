@@ -683,8 +683,9 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       final estilo = Theme.of(context).textTheme.labelLarge;
       final escala = MediaQuery.textScalerOf(context);
       var nivel = 0;
-      // Margen de sobra: el cálculo es aproximado (con letra grande se quedaba corto).
-      final util = caja.maxWidth - 56;
+      // Margen de sobra: el cálculo es aproximado (con letra grande se quedaba corto). Comprobado con
+      // test/barra_una_linea_test.dart y test/pantallas_pequenas_test.dart (texto 1,0 y 1,3).
+      final util = caja.maxWidth - 24;
       while (nivel < 2 && anchoBarra(botones, nivel, estilo, escala) > util) {
         nivel++;
       }
