@@ -41,47 +41,32 @@ class Inicio extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final recientes = estado.ajustes.recientes;
-    // Tarjetas estrechas (las cinco en una fila en una ventana pequeña): el icono va encima del texto.
-    var estrecha = false;
-    Widget grande(IconData i, String titulo, String texto, VoidCallback? f, {Color? color}) => SizedBox(
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: f,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: estrecha ? 10 : 14, vertical: 10),
-            // Icono al lado del texto: la tarjeta es más baja y cabe todo Inicio sin desplazar.
-            child: estrecha
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icono(i, size: 24, color: color ?? Theme.of(context).colorScheme.primary),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text(titulo, style: t.titleSmall)),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(texto, style: t.bodySmall),
-                    ],
-                  )
-                : Row(
-                    children: [
-                      Icono(i, size: 30, color: color ?? Theme.of(context).colorScheme.primary),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(titulo, style: t.titleMedium),
-                            const SizedBox(height: 2),
-                            Text(texto, style: t.bodySmall),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+    // Texto de las tarjetas algo menor que el normal, para que quepan las cinco con el mismo alto.
+    final estiloTitulo = t.titleSmall;
+    final estiloTexto = t.bodySmall?.copyWith(fontSize: (t.bodySmall?.fontSize ?? 12) - 0.5);
+    Widget grande(IconData i, String titulo, String texto, VoidCallback? f, {Color? color}) => Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: f,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          // Icono al lado del texto: la tarjeta es más baja y cabe todo Inicio sin desplazar.
+          child: Row(
+            children: [
+              Icono(i, size: 28, color: color ?? Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(titulo, style: estiloTitulo),
+                    const SizedBox(height: 2),
+                    Text(texto, style: estiloTexto),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -94,7 +79,6 @@ class Inicio extends StatelessWidget {
         final ancho = (ventana.maxWidth - 48).clamp(0.0, 1300.0);
         final alta = ventana.maxHeight >= 850;
         final media = !alta && ventana.maxHeight >= 600;
-        estrecha = ancho >= 680 && (ancho - 32) / 5 < 250;
         final tarjetas = [
           grande(Icons.note_add_outlined, 'Nuevo catálogo', 'Empieza un catálogo vacío y añade tus unidades.', nuevo),
           grande(Icons.folder_open_outlined, 'Abrir catálogo', 'Abre un catálogo de TotalTeca (.tteca).', abrir),
@@ -110,18 +94,19 @@ class Inicio extends StatelessWidget {
             'Abre de una vez varios catálogos guardados juntos (.ttcol).',
             abrirColeccion,
           ),
-          grande(
-            iconoRapida,
-            'Consulta rápida',
-            'Mira catálogos, unidades, carpetas o discos sin guardar nada.',
-            rapida,
-            color: colorRapida,
-          ),
         ];
-        // Las cinco en una fila (así lo demás de Inicio no se mueve); solo en ventanas muy estrechas, de
-        // dos en dos (o una). Las de una fila, todas igual de altas.
-        final porFila = ancho >= 680 ? 5 : (ancho >= 420 ? 2 : 1);
-        final anchoTarjeta = ((ancho - 8 * (porFila - 1)) / porFila).floorToDouble();
+        // «Consulta rápida», más estrecha, a la derecha de las otras cuatro (pedido por el usuario): así
+        // Inicio conserva la misma distribución y los mismos altos que antes.
+        final tarjetaRapida = grande(iconoRapida, 'Consulta rápida', 'Sin guardar nada.', rapida, color: colorRapida);
+        var anchoRapida = (ancho * 0.16).clamp(150.0, 210.0);
+        if (const bool.fromEnvironment('INICIO_IGUALES')) {
+          // Prueba: la rápida igual de ancha que las demás.
+          anchoRapida = (ancho - 32) / 5;
+          if (ancho - anchoRapida - 8 < 760) anchoRapida = (ancho - 16) / 3;
+        }
+        // 4 por fila; en ventanas estrechas, 2 (o 1). Las de una fila, todas igual de altas.
+        final anchoCuatro = ancho >= 420 ? ancho - anchoRapida - 8 : ancho;
+        final porFila = anchoCuatro >= 760 ? 4 : (anchoCuatro >= 400 ? 2 : 1);
         return SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
@@ -146,25 +131,37 @@ class Inicio extends StatelessWidget {
                     'inicio_tarjetas',
                     SizedBox(
                       width: ancho,
-                      child: Column(
-                        children: [
-                          for (var k = 0; k < tarjetas.length; k += porFila)
-                            IntrinsicHeight(
-                              // Todas las tarjetas igual de anchas; una fila incompleta (p. ej. la
-                              // quinta sola) va centrada, sin estirarse a todo el ancho.
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  for (var m = k; m < k + porFila && m < tarjetas.length; m++) ...[
-                                    if (m > k) const SizedBox(width: 8),
-                                    SizedBox(width: anchoTarjeta, child: tarjetas[m]),
+                      child: () {
+                        final cuatro = Column(
+                          children: [
+                            for (var k = 0; k < tarjetas.length; k += porFila)
+                              IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (var m = k; m < k + porFila && m < tarjetas.length; m++) ...[
+                                      if (m > k) const SizedBox(width: 8),
+                                      Expanded(child: tarjetas[m]),
+                                    ],
                                   ],
-                                ],
+                                ),
                               ),
-                            ),
-                        ],
-                      ),
+                          ],
+                        );
+                        // Muy estrecha: la rápida debajo, del mismo ancho.
+                        if (ancho < 420) return Column(children: [cuatro, tarjetaRapida]);
+                        // Si no, a la derecha, tan alta como las otras (una o dos filas).
+                        return IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: cuatro),
+                              const SizedBox(width: 8),
+                              SizedBox(width: anchoRapida, child: tarjetaRapida),
+                            ],
+                          ),
+                        );
+                      }(),
                     ),
                   ),
                   const SizedBox(height: 16),
