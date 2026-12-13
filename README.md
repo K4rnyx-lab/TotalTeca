@@ -26,14 +26,18 @@ Todo esto, con los requisitos, la versión portable y los primeros pasos, está 
 
 ## Descargar
 
-- **Versión portable** (sin instalar; vale en un pendrive): pestaña «Actions» de este repositorio → la última
-  compilación correcta → artefacto «TotalTeca-…-Windows-x64-portable» (hace falta haber iniciado sesión en GitHub).
-- **Instalador** (en pruebas): en la misma compilación, artefacto «TotalTeca-…-Windows-x64-instalador».
-  Cuando pase las pruebas, la portable y el instalador estarán en la página de versiones (Releases).
+En la [página de versiones](https://github.com/K4rnyx-lab/TotalTeca/releases/latest) (sin cuenta de GitHub), elige una:
+
+- **TotalTeca 2026 1.0 - Instalador (Windows 64 bits).exe**: lo instala en la carpeta o unidad que elijas, solo para
+  ti o para todos los usuarios, con acceso en el menú Inicio y doble clic en los catálogos.
+- **TotalTeca 2026 1.0 - Portable (Windows 64 bits).zip**: sin instalar; vale en un pendrive.
+
+Si Windows dice «Windows protegió su PC», pulsa «Más información» → «Ejecutar de todas formas» (el programa no lleva
+firma digital). Las compilaciones de prueba de cada cambio siguen en la pestaña «Actions».
 
 ## Estado
 
-Versión 1.0 de Windows (catálogo) terminada; el instalador, en pruebas. Más adelante: versión en inglés,
+Versión 1.0 de Windows (catálogo) publicada el 13/12/2026, con instalador y portable. Más adelante: versión en inglés,
 versión para Android y «TotalTeca 2026 Multimedia Suite» (ripeo, conversión, etiquetado, vídeo y juegos), del mismo
 código.
 

@@ -326,3 +326,6 @@ Instalador hecho (12/12/2026, noche): Inno Setup (distribucion/TotalTeca.iss), c
 (artefacto «…-Windows-x64-instalador»); una sola copia del programa por carpeta (runner/una_copia.cpp: el doble clic en
 un .tteca con TotalTeca abierto lo abre en esa ventana, método «abrir» del canal «totalteca/ventana»). Publicar la 1.0:
 Actions → «Compilar y probar» → Run workflow con «Publicar» (solo cuando el usuario apruebe las pruebas del instalador).
+Pruebas del instalador cerradas con la n240 (13/12/2026, todo bien). Arreglos: Documentos real (util/documentos.dart,
+SHGetFolderPathW; el usuario tiene Documentos en D:) y sin acceso «Desinstalar» en el menú Inicio (Windows lo oculta;
+botón derecho → Desinstalar). Colecciones (.ttcol) también asociadas. 1.0 publicada en Releases (etiqueta v1.0.0).

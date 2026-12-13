@@ -796,3 +796,7 @@ Resultados del instalador n238/n239 (13/12/2026): todo BIEN salvo dos puntos.
 4. Abre un catálogo, cambia algo y guarda: la copia de seguridad va a D:\…\Documentos\TotalTeca\Copias de seguridad
    (tu carpeta Documentos de verdad), no a C:\Users\Usuario\Documents.
 5. Desinstala con «Sí»: la pregunta muestra la ruta real de las copias (la de D:) y se borra esa carpeta.
+
+Resultado (13/12/2026, n240): los 5 puntos BIEN (menú Inicio con tres accesos, botón derecho → Desinstalar, copias en
+D:\Documents\TotalTeca\Copias de seguridad y el desinstalador muestra y borra esa ruta). Pruebas del instalador CERRADAS:
+se publica la 1.0.
