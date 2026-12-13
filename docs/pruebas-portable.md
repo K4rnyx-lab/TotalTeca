@@ -800,3 +800,6 @@ Resultados del instalador n238/n239 (13/12/2026): todo BIEN salvo dos puntos.
 Resultado (13/12/2026, n240): los 5 puntos BIEN (menú Inicio con tres accesos, botón derecho → Desinstalar, copias en
 D:\Documents\TotalTeca\Copias de seguridad y el desinstalador muestra y borra esa ruta). Pruebas del instalador CERRADAS:
 se publica la 1.0.
+
+Portable 1.0 publicada (13/12/2026): primer arranque con la visita guiada y doble clic otra vez en su TotalTeca.exe →
+solo pasa al frente la ventana abierta. BIEN según el usuario. La 1.0 queda comprobada.
