@@ -126,6 +126,13 @@ Decidido por el usuario (12/12/2026, tras cerrar las pruebas con la n230):
 
 ## E. Ideas apuntadas, por consultar (no son de la 1.0 salvo que decidas lo contrario)
 
+Plan después de la 1.0 (propuesto el 13/12/2026; el usuario unió Android, reconocer por foto y guardar en Drive en
+un solo bloque): 1.1 acciones rápidas (1-2 sesiones) → 1.2 inglés, versión dual (2-3 sesiones) → 2.0 bloque Android
+(8-12 sesiones): núcleo compilado para Android; app para Android 7+ y visor ligero para Android 5 (Flutter antiguo,
+camino «a», por confirmar al empezar); pantallas de móvil y tableta; Drive y microSD con el selector del sistema y
+guardar en la ubicación de Drive de donde se abrió; código de barras con la cámara o una imagen → MusicBrainz (también
+en Windows con imagen); después, texto de la parte trasera; carátula por imagen, al final o descartada.
+
 - Acciones rápidas sin añadir nada al catálogo: abrir o importar solo para consultar, informes rápidos de una
   unidad o carpeta, ver los datos de un CD o disco multimedia (o buscarlos en MusicBrainz) e informes con ellos.
 - Google Drive: en Windows ya sirve Google Drive para escritorio; el botón con cuenta dentro del programa

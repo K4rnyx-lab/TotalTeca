@@ -329,3 +329,5 @@ Actions → «Compilar y probar» → Run workflow con «Publicar» (solo cuando
 Pruebas del instalador cerradas con la n240 (13/12/2026, todo bien). Arreglos: Documentos real (util/documentos.dart,
 SHGetFolderPathW; el usuario tiene Documentos en D:) y sin acceso «Desinstalar» en el menú Inicio (Windows lo oculta;
 botón derecho → Desinstalar). Colecciones (.ttcol) también asociadas. 1.0 publicada en Releases (etiqueta v1.0.0).
+Plan tras la 1.0 (13/12/2026): 1.1 acciones rápidas → 1.2 inglés dual → 2.0 bloque Android (el usuario unió en uno
+Android, reconocer discos por foto y guardar en Drive). Detalle en docs/pendiente-1.0.md, apartado E.
