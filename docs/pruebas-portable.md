@@ -730,7 +730,7 @@ Resultado (12/12/2026, n237): todo bien según el usuario. El punto 9 (tutorial 
 
 ## Instalador de Windows (12/12/2026): qué probar
 
-Descarga de la compilación nueva (pestaña «Actions») el artefacto «TotalTeca-1.0.0-20261213-0029-n238-Windows-x64-instalador» (compilación n238) y
+Descarga de la compilación nueva (pestaña «Actions») el artefacto «TotalTeca-…-nNNN-Windows-x64-instalador» (la compilación más reciente, n239 o posterior) y
 descomprímelo: dentro está el instalador (.exe). Si Windows dice «Windows protegió su PC»: «Más información» →
 «Ejecutar de todas formas» (sale porque no lleva firma digital).
 
@@ -739,7 +739,8 @@ descomprímelo: dentro está el instalador (.exe). Si Windows dice «Windows pro
    recomendado)» y «Para todos los usuarios (necesita administrador)». Elige «Solo para mí»: no pide permisos.
 2. Carpeta propuesta: …\AppData\Local\Programs\TotalTeca 2026. Pulsa «Examinar…» y comprueba que puedes elegir otra
    carpeta u otra unidad (por ejemplo D:\Pruebas\TotalTeca 2026). Usa la que quieras.
-3. Tres casillas marcadas: menú Inicio, escritorio y «Abrir los catálogos de TotalTeca (.tteca) con doble clic».
+3. Cuatro casillas marcadas: menú Inicio, escritorio, «Abrir los catálogos de TotalTeca (.tteca) con doble clic» y
+   «Abrir las colecciones de catálogos (.ttcol) con doble clic».
    Déjalas marcadas, «Instalar» y «Finalizar» con «Abrir TotalTeca 2026» marcada: el programa se abre maximizado.
 4. Como no hay ajustes, sale la visita guiada (es el primer arranque de la versión instalada). Cierra con Esc.
 5. Menú Inicio → carpeta «TotalTeca 2026» con: TotalTeca 2026, Manual de TotalTeca 2026, Léeme y Desinstalar
@@ -756,6 +757,8 @@ descomprímelo: dentro está el instalador (.exe). Si Windows dice «Windows pro
    minimizada: se restaura.
 9. Con TotalTeca abierto, doble clic en el icono del escritorio: solo trae al frente la ventana que ya está.
 10. La portable y la instalada pueden estar abiertas a la vez (son carpetas distintas).
+10b. Colecciones: con TotalTeca cerrado, doble clic en un .ttcol (icono de TotalTeca, tipo «Colección de catálogos de
+    TotalTeca») → se abren todos sus catálogos. Con TotalTeca abierto → se abren en la misma ventana, sin otra.
 
 **C. Actualizar**
 11. Con TotalTeca abierto, vuelve a abrir el mismo instalador: sale «TotalTeca está abierto. Ciérralo (guarda antes
@@ -769,7 +772,7 @@ descomprímelo: dentro está el instalador (.exe). Si Windows dice «Windows pro
 14. Al terminar pregunta si borrar también los ajustes y las copias de seguridad, con la ruta de cada una; el botón
     marcado es «No». Pulsa «No»: %APPDATA%\TotalTeca y Documentos\TotalTeca\Copias de seguridad siguen ahí.
 15. Desaparecen la carpeta del programa, el menú Inicio y el icono del escritorio; los .tteca ya no se abren con
-    TotalTeca, pero TODOS tus catálogos siguen donde estaban.
+    TotalTeca (ni los .ttcol), pero TODOS tus catálogos siguen donde estaban.
 16. Instala otra vez y desinstala respondiendo «Sí»: se borran esas dos carpetas (y Documentos\TotalTeca si se queda
     vacía). Tus .tteca, intactos.
 

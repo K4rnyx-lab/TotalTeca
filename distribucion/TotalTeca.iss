@@ -93,6 +93,7 @@ es.UninstallAppRunningError=TotalTeca está abierto.%n%nCiérralo (guarda antes 
 Name: "menuinicio"; Description: "Crear un acceso en el menú Inicio (con el manual y el desinstalador)"; GroupDescription: "Accesos:"
 Name: "escritorio"; Description: "Crear un icono en el escritorio"; GroupDescription: "Accesos:"
 Name: "asociar"; Description: "Abrir los catálogos de TotalTeca (.tteca) con doble clic"; GroupDescription: "Archivos:"
+Name: "asociarcol"; Description: "Abrir las colecciones de catálogos (.ttcol) con doble clic"; GroupDescription: "Archivos:"
 
 [Files]
 Source: "{#Origen}\*"; Excludes: "portable.txt"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -110,14 +111,21 @@ Name: "{autodesktop}\TotalTeca 2026"; Filename: "{app}\TotalTeca.exe"; Comment: 
 
 [Registry]
 ; Asociación de .tteca (solo para este usuario o para todos, según cómo se instale: HKA).
-; Los .cba de CD Bank no se asocian.
+; Los .cba de CD Bank no se asocian. Las colecciones (.ttcol), con su propia casilla.
 Root: HKA; Subkey: "Software\Classes\.tteca"; ValueType: string; ValueName: ""; ValueData: "TotalTeca.Catalogo"; Flags: uninsdeletevalue; Tasks: asociar
 Root: HKA; Subkey: "Software\Classes\.tteca\OpenWithProgids"; ValueType: string; ValueName: "TotalTeca.Catalogo"; ValueData: ""; Flags: uninsdeletevalue; Tasks: asociar
 Root: HKA; Subkey: "Software\Classes\TotalTeca.Catalogo"; ValueType: string; ValueName: ""; ValueData: "Catálogo de TotalTeca"; Flags: uninsdeletekey; Tasks: asociar
 Root: HKA; Subkey: "Software\Classes\TotalTeca.Catalogo\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\TotalTeca.exe"",0"; Tasks: asociar
 Root: HKA; Subkey: "Software\Classes\TotalTeca.Catalogo\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\TotalTeca.exe"" ""%1"""; Tasks: asociar
+; Colecciones (.ttcol): la lista de catálogos que se abren todos de una vez.
+Root: HKA; Subkey: "Software\Classes\.ttcol"; ValueType: string; ValueName: ""; ValueData: "TotalTeca.Coleccion"; Flags: uninsdeletevalue; Tasks: asociarcol
+Root: HKA; Subkey: "Software\Classes\.ttcol\OpenWithProgids"; ValueType: string; ValueName: "TotalTeca.Coleccion"; ValueData: ""; Flags: uninsdeletevalue; Tasks: asociarcol
+Root: HKA; Subkey: "Software\Classes\TotalTeca.Coleccion"; ValueType: string; ValueName: ""; ValueData: "Colección de catálogos de TotalTeca"; Flags: uninsdeletekey; Tasks: asociarcol
+Root: HKA; Subkey: "Software\Classes\TotalTeca.Coleccion\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\TotalTeca.exe"",0"; Tasks: asociarcol
+Root: HKA; Subkey: "Software\Classes\TotalTeca.Coleccion\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\TotalTeca.exe"" ""%1"""; Tasks: asociarcol
 Root: HKA; Subkey: "Software\Classes\Applications\TotalTeca.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "TotalTeca 2026"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\Applications\TotalTeca.exe\SupportedTypes"; ValueType: string; ValueName: ".tteca"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\TotalTeca.exe\SupportedTypes"; ValueType: string; ValueName: ".ttcol"; ValueData: ""
 
 [Run]
 Filename: "{app}\TotalTeca.exe"; Description: "Abrir TotalTeca 2026"; Flags: nowait postinstall skipifsilent runasoriginaluser

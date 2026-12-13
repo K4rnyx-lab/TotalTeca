@@ -10,8 +10,8 @@ tus discos: nunca borra, mueve ni cambia nada en ellos.
 Abajo, en «Assets», elige una de las dos:
 
 - **Instalador (Windows 64 bits).exe**: lo instala en el PC, en la carpeta o unidad que elijas, solo para ti (sin
-  permisos de administrador) o para todos los usuarios. Crea el acceso en el menú Inicio y en el escritorio y abre los
-  catálogos (.tteca) con doble clic. Si ya lo tenías instalado, lo actualiza en la misma carpeta y conserva tus ajustes.
+  permisos de administrador) o para todos los usuarios. Crea el acceso en el menú Inicio y en el escritorio y abre con doble
+  clic los catálogos (.tteca) y las colecciones (.ttcol). Si ya lo tenías instalado, lo actualiza en la misma carpeta y conserva tus ajustes.
 - **Portable (Windows 64 bits).zip**: sin instalar nada. Descomprímelo donde quieras (también en un pendrive) y abre
   TotalTeca.exe. Los ajustes se guardan dentro de su propia carpeta.
 

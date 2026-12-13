@@ -10,13 +10,14 @@ TotalTeca 2026 se puede usar de dos maneras, con los mismos programas y funcione
    - **Solo para mí (sin administrador)**: no pide permisos. Propone la carpeta **%LOCALAPPDATA%\Programs\TotalTeca 2026**.
    - **Para todos los usuarios**: Windows pide permiso de administrador. Propone **Archivos de programa\TotalTeca 2026**.
 4. En **Seleccione la carpeta de destino** puedes dejar la propuesta o pulsar **Examinar…** y elegir cualquier carpeta o unidad (por ejemplo **D:\Programas\TotalTeca 2026**).
-5. Marca o desmarca las casillas (las tres vienen marcadas):
+5. Marca o desmarca las casillas (las cuatro vienen marcadas):
    - **Crear un acceso en el menú Inicio**: TotalTeca, el manual en PDF, el Léeme y el desinstalador, en la carpeta **TotalTeca 2026** del menú Inicio.
    - **Crear un icono en el escritorio**.
    - **Abrir los catálogos de TotalTeca (.tteca) con doble clic**. Los archivos .cba de CD Bank no se tocan: siguen abriéndose con lo que tuvieras.
+   - **Abrir las colecciones de catálogos (.ttcol) con doble clic**: se abren todos los catálogos de la colección.
 6. Pulsa **Instalar** y, al final, **Finalizar**. Si dejas marcada **Abrir TotalTeca 2026**, el programa se abre.
 
-**Doble clic en un catálogo con TotalTeca ya abierto:** el catálogo se abre en la misma ventana, junto a los que ya tienes abiertos (como en Word), y la ventana pasa al frente.
+**Doble clic en un catálogo o una colección con TotalTeca ya abierto:** se abre en la misma ventana, junto a los que ya tienes abiertos (como en Word), y la ventana pasa al frente.
 
 ## Actualizar a una versión nueva
 

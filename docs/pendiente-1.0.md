@@ -117,6 +117,7 @@ Decidido por el usuario (12/12/2026, tras cerrar las pruebas con la n230):
   - Decidido por el usuario (12/12/2026, noche): doble clic en un .tteca con TotalTeca abierto → en la ventana que
     ya está (una sola copia por carpeta del programa); instalador solo en castellano; carpeta propuesta la habitual
     de Windows ({autopf}); la 1.0 se publica DESPUÉS de que el usuario pruebe el instalador de prueba.
+- Colecciones (.ttcol) también asociadas, con su propia casilla (decidido por el usuario el 13/12/2026).
 - Instalador hecho (12/12/2026, n238): distribucion/TotalTeca.iss, runner/una_copia.cpp (señal «TotalTeca2026» para
   AppMutex y paso del archivo por WM_COPYDATA), paso «Preparar instalador» y botón «Publicar» (workflow_dispatch) en
   compilar.yml; notas de la página de versiones en distribucion/notas-version.md. Pruebas: docs/pruebas-portable.md,

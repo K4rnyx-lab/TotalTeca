@@ -81,8 +81,9 @@ ellos. Eliminar algo del catálogo solo lo quita de la lista.
 - Se puede instalar en cualquier carpeta o unidad, solo para ti (sin
   permisos de administrador) o para todos los usuarios del PC.
 - Casillas: acceso en el menú Inicio (con el manual y el
-  desinstalador), icono en el escritorio y abrir los catálogos
-  (.tteca) con doble clic. Los .cba de CD Bank no se tocan.
+  desinstalador), icono en el escritorio y abrir con doble clic los
+  catálogos (.tteca) y las colecciones (.ttcol). Los .cba de CD Bank
+  no se tocan.
 - Con TotalTeca abierto, el doble clic en un catálogo lo abre en la
   misma ventana, junto a los que ya tienes abiertos.
 - Actualizar: abre el instalador nuevo; usa la misma carpeta y
