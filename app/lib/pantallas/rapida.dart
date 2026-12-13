@@ -782,17 +782,22 @@ class FranjaRapida extends StatelessWidget {
                 label: Text(consulta ? 'Cerrar la consulta' : 'Cerrar la sesión rápida'),
               ),
             ),
+            // El aviso se parte en varias líneas si no cabe (ventana pequeña o letra grande).
             if (aviso != null)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icono(Icons.info_outline, color: texto, size: 18),
-                  const SizedBox(width: 6),
-                  Text(
-                    aviso,
-                    style: TextStyle(color: texto, fontStyle: FontStyle.italic),
-                  ),
-                ],
+              Text.rich(
+                TextSpan(
+                  children: [
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: Icono(Icons.info_outline, color: texto, size: 18),
+                      ),
+                    ),
+                    TextSpan(text: aviso),
+                  ],
+                ),
+                style: TextStyle(color: texto, fontStyle: FontStyle.italic),
               ),
           ],
         ),
