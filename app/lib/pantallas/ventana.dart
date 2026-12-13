@@ -768,7 +768,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         'Rápido',
         'Consulta rápida sin guardar nada: catálogos, unidades, carpetas o discos',
         _con(consultaRapida, necesitaCatalogo: false),
-        secundario: true,
+        soloIcono: true,
       ),
       const _Separador(),
       zonaVisita(
