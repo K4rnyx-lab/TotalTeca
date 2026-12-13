@@ -18,6 +18,7 @@ import 'destino.dart';
 import 'elegir_carpetas.dart';
 import 'iconos.dart';
 import 'prestamos.dart' show avisarPrestamosVencidos;
+import 'rapida.dart';
 import 'emoji.dart';
 
 /// «Todos los archivos (*.*)», al final de la lista de tipos como en todos los programas de Windows.
@@ -126,7 +127,9 @@ Future<bool> _intentar(BuildContext context, Future<void> Function() f) async {
 /// Antes de cerrar un catálogo (el activo o [cual]): si tiene cambios sin guardar,
 /// pregunta si guardarlos. Devuelve false si se cancela.
 Future<bool> puedeCerrarCatalogo(BuildContext context, EstadoApp estado, [SesionCatalogo? cual]) async {
-  final c = (cual ?? estado.sesion).catalogo;
+  final ses = cual ?? estado.sesion;
+  if (ses.rapida) return puedeCerrarRapida(context, estado, ses);
+  final c = ses.catalogo;
   if (c == null || !c.cambiosSinGuardar) return true;
   if (estado.tarea != null) {
     await mostrarError(context, 'Espera a que termine «${estado.tarea}».');
@@ -364,6 +367,18 @@ Future<void> cerrarCatalogo(BuildContext context, EstadoApp estado) async {
 Future<void> guardarCatalogo(BuildContext context, EstadoApp estado) async {
   final c = estado.catalogo;
   if (c == null) return;
+  if (c.esTemporal) {
+    // La sesión rápida no se guarda (Ctrl+S): se explica y se ofrece pasarla a un catálogo.
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('La sesión rápida no se guarda. Para conservar algo, pásalo a un catálogo.'),
+          action: SnackBarAction(label: 'Pasar a un catálogo…', onPressed: () => pasarACatalogo(context, estado)),
+        ),
+      );
+    return;
+  }
   final ok = await _intentar(
     context,
     () => estado.enTarea('Guardando ${c.nombre}…', () => c.guardar(progreso: estado.avance)),
@@ -397,6 +412,10 @@ Future<bool> guardarCopiaConFecha(BuildContext context, EstadoApp estado, [Sesio
   final s = cual ?? estado.sesion;
   final c = s.catalogo;
   if (c == null) return false;
+  if (c.esTemporal) {
+    await guardarCatalogo(context, estado);
+    return false;
+  }
   final propuesto = nombreCopiaConFecha(c.ruta, DateTime.now());
   final r = await getSaveLocation(
     acceptedTypeGroups: const [_tipoComprimido, tipoTodos],
@@ -498,6 +517,7 @@ Future<void> avisoConservarOriginales(BuildContext context, EstadoApp estado) as
 Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
   final c = estado.catalogo;
   if (c == null) return;
+  if (c.esTemporal) return guardarCatalogo(context, estado);
   final r = await getSaveLocation(
     acceptedTypeGroups: const [_tipoComprimido, tipoTodos],
     suggestedName: c.nombre,

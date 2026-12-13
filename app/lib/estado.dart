@@ -502,6 +502,13 @@ class SesionCatalogo {
   /// sin guardar ni preguntar.
   bool ejemplo = false;
 
+  /// La sesión rápida (acciones rápidas): catálogo temporal que reúne lo consultado y se borra al
+  /// cerrarla, sin dejar rastro (ni recientes, ni abiertos, ni historial de Buscar).
+  bool get rapida => catalogo?.esTemporal ?? false;
+
+  /// Tiene algo dentro (para preguntar antes de cerrar la sesión rápida).
+  bool get tieneAlgo => unidades.isNotEmpty || grupos.isNotEmpty;
+
   List<Grupo> grupos = [];
   List<Unidad> unidades = [];
 
@@ -707,6 +714,31 @@ class EstadoApp extends ChangeNotifier {
   /// Algún catálogo abierto tiene cambios sin guardar.
   Iterable<SesionCatalogo> get conCambios =>
       sesiones.where((s) => !s.ejemplo && (s.catalogo?.cambiosSinGuardar ?? false));
+
+  /// La sesión rápida, si está abierta.
+  SesionCatalogo? get sesionRapida => sesiones.where((s) => s.rapida).firstOrNull;
+
+  /// Nombre de la sesión rápida en el árbol, los informes y los avisos.
+  static const nombreRapida = 'Sesión rápida';
+
+  /// Abre la sesión rápida (si no lo está), la deja como activa y la devuelve. Va la primera del árbol.
+  Future<SesionCatalogo> abrirRapida() async {
+    final ya = sesionRapida;
+    if (ya != null) {
+      _activa = ya;
+    } else {
+      final s = SesionCatalogo(await Catalogo.temporal(nombreRapida));
+      sesiones.insert(0, s);
+      _activa = s;
+      s.leer();
+    }
+    sinSeleccion = false;
+    enInicio = false;
+    if (modulo != Modulo.catalogo) modulo = Modulo.catalogo;
+    notifyListeners();
+    return _activa!;
+  }
+
   Modulo modulo = Modulo.catalogo;
 
   /// Mostrando la pantalla de inicio aunque haya un catálogo abierto.
@@ -904,7 +936,7 @@ class EstadoApp extends ChangeNotifier {
   void _anotarAbiertos() {
     ajustes.abiertos = [
       for (final s in sesiones)
-        if (!s.ejemplo) s.catalogo!.ruta,
+        if (!s.ejemplo && !s.rapida) s.catalogo!.ruta,
     ];
     ajustes.guardar();
   }

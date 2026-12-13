@@ -9,6 +9,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 
 import '../estado.dart';
+import 'rapida.dart' show colorRapida, iconoRapida;
 import '../nucleo/modelos.dart';
 import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
@@ -379,6 +380,8 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
 
   void _editar(_FilaArbol f) {
     if (nombreDeNodo(e, f.nodo) == null) return;
+    // La sesión rápida no se cambia de nombre (no tiene archivo).
+    if (f.nodo is NodoRaiz && f.sesion.rapida) return;
     setState(() => _editando = f.id);
   }
 
@@ -509,7 +512,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
         const NodoRaiz(),
         0,
         e.catalogo?.nombre ?? 'Catálogo',
-        Icons.library_books_outlined,
+        e.rapida ? iconoRapida : Icons.library_books_outlined,
         true,
         // Tamaño de todo el catálogo y, con varios abiertos, cuál tiene cambios sin guardar.
         detalle: () {
@@ -744,6 +747,8 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                                 size: 18,
                                 color: f.nodo is NodoCarpeta
                                     ? colorCarpeta
+                                    : f.nodo is NodoRaiz && f.sesion.rapida
+                                    ? colorRapida
                                     : (colorSoporte(context, f.soporte) ?? cs.primary),
                               ),
                               const SizedBox(width: 6),
@@ -757,7 +762,12 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                                         f.texto,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: f.nodo is NodoRaiz ? const TextStyle(fontWeight: FontWeight.bold) : null,
+                                        style: f.nodo is NodoRaiz
+                                            ? TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontStyle: f.sesion.rapida ? FontStyle.italic : null,
+                                              )
+                                            : null,
                                       ),
                               ),
                               // Con el árbol estrecho, el detalle se recorta («…») antes que salirse por el borde.

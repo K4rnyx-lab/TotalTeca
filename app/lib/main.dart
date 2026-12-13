@@ -3,12 +3,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'estado.dart';
+import 'nucleo/catalogo.dart';
 import 'pantallas/logo.dart';
 import 'pantallas/ventana.dart';
 import 'pantallas/emoji.dart';
 
 void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
+  // Si una sesión rápida se quedó atrás (p. ej. se fue la luz), se borra: no deja rastro.
+  Catalogo.borrarRapidasViejas();
   final estado = EstadoApp(Ajustes.cargar());
   runApp(TotalTecaApp(estado: estado, abrirAlEmpezar: args.isNotEmpty ? args.first : null));
 }

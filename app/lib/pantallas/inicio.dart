@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:flutter/rendering.dart';
 
 import '../estado.dart';
+import 'rapida.dart' show colorRapida, iconoRapida;
 import '../util/formato.dart';
 import '../util/ayuda_raton.dart';
 import 'acciones.dart';
@@ -23,6 +24,7 @@ class Inicio extends StatelessWidget {
     required this.nuevo,
     required this.abrir,
     required this.importar,
+    this.rapida,
     required this.abrirReciente,
     this.abrirColeccion,
     this.abrirColeccionReciente,
@@ -30,13 +32,16 @@ class Inicio extends StatelessWidget {
   });
   final EstadoApp estado;
   final VoidCallback? nuevo, abrir, importar, abrirColeccion, verTutorial;
+
+  /// «Consulta rápida»: consultar sin guardar nada (acciones rápidas).
+  final VoidCallback? rapida;
   final void Function(String ruta)? abrirReciente, abrirColeccionReciente;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final recientes = estado.ajustes.recientes;
-    Widget grande(IconData i, String titulo, String texto, VoidCallback? f) => SizedBox(
+    Widget grande(IconData i, String titulo, String texto, VoidCallback? f, {Color? color}) => SizedBox(
       child: Card(
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -46,7 +51,7 @@ class Inicio extends StatelessWidget {
             // Icono al lado del texto: la tarjeta es más baja y cabe todo Inicio sin desplazar.
             child: Row(
               children: [
-                Icono(i, size: 30, color: Theme.of(context).colorScheme.primary),
+                Icono(i, size: 30, color: color ?? Theme.of(context).colorScheme.primary),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -87,9 +92,16 @@ class Inicio extends StatelessWidget {
             'Abre de una vez varios catálogos guardados juntos (.ttcol).',
             abrirColeccion,
           ),
+          grande(
+            iconoRapida,
+            'Consulta rápida',
+            'Mira catálogos, unidades, carpetas o discos sin guardar nada.',
+            rapida,
+            color: colorRapida,
+          ),
         ];
-        // 4 por fila; en ventanas estrechas, 2 (o 1). Las de una fila, todas igual de altas.
-        final porFila = ancho >= 860 ? 4 : (ancho >= 420 ? 2 : 1);
+        // 5 por fila; en ventanas más estrechas, 3, 2 (o 1). Las de una fila, todas igual de altas.
+        final porFila = ancho >= 1100 ? 5 : (ancho >= 860 ? 3 : (ancho >= 420 ? 2 : 1));
         return SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
@@ -210,10 +222,17 @@ class Inicio extends StatelessWidget {
       ListTile(
         dense: true,
         visualDensity: VisualDensity.compact,
-        leading: const Icono(Icons.library_books_outlined, size: 26),
-        title: Text(ses.catalogo!.nombre, style: Theme.of(context).textTheme.titleSmall),
+        leading: ses.rapida
+            ? const Icono(iconoRapida, size: 26, color: colorRapida)
+            : const Icono(Icons.library_books_outlined, size: 26),
+        title: Text(
+          ses.catalogo!.nombre,
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(fontStyle: ses.rapida ? FontStyle.italic : null),
+        ),
         subtitle: Text(
-          '${ses.catalogo!.cambiosSinGuardar ? 'Cambios sin guardar · ' : ''}${ses.catalogo!.ruta}',
+          ses.rapida
+              ? 'No se guarda: al cerrarla no queda nada'
+              : '${ses.catalogo!.cambiosSinGuardar ? 'Cambios sin guardar · ' : ''}${ses.catalogo!.ruta}',
           overflow: TextOverflow.ellipsis,
         ),
         onTap: () => _continuar(ses),
@@ -226,7 +245,7 @@ class Inicio extends StatelessWidget {
               label: const Text('Continuar'),
             ),
             IconButton(
-              tooltip: 'Cerrar catálogo',
+              tooltip: ses.rapida ? 'Cerrar la sesión rápida' : 'Cerrar catálogo',
               icon: const Icono(Icons.close, size: 18),
               onPressed: estado.tarea != null ? null : () => _cerrar(context, ses),
             ),

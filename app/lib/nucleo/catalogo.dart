@@ -69,8 +69,14 @@ class Catalogo {
   String get nombre => p.basenameWithoutExtension(ruta);
   bool get ocupado => _ocupado;
 
+  /// Catálogo de la sesión rápida ([Catalogo.temporal]): no tiene archivo y no se guarda.
+  bool esTemporal = false;
+
   /// Se trabaja en una copia: hay cambios que aún no se han escrito en [ruta].
-  bool cambiosSinGuardar = false;
+  /// (En la sesión rápida, nunca: no hay nada que guardar.)
+  bool _cambiosSinGuardar = false;
+  bool get cambiosSinGuardar => _cambiosSinGuardar && !esTemporal;
+  set cambiosSinGuardar(bool v) => _cambiosSinGuardar = v;
 
   void _cambio() => cambiosSinGuardar = true;
 
@@ -298,6 +304,44 @@ class Catalogo {
         return c.address;
       }),
     );
+  }
+
+  /// Prefijo de la copia de trabajo de la sesión rápida (se borra siempre al cerrarla y, si quedó
+  /// alguna atrás, al arrancar: la sesión rápida no deja rastro).
+  static const prefijoRapida = 'rapida-';
+
+  /// La sesión rápida: un catálogo temporal sin archivo propio (solo la copia de trabajo, en la
+  /// carpeta temporal). No se puede [guardar]; al [cerrar] se borra.
+  static Future<Catalogo> temporal(String nombre) async {
+    final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
+    borrarRapidasViejas();
+    final trabajo = p.join(dir.path, '$prefijoRapida${DateTime.now().millisecondsSinceEpoch}$extTrabajo');
+    final addr = await Isolate.run(
+      () => conCadenas([trabajo], (s) {
+        final n = Nucleo.cargar();
+        final c = n.open(s[0]);
+        if (c == nullptr) throw ErrorNucleo(n.ultimoError());
+        return c.address;
+      }),
+    );
+    return Catalogo._(Pointer.fromAddress(addr), ruta: p.join(dir.path, '$nombre$extCatalogo'), rutaTrabajo: trabajo)
+      ..esTemporal = true;
+  }
+
+  /// Borra las copias de trabajo de sesiones rápidas que quedaron atrás (p. ej. si se fue la luz).
+  /// Las que estén en uso (otra copia del programa) no se pueden borrar y se dejan.
+  static void borrarRapidasViejas() {
+    try {
+      final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'));
+      if (!dir.existsSync()) return;
+      for (final f in dir.listSync().whereType<File>()) {
+        if (p.basename(f.path).startsWith(prefijoRapida)) {
+          try {
+            f.deleteSync();
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
   }
 
   /// Copias de trabajo que se quedaron atrás (p. ej. si se fue la luz), de hace más de una semana.
@@ -963,6 +1007,7 @@ class Catalogo {
   /// Escribe el catálogo en [destino] (siempre comprimido) y, como en
   /// Word, a partir de ahí el catálogo abierto es ese archivo.
   Future<void> guardarComo(String destino, {void Function(double)? progreso}) async {
+    if (esTemporal) throw ErrorNucleo('La sesión rápida no se guarda: usa «Pasar a un catálogo…».');
     await _escribir(destino, progreso);
     ruta = destino;
     cambiosSinGuardar = false;
@@ -971,6 +1016,7 @@ class Catalogo {
   /// Escribe los cambios en el archivo del catálogo.
   /// Con [progreso], se va diciendo el avance (0 a 1).
   Future<void> guardar({void Function(double)? progreso}) async {
+    if (esTemporal) throw ErrorNucleo('La sesión rápida no se guarda: usa «Pasar a un catálogo…».');
     await _escribir(ruta, progreso);
     cambiosSinGuardar = false;
   }

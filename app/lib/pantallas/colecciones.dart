@@ -71,10 +71,15 @@ List<(String, bool)> leerColeccion(String ruta) {
 
 /// «Guardar colección…»: guarda en un .ttcol la lista de los catálogos abiertos.
 Future<void> guardarColeccion(BuildContext context, EstadoApp estado) async {
-  if (estado.sesiones.isEmpty) return;
+  // La sesión rápida no tiene archivo ni deja rastro: no entra en las colecciones.
+  final sesiones = [
+    for (final s in estado.sesiones)
+      if (!s.rapida && !s.ejemplo) s,
+  ];
+  if (sesiones.isEmpty) return;
   // Un catálogo nuevo que aún no se ha guardado no tiene archivo: se guarda antes.
   final sinArchivo = [
-    for (final s in estado.sesiones)
+    for (final s in sesiones)
       if (!File(s.catalogo!.ruta).existsSync()) s,
   ];
   if (sinArchivo.isNotEmpty) {
@@ -99,7 +104,7 @@ Future<void> guardarColeccion(BuildContext context, EstadoApp estado) async {
   final primero = estado.ajustes.coleccionesRecientes.isEmpty ? null : estado.ajustes.coleccionesRecientes.first;
   final r = await getSaveLocation(
     acceptedTypeGroups: _tiposColeccion,
-    initialDirectory: primero == null ? p.dirname(estado.sesiones.first.catalogo!.ruta) : p.dirname(primero),
+    initialDirectory: primero == null ? p.dirname(sesiones.first.catalogo!.ruta) : p.dirname(primero),
     suggestedName: 'Mi colección$extColeccion',
     confirmButtonText: 'Guardar',
   );
@@ -117,7 +122,7 @@ Future<void> guardarColeccion(BuildContext context, EstadoApp estado) async {
     if (!si || !context.mounted) return;
   }
   try {
-    escribirColeccion(destino, [for (final s in estado.sesiones) s.catalogo!.ruta]);
+    escribirColeccion(destino, [for (final s in sesiones) s.catalogo!.ruta]);
   } catch (e) {
     if (context.mounted) await mostrarError(context, 'No se ha podido guardar la colección: $e');
     return;
@@ -125,7 +130,7 @@ Future<void> guardarColeccion(BuildContext context, EstadoApp estado) async {
   estado.ajustes.anotarColeccion(destino);
   estado.avisar();
   if (context.mounted) {
-    final n = estado.sesiones.length;
+    final n = sesiones.length;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

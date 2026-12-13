@@ -22,8 +22,15 @@ const _nuevo = '\u0000nuevo';
 const _grupoNuevo = -2;
 
 class Destino extends ChangeNotifier {
-  Destino(this.estado, {int? grupoInicial}) : grupo = grupoInicial;
+  Destino(this.estado, {int? grupoInicial, this.sinActual = false}) : grupo = grupoInicial;
   final EstadoApp estado;
+
+  /// No se ofrece el catálogo activo (al pasar lo de la sesión rápida a un catálogo de verdad): hay que
+  /// elegir otro antes de seguir ([listo]).
+  final bool sinActual;
+
+  /// Ya se puede seguir: hay un catálogo elegido y no se está abriendo.
+  bool get listo => !cargando && (!sinActual || esOtro);
 
   /// Otro catálogo (null = el activo en la ventana).
   Catalogo? otro;
@@ -63,7 +70,7 @@ class Destino extends ChangeNotifier {
 
   bool get esOtro => otro != null;
   Catalogo get catalogo => otro ?? estado.catalogo!;
-  List<Grupo> get grupos => abierta?.grupos ?? otro?.grupos() ?? estado.grupos;
+  List<Grupo> get grupos => abierta?.grupos ?? otro?.grupos() ?? (sinActual ? const [] : estado.grupos);
 
   Future<void> elegirOtro(String ruta) async {
     cargando = true;
@@ -189,7 +196,10 @@ class _SelectorDestinoState extends State<SelectorDestino> {
       if (f == null) return setState(() {});
       ruta = conExtensionCatalogo(f.path);
     }
-    if (d.estado.sesion.esDe(ruta)) return d.elegirActual();
+    if (d.estado.sesion.esDe(ruta)) {
+      if (d.sinActual) return setState(() {});
+      return d.elegirActual();
+    }
     await d.elegirOtro(ruta);
   }
 
@@ -212,7 +222,9 @@ class _SelectorDestinoState extends State<SelectorDestino> {
                 File(r).existsSync())
               r,
         ];
-        final valorCatalogo = d.otro?.ruta ?? '';
+        final valorCatalogo = d.otro?.ruta ?? (d.sinActual ? null : '');
+        // La sesión rápida no tiene archivo: se ve por su nombre.
+        String nombre(String r) => d.estado.sesionDe(r)?.rapida ?? false ? EstadoApp.nombreRapida : p.basename(r);
         final grupos = d.cargando ? <(Grupo, int)>[] : gruposEnArbol(d.grupos);
         // El nombre del grupo nuevo puede venir de la sugerencia (al cambiar de catálogo).
         if (_nombreGrupo.text != d.nombreGrupoNuevo) _nombreGrupo.text = d.nombreGrupoNuevo;
@@ -224,13 +236,14 @@ class _SelectorDestinoState extends State<SelectorDestino> {
               key: ValueKey(valorCatalogo),
               initialValue: valorCatalogo,
               isExpanded: true,
+              hint: const Text('Elige el catálogo'),
               decoration: const InputDecoration(labelText: 'Catálogo'),
               items: [
-                DropdownMenuItem(value: '', child: Text('Este catálogo · ${p.basename(actual.ruta)}')),
+                if (!d.sinActual) DropdownMenuItem(value: '', child: Text('Este catálogo · ${nombre(actual.ruta)}')),
                 for (final r in abiertos)
                   DropdownMenuItem(
                     value: r,
-                    child: Text('Abierto · ${p.basename(r)}', overflow: TextOverflow.ellipsis),
+                    child: Text('Abierto · ${nombre(r)}', overflow: TextOverflow.ellipsis),
                   ),
                 if (d.otro != null && !recientes.contains(d.otro!.ruta) && !abiertos.contains(d.otro!.ruta))
                   DropdownMenuItem(value: d.otro!.ruta, child: Text(p.basename(d.otro!.ruta))),
@@ -262,7 +275,7 @@ class _SelectorDestinoState extends State<SelectorDestino> {
               ),
             const SizedBox(height: 12),
             DropdownButtonFormField<int?>(
-              key: ValueKey('g$valorCatalogo'),
+              key: ValueKey('g${valorCatalogo ?? ''}'),
               initialValue: d.grupo,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Grupo'),

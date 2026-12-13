@@ -16,6 +16,7 @@ import '../util/antiguedad.dart';
 import '../util/formato.dart';
 import '../util/conectadas.dart';
 import 'acciones.dart';
+import 'rapida.dart';
 import 'portapapeles.dart';
 import 'ayuda.dart';
 import 'buscar.dart';
@@ -132,6 +133,12 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       if (!mounted) return true;
       estado.activar(s);
       if (!await puedeCerrarCatalogo(context, estado, s)) return false;
+    }
+    // La sesión rápida: si tiene algo, se pregunta (no se guarda nada).
+    final rapida = estado.sesionRapida;
+    if (rapida != null && mounted) {
+      estado.activar(rapida);
+      if (!await puedeCerrarRapida(context, estado, rapida)) return false;
     }
     return true;
   }
@@ -491,6 +498,9 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   VoidCallback? _con(Future<void> Function(BuildContext, EstadoApp) f, {bool necesitaCatalogo = true}) =>
       (!_libre || (necesitaCatalogo && !_hayCatalogo)) ? null : () => f(context, estado);
 
+  /// Guardar no se puede usar en la sesión rápida (no tiene archivo y no deja rastro).
+  VoidCallback? _conGuardar(Future<void> Function(BuildContext, EstadoApp) f) => estado.sesion.rapida ? null : _con(f);
+
   VoidCallback? _enArbol(Future<void> Function(BuildContext, EstadoApp) f) =>
       estado.enInicio || estado.modulo != Modulo.catalogo ? null : _con(f);
 
@@ -611,12 +621,25 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         nuevo: _con(nuevoCatalogo, necesitaCatalogo: false),
         abrir: _con(abrirCatalogo, necesitaCatalogo: false),
         importar: _con(importarCdBank, necesitaCatalogo: false),
+        rapida: _con(consultaRapida, necesitaCatalogo: false),
         abrirReciente: _libre ? (r) => abrirCatalogo(context, estado, r) : null,
         abrirColeccion: _libre ? () => abrirColeccion(context, estado) : null,
         abrirColeccionReciente: _libre ? (r) => abrirColeccion(context, estado, r) : null,
         verTutorial: _libre ? () => verVisitaGuiada(context, estado) : null,
       );
     }
+    final pantalla = _pantallaModulo();
+    // En la sesión rápida, una franja ámbar encima recuerda que no se guarda nada.
+    if (!estado.sesion.rapida) return pantalla;
+    return Column(
+      children: [
+        FranjaRapida(estado: estado),
+        Expanded(child: pantalla),
+      ],
+    );
+  }
+
+  Widget _pantallaModulo() {
     return switch (estado.modulo) {
       Modulo.catalogo => VistaCatalogo(estado: estado),
       Modulo.buscar => VistaBuscar(estado: estado),
@@ -714,19 +737,19 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
             onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
           ),
         ),
-      zonaVisita('guardar', _Boton(Icons.save_outlined, 'Guardar', 'Guardar (Ctrl+S)', _con(guardarCatalogo))),
+      zonaVisita('guardar', _Boton(Icons.save_outlined, 'Guardar', 'Guardar (Ctrl+S)', _conGuardar(guardarCatalogo))),
       _Boton(
         Icons.save_as_outlined,
         'Guardar como',
         'Guardar con otro nombre o en otra carpeta (Ctrl+Mayús+S)',
-        _con(guardarCatalogoComo),
+        _conGuardar(guardarCatalogoComo),
         secundario: true,
       ),
       _Boton(
         Icons.event_available_outlined,
         'Copia con fecha',
         'Guardar como copia con fecha: «Nombre (día-mes-año).tteca»; el catálogo original queda como estaba',
-        _con(guardarCopiaConFecha),
+        _conGuardar(guardarCopiaConFecha),
         secundario: true,
       ),
       const _Separador(),
@@ -737,6 +760,13 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         'Importar CD Bank',
         'Importar un catálogo de CD Bank (.cba) (Ctrl+I)',
         _con(importarCdBank, necesitaCatalogo: false),
+        secundario: true,
+      ),
+      _Boton(
+        iconoRapida,
+        'Rápido',
+        'Consulta rápida sin guardar nada: catálogos, unidades, carpetas o discos',
+        _con(consultaRapida, necesitaCatalogo: false),
         secundario: true,
       ),
       const _Separador(),
@@ -1182,7 +1212,7 @@ class _BarraEstadoState extends State<_BarraEstado> {
                 child: Text(
                   c == null
                       ? 'Sin catálogo abierto'
-                      : '${p.basename(c.ruta)}${c.cambiosSinGuardar ? ' (cambios sin guardar)' : ''} · '
+                      : '${c.esTemporal ? '${EstadoApp.nombreRapida} (no se guarda)' : p.basename(c.ruta)}${c.cambiosSinGuardar ? ' (cambios sin guardar)' : ''} · '
                             '${cuenta(s.unidades, 'unidad', 'unidades')} · '
                             '${cuenta(s.carpetas, 'carpeta', 'carpetas')} · ${cuenta(s.archivos, 'archivo', 'archivos')} · '
                             '${tamanoLegible(s.bytes)}',

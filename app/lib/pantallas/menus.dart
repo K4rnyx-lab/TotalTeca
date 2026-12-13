@@ -23,6 +23,7 @@ import 'portapapeles.dart';
 import 'propiedades.dart';
 import 'emoji.dart';
 import 'colecciones.dart';
+import 'rapida.dart';
 
 // --- menús ----------------------------------------------------------------------
 
@@ -93,6 +94,26 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
   VoidCallback? si(bool ok, VoidCallback f) => ok && libre ? f : null;
   final items = <PopupMenuEntry<VoidCallback>>[];
   switch (n) {
+    // La sesión rápida no tiene archivo: no se cambia de nombre, no se guarda ni se elimina.
+    case NodoRaiz() when e.sesion.rapida:
+      items.addAll([
+        _opcion(iconoRapida, 'Consultar más…', si(true, () => consultaRapida(context, e))),
+        _opcion(
+          Icons.create_new_folder_outlined,
+          'Nuevo grupo…',
+          si(true, () {
+            e.seleccionar(const NodoRaiz());
+            nuevoGrupo(context, e);
+          }),
+          atajo: 'Ctrl+G',
+        ),
+        _opcion(Icons.file_copy_outlined, 'Buscar duplicados…', si(true, () => e.verDuplicados(unidades: const []))),
+        _opcion(Icons.bar_chart, 'Estadísticas…', si(true, () => e.cambiarModulo(Modulo.estadisticas))),
+        const PopupMenuDivider(),
+        ..._opcionesPortapapeles(context, e, n, libre),
+        _opcion(Icons.drive_file_move_outline, 'Pasar a un catálogo…', si(true, () => pasarACatalogo(context, e))),
+        _opcion(Icons.close, 'Cerrar la sesión rápida', si(true, () => cerrarRapida(context, e))),
+      ]);
     case NodoRaiz():
       items.addAll([
         _opcion(
@@ -516,6 +537,8 @@ Future<void> renombrarNodo(BuildContext context, EstadoApp e, Nodo n) async {
       await aplicarNombreNodo(context, e, n, nombre);
     case NodoCarpeta(:final carpeta):
       await renombrarEntrada(context, e, carpeta);
+    case NodoRaiz() when e.sesion.rapida:
+      break;
     case NodoRaiz():
       await renombrarArchivoCatalogo(context, e);
     case NodoSinGrupo():
@@ -561,6 +584,8 @@ Future<void> aplicarNombreNodo(BuildContext context, EstadoApp e, Nodo n, String
       });
     case NodoCarpeta(:final carpeta):
       await aplicarNombreEntrada(context, e, carpeta, nombre);
+    case NodoRaiz() when e.sesion.rapida:
+      break;
     case NodoRaiz():
       await renombrarArchivoCatalogo(context, e, nombre);
     case NodoSinGrupo():
@@ -835,6 +860,8 @@ Future<void> eliminarNodo(BuildContext context, EstadoApp e, Nodo n) async {
       });
     case NodoCarpeta(:final carpeta):
       await eliminarEntrada(context, e, carpeta);
+    case NodoRaiz() when e.sesion.rapida:
+      await cerrarRapida(context, e);
     case NodoRaiz():
       await eliminarArchivoCatalogo(context, e);
     case NodoSinGrupo():

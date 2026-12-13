@@ -496,7 +496,8 @@ class _VistaBuscarState extends State<VistaBuscar> {
           valoracionMin: _valoracionMin,
         ),
       );
-      e.ajustes.anotarBusqueda(texto);
+      // La sesión rápida no deja rastro: sus búsquedas no van al historial.
+      if (!e.sesion.rapida) e.ajustes.anotarBusqueda(texto);
       _historial.hide();
       setState(() {
         e.consulta = texto;
