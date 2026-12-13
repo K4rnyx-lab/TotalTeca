@@ -126,8 +126,12 @@ Decidido por el usuario (12/12/2026, tras cerrar las pruebas con la n230):
 
 ## E. Ideas apuntadas, por consultar (no son de la 1.0 salvo que decidas lo contrario)
 
-Plan después de la 1.0 (propuesto el 13/12/2026; el usuario unió Android, reconocer por foto y guardar en Drive en
-un solo bloque): 1.1 acciones rápidas (1-2 sesiones) → 1.2 inglés, versión dual (2-3 sesiones) → 2.0 bloque Android
+Plan después de la 1.0 (13/12/2026; el usuario unió en un bloque Android, reconocer por foto y guardar en Drive, y en
+otro las acciones rápidas y el inglés): 1.1 = acciones rápidas + inglés, versión dual (3-5 sesiones; primero las
+acciones rápidas, luego se traduce todo junto). El usuario NO revisará la traducción en persona: la comprobación es
+nuestra (glosario fijo; prueba que falle si falta un texto en inglés o queda castellano en la interfaz inglesa;
+pantallas pequeñas y capturas también en inglés; repaso completo de textos, ayuda y manual por una segunda pasada).
+El usuario solo prueba que el idioma se elige y se cambia y que todo funciona igual → 2.0 bloque Android
 (8-12 sesiones): núcleo compilado para Android; app para Android 7+ y visor ligero para Android 5 (Flutter antiguo,
 camino «a», por confirmar al empezar); pantallas de móvil y tableta; Drive y microSD con el selector del sistema y
 guardar en la ubicación de Drive de donde se abrió; código de barras con la cámara o una imagen → MusicBrainz (también
