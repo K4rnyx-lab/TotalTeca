@@ -23,6 +23,7 @@ import '../util/musicbrainz.dart';
 import 'acciones.dart';
 import 'colecciones.dart' show extColeccion, leerColeccion;
 import 'destino.dart';
+import 'disco_musicbrainz.dart';
 import 'emoji.dart';
 
 /// Color de la sesión rápida (franja, icono del árbol): ámbar, el de la «T» del logo.
@@ -59,8 +60,12 @@ enum AccionRapida {
   final String titulo, descripcion;
 }
 
-/// Lo que hace «Buscar un disco en MusicBrainz…» (lo pone la ventana de búsqueda de discos).
-Future<void> Function(BuildContext, EstadoApp)? buscarDiscoMusicBrainzRapido;
+/// «Buscar un disco en MusicBrainz…» en la sesión rápida: el CD se añade a ella, sin tenerlo en el lector.
+Future<void> buscarDiscoMusicBrainzRapido(BuildContext context, EstadoApp estado) async {
+  SesionCatalogo? ses;
+  if (!await intentar(context, () async => ses = await estado.abrirRapida()) || !context.mounted) return;
+  await anadirDiscoMusicBrainz(context, estado, catalogo: ses!.catalogo);
+}
 
 /// La ventana «Consulta rápida»: elegir qué consultar. Desde la tarjeta de Inicio y el botón «Rápido».
 Future<void> consultaRapida(BuildContext context, EstadoApp estado) async {
@@ -86,7 +91,6 @@ Future<void> consultaRapida(BuildContext context, EstadoApp estado) async {
                 leading: Icono(x.icono, size: 28),
                 title: Text(x.titulo),
                 subtitle: Text(x.descripcion),
-                enabled: x != AccionRapida.musicbrainz || buscarDiscoMusicBrainzRapido != null,
                 onTap: () => Navigator.pop(d, x),
               ),
           ],
@@ -103,7 +107,7 @@ Future<void> hacerAccionRapida(BuildContext context, EstadoApp estado, AccionRap
   AccionRapida.catalogos => consultarCatalogos(context, estado),
   AccionRapida.unidades => leerVariasRapido(context, estado, discos: false),
   AccionRapida.discos => leerVariasRapido(context, estado, discos: true),
-  AccionRapida.musicbrainz => buscarDiscoMusicBrainzRapido?.call(context, estado) ?? Future.value(),
+  AccionRapida.musicbrainz => buscarDiscoMusicBrainzRapido(context, estado),
 };
 
 /// Nombre libre para un grupo de primer nivel: «Mis discos», o «Mis discos (2)» si ya hay uno.

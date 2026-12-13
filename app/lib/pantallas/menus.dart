@@ -24,6 +24,7 @@ import 'propiedades.dart';
 import 'emoji.dart';
 import 'colecciones.dart';
 import 'rapida.dart';
+import 'disco_musicbrainz.dart';
 
 // --- menús ----------------------------------------------------------------------
 
@@ -99,6 +100,11 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
       items.addAll([
         _opcion(iconoRapida, 'Consultar más…', si(true, () => consultaRapida(context, e))),
         _opcion(
+          Icons.travel_explore,
+          'Buscar un disco en MusicBrainz…',
+          si(true, () => anadirDiscoMusicBrainz(context, e)),
+        ),
+        _opcion(
           Icons.create_new_folder_outlined,
           'Nuevo grupo…',
           si(true, () {
@@ -130,6 +136,11 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           'Añadir unidad…',
           si(true, () => anadirUnidad(context, e)),
           atajo: 'Ctrl+D',
+        ),
+        _opcion(
+          Icons.travel_explore,
+          'Añadir disco desde MusicBrainz…',
+          si(true, () => anadirDiscoMusicBrainz(context, e)),
         ),
         _opcion(Icons.file_copy_outlined, 'Buscar duplicados…', si(true, () => e.verDuplicados(unidades: const []))),
         _opcion(Icons.bar_chart, 'Estadísticas…', si(true, () => e.cambiarModulo(Modulo.estadisticas))),
@@ -209,6 +220,11 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
             e.seleccionar(n);
             anadirUnidad(context, e);
           }),
+        ),
+        _opcion(
+          Icons.travel_explore,
+          'Añadir disco desde MusicBrainz a este grupo…',
+          si(true, () => anadirDiscoMusicBrainz(context, e, grupo: id)),
         ),
         _opcion(
           Icons.file_copy_outlined,
