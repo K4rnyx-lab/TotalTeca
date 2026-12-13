@@ -1,0 +1,403 @@
+// «Buscar disco en MusicBrainz»: añadir un CD de audio sin tenerlo en el lector. musicbrainz.org no se
+// puede alcanzar desde el entorno de desarrollo: las respuestas son JSON de ejemplo escrito aquí.
+//   TOTALTECA_LIB=../build/libtotalteca.so flutter test test/disco_musicbrainz_test.dart
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:totalteca/estado.dart';
+import 'package:totalteca/main.dart';
+import 'package:totalteca/nucleo/catalogo.dart';
+import 'package:totalteca/nucleo/ffi.dart';
+import 'package:totalteca/pantallas/disco_musicbrainz.dart';
+import 'package:totalteca/pantallas/iconos.dart';
+import 'package:totalteca/util/musicbrainz.dart';
+
+import 'fuentes_prueba.dart';
+
+/// Respuesta de ejemplo de `/ws/2/release?query=…` (recortada, con la forma de la de verdad).
+final busqueda = <String, dynamic>{
+  'created': '2026-12-13T10:00:00.000Z',
+  'count': 120,
+  'offset': 0,
+  'releases': [
+    {
+      'id': 'r-doble',
+      'score': 100,
+      'title': 'Álbum doble',
+      'status': 'Official',
+      'disambiguation': 'remasterizado',
+      'artist-credit': [
+        {
+          'name': 'Ana',
+          'joinphrase': ' & ',
+          'artist': {'id': 'a1', 'name': 'Ana'},
+        },
+        {
+          'name': 'Luis',
+          'artist': {'id': 'a2', 'name': 'Luis'},
+        },
+      ],
+      'date': '1999-05-01',
+      'country': 'ES',
+      'barcode': '8435000000017',
+      'label-info': [
+        {
+          'catalog-number': 'X1',
+          'label': {'id': 'l1', 'name': 'Sello'},
+        },
+      ],
+      'track-count': 5,
+      'media': [
+        {'format': 'CD', 'disc-count': 1, 'track-count': 3},
+        {'format': 'CD', 'disc-count': 1, 'track-count': 2},
+      ],
+    },
+    {
+      'id': 'r-vinilo',
+      'title': 'Álbum doble',
+      'artist-credit': [
+        {'name': 'Ana & Luis'},
+      ],
+      'date': '1999',
+      'media': [
+        {'format': '12" Vinyl', 'track-count': 5},
+        {'format': 'DVD-Video', 'track-count': 1},
+      ],
+    },
+  ],
+};
+
+/// Respuesta de ejemplo de `/ws/2/release/r-doble?inc=recordings+artist-credits+release-groups+genres+labels`.
+final edicion = <String, dynamic>{
+  'id': 'r-doble',
+  'title': 'Álbum doble',
+  'date': '1999-05-01',
+  'country': 'ES',
+  'barcode': '8435000000017',
+  'artist-credit': [
+    {'name': 'Ana', 'joinphrase': ' & '},
+    {'name': 'Luis'},
+  ],
+  'genres': [
+    {'name': 'pop', 'count': 1},
+    {'name': 'rock', 'count': 4},
+  ],
+  'release-group': {'first-release-date': '1998-01-01'},
+  'media': [
+    {
+      'position': 1,
+      'format': 'CD',
+      'title': '',
+      'track-count': 3,
+      'tracks': [
+        {'position': 1, 'number': '1', 'title': 'Uno', 'length': 225000},
+        {
+          'position': 2,
+          'number': '2',
+          'title': 'Dos',
+          'length': 1000,
+          'artist-credit': [
+            {'name': 'Invitada'},
+          ],
+        },
+        {
+          'position': 3,
+          'number': '3',
+          'title': 'Tres: ¿qué?',
+          'recording': {'title': 'Tres', 'length': 500},
+        },
+      ],
+    },
+    {
+      'position': 2,
+      'format': 'CD',
+      'title': 'Extras',
+      'track-count': 2,
+      'tracks': [
+        {'position': 1, 'title': 'Cuatro', 'length': 60000},
+        {'position': 2, 'title': 'Cinco', 'length': 120000},
+      ],
+    },
+  ],
+};
+
+/// Sustituye la red por estas respuestas (y anota las direcciones pedidas).
+List<Uri> respuestasFalsas({bool sinRed = false, int codigo = 200}) {
+  final pedidas = <Uri>[];
+  pausaMB = Duration.zero;
+  peticionMB = (uri) async {
+    pedidas.add(uri);
+    if (sinRed) throw const SocketException('Sin red');
+    if (codigo != 200) return (codigo: codigo, cuerpo: '');
+    final j = uri.path.endsWith('/release') ? busqueda : edicion;
+    return (codigo: 200, cuerpo: jsonEncode(j));
+  };
+  return pedidas;
+}
+
+/// Solo dentro del diálogo (la ventana también tiene, por ejemplo, el módulo «Buscar»).
+Finder enDialogo(Finder f) => find.descendant(of: find.byType(DialogoDiscoMusicBrainz), matching: f);
+
+void main() {
+  test('convierte la respuesta de una búsqueda', () {
+    final l = edicionesDesdeJson(busqueda);
+    expect(l, hasLength(2));
+    final e = l.first;
+    expect(e.id, 'r-doble');
+    expect(e.nombre, 'Ana & Luis - Álbum doble');
+    expect(e.anio, '1999');
+    expect(e.pais, 'ES');
+    expect(e.formato, '2×CD');
+    expect(e.pistas, 5);
+    expect(e.discos, 2);
+    expect(e.codigoBarras, '8435000000017');
+    expect(e.aclaracion, 'remasterizado');
+    expect(e.sello, 'Sello');
+    expect(e.caratula, 'https://coverartarchive.org/release/r-doble/front-250');
+    expect(l[1].formato, '12" Vinyl + DVD-Video');
+    expect(l[1].pistas, 6); // sin «track-count» de la edición: la suma de sus discos
+    expect(formatoMedios(const [{}, {}]), '');
+  });
+
+  test('consultas para MusicBrainz', () {
+    expect(
+      consultaArtistaAlbum(' Queen ', 'A Night at the Opera'),
+      'artist:"Queen" AND release:"A Night at the Opera"',
+    );
+    expect(consultaArtistaAlbum('', 'Disco "raro"'), r'release:"Disco \"raro\""');
+    expect(consultaArtistaAlbum('AC\\DC', ''), r'artist:"AC\\DC"');
+    expect(consultaArtistaAlbum(' ', ''), '');
+    expect(consultaCodigoBarras('8 435000-000017'), 'barcode:8435000000017');
+    expect(limpiarCodigoBarras(' - '), '');
+  });
+
+  test('convierte una edición con dos discos', () {
+    final d = discosDeEdicion(edicion);
+    expect(d, hasLength(2));
+    expect(d[0].nombre, 'Ana & Luis - Álbum doble');
+    expect(d[0].anio, '1999');
+    expect(d[0].genero, 'Rock');
+    expect(d[0].codigoBarras, '8435000000017');
+    expect([d[0].disco, d[0].discos, d[1].disco], [1, 2, 2]);
+    expect(d[0].pistas.map((x) => x.ms), [225000, 1000, 500]); // la 3, con la duración de la grabación
+    expect(d[0].pistas[1].artista, 'Invitada');
+    expect(d[1].pistas.map((x) => x.titulo), ['Cuatro', 'Cinco']);
+    expect(formatosDeEdicion(edicion), ['CD', 'CD']);
+    expect(nombreDiscoMB('A - B', d[1]), 'A - B (CD 2)');
+    expect(nombreDiscoMB('A - B', d[1], formato: 'DVD-Video'), 'A - B (Disco 2)');
+  });
+
+  test('búsqueda y edición por la «red» (respuestas falsas), sin conexión y servidor ocupado', () async {
+    final pedidas = respuestasFalsas();
+    final b = await buscarEdiciones(consultaArtistaAlbum('Ana', 'Álbum doble'));
+    expect(b.problema, isEmpty);
+    expect(b.total, 120);
+    expect(b.ediciones.first.id, 'r-doble');
+    expect(pedidas.single.host, 'musicbrainz.org');
+    expect(pedidas.single.queryParameters['query'], 'artist:"Ana" AND release:"Álbum doble"');
+    expect(pedidas.single.queryParameters['fmt'], 'json');
+    final e = await pedirEdicion('r-doble');
+    expect(e.discos, hasLength(2));
+    expect(e.titulos, ['', 'Extras']);
+    expect(pedidas.last.path, '/ws/2/release/r-doble');
+    expect(pedidas.last.queryParameters['inc'], contains('recordings'));
+
+    respuestasFalsas(sinRed: true);
+    expect((await buscarEdiciones('barcode:1')).problema, sinConexionMB);
+    expect((await pedirEdicion('x')).problema, sinConexionMB);
+    respuestasFalsas(codigo: 503);
+    expect((await buscarEdiciones('barcode:1')).problema, contains('ocupado'));
+    expect((await buscarEdiciones('')).problema, isNotEmpty);
+  });
+
+  test('se espera entre peticiones (una por segundo como mucho)', () async {
+    respuestasFalsas();
+    pausaMB = const Duration(milliseconds: 300);
+    final reloj = Stopwatch()..start();
+    await Future.wait([buscarEdiciones('barcode:1'), buscarEdiciones('barcode:2'), pedirEdicion('r-doble')]);
+    expect(reloj.elapsedMilliseconds, greaterThanOrEqualTo(590));
+    pausaMB = Duration.zero;
+  });
+
+  group('con el núcleo', () {
+    late Directory dir;
+    setUp(() => dir = Directory.systemTemp.createTempSync('tt_disco_mb_'));
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    test('crea las unidades con pistas, duraciones, datos y código de barras, y se deshace de una vez', () async {
+      final c = await Catalogo.abrir(p.join(dir.path, 'Prueba.tteca'));
+      addTearDown(c.cerrar);
+      final d = discosDeEdicion(edicion);
+      final ids = await crearUnidadesMB(c, [
+        (disco: d[0], nombre: nombreDiscoMB(d[0].nombre, d[0])),
+        (disco: d[1], nombre: nombreDiscoMB(d[1].nombre, d[1])),
+      ], grupoNuevo: grupoMusicaMB);
+      expect(ids, hasLength(2));
+      expect(c.historial.deshacer, 'Añadir 2 discos');
+
+      final grupos = c.grupos();
+      final musica = grupos.singleWhere((g) => g.nombre == 'Música');
+      expect(grupoMusicaDe(grupos), musica.id);
+      expect(musica.unidadesDirectas, ids);
+
+      final us = {for (final u in c.unidades()) u.id: u};
+      final u1 = us[ids[0]]!;
+      expect(u1.nombre, 'Ana & Luis - Álbum doble (CD 1)');
+      expect(us[ids[1]]!.nombre, 'Ana & Luis - Álbum doble (CD 2)');
+      expect(u1.tipoSoporte, 5);
+      expect(u1.serie, isEmpty);
+      expect(u1.rutaOrigen, isEmpty);
+      expect(u1.codigoBarras, '8435000000017');
+      expect(u1.archivos, 3);
+      // 225 s × 176 400 + 1 s × 176 400 + 0,5 s (38 sectores de 2352 bytes).
+      expect(u1.usado, 225 * 176400 + 176400 + 38 * 2352);
+
+      final pistas = c.contenido(ids[0], null);
+      expect(pistas.map((x) => x.nombre), ['01 - Uno', '02 - Dos', '03 - Tres- ¿qué-']);
+      expect(pistas.map((x) => x.duracion), [225000, 1000, 500]);
+      expect(pistas.first.tamano, 225 * 176400);
+      expect(pistas.first.extension, 'cda');
+      expect(iconoEntrada(pistas.first), Icons.music_note);
+      final m = pistas[1].multimedia;
+      expect(
+        [m.titulo, m.artista, m.album, m.anio, m.genero, m.idMusicBrainz],
+        ['Dos', 'Invitada', 'Álbum doble', '1999', 'Rock', 'r-doble'],
+      );
+      expect(c.contenido(ids[1], null).map((x) => x.nombre), ['01 - Cuatro', '02 - Cinco']);
+
+      // Ctrl+Z quita las dos unidades y el grupo nuevo a la vez.
+      await c.deshacer();
+      expect(c.unidades(), isEmpty);
+      expect(c.grupos(), isEmpty);
+    });
+
+    test('en un grupo dado y sin pistas: error sin dejar nada', () async {
+      final c = await Catalogo.abrir(p.join(dir.path, 'Prueba.tteca'));
+      addTearDown(c.cerrar);
+      final g = c.crearGrupo('Discos');
+      final d = discosDeEdicion(edicion);
+      final ids = await crearUnidadesMB(c, [(disco: d[1], nombre: 'Solo el segundo')], grupo: g);
+      expect(c.grupos().single.unidadesDirectas, ids);
+      expect(c.unidades().single.nombre, 'Solo el segundo');
+
+      final vacio = discosDeEdicion({
+        'id': 'v',
+        'title': 'Vacío',
+        'media': [
+          {'position': 1, 'tracks': []},
+        ],
+      }).single;
+      await expectLater(
+        crearUnidadesMB(c, [(disco: vacio, nombre: 'Vacío')], grupoNuevo: grupoMusicaMB),
+        throwsA(isA<ErrorNucleo>()),
+      );
+      expect(c.unidades(), hasLength(1));
+      expect(c.grupos(), hasLength(1)); // el grupo «Música» se ha deshecho
+    });
+  });
+
+  group('pantalla', () {
+    setUpAll(cargarFuentesReales);
+
+    for (final escala in [1.0, 1.3]) {
+      testWidgets('buscar, elegir y añadir a 800×600 sin que nada se salga (texto $escala)', (tester) async {
+        respuestasFalsas();
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        tester.view.physicalSize = const Size(800, 600);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        // Un desbordamiento (o cualquier otro error de Flutter) hace fallar la prueba.
+        final dir = Directory.systemTemp.createTempSync('tt_disco_mb_pant_');
+        final e = EstadoApp(
+          Ajustes.enMemoria()
+            ..abrirUltimos = false
+            ..escalaTexto = escala,
+        );
+        await tester.pumpWidget(TotalTecaApp(estado: e));
+        await tester.runAsync(() => e.abrir(p.join(dir.path, 'Prueba.tteca')));
+        e.verCatalogo();
+        await tester.pump();
+
+        final ctx = tester.element(find.byType(Scaffold).first);
+        int? creada = -1;
+        anadirDiscoMusicBrainz(ctx, e).then((id) => creada = id);
+        await tester.pumpAndSettle();
+        expect(find.text('Buscar disco en MusicBrainz'), findsOneWidget);
+
+        await tester.enterText(find.byKey(const ValueKey('artista')), 'Ana');
+        await tester.enterText(find.byKey(const ValueKey('album')), 'Álbum doble');
+        await tester.pump();
+        await tester.tap(enDialogo(find.text('Buscar')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('MusicBrainz tiene 120 ediciones'), findsOneWidget);
+        expect(find.textContaining('2×CD'), findsOneWidget);
+
+        // El código de barras también se puede buscar.
+        await tester.tap(enDialogo(find.text('Código de barras')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byKey(const ValueKey('codigo')), '8435000000017');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(find.textContaining('remasterizado'), findsOneWidget);
+
+        await tester.tap(enDialogo(find.text('Siguiente')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Esta edición tiene 2 discos'), findsOneWidget);
+        // Solo el primer disco.
+        await tester.ensureVisible(find.byType(Checkbox).last);
+        await tester.tap(find.byType(Checkbox).last);
+        await tester.pumpAndSettle();
+        await tester.tap(enDialogo(find.text('Añadir')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Buscar disco en MusicBrainz'), findsNothing);
+        final u = e.unidades.single;
+        expect(creada, u.id);
+        expect(u.nombre, 'Ana & Luis - Álbum doble (CD 1)');
+        expect(e.grupos.single.nombre, 'Música');
+        expect((e.seleccion as NodoUnidad).id, u.id);
+        expect(e.catalogo!.historial.deshacer, 'Añadir «Ana & Luis - Álbum doble (CD 1)»');
+
+        // Esc cierra el diálogo sin añadir nada (también con el cursor en un cuadro de texto).
+        int? otra = -1;
+        anadirDiscoMusicBrainz(ctx, e).then((id) => otra = id);
+        await tester.pumpAndSettle();
+        expect(find.text('Buscar disco en MusicBrainz'), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.text('Buscar disco en MusicBrainz'), findsNothing);
+        expect(otra, isNull);
+        expect(e.unidades, hasLength(1));
+
+        e.cerrarTodos();
+        await tester.pumpWidget(const SizedBox());
+        debugDefaultTargetPlatformOverride = null;
+        dir.deleteSync(recursive: true);
+      });
+    }
+
+    testWidgets('sin conexión: mensaje claro', (tester) async {
+      respuestasFalsas(sinRed: true);
+      final dir = Directory.systemTemp.createTempSync('tt_disco_mb_red_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final c = await tester.runAsync(() => Catalogo.abrir(p.join(dir.path, 'Prueba.tteca')));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: DialogoDiscoMusicBrainz(catalogo: c!)),
+        ),
+      );
+      await tester.enterText(find.byKey(const ValueKey('artista')), 'Ana');
+      await tester.pump();
+      await tester.tap(enDialogo(find.text('Buscar')));
+      await tester.pumpAndSettle();
+      expect(find.text(sinConexionMB), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      c.cerrar();
+    });
+  });
+}

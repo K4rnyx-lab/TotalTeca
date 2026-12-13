@@ -806,8 +806,12 @@ Future<String?> localizarUnidad(
     final ok = await confirmar(
       context,
       'Elige dónde está la unidad',
-      'No encuentro «${u.nombre}» conectada${u.serie.isEmpty ? '' : ' (número de serie ${u.serie})'}. '
-          'Conéctala y elige su carpeta${u.rutaOrigen.isEmpty ? '' : ' «${u.rutaOrigen}»'}.',
+      u.serie.isEmpty && u.tipoSoporte == 5
+          // CD de audio añadido sin leer el disco («Buscar disco en MusicBrainz»): no hay nada con qué buscarlo.
+          ? '«${u.nombre}» se añadió sin leer el disco (por ejemplo, desde MusicBrainz), así que TotalTeca no '
+                'puede encontrarlo solo. Mete el CD en el lector y elige su unidad.'
+          : 'No encuentro «${u.nombre}» conectada${u.serie.isEmpty ? '' : ' (número de serie ${u.serie})'}. '
+                'Conéctala y elige su carpeta${u.rutaOrigen.isEmpty ? '' : ' «${u.rutaOrigen}»'}.',
       si: 'Elegir carpeta',
     );
     if (!ok || !context.mounted) return null;

@@ -1,6 +1,8 @@
 // TotalTeca 2026 – datos de los CD de audio desde MusicBrainz (título, artista, año, género,
-// pistas y código de barras). Solo se consulta con el identificador del disco; la carátula no se
-// guarda en el catálogo: se muestra desde Cover Art Archive cuando hay conexión.
+// pistas y código de barras). Con el CD en el lector se consulta por el identificador del disco;
+// sin él («Buscar disco en MusicBrainz»), por artista y álbum o por código de barras. La carátula no
+// se guarda en el catálogo: se muestra desde Cover Art Archive cuando hay conexión.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -70,6 +72,32 @@ String _genero(Map r) {
   return '';
 }
 
+/// El disco [medio] (uno de los «media» de la edición [r]) con sus pistas.
+DiscoMB _discoDesdeMedio(Map r, Map medio, int discos) {
+  final artista = _artistas(r['artist-credit']);
+  final fecha = '${r['date'] ?? (r['release-group'] as Map?)?['first-release-date'] ?? ''}';
+  return DiscoMB(
+    idEdicion: '${r['id'] ?? ''}',
+    titulo: '${r['title'] ?? ''}',
+    artista: artista,
+    anio: fecha.length >= 4 ? fecha.substring(0, 4) : '',
+    genero: _genero(r),
+    codigoBarras: '${r['barcode'] ?? ''}',
+    pais: '${r['country'] ?? ''}',
+    disco: (medio['position'] as num?)?.toInt() ?? 1,
+    discos: discos,
+    pistas: [
+      for (final t in (medio['tracks'] as List? ?? const []).whereType<Map>())
+        PistaMB(
+          numero: (t['position'] as num?)?.toInt() ?? int.tryParse('${t['number']}') ?? 0,
+          titulo: '${t['title'] ?? (t['recording'] as Map?)?['title'] ?? ''}',
+          artista: _artistas(t['artist-credit']).isEmpty ? artista : _artistas(t['artist-credit']),
+          ms: (t['length'] as num?)?.toInt() ?? ((t['recording'] as Map?)?['length'] as num?)?.toInt() ?? 0,
+        ),
+    ],
+  );
+}
+
 /// Ediciones de la respuesta de MusicBrainz a `/ws/2/discid/<id>` que contienen el disco [idDisco].
 List<DiscoMB> discosDesdeJson(Map<String, dynamic> j, String idDisco) {
   final out = <DiscoMB>[];
@@ -81,30 +109,7 @@ List<DiscoMB> discosDesdeJson(Map<String, dynamic> j, String idDisco) {
     );
     medio ??= medios.length == 1 ? medios.first : null;
     if (medio == null) continue;
-    final artista = _artistas(r['artist-credit']);
-    final fecha = '${r['date'] ?? (r['release-group'] as Map?)?['first-release-date'] ?? ''}';
-    out.add(
-      DiscoMB(
-        idEdicion: '${r['id'] ?? ''}',
-        titulo: '${r['title'] ?? ''}',
-        artista: artista,
-        anio: fecha.length >= 4 ? fecha.substring(0, 4) : '',
-        genero: _genero(r),
-        codigoBarras: '${r['barcode'] ?? ''}',
-        pais: '${r['country'] ?? ''}',
-        disco: (medio['position'] as num?)?.toInt() ?? 1,
-        discos: medios.length,
-        pistas: [
-          for (final t in (medio['tracks'] as List? ?? const []).whereType<Map>())
-            PistaMB(
-              numero: (t['position'] as num?)?.toInt() ?? int.tryParse('${t['number']}') ?? 0,
-              titulo: '${t['title'] ?? (t['recording'] as Map?)?['title'] ?? ''}',
-              artista: _artistas(t['artist-credit']).isEmpty ? artista : _artistas(t['artist-credit']),
-              ms: (t['length'] as num?)?.toInt() ?? 0,
-            ),
-        ],
-      ),
-    );
+    out.add(_discoDesdeMedio(r, medio, medios.length));
   }
   return out;
 }
@@ -116,29 +121,259 @@ class ConsultaMB {
   final String problema;
 }
 
+// --- peticiones a MusicBrainz ----------------------------------------------------------------
+
+/// Respuesta de MusicBrainz: código HTTP y cuerpo.
+typedef RespuestaMB = ({int codigo, String cuerpo});
+
+/// Hace la petición a MusicBrainz. Las pruebas lo sustituyen por respuestas escritas a mano (en el
+/// entorno de desarrollo musicbrainz.org no se puede alcanzar).
+Future<RespuestaMB> Function(Uri uri) peticionMB = _peticionRed;
+
+/// Tiempo mínimo entre dos peticiones: MusicBrainz admite una por segundo como mucho.
+Duration pausaMB = const Duration(milliseconds: 1100);
+
+const _agenteMB = 'TotalTeca/1.0.0 (catalogador de discos)';
+
+/// Sin conexión, el servidor no se encuentra o tarda demasiado.
+const sinConexionMB =
+    'No se puede conectar con MusicBrainz. Comprueba la conexión a Internet y vuelve a intentarlo dentro de un rato.';
+
+Future<RespuestaMB> _peticionRed(Uri uri) async {
+  final cliente = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+  try {
+    final pet = await cliente.getUrl(uri);
+    pet.headers
+      ..set(HttpHeaders.userAgentHeader, _agenteMB)
+      ..set(HttpHeaders.acceptHeader, 'application/json');
+    final resp = await pet.close().timeout(const Duration(seconds: 15));
+    final cuerpo = await resp.transform(utf8.decoder).join().timeout(const Duration(seconds: 30));
+    return (codigo: resp.statusCode, cuerpo: cuerpo);
+  } finally {
+    cliente.close(force: true);
+  }
+}
+
+// Cada petición reserva su turno al pedirse: empieza [pausaMB] después de la anterior como pronto (también
+// si se piden varias a la vez).
+DateTime _siguienteTurno = DateTime(2000);
+
+Future<RespuestaMB> _pedir(Uri uri) async {
+  final ahora = DateTime.now();
+  final turno = _siguienteTurno.isAfter(ahora) ? _siguienteTurno : ahora;
+  _siguienteTurno = turno.add(pausaMB);
+  final espera = turno.difference(ahora);
+  if (espera > Duration.zero) await Future<void>.delayed(espera);
+  return peticionMB(uri);
+}
+
+/// Motivo legible de una respuesta que no es 200.
+String _problemaCodigo(int codigo) => codigo == 503 || codigo == 429
+    ? 'MusicBrainz está muy ocupado ahora mismo (código $codigo). Espera unos segundos y vuelve a intentarlo.'
+    : 'MusicBrainz no respondió bien (código $codigo). Vuelve a intentarlo dentro de un rato.';
+
 /// Busca el disco en MusicBrainz. Nunca lanza: sin conexión o sin datos devuelve el motivo.
 Future<ConsultaMB> buscarEnMusicBrainz(String idDisco) async {
   if (idDisco.isEmpty) return const ConsultaMB([], 'No se pudo leer la tabla de contenidos del disco.');
-  final cliente = HttpClient()..connectionTimeout = const Duration(seconds: 8);
   try {
     final uri = Uri.https('musicbrainz.org', '/ws/2/discid/$idDisco', {
       'inc': 'recordings artist-credits release-groups genres',
       'fmt': 'json',
     });
-    final pet = await cliente.getUrl(uri);
-    pet.headers
-      ..set(HttpHeaders.userAgentHeader, 'TotalTeca/1.0.0 (catalogador de discos)')
-      ..set(HttpHeaders.acceptHeader, 'application/json');
-    final resp = await pet.close().timeout(const Duration(seconds: 15));
-    final cuerpo = await resp.transform(utf8.decoder).join();
-    if (resp.statusCode == 404) return const ConsultaMB([], 'Este disco no está en MusicBrainz.');
-    if (resp.statusCode != 200) return ConsultaMB([], 'MusicBrainz no respondió (código ${resp.statusCode}).');
-    final discos = discosDesdeJson(jsonDecode(cuerpo) as Map<String, dynamic>, idDisco);
+    final r = await _pedir(uri);
+    if (r.codigo == 404) return const ConsultaMB([], 'Este disco no está en MusicBrainz.');
+    if (r.codigo != 200) return ConsultaMB([], 'MusicBrainz no respondió (código ${r.codigo}).');
+    final discos = discosDesdeJson(jsonDecode(r.cuerpo) as Map<String, dynamic>, idDisco);
     return ConsultaMB(discos, discos.isEmpty ? 'Este disco no está en MusicBrainz.' : '');
   } catch (_) {
     return const ConsultaMB([], 'Sin conexión con MusicBrainz.');
-  } finally {
-    cliente.close(force: true);
+  }
+}
+
+// --- buscar un disco sin tenerlo en el lector --------------------------------------------------
+
+/// Una edición encontrada al buscar por artista y álbum o por código de barras (lo que trae la búsqueda,
+/// sin las pistas: esas se piden al elegirla, con [pedirEdicion]).
+class EdicionMB {
+  const EdicionMB({
+    required this.id,
+    required this.titulo,
+    required this.artista,
+    required this.fecha,
+    required this.pais,
+    required this.formato,
+    required this.pistas,
+    required this.discos,
+    required this.codigoBarras,
+    this.aclaracion = '',
+    this.sello = '',
+  });
+
+  final String id, titulo, artista, fecha, pais, codigoBarras;
+
+  /// Formato de los discos: «CD», «2×CD», «CD + DVD-Video»… ('' si MusicBrainz no lo sabe).
+  final String formato;
+
+  /// Pistas en total y número de discos de la edición.
+  final int pistas, discos;
+
+  /// Aclaración de MusicBrainz para distinguir ediciones («remasterizado», «edición de lujo»…).
+  final String aclaracion;
+
+  /// Sello discográfico (el primero).
+  final String sello;
+
+  String get anio => fecha.length >= 4 ? fecha.substring(0, 4) : '';
+
+  /// «Artista - Álbum», como se nombra el CD al leerlo.
+  String get nombre => artista.isEmpty ? titulo : '$artista - $titulo';
+
+  /// Dirección de la carátula pequeña en Cover Art Archive.
+  String get caratula => DiscoMB.caratula(id);
+
+  factory EdicionMB.desdeJson(Map r) {
+    final medios = (r['media'] as List? ?? const []).whereType<Map>().toList();
+    final sellos = (r['label-info'] as List? ?? const []).whereType<Map>();
+    return EdicionMB(
+      id: '${r['id'] ?? ''}',
+      titulo: '${r['title'] ?? ''}',
+      artista: _artistas(r['artist-credit']),
+      fecha: '${r['date'] ?? ''}',
+      pais: '${r['country'] ?? ''}',
+      formato: formatoMedios(medios),
+      pistas:
+          (r['track-count'] as num?)?.toInt() ??
+          medios.fold<int>(0, (t, m) => t + ((m['track-count'] as num?)?.toInt() ?? 0)),
+      discos: medios.length,
+      codigoBarras: '${r['barcode'] ?? ''}',
+      aclaracion: '${r['disambiguation'] ?? ''}',
+      sello: sellos
+          .map((l) => '${(l['label'] as Map?)?['name'] ?? ''}')
+          .firstWhere((x) => x.isNotEmpty, orElse: () => ''),
+    );
+  }
+}
+
+/// «CD», «2×CD», «CD + DVD-Video»… a partir de los «media» de una edición.
+String formatoMedios(List<Map> medios) {
+  final partes = <(String, int)>[];
+  for (final m in medios) {
+    final f = '${m['format'] ?? ''}'.trim();
+    final nombre = f.isEmpty ? 'Disco' : f;
+    if (partes.isNotEmpty && partes.last.$1 == nombre) {
+      partes.last = (nombre, partes.last.$2 + 1);
+    } else {
+      partes.add((nombre, 1));
+    }
+  }
+  if (partes.length == 1 && partes.first.$1 == 'Disco' && medios.every((m) => '${m['format'] ?? ''}'.isEmpty)) {
+    return '';
+  }
+  return partes.map((x) => x.$2 > 1 ? '${x.$2}×${x.$1}' : x.$1).join(' + ');
+}
+
+/// Resultado de una búsqueda: las ediciones (como mucho [limiteBusquedaMB]), cuántas hay en total y,
+/// si no hay ninguna, el motivo.
+class BusquedaMB {
+  const BusquedaMB(this.ediciones, {this.total = 0, this.problema = ''});
+  final List<EdicionMB> ediciones;
+  final int total;
+  final String problema;
+}
+
+/// Ediciones que se piden en cada búsqueda.
+const limiteBusquedaMB = 50;
+
+/// Ediciones de la respuesta de `/ws/2/release?query=…`.
+List<EdicionMB> edicionesDesdeJson(Map<String, dynamic> j) => [
+  for (final r in (j['releases'] as List? ?? const []).whereType<Map>()) EdicionMB.desdeJson(r),
+];
+
+/// Una frase para la consulta de MusicBrainz (Lucene), entre comillas.
+String _frase(String t) => '"${t.trim().replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
+
+/// Consulta por artista y álbum (cualquiera de los dos puede ir vacío, no los dos).
+String consultaArtistaAlbum(String artista, String album) => [
+  if (artista.trim().isNotEmpty) 'artist:${_frase(artista)}',
+  if (album.trim().isNotEmpty) 'release:${_frase(album)}',
+].join(' AND ');
+
+/// El código de barras solo con sus cifras (sin espacios ni guiones), o '' si no tiene ninguna.
+String limpiarCodigoBarras(String codigo) => codigo.replaceAll(RegExp(r'[^0-9A-Za-z]'), '');
+
+/// Consulta por código de barras.
+String consultaCodigoBarras(String codigo) => 'barcode:${limpiarCodigoBarras(codigo)}';
+
+/// Busca ediciones en MusicBrainz con la consulta [consulta] (ver [consultaArtistaAlbum] y
+/// [consultaCodigoBarras]). Nunca lanza: si algo falla, el motivo va en [BusquedaMB.problema].
+Future<BusquedaMB> buscarEdiciones(String consulta) async {
+  if (consulta.trim().isEmpty) return const BusquedaMB([], problema: 'Escribe qué quieres buscar.');
+  try {
+    final uri = Uri.https('musicbrainz.org', '/ws/2/release', {
+      'query': consulta,
+      'limit': '$limiteBusquedaMB',
+      'fmt': 'json',
+    });
+    final r = await _pedir(uri);
+    if (r.codigo != 200) return BusquedaMB([], problema: _problemaCodigo(r.codigo));
+    final j = jsonDecode(r.cuerpo) as Map<String, dynamic>;
+    final ediciones = edicionesDesdeJson(j);
+    return BusquedaMB(
+      ediciones,
+      total: (j['count'] as num?)?.toInt() ?? ediciones.length,
+      problema: ediciones.isEmpty ? 'MusicBrainz no tiene ningún disco que coincida con la búsqueda.' : '',
+    );
+  } on FormatException {
+    return const BusquedaMB([], problema: 'MusicBrainz respondió algo que no se entiende. Vuelve a intentarlo.');
+  } catch (_) {
+    return const BusquedaMB([], problema: sinConexionMB);
+  }
+}
+
+/// Todos los discos de la edición [r] (la respuesta de `/ws/2/release/<id>`), uno por cada «medium»,
+/// con sus pistas.
+List<DiscoMB> discosDeEdicion(Map<String, dynamic> r) {
+  final medios = (r['media'] as List? ?? const []).whereType<Map>().toList();
+  return [for (final m in medios) _discoDesdeMedio(r, m, medios.length)];
+}
+
+/// Formato de cada disco de la edición [r] («CD», «DVD-Video»…), en el orden de [discosDeEdicion].
+List<String> formatosDeEdicion(Map<String, dynamic> r) => [
+  for (final m in (r['media'] as List? ?? const []).whereType<Map>()) '${m['format'] ?? ''}',
+];
+
+/// Una edición con sus discos y pistas, o el motivo de no tenerla.
+class EdicionCompletaMB {
+  const EdicionCompletaMB(this.discos, {this.formatos = const [], this.titulos = const [], this.problema = ''});
+  final List<DiscoMB> discos;
+
+  /// Formato y título propio de cada disco («CD», «Bonus»…; '' si no tiene).
+  final List<String> formatos, titulos;
+  final String problema;
+}
+
+/// Pide a MusicBrainz la edición [id] con sus pistas, artistas y géneros. Nunca lanza.
+Future<EdicionCompletaMB> pedirEdicion(String id) async {
+  try {
+    final uri = Uri.https('musicbrainz.org', '/ws/2/release/$id', {
+      'inc': 'recordings artist-credits release-groups genres labels',
+      'fmt': 'json',
+    });
+    final r = await _pedir(uri);
+    if (r.codigo == 404) return const EdicionCompletaMB([], problema: 'Esta edición ya no está en MusicBrainz.');
+    if (r.codigo != 200) return EdicionCompletaMB([], problema: _problemaCodigo(r.codigo));
+    final j = jsonDecode(r.cuerpo) as Map<String, dynamic>;
+    final discos = discosDeEdicion(j);
+    return EdicionCompletaMB(
+      discos,
+      formatos: formatosDeEdicion(j),
+      titulos: [for (final m in (j['media'] as List? ?? const []).whereType<Map>()) '${m['title'] ?? ''}'],
+      problema: discos.isEmpty ? 'MusicBrainz no tiene la lista de pistas de esta edición.' : '',
+    );
+  } on FormatException {
+    return const EdicionCompletaMB([], problema: 'MusicBrainz respondió algo que no se entiende. Vuelve a intentarlo.');
+  } catch (_) {
+    return const EdicionCompletaMB([], problema: sinConexionMB);
   }
 }
 

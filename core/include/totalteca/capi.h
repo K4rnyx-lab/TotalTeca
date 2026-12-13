@@ -182,6 +182,12 @@ TT_API int tt_scan_update_ex(TTCatalog* c, const char* path, int64_t unit_id, co
 TT_API char* tt_scan_plan_ex(TTCatalog* c, const char* path, const char* only);
 TT_API int64_t tt_scan_add_ex(TTCatalog* c, const char* path, const char* name, int64_t group_id,
                               const char* only);
+/* Añade una unidad de CD de audio (soporte 5) sin leer ningún disco, con los datos de un disco buscado (por
+ * ejemplo, en MusicBrainz): pistas «Pista 01», «Pista 02»… (extensión cda), como al leer un CD de audio, con la
+ * duración de track_ms (milisegundos, una pista por línea, en orden) y el tamaño de su audio (75 sectores de
+ * 2352 bytes por segundo = 176 400 bytes/s). Sin número de serie ni ruta de origen: para actualizarla hay que
+ * meter el disco y elegir el lector. group_id <= 0 = sin grupo. Devuelve el id de la unidad (o -1). */
+TT_API int64_t tt_add_audio_cd(TTCatalog* c, const char* name, int64_t group_id, const char* track_ms);
 
 /* Informes. kind: "unidades", "lista", "espacio". format: "html", "csv", "txt", "rtf",
  * "xlsx", "docx", "ods", "odt". Para "lista": unit_id, folder_id (< 0 = raíz) y recursive.

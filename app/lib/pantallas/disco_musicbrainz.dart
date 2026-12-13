@@ -1,0 +1,721 @@
+// TotalTeca 2026 – «Buscar disco en MusicBrainz»: meter en un catálogo un CD de audio SIN tenerlo en el
+// lector. Se busca por artista y álbum o por código de barras, se elige la edición (y, si tiene varios
+// discos, cuáles) y se añade como unidad de CD de audio con sus pistas, duraciones y datos (título,
+// artista, álbum, año, género, edición de MusicBrainz y código de barras), igual que al leer el CD.
+// La unidad no tiene número de serie: para actualizarla o compararla hay que meter el CD y elegir el lector.
+import 'package:material_ui/material_ui.dart';
+
+import '../estado.dart';
+import '../nucleo/catalogo.dart';
+import '../nucleo/modelos.dart';
+import '../util/ayuda_raton.dart';
+import '../util/formato.dart';
+import '../util/musicbrainz.dart';
+import 'acciones.dart';
+import 'emoji.dart';
+
+/// Grupo que se propone si no se dice otro (como al leer un CD de audio).
+const grupoMusicaMB = 'Música';
+
+/// Busca un disco en MusicBrainz y lo añade a [catalogo] (por defecto, el activo) en el grupo [grupo]
+/// (si no se da, «Música», que se crea si no existe). Devuelve el id de la unidad creada (la primera,
+/// si se añaden varios discos de la misma edición) o null si se cancela o falla.
+Future<int?> anadirDiscoMusicBrainz(BuildContext context, EstadoApp estado, {Catalogo? catalogo, int? grupo}) async {
+  final c = catalogo ?? estado.catalogo;
+  if (c == null) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Abre o crea primero el catálogo en el que quieres añadir el disco.')));
+    return null;
+  }
+  final e = await showDialog<EleccionDiscoMB>(
+    context: context,
+    builder: (_) => DialogoDiscoMusicBrainz(catalogo: c, grupo: grupo),
+  );
+  if (e == null || !context.mounted) return null;
+  final ses = estado.sesiones.where((s) => identical(s.catalogo, c)).firstOrNull;
+  List<int> ids;
+  try {
+    ids = await crearUnidadesMB(c, e.discos, grupo: e.grupo, grupoNuevo: e.grupoNuevo);
+  } catch (err) {
+    if (ses != null) estado.recargarSesion(ses);
+    if (context.mounted) await mostrarError(context, err);
+    return null;
+  }
+  if (ses != null) {
+    estado.recargarSesion(ses);
+    estado.activar(ses);
+    estado.desplegarHasta(estado.rutaUnidad(ids.first));
+    estado.irA(ids.first, null);
+  }
+  if (context.mounted) {
+    final pistas = e.discos.fold<int>(0, (t, d) => t + d.disco.pistas.length);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            e.discos.length == 1
+                ? '«${e.discos.single.nombre}» añadido con ${cuenta(pistas, 'pista', 'pistas')}.'
+                : '${cuenta(e.discos.length, 'disco añadido', 'discos añadidos')} '
+                      '(${cuenta(pistas, 'pista', 'pistas')}).',
+          ),
+        ),
+      );
+  }
+  return ids.first;
+}
+
+/// Lo elegido en el diálogo: cada disco con el nombre de su unidad, y el grupo (id; null = sin grupo) o
+/// el nombre del grupo que hay que crear.
+class EleccionDiscoMB {
+  const EleccionDiscoMB(this.discos, {this.grupo, this.grupoNuevo});
+  final List<({DiscoMB disco, String nombre})> discos;
+  final int? grupo;
+  final String? grupoNuevo;
+}
+
+/// Nombre de la unidad para el disco [d] a partir del nombre base («Artista - Álbum»): si la edición tiene
+/// varios discos, con « (CD 2)» (o « (Disco 2)» si no es un CD) detrás.
+String nombreDiscoMB(String base, DiscoMB d, {String formato = 'CD'}) =>
+    d.discos <= 1 ? base : '$base (${etiquetaDiscoMB(d, formato: formato)})';
+
+/// «CD 2» (o «Disco 2» si su formato no es de CD).
+String etiquetaDiscoMB(DiscoMB d, {String formato = 'CD'}) =>
+    '${formato.isEmpty || formato.toUpperCase().contains('CD') ? 'CD' : 'Disco'} ${d.disco}';
+
+/// Crea en [c] una unidad de CD de audio por cada disco, con sus pistas y los datos de MusicBrainz, en el
+/// grupo [grupo] o en uno nuevo llamado [grupoNuevo]. Todo se deshace de una vez (Ctrl+Z); si algo falla,
+/// no queda nada a medias. Devuelve los ids de las unidades, en orden.
+Future<List<int>> crearUnidadesMB(
+  Catalogo c,
+  List<({DiscoMB disco, String nombre})> discos, {
+  int? grupo,
+  String? grupoNuevo,
+}) async {
+  if (discos.isEmpty) throw 'No hay ningún disco que añadir.';
+  final ids = <int>[];
+  var hecho = false;
+  final paso = discos.length == 1 ? 'Añadir «${discos.single.nombre}»' : 'Añadir ${discos.length} discos';
+  try {
+    await c.agrupar(paso, () {
+      var g = grupo;
+      if (grupoNuevo != null && grupoNuevo.trim().isNotEmpty) {
+        g = c.crearGrupo(grupoNuevo.trim());
+        hecho = true;
+      }
+      for (final x in discos) {
+        final id = c.anadirCdAudio(x.nombre, [for (final p in x.disco.pistas) p.ms], grupo: g);
+        hecho = true;
+        ids.add(id);
+        aplicarDiscoMB(c, id, x.disco);
+      }
+    });
+  } catch (_) {
+    if (hecho) await c.deshacer();
+    rethrow;
+  }
+  return ids;
+}
+
+/// Id del grupo «Música» del primer nivel de [grupos], si existe.
+int? grupoMusicaDe(List<Grupo> grupos) => grupos
+    .where((g) => g.padre == null && g.nombre.toLowerCase() == grupoMusicaMB.toLowerCase())
+    .map((g) => g.id)
+    .firstOrNull;
+
+/// Valores especiales del desplegable de grupo.
+const _sinGrupo = -1, _grupoNuevo = -2;
+
+class DialogoDiscoMusicBrainz extends StatefulWidget {
+  const DialogoDiscoMusicBrainz({super.key, required this.catalogo, this.grupo});
+  final Catalogo catalogo;
+  final int? grupo;
+
+  @override
+  State<DialogoDiscoMusicBrainz> createState() => _DialogoDiscoMusicBrainzState();
+}
+
+class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
+  // Paso 1: buscar y elegir la edición.
+  bool _porCodigo = false;
+  final _artista = TextEditingController(), _album = TextEditingController(), _codigo = TextEditingController();
+  bool _buscando = false;
+  BusquedaMB? _busqueda;
+  int? _elegida;
+
+  // Paso 2: discos, nombre y grupo.
+  EdicionMB? _edicion;
+  EdicionCompletaMB? _completa;
+  bool _cargando = false;
+  final Set<int> _marcados = {};
+  final _nombre = TextEditingController();
+  late final List<Grupo> _grupos = widget.catalogo.grupos();
+  late int _grupo = widget.grupo ?? grupoMusicaDe(_grupos) ?? _grupoNuevo;
+
+  /// Cada petición lleva un número: si llega la respuesta de una anterior, no se usa.
+  int _peticion = 0;
+
+  @override
+  void dispose() {
+    for (final t in [_artista, _album, _codigo, _nombre]) {
+      t.dispose();
+    }
+    super.dispose();
+  }
+
+  bool get _puedeBuscar =>
+      !_buscando && (_porCodigo ? limpiarCodigoBarras(_codigo.text).isNotEmpty : _consulta.isNotEmpty);
+
+  String get _consulta =>
+      _porCodigo ? consultaCodigoBarras(_codigo.text) : consultaArtistaAlbum(_artista.text, _album.text);
+
+  Future<void> _buscar() async {
+    if (!_puedeBuscar) return;
+    final n = ++_peticion;
+    setState(() {
+      _buscando = true;
+      _busqueda = null;
+      _elegida = null;
+    });
+    final r = await buscarEdiciones(_consulta);
+    if (!mounted || n != _peticion) return;
+    setState(() {
+      _buscando = false;
+      _busqueda = r;
+      _elegida = r.ediciones.isEmpty ? null : 0;
+    });
+  }
+
+  Future<void> _siguiente() async {
+    final b = _busqueda, i = _elegida;
+    if (b == null || i == null || i >= b.ediciones.length) return;
+    final ed = b.ediciones[i];
+    final n = ++_peticion;
+    setState(() {
+      _edicion = ed;
+      _completa = null;
+      _cargando = true;
+      _marcados.clear();
+      _nombre.text = ed.nombre;
+    });
+    final r = await pedirEdicion(ed.id);
+    if (!mounted || n != _peticion) return;
+    setState(() {
+      _cargando = false;
+      _completa = r;
+      final conPistas = [
+        for (var k = 0; k < r.discos.length; k++)
+          if (r.discos[k].pistas.isNotEmpty) k,
+      ];
+      // Se proponen los CD (si los hay); los DVD, vinilos… se pueden marcar a mano.
+      final cds = conPistas.where((k) => _esCd(r, k)).toList();
+      _marcados.addAll(cds.isNotEmpty ? cds : conPistas);
+      if (r.discos.isNotEmpty) _nombre.text = r.discos.first.nombre;
+    });
+  }
+
+  static String _formato(EdicionCompletaMB r, int k) => k < r.formatos.length ? r.formatos[k] : '';
+
+  static bool _esCd(EdicionCompletaMB r, int k) {
+    final f = _formato(r, k);
+    return f.isEmpty || f.toUpperCase().contains('CD');
+  }
+
+  void _atras() => setState(() {
+    ++_peticion;
+    _edicion = null;
+    _completa = null;
+    _cargando = false;
+  });
+
+  bool get _puedeAnadir => _completa != null && _marcados.isNotEmpty && _nombre.text.trim().isNotEmpty;
+
+  void _anadir() {
+    final r = _completa;
+    if (r == null || !_puedeAnadir) return;
+    final base = _nombre.text.trim();
+    Navigator.pop(
+      context,
+      EleccionDiscoMB(
+        [
+          for (final k in _marcados.toList()..sort())
+            (disco: r.discos[k], nombre: nombreDiscoMB(base, r.discos[k], formato: _formato(r, k))),
+        ],
+        grupo: _grupo >= 0 ? _grupo : null,
+        grupoNuevo: _grupo == _grupoNuevo ? grupoMusicaMB : null,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final tam = MediaQuery.sizeOf(context);
+    final paso2 = _edicion != null;
+    return Dialog(
+      insetPadding: const EdgeInsets.all(20),
+      child: SizedBox(
+        width: (tam.width - 40).clamp(0, 900).toDouble(),
+        height: (tam.height - 40).clamp(0, 720).toDouble(),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Icono(Icons.album_outlined),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      paso2 ? 'Añadir «${_edicion!.nombre}»' : 'Buscar disco en MusicBrainz',
+                      style: t.titleLarge,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Expanded(child: paso2 ? _paso2(context) : _paso1(context)),
+              const SizedBox(height: 10),
+              OverflowBar(
+                alignment: MainAxisAlignment.end,
+                overflowAlignment: OverflowBarAlignment.end,
+                spacing: 8,
+                children: [
+                  if (paso2)
+                    AyudaRaton(
+                      mensaje: 'Volver a los resultados de la búsqueda',
+                      child: TextButton.icon(
+                        onPressed: _atras,
+                        icon: const Icono(Icons.arrow_back),
+                        label: const Text('Atrás'),
+                      ),
+                    ),
+                  AyudaRaton(
+                    mensaje: 'Cerrar sin añadir nada (Esc)',
+                    child: TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+                  ),
+                  if (!paso2)
+                    AyudaRaton(
+                      mensaje: 'Ver las pistas y los discos de la edición elegida (o doble clic en ella)',
+                      child: FilledButton.icon(
+                        onPressed: _elegida == null ? null : _siguiente,
+                        icon: const Icono(Icons.arrow_forward),
+                        label: const Text('Siguiente'),
+                      ),
+                    )
+                  else
+                    AyudaRaton(
+                      mensaje: 'Añadir al catálogo el disco con sus pistas y sus datos, sin leerlo del lector',
+                      child: FilledButton.icon(
+                        onPressed: _puedeAnadir ? _anadir : null,
+                        icon: const Icono(Icons.add),
+                        label: const Text('Añadir'),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // --- paso 1 ---------------------------------------------------------------------------------------
+
+  Widget _paso1(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final b = _busqueda;
+    final cabecera = <Widget>[
+      const Text(
+        'Para añadir un CD de audio sin tenerlo en el lector: búscalo, elige la edición y se añade con sus '
+        'pistas, duraciones y datos, como si lo hubieras leído.',
+      ),
+      const SizedBox(height: 10),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: false, icon: Icono(Icons.person_search_outlined), label: Text('Artista y álbum')),
+            ButtonSegment(value: true, icon: Icono(Icons.qr_code_2), label: Text('Código de barras')),
+          ],
+          selected: {_porCodigo},
+          onSelectionChanged: (v) => setState(() => _porCodigo = v.first),
+        ),
+      ),
+      const SizedBox(height: 10),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          if (_porCodigo)
+            Expanded(
+              child: TextField(
+                key: const ValueKey('codigo'),
+                controller: _codigo,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Código de barras (EAN o UPC)',
+                  hintText: 'El número que hay bajo las barras, en la parte de atrás',
+                  isDense: true,
+                ),
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _buscar(),
+              ),
+            )
+          else ...[
+            Expanded(
+              child: TextField(
+                key: const ValueKey('artista'),
+                controller: _artista,
+                autofocus: true,
+                decoration: const InputDecoration(labelText: 'Artista', isDense: true),
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _buscar(),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                key: const ValueKey('album'),
+                controller: _album,
+                decoration: const InputDecoration(labelText: 'Álbum', isDense: true),
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _buscar(),
+              ),
+            ),
+          ],
+          const SizedBox(width: 8),
+          AyudaRaton(
+            mensaje: _porCodigo ? 'Buscar en MusicBrainz las ediciones con este código de barras (Intro)' : 'Buscar en MusicBrainz los discos de este artista y con este título (basta con uno de los dos) (Intro)',
+            child: FilledButton.icon(
+              onPressed: _puedeBuscar ? _buscar : null,
+              icon: const Icono(Icons.search),
+              label: const Text('Buscar'),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      if (_buscando)
+        const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: LinearProgressIndicator())
+      else if (b != null && b.problema.isNotEmpty)
+        Text(b.problema, style: TextStyle(color: b.ediciones.isEmpty && b.total == 0 ? cs.error : null))
+      else if (b != null)
+        Text(
+          b.total > b.ediciones.length
+              ? 'MusicBrainz tiene ${miles(b.total)} ediciones que coinciden; aquí van las '
+                    '${b.ediciones.length} que más se parecen. Si no está la tuya, afina la búsqueda.'
+              : '${cuenta(b.ediciones.length, 'edición encontrada', 'ediciones encontradas')}. '
+                    'Elige la tuya (fíjate en el año, el país y el número de pistas).',
+          style: t.bodySmall,
+        ),
+      const SizedBox(height: 4),
+    ];
+    final filas = [for (var i = 0; i < (b?.ediciones.length ?? 0); i++) _fila(context, i, b!.ediciones[i])];
+    return LayoutBuilder(
+      builder: (context, cons) {
+        // Con poco alto, todo se desplaza junto; si no, la lista de resultados se desplaza sola.
+        if (cons.maxHeight < 330) {
+          return ListView(children: [...cabecera, ...filas]);
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ...cabecera,
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border.all(color: cs.outlineVariant),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: filas.isEmpty ? const SizedBox() : Scrollbar(child: ListView(primary: true, children: filas)),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _fila(BuildContext context, int i, EdicionMB e) {
+    final cs = Theme.of(context).colorScheme;
+    final elegida = i == _elegida;
+    final detalles = [
+      if (e.fecha.isNotEmpty) fechaIsoLegible(e.fecha),
+      if (e.pais.isNotEmpty) e.pais,
+      if (e.formato.isNotEmpty) e.formato,
+      if (e.pistas > 0) cuenta(e.pistas, 'pista', 'pistas'),
+      if (e.sello.isNotEmpty) e.sello,
+      if (e.codigoBarras.isNotEmpty) 'código ${e.codigoBarras}',
+    ].join(' · ');
+    return Material(
+      color: elegida ? cs.secondaryContainer : Colors.transparent,
+      child: InkWell(
+        onTap: () => setState(() => _elegida = i),
+        onDoubleTap: () {
+          setState(() => _elegida = i);
+          _siguiente();
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            children: [
+              _Caratula(e.caratula, lado: 48),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      [e.nombre, if (e.aclaracion.isNotEmpty) '(${e.aclaracion})'].join(' '),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (detalles.isNotEmpty) Text(detalles, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // --- paso 2 ---------------------------------------------------------------------------------------
+
+  Widget _paso2(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final ed = _edicion!;
+    final r = _completa;
+    if (_cargando || r == null) {
+      return const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [CircularProgressIndicator(), SizedBox(height: 10), Text('Pidiendo las pistas a MusicBrainz…')],
+        ),
+      );
+    }
+    if (r.discos.isEmpty) {
+      return ListView(
+        children: [
+          Text(r.problema, style: TextStyle(color: cs.error)),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: _siguiente,
+              icon: const Icono(Icons.refresh),
+              label: const Text('Volver a intentarlo'),
+            ),
+          ),
+        ],
+      );
+    }
+    final primero = r.discos.first;
+    final datos = [
+      ('Artista', primero.artista),
+      ('Álbum', primero.titulo),
+      ('Año', primero.anio),
+      ('Género', primero.genero),
+      ('País', primero.pais),
+      ('Formato', ed.formato),
+      ('Sello', ed.sello),
+      ('Código de barras', primero.codigoBarras),
+    ].where((x) => x.$2.isNotEmpty);
+    final varios = r.discos.length > 1;
+    final marcados = _marcados.toList()..sort();
+    final sinDuracion = marcados.any((k) => r.discos[k].pistas.any((p) => p.ms <= 0));
+    return Scrollbar(
+      child: ListView(
+        primary: true,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Caratula(ed.caratula, lado: 120),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (k, v) in datos)
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: '$k: ',
+                              style: const TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                            TextSpan(text: v),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (varios) ...[
+            const SizedBox(height: 12),
+            Text('Esta edición tiene ${r.discos.length} discos: marca los que quieres añadir', style: t.titleSmall),
+            Text('Cada uno se añade como una unidad aparte.', style: t.bodySmall),
+            for (var k = 0; k < r.discos.length; k++)
+              CheckboxListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _marcados.contains(k),
+                onChanged: r.discos[k].pistas.isEmpty
+                    ? null
+                    : (v) => setState(() => v == true ? _marcados.add(k) : _marcados.remove(k)),
+                title: Text(
+                  [
+                    etiquetaDiscoMB(r.discos[k], formato: _formato(r, k)),
+                    if (_formato(r, k).isNotEmpty && !_formato(r, k).toUpperCase().contains('CD')) _formato(r, k),
+                    if (k < r.titulos.length && r.titulos[k].isNotEmpty) '«${r.titulos[k]}»',
+                    r.discos[k].pistas.isEmpty
+                        ? 'sin lista de pistas en MusicBrainz'
+                        : cuenta(r.discos[k].pistas.length, 'pista', 'pistas'),
+                    if (r.discos[k].pistas.isNotEmpty) _duracionTotal(r.discos[k]),
+                  ].join(' · '),
+                ),
+              ),
+          ],
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('nombre'),
+            controller: _nombre,
+            decoration: InputDecoration(
+              labelText: 'Nombre de la unidad',
+              helperText: varios ? 'A cada disco se le añade « (CD 1)», « (CD 2)»… detrás.' : null,
+              isDense: true,
+            ),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _anadir(),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<int>(
+            initialValue: _grupo,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Grupo', isDense: true),
+            items: [
+              const DropdownMenuItem(value: _sinGrupo, child: Text('Sin grupo')),
+              if (grupoMusicaDe(_grupos) == null)
+                const DropdownMenuItem(value: _grupoNuevo, child: Text('$grupoMusicaMB (grupo nuevo)')),
+              for (final (g, nivel) in _gruposEnOrden())
+                DropdownMenuItem(
+                  value: g.id,
+                  child: Padding(
+                    padding: EdgeInsets.only(left: 16.0 * nivel),
+                    child: Text(g.nombre, overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+            ],
+            onChanged: (v) => setState(() => _grupo = v ?? _grupo),
+          ),
+          const SizedBox(height: 14),
+          Text('Pistas', style: t.titleSmall),
+          for (final k in marcados) ...[
+            if (varios)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  nombreDiscoMB(_nombre.text.trim(), r.discos[k], formato: _formato(r, k)),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            for (final p in r.discos[k].pistas) _pista(p, r.discos[k]),
+          ],
+          if (marcados.isEmpty) const Text('Marca al menos un disco.'),
+          const SizedBox(height: 10),
+          if (sinDuracion)
+            Text(
+              'Algunas pistas no tienen duración en MusicBrainz: se añaden con duración 0.',
+              style: TextStyle(color: cs.error),
+            ),
+          Text(
+            'Se añade sin leer el disco, así que no tiene número de serie: para actualizarlo o compararlo más '
+            'adelante, mete el CD en el lector y elígelo cuando TotalTeca lo pida.',
+            style: t.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Grupos del catálogo en orden de árbol, con su nivel (0 = primer nivel).
+  List<(Grupo, int)> _gruposEnOrden() {
+    final out = <(Grupo, int)>[];
+    void hijos(int? padre, int nivel) {
+      final l = _grupos.where((g) => g.padre == padre).toList()
+        ..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+      for (final g in l) {
+        out.add((g, nivel));
+        if (nivel < 20) hijos(g.id, nivel + 1);
+      }
+    }
+
+    hijos(null, 0);
+    return out;
+  }
+
+  static String _duracionTotal(DiscoMB d) => duracionLegible(d.pistas.fold<int>(0, (t, p) => t + p.ms));
+
+  Widget _pista(PistaMB p, DiscoMB d) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 1),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(width: 30, child: Text(p.numero.toString().padLeft(2, '0'))),
+        Expanded(
+          child: Text(
+            p.artista.isNotEmpty && p.artista != d.artista ? '${p.titulo} — ${p.artista}' : p.titulo,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(p.ms > 0 ? duracionLegible(p.ms) : '—'),
+      ],
+    ),
+  );
+}
+
+/// Carátula pequeña desde Cover Art Archive (sin conexión o sin carátula, un icono de disco).
+class _Caratula extends StatelessWidget {
+  const _Caratula(this.url, {required this.lado});
+  final String url;
+  final double lado;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final hueco = Container(
+      color: cs.surfaceContainerHighest,
+      alignment: Alignment.center,
+      child: Icono(Icons.album, size: lado * 0.6, color: cs.onSurfaceVariant),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: SizedBox.square(
+        dimension: lado,
+        child: Image.network(
+          url,
+          fit: BoxFit.cover,
+          cacheWidth: lado > 60 ? 250 : 96,
+          errorBuilder: (_, _, _) => hueco,
+          loadingBuilder: (_, hijo, progreso) => progreso == null ? hijo : hueco,
+        ),
+      ),
+    );
+  }
+}

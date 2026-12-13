@@ -796,6 +796,18 @@ class Catalogo {
     return id;
   }
 
+  /// Añade un CD de audio sin leer el disco (con los datos buscados en MusicBrainz): pistas «Pista 01»…
+  /// con la duración de [duracionesMs] y el tamaño de su audio (176 400 bytes por segundo), sin número de
+  /// serie ni ruta de origen. Devuelve el id de la unidad nueva.
+  int anadirCdAudio(String nombre, List<int> duracionesMs, {int? grupo}) {
+    _comprobarLibre();
+    _paso('Añadir «$nombre»');
+    final id = conCadenas([nombre, duracionesMs.join('\n')], (s) => _n.addAudioCd(_ptr, s[0], grupo ?? -1, s[1]));
+    if (id < 0) throw ErrorNucleo(_n.ultimoError());
+    _cambio();
+    return id;
+  }
+
   /// Vuelve a leer la ruta y sustituye el contenido de la unidad. Con [solo], lee esas carpetas
   /// (vacío = toda la unidad) y la unidad las recuerda; sin él, las que ya tenía.
   Future<void> actualizarUnidad(String ruta, int unidad, {List<String>? solo}) async {

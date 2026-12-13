@@ -1080,6 +1080,46 @@ int64_t tt_scan_add_ex(TTCatalog* c, const char* path, const char* name, int64_t
     }
 }
 
+int64_t tt_add_audio_cd(TTCatalog* c, const char* name, int64_t group_id, const char* track_ms) {
+    if (!check(c)) return -1;
+    try {
+        g_error.clear();
+        totalteca::ScanResult s;
+        s.volume.media_type = 5;
+        std::istringstream in(track_ms ? track_ms : "");
+        std::string linea;
+        int n = 0;
+        while (std::getline(in, linea)) {
+            while (!linea.empty() && std::isspace(static_cast<unsigned char>(linea.back()))) linea.pop_back();
+            if (linea.empty()) continue;
+            char* fin = nullptr;
+            const long long ms = std::strtoll(linea.c_str(), &fin, 10);
+            if (fin == linea.c_str() || *fin || ms < 0) throw std::runtime_error("Duración de pista no válida: " + linea);
+            // Como al leer el disco: sectores de 1/75 s, de 2352 bytes cada uno.
+            totalteca::AudioTrack a;
+            a.number = ++n;
+            a.sectors = (static_cast<int64_t>(ms) * 75 + 500) / 1000;
+            char nombre[32];
+            std::snprintf(nombre, sizeof nombre, "Pista %02d", a.number);
+            totalteca::ScannedEntry se;
+            se.rel_path = nombre;
+            se.size = a.bytes();
+            se.duration_ms = ms;
+            se.ext = "cda";
+            s.entries.push_back(std::move(se));
+        }
+        if (s.entries.empty()) throw std::runtime_error("El disco no tiene pistas.");
+        const std::string n_unidad = name && *name ? name : "CD de audio";
+        auto id = totalteca::add_scan_as_unit(*c->cat, s, n_unidad,
+                                              group_id > 0 ? std::optional<int64_t>(group_id) : std::nullopt);
+        if (group_id > 0) tocar_grupo(c->cat->handle(), group_id);
+        return id;
+    } catch (const std::exception& e) {
+        g_error = e.what();
+        return -1;
+    }
+}
+
 int tt_scan_update(TTCatalog* c, const char* path, int64_t unit_id) { return tt_scan_update_ex(c, path, unit_id, nullptr); }
 
 int tt_scan_update_ex(TTCatalog* c, const char* path, int64_t unit_id, const char* only) {
