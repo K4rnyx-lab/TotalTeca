@@ -2,6 +2,7 @@
 #include "totalteca/ruta.hpp"
 #include "totalteca/report.hpp"
 #include "totalteca/zipwriter.hpp"
+#include "totalteca/text.hpp"
 
 #include <sqlite3.h>
 
@@ -332,14 +333,10 @@ ReportTable report_units(Catalog& cat, const UnitsReportOptions& opt, const Text
     // Ordenadas por grupo (los grupos por nombre y «Sin grupo» al final): el nombre del grupo solo se pone en su
     // primera fila y, antes, al ir por nombre de unidad, una fila en blanco parecía del grupo de la anterior.
     auto unidades = cat.units();
-    auto minus = [](std::string x) {
-        for (auto& c : x) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        return x;
-    };
     std::stable_sort(unidades.begin(), unidades.end(), [&](const Unit& a, const Unit& b) {
         const bool ga = unit_group.count(a.id), gb = unit_group.count(b.id);
         if (ga != gb) return ga;
-        return ga && minus(unit_group[a.id]) < minus(unit_group[b.id]);
+        return ga && natural_less(unit_group[a.id], unit_group[b.id]);
     });
     for (auto& u : unidades) {
         if (opt.group_id && !allowed.count(u.id)) continue;
@@ -409,10 +406,7 @@ ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOp
     auto sort_level = [](std::vector<const Entry*>& v) {
         std::sort(v.begin(), v.end(), [](const Entry* a, const Entry* b) {
             if (a->is_dir != b->is_dir) return a->is_dir;  // carpetas primero, como CD Bank
-            std::string la = a->name, lb = b->name;
-            for (auto& c : la) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-            for (auto& c : lb) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-            return la < lb;
+            return natural_less(a->name, b->name);
         });
     };
     std::set<int64_t> only(opt.only_ids.begin(), opt.only_ids.end());
@@ -505,10 +499,6 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
     t.right_align.insert(t.right_align.end(), {true, false, false});
     const size_t col_size = opt.tree ? 1 : 2;
 
-    auto lower = [](std::string s) {
-        for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        return s;
-    };
     int64_t nfiles = 0, nfolders = 0, total = 0;
 
     // Añade una fila; devuelve su posición (para poner luego el tamaño de los contenedores).
@@ -544,7 +534,7 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
             else top_groups.push_back(&g);
         }
         auto by_name = [&](std::vector<const Group*>& v) {
-            std::sort(v.begin(), v.end(), [&](const Group* a, const Group* b) { return lower(a->name) < lower(b->name); });
+            std::sort(v.begin(), v.end(), [&](const Group* a, const Group* b) { return natural_less(a->name, b->name); });
         };
         by_name(top_groups);
         for (auto& [k, v] : subgroups) by_name(v);
@@ -564,8 +554,8 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
         }
         auto sort_units = [&](std::vector<int64_t>& v) {
             std::sort(v.begin(), v.end(), [&](int64_t a, int64_t b) {
-                return lower(unit_by_id.count(a) ? unit_by_id[a]->name : "") <
-                       lower(unit_by_id.count(b) ? unit_by_id[b]->name : "");
+                return natural_less(unit_by_id.count(a) ? unit_by_id[a]->name : "",
+                                    unit_by_id.count(b) ? unit_by_id[b]->name : "");
             });
         };
         auto unit_of_entry = [&](int64_t entry_id) -> int64_t {
@@ -599,7 +589,7 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
             auto ordenar = [&](std::vector<const Entry*>& v) {
                 std::sort(v.begin(), v.end(), [&](const Entry* x, const Entry* y) {
                     if (x->is_dir != y->is_dir) return x->is_dir;
-                    return lower(x->name) < lower(y->name);
+                    return natural_less(x->name, y->name);
                 });
             };
             ordenar(a.roots);
@@ -759,18 +749,20 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
                 Arbol& a = arbol(u);
                 if (!a.by_id.count(id)) continue;
                 // Orden como en el Explorador: en cada nivel, primero las carpetas y luego los archivos.
-                std::string orden = std::string(a.by_id[id]->is_dir ? "0" : "1") + lower(a.by_id[id]->name);
+                // (Las marcas de carpeta/archivo no son cifras, para no juntarse con un número del nombre.)
+                std::string orden = std::string(a.by_id[id]->is_dir ? "\x02" : "\x03") + a.by_id[id]->name;
                 for (auto p = a.by_id[id]->parent_id; p && a.by_id.count(*p); p = a.by_id[*p]->parent_id)
-                    orden = "0" + lower(a.by_id[*p]->name) + std::string(1, '\x01') + orden;
+                    orden = "\x02" + a.by_id[*p]->name + std::string(1, '\x01') + orden;
                 lista.push_back({u, orden, id});
             }
             std::stable_sort(lista.begin(), lista.end(), [&](const Suelta& x, const Suelta& y) {
                 if (x.unit != y.unit) {
-                    auto nx = unit_by_id.count(x.unit) ? lower(unit_by_id[x.unit]->name) : "";
-                    auto ny = unit_by_id.count(y.unit) ? lower(unit_by_id[y.unit]->name) : "";
-                    return nx != ny ? nx < ny : x.unit < y.unit;
+                    auto nx = unit_by_id.count(x.unit) ? unit_by_id[x.unit]->name : "";
+                    auto ny = unit_by_id.count(y.unit) ? unit_by_id[y.unit]->name : "";
+                    const int r = natural_compare(nx, ny);
+                    return r != 0 ? r < 0 : x.unit < y.unit;
                 }
-                return x.orden < y.orden;
+                return natural_less(x.orden, y.orden);
             });
             int64_t unidad_abierta = 0;
             size_t r_unidad = 0;

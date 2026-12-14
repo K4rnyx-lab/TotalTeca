@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
+import 'formato.dart';
 import 'vigilante_unidades.dart';
 
 /// Una unidad conectada: con su volumen (si tiene sistema de archivos) y, si es un lector
@@ -95,7 +96,7 @@ class Conectadas extends ChangeNotifier {
         return [
           for (final r in todas)
             UnidadConectada(r, raices.contains(r) ? Catalogo.volumen(r) : null, lectores[r.toUpperCase()]),
-        ]..sort((a, b) => a.raiz.toLowerCase().compareTo(b.raiz.toLowerCase()));
+        ]..sort((a, b) => compararNombres(a.raiz, b.raiz));
       });
       final antes = {for (final u in lista) u.raiz: u};
       final ahora = {for (final u in nueva) u.raiz: u};

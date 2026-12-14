@@ -12,6 +12,7 @@ import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import '../util/musicbrainz.dart';
 import 'acciones.dart';
+import 'destino.dart' show grupoConNombre;
 import 'emoji.dart';
 
 /// Grupo que se propone si no se dice otro (como al leer un CD de audio).
@@ -75,7 +76,7 @@ class EleccionDiscoMB {
   final String? grupoNuevo;
 }
 
-/// Nombre de la unidad para el disco [d] a partir del nombre base («Artista - Álbum»): si la edición tiene
+/// Nombre de la unidad para el disco [d] a partir del nombre base («Artista - Álbum - Año»): si la edición tiene
 /// varios discos, con « (CD 2)» (o « (Disco 2)» si no es un CD) detrás.
 String nombreDiscoMB(String base, DiscoMB d, {String formato = 'CD'}) =>
     d.discos <= 1 ? base : '$base (${etiquetaDiscoMB(d, formato: formato)})';
@@ -101,8 +102,12 @@ Future<List<int>> crearUnidadesMB(
     await c.agrupar(paso, () {
       var g = grupo;
       if (grupoNuevo != null && grupoNuevo.trim().isNotEmpty) {
-        g = c.crearGrupo(grupoNuevo.trim());
-        hecho = true;
+        // Si ya hay un grupo de primer nivel con ese nombre, se usa ese (no se crea otro igual).
+        g = grupoConNombre(c, null, grupoNuevo.trim());
+        if (g == null) {
+          g = c.crearGrupo(grupoNuevo.trim());
+          hecho = true;
+        }
       }
       for (final x in discos) {
         final id = c.anadirCdAudio(x.nombre, [for (final p in x.disco.pistas) p.ms], grupo: g);
@@ -124,8 +129,9 @@ int? grupoMusicaDe(List<Grupo> grupos) => grupos
     .map((g) => g.id)
     .firstOrNull;
 
-/// Valores especiales del desplegable de grupo.
-const _sinGrupo = -1, _grupoNuevo = -2;
+/// Valores especiales del desplegable de grupo: sin grupo, «Música» (si aún no existe) y un grupo nuevo
+/// con el nombre que se escriba.
+const _sinGrupo = -1, _grupoNuevo = -2, _grupoOtro = -3;
 
 class DialogoDiscoMusicBrainz extends StatefulWidget {
   const DialogoDiscoMusicBrainz({super.key, required this.catalogo, this.grupo});
@@ -150,6 +156,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   bool _cargando = false;
   final Set<int> _marcados = {};
   final _nombre = TextEditingController();
+  final _nombreGrupo = TextEditingController();
   late final List<Grupo> _grupos = widget.catalogo.grupos();
   late int _grupo = widget.grupo ?? grupoMusicaDe(_grupos) ?? _grupoNuevo;
 
@@ -158,7 +165,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
 
   @override
   void dispose() {
-    for (final t in [_artista, _album, _codigo, _nombre]) {
+    for (final t in [_artista, _album, _codigo, _nombre, _nombreGrupo]) {
       t.dispose();
     }
     super.dispose();
@@ -197,7 +204,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
       _completa = null;
       _cargando = true;
       _marcados.clear();
-      _nombre.text = ed.nombre;
+      _nombre.text = ed.nombreUnidad;
     });
     final r = await pedirEdicion(ed.id);
     if (!mounted || n != _peticion) return;
@@ -211,7 +218,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
       // Se proponen los CD (si los hay); los DVD, vinilos… se pueden marcar a mano.
       final cds = conPistas.where((k) => _esCd(r, k)).toList();
       _marcados.addAll(cds.isNotEmpty ? cds : conPistas);
-      if (r.discos.isNotEmpty) _nombre.text = r.discos.first.nombre;
+      if (r.discos.isNotEmpty) _nombre.text = r.discos.first.nombreUnidad;
     });
   }
 
@@ -229,7 +236,11 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     _cargando = false;
   });
 
-  bool get _puedeAnadir => _completa != null && _marcados.isNotEmpty && _nombre.text.trim().isNotEmpty;
+  bool get _puedeAnadir =>
+      _completa != null &&
+      _marcados.isNotEmpty &&
+      _nombre.text.trim().isNotEmpty &&
+      (_grupo != _grupoOtro || _nombreGrupo.text.trim().isNotEmpty);
 
   void _anadir() {
     final r = _completa;
@@ -243,7 +254,11 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
             (disco: r.discos[k], nombre: nombreDiscoMB(base, r.discos[k], formato: _formato(r, k))),
         ],
         grupo: _grupo >= 0 ? _grupo : null,
-        grupoNuevo: _grupo == _grupoNuevo ? grupoMusicaMB : null,
+        grupoNuevo: switch (_grupo) {
+          _grupoNuevo => grupoMusicaMB,
+          _grupoOtro => _nombreGrupo.text.trim(),
+          _ => null,
+        },
       ),
     );
   }
@@ -604,6 +619,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<int>(
+            key: const ValueKey('grupo'),
             initialValue: _grupo,
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Grupo', isDense: true),
@@ -619,9 +635,25 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                     child: Text(g.nombre, overflow: TextOverflow.ellipsis),
                   ),
                 ),
+              const DropdownMenuItem(value: _grupoOtro, child: Text('Grupo nuevo…')),
             ],
             onChanged: (v) => setState(() => _grupo = v ?? _grupo),
           ),
+          if (_grupo == _grupoOtro) ...[
+            const SizedBox(height: 8),
+            TextField(
+              key: const ValueKey('nombreGrupo'),
+              controller: _nombreGrupo,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Nombre del grupo nuevo',
+                helperText: 'Se crea en el primer nivel del catálogo (si ya hay uno con ese nombre, se usa ese).',
+                isDense: true,
+              ),
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _anadir(),
+            ),
+          ],
           const SizedBox(height: 14),
           Text('Pistas', style: t.titleSmall),
           for (final k in marcados) ...[
@@ -633,7 +665,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
-            for (final p in r.discos[k].pistas) _pista(p, r.discos[k]),
+            for (final p in r.discos[k].pistas) _filaPista(p, r.discos[k]),
           ],
           if (marcados.isEmpty) const Text('Marca al menos un disco.'),
           const SizedBox(height: 10),
@@ -656,8 +688,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   List<(Grupo, int)> _gruposEnOrden() {
     final out = <(Grupo, int)>[];
     void hijos(int? padre, int nivel) {
-      final l = _grupos.where((g) => g.padre == padre).toList()
-        ..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+      final l = _grupos.where((g) => g.padre == padre).toList()..sort((a, b) => compararNombres(a.nombre, b.nombre));
       for (final g in l) {
         out.add((g, nivel));
         if (nivel < 20) hijos(g.id, nivel + 1);
@@ -669,25 +700,6 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   }
 
   static String _duracionTotal(DiscoMB d) => duracionLegible(d.pistas.fold<int>(0, (t, p) => t + p.ms));
-
-  Widget _pista(PistaMB p, DiscoMB d) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 1),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(width: 30, child: Text(p.numero.toString().padLeft(2, '0'))),
-        Expanded(
-          child: Text(
-            p.artista.isNotEmpty && p.artista != d.artista ? '${p.titulo} — ${p.artista}' : p.titulo,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(p.ms > 0 ? duracionLegible(p.ms) : '—'),
-      ],
-    ),
-  );
 }
 
 /// Carátula pequeña desde Cover Art Archive (sin conexión o sin carátula, un icono de disco).
@@ -719,3 +731,118 @@ class _Caratula extends StatelessWidget {
     );
   }
 }
+
+/// Qué se decidió al ver los datos de un disco leído en el lector ([verDatosDiscoMB]).
+enum RespuestaDatosMB { anadir, otraEdicion, noAnadir }
+
+/// Muestra los datos de MusicBrainz de un disco que está en el lector (carátula, artista, álbum, año,
+/// pistas…) SIN añadir nada (pedido por el usuario): con [anadir] (p. ej. «Añadir a la sesión rápida»),
+/// ofrece añadirlo; con [otraEdicion], volver a elegir la edición. Cerrar = no añadirlo.
+Future<RespuestaDatosMB> verDatosDiscoMB(
+  BuildContext context,
+  DiscoMB d, {
+  String? anadir,
+  bool otraEdicion = false,
+}) async {
+  final t = Theme.of(context).textTheme;
+  final datos = [
+    ('Artista', d.artista),
+    ('Álbum', d.titulo),
+    ('Año', d.anio),
+    ('Género', d.genero),
+    ('País', d.pais),
+    if (d.discos > 1) ('Disco', '${d.disco} de ${d.discos}'),
+    ('Código de barras', d.codigoBarras),
+    ('Pistas', '${d.pistas.length} (${duracionLegible(d.pistas.fold<int>(0, (t, p) => t + p.ms))})'),
+  ].where((x) => x.$2.isNotEmpty);
+  final r = await showDialog<RespuestaDatosMB>(
+    context: context,
+    builder: (dc) => AlertDialog(
+      scrollable: true,
+      title: Text(d.nombre, maxLines: 2, overflow: TextOverflow.ellipsis),
+      content: SizedBox(
+        width: 620,
+        child: SelectionArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _Caratula(DiscoMB.caratula(d.idEdicion), lado: 120),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final (k, v) in datos)
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: '$k: ',
+                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                                TextSpan(text: v),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text('Pistas', style: t.titleSmall),
+              for (final p in d.pistas) _filaPista(p, d),
+              const SizedBox(height: 10),
+              Text(
+                anadir == null
+                    ? 'Datos de MusicBrainz: todavía no se ha añadido nada.'
+                    : 'Datos de MusicBrainz: todavía no se ha añadido nada. Si lo añades, TotalTeca lee el disco '
+                          'y pone estos datos en sus pistas.',
+                style: t.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        if (otraEdicion)
+          AyudaRaton(
+            mensaje: 'Volver a la lista de ediciones de este disco',
+            child: TextButton.icon(
+              onPressed: () => Navigator.pop(dc, RespuestaDatosMB.otraEdicion),
+              icon: const Icono(Icons.arrow_back),
+              label: const Text('Otra edición'),
+            ),
+          ),
+        TextButton(
+          onPressed: () => Navigator.pop(dc, RespuestaDatosMB.noAnadir),
+          child: Text(anadir == null ? 'Cerrar' : 'No añadirlo'),
+        ),
+        if (anadir != null)
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(dc, RespuestaDatosMB.anadir),
+            icon: const Icono(Icons.add),
+            label: Text(anadir),
+          ),
+      ],
+    ),
+  );
+  return r ?? RespuestaDatosMB.noAnadir;
+}
+
+Widget _filaPista(PistaMB p, DiscoMB d) => Padding(
+  padding: const EdgeInsets.symmetric(vertical: 1),
+  child: Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SizedBox(width: 30, child: Text(p.numero.toString().padLeft(2, '0'))),
+      Expanded(child: Text(p.artista.isNotEmpty && p.artista != d.artista ? '${p.titulo} — ${p.artista}' : p.titulo)),
+      const SizedBox(width: 8),
+      Text(p.ms > 0 ? duracionLegible(p.ms) : '—'),
+    ],
+  ),
+);

@@ -1,6 +1,8 @@
 // TotalTeca 2026 – utilidades de texto, tamaños y fechas.
 #include "totalteca/text.hpp"
 
+#include <sqlite3.h>
+
 #include <cctype>
 #include <cmath>
 #include <cstdio>
@@ -80,6 +82,46 @@ std::string human_size(int64_t bytes, SizeBase base, const NumberFormat& nf) {
     for (auto& ch : s)
         if (ch == '.') ch = nf.decimal_sep;
     return s + " " + kUnits[u];
+}
+
+int natural_compare(std::string_view a, std::string_view b) {
+    auto digit = [](char c) { return c >= '0' && c <= '9'; };
+    auto low = [](char c) { return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c; };
+    size_t i = 0, j = 0;
+    while (i < a.size() && j < b.size()) {
+        if (digit(a[i]) && digit(b[j])) {
+            // Números: sin los ceros de delante, el más largo es mayor; si igual de largos, cifra a cifra.
+            size_t ia = i, jb = j;
+            while (ia < a.size() && a[ia] == '0') ++ia;
+            while (jb < b.size() && b[jb] == '0') ++jb;
+            size_t ea = ia, eb = jb;
+            while (ea < a.size() && digit(a[ea])) ++ea;
+            while (eb < b.size() && digit(b[eb])) ++eb;
+            if (ea - ia != eb - jb) return ea - ia < eb - jb ? -1 : 1;
+            for (size_t k = 0; k < ea - ia; ++k)
+                if (a[ia + k] != b[jb + k]) return a[ia + k] < b[jb + k] ? -1 : 1;
+            i = ea;
+            j = eb;
+            continue;
+        }
+        const unsigned char ca = static_cast<unsigned char>(low(a[i])), cb = static_cast<unsigned char>(low(b[j]));
+        if (ca != cb) return ca < cb ? -1 : 1;
+        ++i;
+        ++j;
+    }
+    if (i < a.size()) return 1;
+    if (j < b.size()) return -1;
+    const int r = a.compare(b);
+    return r < 0 ? -1 : (r > 0 ? 1 : 0);
+}
+
+void register_natural_collation(void* db) {
+    sqlite3_create_collation(
+        static_cast<sqlite3*>(db), "TTNATURAL", SQLITE_UTF8, nullptr,
+        [](void*, int na, const void* pa, int nb, const void* pb) {
+            return natural_compare(std::string_view(static_cast<const char*>(pa), static_cast<size_t>(na)),
+                                   std::string_view(static_cast<const char*>(pb), static_cast<size_t>(nb)));
+        });
 }
 
 }  // namespace totalteca

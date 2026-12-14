@@ -142,8 +142,7 @@ class Destino extends ChangeNotifier {
 List<(Grupo, int)> gruposEnArbol(List<Grupo> grupos) {
   final out = <(Grupo, int)>[];
   void anadir(int? padre, int nivel) {
-    final hijos = grupos.where((g) => g.padre == padre).toList()
-      ..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+    final hijos = grupos.where((g) => g.padre == padre).toList()..sort((a, b) => compararNombres(a.nombre, b.nombre));
     for (final g in hijos) {
       out.add((g, nivel));
       anadir(g.id, nivel + 1);

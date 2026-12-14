@@ -228,7 +228,7 @@ std::optional<Location> location(Catalog& cat, int64_t location_id) {
 
 std::vector<Location> locations(Catalog& cat) {
     std::vector<Location> out;
-    Stmt s(cat.handle(), "SELECT id,name,description FROM locations ORDER BY name COLLATE NOCASE, id");
+    Stmt s(cat.handle(), "SELECT id,name,description FROM locations ORDER BY name COLLATE TTNATURAL, id");
     while (s.step()) out.push_back(Location{s.col_i64(0), s.col_text(1), s.col_text(2)});
     return out;
 }
@@ -251,7 +251,7 @@ void set_unit_location(Catalog& cat, int64_t unit_id, std::optional<int64_t> loc
 
 std::vector<int64_t> units_at_location(Catalog& cat, int64_t location_id) {
     std::vector<int64_t> out;
-    Stmt s(cat.handle(), "SELECT id FROM units WHERE location_id=? ORDER BY name COLLATE NOCASE");
+    Stmt s(cat.handle(), "SELECT id FROM units WHERE location_id=? ORDER BY name COLLATE TTNATURAL");
     s.i64(1, location_id);
     while (s.step()) out.push_back(s.col_i64(0));
     return out;
@@ -317,7 +317,7 @@ void delete_borrower(Catalog& cat, int64_t borrower_id) {
 
 std::vector<Borrower> borrowers(Catalog& cat) {
     std::vector<Borrower> out;
-    Stmt s(cat.handle(), "SELECT id,name,contact,notes FROM borrowers ORDER BY name COLLATE NOCASE, id");
+    Stmt s(cat.handle(), "SELECT id,name,contact,notes FROM borrowers ORDER BY name COLLATE TTNATURAL, id");
     while (s.step()) out.push_back(Borrower{s.col_i64(0), s.col_text(1), s.col_text(2), s.col_text(3)});
     return out;
 }
@@ -492,7 +492,7 @@ UnitTemplateResult apply_unit_template(Catalog& cat, int64_t unit_id, const Unit
     vars["numero"] = std::to_string(unit_id);
     Stmt g(db,
            "SELECT g.name FROM unit_groups ug JOIN groups g ON g.id=ug.group_id WHERE ug.unit_id=? "
-           "ORDER BY g.name COLLATE NOCASE LIMIT 1");
+           "ORDER BY g.name COLLATE TTNATURAL LIMIT 1");
     g.i64(1, unit_id);
     vars["grupo"] = g.step() ? g.col_text(0) : "";
 
@@ -530,7 +530,7 @@ void remove_alias(Catalog& cat, int64_t entry_id, const std::string& alias) {
 
 std::vector<std::string> aliases_of(Catalog& cat, int64_t entry_id) {
     std::vector<std::string> out;
-    Stmt s(cat.handle(), "SELECT alias FROM aliases WHERE entry_id=? ORDER BY alias COLLATE NOCASE");
+    Stmt s(cat.handle(), "SELECT alias FROM aliases WHERE entry_id=? ORDER BY alias COLLATE TTNATURAL");
     s.i64(1, entry_id);
     while (s.step()) out.push_back(s.col_text(0));
     return out;

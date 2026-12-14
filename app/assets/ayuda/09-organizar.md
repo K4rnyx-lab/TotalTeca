@@ -144,6 +144,8 @@ La búsqueda también encontrará el archivo por esos nombres.
 2. Elige cómo se ordenan grupos y unidades: **Nombre** (alfabético), **Tamaño**, **Fecha**, **Tipo** (soporte) o **Manual** (el orden que tú pongas arrastrando).
 3. El árbol se reordena al momento y el programa lo recuerda.
 
+Al ordenar por nombre, los **números van por su valor**, en todas partes (árbol, listas, Buscar, informes…): «Pendrive 2» va antes que «Pendrive 10», y «1», «01» y «001» van juntos, como en el Explorador de Windows.
+
 Atajo: un clic en el título de una columna del árbol (**Nombre**, **Tamaño**, **Fecha** o **Tipo de soporte**) ordena por ella. La flecha ▾ junto al título indica que ese es el orden elegido.
 
 ## Arrastrar (el candado)

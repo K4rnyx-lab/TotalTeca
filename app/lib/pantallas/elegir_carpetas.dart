@@ -91,7 +91,7 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
       // Carpetas primero y luego archivos, cada grupo por nombre (como el Explorador).
       hijos.sort((a, b) {
         if (a.archivo != b.archivo) return a.archivo ? 1 : -1;
-        return a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase());
+        return compararNombres(a.nombre, b.nombre);
       });
     } on FileSystemException catch (e) {
       n.error = e.osError?.message ?? e.message;
@@ -181,7 +181,7 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final visibles = _visibles();
-    final elegidas = _marcadas.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    final elegidas = _marcadas.toList()..sort(compararNombres);
     return AlertDialog(
       title: const Text('Elegir carpetas y archivos'),
       content: SizedBox(

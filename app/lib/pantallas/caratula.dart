@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../estado.dart';
+import '../util/formato.dart';
 
 /// Tamaños que ofrece Cover Art Archive: (sufijo de la dirección, nombre, explicación).
 const tamanosCaratula = [
@@ -175,25 +176,3 @@ Future<void> guardarCaratula(BuildContext context, EstadoApp e, String idEdicion
 String nombreCaratula(String artista, String album, String anio, String otro) => mayusculaCadaPalabra(
   album.isEmpty ? otro : [if (artista.isNotEmpty) artista, album, if (anio.isNotEmpty) anio].join(' - '),
 );
-
-/// «grandes éxitos (en directo)» → «Grandes Éxitos (En Directo)»: la primera letra de cada palabra en
-/// mayúscula, aunque vaya detrás de un signo («(», «¿», comillas…); las demás no se tocan («AC/DC»).
-String mayusculaCadaPalabra(String texto) {
-  final b = StringBuffer();
-  var inicio = true;
-  for (final r in texto.runes) {
-    final c = String.fromCharCode(r);
-    if (c.trim().isEmpty) {
-      inicio = true;
-      b.write(c);
-    } else if (inicio && c.toUpperCase() != c.toLowerCase()) {
-      b.write(c.toUpperCase());
-      inicio = false;
-    } else {
-      // Un signo al principio de la palabra («(», «¿», «"») no la termina; un número, sí («2nd»).
-      if (inicio && RegExp(r'[0-9]').hasMatch(c)) inicio = false;
-      b.write(c);
-    }
-  }
-  return b.toString();
-}

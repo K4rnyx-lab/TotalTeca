@@ -639,7 +639,7 @@ Future<(int?,)?> _elegirGrupo(
 }) {
   final filas = <(int, int)>[]; // (id, nivel)
   void anadir(int? padre, int nivel) {
-    final hijos = e.gruposHijos(padre)..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+    final hijos = e.gruposHijos(padre)..sort((a, b) => compararNombres(a.nombre, b.nombre));
     for (final g in hijos) {
       if (excluir.contains(g.id)) continue;
       filas.add((g.id, nivel));

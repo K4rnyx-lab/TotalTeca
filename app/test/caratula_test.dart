@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:totalteca/pantallas/caratula.dart';
+import 'package:totalteca/util/formato.dart';
 
 void main() {
   test('direcciones por tamaño', () {

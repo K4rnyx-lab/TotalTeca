@@ -452,8 +452,7 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
 
   @override
   Widget build(BuildContext context) {
-    final unidades = [...widget.estado.unidades]
-      ..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+    final unidades = [...widget.estado.unidades]..sort((a, b) => compararNombres(a.nombre, b.nombre));
     final u = widget.unidad;
     return AlertDialog(
       scrollable: true,
@@ -1197,7 +1196,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
         : ([
             for (final u in e.unidades)
               if (u.ubicacionId == elegida.id) u,
-          ]..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase())));
+          ]..sort((a, b) => compararNombres(a.nombre, b.nombre)));
     final sinUbicacion = e.unidades.where((u) => u.ubicacionId == 0 && u.ubicacion.isEmpty).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1442,7 +1441,7 @@ class _DialogoElegirUnidadesState extends State<_DialogoElegirUnidades> {
     final unidades = [
       for (final u in widget.estado.unidades)
         if (f.isEmpty || u.nombre.toLowerCase().contains(f)) u,
-    ]..sort((a, b) => a.nombre.toLowerCase().compareTo(b.nombre.toLowerCase()));
+    ]..sort((a, b) => compararNombres(a.nombre, b.nombre));
     return AlertDialog(
       icon: const Icono(Icons.place_outlined),
       title: Text('Unidades en «${widget.ubicacion.nombre}»'),

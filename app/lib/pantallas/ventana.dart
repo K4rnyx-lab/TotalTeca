@@ -13,6 +13,7 @@ import '../estado.dart';
 import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import '../util/antiguedad.dart';
+import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import '../util/conectadas.dart';
 import 'acciones.dart';
@@ -370,6 +371,28 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       if (await anadirUnidad(context, estado, raiz)) cerrar();
     }
 
+    // Leerla en la sesión rápida, sin añadirla a ningún catálogo (pedido por el usuario).
+    final rapido = AyudaRaton(
+      mensaje: 'Leerla en la sesión rápida para consultarla o sacar informes, sin añadirla a ningún catálogo',
+      child: TextButton.icon(
+        icon: const Icono(iconoRapida, size: 18, color: colorRapida),
+        onPressed: !_libre
+            ? null
+            : () async {
+                int cuantas() => estado.sesionRapida?.catalogo?.unidades().length ?? 0;
+                final antes = cuantas();
+                await leerVariasRapido(
+                  context,
+                  estado,
+                  discos: estado.conectadas.lista.any((x) => x.raiz == raiz && x.esLector),
+                  marcar: raiz,
+                );
+                // El aviso se quita solo si de verdad se leyó algo.
+                if (mounted && cuantas() > antes) cerrar();
+              },
+        label: const Text('Consulta rápida…'),
+      ),
+    );
     final String texto;
     final List<Widget> botones;
     String? antigua; // «Sin actualizar desde hace 7 meses»
@@ -394,6 +417,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                 },
           child: const Text('Catálogo nuevo y añadir…'),
         ),
+        rapido,
       ];
     } else if (ya.isEmpty) {
       texto = 'Se ha conectado $nombre${datos.isEmpty ? '' : ' · $datos'}. No está en el catálogo.';
@@ -403,6 +427,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
           onPressed: _libre ? anadir : null,
           label: const Text('Añadir al catálogo…'),
         ),
+        rapido,
       ];
     } else {
       antigua = estado.avisoSinActualizar(ya.first.u);

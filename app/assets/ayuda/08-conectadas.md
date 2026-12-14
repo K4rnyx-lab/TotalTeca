@@ -50,6 +50,7 @@ Cuando conectas un disco o metes un CD aparece un aviso arriba de la ventana:
 - Si no está en el catálogo, con **Añadir al catálogo…**.
 - Si ya está, con **Ver en el catálogo**, **Añadir otras carpetas…** y **Actualizar**. Si hace tiempo que no se actualiza, lo dice («Sin actualizar desde hace 7 meses»).
 - Si no hay catálogo abierto, con **Abrir catálogo y añadir…** y **Catálogo nuevo y añadir…**.
+- Si no está en el catálogo (o no hay catálogo abierto), también con **Consulta rápida…**: la lee en la [sesión rápida](#rapida), para consultarla o sacar un informe sin añadirla a ningún catálogo. Se abre la ventana **Leer…** con ese disco ya marcado; pulsa **Leer**.
 
 Los avisos se quedan hasta que los cierras con la X o quitas el disco. Las unidades en la nube (como Google Drive para escritorio) y los lectores vacíos no avisan. Puedes desactivar los avisos y elegir el tiempo de «sin actualizar» en [Opciones](#opciones).
 

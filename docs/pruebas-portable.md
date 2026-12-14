@@ -949,3 +949,64 @@ Primero lo que se ha cambiado tras la n245; luego lo que quedaba de la lista ant
 - 5, arrastrar en el árbol: decidido por el usuario (14/12/2026): arrastrar sin más solo cambia el orden (borde de
   otra fila del mismo nivel; el orden pasa solo a «Manual»); con Mayús pulsada al soltar, mueve o copia a otro grupo o
   catálogo, preguntando como antes. Hecho.
+
+
+### Resultados de la n250 (14/12/2026, punto H) y arreglos
+
+- 6, aviso al meter un CD: ahora también tiene **Consulta rápida…** (lee ese disco en la sesión rápida sin añadirlo a
+  ningún catálogo), con o sin catálogo abierto.
+- 6, al leer un CD en la sesión rápida: tras elegir la edición salen primero los **datos de MusicBrainz** (carátula,
+  datos y pistas) sin añadir nada, con **Añadir a la sesión rápida**, **No añadirlo** y **Otra edición**. Al añadir a
+  un catálogo de verdad, botón **Ver los datos del disco…**.
+- 7, grupo al añadir desde MusicBrainz: **Sin grupo**, **Música**, tus grupos y **Grupo nuevo…** con su nombre.
+- 9, orden por nombre: en todas partes (árbol, listas, Buscar, Duplicados, Préstamos, informes…) los números van por su
+  valor: 2 antes que 10, y 1 = 01 = 001.
+- 13, cerrar una **consulta** (catálogo consultado, también con el rayo) no pregunta: no tiene nada tuyo que perder.
+  La que pregunta es la **Sesión rápida** (la fila «Sesión rápida», donde se leen unidades o discos o se añaden de
+  MusicBrainz) cuando tiene algo dentro. Comprobado con una prueba nueva (test/salir_con_rapida_test.dart).
+- 14, carpeta temporal: al cerrar con la X, Windows no deja tiempo a borrar las copias de trabajo; ahora, al arrancar,
+  se borran las que quedaron atrás (las que estén en uso por otro TotalTeca abierto no se tocan).
+- 16, nombre de los discos de MusicBrainz: siempre «Artista - Álbum - Año» con la primera letra de cada palabra en
+  mayúscula (« (CD 2)» detrás si hay varios discos).
+- MusicBrainz responde a menudo «503» (ocupado): ahora se reintenta solo tres veces (2, 4 y 8 segundos) antes de avisar.
+
+## Portable con los arreglos de la n250 (14/12/2026): qué probar
+
+Descomprímela al lado de la anterior, como siempre (hereda tus ajustes).
+
+**I. Repaso del punto G (columnas del árbol)**
+
+1. Arrastra la raya entre dos títulos de columna del árbol: la columna sigue al ratón al momento.
+2. Doble clic en la raya de la derecha de **Nombre**: se ajusta al nombre más largo. Igual en la lista de la derecha,
+   en Buscar y en Informes.
+3. Un clic en el título **Tamaño**: el árbol se ordena por tamaño y ese título sale en color con la flecha ▾. Clic en
+   **Nombre**: vuelve al orden por nombre.
+4. Ensancha **Tamaño**, cierra TotalTeca y vuelve a abrirlo: mantiene ese ancho.
+5. Abre el candado y arrastra una unidad al borde de otra del mismo grupo: solo cambia de sitio (sin preguntar) y el
+   orden pasa a «Manual». Arrastra otra vez con **Mayús** pulsada al soltar sobre otro grupo: pregunta si moverla.
+
+**J. Arreglos del punto H**
+
+6. Sin catálogo abierto, mete un CD de audio: en el aviso de arriba está **Consulta rápida…**. Púlsalo: se abre
+   «Leer discos del lector» con ese disco marcado. Pulsa **Leer**.
+7. Elige tu edición: sale la ventana con la carátula, los datos y las pistas, y dice «todavía no se ha añadido nada».
+   Prueba **Otra edición** (vuelve a la lista), luego **No añadirlo** (no se añade nada) y repite con **Añadir a la
+   sesión rápida** (se añade).
+8. El disco añadido se llama «Artista - Álbum - Año», con la primera letra de cada palabra en mayúscula.
+9. **Buscar un disco en MusicBrainz…**: en el segundo paso, el nombre propuesto es «Artista - Álbum - Año» y en
+   **Grupo** están **Sin grupo**, **Música**, tus grupos y, al final, **Grupo nuevo…**. Elige **Grupo nuevo…**,
+   escribe «Bandas sonoras» y pulsa **Añadir**: se crea ese grupo con el disco dentro.
+10. Con un catálogo tuyo abierto, mete el CD y pulsa **Añadir al catálogo…**: debajo de la casilla de MusicBrainz está
+    **Ver los datos del disco…**; púlsalo y ciérralo. El nombre propuesto es «Artista - Álbum - Año».
+11. Orden natural: crea en un catálogo de prueba grupos «Prueba 1», «Prueba 2», «Prueba 10» y «Prueba 01»: en el árbol
+    salen 01, 1, 2, 10 (no 1, 10, 2). Mira también la lista de la derecha, Buscar y un informe «Lista de unidades».
+12. Sesión rápida con algo dentro (lee un pendrive con **Leer unidades o carpetas…**, que sale en la fila **Sesión
+    rápida**) y cierra el programa con la X: pregunta. Con solo una **consulta** de un .tteca no pregunta (a propósito).
+13. Cierra TotalTeca, mira `%TEMP%\TotalTeca`, abre TotalTeca otra vez y vuelve a mirar: las copias que quedaban de
+    otras veces ya no están (solo las del catálogo que tengas abierto).
+14. Si MusicBrainz está muy ocupado, ahora tarda unos segundos más antes de avisar (reintenta solo).
+
+**Pendiente de antes (si no lo probaste)**
+
+15. **F1** con la sesión rápida activa: tema **Consulta rápida**. Busca «MusicBrainz» en la ayuda: sale «Añadir un CD
+    desde MusicBrainz». (En el punto 15 de la n250 no hacía falta nada más que comprobar eso.)

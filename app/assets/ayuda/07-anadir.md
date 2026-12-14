@@ -37,7 +37,9 @@ Al examinar un disco solo se mira qué hay (es rápido); las propiedades de audi
 
 ## CD de audio
 
-En un CD de audio se guardan sus pistas con la duración. Si está marcada la casilla **Buscar los datos del disco en MusicBrainz** (hace falta conexión a Internet), TotalTeca busca el disco en musicbrainz.org y pone el título, artista, álbum, año y género de cada pista y el código de barras. Si hay varias ediciones, te deja elegir en una lista: abierta, cada edición sale entera (en dos líneas si hace falta); cerrada, la elegida sale en una línea y, si no cabe, termina en «…». Las pistas se llaman entonces **«01 - Título»** (sin datos de Internet, «Pista 01»).
+En un CD de audio se guardan sus pistas con la duración. Si está marcada la casilla **Buscar los datos del disco en MusicBrainz** (hace falta conexión a Internet), TotalTeca busca el disco en musicbrainz.org y pone el título, artista, álbum, año y género de cada pista y el código de barras. Si hay varias ediciones, te deja elegir en una lista: abierta, cada edición sale entera (en dos líneas si hace falta); cerrada, la elegida sale en una línea y, si no cabe, termina en «…». Las pistas se llaman entonces **«01 - Título»** (sin datos de Internet, «Pista 01»), y se propone como nombre de la unidad **«Artista - Álbum - Año»**, con la primera letra de cada palabra en mayúscula (« (CD 2)» detrás si la edición tiene varios discos). Para ver la carátula, los datos y las pistas antes de añadirlo, pulsa **Ver los datos del disco…**.
+
+Si MusicBrainz está muy ocupado (pasa a menudo), TotalTeca vuelve a intentarlo solo unas cuantas veces antes de avisar; si aun así avisa, espera un minuto y vuelve a probar.
 
 En la lista, un CD de audio muestra las columnas **Título**, **Artista** y **Duración**. En [Propiedades](#organizar) del CD está la **lista de pistas** y, si hay conexión, la carátula.
 
@@ -54,8 +56,8 @@ Si el CD no está a mano (lo tienes prestado, guardado en otra casa…), puedes 
 3. Pulsa **Buscar** (o Intro). Sale la lista de **ediciones** que coinciden, con el año, el país, el formato y el número de pistas. Si hay muchas, salen las 50 que más se parecen: si no está la tuya, escribe algo más.
 4. Haz clic en la tuya y pulsa **Siguiente** (o doble clic en ella).
 5. En el segundo paso ves sus datos (artista, álbum, año, género, país, sello, código de barras) y la **lista de pistas** con su duración. Aquí puedes:
-   - cambiar el **Nombre de la unidad** (se propone «Artista - Álbum»);
-   - elegir el **Grupo** (por defecto «Música», que se crea si no existe, o **Sin grupo**);
+   - cambiar el **Nombre de la unidad** (se propone «Artista - Álbum - Año», con la primera letra de cada palabra en mayúscula: «Mecano - Descanso Dominical - 1988»);
+   - elegir el **Grupo**: **Sin grupo**, **Música** (se crea si no existe), cualquiera de tus grupos o **Grupo nuevo…**. Con **Grupo nuevo…** sale debajo el cuadro **Nombre del grupo nuevo**: escribe el nombre, por ejemplo «Bandas sonoras» (si ya tienes un grupo con ese nombre, se usa ese);
    - si la edición tiene **varios discos**, marcar los que quieres: cada uno se añade como una unidad aparte, con « (CD 1)», « (CD 2)»… detrás del nombre.
 6. Pulsa **Añadir**. Para volver a la lista, pulsa **Atrás**; para no añadir nada, **Cancelar** (o Esc).
 

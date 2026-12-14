@@ -530,7 +530,7 @@ void export_loans(Catalog& cat, const std::string& format, const std::string& pa
     std::vector<Unit> placed;
     for (auto& [id, u] : units)
         if (u.location_id || !u.location.empty()) placed.push_back(u);
-    std::sort(placed.begin(), placed.end(), [](const Unit& a, const Unit& b) { return fold(a.name) < fold(b.name); });
+    std::sort(placed.begin(), placed.end(), [](const Unit& a, const Unit& b) { return natural_less(fold(a.name), fold(b.name)); });
     for (auto& u : placed) {
         auto r = row();
         r[cTipo] = "Unidad";

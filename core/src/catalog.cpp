@@ -7,6 +7,7 @@
 #include <unordered_map>
 
 #include "totalteca/query.hpp"
+#include "totalteca/text.hpp"
 
 namespace totalteca {
 
@@ -189,6 +190,8 @@ Catalog::Catalog(const std::string& path) {
         db_ = nullptr;
         throw std::runtime_error("No se pudo abrir el catálogo: " + err);
     }
+    // Orden natural por nombre (ORDER BY ... COLLATE TTNATURAL): «2» antes que «10».
+    register_natural_collation(db_);
     // WAL: guardado rápido, lecturas mientras se escribe y sin corrupción ante cortes.
     exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;"
          "PRAGMA temp_store=MEMORY; PRAGMA cache_size=-65536;");
@@ -473,7 +476,7 @@ void Catalog::optimize() {
 
 std::vector<Group> Catalog::groups() {
     std::vector<Group> out;
-    Stmt s(db_, "SELECT id,parent_id,name,description,created,modified FROM groups ORDER BY name COLLATE NOCASE");
+    Stmt s(db_, "SELECT id,parent_id,name,description,created,modified FROM groups ORDER BY name COLLATE TTNATURAL");
     while (s.step()) {
         Group g;
         g.id = s.col_i64(0);
@@ -492,7 +495,7 @@ std::vector<Unit> Catalog::units() {
     Stmt s(db_,
            "SELECT id,name,label,serial,filesystem,source_path,media_type,capacity,used,free_space,"
            "cataloged_at,modified_at,description,location,barcode,code,location_id,alias,price,only_paths,rating "
-           "FROM units ORDER BY name COLLATE NOCASE");
+           "FROM units ORDER BY name COLLATE TTNATURAL");
     while (s.step()) {
         Unit u;
         u.id = s.col_i64(0);
@@ -584,7 +587,7 @@ std::vector<Tag> Catalog::tags() {
     std::vector<Tag> out;
     Stmt s(db_,
            "SELECT id,name,color,(SELECT COUNT(*) FROM entry_tags WHERE tag_id=tags.id)+"
-           "(SELECT COUNT(*) FROM unit_tags WHERE tag_id=tags.id) FROM tags ORDER BY name COLLATE NOCASE");
+           "(SELECT COUNT(*) FROM unit_tags WHERE tag_id=tags.id) FROM tags ORDER BY name COLLATE TTNATURAL");
     while (s.step()) out.push_back({s.col_i64(0), s.col_text(1), s.col_i64(2), s.col_i64(3)});
     return out;
 }
@@ -742,7 +745,7 @@ std::vector<SearchHit> Catalog::search(const SearchOptions& opt) {
         sql += " AND e.parent_id IN (WITH RECURSIVE sub(id) AS (SELECT ?2 UNION ALL "
                "SELECT x.id FROM entries x JOIN sub ON x.parent_id=sub.id WHERE x.is_dir=1) SELECT id FROM sub)";
     }
-    sql += " ORDER BY e.is_dir DESC, e.name COLLATE NOCASE LIMIT " + std::to_string(opt.limit);
+    sql += " ORDER BY e.is_dir DESC, e.name COLLATE TTNATURAL LIMIT " + std::to_string(opt.limit);
 
     Stmt s(db_, sql);
     if (!match.empty()) s.text(1, match);

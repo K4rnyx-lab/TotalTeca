@@ -205,11 +205,12 @@ Future<SesionCatalogo> consultarUno(EstadoApp estado, String ruta) async {
 // --- leer unidades, carpetas y discos al momento ---------------------------------------------------
 
 /// Lee al momento una o varias unidades conectadas, carpetas o discos y los mete en la sesión rápida.
-/// Con [discos], la ventana empieza con los discos del lector marcados.
-Future<void> leerVariasRapido(BuildContext context, EstadoApp estado, {required bool discos}) async {
+/// Con [discos], la ventana empieza con los discos del lector marcados; con [marcar], solo esa unidad (desde
+/// el aviso de unidad conectada o disco metido).
+Future<void> leerVariasRapido(BuildContext context, EstadoApp estado, {required bool discos, String? marcar}) async {
   final eleccion = await showDialog<_LecturaRapida>(
     context: context,
-    builder: (d) => _DialogoLeerVarias(estado: estado, discos: discos),
+    builder: (d) => _DialogoLeerVarias(estado: estado, discos: discos, marcar: marcar),
   );
   if (eleccion == null || eleccion.rutas.isEmpty || !context.mounted) return;
   SesionCatalogo? ses;
@@ -237,10 +238,24 @@ Future<void> leerVariasRapido(BuildContext context, EstadoApp estado, {required 
           () => buscarEnMusicBrainz(Catalogo.idDisco(ruta)),
         );
         if (!context.mounted) return;
-        mb = r.discos.length == 1
-            ? r.discos.first
-            : (r.discos.isEmpty ? null : await elegirEdicionMB(context, r.discos));
-        if (mb != null) nombre = mb.nombre;
+        // Primero se ven los datos (pedido por el usuario): añadirlo a la sesión rápida es opcional.
+        var saltar = false;
+        while (r.discos.isNotEmpty) {
+          mb = r.discos.length == 1 ? r.discos.first : await elegirEdicionMB(context, r.discos);
+          if (mb == null || !context.mounted) break;
+          final que = await verDatosDiscoMB(
+            context,
+            mb,
+            anadir: 'Añadir a la sesión rápida',
+            otraEdicion: r.discos.length > 1,
+          );
+          if (!context.mounted) return;
+          if (que == RespuestaDatosMB.otraEdicion) continue;
+          saltar = que == RespuestaDatosMB.noAnadir;
+          break;
+        }
+        if (saltar) continue;
+        if (mb != null) nombre = nombreDiscoMB(mb.nombreUnidad, mb);
       }
       final nombreGrupo = grupoPorContenido(ruta, soporte);
       if (!context.mounted) return;
@@ -314,9 +329,10 @@ class _LecturaRapida {
 }
 
 class _DialogoLeerVarias extends StatefulWidget {
-  const _DialogoLeerVarias({required this.estado, required this.discos});
+  const _DialogoLeerVarias({required this.estado, required this.discos, this.marcar});
   final EstadoApp estado;
   final bool discos;
+  final String? marcar;
   @override
   State<_DialogoLeerVarias> createState() => _DialogoLeerVariasState();
 }
@@ -344,7 +360,7 @@ class _DialogoLeerVariasState extends State<_DialogoLeerVarias> {
           ? (v.tipoSoporte == 5 || v.tipoSoporte == 6 ? Icons.album_outlined : Icons.album)
           : (v.externa ? Icons.usb_outlined : Icons.storage_outlined);
       _filas.add((u.raiz, '$et (${u.letra})', icono));
-      if (widget.discos && u.esLector) _marcadas.add(u.raiz);
+      if (widget.marcar != null ? u.raiz == widget.marcar : widget.discos && u.esLector) _marcadas.add(u.raiz);
     }
   }
 

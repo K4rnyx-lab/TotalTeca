@@ -934,11 +934,11 @@ char* tt_children(TTCatalog* c, int64_t unit_id, int64_t parent_id) {
             ? "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,media,"
               "(SELECT group_concat(alias,'; ') FROM aliases a WHERE a.entry_id=entries.id),rating,"
               "(SELECT group_concat(tag_id) FROM entry_tags t WHERE t.entry_id=entries.id) FROM entries WHERE unit_id=?1 AND parent_id IS NULL "
-              "ORDER BY is_dir DESC, name COLLATE NOCASE"
+              "ORDER BY is_dir DESC, name COLLATE TTNATURAL"
             : "SELECT id,unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration,comment,media,"
               "(SELECT group_concat(alias,'; ') FROM aliases a WHERE a.entry_id=entries.id),rating,"
               "(SELECT group_concat(tag_id) FROM entry_tags t WHERE t.entry_id=entries.id) FROM entries WHERE parent_id=?2 "
-              "ORDER BY is_dir DESC, name COLLATE NOCASE";
+              "ORDER BY is_dir DESC, name COLLATE TTNATURAL";
         return entries_json(c->cat->handle(), sql, unit_id, parent_id, false);
     });
 }

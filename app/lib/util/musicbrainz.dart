@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../nucleo/catalogo.dart';
+import 'formato.dart';
 
 class PistaMB {
   const PistaMB({required this.numero, required this.titulo, required this.artista, required this.ms});
@@ -34,8 +35,12 @@ class DiscoMB {
   final int disco, discos;
   final List<PistaMB> pistas;
 
-  /// «Artista - Álbum», como suele nombrarse un CD de audio.
+  /// «Artista - Álbum», para mostrarlo.
   String get nombre => artista.isEmpty ? titulo : '$artista - $titulo';
+
+  /// Nombre de la unidad: «Artista - Álbum - Año» con la primera letra de cada palabra en mayúscula
+  /// (pedido por el usuario); sin « (CD 2)» aunque la edición tenga varios discos (ver nombreDiscoMB).
+  String get nombreUnidad => nombreUnidadMB(artista, titulo, anio);
 
   /// Texto para elegir entre varias ediciones del mismo disco.
   String get descripcion => [
@@ -48,6 +53,11 @@ class DiscoMB {
 
   static String caratula(String idEdicion) => 'https://coverartarchive.org/release/$idEdicion/front-250';
 }
+
+/// «Artista - Álbum - Año» (sin lo que falte), con la primera letra de cada palabra en mayúscula: así se
+/// llaman siempre las unidades que vienen de MusicBrainz (pedido por el usuario el 14/12/2026).
+String nombreUnidadMB(String artista, String titulo, String anio) =>
+    mayusculaCadaPalabra([artista, titulo, anio].map((x) => x.trim()).where((x) => x.isNotEmpty).join(' - '));
 
 String _artistas(Object? creditos) {
   if (creditos is! List) return '';
@@ -158,7 +168,7 @@ Future<RespuestaMB> _peticionRed(Uri uri) async {
 // si se piden varias a la vez).
 DateTime _siguienteTurno = DateTime(2000);
 
-Future<RespuestaMB> _pedir(Uri uri) async {
+Future<RespuestaMB> _pedirUnaVez(Uri uri) async {
   final ahora = DateTime.now();
   final turno = _siguienteTurno.isAfter(ahora) ? _siguienteTurno : ahora;
   _siguienteTurno = turno.add(pausaMB);
@@ -167,9 +177,24 @@ Future<RespuestaMB> _pedir(Uri uri) async {
   return peticionMB(uri);
 }
 
+/// Esperas antes de cada reintento cuando MusicBrainz está muy ocupado (503) o pide ir más despacio
+/// (429), cosa que pasa a menudo (avisado por el usuario): se vuelve a pedir solo, sin molestar.
+List<Duration> esperasReintentoMB = const [Duration(seconds: 2), Duration(seconds: 4), Duration(seconds: 8)];
+
+Future<RespuestaMB> _pedir(Uri uri) async {
+  var r = await _pedirUnaVez(uri);
+  for (final espera in esperasReintentoMB) {
+    if (r.codigo != 503 && r.codigo != 429) break;
+    await Future<void>.delayed(espera);
+    r = await _pedirUnaVez(uri);
+  }
+  return r;
+}
+
 /// Motivo legible de una respuesta que no es 200.
 String _problemaCodigo(int codigo) => codigo == 503 || codigo == 429
-    ? 'MusicBrainz está muy ocupado ahora mismo (código $codigo). Espera unos segundos y vuelve a intentarlo.'
+    ? 'MusicBrainz está muy ocupado ahora mismo: TotalTeca lo ha intentado varias veces sin suerte. '
+          'Espera un minuto y vuelve a intentarlo (no es un fallo de TotalTeca ni de tu conexión).'
     : 'MusicBrainz no respondió bien (código $codigo). Vuelve a intentarlo dentro de un rato.';
 
 /// Busca el disco en MusicBrainz. Nunca lanza: sin conexión o sin datos devuelve el motivo.
@@ -182,7 +207,7 @@ Future<ConsultaMB> buscarEnMusicBrainz(String idDisco) async {
     });
     final r = await _pedir(uri);
     if (r.codigo == 404) return const ConsultaMB([], 'Este disco no está en MusicBrainz.');
-    if (r.codigo != 200) return ConsultaMB([], 'MusicBrainz no respondió (código ${r.codigo}).');
+    if (r.codigo != 200) return ConsultaMB([], _problemaCodigo(r.codigo));
     final discos = discosDesdeJson(jsonDecode(r.cuerpo) as Map<String, dynamic>, idDisco);
     return ConsultaMB(discos, discos.isEmpty ? 'Este disco no está en MusicBrainz.' : '');
   } catch (_) {
@@ -225,8 +250,11 @@ class EdicionMB {
 
   String get anio => fecha.length >= 4 ? fecha.substring(0, 4) : '';
 
-  /// «Artista - Álbum», como se nombra el CD al leerlo.
+  /// «Artista - Álbum», para mostrarlo.
   String get nombre => artista.isEmpty ? titulo : '$artista - $titulo';
+
+  /// Nombre de la unidad: «Artista - Álbum - Año», como el de [DiscoMB.nombreUnidad].
+  String get nombreUnidad => nombreUnidadMB(artista, titulo, anio);
 
   /// Dirección de la carátula pequeña en Cover Art Archive.
   String get caratula => DiscoMB.caratula(id);

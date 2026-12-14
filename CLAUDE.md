@@ -354,3 +354,11 @@ app/test/columnas_arbol_test.dart. Consultas de .tteca/.cba: cada una es un cat�
 Arrastrar en el árbol (decidido por el usuario el 14/12/2026): sin más, solo ordena (borde de otra fila del mismo nivel,
 el orden pasa a «Manual»); con Mayús al soltar, mueve o copia a otro grupo o catálogo (`zonaPermitida(..., mover:)`).
 Rayas de columna con `BordeColumna` (pantallas/borde_columna.dart): siguen al ratón y el doble clic tolera temblores.
+Arreglos de la n250 (14/12/2026): orden natural por nombre en todo (regla del usuario: 2 antes que 10, 1 = 01; núcleo
+`natural_compare`/COLLATE TTNATURAL en text.cpp, Dart `compararNombres` en util/formato.dart); unidades de MusicBrainz
+siempre «Artista - Álbum - Año» con mayúscula en cada palabra (`nombreUnidadMB`; regla del usuario); grupo «Grupo
+nuevo…» con nombre al añadir desde MusicBrainz; al leer un CD en la sesión rápida, primero se ven los datos
+(`verDatosDiscoMB`: Añadir / No añadirlo / Otra edición) y «Ver los datos del disco…» al añadir a un catálogo;
+«Consulta rápida…» en el aviso de unidad conectada; reintentos ante 503/429 de MusicBrainz (2, 4 y 8 s); al arrancar
+se borra lo que quedó en %TEMP%\TotalTeca (`Catalogo.limpiarTemporales`; lo que está en uso, Windows no deja borrarlo).
+Cerrar una consulta no pregunta a propósito; la sesión rápida sí, si tiene algo.

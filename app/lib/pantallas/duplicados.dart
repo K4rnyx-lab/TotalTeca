@@ -292,7 +292,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     final l = [...grupos];
     switch (b.orden) {
       case 'nombre':
-        l.sort((a, z) => a.nombre.toLowerCase().compareTo(z.nombre.toLowerCase()));
+        l.sort((a, z) => compararNombres(a.nombre, z.nombre));
       case 'copias':
         l.sort((a, z) => z.copias.length.compareTo(a.copias.length));
       case 'tamano':
@@ -558,7 +558,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     final cs = Theme.of(context).colorScheme;
     final libre = e.tarea == null;
     final r = b.resultado;
-    final unidades = [...e.unidades]..sort((a, z) => a.nombre.toLowerCase().compareTo(z.nombre.toLowerCase()));
+    final unidades = [...e.unidades]..sort((a, z) => compararNombres(a.nombre, z.nombre));
     final tamanos = [
       for (final u in const ['KB', 'MB', 'GB']) DropdownMenuItem(value: u, child: Text(u)),
     ];

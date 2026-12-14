@@ -228,7 +228,7 @@ DetailedStats detailed_stats(Catalog& cat) {
     {
         std::vector<std::pair<int64_t, std::string>> top;
         {
-            Q q(db, "SELECT id,name FROM groups WHERE parent_id IS NULL ORDER BY name COLLATE NOCASE");
+            Q q(db, "SELECT id,name FROM groups WHERE parent_id IS NULL ORDER BY name COLLATE TTNATURAL");
             while (q.row()) top.push_back({q.i(0), q.t(1)});
         }
         for (auto& [gid, name] : top) {

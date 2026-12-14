@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 namespace totalteca {
 
@@ -25,5 +26,16 @@ std::string human_size(int64_t bytes, SizeBase base = SizeBase::Decimal,
 
 // "2.515.553"
 std::string group_thousands(int64_t n, const NumberFormat& nf = {});
+
+// Orden «natural» por nombre (pedido por el usuario el 14/12/2026): sin distinguir mayúsculas (ASCII,
+// como COLLATE NOCASE) y con los números por su valor, de modo que «2» va antes que «10» y «1» = «01».
+// Si solo difieren en eso (o en mayúsculas), se desempata por los bytes, para que el orden sea fijo.
+// Devuelve <0, 0 o >0.
+int natural_compare(std::string_view a, std::string_view b);
+inline bool natural_less(std::string_view a, std::string_view b) { return natural_compare(a, b) < 0; }
+
+// Registra en la conexión la regla de comparación «TTNATURAL» (ORDER BY name COLLATE TTNATURAL).
+// Recibe un sqlite3* (aquí como void* para no incluir sqlite3.h).
+void register_natural_collation(void* db);
 
 }  // namespace totalteca

@@ -53,6 +53,27 @@ static void test_text() {
     // "Léame" en Windows-1252: L, 0xE9, a, m, e
     CHECK_EQ(cp1252_to_utf8(std::string("L\xE9" "ame")), std::string("L\xC3\xA9" "ame"));
     CHECK_EQ(cp1252_to_utf8(std::string("\x80")), std::string("\xE2\x82\xAC"));  // €
+
+    // Orden natural (pedido por el usuario): 2 antes que 10; 1 = 01 (desempata por los bytes); sin mayúsculas.
+    CHECK(natural_less("Pista 2", "Pista 10"));
+    CHECK(natural_less("CD 9", "cd 10"));
+    CHECK(natural_compare("01 - Uno", "1 - Uno") != 0);
+    CHECK(natural_less("1 - Uno", "02 - Dos") && natural_less("01 - Uno", "2 - Dos"));
+    CHECK(natural_less("Disco 007", "Disco 8"));
+    CHECK(natural_less("abc", "ABD") && natural_compare("Abc", "abc") != 0);
+    CHECK(natural_less("Vol 2", "Vol 2 extra"));
+    {
+        Catalog cat("tt_test_natural.ttc");
+        for (const char* n : {"Pendrive 10", "pendrive 2", "Pendrive 01", "Pendrive 1b"}) {
+            Group g;
+            g.name = n;
+            cat.add_group(g);
+        }
+        std::vector<std::string> orden;
+        for (auto& g : cat.groups()) orden.push_back(g.name);
+        CHECK(orden == (std::vector<std::string>{"Pendrive 01", "Pendrive 1b", "pendrive 2", "Pendrive 10"}));
+    }
+    std::remove("tt_test_natural.ttc");
 }
 
 static void test_query() {

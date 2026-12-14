@@ -14,6 +14,7 @@ import '../util/documentos.dart';
 import '../util/formato.dart';
 import '../util/musicbrainz.dart';
 import '../util/papelera.dart';
+import 'disco_musicbrainz.dart' show nombreDiscoMB, verDatosDiscoMB;
 import 'destino.dart';
 import 'elegir_carpetas.dart';
 import 'iconos.dart';
@@ -1099,10 +1100,11 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
 
   void _elegirDiscoMB(DiscoMB? d) {
     _discoMB = d;
-    // Si el nombre es el sugerido (o el de otra edición), pasa a «Artista - Álbum».
+    // Si el nombre es el sugerido (o el de otra edición), pasa a «Artista - Álbum - Año» (y « (CD 2)» si
+    // la edición tiene varios discos).
     if (d != null && widget.actualizar == null && _nombre.text == _sugerido) {
-      _nombre.text = d.nombre;
-      _sugerido = d.nombre;
+      _nombre.text = nombreDiscoMB(d.nombreUnidad, d);
+      _sugerido = _nombre.text;
     }
   }
 
@@ -1168,6 +1170,21 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                     ],
                     onChanged: (d) => setState(() => _elegirDiscoMB(d)),
                   ),
+          ),
+        if (aj.musicBrainz && !_buscandoMB && _discoMB != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 32),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: AyudaRaton(
+                mensaje: 'Ver la carátula, los datos y las pistas de esta edición antes de añadir',
+                child: TextButton.icon(
+                  onPressed: () => verDatosDiscoMB(context, _discoMB!),
+                  icon: const Icono(Icons.visibility_outlined),
+                  label: const Text('Ver los datos del disco…'),
+                ),
+              ),
+            ),
           ),
       ],
     );

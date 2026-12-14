@@ -954,7 +954,7 @@ BackupPlan plan_backup(Catalog& cat, const std::vector<int64_t>& entry_ids, cons
     const int64_t sector = std::max<int64_t>(0, opt.sector_size);
     std::vector<PlanItem> items;
     Stmt info(db, "SELECT is_dir FROM entries WHERE id=?1");
-    Stmt children(db, "SELECT id FROM entries WHERE parent_id=?1 ORDER BY is_dir DESC, name");
+    Stmt children(db, "SELECT id FROM entries WHERE parent_id=?1 ORDER BY is_dir DESC, name COLLATE TTNATURAL");
     // Pila de pendientes: (entrada, viene de partir una carpeta).
     std::vector<std::pair<int64_t, bool>> pending;
     for (auto it = entry_ids.rbegin(); it != entry_ids.rend(); ++it) pending.push_back({*it, false});

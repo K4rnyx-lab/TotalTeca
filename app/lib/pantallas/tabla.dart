@@ -4,6 +4,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
+import '../util/formato.dart';
 import '../util/ayuda_raton.dart';
 import 'emoji.dart';
 import 'borde_columna.dart';
@@ -108,9 +109,10 @@ class _TablaState<T> extends State<Tabla<T>> {
     final f = [...widget.filas];
     final c = widget.columnas.where((x) => x.id == _orden).firstOrNull;
     if (c == null) return f;
-    final clave = c.orden ?? (T x) => c.texto(x).toLowerCase();
+    // Por texto, en orden natural («2» antes que «10»); las columnas con [orden] propio, por su clave.
+    final clave = c.orden;
     f.sort((a, b) {
-      final r = clave(a).compareTo(clave(b));
+      final r = clave == null ? compararNombres(c.texto(a), c.texto(b)) : clave(a).compareTo(clave(b));
       return _asc ? r : -r;
     });
     return f;

@@ -55,3 +55,66 @@ String duracionLegible(int ms) {
   final h = s ~/ 3600, m = (s % 3600) ~/ 60, seg = s % 60;
   return h > 0 ? '$h:${_dos(m)}:${_dos(seg)}' : '$m:${_dos(seg)}';
 }
+
+/// «grandes éxitos (en directo)» → «Grandes Éxitos (En Directo)»: la primera letra de cada palabra en
+/// mayúscula, aunque vaya detrás de un signo («(», «¿», comillas…); las demás no se tocan («AC/DC»).
+String mayusculaCadaPalabra(String texto) {
+  final b = StringBuffer();
+  var inicio = true;
+  for (final r in texto.runes) {
+    final c = String.fromCharCode(r);
+    if (c.trim().isEmpty) {
+      inicio = true;
+      b.write(c);
+    } else if (inicio && c.toUpperCase() != c.toLowerCase()) {
+      b.write(c.toUpperCase());
+      inicio = false;
+    } else {
+      // Un signo al principio de la palabra («(», «¿», «"») no la termina; un número, sí («2nd»).
+      if (inicio && RegExp(r'[0-9]').hasMatch(c)) inicio = false;
+      b.write(c);
+    }
+  }
+  return b.toString();
+}
+
+/// Orden «natural» por nombre (pedido por el usuario el 14/12/2026, para todo lo que se ordena por nombre):
+/// sin distinguir mayúsculas y con los números por su valor: «2» antes que «10», y «1» igual que «01»
+/// (si solo se diferencian en eso, se desempata por el texto tal cual, para que el orden sea fijo).
+/// Es el mismo orden que el del núcleo (COLLATE TTNATURAL).
+int compararNombres(String a, String b) {
+  final x = a.toLowerCase(), y = b.toLowerCase();
+  var i = 0, j = 0;
+  bool cifra(int c) => c >= 0x30 && c <= 0x39;
+  while (i < x.length && j < y.length) {
+    final ca = x.codeUnitAt(i), cb = y.codeUnitAt(j);
+    if (cifra(ca) && cifra(cb)) {
+      var ia = i, jb = j;
+      while (ia < x.length && x.codeUnitAt(ia) == 0x30) {
+        ia++;
+      }
+      while (jb < y.length && y.codeUnitAt(jb) == 0x30) {
+        jb++;
+      }
+      var ea = ia, eb = jb;
+      while (ea < x.length && cifra(x.codeUnitAt(ea))) {
+        ea++;
+      }
+      while (eb < y.length && cifra(y.codeUnitAt(eb))) {
+        eb++;
+      }
+      if (ea - ia != eb - jb) return ea - ia < eb - jb ? -1 : 1;
+      final r = x.substring(ia, ea).compareTo(y.substring(jb, eb));
+      if (r != 0) return r;
+      i = ea;
+      j = eb;
+      continue;
+    }
+    if (ca != cb) return ca < cb ? -1 : 1;
+    i++;
+    j++;
+  }
+  if (i < x.length) return 1;
+  if (j < y.length) return -1;
+  return a.compareTo(b);
+}

@@ -15,6 +15,7 @@ import 'package:totalteca/nucleo/catalogo.dart';
 import 'package:totalteca/nucleo/ffi.dart';
 import 'package:totalteca/pantallas/disco_musicbrainz.dart';
 import 'package:totalteca/pantallas/iconos.dart';
+import 'package:totalteca/util/formato.dart';
 import 'package:totalteca/util/musicbrainz.dart';
 
 import 'fuentes_prueba.dart';
@@ -130,6 +131,7 @@ final edicion = <String, dynamic>{
 List<Uri> respuestasFalsas({bool sinRed = false, int codigo = 200}) {
   final pedidas = <Uri>[];
   pausaMB = Duration.zero;
+  esperasReintentoMB = const [Duration.zero, Duration.zero, Duration.zero];
   peticionMB = (uri) async {
     pedidas.add(uri);
     if (sinRed) throw const SocketException('Sin red');
@@ -162,6 +164,22 @@ void main() {
     expect(l[1].formato, '12" Vinyl + DVD-Video');
     expect(l[1].pistas, 6); // sin «track-count» de la edición: la suma de sus discos
     expect(formatoMedios(const [{}, {}]), '');
+  });
+
+  test('nombre de la unidad: «Artista - Álbum - Año», con mayúscula en cada palabra', () {
+    expect(
+      nombreUnidadMB('los secretos', 'grandes éxitos (en directo)', '1996'),
+      'Los Secretos - Grandes Éxitos (En Directo) - 1996',
+    );
+    expect(nombreUnidadMB('', 'Recopilatorio', ''), 'Recopilatorio');
+    expect(nombreUnidadMB('AC/DC', 'back in black', ''), 'AC/DC - Back In Black');
+  });
+
+  test('orden natural por nombre (1 = 01, 2 antes que 10)', () {
+    final l = ['Pista 10', 'pista 2', 'Pista 01', 'Pista 1b', 'Pista 003'];
+    l.sort(compararNombres);
+    expect(l, ['Pista 01', 'Pista 1b', 'pista 2', 'Pista 003', 'Pista 10']);
+    expect(compararNombres('CD 9', 'cd 10'), lessThan(0));
   });
 
   test('consultas para MusicBrainz', () {
@@ -210,8 +228,14 @@ void main() {
     respuestasFalsas(sinRed: true);
     expect((await buscarEdiciones('barcode:1')).problema, sinConexionMB);
     expect((await pedirEdicion('x')).problema, sinConexionMB);
-    respuestasFalsas(codigo: 503);
+    final ocupado = respuestasFalsas(codigo: 503);
     expect((await buscarEdiciones('barcode:1')).problema, contains('ocupado'));
+    expect(ocupado, hasLength(4), reason: 'una petición y tres reintentos');
+    // Si al reintentar ya responde, no se nota nada.
+    var veces = 0;
+    peticionMB = (uri) async => ++veces < 3 ? (codigo: 503, cuerpo: '') : (codigo: 200, cuerpo: jsonEncode(busqueda));
+    expect((await buscarEdiciones('barcode:1')).problema, isEmpty);
+    expect(veces, 3);
     expect((await buscarEdiciones('')).problema, isNotEmpty);
   });
 
@@ -352,16 +376,40 @@ void main() {
         await tester.ensureVisible(find.byType(Checkbox).last);
         await tester.tap(find.byType(Checkbox).last);
         await tester.pumpAndSettle();
+        // Nombre propuesto: «Artista - Álbum - Año», con mayúscula en cada palabra (pedido por el usuario).
+        expect(
+          tester.widget<TextField>(find.byKey(const ValueKey('nombre'))).controller!.text,
+          'Ana & Luis - Álbum Doble - 1999',
+        );
+        // Con texto grande, además, en un grupo nuevo con otro nombre.
+        final grupoNuevo = escala > 1;
+        if (grupoNuevo) {
+          await tester.ensureVisible(find.byKey(const ValueKey('grupo')));
+          await tester.tap(find.byKey(const ValueKey('grupo')));
+          await tester.pumpAndSettle();
+          expect(find.text('Sin grupo').last, findsOneWidget);
+          await tester.tap(find.text('Grupo nuevo…').last);
+          await tester.pumpAndSettle();
+          // Sin nombre, no se puede añadir.
+          expect(
+            tester
+                .widget<FilledButton>(find.ancestor(of: find.text('Añadir'), matching: find.byType(FilledButton)))
+                .onPressed,
+            isNull,
+          );
+          await tester.enterText(find.byKey(const ValueKey('nombreGrupo')), 'Bandas sonoras');
+          await tester.pump();
+        }
         await tester.tap(enDialogo(find.text('Añadir')));
         await tester.pumpAndSettle();
 
         expect(find.text('Buscar disco en MusicBrainz'), findsNothing);
         final u = e.unidades.single;
         expect(creada, u.id);
-        expect(u.nombre, 'Ana & Luis - Álbum doble (CD 1)');
-        expect(e.grupos.single.nombre, 'Música');
+        expect(u.nombre, 'Ana & Luis - Álbum Doble - 1999 (CD 1)');
+        expect(e.grupos.single.nombre, grupoNuevo ? 'Bandas sonoras' : 'Música');
         expect((e.seleccion as NodoUnidad).id, u.id);
-        expect(e.catalogo!.historial.deshacer, 'Añadir «Ana & Luis - Álbum doble (CD 1)»');
+        expect(e.catalogo!.historial.deshacer, 'Añadir «Ana & Luis - Álbum Doble - 1999 (CD 1)»');
 
         // Esc cierra el diálogo sin añadir nada (también con el cursor en un cuadro de texto).
         int? otra = -1;

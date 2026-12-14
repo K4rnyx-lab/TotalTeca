@@ -56,9 +56,13 @@ Después, ve a **Informes** y saca el informe que quieras, como con cualquier ca
 ## Leer discos del lector
 
 1. Mete el CD, DVD o Blu-ray.
-2. Pulsa **Consulta rápida** y elige **Leer discos del lector…**. Los discos que haya en los lectores salen **ya marcados**.
+2. Pulsa **Consulta rápida** y elige **Leer discos del lector…** (o **Consulta rápida…** en el aviso que sale arriba al meter el disco). Los discos que haya en los lectores salen **ya marcados**.
 3. Pulsa **Leer**.
-4. Si es un **CD de audio** y está en MusicBrainz, se ponen solos el artista, el álbum, el año, el género y el título de cada pista. Si hay varias ediciones del mismo disco, eliges la tuya (o **Sin datos de MusicBrainz**).
+4. Si es un **CD de audio** y está en MusicBrainz:
+   1. Si hay varias ediciones del mismo disco, elige la tuya (o **Sin datos de MusicBrainz** para leerlo sin ellos).
+   2. Sale la ventana con los **datos del disco**: carátula, artista, álbum, año, género, código de barras y la lista de pistas con su duración. **Todavía no se ha añadido nada.**
+   3. Si solo querías verlos, pulsa **No añadirlo**. Para leerlo con esos datos, pulsa **Añadir a la sesión rápida**. Si te equivocaste de edición, pulsa **Otra edición**.
+5. El disco añadido se llama **«Artista - Álbum - Año»**, con la primera letra de cada palabra en mayúscula (por ejemplo, «Mecano - Descanso Dominical - 1988»).
 
 ## Buscar un disco en MusicBrainz
 
@@ -67,7 +71,8 @@ Sirve para ver los datos de un CD **sin tenerlo en el lector**. Necesita conexi�
 1. Pulsa **Consulta rápida** y elige **Buscar un disco en MusicBrainz…** (o, con el botón derecho sobre **Sesión rápida**, **Buscar un disco en MusicBrainz…**).
 2. Busca por **Artista y álbum** o por **Código de barras** y pulsa **Buscar**.
 3. Elige tu edición en la lista y pulsa **Siguiente**.
-4. Revisa las pistas y pulsa **Añadir**: el disco entra en la sesión rápida con sus pistas, duraciones y datos.
+4. Revisa los datos y las pistas. Si solo querías verlos, pulsa **Cancelar**: no se añade nada.
+5. Para tenerlo en la sesión rápida (y poder sacar un informe), pulsa **Añadir**: entra con sus pistas, duraciones y datos.
 
 Los pasos, con detalle, están en [Añadir un CD desde MusicBrainz](#anadir). En tus catálogos de verdad se hace igual, con el botón derecho sobre el catálogo o sobre un grupo.
 

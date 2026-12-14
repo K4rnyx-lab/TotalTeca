@@ -251,7 +251,6 @@ class Catalogo {
   /// [progreso] recibe de 0 a 1 mientras se prepara la copia de trabajo.
   static Future<Catalogo> abrir(String ruta, {void Function(double)? progreso}) async {
     final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
-    _limpiarCopiasViejas(dir);
     final trabajo = p.join(
       dir.path,
       '${p.basenameWithoutExtension(ruta)}-${DateTime.now().millisecondsSinceEpoch}$extTrabajo',
@@ -362,30 +361,61 @@ class Catalogo {
       ..esTemporal = true;
   }
 
-  /// Borra las copias de trabajo de sesiones rápidas que quedaron atrás (p. ej. si se fue la luz).
-  /// Las que estén en uso (otra copia del programa) no se pueden borrar y se dejan.
-  static void borrarRapidasViejas() {
+  /// Al arrancar: borra de la carpeta temporal lo que quedó atrás de otras veces (copias de trabajo de
+  /// catálogos y de sesiones rápidas, sus diarios y su deshacer; en Windows, al salir del programa no da
+  /// tiempo a borrarlas). Lo que esté en uso (otra copia del programa abierta) Windows no deja borrarlo y
+  /// se deja; se mira cada copia junto con sus archivos (-wal, -shm, .deshacer): si la principal no se puede
+  /// borrar, no se toca ninguno. Las copias de trabajo normales de menos de una hora también se dejan
+  /// (otra copia del programa podría estar preparándolas).
+  static void borrarRapidasViejas() => limpiarTemporales();
+
+  /// Ver [borrarRapidasViejas]. [carpeta] solo para las pruebas. Devuelve cuántos archivos borró.
+  static int limpiarTemporales({String? carpeta, Duration margen = const Duration(hours: 1)}) {
+    var borrados = 0;
     try {
-      final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'));
-      if (!dir.existsSync()) return;
-      for (final f in dir.listSync().whereType<File>()) {
-        if (p.basename(f.path).startsWith(prefijoRapida)) {
+      final dir = Directory(carpeta ?? p.join(Directory.systemTemp.path, 'TotalTeca'));
+      if (!dir.existsSync()) return 0;
+      final limite = DateTime.now().subtract(margen);
+      final archivos = dir.listSync().whereType<File>().toList();
+      final sufijos = ['-wal', '-shm', extDeshacer, '$extDeshacer-journal', '-journal'];
+      String principal(String ruta) {
+        for (final s in sufijos) {
+          if (ruta.endsWith(s)) return ruta.substring(0, ruta.length - s.length);
+        }
+        return ruta;
+      }
+
+      final grupos = <String, List<File>>{};
+      for (final f in archivos) {
+        grupos.putIfAbsent(principal(f.path), () => []).add(f);
+      }
+      for (final MapEntry(key: base, value: fs) in grupos.entries) {
+        final rapida = p.basename(base).startsWith(prefijoRapida);
+        try {
+          final reciente = fs.any((f) => f.statSync().modified.isAfter(limite));
+          if (!rapida && reciente) continue;
+        } catch (_) {
+          continue;
+        }
+        // Primero la principal: si está en uso, no se puede borrar y el resto se deja.
+        final principalF = fs.where((f) => f.path == base).firstOrNull;
+        if (principalF != null) {
+          try {
+            principalF.deleteSync();
+            borrados++;
+          } catch (_) {
+            continue;
+          }
+        }
+        for (final f in fs.where((f) => f.path != base)) {
           try {
             f.deleteSync();
+            borrados++;
           } catch (_) {}
         }
       }
     } catch (_) {}
-  }
-
-  /// Copias de trabajo que se quedaron atrás (p. ej. si se fue la luz), de hace más de una semana.
-  static void _limpiarCopiasViejas(Directory dir) {
-    final limite = DateTime.now().subtract(const Duration(days: 7));
-    try {
-      for (final f in dir.listSync().whereType<File>()) {
-        if (f.statSync().modified.isBefore(limite)) f.deleteSync();
-      }
-    } catch (_) {}
+    return borrados;
   }
 
   /// Cierra sin guardar: la copia de trabajo se borra.

@@ -1383,7 +1383,7 @@ class _ListaContenidoState extends State<ListaContenido> {
     }
   });
 
-  int _cmpTexto(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
+  int _cmpTexto(String a, String b) => compararNombres(a, b);
 
   List<Entrada> _entradas(int unidad, Entrada? carpeta) {
     final l = [...e.contenido(unidad, carpeta?.id)];
