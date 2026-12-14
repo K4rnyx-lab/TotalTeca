@@ -1,15 +1,17 @@
-// Arrastrar en el árbol con el asa ⠿: una unidad a otro grupo (Mover / Copiar / Cancelar tras soltar,
+// Arrastrar en el árbol con el asa ⠿. Con Mayús pulsada: una unidad a otro grupo (Mover / Copiar / Cancelar tras soltar,
 // también soltándola encima de una unidad de ese grupo) y un
 // grupo a otro catálogo abierto donde ya hay uno con ese nombre (Juntar / Cambiar el nombre / Cancelar).
 import 'dart:io';
 
 import 'por_icono.dart';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:totalteca/estado.dart';
 import 'package:totalteca/main.dart';
+import 'package:totalteca/util/orden_arbol.dart';
 
 import 'fuentes_prueba.dart';
 
@@ -23,14 +25,14 @@ void main() {
     }
   }
 
-  Future<void> arrastrar(WidgetTester tester, String desde, String hasta) async {
+  Future<void> arrastrar(WidgetTester tester, String desde, String hasta, {bool abajo = false}) async {
     final asa = find.descendant(
       of: find.ancestor(of: find.text(desde), matching: find.byType(Row)).first,
       matching: porIcono(Icons.drag_indicator),
     );
     final g = await tester.startGesture(tester.getCenter(asa));
     await tester.pump(const Duration(milliseconds: 50));
-    final fin = tester.getCenter(find.text(hasta).first);
+    final fin = tester.getCenter(find.text(hasta).first) + Offset(0, abajo ? 8 : 0);
     for (var i = 1; i <= 10; i++) {
       await g.moveTo(Offset.lerp(tester.getCenter(asa), fin, i / 10)!);
       await tester.pump(const Duration(milliseconds: 30));
@@ -74,6 +76,11 @@ void main() {
       e.desplegarHasta(e.rutaUnidad(u.id));
     }
     await tester.pumpAndSettle();
+    // Sin Mayús, arrastrar solo ordena: una unidad soltada en otro grupo no hace nada.
+    await arrastrar(tester, 'USBDISK', 'Vídeos');
+    expect(find.text('Mover o copiar unidad'), findsNothing);
+    // Con Mayús se mueve o se copia a otro sitio.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
     // Soltada encima de SANDISK (en «Vídeos»): va a «Vídeos». Cancelar no cambia nada.
     await arrastrar(tester, 'USBDISK', 'SANDISK');
     expect(find.text('Mover o copiar unidad'), findsOneWidget);
@@ -121,6 +128,15 @@ void main() {
       'SANDISK',
       'SANDISK (2)',
     });
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+
+    // Sin Mayús: «Fotos» soltado en la mitad de abajo de «Vídeos» queda detrás, y el orden pasa a «Manual».
+    expect(e.ajustes.ordenArbol, OrdenArbol.nombre);
+    expect([for (final g in uno.gruposHijos(null)) g.nombre], ['Fotos', 'Vídeos']);
+    await arrastrar(tester, 'Fotos', 'Vídeos', abajo: true);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(e.ajustes.ordenArbol, OrdenArbol.manual);
+    expect([for (final g in uno.gruposHijos(null)) g.nombre], ['Vídeos', 'Fotos']);
     e.cerrarTodos();
     await tester.pumpWidget(const SizedBox());
   });

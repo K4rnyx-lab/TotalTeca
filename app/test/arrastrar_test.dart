@@ -49,6 +49,11 @@ void main() {
     // Con el orden por nombre, el borde no ordena (va dentro).
     e.cambiarOrdenArbol(OrdenArbol.nombre);
     expect(zonaPermitida(alfa, s, NodoGrupo(z), null, Zona.antes), Zona.dentro);
+    // Sin Mayús solo se ordena (también con el orden por nombre): bordes de filas del mismo nivel, nunca dentro.
+    expect(zonaPermitida(alfa, s, NodoGrupo(z), null, Zona.antes, mover: false), Zona.antes);
+    expect(zonaPermitida(alfa, s, NodoGrupo(z), null, Zona.despues, mover: false), Zona.despues);
+    expect(zonaPermitida(alfa, s, NodoGrupo(z), null, Zona.dentro, mover: false), isNull);
+    expect(zonaPermitida(alfa, s, NodoGrupo(sub), a, Zona.antes, mover: false), isNull);
     e.cerrarTodos();
   });
 
@@ -68,6 +73,9 @@ void main() {
     await e.abrir(p.join(trabajo.path, 'Dos.tteca'));
     final otra = e.sesion;
     expect(zonaPermitida(arr, otra, const NodoRaiz(), null, Zona.dentro), Zona.dentro);
+    // Sin Mayús, ni a otro grupo ni a otro catálogo.
+    expect(zonaPermitida(arr, s, const NodoRaiz(), null, Zona.dentro, mover: false), isNull);
+    expect(zonaPermitida(arr, otra, const NodoRaiz(), null, Zona.antes, mover: false), isNull);
     e.cerrarTodos();
   });
 

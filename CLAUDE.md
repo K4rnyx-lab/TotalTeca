@@ -351,3 +351,6 @@ los títulos (Tamaño y Unidades por defecto; Fecha y Tipo de soporte; ajuste `c
 `anchos_columnas`), arrastrar el borde y doble clic para ajustar, clic en el título = orden del árbol, barra a los
 lados si no caben; «sin guardar»/«consulta» junto al nombre del catálogo; árbol de 360 px de entrada. Prueba:
 app/test/columnas_arbol_test.dart. Consultas de .tteca/.cba: cada una es un catálogo aparte (`Catalogo.consulta`).
+Arrastrar en el árbol (decidido por el usuario el 14/12/2026): sin más, solo ordena (borde de otra fila del mismo nivel,
+el orden pasa a «Manual»); con Mayús al soltar, mueve o copia a otro grupo o catálogo (`zonaPermitida(..., mover:)`).
+Rayas de columna con `BordeColumna` (pantallas/borde_columna.dart): siguen al ratón y el doble clic tolera temblores.

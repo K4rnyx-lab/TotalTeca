@@ -83,7 +83,7 @@ Si al final quieres conservar algo de la sesión rápida o de una consulta, pás
 
 Si el catálogo de destino estaba abierto, queda con cambios **sin guardar** (pulsa Guardar en él). Si no lo estaba, se guarda solo. Lo que pasaste sigue también donde estaba. Los archivos sueltos marcados no se pasan: marca la carpeta que los tiene.
 
-También puedes copiar una unidad o carpeta con **Copiar** y **Pegar**, o arrastrándola a otro catálogo abierto (con el candado abierto), igual que entre catálogos. Ver [Organizar el catálogo](#organizar).
+También puedes copiar una unidad o carpeta con **Copiar** y **Pegar**, o arrastrándola a otro catálogo abierto (con el candado abierto y la tecla **Mayús** pulsada), igual que entre catálogos. Ver [Organizar el catálogo](#organizar).
 
 ## Cerrar una consulta
 

@@ -946,5 +946,6 @@ Primero lo que se ha cambiado tras la n245; luego lo que quedaba de la lista ant
   por la que está ordenado sale en color, además de la flecha. Volver a probar.
 - 5, anchos no se mantenían: se guardan y se recuperan (prueba nueva). Las columnas que no se han tocado se ajustan
   solas a lo que hay en cada catálogo; las que se ensanchan o estrechan a mano se recuerdan.
-- 5, arrastrar en el árbol: el usuario pide que arrastrar solo cambie el orden, no mover a otro grupo. Pendiente de
-  decidir cómo.
+- 5, arrastrar en el árbol: decidido por el usuario (14/12/2026): arrastrar sin más solo cambia el orden (borde de
+  otra fila del mismo nivel; el orden pasa solo a «Manual»); con Mayús pulsada al soltar, mueve o copia a otro grupo o
+  catálogo, preguntando como antes. Hecho.

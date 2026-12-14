@@ -1,6 +1,7 @@
-// TotalTeca 2026 – arrastrar en el árbol: mover grupos y unidades a otro grupo, copiar o mover
-// unidades y carpetas a otro catálogo abierto, y ordenar a mano (con el orden «Manual»).
-// Mover o copiar pide confirmación DESPUÉS de soltar (decisión del usuario); ordenar, no.
+// TotalTeca 2026 – arrastrar en el árbol (decisión del usuario, 14/12/2026): arrastrar sin más solo cambia
+// el orden (se suelta en el borde de otra fila del mismo nivel, y el orden pasa a «Manual»); con Mayús pulsada
+// al soltar se mueven grupos y unidades a otro grupo, o se copian o mueven unidades y carpetas a otro catálogo
+// abierto. Mover o copiar pide confirmación DESPUÉS de soltar; ordenar, no.
 import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
@@ -28,7 +29,11 @@ enum Zona { antes, dentro, despues }
 
 /// Lo que haría soltar [o] en la fila [destino] (de [s], dentro de [enGrupo]) en la zona [z]
 /// según la posición del ratón; null si ahí no se puede soltar.
-Zona? zonaPermitida(Arrastre o, SesionCatalogo s, Nodo destino, int? enGrupo, Zona z) {
+///
+/// Sin [mover] (arrastrar sin Mayús) solo se ordena: encima o debajo de otra fila del mismo nivel
+/// (grupos entre grupos, unidades entre unidades del mismo grupo, catálogos entre catálogos).
+Zona? zonaPermitida(Arrastre o, SesionCatalogo s, Nodo destino, int? enGrupo, Zona z, {bool mover = true}) {
+  if (!mover) return _zonaOrdenar(o, s, destino, enGrupo, z);
   final mismo = identical(o.sesion, s);
   final manual = SesionCatalogo.orden == OrdenArbol.manual;
   final origen = o.nodo;
@@ -70,6 +75,19 @@ Zona? zonaPermitida(Arrastre o, SesionCatalogo s, Nodo destino, int? enGrupo, Zo
     default:
       return null;
   }
+}
+
+/// Solo ordenar: encima o debajo de otra fila del mismo nivel y del mismo catálogo (en la mitad de arriba de
+/// la fila, antes; en la de abajo, después).
+Zona? _zonaOrdenar(Arrastre o, SesionCatalogo s, Nodo destino, int? enGrupo, Zona z) {
+  final origen = o.nodo;
+  final mismo = identical(o.sesion, s);
+  if (z == Zona.dentro) return null;
+  if (origen is NodoRaiz) return destino is NodoRaiz && !mismo ? z : null;
+  if (!mismo || origen.clave == destino.clave || o.enGrupo != enGrupo) return null;
+  if (origen is NodoGrupo && destino is NodoGrupo) return z;
+  if (origen is NodoUnidad && destino is NodoUnidad) return z;
+  return null;
 }
 
 /// ¿El grupo [id] está dentro de [grupo] (o es él)?
@@ -119,6 +137,8 @@ Future<void> soltar(
     }
     if (z != Zona.dentro) {
       _ordenar(o, s, destino, enGrupo, z);
+      // El orden que se ve queda guardado tal cual, con lo arrastrado en su sitio nuevo: pasa a «Manual».
+      if (e.ajustes.ordenArbol != OrdenArbol.manual) e.cambiarOrdenArbol(OrdenArbol.manual);
       e.recargarSesion(s, conservarCarpeta: true);
       return;
     }

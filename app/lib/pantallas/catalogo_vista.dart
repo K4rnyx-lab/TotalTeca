@@ -150,8 +150,10 @@ class _BarraArbol extends StatelessWidget {
           ),
           IconButton(
             tooltip: estado.ajustes.arrastrar
-                ? 'Desbloqueado: puedes arrastrar para mover y ordenar. Pulsa para fijar.'
-                : 'Fijado: pulsa para poder arrastrar (mover y ordenar catálogos, grupos, unidades y carpetas).',
+                ? 'Desbloqueado: arrastra por el asa ⠿ para cambiar el orden; con Mayús, para mover o copiar '
+                      'a otro sitio. Pulsa para fijar.'
+                : 'Fijado: pulsa para poder arrastrar (ordenar catálogos, grupos y unidades; con Mayús, mover o '
+                      'copiar a otro grupo o catálogo).',
             visualDensity: VisualDensity.compact,
             iconSize: 18,
             isSelected: estado.ajustes.arrastrar,
@@ -170,7 +172,7 @@ class _BarraArbol extends StatelessWidget {
               const PopupMenuItem(
                 enabled: false,
                 child: Text(
-                  'Con «Manual», abre el candado y arrastra grupos\ny unidades al borde de otra fila para colocarlos.',
+                  'Para ordenar a mano, abre el candado y arrastra grupos\ny unidades al borde de otra fila: el orden pasa a «Manual».',
                   style: TextStyle(fontSize: 12),
                 ),
               ),
@@ -969,6 +971,15 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
   /// Fila sobre la que se está arrastrando algo y dónde se soltaría.
   (String, Zona)? _sobre;
 
+  /// Altura del ratón dentro de la última fila por la que pasó lo arrastrado.
+  double? _ultimaY;
+
+  /// Zona de la fila según la altura del ratón: al ordenar, mitad de arriba o de abajo; al mover (Mayús),
+  /// el centro de la fila es «dentro».
+  Zona _zonaDe(double y, bool mover) => !mover
+      ? (y < _alto / 2 ? Zona.antes : Zona.despues)
+      : (y < _alto * 0.3 ? Zona.antes : (y > _alto * 0.7 ? Zona.despues : Zona.dentro));
+
   /// Al pasar con algo arrastrado por una rama cerrada, se despliega al poco (como en el Explorador).
   Timer? _desplegar;
   String? _desplegarFila;
@@ -993,12 +1004,25 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
         color: cs.surfaceContainerHigh,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Row(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icono(f.icono, size: 18, color: cs.primary),
-              const SizedBox(width: 6),
-              Text(f.texto),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icono(f.icono, size: 18, color: cs.primary),
+                  const SizedBox(width: 6),
+                  Text(f.texto),
+                ],
+              ),
+              // Recordatorio mientras se arrastra.
+              Text(
+                f.nodo is NodoRaiz
+                    ? 'Suéltalo encima o debajo de otro catálogo'
+                    : 'Borde de otra fila: colocarlo · Mayús: mover a otro sitio',
+                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+              ),
             ],
           ),
         ),
@@ -1006,7 +1030,9 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       child: MouseRegion(
         cursor: SystemMouseCursors.grab,
         child: Tooltip(
-          message: 'Arrastra para mover o copiar «${f.texto}»',
+          message:
+              'Arrastra «${f.texto}» al borde de otra fila del mismo nivel para colocarlo ahí.\n'
+              'Con Mayús pulsada al soltar, se mueve a otro grupo o se copia a otro catálogo.',
           child: SizedBox(width: 16, child: Icono(Icons.drag_indicator, size: 16, color: cs.outline)),
         ),
       ),
@@ -1022,10 +1048,14 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           final box = ctx.findRenderObject() as RenderBox?;
           if (box == null) return;
           final y = box.globalToLocal(d.offset).dy;
-          final z = y < _alto * 0.3 ? Zona.antes : (y > _alto * 0.7 ? Zona.despues : Zona.dentro);
-          final ok = zonaPermitida(d.data, f.sesion, f.nodo, f.enGrupo, z);
+          _ultimaY = y;
+          final mover = HardwareKeyboard.instance.isShiftPressed;
+          final ok = zonaPermitida(d.data, f.sesion, f.nodo, f.enGrupo, _zonaDe(y, mover), mover: mover);
           final nuevo = ok == null ? null : (f.id, ok);
-          if (f.tieneHijos && !f.sesion.desplegados.contains(f.ruta) && _desplegarFila != f.id) {
+          // Solo al mover (Mayús) se despliega la rama cerrada que se pasa por encima.
+          if (!mover) {
+            if (_desplegarFila == f.id) _cancelarDespliegue();
+          } else if (f.tieneHijos && !f.sesion.desplegados.contains(f.ruta) && _desplegarFila != f.id) {
             _cancelarDespliegue();
             _desplegarFila = f.id;
             _desplegar = Timer(const Duration(milliseconds: 700), () {
@@ -1041,9 +1071,15 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           if (_sobre?.$1 == f.id) setState(() => _sobre = null);
         },
         onAcceptWithDetails: (d) {
-          final z = _sobre?.$1 == f.id ? _sobre!.$2 : null;
+          // Mayús se mira al soltar (pudo pulsarse o soltarse sin mover el ratón).
+          final mover = HardwareKeyboard.instance.isShiftPressed;
+          final y = _ultimaY;
+          final z = y == null
+              ? null
+              : zonaPermitida(d.data, f.sesion, f.nodo, f.enGrupo, _zonaDe(y, mover), mover: mover);
           _cancelarDespliegue();
           setState(() => _sobre = null);
+          _ultimaY = null;
           if (z != null) soltar(context, e, d.data, f.sesion, f.nodo, f.enGrupo, z);
         },
         builder: (_, _, _) {

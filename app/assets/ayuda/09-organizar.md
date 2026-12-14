@@ -150,13 +150,14 @@ Atajo: un clic en el título de una columna del árbol (**Nombre**, **Tamaño**,
 
 Para no mover nada sin querer, arrastrar está **fijado** por defecto.
 
+Arrastrar tiene dos usos: **sin más, solo cambia el orden**; **con la tecla Mayús (Shift) pulsada, mueve o copia** a otro sitio. Así no se mueve nada a otro grupo sin querer.
+
 1. Pulsa el **candado** de encima del árbol para abrirlo. Cada fila muestra a la izquierda un **asa ⠿**.
-2. Pulsa sobre el asa de la fila que quieres mover y, sin soltar, llévala adonde quieras. Una línea o un recuadro indica dónde caerá. Si pasas por encima de una rama cerrada, se despliega al poco (como en el Explorador).
-3. Suelta el botón:
-   - **Sobre otro grupo**, sobre «Sin grupo» o sobre el catálogo: TotalTeca pregunta si quieres moverlo allí. Aceptar lo mueve; **Cancelar** no cambia nada.
+2. **Para cambiar el orden**: pulsa sobre el asa de la fila y, sin soltar, llévala a otra fila **del mismo nivel** (un grupo entre grupos, una unidad entre las unidades de su grupo, un catálogo entre los catálogos abiertos). Una línea azul indica dónde caerá: en la mitad de arriba de la fila, antes; en la de abajo, después. Suelta el botón: queda ahí, sin preguntar. El orden del árbol pasa solo a **Manual** (menú **Ordenar**), para que se quede como lo has dejado.
+3. **Para mover o copiar a otro sitio**: haz lo mismo, pero **mantén pulsada la tecla Mayús** mientras arrastras y al soltar. Si pasas por encima de una rama cerrada, se despliega al poco (como en el Explorador). Suelta:
+   - **Sobre otro grupo**, sobre «Sin grupo» o sobre el catálogo: TotalTeca pregunta si quieres moverlo allí (o, con una unidad, **Mover**, **Copiar** o **Cancelar**). **Cancelar** no cambia nada.
    - **Sobre otro catálogo abierto**: eliges **Copiar**, **Mover** o **Cancelar**. Si allí ya hay una unidad (o un grupo) con ese nombre, ofrece **Juntar con la existente** o cambiarle el nombre.
-   - Con el orden **Manual**, en el **borde de arriba o de abajo** de otra fila del mismo nivel: la coloca antes o después (esto no pregunta: solo cambia el orden).
-   - Un **catálogo** arrastrado arriba o abajo cambia el orden de los catálogos abiertos.
+   - Una **carpeta** solo se puede arrastrar con Mayús: pasa a ser una unidad nueva en el grupo o catálogo donde la sueltes.
 4. Cuando termines, vuelve a pulsar el candado para fijarlo.
 
 Todo lo que se hace arrastrando se deshace con **Ctrl+Z**.
