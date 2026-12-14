@@ -248,6 +248,7 @@ Future<void> leerVariasRapido(BuildContext context, EstadoApp estado, {required 
             mb,
             anadir: 'Añadir a la sesión rápida',
             otraEdicion: r.discos.length > 1,
+            estado: estado,
           );
           if (!context.mounted) return;
           if (que == RespuestaDatosMB.otraEdicion) continue;

@@ -167,6 +167,8 @@ typedef ReportStatsImgC = Int32 Function(
   Pointer<Utf8>,
 );
 typedef ReportStatsImgD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, int, int, Pointer<Utf8>);
+typedef ReportTableC = Int32 Function(Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>);
+typedef ReportTableD = int Function(Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>);
 typedef ReportDupD = int Function(Pointer<TTCatalog>, int, int, int, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, int);
 
 // Ubicaciones, personas y préstamos; comparar una unidad con lo catalogado.
@@ -281,6 +283,7 @@ class Nucleo {
       reportStatsEx = l.lookupFunction<ReportStatsExC, ReportStatsExD>('tt_report_stats_ex'),
       reportStatsImg = l.lookupFunction<ReportStatsImgC, ReportStatsImgD>('tt_report_stats_img'),
       reportUnits = l.lookupFunction<ReportUnitsC, ReportUnitsD>('tt_report_units'),
+      reportTable = l.lookupFunction<ReportTableC, ReportTableD>('tt_report_table'),
       locations = l.lookupFunction<JsonC, JsonC>('tt_locations'),
       locationAdd = l.lookupFunction<TxtTxtIdC, TxtTxtIdD>('tt_location_add'),
       locationUpdate = l.lookupFunction<IdTxtTxtC, IdTxtTxtD>('tt_location_update'),
@@ -368,6 +371,7 @@ class Nucleo {
   final ReportStatsD reportStats;
   final ReportStatsExD reportStatsEx;
   final ReportStatsImgD reportStatsImg;
+  final ReportTableD reportTable;
   final Pointer<Utf8> Function(Pointer<TTCatalog>) locations, borrowers;
   final TxtTxtIdD locationAdd;
   final IdTxtTxtD locationUpdate, loanUpdate;

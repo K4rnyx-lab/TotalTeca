@@ -1179,7 +1179,7 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
               child: AyudaRaton(
                 mensaje: 'Ver la carátula, los datos y las pistas de esta edición antes de añadir',
                 child: TextButton.icon(
-                  onPressed: () => verDatosDiscoMB(context, _discoMB!),
+                  onPressed: () => verDatosDiscoMB(context, _discoMB!, estado: widget.estado),
                   icon: const Icono(Icons.visibility_outlined),
                   label: const Text('Ver los datos del disco…'),
                 ),

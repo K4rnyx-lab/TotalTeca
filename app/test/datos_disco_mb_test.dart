@@ -1,12 +1,17 @@
 // Ver los datos de MusicBrainz de un disco del lector antes de añadirlo (pedido por el usuario: primero se
 // ven y añadirlo es opcional) y limpieza de la carpeta temporal al arrancar.
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:totalteca/nucleo/catalogo.dart';
+import 'package:totalteca/estado.dart';
 import 'package:totalteca/pantallas/disco_musicbrainz.dart';
+import 'package:totalteca/pantallas/exportar_disco.dart';
 import 'package:totalteca/util/musicbrainz.dart';
 
 import 'disco_musicbrainz_test.dart' show edicion;
@@ -83,5 +88,68 @@ void main() {
       expect(f.existsSync(), isTrue, reason: f.path);
     }
     expect(Catalogo.limpiarTemporales(carpeta: p.join(dir.path, 'no existe')), 0);
+  });
+
+  test('exportar los datos de un disco en los 8 formatos, con la carátula en Word', () async {
+    final dir = Directory.systemTemp.createTempSync('tt_exportar_disco_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final png = p.join(dir.path, 'caratula.png');
+    File(png).writeAsBytesSync(img.encodePng(img.Image(width: 40, height: 40)));
+    final discos = discosDeEdicion(edicion);
+    final t = tablaDiscosMB(
+      discos,
+      formato: '2×CD',
+      sello: 'Sello',
+      caratula: (ruta: png, ancho: 40, alto: 40),
+      etiqueta: (d) => 'CD ${d.disco}',
+    );
+    // Como texto: cada dato en su línea, separado de su valor por un tabulador.
+    expect(t.texto, contains('Artista\tAna & Luis'));
+    expect(t.texto, contains('01\tUno'));
+    expect(t.texto, contains('CD 2'));
+    expect(t.texto, contains('Total: 5 pistas'));
+    for (final f in ['xlsx', 'docx', 'txt', 'csv', 'html', 'rtf', 'ods', 'odt']) {
+      final ruta = p.join(dir.path, 'Disco.$f');
+      await Catalogo.informeTabla(t.spec, f, ruta);
+      expect(File(ruta).lengthSync(), greaterThan(100), reason: f);
+    }
+    final txt = File(p.join(dir.path, 'Disco.txt')).readAsStringSync();
+    expect(txt, contains('Ana & Luis - Álbum doble'));
+    expect(txt, contains('Cinco'));
+    // Los nombres de los archivos de un ZIP van sin comprimir: la carátula está en word/media/.
+    final docx = latin1.decode(File(p.join(dir.path, 'Disco.docx')).readAsBytesSync());
+    expect(docx, contains('word/media/'), reason: 'la carátula va dentro');
+  });
+
+  testWidgets('ventana de datos del disco: «Exportar» → «Copiar todo»', (tester) async {
+    final d = discosDeEdicion(edicion).first;
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    String? copiado;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (c) async {
+      if (c.method == 'Clipboard.setData') copiado = (c.arguments as Map)['text'] as String?;
+      return null;
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: Builder(builder: (c) => const SizedBox())),
+      ),
+    );
+    final ctx = tester.element(find.byType(SizedBox).first);
+    verDatosDiscoMB(ctx, d, estado: e);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Exportar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Exportar todo (Word, Excel, texto…)…'), findsOneWidget);
+    expect(find.text('Guardar lo seleccionado como texto (.txt)…'), findsOneWidget);
+    await tester.tap(find.text('Copiar todo'));
+    await tester.pumpAndSettle();
+    expect(copiado, contains('Álbum\tÁlbum doble'));
+    expect(copiado, contains('02\tDos'));
+    // Sin nada seleccionado, «Copiar lo seleccionado» lo dice.
+    await tester.tap(find.text('Exportar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copiar lo seleccionado'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No hay nada seleccionado'), findsOneWidget);
   });
 }

@@ -523,6 +523,14 @@ class Catalogo {
     _comprobar(conCadenas([codigo], (s) => _n.unitSetBarcode(_ptr, unidad, s[0])));
   }
 
+  /// Informe de una tabla hecha por la ventana (sin catálogo), en [formato] ('xlsx', 'docx'…). [spec]: una línea
+  /// por elemento (ver tt_report_table en capi.h y [TablaInforme], que la prepara).
+  static Future<void> informeTabla(String spec, String formato, String destino) => Isolate.run(() {
+    final n = Nucleo.cargar();
+    final r = conCadenas([spec, formato, destino], (s) => n.reportTable(s[0], s[1], s[2]));
+    if (r != 0) throw ErrorNucleo(n.ultimoError());
+  });
+
   /// Identificador de MusicBrainz del CD de audio de [raiz] ("E:\"), o "" si no hay.
   static String idDisco(String raiz) {
     try {

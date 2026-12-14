@@ -1006,7 +1006,19 @@ Descomprímela al lado de la anterior, como siempre (hereda tus ajustes).
     otras veces ya no están (solo las del catálogo que tengas abierto).
 14. Si MusicBrainz está muy ocupado, ahora tarda unos segundos más antes de avisar (reintenta solo).
 
+**K. Exportar los datos de un disco (pedido el 14/12/2026)**
+
+15. En la ventana de datos del disco (punto 7) pulsa **Exportar → Exportar todo (Word, Excel, texto…)…**, elige
+    **Word** con **Con la carátula** marcada y crea el informe: lleva la carátula, los datos y las pistas.
+16. Repite con **Excel** y con **Texto**: los mismos datos (sin carátula, que solo va en Word, Writer, RTF y web).
+17. **Exportar → Copiar todo** y pégalo en el Bloc de notas y en Excel: cada dato en su línea y su valor separado
+    (en Excel, en otra celda).
+18. Selecciona con el ratón unas cuantas pistas, pulsa **Ctrl+C** y pégalas: cada pista en su línea, con número,
+    título y duración separados. Luego **Exportar → Guardar lo seleccionado como texto (.txt)…** y ábrelo.
+19. Lo mismo en el segundo paso de **Buscar un disco en MusicBrainz** (con una edición de dos discos, salen las
+    pistas de los discos marcados, cada uno con su título).
+
 **Pendiente de antes (si no lo probaste)**
 
-15. **F1** con la sesión rápida activa: tema **Consulta rápida**. Busca «MusicBrainz» en la ayuda: sale «Añadir un CD
+20. **F1** con la sesión rápida activa: tema **Consulta rápida**. Busca «MusicBrainz» en la ayuda: sale «Añadir un CD
     desde MusicBrainz». (En el punto 15 de la n250 no hacía falta nada más que comprobar eso.)

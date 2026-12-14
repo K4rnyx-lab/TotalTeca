@@ -63,6 +63,26 @@ Si el CD no está a mano (lo tienes prestado, guardado en otra casa…), puedes 
 
 El CD sale en el árbol con sus pistas («01 - Título»…), igual que uno leído del lector. Como no se ha leído, **no tiene número de serie**: si más adelante quieres actualizarlo o compararlo, mete el CD en el lector y elígelo cuando TotalTeca te pregunte cuál es. Para quitarlo, **Ctrl+Z** o botón derecho → **Eliminar…**.
 
+## Exportar o copiar los datos de un disco de MusicBrainz
+
+En las ventanas con los datos de un disco de MusicBrainz (el segundo paso de **Buscar un disco en MusicBrainz**, la ventana de datos que sale al leer un CD en la sesión rápida y **Ver los datos del disco…**) está el botón **Exportar**.
+
+**Ejemplo: guardar en Word la carátula, los datos y las pistas de un CD.**
+
+1. Pulsa **Exportar** y elige **Exportar todo (Word, Excel, texto…)…**.
+2. Elige el formato, por ejemplo **Word**. Son los mismos que los de los [informes](#informes): Excel, Word, Texto, CSV, página web, RTF, LibreOffice Calc y LibreOffice Writer.
+3. Deja marcada **Con la carátula** para que vaya dentro (solo en Word, LibreOffice Writer, RTF y página web; se descarga de Cover Art Archive y hace falta conexión a Internet).
+4. Pulsa **Exportar…**, elige la carpeta y el nombre (se propone «Artista - Álbum - Año») y pulsa **Crear informe**.
+5. Sale el aviso **Informe creado**, con **Abrir carpeta** y **Abrir informe**.
+
+En el informe van, como en pantalla: los datos del disco (artista, álbum, año, género, país, formato, sello, código de barras y el enlace a la edición en MusicBrainz), la carátula y la lista de pistas con su número, título, artista (si es otro) y duración, y el total.
+
+**Copiar o guardar como texto:**
+
+- **Exportar → Copiar todo**: copia todos los datos y las pistas. Al pegar (Ctrl+V) en el Bloc de notas, Word o Excel, cada dato sale en su línea y separado de su valor por un tabulador (en Excel, cada cosa en su celda).
+- Para copiar **solo una parte**, selecciónala arrastrando el ratón sobre el texto y pulsa **Ctrl+C** o **Exportar → Copiar lo seleccionado**. Se mantienen las separaciones de la pantalla, igual que en Propiedades.
+- **Exportar → Guardar lo seleccionado como texto (.txt)…**: guarda lo seleccionado en un archivo de texto, con las mismas separaciones. Para guardar **todo** como texto, usa **Exportar todo** con el formato **Texto**.
+
 ## Discos en blanco
 
 Si metes un disco grabable vacío, TotalTeca lo avisa: no hay nada que leer.

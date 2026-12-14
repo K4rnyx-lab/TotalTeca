@@ -62,6 +62,7 @@ Después, ve a **Informes** y saca el informe que quieras, como con cualquier ca
    1. Si hay varias ediciones del mismo disco, elige la tuya (o **Sin datos de MusicBrainz** para leerlo sin ellos).
    2. Sale la ventana con los **datos del disco**: carátula, artista, álbum, año, género, código de barras y la lista de pistas con su duración. **Todavía no se ha añadido nada.**
    3. Si solo querías verlos, pulsa **No añadirlo**. Para leerlo con esos datos, pulsa **Añadir a la sesión rápida**. Si te equivocaste de edición, pulsa **Otra edición**.
+   4. Para guardar o copiar esos datos (con la carátula) sin añadir nada, pulsa **Exportar**. Ver [Exportar o copiar los datos de un disco](#anadir).
 5. El disco añadido se llama **«Artista - Álbum - Año»**, con la primera letra de cada palabra en mayúscula (por ejemplo, «Mecano - Descanso Dominical - 1988»).
 
 ## Buscar un disco en MusicBrainz

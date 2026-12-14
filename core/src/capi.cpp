@@ -1458,6 +1458,61 @@ int tt_report_stats_img(TTCatalog* c, const char* format, const char* out_path, 
     });
 }
 
+int tt_report_table(const char* spec, const char* format, const char* out_path) {
+    return guard_int([&] {
+        using namespace totalteca;
+        if (!out_path || !*out_path) throw std::runtime_error("Falta el archivo del informe.");
+        ReportTable t;
+        std::istringstream lines(spec ? spec : "");
+        std::string line;
+        while (std::getline(lines, line)) {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (line.empty()) continue;
+            std::vector<std::string> f;
+            {
+                size_t a = 0;
+                for (;;) {
+                    const size_t b = line.find('\t', a);
+                    f.push_back(line.substr(a, b == std::string::npos ? std::string::npos : b - a));
+                    if (b == std::string::npos) break;
+                    a = b + 1;
+                }
+            }
+            const std::string k = f[0];
+            std::vector<std::string> resto(f.begin() + 1, f.end());
+            auto uno = [&] { return resto.empty() ? std::string() : resto[0]; };
+            if (k == "T") t.title = uno();
+            else if (k == "S") t.subtitle = uno();
+            else if (k == "H") t.headers = resto;
+            else if (k == "A") {
+                t.right_align.clear();
+                for (auto& x : resto) t.right_align.push_back(x == "1");
+            } else if (k == "R" || k == "B") {
+                resto.resize(std::max(resto.size(), t.headers.size()));
+                t.rows.push_back(resto);
+                t.row_bold.resize(t.rows.size() - 1, false);
+                t.row_bold.push_back(k == "B");
+            } else if (k == "X") {
+                resto.resize(std::max(resto.size(), t.headers.size()));
+                t.totals = resto;
+            } else if (k == "N") t.notes.push_back(uno());
+            else if (k == "I" && resto.size() >= 3 && !t.rows.empty()) {
+                std::ifstream in(ruta_utf8(resto[2]), std::ios::binary);
+                if (!in) continue;  // sin la imagen, el informe sale igual
+                ReportTable::Image im;
+                im.png.assign(std::istreambuf_iterator<char>(in), {});
+                im.width = std::stoi(resto[0]);
+                im.height = std::stoi(resto[1]);
+                im.row = t.rows.size() - 1;
+                t.images.push_back(std::move(im));
+            }
+        }
+        if (t.headers.empty()) throw std::runtime_error("La tabla no tiene columnas.");
+        t.row_bold.resize(t.rows.size(), false);
+        save_report(t, formato_informe(format), out_path);
+    });
+}
+
 int tt_report_stats_ex(TTCatalog* c, const char* format, const char* out_path, unsigned sections, int by_files) {
     if (!check(c)) return -1;
     return guard_int([&] {

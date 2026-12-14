@@ -14,6 +14,8 @@ import '../util/musicbrainz.dart';
 import 'acciones.dart';
 import 'destino.dart' show grupoConNombre;
 import 'emoji.dart';
+import 'exportar_disco.dart';
+import 'texto_separado.dart';
 
 /// Grupo que se propone si no se dice otro (como al leer un CD de audio).
 const grupoMusicaMB = 'Música';
@@ -31,7 +33,7 @@ Future<int?> anadirDiscoMusicBrainz(BuildContext context, EstadoApp estado, {Cat
   }
   final e = await showDialog<EleccionDiscoMB>(
     context: context,
-    builder: (_) => DialogoDiscoMusicBrainz(catalogo: c, grupo: grupo),
+    builder: (_) => DialogoDiscoMusicBrainz(catalogo: c, grupo: grupo, estado: estado),
   );
   if (e == null || !context.mounted) return null;
   final ses = estado.sesiones.where((s) => identical(s.catalogo, c)).firstOrNull;
@@ -134,9 +136,12 @@ int? grupoMusicaDe(List<Grupo> grupos) => grupos
 const _sinGrupo = -1, _grupoNuevo = -2, _grupoOtro = -3;
 
 class DialogoDiscoMusicBrainz extends StatefulWidget {
-  const DialogoDiscoMusicBrainz({super.key, required this.catalogo, this.grupo});
+  const DialogoDiscoMusicBrainz({super.key, required this.catalogo, this.grupo, this.estado});
   final Catalogo catalogo;
   final int? grupo;
+
+  /// Para «Exportar» (sin él, no sale ese botón).
+  final EstadoApp? estado;
 
   @override
   State<DialogoDiscoMusicBrainz> createState() => _DialogoDiscoMusicBrainzState();
@@ -162,6 +167,9 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
 
   /// Cada petición lleva un número: si llega la respuesta de una anterior, no se usa.
   int _peticion = 0;
+
+  /// Texto seleccionado ahora mismo en el paso 2 (para «Exportar»).
+  String _seleccion = '';
 
   @override
   void dispose() {
@@ -300,6 +308,32 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                 overflowAlignment: OverflowBarAlignment.end,
                 spacing: 8,
                 children: [
+                  if (paso2 && widget.estado != null && _completa != null && _completa!.discos.isNotEmpty)
+                    AyudaRaton(
+                      mensaje:
+                          'Exportar los datos y las pistas (Word, Excel, texto…), copiarlos o guardar lo seleccionado',
+                      child: BotonExportarDisco(
+                        estado: widget.estado!,
+                        discos: () => [
+                          for (final k
+                              in (_marcados.isEmpty
+                                  ? List.generate(_completa!.discos.length, (i) => i)
+                                  : (_marcados.toList()..sort())))
+                            _completa!.discos[k],
+                        ],
+                        seleccion: () => _seleccion,
+                        formato: _edicion?.formato ?? '',
+                        sello: _edicion?.sello ?? '',
+                        etiqueta: (d) {
+                          final r = _completa!;
+                          final k = r.discos.indexOf(d);
+                          return [
+                            etiquetaDiscoMB(d, formato: _formato(r, k)),
+                            if (k >= 0 && k < r.titulos.length && r.titulos[k].isNotEmpty) '«${r.titulos[k]}»',
+                          ].join(' · ');
+                        },
+                      ),
+                    ),
                   if (paso2)
                     AyudaRaton(
                       mensaje: 'Volver a los resultados de la búsqueda',
@@ -507,7 +541,6 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   // --- paso 2 ---------------------------------------------------------------------------------------
 
   Widget _paso2(BuildContext context) {
-    final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     final ed = _edicion!;
     final r = _completa;
@@ -549,6 +582,23 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     final varios = r.discos.length > 1;
     final marcados = _marcados.toList()..sort();
     final sinDuracion = marcados.any((k) => r.discos[k].pistas.any((p) => p.ms <= 0));
+    return SelectionArea(
+      onSelectionChanged: (c) => _seleccion = c?.plainText ?? '',
+      child: TextoSeparado(child: _listaPaso2(context, ed, r, datos, varios, marcados, sinDuracion)),
+    );
+  }
+
+  Widget _listaPaso2(
+    BuildContext context,
+    EdicionMB ed,
+    EdicionCompletaMB r,
+    Iterable<(String, String)> datos,
+    bool varios,
+    List<int> marcados,
+    bool sinDuracion,
+  ) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
     return Scrollbar(
       child: ListView(
         primary: true,
@@ -743,7 +793,9 @@ Future<RespuestaDatosMB> verDatosDiscoMB(
   DiscoMB d, {
   String? anadir,
   bool otraEdicion = false,
+  EstadoApp? estado,
 }) async {
+  var seleccion = '';
   final t = Theme.of(context).textTheme;
   final datos = [
     ('Artista', d.artista),
@@ -763,52 +815,60 @@ Future<RespuestaDatosMB> verDatosDiscoMB(
       content: SizedBox(
         width: 620,
         child: SelectionArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _Caratula(DiscoMB.caratula(d.idEdicion), lado: 120),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final (k, v) in datos)
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: '$k: ',
-                                  style: const TextStyle(fontWeight: FontWeight.w600),
-                                ),
-                                TextSpan(text: v),
-                              ],
+          onSelectionChanged: (c) => seleccion = c?.plainText ?? '',
+          child: TextoSeparado(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Caratula(DiscoMB.caratula(d.idEdicion), lado: 120),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final (k, v) in datos)
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: '$k: ',
+                                    style: const TextStyle(fontWeight: FontWeight.w600),
+                                  ),
+                                  TextSpan(text: v),
+                                ],
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text('Pistas', style: t.titleSmall),
-              for (final p in d.pistas) _filaPista(p, d),
-              const SizedBox(height: 10),
-              Text(
-                anadir == null
-                    ? 'Datos de MusicBrainz: todavía no se ha añadido nada.'
-                    : 'Datos de MusicBrainz: todavía no se ha añadido nada. Si lo añades, TotalTeca lee el disco '
-                          'y pone estos datos en sus pistas.',
-                style: t.bodySmall,
-              ),
-            ],
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text('Pistas', style: t.titleSmall),
+                for (final p in d.pistas) _filaPista(p, d),
+                const SizedBox(height: 10),
+                Text(
+                  anadir == null
+                      ? 'Datos de MusicBrainz: todavía no se ha añadido nada.'
+                      : 'Datos de MusicBrainz: todavía no se ha añadido nada. Si lo añades, TotalTeca lee el disco '
+                            'y pone estos datos en sus pistas.',
+                  style: t.bodySmall,
+                ),
+              ],
+            ),
           ),
         ),
       ),
       actions: [
+        if (estado != null)
+          AyudaRaton(
+            mensaje: 'Exportar los datos y las pistas (Word, Excel, texto…), copiarlos o guardar lo seleccionado',
+            child: BotonExportarDisco(estado: estado, discos: () => [d], seleccion: () => seleccion),
+          ),
         if (otraEdicion)
           AyudaRaton(
             mensaje: 'Volver a la lista de ediciones de este disco',

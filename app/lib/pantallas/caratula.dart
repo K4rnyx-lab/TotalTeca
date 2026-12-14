@@ -176,3 +176,19 @@ Future<void> guardarCaratula(BuildContext context, EstadoApp e, String idEdicion
 String nombreCaratula(String artista, String album, String anio, String otro) => mayusculaCadaPalabra(
   album.isEmpty ? otro : [if (artista.isNotEmpty) artista, album, if (anio.isNotEmpty) anio].join(' - '),
 );
+
+/// Descarga la carátula de la edición [idEdicion] (500 px) y la deja como PNG en la carpeta temporal, para
+/// meterla en un informe. null si no hay conexión o la edición no tiene carátula.
+Future<({String ruta, int ancho, int alto})?> caratulaPngTemporal(String idEdicion) async {
+  try {
+    final datos = await _descargar(direccionCaratula(idEdicion, '500'));
+    final imagen = img.decodeImage(datos);
+    if (imagen == null) return null;
+    final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
+    final ruta = p.join(dir.path, 'caratula-${DateTime.now().microsecondsSinceEpoch}.png');
+    await File(ruta).writeAsBytes(img.encodePng(imagen));
+    return (ruta: ruta, ancho: imagen.width, alto: imagen.height);
+  } catch (_) {
+    return null;
+  }
+}

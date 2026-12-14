@@ -362,3 +362,8 @@ nuevo…» con nombre al añadir desde MusicBrainz; al leer un CD en la sesión 
 «Consulta rápida…» en el aviso de unidad conectada; reintentos ante 503/429 de MusicBrainz (2, 4 y 8 s); al arrancar
 se borra lo que quedó en %TEMP%\TotalTeca (`Catalogo.limpiarTemporales`; lo que está en uso, Windows no deja borrarlo).
 Cerrar una consulta no pregunta a propósito; la sesión rápida sí, si tiene algo.
+Exportar los datos de un disco de MusicBrainz (pedido por el usuario el 14/12/2026): botón «Exportar»
+(`BotonExportarDisco`, pantallas/exportar_disco.dart) en la ventana de datos (`verDatosDiscoMB`) y en el paso 2 de
+Buscar disco: todo como informe en los 8 formatos (`tablaDiscosMB` → `TablaInforme` util/tabla_informe.dart →
+`tt_report_table` del núcleo, tabla cualquiera con imagen; carátula de 500 px dentro en Word/Writer/RTF/HTML), copiar
+todo, copiar lo seleccionado (SelectionArea + TextoSeparado) y guardarlo como .txt.

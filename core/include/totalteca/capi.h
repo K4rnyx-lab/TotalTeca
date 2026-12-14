@@ -245,6 +245,13 @@ TT_API int tt_report_stats_ex(TTCatalog* c, const char* format, const char* out_
  * columna de barras); texto lleva las barras; Excel, Calc y CSV, solo cifras. */
 TT_API int tt_report_stats_img(TTCatalog* c, const char* format, const char* out_path, unsigned sections, int by_files,
                                const char* images);
+/* Informe de una tabla cualquiera hecha por la ventana (p. ej. los datos de un disco de MusicBrainz), en el
+ * formato pedido, sin catálogo. spec: una línea por elemento, campos separados por tabulador:
+ *   T título · S subtítulo · H encabezados… · A alineación (1 = a la derecha, por columna)…
+ *   R celdas… (fila) · B celdas… (fila en negrita) · X celdas… (totales) · N nota
+ *   I ancho alto ruta-del-PNG (imagen en una fila propia debajo de la última fila; Word, Writer, RTF y HTML)
+ * Las celdas no pueden llevar tabuladores ni saltos de línea. */
+TT_API int tt_report_table(const char* spec, const char* format, const char* out_path);
 /* Ubicaciones (dónde está guardado cada disco). Solo cambian el catálogo. tt_units da
  * "location" (nombre) y "location_id" (0 = sin ubicación) de cada unidad.
  * tt_locations: [{"id","name","description","units"}] (units = cuántas unidades hay en ella), por nombre. */
