@@ -934,3 +934,17 @@ Primero lo que se ha cambiado tras la n245; luego lo que quedaba de la lista ant
 16. (antes 19) El catálogo con pistas de CD de audio renombradas con MusicBrainz: las pistas llevan la **nota
     musical**.
 
+
+### Resultados de la n248 (14/12/2026, punto G) y arreglos
+
+- 1-4 (rayo, consultas como catálogos, «(2)», cerrar la consulta, fechas de los archivos): BIEN.
+- 5, arrastrar la raya de una columna «no es rápido»: la columna no seguía al ratón (se perdían unos 40 de cada 100
+  píxeles). Ahora sigue al ratón exactamente, en todas las listas con columnas (árbol, lista, Buscar, Informes).
+- 5, doble clic en la raya de «Nombre» no ajustaba: un temblor de 1-2 píxeles del ratón contaba como arrastre y se
+  perdía el doble clic. Arreglado en todas las listas con columnas (`BordeColumna`, pantallas/borde_columna.dart).
+- 5, clic en el título no ordenaba: en las pruebas sí ordena (comprobado con el ratón); ahora el título de la columna
+  por la que está ordenado sale en color, además de la flecha. Volver a probar.
+- 5, anchos no se mantenían: se guardan y se recuperan (prueba nueva). Las columnas que no se han tocado se ajustan
+  solas a lo que hay en cada catálogo; las que se ensanchan o estrechan a mano se recuerdan.
+- 5, arrastrar en el árbol: el usuario pide que arrastrar solo cambie el orden, no mover a otro grupo. Pendiente de
+  decidir cómo.

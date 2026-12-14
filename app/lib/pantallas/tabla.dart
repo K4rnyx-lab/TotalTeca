@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../estado.dart';
 import '../util/ayuda_raton.dart';
 import 'emoji.dart';
+import 'borde_columna.dart';
 
 class ColumnaTabla<T> {
   const ColumnaTabla(
@@ -197,17 +198,11 @@ class _TablaState<T> extends State<Tabla<T>> {
                           top: 4,
                           bottom: 4,
                           width: 8,
-                          child: MouseRegion(
-                            cursor: SystemMouseCursors.resizeColumn,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onHorizontalDragUpdate: (d) => setState(
-                                () => _anchos['${widget.prefijo}.${c.id}'] = (_ancho(c) + d.delta.dx).clamp(40, 1200),
-                              ),
-                              onHorizontalDragEnd: (_) => widget.estado.ajustes.guardar(),
-                              onDoubleTap: () => _ajustar(c),
-                              child: Center(child: Container(width: 1, color: cs.outlineVariant)),
-                            ),
+                          child: BordeColumna(
+                            ancho: _ancho(c),
+                            alCambiar: (w) => setState(() => _anchos['${widget.prefijo}.${c.id}'] = w.clamp(40, 1200)),
+                            alSoltar: widget.estado.ajustes.guardar,
+                            alAjustar: () => _ajustar(c),
                           ),
                         ),
                       ],

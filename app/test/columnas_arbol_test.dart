@@ -98,4 +98,19 @@ void main() {
     expect(tester.takeException(), isNull);
     e.cerrarTodos();
   });
+
+  test('anchos y columnas del árbol se recuerdan al volver a abrir (portable)', () {
+    final prog = Directory.systemTemp.createTempSync('tt_prog_TotalTeca_');
+    addTearDown(() => prog.deleteSync(recursive: true));
+    File(p.join(prog.path, 'portable.txt')).writeAsStringSync('');
+    final a = Ajustes.cargar(carpetaPrograma: prog.path);
+    a.anchosColumnas['a.nombre'] = 321;
+    a.anchosColumnas['a.tamano'] = 77;
+    a.columnasArbol = ['tamano', 'fecha'];
+    a.guardar();
+    final b = Ajustes.cargar(carpetaPrograma: prog.path);
+    expect(b.anchosColumnas['a.nombre'], 321);
+    expect(b.anchosColumnas['a.tamano'], 77);
+    expect(b.columnasArbol, ['tamano', 'fecha']);
+  });
 }

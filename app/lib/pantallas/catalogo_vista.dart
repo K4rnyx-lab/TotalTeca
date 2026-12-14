@@ -26,6 +26,7 @@ import 'nombre_en_linea.dart';
 import 'propiedades.dart';
 import 'emoji.dart';
 import 'tutorial.dart';
+import 'borde_columna.dart';
 
 class VistaCatalogo extends StatefulWidget {
   const VistaCatalogo({super.key, required this.estado});
@@ -1158,10 +1159,16 @@ class _EncabezadoArbol extends StatelessWidget {
                           titulo,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                          // La columna por la que está ordenado el árbol, en color y con la flecha.
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: ordenDe != null && orden == ordenDe ? cs.primary : null,
+                          ),
                         ),
                       ),
-                      if (ordenDe != null && orden == ordenDe) const Icono(Icons.arrow_drop_down, size: 18),
+                      if (ordenDe != null && orden == ordenDe)
+                        Icono(Icons.arrow_drop_down, size: 18, color: cs.primary),
                     ],
                   ),
                 ),
@@ -1174,15 +1181,11 @@ class _EncabezadoArbol extends StatelessWidget {
             top: 3,
             bottom: 3,
             width: 8,
-            child: MouseRegion(
-              cursor: SystemMouseCursors.resizeColumn,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onHorizontalDragUpdate: (d) => alRedimensionar(id, ancho + d.delta.dx),
-                onHorizontalDragEnd: (_) => alSoltar(),
-                onDoubleTap: () => alAjustar(id),
-                child: Center(child: Container(width: 1, color: cs.outlineVariant)),
-              ),
+            child: BordeColumna(
+              ancho: ancho,
+              alCambiar: (w) => alRedimensionar(id, w),
+              alSoltar: alSoltar,
+              alAjustar: () => alAjustar(id),
             ),
           ),
         ],
@@ -2113,16 +2116,12 @@ class _ListaContenidoState extends State<ListaContenido> {
                           top: 4,
                           bottom: 4,
                           width: 8,
-                          child: MouseRegion(
-                            cursor: SystemMouseCursors.resizeColumn,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onHorizontalDragUpdate: (d) => alRedimensionar(c, (c.ancho ?? 100) + d.delta.dx),
-                              onHorizontalDragEnd: (_) => alSoltar?.call(),
-                              // Doble clic en la separación: el ancho justo para lo más largo de la columna.
-                              onDoubleTap: alAjustar == null ? null : () => alAjustar(c),
-                              child: Center(child: Container(width: 1, color: cs.outlineVariant)),
-                            ),
+                          // Doble clic en la separación: el ancho justo para lo más largo de la columna.
+                          child: BordeColumna(
+                            ancho: c.ancho ?? 100,
+                            alCambiar: (w) => alRedimensionar(c, w),
+                            alSoltar: alSoltar,
+                            alAjustar: alAjustar == null ? null : () => alAjustar(c),
                           ),
                         ),
                     ],

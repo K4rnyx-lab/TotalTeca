@@ -21,6 +21,7 @@ import 'catalogo_vista.dart' show ayudaNodo, ayudaEntrada;
 import 'iconos.dart';
 import 'emoji.dart';
 import 'menus.dart';
+import 'borde_columna.dart';
 
 class _Tipo {
   const _Tipo(this.clave, this.titulo, this.texto, this.icono, this.archivo);
@@ -1212,20 +1213,11 @@ class _ListaMarcasState extends State<_ListaMarcas> {
                         top: 4,
                         bottom: 4,
                         width: 8,
-                        child: MouseRegion(
-                          cursor: SystemMouseCursors.resizeColumn,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onHorizontalDragUpdate: (d) => setState(
-                              () => e.ajustes.anchosColumnas['m.$id'] = (_ancho(id, inicial) + d.delta.dx).clamp(
-                                50,
-                                1200,
-                              ),
-                            ),
-                            onHorizontalDragEnd: (_) => e.ajustes.guardar(),
-                            onDoubleTap: () => ajustar(id),
-                            child: Center(child: Container(width: 1, color: cs.outlineVariant)),
-                          ),
+                        child: BordeColumna(
+                          ancho: _ancho(id, inicial),
+                          alCambiar: (w) => setState(() => e.ajustes.anchosColumnas['m.$id'] = w.clamp(50, 1200)),
+                          alSoltar: e.ajustes.guardar,
+                          alAjustar: () => ajustar(id),
                         ),
                       ),
                     ],
