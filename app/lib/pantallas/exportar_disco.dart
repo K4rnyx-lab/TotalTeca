@@ -1,19 +1,17 @@
 // TotalTeca 2026 – exportar los datos de un disco de MusicBrainz (pedido por el usuario el 14/12/2026): todo,
-// tal como se ve (carátula, datos y pistas), en los formatos de los informes; o copiar o guardar como texto
-// todo o solo lo seleccionado, con las separaciones de la pantalla (tabuladores y saltos de línea).
+// tal como se ve (carátula, datos y pistas), en los formatos de los informes, o copiarlo todo con las separaciones
+// de la pantalla (tabuladores y saltos de línea).
 import 'dart:io';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:path/path.dart' as p;
 
 import '../estado.dart';
 import '../nucleo/catalogo.dart';
 import '../util/formato.dart';
 import '../util/musicbrainz.dart';
 import '../util/tabla_informe.dart';
-import 'acciones.dart' show carpetaDocumentos, mostrarError;
+import 'acciones.dart' show mostrarError;
 import 'caratula.dart';
 import 'emoji.dart';
 import 'informes.dart';
@@ -159,47 +157,20 @@ Future<void> exportarDiscosMB(
   if (context.mounted) await avisarInformeCreado(context, e, ruta, abrir: e.ajustes.abrirInforme);
 }
 
-/// Guarda [texto] en un archivo .txt (UTF-8 con saltos de línea de Windows, para que el Bloc de notas lo lea bien).
-Future<void> guardarComoTexto(BuildContext context, EstadoApp e, String texto, String nombre) async {
-  final carpeta = e.ajustes.carpetaInformes;
-  final destino = await getSaveLocation(
-    initialDirectory: carpeta != null && Directory(carpeta).existsSync() ? carpeta : carpetaDocumentos(),
-    suggestedName: '${nombre.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')}.txt',
-    acceptedTypeGroups: const [
-      XTypeGroup(label: 'Texto (*.txt)', extensions: ['txt']),
-      XTypeGroup(label: 'Todos los archivos (*.*)', extensions: ['*']),
-    ],
-    confirmButtonText: 'Guardar',
-  );
-  if (destino == null || !context.mounted) return;
-  var ruta = destino.path;
-  if (p.extension(ruta).toLowerCase() != '.txt') ruta += '.txt';
-  try {
-    final normal = texto.replaceAll('\r\n', '\n').replaceAll('\n', '\r\n');
-    await File(ruta).writeAsString('﻿$normal');
-  } catch (err) {
-    if (context.mounted) await mostrarError(context, err);
-    return;
-  }
-  if (context.mounted) await avisarInformeCreado(context, e, ruta, abrir: false);
-}
-
-/// Botón «Exportar» de las ventanas con datos de un disco de MusicBrainz: exportar todo como informe, copiar
-/// todo, copiar lo seleccionado o guardarlo como texto. [seleccion] da el texto seleccionado ahora mismo
-/// (ya con tabuladores y saltos de línea, ver TextoSeparado).
+/// Botón «Exportar» de las ventanas con datos de un disco de MusicBrainz: exportar todo como informe o copiar
+/// todo. Para una parte basta seleccionarla y Ctrl+C (decidido por el usuario el 15/12/2026: al pulsar el botón se
+/// perdía la selección).
 class BotonExportarDisco extends StatelessWidget {
   const BotonExportarDisco({
     super.key,
     required this.estado,
     required this.discos,
-    required this.seleccion,
     this.formato = '',
     this.sello = '',
     this.etiqueta,
   });
   final EstadoApp estado;
   final List<DiscoMB> Function() discos;
-  final String Function() seleccion;
   final String formato, sello;
   final String Function(DiscoMB d)? etiqueta;
 
@@ -224,26 +195,6 @@ class BotonExportarDisco extends StatelessWidget {
           _avisar(context, 'Copiado todo: pégalo donde quieras (Ctrl+V).');
         },
         child: const Text('Copiar todo'),
-      ),
-      const Divider(),
-      MenuItemButton(
-        leadingIcon: const Icono(Icons.content_copy),
-        onPressed: () {
-          final s = seleccion();
-          if (s.isEmpty) return _avisar(context, 'No hay nada seleccionado: arrastra el ratón sobre el texto.');
-          Clipboard.setData(ClipboardData(text: s));
-          _avisar(context, 'Copiado lo seleccionado (también se puede con Ctrl+C).');
-        },
-        child: const Text('Copiar lo seleccionado'),
-      ),
-      MenuItemButton(
-        leadingIcon: const Icono(Icons.save_outlined),
-        onPressed: () {
-          final s = seleccion();
-          if (s.isEmpty) return _avisar(context, 'No hay nada seleccionado: arrastra el ratón sobre el texto.');
-          guardarComoTexto(context, estado, s, discos().first.nombreUnidad);
-        },
-        child: const Text('Guardar lo seleccionado como texto (.txt)…'),
       ),
     ],
     builder: (context, menu, _) => TextButton.icon(

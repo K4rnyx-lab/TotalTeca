@@ -137,6 +137,9 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(e.ajustes.ordenArbol, OrdenArbol.manual);
     expect([for (final g in uno.gruposHijos(null)) g.nombre], ['Vídeos', 'Fotos']);
+    // Y en la pantalla ya está en su sitio nuevo, sin hacer otro clic (prueba del usuario, 15/12/2026).
+    double y(String t) => tester.getTopLeft(find.text(t).first).dy;
+    expect(y('Vídeos'), lessThan(y('Fotos')));
     e.cerrarTodos();
     await tester.pumpWidget(const SizedBox());
   });

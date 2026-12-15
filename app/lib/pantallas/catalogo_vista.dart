@@ -673,21 +673,30 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     );
     final estado = f.datos['estado'] ?? '';
     if (estado.isEmpty) return nombre;
-    return Row(
-      children: [
-        Flexible(child: nombre),
-        Flexible(
-          child: Padding(
-            padding: const EdgeInsets.only(left: 8),
-            child: Text(
-              estado,
+    final estiloEstado = TextStyle(fontSize: 11, color: cs.onSurfaceVariant);
+    // El nombre tiene preferencia: «sin guardar» ocupa lo suyo y, si no cabe junto al nombre, no se ve
+    // (con dos Flexible, cada uno se quedaba con la mitad y el nombre se cortaba aunque hubiera sitio).
+    return LayoutBuilder(
+      builder: (context, caja) {
+        final anchoEstado =
+            8 +
+            (TextPainter(
+              text: TextSpan(text: estado, style: DefaultTextStyle.of(context).style.merge(estiloEstado)),
+              textDirection: TextDirection.ltr,
+              textScaler: MediaQuery.textScalerOf(context),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
-            ),
-          ),
-        ),
-      ],
+            )..layout()).width;
+        return Row(
+          children: [
+            Flexible(child: nombre),
+            if (caja.maxWidth >= anchoEstado + 40)
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Text(estado, maxLines: 1, softWrap: false, style: estiloEstado),
+              ),
+          ],
+        );
+      },
     );
   }
 
@@ -720,7 +729,9 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       final m = id == 'nombre'
           ? _sangria(f) +
                 medir(f.texto, f.nodo is NodoRaiz ? estilo.copyWith(fontWeight: FontWeight.bold) : estilo) +
-                ((f.datos['estado'] ?? '').isEmpty ? 0 : medir('  ${f.datos['estado']}', estilo.copyWith(fontSize: 11)))
+                ((f.datos['estado'] ?? '').isEmpty
+                    ? 0
+                    : 8 + medir(f.datos['estado']!, estilo.copyWith(fontSize: 11)) + 2)
           : (f.datos[id] ?? '').isEmpty
           ? 0.0
           : medir(f.datos[id]!, estilo.copyWith(fontSize: 11)) + 12;
@@ -769,7 +780,9 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       anchos: anchos,
       elegidas: a.columnasArbol,
       orden: a.ordenArbol,
-      alOrdenar: e.cambiarOrdenArbol,
+      inverso: a.ordenArbolInverso,
+      // Clic en el título por el que ya está ordenado: al revés (como en el Explorador).
+      alOrdenar: (o) => e.cambiarOrdenArbol(o, inverso: o == a.ordenArbol && !a.ordenArbolInverso),
       alRedimensionar: _anchoColumna,
       alSoltar: a.guardar,
       alAjustar: (id) {
@@ -1116,6 +1129,7 @@ class _EncabezadoArbol extends StatelessWidget {
     required this.elegidas,
     required this.orden,
     required this.alOrdenar,
+    this.inverso = false,
     required this.alRedimensionar,
     required this.alSoltar,
     required this.alAjustar,
@@ -1130,6 +1144,7 @@ class _EncabezadoArbol extends StatelessWidget {
   final List<String> elegidas;
   final OrdenArbol orden;
   final void Function(OrdenArbol) alOrdenar;
+  final bool inverso;
   final void Function(String, double) alRedimensionar;
   final VoidCallback alSoltar, alAjustarTodas, alRestaurar, alRestablecer;
   final void Function(String) alAjustar;
@@ -1182,7 +1197,8 @@ class _EncabezadoArbol extends StatelessWidget {
             child: Tooltip(
               message: ordenDe == null
                   ? '$titulo: arrastra el borde para cambiar el ancho; doble clic en el borde lo ajusta'
-                  : 'Clic: ordenar ${ordenDe == OrdenArbol.tipo ? 'por tipo de soporte' : 'por ${titulo.toLowerCase()}'}',
+                  : 'Clic: ordenar ${ordenDe == OrdenArbol.tipo ? 'por tipo de soporte' : 'por ${titulo.toLowerCase()}'}'
+                        '; otro clic: al revés',
               child: InkWell(
                 onTap: ordenDe == null ? null : () => alOrdenar(ordenDe),
                 child: Padding(
@@ -1204,7 +1220,7 @@ class _EncabezadoArbol extends StatelessWidget {
                         ),
                       ),
                       if (ordenDe != null && orden == ordenDe)
-                        Icono(Icons.arrow_drop_down, size: 18, color: cs.primary),
+                        Icono(inverso ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18, color: cs.primary),
                     ],
                   ),
                 ),

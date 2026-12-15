@@ -146,7 +146,7 @@ La búsqueda también encontrará el archivo por esos nombres.
 
 Al ordenar por nombre, los **números van por su valor**, en todas partes (árbol, listas, Buscar, informes…): «Pendrive 2» va antes que «Pendrive 10», y «1», «01» y «001» van juntos, como en el Explorador de Windows.
 
-Atajo: un clic en el título de una columna del árbol (**Nombre**, **Tamaño**, **Fecha** o **Tipo de soporte**) ordena por ella. La flecha ▾ junto al título indica que ese es el orden elegido.
+Atajo: un clic en el título de una columna del árbol (**Nombre**, **Tamaño**, **Fecha** o **Tipo de soporte**) ordena por ella. La flecha ▾ junto al título indica que ese es el orden elegido. **Otro clic en el mismo título lo pone al revés** (Z-A, el más pequeño primero, el más antiguo primero…) y la flecha pasa a ▴, como en el Explorador de Windows. Elegir un orden en el menú **Ordenar** lo deja otra vez en el sentido normal.
 
 ## Arrastrar (el candado)
 

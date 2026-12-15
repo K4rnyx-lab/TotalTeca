@@ -80,8 +80,7 @@ En el informe van, como en pantalla: los datos del disco (artista, álbum, año,
 **Copiar o guardar como texto:**
 
 - **Exportar → Copiar todo**: copia todos los datos y las pistas. Al pegar (Ctrl+V) en el Bloc de notas, Word o Excel, cada dato sale en su línea y separado de su valor por un tabulador (en Excel, cada cosa en su celda).
-- Para copiar **solo una parte**, selecciónala arrastrando el ratón sobre el texto y pulsa **Ctrl+C** o **Exportar → Copiar lo seleccionado**. Se mantienen las separaciones de la pantalla, igual que en Propiedades.
-- **Exportar → Guardar lo seleccionado como texto (.txt)…**: guarda lo seleccionado en un archivo de texto, con las mismas separaciones. Para guardar **todo** como texto, usa **Exportar todo** con el formato **Texto**.
+- Para copiar **solo una parte**, selecciónala arrastrando el ratón sobre el texto y pulsa **Ctrl+C**. Se mantienen las separaciones de la pantalla, igual que en Propiedades. Para guardar **todo** como texto, usa **Exportar todo** con el formato **Texto**.
 
 ## Discos en blanco
 

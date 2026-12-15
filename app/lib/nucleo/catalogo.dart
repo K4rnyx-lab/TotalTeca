@@ -414,6 +414,19 @@ class Catalogo {
           } catch (_) {}
         }
       }
+      // La copia del catálogo de ejemplo de la visita guiada se vuelve a poner cada vez que se abre.
+      final visita = Directory(p.join(dir.path, 'Visita guiada'));
+      if (visita.existsSync()) {
+        for (final f in visita.listSync().whereType<File>()) {
+          try {
+            f.deleteSync();
+            borrados++;
+          } catch (_) {}
+        }
+        try {
+          visita.deleteSync();
+        } catch (_) {}
+      }
     } catch (_) {}
     return borrados;
   }

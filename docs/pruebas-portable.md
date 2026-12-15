@@ -1044,3 +1044,29 @@ Descomprímela al lado de la anterior, como siempre (hereda tus ajustes).
 
 26. **F1** con la sesión rápida activa: tema **Consulta rápida**. Busca «MusicBrainz» en la ayuda: sale «Añadir un CD
     desde MusicBrainz». (En el punto 15 de la n250 no hacía falta nada más que comprobar eso.)
+
+## Resultados de la n253/n256 (15/12/2026) y arreglos para la próxima portable
+
+Bien: 1, 3 (salvo el sentido), 4, 6-10, 13-17, 20, 22, 25 y 26. El usuario pide no compilar portables hasta tener sus
+resultados completos de cada tanda (los cambios se suben con [skip ci]).
+
+- 2: el doble clic en el borde de **Nombre** dejaba cortado el nombre del catálogo: «sin guardar» se quedaba con la
+  mitad del sitio. Arreglado (prueba test/ajuste_nombre_raiz_test.dart).
+- 3: otro clic en el mismo título del árbol ordena al revés (flecha ▴); ajuste `orden_arbol_inverso`.
+- 5: al soltar sin Mayús, la unidad no se veía en su sitio hasta otro clic. En las pruebas aquí sí se ve al momento:
+  pedido un vídeo al usuario.
+- 13: la carpeta «Visita guiada» de %TEMP%\TotalTeca también se borra al arrancar. El archivo grande es la copia de
+  trabajo del catálogo abierto (normal).
+- 18: «Copiar lo seleccionado» y «Guardar lo seleccionado como texto» quitados de **Exportar** (al pulsar el botón se
+  perdía la selección; para una parte basta Ctrl+C), como propuso el usuario.
+
+**Qué probar en la próxima portable (además de lo pendiente: 5, 11, 12, 19, 21, 23 y 24)**
+
+1. Doble clic en el borde derecho de **Nombre** del árbol con un catálogo «sin guardar»: el nombre del catálogo se
+   ve entero.
+2. Clic en **Tamaño**: mayor primero (▾). Otro clic: menor primero (▴). Igual con **Nombre** (Z-A) y **Fecha**.
+   Cierra y abre: lo recuerda.
+3. **Exportar** en los datos de un disco: solo **Exportar todo…** y **Copiar todo**. Para una parte: selecciónala y
+   Ctrl+C.
+4. Abre la visita guiada, ciérrala, cierra TotalTeca y vuelve a abrirlo: en %TEMP%\TotalTeca ya no está la carpeta
+   «Visita guiada».

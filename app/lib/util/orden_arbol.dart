@@ -26,7 +26,9 @@ int _manual(int oa, int ob) {
 String fechaUnidad(Unidad u) => u.modificada.isNotEmpty ? u.modificada : u.catalogada;
 String fechaGrupo(Grupo g) => g.modificado.isNotEmpty ? g.modificado : g.creado;
 
-void ordenarUnidades(List<Unidad> l, OrdenArbol o) {
+/// [inverso]: al revés del orden normal (Z-A, menor primero, más antigua primero…); no cambia el manual.
+void ordenarUnidades(List<Unidad> l, OrdenArbol o, {bool inverso = false}) {
+  final signo = inverso && o != OrdenArbol.manual ? -1 : 1;
   l.sort((a, b) {
     final c = switch (o) {
       OrdenArbol.nombre => 0,
@@ -35,12 +37,13 @@ void ordenarUnidades(List<Unidad> l, OrdenArbol o) {
       OrdenArbol.fecha => fechaUnidad(b).compareTo(fechaUnidad(a)),
       OrdenArbol.tipo => a.tipoSoporte.compareTo(b.tipoSoporte),
     };
-    return c != 0 ? c : _nombre(a.nombre, b.nombre);
+    return signo * (c != 0 ? c : _nombre(a.nombre, b.nombre));
   });
 }
 
 /// [bytes] da el tamaño de un grupo (con sus subgrupos) para ordenar por tamaño.
-void ordenarGrupos(List<Grupo> l, OrdenArbol o, int Function(Grupo) bytes) {
+void ordenarGrupos(List<Grupo> l, OrdenArbol o, int Function(Grupo) bytes, {bool inverso = false}) {
+  final signo = inverso && o != OrdenArbol.manual ? -1 : 1;
   final tam = o == OrdenArbol.tamano ? {for (final g in l) g.id: bytes(g)} : const <int, int>{};
   l.sort((a, b) {
     final c = switch (o) {
@@ -49,6 +52,6 @@ void ordenarGrupos(List<Grupo> l, OrdenArbol o, int Function(Grupo) bytes) {
       OrdenArbol.fecha => fechaGrupo(b).compareTo(fechaGrupo(a)),
       _ => 0,
     };
-    return c != 0 ? c : _nombre(a.nombre, b.nombre);
+    return signo * (c != 0 ? c : _nombre(a.nombre, b.nombre));
   });
 }

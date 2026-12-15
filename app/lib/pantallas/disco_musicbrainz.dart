@@ -168,9 +168,6 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   /// Cada petición lleva un número: si llega la respuesta de una anterior, no se usa.
   int _peticion = 0;
 
-  /// Texto seleccionado ahora mismo en el paso 2 (para «Exportar»).
-  String _seleccion = '';
-
   @override
   void dispose() {
     for (final t in [_artista, _album, _codigo, _nombre, _nombreGrupo]) {
@@ -310,8 +307,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                 children: [
                   if (paso2 && widget.estado != null && _completa != null && _completa!.discos.isNotEmpty)
                     AyudaRaton(
-                      mensaje:
-                          'Exportar los datos y las pistas (Word, Excel, texto…), copiarlos o guardar lo seleccionado',
+                      mensaje: 'Exportar los datos y las pistas (Word, Excel, texto…) o copiarlos todos',
                       child: BotonExportarDisco(
                         estado: widget.estado!,
                         discos: () => [
@@ -321,7 +317,6 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                                   : (_marcados.toList()..sort())))
                             _completa!.discos[k],
                         ],
-                        seleccion: () => _seleccion,
                         formato: _edicion?.formato ?? '',
                         sello: _edicion?.sello ?? '',
                         etiqueta: (d) {
@@ -483,7 +478,11 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                   border: Border.all(color: cs.outlineVariant),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: filas.isEmpty ? const SizedBox() : Scrollbar(child: ListView(primary: true, padding: _sitioBarra, children: filas)),
+                child: filas.isEmpty
+                    ? const SizedBox()
+                    : Scrollbar(
+                        child: ListView(primary: true, padding: _sitioBarra, children: filas),
+                      ),
               ),
             ),
           ],
@@ -583,7 +582,6 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     final marcados = _marcados.toList()..sort();
     final sinDuracion = marcados.any((k) => r.discos[k].pistas.any((p) => p.ms <= 0));
     return SelectionArea(
-      onSelectionChanged: (c) => _seleccion = c?.plainText ?? '',
       child: TextoSeparado(child: _listaPaso2(context, ed, r, datos, varios, marcados, sinDuracion)),
     );
   }
@@ -796,7 +794,6 @@ Future<RespuestaDatosMB> verDatosDiscoMB(
   bool otraEdicion = false,
   EstadoApp? estado,
 }) async {
-  var seleccion = '';
   final t = Theme.of(context).textTheme;
   final datos = [
     ('Artista', d.artista),
@@ -816,7 +813,6 @@ Future<RespuestaDatosMB> verDatosDiscoMB(
       content: SizedBox(
         width: 620,
         child: SelectionArea(
-          onSelectionChanged: (c) => seleccion = c?.plainText ?? '',
           child: TextoSeparado(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -867,8 +863,8 @@ Future<RespuestaDatosMB> verDatosDiscoMB(
       actions: [
         if (estado != null)
           AyudaRaton(
-            mensaje: 'Exportar los datos y las pistas (Word, Excel, texto…), copiarlos o guardar lo seleccionado',
-            child: BotonExportarDisco(estado: estado, discos: () => [d], seleccion: () => seleccion),
+            mensaje: 'Exportar los datos y las pistas (Word, Excel, texto…) o copiarlos todos',
+            child: BotonExportarDisco(estado: estado, discos: () => [d]),
           ),
         if (otraEdicion)
           AyudaRaton(

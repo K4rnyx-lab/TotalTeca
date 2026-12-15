@@ -375,3 +375,7 @@ rápida), «Consulta rápida: leerla sin añadirla…», «Crear informe de esta
 Propiedades de un CD con pistas lleva «Exportar». Vídeo (DVD/Blu-ray): MusicBrainz no lo cubre; otra base (p. ej. TMDb)
 necesitaría registro. Decidido por el usuario (15/12/2026): películas con TMDb en la 1.1, tras exportar a CD Bank y antes
 del inglés (detalle en docs/pendiente-1.0.md, apartado E).
+Arreglos de la n256 (15/12/2026): nombre del catálogo entero al ajustar «Nombre» del árbol (el estado ya no se queda
+la mitad), segundo clic en un título del árbol = al revés (`orden_arbol_inverso`, `SesionCatalogo.inverso`), Exportar
+sin «lo seleccionado» (basta Ctrl+C) y limpieza de «Visita guiada» en %TEMP%. Regla del usuario: no compilar portables
+hasta tener sus resultados completos de cada tanda (commits con [skip ci]).

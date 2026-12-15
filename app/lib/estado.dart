@@ -145,6 +145,9 @@ class Ajustes {
   /// Orden de grupos y unidades en el árbol.
   OrdenArbol ordenArbol = OrdenArbol.nombre;
 
+  /// El orden del árbol al revés (segundo clic en el título de la columna, como en el Explorador).
+  bool ordenArbolInverso = false;
+
   /// Al arrancar, abrir los catálogos que estaban abiertos al cerrar (como CD Bank).
   bool abrirUltimos = true;
 
@@ -244,6 +247,7 @@ class Ajustes {
           if (x is String) x,
       ];
       a.ordenArbol = OrdenArbol.values.asNameMap()[j['orden_arbol']] ?? OrdenArbol.nombre;
+      a.ordenArbolInverso = j['orden_arbol_inverso'] == true;
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
       a.alAbrirOtro = j['al_abrir_otro'] as String? ?? 'preguntar';
       a.iconosColores = j['iconos_colores'] as bool? ?? true;
@@ -380,6 +384,7 @@ class Ajustes {
           'arrastrar': arrastrar,
           'orden_conectadas': ordenConectadas,
           'orden_arbol': ordenArbol.name,
+          'orden_arbol_inverso': ordenArbolInverso,
           'abrir_ultimos': abrirUltimos,
           'al_abrir_otro': alAbrirOtro,
           'iconos_colores': iconosColores,
@@ -598,13 +603,19 @@ class SesionCatalogo {
 
   /// Orden del árbol (lo pone EstadoApp desde los ajustes; igual para todos los catálogos).
   static OrdenArbol orden = OrdenArbol.nombre;
+  static bool inverso = false;
 
   List<Grupo> gruposHijos(int? padre) {
     final l = [
       for (final g in grupos)
         if (g.padre == padre) g,
     ];
-    ordenarGrupos(l, orden, (g) => unidadesDeGrupo(g.id, conSubgrupos: true).fold(0, (s, u) => s + u.usado));
+    ordenarGrupos(
+      l,
+      orden,
+      inverso: inverso,
+      (g) => unidadesDeGrupo(g.id, conSubgrupos: true).fold(0, (s, u) => s + u.usado),
+    );
     return l;
   }
 
@@ -618,7 +629,7 @@ class SesionCatalogo {
       for (final id in ids)
         if (porId[id] != null) porId[id]!,
     ];
-    ordenarUnidades(l, orden);
+    ordenarUnidades(l, orden, inverso: inverso);
     return l;
   }
 
@@ -631,7 +642,7 @@ class SesionCatalogo {
   }
 
   List<Unidad> _ordenadas(List<Unidad> l) {
-    ordenarUnidades(l, orden);
+    ordenarUnidades(l, orden, inverso: inverso);
     return l;
   }
 
@@ -671,6 +682,7 @@ class EstadoApp extends ChangeNotifier {
     Catalogo.copiasDeSeguridad = ajustes.copiasSeguridad;
     Catalogo.carpetaCopiasFija = ajustes.carpetaCopias;
     SesionCatalogo.orden = ajustes.ordenArbol;
+    SesionCatalogo.inverso = ajustes.ordenArbolInverso;
   }
 
   final Ajustes ajustes;
@@ -1195,9 +1207,12 @@ class EstadoApp extends ChangeNotifier {
     notifyListeners();
   }
 
-  void cambiarOrdenArbol(OrdenArbol o) {
+  /// Cambia el orden del árbol; [inverso], al revés del normal (el manual no tiene revés).
+  void cambiarOrdenArbol(OrdenArbol o, {bool inverso = false}) {
     ajustes.ordenArbol = o;
+    ajustes.ordenArbolInverso = inverso && o != OrdenArbol.manual;
     SesionCatalogo.orden = o;
+    SesionCatalogo.inverso = ajustes.ordenArbolInverso;
     ajustes.guardar();
     notifyListeners();
   }

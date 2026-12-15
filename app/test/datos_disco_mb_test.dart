@@ -80,7 +80,11 @@ void main() {
     // Una copia reciente con un archivo viejo (p. ej. su deshacer) se deja entera.
     final mezcla = [crear('Mixto-5.db'), crear('Mixto-5.db${Catalogo.extDeshacer}', viejo: true)];
 
-    expect(Catalogo.limpiarTemporales(carpeta: dir.path), viejos.length + 1);
+    final visita = Directory(p.join(dir.path, 'Visita guiada'))..createSync();
+    File(p.join(visita.path, 'Catálogo de ejemplo.tteca')).writeAsStringSync('x');
+
+    expect(Catalogo.limpiarTemporales(carpeta: dir.path), viejos.length + 2);
+    expect(visita.existsSync(), isFalse, reason: 'la carpeta de la visita guiada también se borra');
     for (final f in [...viejos, rapida]) {
       expect(f.existsSync(), isFalse, reason: f.path);
     }
@@ -140,16 +144,10 @@ void main() {
     await tester.tap(find.text('Exportar'));
     await tester.pumpAndSettle();
     expect(find.text('Exportar todo (Word, Excel, texto…)…'), findsOneWidget);
-    expect(find.text('Guardar lo seleccionado como texto (.txt)…'), findsOneWidget);
+    expect(find.text('Guardar lo seleccionado como texto (.txt)…'), findsNothing);
     await tester.tap(find.text('Copiar todo'));
     await tester.pumpAndSettle();
     expect(copiado, contains('Álbum\tÁlbum doble'));
     expect(copiado, contains('02\tDos'));
-    // Sin nada seleccionado, «Copiar lo seleccionado» lo dice.
-    await tester.tap(find.text('Exportar'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Copiar lo seleccionado'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('No hay nada seleccionado'), findsOneWidget);
   });
 }

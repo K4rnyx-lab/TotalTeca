@@ -285,11 +285,9 @@ Future<void> _dialogo(
   builder: (d) {
     final cs = Theme.of(d).colorScheme;
     final t = Theme.of(d).textTheme;
-    var seleccion = '';
     // Todo el texto de la ventana (título, nombres de los datos y valores) se selecciona de una vez, como en
     // una página web: arrastrando desde cualquier sitio, o Ctrl+A; Ctrl+C lo copia.
     return SelectionArea(
-      onSelectionChanged: (c) => seleccion = c?.plainText ?? '',
       // Al copiar, cada dato en su línea y su nombre separado del valor por un tabulador.
       child: TextoSeparado(
         child: AlertDialog(
@@ -317,14 +315,10 @@ Future<void> _dialogo(
             extra: extra,
           ),
           actions: [
-            // CD de audio: exportar sus datos y pistas (con la carátula) o copiar lo seleccionado.
+            // CD de audio: exportar sus datos y pistas (con la carátula) o copiarlos.
             if (exportar != null)
               SelectionContainer.disabled(
-                child: BotonExportarDisco(
-                  estado: exportar.e,
-                  discos: () => [exportar.disco],
-                  seleccion: () => seleccion,
-                ),
+                child: BotonExportarDisco(estado: exportar.e, discos: () => [exportar.disco]),
               ),
             SelectionContainer.disabled(
               child: FilledButton(autofocus: true, onPressed: () => Navigator.pop(d), child: const Text('Cerrar')),
