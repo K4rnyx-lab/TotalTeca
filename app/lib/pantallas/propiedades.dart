@@ -11,6 +11,7 @@ import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import '../util/musicbrainz.dart';
 import 'caratula.dart';
+import 'exportar_disco.dart';
 import 'desplazar_arrastrando.dart';
 import 'iconos.dart';
 import 'marcas.dart';
@@ -135,6 +136,7 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
         caratula: album == null || album.idMusicBrainz.isEmpty
             ? null
             : (id: album.idMusicBrainz, nombre: nombreCaratula(album.artista, album.album, album.anio, u.nombre), e: e),
+        exportar: pistas == null || pistas.isEmpty ? null : (disco: _discoDeUnidad(u, pistas, album), e: e),
         [
           if (album != null) ...[
             ('Álbum', album.album),
@@ -277,14 +279,17 @@ Future<void> _dialogo(
   Color? colorIcono,
   Widget? extra,
   ({String id, String nombre, EstadoApp e})? caratula,
+  ({DiscoMB disco, EstadoApp e})? exportar,
 }) => showDialog<void>(
   context: context,
   builder: (d) {
     final cs = Theme.of(d).colorScheme;
     final t = Theme.of(d).textTheme;
+    var seleccion = '';
     // Todo el texto de la ventana (título, nombres de los datos y valores) se selecciona de una vez, como en
     // una página web: arrastrando desde cualquier sitio, o Ctrl+A; Ctrl+C lo copia.
     return SelectionArea(
+      onSelectionChanged: (c) => seleccion = c?.plainText ?? '',
       // Al copiar, cada dato en su línea y su nombre separado del valor por un tabulador.
       child: TextoSeparado(
         child: AlertDialog(
@@ -312,6 +317,15 @@ Future<void> _dialogo(
             extra: extra,
           ),
           actions: [
+            // CD de audio: exportar sus datos y pistas (con la carátula) o copiar lo seleccionado.
+            if (exportar != null)
+              SelectionContainer.disabled(
+                child: BotonExportarDisco(
+                  estado: exportar.e,
+                  discos: () => [exportar.disco],
+                  seleccion: () => seleccion,
+                ),
+              ),
             SelectionContainer.disabled(
               child: FilledButton(autofocus: true, onPressed: () => Navigator.pop(d), child: const Text('Cerrar')),
             ),
@@ -422,6 +436,30 @@ class ContenidoPropiedades extends StatelessWidget {
 }
 
 /// Pistas de un CD de audio (en los CD mixtos, las de la carpeta «Pistas de audio»); null si no es un CD de audio.
+/// Los datos de un CD de audio del catálogo como un disco de MusicBrainz, para «Exportar».
+DiscoMB _discoDeUnidad(Unidad u, List<Entrada> pistas, Multimedia? album) => DiscoMB(
+  idEdicion: album?.idMusicBrainz ?? '',
+  titulo: album == null || album.album.isEmpty ? u.nombre : album.album,
+  artista: album?.artista ?? '',
+  anio: album?.anio ?? '',
+  genero: album?.genero ?? '',
+  codigoBarras: u.codigoBarras,
+  pais: '',
+  disco: 1,
+  discos: 1,
+  pistas: [
+    for (final (i, x) in pistas.indexed)
+      PistaMB(
+        numero: int.tryParse(RegExp(r'^(\d+)').firstMatch(x.nombre)?.group(1) ?? '') ?? i + 1,
+        titulo: x.multimedia.titulo.isNotEmpty
+            ? x.multimedia.titulo
+            : x.nombre.replaceFirst(RegExp(r'^\d+\s*-\s*'), ''),
+        artista: x.multimedia.artista,
+        ms: x.duracion,
+      ),
+  ],
+);
+
 List<Entrada>? _pistasCd(EstadoApp e, Unidad u) {
   if (u.tipoSoporte == 5) return e.contenido(u.id, null).where((x) => x.duracion > 0).toList();
   if (u.tipoSoporte != 6) return null;

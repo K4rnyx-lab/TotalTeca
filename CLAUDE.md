@@ -367,3 +367,10 @@ Exportar los datos de un disco de MusicBrainz (pedido por el usuario el 14/12/20
 Buscar disco: todo como informe en los 8 formatos (`tablaDiscosMB` → `TablaInforme` util/tabla_informe.dart →
 `tt_report_table` del núcleo, tabla cualquiera con imagen; carátula de 500 px dentro en Word/Writer/RTF/HTML), copiar
 todo, copiar lo seleccionado (SelectionArea + TextoSeparado) y guardarlo como .txt.
+Menús de unidades (15/12/2026, pedido por el usuario): menú de unidad conectada común (`opcionesUnidadConectada`/
+`mostrarMenuUnidadConectada` en panel_unidades.dart) en el panel y con botón derecho en los avisos; con CD de audio
+«Datos del disco en MusicBrainz…» (`datosDiscoDelLector` en rapida.dart: buscar a mano si no está; leerlo en la sesión
+rápida), «Consulta rápida: leerla sin añadirla…», «Crear informe de esta unidad…» y «Propiedades en el catálogo». En el
+árbol, CD de audio catalogado: «Datos del disco en MusicBrainz…» (`datosDiscoCatalogado`: lector o id `mb` de las pistas).
+Propiedades de un CD con pistas lleva «Exportar». Vídeo (DVD/Blu-ray): MusicBrainz no lo cubre; otra base (p. ej. TMDb)
+necesitaría registro: pendiente de consultar con el usuario.

@@ -287,6 +287,12 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
             compararUnidad(context, e, unidad: u);
           }),
         ),
+        if (u.tipoSoporte == 5 || u.tipoSoporte == 6)
+          _opcion(
+            Icons.album_outlined,
+            'Datos del disco en MusicBrainz…',
+            si(true, () => datosDiscoCatalogado(context, e, u)),
+          ),
         const PopupMenuDivider(),
         ..._opcionesPrestamo(context, e, u, pos, libre),
         _opcion(

@@ -15,6 +15,8 @@ import 'comparar.dart';
 import 'iconos.dart';
 import 'emoji.dart';
 import 'menus.dart';
+import 'propiedades.dart' show mostrarPropiedadesNodo;
+import 'rapida.dart' show datosDiscoDelLector, leerVariasRapido;
 
 /// Unidad resaltada en el panel mientras está abierto su menú (clic, botón derecho o pulsación larga),
 /// para que se vea de cuál es. Al cerrar el menú deja de estar resaltada.
@@ -225,180 +227,22 @@ class PanelUnidades extends StatelessWidget {
 
   Widget _fila(BuildContext context, UnidadConectada u) {
     final cs = Theme.of(context).colorScheme;
-    final v = u.volumen, l = u.lector;
-    final soporte = soporteVisible(
-      v?.tipoSoporte ?? (l != null ? 1 : 0),
-      v?.capacidad ?? 0,
-      tipoDisco: l?.tipoDisco ?? '',
+    final o = opcionesUnidadConectada(context, estado, u);
+    final (v, nombre, detalle, icono, color, espacio, lleno, antigua, acciones, ayuda, principal, ya) = (
+      o.v,
+      o.nombre,
+      o.detalle,
+      o.icono,
+      o.color,
+      o.espacio,
+      o.lleno,
+      o.antigua,
+      o.acciones,
+      o.ayuda,
+      o.principal,
+      o.ya,
     );
-    final libre = estado.tarea == null;
-    final hay = estado.catalogo != null;
-    final ya = v == null || !hay ? const <({SesionCatalogo s, Unidad u})>[] : estado.unidadesConSerie(v.serie);
-
-    final String nombre;
-    final String detalle;
-    if (u.sinDisco) {
-      nombre = 'Lector de CD/DVD';
-      detalle = 'Sin disco';
-    } else if (u.enBlanco) {
-      nombre = 'Disco en blanco';
-      detalle = [
-        if (l!.tipoDisco.isNotEmpty) l.tipoDisco,
-        if (l.capacidadEnBlanco > 0) 'unos ${tamanoLegible(l.capacidadEnBlanco)}',
-      ].join(' · ');
-    } else {
-      nombre = v == null || v.etiqueta.isEmpty || v.etiqueta == '/' ? 'Sin etiqueta' : v.etiqueta;
-      final tipo = l != null && l.pistasAudio > 0 && !l.conDatos
-          ? 'Audio CD · ${cuenta(l.pistasAudio, 'pista', 'pistas')} · ${duracionLegible(l.duracionAudio)}'
-          : [
-              nombreSoporte(soporte),
-              if (l != null && l.tipoDisco.isNotEmpty) l.tipoDisco,
-              if (v != null && v.capacidad > 0) tamanoLegible(v.capacidad),
-            ].join(' · ');
-      final estadoCatalogo = !hay
-          ? ''
-          : ya.isEmpty
-          ? 'No está en el catálogo'
-          : 'En el catálogo: ${estado.nombreConCatalogo(ya.first)}${ya.length > 1 ? ' y ${ya.length - 1} más' : ''}';
-      detalle = [tipo, if (u.enLaNube) 'En la nube', if (estadoCatalogo.isNotEmpty) estadoCatalogo].join(' · ');
-    }
-
-    final icono = u.sinDisco || u.enBlanco ? Icons.album_outlined : iconoSoporte(soporte);
-    final color = u.sinDisco ? cs.outline : colorSoporte(context, soporte) ?? cs.primary;
-    final quitar = !u.esLector;
-    final espacio = conEspacio(u);
-    final lleno = espacio && casiLleno(v!.libre, v.capacidad);
-    // «Sin actualizar desde hace 7 meses» (según el ajuste del menú de tema y avisos).
-    final antigua = u.legible && ya.isNotEmpty ? estado.avisoSinActualizar(ya.first.u) : null;
-
-    // Lo mismo sirve para los botones de la fila y para su menú del botón derecho.
-    final acciones = <(IconData, String, VoidCallback?)>[
-      if (u.legible && hay && ya.isEmpty)
-        (
-          Icons.add_to_drive_outlined,
-          'Añadir al catálogo…',
-          libre ? () => anadirUnidad(context, estado, u.raiz) : null,
-        ),
-      if (u.legible && ya.isNotEmpty)
-        (
-          Icons.sync,
-          'Actualizar «${ya.first.u.nombre}»…',
-          libre
-              ? () {
-                  estado.activar(ya.first.s);
-                  estado.verCatalogo();
-                  estado.irA(ya.first.u.id, null);
-                  actualizarUnidad(context, estado, unidad: ya.first.u);
-                }
-              : null,
-        ),
-      if (u.legible && ya.isNotEmpty)
-        (
-          Icons.visibility_outlined,
-          'Ver en el catálogo',
-          () {
-            estado.activar(ya.first.s);
-            estado.verCatalogo();
-            estado.desplegarHasta(estado.rutaUnidad(ya.first.u.id));
-            estado.irA(ya.first.u.id, null);
-          },
-        ),
-      if (u.expulsable)
-        (
-          Icons.eject_outlined,
-          quitar ? 'Quitar con seguridad' : 'Expulsar',
-          () => expulsarUnidad(context, estado, u.raiz),
-        ),
-    ];
-    final menu = <(IconData, String, VoidCallback?)>[
-      ...acciones,
-      if (u.legible && ya.isNotEmpty)
-        (
-          Icons.compare_arrows,
-          'Comparar con lo catalogado…',
-          libre
-              ? () {
-                  estado.activar(ya.first.s);
-                  compararUnidad(context, estado, unidad: ya.first.u);
-                }
-              : null,
-        ),
-      if (u.legible && hay && ya.isNotEmpty)
-        (
-          Icons.add_to_drive_outlined,
-          'Añadirla otra vez como unidad nueva…',
-          libre ? () => anadirUnidad(context, estado, u.raiz) : null,
-        ),
-      // Sin ningún catálogo abierto (por ejemplo en Inicio): añadirla a uno nuevo o a uno que ya tengas.
-      if (u.legible && !hay)
-        (
-          Icons.add_to_drive_outlined,
-          'Añadir a un catálogo nuevo…',
-          libre ? () => _anadirEnCatalogo(context, estado, u.raiz, nuevo: true) : null,
-        ),
-      if (u.legible && !hay)
-        (
-          Icons.folder_open_outlined,
-          'Añadir a un catálogo que ya tengo…',
-          libre ? () => _anadirEnCatalogo(context, estado, u.raiz, nuevo: false) : null,
-        ),
-      if (!u.sinDisco && !u.enBlanco)
-        (Icons.folder_open_outlined, 'Abrir en el Explorador', () => abrirConElSistema(u.raiz)),
-    ];
-
-    final ayuda = [
-      '${u.letra}  $nombre',
-      if (detalle.isNotEmpty) detalle,
-      if (v != null && v.sistemaArchivos.isNotEmpty) 'Sistema de archivos: ${v.sistemaArchivos}',
-      if (v != null && v.serie.isNotEmpty) 'Número de serie: ${v.serie}',
-      if (v != null && v.capacidad > 0)
-        'Libre: ${tamanoLegible(v.libre)} de ${tamanoLegible(v.capacidad)} (${porcentajeLibre(v.libre, v.capacidad)})',
-      if (lleno) 'Casi lleno: quedan ${tamanoLegible(v.libre)}',
-      if (antigua != null) '$antigua: conviene actualizarla',
-      if (u.expulsable) (quitar ? 'Se puede quitar con seguridad' : 'Se puede expulsar'),
-    ].join('\n');
-    menu.add((
-      Icons.info_outline,
-      'Propiedades del disco',
-      () => _propiedades(context, '${u.letra}  $nombre', ayuda.split('\n').skip(1).toList()),
-    ));
-
-    // Doble clic: lo principal. Ver si ya está catalogada; si no, añadirla (si no hay catálogo, el menú).
-    VoidCallback? principal;
-    if (u.legible && ya.isNotEmpty) {
-      principal = menu.firstWhere((m) => m.$2 == 'Ver en el catálogo').$3;
-    } else if (u.legible && hay && libre) {
-      principal = () => anadirUnidad(context, estado, u.raiz);
-    }
-
-    Future<void> mostrarMenu(Offset pos) async {
-      _elegir(estado, u.raiz);
-      final raiz = Navigator.of(context, rootNavigator: true).context;
-      final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
-      final f = await menuUnico<VoidCallback>(
-        context: context,
-        position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
-        constraints: const BoxConstraints(minWidth: 112, maxWidth: 380),
-        items: [
-          for (final (i, t, f) in menu)
-            PopupMenuItem<VoidCallback>(
-              value: f,
-              enabled: f != null,
-              child: Row(
-                children: [
-                  Icono(i, size: 20),
-                  const SizedBox(width: 12),
-                  Flexible(child: Text(t)),
-                ],
-              ),
-            ),
-        ],
-      );
-      _elegida.value = null;
-      // Lo elegido se hace con el contexto de la ventana: la fila puede desaparecer (p. ej. al abrir un catálogo
-      // desde Inicio) y aun así hay que seguir con los diálogos.
-      if (f != null && raiz.mounted) f();
-    }
+    void mostrarMenu(Offset pos) => mostrarMenuUnidadConectada(context, estado, u, pos);
 
     return AyudaRaton(
       mensaje:
@@ -437,7 +281,7 @@ class PanelUnidades extends StatelessWidget {
                     ),
                     if (lleno)
                       Text(
-                        'Casi lleno: quedan ${tamanoLegible(v.libre)}',
+                        'Casi lleno: quedan ${tamanoLegible(v!.libre)}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.error),
@@ -487,6 +331,253 @@ class PanelUnidades extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Lo que se ve y se puede hacer con una unidad conectada: nombre, detalle, icono, los botones de su fila
+/// ([acciones]) y su menú del botón derecho ([menu], con «Propiedades del disco» al final). Lo usan el panel
+/// «Unidades conectadas» (Inicio y ventana principal) y los avisos de arriba al conectar una unidad.
+typedef OpcionesUnidad = ({
+  Volumen? v,
+  String nombre,
+  String detalle,
+  IconData icono,
+  Color color,
+  bool espacio,
+  bool lleno,
+  String? antigua,
+  List<(IconData, String, VoidCallback?)> acciones,
+  List<(IconData, String, VoidCallback?)> menu,
+  String ayuda,
+  VoidCallback? principal,
+  List<({SesionCatalogo s, Unidad u})> ya,
+});
+
+OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, UnidadConectada u) {
+  final v = u.volumen, l = u.lector;
+  final soporte = soporteVisible(
+    v?.tipoSoporte ?? (l != null ? 1 : 0),
+    v?.capacidad ?? 0,
+    tipoDisco: l?.tipoDisco ?? '',
+  );
+  final cs = Theme.of(context).colorScheme;
+  final libre = estado.tarea == null;
+  final hay = estado.catalogo != null;
+  final ya = v == null || !hay ? const <({SesionCatalogo s, Unidad u})>[] : estado.unidadesConSerie(v.serie);
+
+  final String nombre;
+  final String detalle;
+  if (u.sinDisco) {
+    nombre = 'Lector de CD/DVD';
+    detalle = 'Sin disco';
+  } else if (u.enBlanco) {
+    nombre = 'Disco en blanco';
+    detalle = [
+      if (l!.tipoDisco.isNotEmpty) l.tipoDisco,
+      if (l.capacidadEnBlanco > 0) 'unos ${tamanoLegible(l.capacidadEnBlanco)}',
+    ].join(' · ');
+  } else {
+    nombre = v == null || v.etiqueta.isEmpty || v.etiqueta == '/' ? 'Sin etiqueta' : v.etiqueta;
+    final tipo = l != null && l.pistasAudio > 0 && !l.conDatos
+        ? 'Audio CD · ${cuenta(l.pistasAudio, 'pista', 'pistas')} · ${duracionLegible(l.duracionAudio)}'
+        : [
+            nombreSoporte(soporte),
+            if (l != null && l.tipoDisco.isNotEmpty) l.tipoDisco,
+            if (v != null && v.capacidad > 0) tamanoLegible(v.capacidad),
+          ].join(' · ');
+    final estadoCatalogo = !hay
+        ? ''
+        : ya.isEmpty
+        ? 'No está en el catálogo'
+        : 'En el catálogo: ${estado.nombreConCatalogo(ya.first)}${ya.length > 1 ? ' y ${ya.length - 1} más' : ''}';
+    detalle = [tipo, if (u.enLaNube) 'En la nube', if (estadoCatalogo.isNotEmpty) estadoCatalogo].join(' · ');
+  }
+
+  final icono = u.sinDisco || u.enBlanco ? Icons.album_outlined : iconoSoporte(soporte);
+  final color = u.sinDisco ? cs.outline : colorSoporte(context, soporte) ?? cs.primary;
+  final quitar = !u.esLector;
+  final espacio = conEspacio(u);
+  final lleno = espacio && casiLleno(v!.libre, v.capacidad);
+  // «Sin actualizar desde hace 7 meses» (según el ajuste del menú de tema y avisos).
+  final antigua = u.legible && ya.isNotEmpty ? estado.avisoSinActualizar(ya.first.u) : null;
+
+  // Lo mismo sirve para los botones de la fila y para su menú del botón derecho.
+  final acciones = <(IconData, String, VoidCallback?)>[
+    if (u.legible && hay && ya.isEmpty)
+      (Icons.add_to_drive_outlined, 'Añadir al catálogo…', libre ? () => anadirUnidad(context, estado, u.raiz) : null),
+    if (u.legible && ya.isNotEmpty)
+      (
+        Icons.sync,
+        'Actualizar «${ya.first.u.nombre}»…',
+        libre
+            ? () {
+                estado.activar(ya.first.s);
+                estado.verCatalogo();
+                estado.irA(ya.first.u.id, null);
+                actualizarUnidad(context, estado, unidad: ya.first.u);
+              }
+            : null,
+      ),
+    if (u.legible && ya.isNotEmpty)
+      (
+        Icons.visibility_outlined,
+        'Ver en el catálogo',
+        () {
+          estado.activar(ya.first.s);
+          estado.verCatalogo();
+          estado.desplegarHasta(estado.rutaUnidad(ya.first.u.id));
+          estado.irA(ya.first.u.id, null);
+        },
+      ),
+    if (u.expulsable)
+      (
+        Icons.eject_outlined,
+        quitar ? 'Quitar con seguridad' : 'Expulsar',
+        () => expulsarUnidad(context, estado, u.raiz),
+      ),
+  ];
+  // CD de audio (o mixto) en el lector: sus datos en MusicBrainz (pedido por el usuario).
+  final esCdAudio = l != null && !u.sinDisco && !u.enBlanco && l.pistasAudio > 0;
+  final menu = <(IconData, String, VoidCallback?)>[
+    ...acciones,
+    if (esCdAudio)
+      (
+        Icons.album_outlined,
+        'Datos del disco en MusicBrainz…',
+        libre ? () => datosDiscoDelLector(context, estado, u.raiz) : null,
+      ),
+    // Leerla al momento sin añadirla a ningún catálogo.
+    if (u.legible)
+      (
+        Icons.bolt,
+        'Consulta rápida: leerla sin añadirla…',
+        libre ? () => leerVariasRapido(context, estado, discos: u.esLector, marcar: u.raiz) : null,
+      ),
+    if (u.legible && ya.isNotEmpty)
+      (
+        Icons.compare_arrows,
+        'Comparar con lo catalogado…',
+        libre
+            ? () {
+                estado.activar(ya.first.s);
+                compararUnidad(context, estado, unidad: ya.first.u);
+              }
+            : null,
+      ),
+    if (u.legible && hay && ya.isNotEmpty)
+      (
+        Icons.add_to_drive_outlined,
+        'Añadirla otra vez como unidad nueva…',
+        libre ? () => anadirUnidad(context, estado, u.raiz) : null,
+      ),
+    // Sin ningún catálogo abierto (por ejemplo en Inicio): añadirla a uno nuevo o a uno que ya tengas.
+    if (u.legible && !hay)
+      (
+        Icons.add_to_drive_outlined,
+        'Añadir a un catálogo nuevo…',
+        libre ? () => _anadirEnCatalogo(context, estado, u.raiz, nuevo: true) : null,
+      ),
+    if (u.legible && !hay)
+      (
+        Icons.folder_open_outlined,
+        'Añadir a un catálogo que ya tengo…',
+        libre ? () => _anadirEnCatalogo(context, estado, u.raiz, nuevo: false) : null,
+      ),
+    if (u.legible && ya.isNotEmpty)
+      (
+        Icons.summarize_outlined,
+        'Crear informe de esta unidad…',
+        () {
+          estado.activar(ya.first.s);
+          estado.verCatalogo();
+          estado.desplegarHasta(estado.rutaUnidad(ya.first.u.id));
+          estado.irA(ya.first.u.id, null);
+          estado.cambiarModulo(Modulo.informes);
+        },
+      ),
+    if (!u.sinDisco && !u.enBlanco)
+      (Icons.folder_open_outlined, 'Abrir en el Explorador', () => abrirConElSistema(u.raiz)),
+    if (u.legible && ya.isNotEmpty)
+      (
+        Icons.info_outlined,
+        'Propiedades en el catálogo',
+        () {
+          estado.activar(ya.first.s);
+          mostrarPropiedadesNodo(Navigator.of(context, rootNavigator: true).context, estado, NodoUnidad(ya.first.u.id));
+        },
+      ),
+  ];
+
+  final ayuda = [
+    '${u.letra}  $nombre',
+    if (detalle.isNotEmpty) detalle,
+    if (v != null && v.sistemaArchivos.isNotEmpty) 'Sistema de archivos: ${v.sistemaArchivos}',
+    if (v != null && v.serie.isNotEmpty) 'Número de serie: ${v.serie}',
+    if (v != null && v.capacidad > 0)
+      'Libre: ${tamanoLegible(v.libre)} de ${tamanoLegible(v.capacidad)} (${porcentajeLibre(v.libre, v.capacidad)})',
+    if (lleno) 'Casi lleno: quedan ${tamanoLegible(v.libre)}',
+    if (antigua != null) '$antigua: conviene actualizarla',
+    if (u.expulsable) (quitar ? 'Se puede quitar con seguridad' : 'Se puede expulsar'),
+  ].join('\n');
+  menu.add((
+    Icons.info_outline,
+    'Propiedades del disco',
+    () => _propiedades(context, '${u.letra}  $nombre', ayuda.split('\n').skip(1).toList()),
+  ));
+
+  // Doble clic: lo principal. Ver si ya está catalogada; si no, añadirla (si no hay catálogo, el menú).
+  VoidCallback? principal;
+  if (u.legible && ya.isNotEmpty) {
+    principal = menu.firstWhere((m) => m.$2 == 'Ver en el catálogo').$3;
+  } else if (u.legible && hay && libre) {
+    principal = () => anadirUnidad(context, estado, u.raiz);
+  }
+
+  return (
+    v: v,
+    nombre: nombre,
+    detalle: detalle,
+    icono: icono,
+    color: color,
+    espacio: espacio,
+    lleno: lleno,
+    antigua: antigua,
+    acciones: acciones,
+    menu: menu,
+    ayuda: ayuda,
+    principal: principal,
+    ya: ya,
+  );
+}
+
+/// Menú del botón derecho de una unidad conectada en [pos] (pantalla).
+Future<void> mostrarMenuUnidadConectada(BuildContext context, EstadoApp estado, UnidadConectada u, Offset pos) async {
+  final menu = opcionesUnidadConectada(context, estado, u).menu;
+  _elegir(estado, u.raiz);
+  final raiz = Navigator.of(context, rootNavigator: true).context;
+  final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
+  final f = await menuUnico<VoidCallback>(
+    context: context,
+    position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
+    constraints: const BoxConstraints(minWidth: 112, maxWidth: 380),
+    items: [
+      for (final (i, t, f) in menu)
+        PopupMenuItem<VoidCallback>(
+          value: f,
+          enabled: f != null,
+          child: Row(
+            children: [
+              Icono(i, size: 20),
+              const SizedBox(width: 12),
+              Flexible(child: Text(t)),
+            ],
+          ),
+        ),
+    ],
+  );
+  _elegida.value = null;
+  // Lo elegido se hace con el contexto de la ventana: la fila puede desaparecer (p. ej. al abrir un catálogo
+  // desde Inicio) y aun así hay que seguir con los diálogos.
+  if (f != null && raiz.mounted) f();
 }
 
 /// «Propiedades del disco»: lo mismo que sale al pasar el ratón, en una ventana.

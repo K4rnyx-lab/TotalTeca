@@ -1018,7 +1018,22 @@ Descomprímela al lado de la anterior, como siempre (hereda tus ajustes).
 19. Lo mismo en el segundo paso de **Buscar un disco en MusicBrainz** (con una edición de dos discos, salen las
     pistas de los discos marcados, cada uno con su título).
 
+**L. Menús de las unidades y datos de discos (pedido el 14/12/2026)**
+
+20. Mete un CD de audio. En el panel **Unidades conectadas** (en Inicio y bajo el árbol) haz clic en el lector: salen
+    **Datos del disco en MusicBrainz…** y **Consulta rápida: leerla sin añadirla…**. Prueba la primera: elige
+    edición y sale la ventana con carátula, datos, pistas y **Exportar**; con **Leerlo en la sesión rápida** se lee.
+21. Con un disco que MusicBrainz no tenga (o sin conexión), la misma opción ofrece **Buscar a mano…**.
+22. En el aviso de arriba del CD: botón **Datos en MusicBrainz…**, y con el **botón derecho** sobre el aviso, el mismo
+    menú del panel.
+23. Con un catálogo abierto donde ya esté esa unidad, el menú del panel lleva además **Crear informe de esta
+    unidad…** (va a Informes con ella elegida) y **Propiedades en el catálogo**.
+24. En el árbol, botón derecho sobre un CD de audio ya catalogado: **Datos del disco en MusicBrainz…**. Con el CD
+    fuera del lector usa los datos guardados al añadirlo; si se añadió sin MusicBrainz, explica qué hacer.
+25. **Propiedades** de un CD de audio del catálogo: botón **Exportar** (Word con carátula, copiar todo, copiar o guardar
+    lo seleccionado).
+
 **Pendiente de antes (si no lo probaste)**
 
-20. **F1** con la sesión rápida activa: tema **Consulta rápida**. Busca «MusicBrainz» en la ayuda: sale «Añadir un CD
+26. **F1** con la sesión rápida activa: tema **Consulta rápida**. Busca «MusicBrainz» en la ayuda: sale «Añadir un CD
     desde MusicBrainz». (En el punto 15 de la n250 no hacía falta nada más que comprobar eso.)

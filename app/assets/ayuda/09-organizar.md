@@ -29,7 +29,7 @@ Pulsa con el **botón derecho** sobre un grupo, una unidad, una carpeta o un arc
 
 ![Botón derecho sobre una unidad](capturas/menu.png)
 
-- Sobre una **unidad**: Actualizar unidad, Comparar con lo catalogado, Crear informe de esta unidad, Copiar / Cortar / Pegar, Cambiar nombre, Mover a otro grupo, Juntar con otra unidad, Copiar o Mover a otro catálogo o grupo, Eliminar unidad del catálogo, Etiquetas, Valoración, Prestar, Ubicación y Propiedades.
+- Sobre una **unidad**: Actualizar unidad, Comparar con lo catalogado, Crear informe de esta unidad, Copiar / Cortar / Pegar, Cambiar nombre, Mover a otro grupo, Juntar con otra unidad, Copiar o Mover a otro catálogo o grupo, Eliminar unidad del catálogo, Etiquetas, Valoración, Prestar, Ubicación y Propiedades. Si es un CD de audio, también **Datos del disco en MusicBrainz…**: si está en el lector lo busca por el disco y, si no, con los datos de MusicBrainz que se guardaron al añadirlo; se ven la carátula, los datos y las pistas, y se pueden exportar.
 - Sobre un **grupo**: Nuevo grupo dentro, Añadir unidad a este grupo, Buscar duplicados en este grupo, Cambiar nombre, Mover a otro grupo, Copiar o mover a otro catálogo o grupo, Eliminar grupo y Propiedades.
 - Sobre una **carpeta o un archivo**: Abrir, Crear informe de esta carpeta, Copiar ruta, Cambiar nombre, Comentario y nombres alternativos, Etiquetas, Valoración y Propiedades.
 

@@ -18,6 +18,7 @@ import '../util/formato.dart';
 import '../util/conectadas.dart';
 import 'acciones.dart';
 import 'rapida.dart';
+import 'panel_unidades.dart' show mostrarMenuUnidadConectada;
 import 'portapapeles.dart';
 import 'ayuda.dart';
 import 'buscar.dart';
@@ -460,57 +461,79 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         ),
       ];
     }
-    return Material(
-      color: cs.secondaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
-        child: Row(
-          children: [
-            Icono(iconoSoporte(v.soporteMostrado), color: cs.onSecondaryContainer),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(texto, style: TextStyle(color: cs.onSecondaryContainer)),
-                  if (antigua != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Row(
-                        children: [
-                          Icono(Icons.update, size: 18, color: cs.error),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              '$antigua: conviene actualizarla.',
-                              style: TextStyle(color: cs.error, fontWeight: FontWeight.w600),
+    // CD de audio: sus datos en MusicBrainz, sin añadir nada (pedido por el usuario).
+    final conectada = estado.conectadas.lista.where((x) => x.raiz == raiz).firstOrNull;
+    if ((conectada?.lector?.pistasAudio ?? 0) > 0) {
+      botones.insert(
+        0,
+        TextButton.icon(
+          icon: const Icono(Icons.album_outlined, size: 18),
+          onPressed: _libre ? () => datosDiscoDelLector(context, estado, raiz) : null,
+          label: const Text('Datos en MusicBrainz…'),
+        ),
+      );
+    }
+    // Botón derecho: el mismo menú que en «Unidades conectadas».
+    void menu(Offset pos) {
+      if (conectada != null) mostrarMenuUnidadConectada(context, estado, conectada, pos);
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onSecondaryTapDown: (d) => menu(d.globalPosition),
+      onLongPressStart: (d) => menu(d.globalPosition),
+      child: Material(
+        color: cs.secondaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+          child: Row(
+            children: [
+              Icono(iconoSoporte(v.soporteMostrado), color: cs.onSecondaryContainer),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(texto, style: TextStyle(color: cs.onSecondaryContainer)),
+                    if (antigua != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Row(
+                          children: [
+                            Icono(Icons.update, size: 18, color: cs.error),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                '$antigua: conviene actualizarla.',
+                                style: TextStyle(color: cs.error, fontWeight: FontWeight.w600),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Wrap(
+                spacing: 4,
+                children: [
+                  ...botones,
+                  IconButton(
+                    tooltip: v.tipoSoporte == 3 || v.tipoSoporte == 4 ? 'Quitar con seguridad' : 'Expulsar',
+                    icon: Icono(Icons.eject_outlined, color: cs.onSecondaryContainer),
+                    onPressed: () => expulsarUnidad(context, estado, raiz),
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(width: 8),
-            Wrap(
-              spacing: 4,
-              children: [
-                ...botones,
-                IconButton(
-                  tooltip: v.tipoSoporte == 3 || v.tipoSoporte == 4 ? 'Quitar con seguridad' : 'Expulsar',
-                  icon: Icono(Icons.eject_outlined, color: cs.onSecondaryContainer),
-                  onPressed: () => expulsarUnidad(context, estado, raiz),
-                ),
-              ],
-            ),
-            IconButton(
-              tooltip: 'Cerrar este aviso',
-              icon: Icono(Icons.close, color: cs.onSecondaryContainer),
-              onPressed: cerrar,
-            ),
-          ],
+              IconButton(
+                tooltip: 'Cerrar este aviso',
+                icon: Icono(Icons.close, color: cs.onSecondaryContainer),
+                onPressed: cerrar,
+              ),
+            ],
+          ),
         ),
       ),
     );

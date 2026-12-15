@@ -65,7 +65,7 @@ El CD sale en el árbol con sus pistas («01 - Título»…), igual que uno leí
 
 ## Exportar o copiar los datos de un disco de MusicBrainz
 
-En las ventanas con los datos de un disco de MusicBrainz (el segundo paso de **Buscar un disco en MusicBrainz**, la ventana de datos que sale al leer un CD en la sesión rápida y **Ver los datos del disco…**) está el botón **Exportar**.
+En las ventanas con los datos de un disco de MusicBrainz (el segundo paso de **Buscar un disco en MusicBrainz**, la ventana de datos que sale al leer un CD en la sesión rápida, **Ver los datos del disco…**, **Datos del disco en MusicBrainz…** del menú de una unidad y Propiedades de un CD de audio del catálogo) está el botón **Exportar**. MusicBrainz solo tiene música: los DVD y Blu-ray de películas no salen.
 
 **Ejemplo: guardar en Word la carátula, los datos y las pistas de un CD.**
 

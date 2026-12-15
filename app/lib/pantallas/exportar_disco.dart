@@ -48,7 +48,7 @@ TablaInforme tablaDiscosMB(
     ('Sello', sello),
     if (discos.length == 1 && d.discos > 1) ('Disco', '${d.disco} de ${d.discos}'),
     ('Código de barras', d.codigoBarras),
-    ('Edición en MusicBrainz', 'https://musicbrainz.org/release/${d.idEdicion}'),
+    if (d.idEdicion.isNotEmpty) ('Edición en MusicBrainz', 'https://musicbrainz.org/release/${d.idEdicion}'),
   ]) {
     if (v.isNotEmpty) t.fila([k, v, '', '']);
   }
@@ -91,7 +91,8 @@ Future<void> exportarDiscosMB(
     context: context,
     builder: (dc) => StatefulBuilder(
       builder: (dc, ponerEstado) {
-        final admiteImagen = const {'docx', 'odt', 'rtf', 'html'}.contains(elegido);
+        final admiteImagen =
+            discos.first.idEdicion.isNotEmpty && const {'docx', 'odt', 'rtf', 'html'}.contains(elegido);
         return AlertDialog(
           scrollable: true,
           title: const Text('Exportar los datos del disco'),
@@ -115,6 +116,8 @@ Future<void> exportarDiscosMB(
                   subtitle: Text(
                     admiteImagen
                         ? 'Se descarga de Cover Art Archive (hace falta conexión a Internet).'
+                        : discos.first.idEdicion.isEmpty
+                        ? 'Este disco no tiene datos de MusicBrainz, así que no hay carátula.'
                         : 'Solo en Word, LibreOffice Writer, RTF y página web.',
                   ),
                 ),
@@ -136,7 +139,7 @@ Future<void> exportarDiscosMB(
   ({String ruta, int ancho, int alto})? imagen;
   try {
     await e.enTarea('Creando el informe…', () async {
-      if (conCaratula && const {'docx', 'odt', 'rtf', 'html'}.contains(elegido)) {
+      if (conCaratula && discos.first.idEdicion.isNotEmpty && const {'docx', 'odt', 'rtf', 'html'}.contains(elegido)) {
         imagen = await caratulaPngTemporal(discos.first.idEdicion);
       }
       final t = tablaDiscosMB(discos, formato: formato, sello: sello, caratula: imagen, etiqueta: etiqueta);

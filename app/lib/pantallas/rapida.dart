@@ -213,6 +213,20 @@ Future<void> leerVariasRapido(BuildContext context, EstadoApp estado, {required 
     builder: (d) => _DialogoLeerVarias(estado: estado, discos: discos, marcar: marcar),
   );
   if (eleccion == null || eleccion.rutas.isEmpty || !context.mounted) return;
+  await _leerEnRapida(context, estado, eleccion);
+}
+
+/// Lee [rutas] en la sesión rápida con las opciones de siempre; con [mb], el CD de audio de la primera ruta
+/// con esos datos de MusicBrainz, ya elegidos y vistos (desde el menú de la unidad conectada).
+Future<void> leerRutasEnRapida(BuildContext context, EstadoApp estado, List<String> rutas, {DiscoMB? mb}) =>
+    _leerEnRapida(
+      context,
+      estado,
+      _LecturaRapida(rutas, estado.ajustes.nivelMultimedia, estado.ajustes.incluirSistema, mb == null),
+      mbFijo: mb,
+    );
+
+Future<void> _leerEnRapida(BuildContext context, EstadoApp estado, _LecturaRapida eleccion, {DiscoMB? mbFijo}) async {
   SesionCatalogo? ses;
   if (!await intentar(context, () async => ses = await estado.abrirRapida()) || !context.mounted) return;
   final s = ses!;
@@ -231,8 +245,9 @@ Future<void> leerVariasRapido(BuildContext context, EstadoApp estado, {required 
       var nombre = esRaiz ? (v.etiqueta.isNotEmpty ? v.etiqueta : nombreSinEtiqueta(ruta)) : p.basename(ruta);
       if (nombre.isEmpty) nombre = ruta;
       // CD de audio: sus datos de MusicBrainz (si hay varias ediciones, se elige).
-      DiscoMB? mb;
-      if (eleccion.musicBrainz && esRaiz && (soporte == 5 || soporte == 6)) {
+      DiscoMB? mb = identical(ruta, eleccion.rutas.first) ? mbFijo : null;
+      if (mb != null) nombre = nombreDiscoMB(mb.nombreUnidad, mb);
+      if (mb == null && eleccion.musicBrainz && esRaiz && (soporte == 5 || soporte == 6)) {
         final r = await estado.enTarea(
           'Buscando el disco en MusicBrainz…',
           () => buscarEnMusicBrainz(Catalogo.idDisco(ruta)),
@@ -821,4 +836,91 @@ class FranjaRapida extends StatelessWidget {
       ),
     );
   }
+}
+
+/// «Datos del disco en MusicBrainz…» de un CD de audio (o mixto) que está en el lector [raiz] (pedido por el
+/// usuario): lo busca, eliges la edición y ves sus datos (con «Exportar»), sin añadir nada. Desde ahí se puede
+/// leer en la sesión rápida con esos datos. Si no está en MusicBrainz, ofrece buscarlo a mano.
+Future<void> datosDiscoDelLector(BuildContext context, EstadoApp estado, String raiz) async {
+  final ctx = Navigator.of(context, rootNavigator: true).context;
+  final r = await estado.enTarea(
+    'Buscando el disco en MusicBrainz…',
+    () => buscarEnMusicBrainz(Catalogo.idDisco(raiz)),
+  );
+  if (!ctx.mounted) return;
+  if (r.discos.isEmpty) {
+    final aMano = await showDialog<bool>(
+      context: ctx,
+      builder: (d) => AlertDialog(
+        icon: const Icono(Icons.album_outlined),
+        title: const Text('Datos del disco en MusicBrainz'),
+        content: Text(
+          '${r.problema}\n\nPuedes buscarlo a mano por artista y álbum o por el código de barras de la caja.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cerrar')),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(d, true),
+            icon: const Icono(Icons.search),
+            label: const Text('Buscar a mano…'),
+          ),
+        ],
+      ),
+    );
+    if (aMano == true && ctx.mounted) await buscarDiscoMusicBrainzRapido(ctx, estado);
+    return;
+  }
+  while (true) {
+    if (!ctx.mounted) return;
+    final mb = r.discos.length == 1 ? r.discos.first : await elegirEdicionMB(ctx, r.discos);
+    if (mb == null || !ctx.mounted) return;
+    final que = await verDatosDiscoMB(
+      ctx,
+      mb,
+      anadir: 'Leerlo en la sesión rápida',
+      otraEdicion: r.discos.length > 1,
+      estado: estado,
+    );
+    if (que == RespuestaDatosMB.otraEdicion) continue;
+    if (que == RespuestaDatosMB.anadir && ctx.mounted) await leerRutasEnRapida(ctx, estado, [raiz], mb: mb);
+    return;
+  }
+}
+
+/// «Datos del disco en MusicBrainz…» de un CD de audio del catálogo: si está en el lector, se busca por el
+/// disco; si no, con la edición de MusicBrainz que se guardó al añadirlo. Solo para verlos y exportarlos.
+Future<void> datosDiscoCatalogado(BuildContext context, EstadoApp estado, Unidad u) async {
+  final ctx = Navigator.of(context, rootNavigator: true).context;
+  final ruta = await Catalogo.rutaConectadaAsync(u);
+  if (!ctx.mounted) return;
+  if (ruta != null) return datosDiscoDelLector(ctx, estado, ruta);
+  var pistas = estado.contenido(u.id, null);
+  final carpeta = pistas.where((x) => x.esCarpeta && x.nombre == 'Pistas de audio').firstOrNull;
+  if (carpeta != null) pistas = estado.contenido(u.id, carpeta.id);
+  final id = pistas.map((x) => x.multimedia.idMusicBrainz).where((x) => x.isNotEmpty).firstOrNull;
+  if (id == null) {
+    await showDialog<void>(
+      context: ctx,
+      builder: (d) => AlertDialog(
+        icon: const Icono(Icons.album_outlined),
+        title: const Text('Datos del disco en MusicBrainz'),
+        content: Text(
+          '«${u.nombre}» se añadió sin datos de MusicBrainz y no está en el lector. Mete el CD y vuelve a '
+          'intentarlo, o actualiza la unidad con la casilla «Buscar los datos del disco en MusicBrainz».',
+        ),
+        actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Cerrar'))],
+      ),
+    );
+    return;
+  }
+  final r = await estado.enTarea('Pidiendo los datos a MusicBrainz…', () => pedirEdicion(id));
+  if (!ctx.mounted) return;
+  if (r.discos.isEmpty) {
+    await mostrarError(ctx, r.problema);
+    return;
+  }
+  // El disco de la edición con el mismo número de pistas (en las de varios discos); si no, el primero.
+  final n = pistas.where((x) => x.duracion > 0).length;
+  final d = r.discos.where((x) => x.pistas.length == n).firstOrNull ?? r.discos.first;
+  await verDatosDiscoMB(ctx, d, estado: estado);
 }
