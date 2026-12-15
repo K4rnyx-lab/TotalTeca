@@ -993,7 +993,8 @@ Descomprímela al lado de la anterior, como siempre (hereda tus ajustes).
    Prueba **Otra edición** (vuelve a la lista), luego **No añadirlo** (no se añade nada) y repite con **Añadir a la
    sesión rápida** (se añade).
 8. El disco añadido se llama «Artista - Álbum - Año», con la primera letra de cada palabra en mayúscula.
-9. **Buscar un disco en MusicBrainz…**: en el segundo paso, el nombre propuesto es «Artista - Álbum - Año» y en
+9. En Inicio, pulsa la tarjeta **Consulta rápida** y elige **Buscar un disco en MusicBrainz…** (con la sesión rápida ya
+   abierta, también con el botón derecho en la fila **Sesión rápida** del árbol). Busca por artista y álbum. En el segundo paso, el nombre propuesto es «Artista - Álbum - Año» y en
    **Grupo** están **Sin grupo**, **Música**, tus grupos y, al final, **Grupo nuevo…**. Elige **Grupo nuevo…**,
    escribe «Bandas sonoras» y pulsa **Añadir**: se crea ese grupo con el disco dentro.
 10. Con un catálogo tuyo abierto, mete el CD y pulsa **Añadir al catálogo…**: debajo de la casilla de MusicBrainz está
