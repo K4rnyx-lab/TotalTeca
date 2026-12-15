@@ -373,4 +373,5 @@ Menús de unidades (15/12/2026, pedido por el usuario): menú de unidad conectad
 rápida), «Consulta rápida: leerla sin añadirla…», «Crear informe de esta unidad…» y «Propiedades en el catálogo». En el
 árbol, CD de audio catalogado: «Datos del disco en MusicBrainz…» (`datosDiscoCatalogado`: lector o id `mb` de las pistas).
 Propiedades de un CD con pistas lleva «Exportar». Vídeo (DVD/Blu-ray): MusicBrainz no lo cubre; otra base (p. ej. TMDb)
-necesitaría registro: pendiente de consultar con el usuario.
+necesitaría registro. Decidido por el usuario (15/12/2026): películas con TMDb en la 1.1, tras exportar a CD Bank y antes
+del inglés (detalle en docs/pendiente-1.0.md, apartado E).

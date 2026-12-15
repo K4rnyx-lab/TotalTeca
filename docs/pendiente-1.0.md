@@ -168,6 +168,13 @@ seguridad, ni temporales, ni historial de Buscar. «Buscar disco en MusicBrainz�
   datos multimedia y de MusicBrainz, orden manual; quizá los grupos dentro de grupos): el usuario lo da por sabido.
   Hace falta un .cba pequeño creado desde cero en CD Bank (datos inventados) para copiar su estructura. Comprobación:
   lo exportado se vuelve a importar igual en TotalTeca; el usuario confirma que CD Bank lo abre.
+- Datos de películas (DVD/Blu-ray) con TMDb, decidido por el usuario el 15/12/2026: entra en la 1.1, después de
+  exportar a CD Bank y antes del inglés. «Datos de la película…» en el aviso y el menú de la unidad (búsqueda propuesta
+  con la etiqueta del disco limpia, lista con cartel y año, ficha con título y título original, año, duración, géneros,
+  director, reparto y sinopsis, botón Exportar), «Buscar una película…» a mano (también series), al añadir nombre
+  «Título (Año)» y grupo «Películas», ficha en Propiedades. Hace falta que el usuario se registre una vez en
+  themoviedb.org y pida la clave gratuita (guía paso a paso); la clave va como secreto de GitHub, nunca en el repositorio
+  (público). Mención obligatoria de TMDb con su logotipo en «Acerca de» y la ayuda. Solo se puede probar en su PC.
 
 ## Ya arreglado durante las pruebas de la n142 (entra en la próxima portable)
 
