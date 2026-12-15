@@ -483,7 +483,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                   border: Border.all(color: cs.outlineVariant),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: filas.isEmpty ? const SizedBox() : Scrollbar(child: ListView(primary: true, children: filas)),
+                child: filas.isEmpty ? const SizedBox() : Scrollbar(child: ListView(primary: true, padding: _sitioBarra, children: filas)),
               ),
             ),
           ],
@@ -602,6 +602,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     return Scrollbar(
       child: ListView(
         primary: true,
+        padding: _sitioBarra,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -906,3 +907,7 @@ Widget _filaPista(PistaMB p, DiscoMB d) => Padding(
     ],
   ),
 );
+
+/// Hueco a la derecha de las listas con barra de desplazamiento, para que la barra no tape la flecha de los
+/// desplegables ni las duraciones (visto por el usuario el 15/12/2026).
+const _sitioBarra = EdgeInsets.only(right: 16);

@@ -1034,6 +1034,12 @@ Descomprímela al lado de la anterior, como siempre (hereda tus ajustes).
 25. **Propiedades** de un CD de audio del catálogo: botón **Exportar** (Word con carátula, copiar todo, copiar o guardar
     lo seleccionado).
 
+**M. Arreglo tras el punto 9 (15/12/2026)**
+
+27. En el segundo paso de **Buscar un disco en MusicBrainz…**, pasa el ratón por la lista: la barra de desplazamiento
+    sale a la derecha, en su propio hueco, y ya no tapa la flecha de **Grupo** ni las duraciones de las pistas.
+    Lo mismo en la lista de ediciones del primer paso.
+
 **Pendiente de antes (si no lo probaste)**
 
 26. **F1** con la sesión rápida activa: tema **Consulta rápida**. Busca «MusicBrainz» en la ayuda: sale «Añadir un CD
