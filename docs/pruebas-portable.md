@@ -1069,7 +1069,7 @@ resultados completos de cada tanda (los cambios se suben con [skip ci]).
    Cierra y abre: lo recuerda.
 3. **Exportar** en los datos de un disco: solo **Exportar todo…** y **Copiar todo**. Para una parte: selecciónala y
    Ctrl+C.
-5. Con tu catálogo grande, abre el candado y arrastra una unidad al borde de otra: se coloca al momento al soltar.
-   Pulsa Ctrl+Z: vuelve a su sitio al momento.
 4. Abre la visita guiada, ciérrala, cierra TotalTeca y vuelve a abrirlo: en %TEMP%\TotalTeca ya no está la carpeta
    «Visita guiada».
+5. Con tu catálogo grande, abre el candado y arrastra una unidad al borde de otra: se coloca al momento al soltar.
+   Pulsa Ctrl+Z: vuelve a su sitio al momento.
