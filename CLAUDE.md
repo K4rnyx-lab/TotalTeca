@@ -382,3 +382,5 @@ hasta tener sus resultados completos de cada tanda (commits con [skip ci]).
 Recuentos en caché (16/12/2026, punto 5 de la n256): `tt_units`/`tt_stats` reutilizan archivos/carpetas por unidad,
 totales y discos de vídeo mientras `sqlite3_total_changes` no cambie; las órdenes que no tocan `entries` llevan
 `MismasEntradas` (capi.cpp) y deshacer/rehacer miran `UndoLog::toco_entradas()`. Ordenar con 2,6 M de archivos: 3,6 s → 0,001 s.
+Unidades conectadas (16/12/2026, pedido por el usuario): un clic elige la unidad y el botón derecho abre su menú (antes
+el clic abría el menú); sigue elegida al cerrarlo.

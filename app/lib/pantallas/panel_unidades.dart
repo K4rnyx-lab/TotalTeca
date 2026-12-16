@@ -18,8 +18,8 @@ import 'menus.dart';
 import 'propiedades.dart' show mostrarPropiedadesNodo;
 import 'rapida.dart' show datosDiscoDelLector, leerVariasRapido;
 
-/// Unidad resaltada en el panel mientras está abierto su menú (clic, botón derecho o pulsación larga),
-/// para que se vea de cuál es. Al cerrar el menú deja de estar resaltada.
+/// Unidad elegida en el panel: un clic la elige (como en el Explorador) y el botón derecho la elige y abre su
+/// menú (pedido por el usuario el 16/12/2026; antes el clic abría el menú). Sigue elegida al cerrar el menú.
 final _elegida = ValueNotifier<String?>(null);
 
 /// Dónde se estaba cuando se eligió (pantalla y elemento del árbol): al cambiar de sitio se quita
@@ -246,12 +246,13 @@ class PanelUnidades extends StatelessWidget {
 
     return AyudaRaton(
       mensaje:
-          '$ayuda\n${principal != null ? 'Clic: opciones · Doble clic: ${ya.isNotEmpty ? 'verla en el catálogo' : 'añadirla'}' : 'Clic: opciones'}',
+          '$ayuda\nClic: elegirla · Botón derecho: opciones'
+          '${principal != null ? ' · Doble clic: ${ya.isNotEmpty ? 'verla en el catálogo' : 'añadirla'}' : ''}',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onSecondaryTapDown: (d) => mostrarMenu(d.globalPosition),
         onLongPressStart: (d) => mostrarMenu(d.globalPosition),
-        onTapUp: (d) => mostrarMenu(d.globalPosition),
+        onTap: () => _elegir(estado, u.raiz),
         onDoubleTapDown: principal == null ? null : (_) {},
         onDoubleTap: principal,
         child: Container(
@@ -574,7 +575,6 @@ Future<void> mostrarMenuUnidadConectada(BuildContext context, EstadoApp estado, 
         ),
     ],
   );
-  _elegida.value = null;
   // Lo elegido se hace con el contexto de la ventana: la fila puede desaparecer (p. ej. al abrir un catálogo
   // desde Inicio) y aun así hay que seguir con los diálogos.
   if (f != null && raiz.mounted) f();

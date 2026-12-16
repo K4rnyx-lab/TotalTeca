@@ -9,7 +9,7 @@ Es lo primero que ves al abrir TotalTeca y a donde vuelves con el botón **Inici
 **Ejemplo: catalogar por primera vez el pendrive «USBDISK».**
 
 1. Conecta el pendrive. Aparece en **Unidades conectadas**, a la derecha.
-2. Haz **un clic** sobre él y elige **Añadir a un catálogo nuevo…**.
+2. Haz clic con el **botón derecho** sobre él y elige **Añadir a un catálogo nuevo…**.
 3. Escribe el nombre del catálogo, por ejemplo «Mis discos», elige la carpeta y pulsa **Guardar**.
 4. Se abre la ventana de lectura con el nombre «USBDISK» y el grupo propuesto «Pendrives y tarjetas». Pulsa **Añadir**.
 5. Al terminar verás el catálogo en el árbol, con el pendrive dentro y su contenido a la derecha.
@@ -43,7 +43,7 @@ Mientras no hay ninguno, el recuadro dice cómo empezar y se queda en su sitio, 
 
 A la derecha (o debajo, si la ventana es estrecha) están los discos, pendrives, tarjetas y lectores de CD/DVD conectados ahora, con su espacio libre y si ya están en algún catálogo abierto.
 
-- **Un clic** en una unidad abre su menú. Sin catálogo abierto ofrece **Añadir a un catálogo nuevo…**, **Añadir a un catálogo que ya tengo…**, **Abrir en el Explorador**, **Propiedades del disco** y **Expulsar** o **Quitar con seguridad**.
+- **Un clic** en una unidad la elige; con el **botón derecho** se abre su menú. Sin catálogo abierto ofrece **Añadir a un catálogo nuevo…**, **Añadir a un catálogo que ya tengo…**, **Abrir en el Explorador**, **Propiedades del disco** y **Expulsar** o **Quitar con seguridad**.
 - **Doble clic**: si ya está en un catálogo abierto, la enseña en el catálogo; si no, la añade.
 - Los botones pequeños de la derecha de cada unidad hacen lo mismo sin abrir el menú.
 

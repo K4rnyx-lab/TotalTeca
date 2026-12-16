@@ -1021,7 +1021,7 @@ Descomprímela al lado de la anterior, como siempre (hereda tus ajustes).
 
 **L. Menús de las unidades y datos de discos (pedido el 14/12/2026)**
 
-20. Mete un CD de audio. En el panel **Unidades conectadas** (en Inicio y bajo el árbol) haz clic en el lector: salen
+20. Mete un CD de audio. En el panel **Unidades conectadas** (en Inicio y bajo el árbol) haz clic con el botón derecho en el lector: salen
     **Datos del disco en MusicBrainz…** y **Consulta rápida: leerla sin añadirla…**. Prueba la primera: elige
     edición y sale la ventana con carátula, datos, pistas y **Exportar**; con **Leerlo en la sesión rápida** se lee.
 21. Con un disco que MusicBrainz no tenga (o sin conexión), la misma opción ofrece **Buscar a mano…**.
@@ -1073,3 +1073,5 @@ resultados completos de cada tanda (los cambios se suben con [skip ci]).
    «Visita guiada».
 5. Con tu catálogo grande, abre el candado y arrastra una unidad al borde de otra: se coloca al momento al soltar.
    Pulsa Ctrl+Z: vuelve a su sitio al momento.
+6. **Unidades conectadas** (en Inicio y bajo el árbol): un clic en una unidad solo la elige (se ve resaltada). Con el
+   **botón derecho** se abre su menú; al cerrarlo sigue elegida. El doble clic sigue igual (verla o añadirla).

@@ -42,9 +42,9 @@ void main() {
     e.conectadas.notifyListeners();
     await tester.pump(const Duration(milliseconds: 400));
 
-    // Panel «Unidades conectadas»: un clic abre el menú.
+    // Panel «Unidades conectadas»: el botón derecho abre el menú.
     final fila = find.textContaining('F:').first;
-    await tester.tap(fila);
+    await tester.tap(fila, buttons: kSecondaryButton);
     await tester.pumpAndSettle();
     expect(find.text('Datos del disco en MusicBrainz…'), findsOneWidget);
     expect(find.text('Consulta rápida: leerla sin añadirla…'), findsOneWidget);

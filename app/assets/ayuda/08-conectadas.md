@@ -4,13 +4,13 @@ Debajo del árbol (y en la pantalla de Inicio) está el panel **Unidades conecta
 
 ## Qué puedes hacer
 
-- **Un clic** en una unidad abre su menú con todo lo que se puede hacer con ella (mientras el menú está abierto, la unidad se ve resaltada). **Doble clic**: si ya está en un catálogo abierto, la enseña; si no, la añade.
+- **Un clic** en una unidad la elige (se ve resaltada), como en el Explorador de Windows. Con el **botón derecho** se elige y se abre su menú con todo lo que se puede hacer con ella. **Doble clic**: si ya está en un catálogo abierto, la enseña; si no, la añade.
 - **Propiedades del disco** (en el menú): etiqueta, soporte, sistema de archivos, número de serie y espacio libre.
 - Sin ningún catálogo abierto (por ejemplo, en Inicio): **Añadir a un catálogo nuevo…** o **Añadir a un catálogo que ya tengo…** (elige entre los recientes u otro archivo); se abre el catálogo y se añade la unidad.
 - **Añadir al catálogo…** si todavía no está.
 - **Ver en el catálogo** o **Actualizar** si ya está.
 - **Expulsar** un CD/DVD o **Quitar con seguridad** un pendrive o disco USB (como el icono de Windows).
-- En el menú (también con el **botón derecho**): abrir en el Explorador, añadirla otra vez como unidad nueva o [comparar con lo catalogado](#prestamos).
+- En el menú: abrir en el Explorador, añadirla otra vez como unidad nueva o [comparar con lo catalogado](#prestamos).
 - Con un **CD de audio** en el lector, **Datos del disco en MusicBrainz…**: busca el disco y te enseña la carátula, los datos y las pistas, para verlos o [exportarlos](#anadir) sin añadir nada. Si no lo encuentra, puedes buscarlo a mano. Desde esa ventana también puedes leerlo en la [sesión rápida](#rapida).
 - **Consulta rápida: leerla sin añadirla…**: la lee en la [sesión rápida](#rapida).
 - Si ya está en un catálogo abierto, también **Crear informe de esta unidad…** (va a Informes con ella elegida) y **Propiedades en el catálogo** (las mismas que en el árbol).
@@ -23,19 +23,19 @@ El panel se puede plegar con la flecha de su título.
 **Añadir un disco que todavía no está en el catálogo** (por ejemplo «Disco USB 2 TB»):
 
 1. Abre el catálogo donde quieres guardarlo.
-2. En el panel, haz un clic sobre «Disco USB 2 TB» y elige **Añadir al catálogo…**.
+2. En el panel, haz clic con el **botón derecho** sobre «Disco USB 2 TB» y elige **Añadir al catálogo…**.
 3. Revisa el nombre y el grupo en la ventana de lectura (ver [Añadir y actualizar unidades](#anadir)) y pulsa **Añadir**.
 4. En el panel, la unidad pasa a decir que ya está en el catálogo.
 
 **Actualizar un pendrive al que has copiado cosas nuevas:**
 
 1. Conéctalo. En el panel (y en el aviso de arriba) se ve que ya está catalogado.
-2. Haz un clic sobre él y elige **Actualizar**.
+2. Haz clic con el **botón derecho** sobre él y elige **Actualizar**.
 3. TotalTeca lo vuelve a leer y te dice qué hay nuevo, cambiado y quitado.
 
 **Quitar un pendrive con seguridad:**
 
-1. Haz un clic sobre él y elige **Quitar con seguridad** (en un CD o DVD: **Expulsar**).
+1. Haz clic con el **botón derecho** sobre él y elige **Quitar con seguridad** (en un CD o DVD: **Expulsar**).
 2. Cuando Windows lo permita, desaparece del panel y ya puedes desconectarlo.
 
 ## Orden

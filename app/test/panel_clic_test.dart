@@ -1,7 +1,8 @@
-// Unidades conectadas: un clic abre el menú de la unidad (pedido por el usuario el 11/12/2026: antes un clic no hacía
-// nada y la dejaba marcada). Sin catálogo abierto ofrece añadirla a un catálogo nuevo o a uno que ya tengas, y
-// «Propiedades del disco». Al cerrar el menú no se queda resaltada.
+// Unidades conectadas: un clic elige la unidad y el botón derecho abre su menú (pedido por el usuario el 16/12/2026,
+// como en el Explorador). Sin catálogo abierto el menú ofrece añadirla a un catálogo nuevo o a uno que ya tengas, y
+// «Propiedades del disco». Al cerrar el menú sigue elegida.
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,7 +50,14 @@ void main() {
         .where((d) => d.border != null)
         .firstOrNull;
 
+    // Un clic solo la elige.
     await tester.tap(find.text('E:  USBDISK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Propiedades del disco'), findsNothing);
+    expect(resaltado(), isNotNull, reason: 'un clic la elige');
+
+    // Botón derecho: el menú.
+    await tester.tap(find.text('E:  USBDISK'), buttons: kSecondaryButton);
     await tester.pumpAndSettle();
     expect(find.text('Añadir a un catálogo nuevo…'), findsOneWidget);
     expect(find.text('Añadir a un catálogo que ya tengo…'), findsOneWidget);
@@ -59,9 +67,9 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.text('Propiedades del disco'), findsNothing);
-    expect(resaltado(), isNull, reason: 'al cerrar el menú no se queda marcada');
+    expect(resaltado(), isNotNull, reason: 'al cerrar el menú sigue elegida');
 
-    await tester.tap(find.text('E:  USBDISK'));
+    await tester.tap(find.text('E:  USBDISK'), buttons: kSecondaryButton);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Propiedades del disco'));
     await tester.pumpAndSettle();
@@ -69,7 +77,7 @@ void main() {
     expect(find.text('Sistema de archivos: exFAT'), findsOneWidget);
     await tester.tap(find.text('Cerrar'));
     await tester.pumpAndSettle();
-    expect(resaltado(), isNull);
+    expect(resaltado(), isNotNull);
     debugDefaultTargetPlatformOverride = null;
   });
 }
