@@ -36,6 +36,9 @@ public:
     // Rehace lo último deshecho; devuelve su nombre, o nada si no hay ninguno.
     std::optional<std::string> redo();
 
+    // Si lo último deshecho o rehecho cambió archivos o carpetas (tabla entries).
+    bool toco_entradas() const { return toco_entradas_; }
+
     // Nombre del paso que se desharía y del que se reharía ("" = ninguno).
     std::string next_undo();
     std::string next_redo();
@@ -49,6 +52,7 @@ private:
     sqlite3* db_;
     std::string path_;
     int max_steps_;
+    bool toco_entradas_ = true;
 };
 
 }  // namespace totalteca

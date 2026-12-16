@@ -379,3 +379,6 @@ Arreglos de la n256 (15/12/2026): nombre del catálogo entero al ajustar «Nombr
 la mitad), segundo clic en un título del árbol = al revés (`orden_arbol_inverso`, `SesionCatalogo.inverso`), Exportar
 sin «lo seleccionado» (basta Ctrl+C) y limpieza de «Visita guiada» en %TEMP%. Regla del usuario: no compilar portables
 hasta tener sus resultados completos de cada tanda (commits con [skip ci]).
+Recuentos en caché (16/12/2026, punto 5 de la n256): `tt_units`/`tt_stats` reutilizan archivos/carpetas por unidad,
+totales y discos de vídeo mientras `sqlite3_total_changes` no cambie; las órdenes que no tocan `entries` llevan
+`MismasEntradas` (capi.cpp) y deshacer/rehacer miran `UndoLog::toco_entradas()`. Ordenar con 2,6 M de archivos: 3,6 s → 0,001 s.

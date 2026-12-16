@@ -33,13 +33,56 @@
 #include "totalteca/text.hpp"
 #include "totalteca/undo.hpp"
 
+// Recuentos que obligan a recorrer todas las entradas (archivos y carpetas por unidad, totales del catálogo,
+// discos de vídeo): con millones de archivos tardan segundos, así que se guardan y solo se rehacen si el
+// catálogo cambió desde entonces (sqlite3_total_changes). Lo que no toca las entradas (ordenar, cambiar
+// nombres, mover grupos y unidades, etiquetas…) los deja valer (ver MismasEntradas).
+struct Recuentos {
+    bool valido = false;
+    long long cambios = 0;
+    std::map<int64_t, std::pair<int64_t, int64_t>> por_unidad;
+    std::map<int64_t, std::string> video;
+    totalteca::CatalogStats totales{};
+};
+
 struct TTCatalog {
     std::unique_ptr<totalteca::Catalog> cat;
+    Recuentos recuentos;
     // Va después de cat: se destruye antes (quita sus disparadores mientras la base sigue abierta).
     std::unique_ptr<totalteca::UndoLog> undo;
 };
 
 namespace {
+
+long long cambios_de(TTCatalog* c) { return static_cast<long long>(sqlite3_total_changes64(c->cat->handle())); }
+
+// Los recuentos, al día.
+Recuentos& recuentos(TTCatalog* c) {
+    auto& r = c->recuentos;
+    if (!r.valido || r.cambios != cambios_de(c)) {
+        r.por_unidad = c->cat->unit_counts();
+        r.video = c->cat->video_discs();
+        r.totales = c->cat->stats();
+        r.valido = true;
+        r.cambios = cambios_de(c);
+    }
+    return r;
+}
+
+// Para las órdenes que no cambian las entradas: si los recuentos valían antes, siguen valiendo después.
+struct MismasEntradas {
+    explicit MismasEntradas(TTCatalog* c, bool tocan = false) : c_(c), tocan_(tocan) {
+        valian_ = c->recuentos.valido && c->recuentos.cambios == cambios_de(c);
+    }
+    ~MismasEntradas() {
+        if (valian_ && !tocan_) c_->recuentos.cambios = cambios_de(c_);
+    }
+    MismasEntradas(const MismasEntradas&) = delete;
+    MismasEntradas& operator=(const MismasEntradas&) = delete;
+    TTCatalog* c_;
+    bool tocan_;
+    bool valian_ = false;
+};
 
 // Fecha y hora actuales en UTC, como las demás fechas del catálogo ("2026-12-08T10:30:00").
 std::string ahora_utc() {
@@ -269,6 +312,7 @@ int tt_save_as(TTCatalog* c, const char* dest, int compressed) {
 
 int64_t tt_group_add(TTCatalog* c, const char* name, int64_t parent_id) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c);
     try {
         g_error.clear();
         std::string n = name ? name : "";
@@ -286,6 +330,7 @@ int64_t tt_group_add(TTCatalog* c, const char* name, int64_t parent_id) {
 
 int tt_group_add_unit(TTCatalog* c, int64_t unit_id, int64_t group_id) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c);
     return guard_int([&] {
         c->cat->add_unit_to_group(unit_id, group_id);
         const std::string sql = "UPDATE groups SET modified=strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id=" +
@@ -416,6 +461,7 @@ extern "C" {
 
 int tt_rename(TTCatalog* c, const char* kind, int64_t id, const char* name) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c, kind && std::string(kind) == "entrada");
     return guard_int([&] {
         const std::string k = kind ? kind : "";
         in_transaction(*c->cat, [&](sqlite3* db) {
@@ -444,6 +490,7 @@ int tt_rename(TTCatalog* c, const char* kind, int64_t id, const char* name) {
 
 int tt_set_aliases(TTCatalog* c, int64_t entry_id, const char* aliases) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c);
     return guard_int([&] {
         in_transaction(*c->cat, [&](sqlite3* db) {
             Sql(db, "DELETE FROM aliases WHERE entry_id=?").i(1, entry_id).run();
@@ -465,6 +512,7 @@ int tt_set_aliases(TTCatalog* c, int64_t entry_id, const char* aliases) {
 
 int tt_set_comment(TTCatalog* c, int64_t entry_id, const char* comment) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c);
     return guard_int([&] {
         if (Sql(c->cat->handle(), "UPDATE entries SET comment=? WHERE id=?").t(1, comment ? comment : "").i(2, entry_id)
                 .run() == 0)
@@ -474,6 +522,7 @@ int tt_set_comment(TTCatalog* c, int64_t entry_id, const char* comment) {
 
 int tt_set_media(TTCatalog* c, int64_t entry_id, const char* media) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c);
     return guard_int([&] {
         if (Sql(c->cat->handle(), "UPDATE entries SET media=? WHERE id=?").t(1, media ? media : "").i(2, entry_id)
                 .run() == 0)
@@ -483,6 +532,7 @@ int tt_set_media(TTCatalog* c, int64_t entry_id, const char* media) {
 
 int tt_unit_set_barcode(TTCatalog* c, int64_t unit_id, const char* barcode) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c);
     return guard_int([&] {
         if (Sql(c->cat->handle(), "UPDATE units SET barcode=? WHERE id=?").t(1, barcode ? barcode : "").i(2, unit_id)
                 .run() == 0)
@@ -790,6 +840,7 @@ char* tt_merge_into(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t fol
 
 int tt_unit_set_group(TTCatalog* c, int64_t unit_id, int64_t group_id) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c);
     return guard_int([&] {
         in_transaction(*c->cat, [&](sqlite3* db) {
             tocar_grupos_de_unidad(db, unit_id);
@@ -804,6 +855,7 @@ int tt_unit_set_group(TTCatalog* c, int64_t unit_id, int64_t group_id) {
 
 int tt_group_set_parent(TTCatalog* c, int64_t group_id, int64_t parent_id) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c);
     return guard_int([&] {
         in_transaction(*c->cat, [&](sqlite3* db) {
             if (parent_id > 0) {
@@ -825,7 +877,7 @@ int tt_group_set_parent(TTCatalog* c, int64_t group_id, int64_t parent_id) {
 char* tt_stats(TTCatalog* c) {
     if (!check(c)) return nullptr;
     return guard([&] {
-        auto s = c->cat->stats();
+        const auto s = recuentos(c).totales;
         std::string creado;
         {
             Sql q(c->cat->handle(), "SELECT value FROM meta WHERE key='created'");
@@ -848,6 +900,7 @@ int64_t orden_de(TTCatalog* c, const char* tabla, int64_t id) {
 
 int tt_set_order(TTCatalog* c, const char* kind, const char* ids) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c);
     return guard_int([&] {
         const std::string k = kind ? kind : "";
         if (k != "group" && k != "unit") throw std::runtime_error("Tipo desconocido.");
@@ -904,8 +957,9 @@ char* tt_groups(TTCatalog* c) {
 char* tt_units(TTCatalog* c) {
     if (!check(c)) return nullptr;
     return guard([&] {
-        auto counts = c->cat->unit_counts();
-        auto video = c->cat->video_discs();
+        auto& rc = recuentos(c);
+        auto& counts = rc.por_unidad;
+        auto& video = rc.video;
         std::string out = "[";
         for (auto& u : c->cat->units()) {
             Obj o;
@@ -1363,6 +1417,7 @@ char* tt_tags(TTCatalog* c) {
 
 int64_t tt_tag_add(TTCatalog* c, const char* name, int64_t color) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c);
     try {
         g_error.clear();
         return c->cat->add_tag(name ? name : "", color);
@@ -1374,6 +1429,7 @@ int64_t tt_tag_add(TTCatalog* c, const char* name, int64_t color) {
 
 int tt_tag_update(TTCatalog* c, int64_t tag_id, const char* name, int64_t color) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c);
     return guard_int([&] { c->cat->update_tag(tag_id, name ? name : "", color); });
 }
 
@@ -1384,6 +1440,7 @@ int tt_tag_delete(TTCatalog* c, int64_t tag_id) {
 
 int tt_set_tag(TTCatalog* c, const char* items, int64_t tag_id, int on) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c);
     return guard_int([&] {
         std::vector<int64_t> units, entries;
         parse_items(items, units, entries);
@@ -1393,6 +1450,7 @@ int tt_set_tag(TTCatalog* c, const char* items, int64_t tag_id, int on) {
 
 int tt_set_rating(TTCatalog* c, const char* items, int rating) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c);
     return guard_int([&] {
         std::vector<int64_t> units, entries;
         parse_items(items, units, entries);
@@ -1402,6 +1460,7 @@ int tt_set_rating(TTCatalog* c, const char* items, int rating) {
 
 int tt_unit_set_notes(TTCatalog* c, int64_t unit_id, const char* notes) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c);
     return guard_int([&] { c->cat->set_unit_notes(unit_id, notes ? notes : ""); });
 }
 
@@ -1590,6 +1649,7 @@ int tt_location_delete(TTCatalog* c, int64_t id) {
 
 int tt_unit_set_location(TTCatalog* c, int64_t unit_id, int64_t location_id) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c);
     return guard_int([&] {
         totalteca::set_unit_location(*c->cat, unit_id,
                                      location_id > 0 ? std::optional<int64_t>(location_id) : std::nullopt);
@@ -1775,12 +1835,22 @@ int tt_undo_pause(TTCatalog* c) {
 
 char* tt_undo(TTCatalog* c) {
     if (!check(c)) return nullptr;
-    return guard([&] { return c->undo ? c->undo->undo().value_or("") : std::string(); });
+    return guard([&] {
+        MismasEntradas mismas(c);
+        auto r = c->undo ? c->undo->undo().value_or("") : std::string();
+        mismas.tocan_ = !c->undo || c->undo->toco_entradas();
+        return r;
+    });
 }
 
 char* tt_redo(TTCatalog* c) {
     if (!check(c)) return nullptr;
-    return guard([&] { return c->undo ? c->undo->redo().value_or("") : std::string(); });
+    return guard([&] {
+        MismasEntradas mismas(c);
+        auto r = c->undo ? c->undo->redo().value_or("") : std::string();
+        mismas.tocan_ = !c->undo || c->undo->toco_entradas();
+        return r;
+    });
 }
 
 char* tt_undo_state(TTCatalog* c) {

@@ -1053,8 +1053,9 @@ resultados completos de cada tanda (los cambios se suben con [skip ci]).
 - 2: el doble clic en el borde de **Nombre** dejaba cortado el nombre del catálogo: «sin guardar» se quedaba con la
   mitad del sitio. Arreglado (prueba test/ajuste_nombre_raiz_test.dart).
 - 3: otro clic en el mismo título del árbol ordena al revés (flecha ▴); ajuste `orden_arbol_inverso`.
-- 5: al soltar sin Mayús, la unidad no se veía en su sitio hasta otro clic. En las pruebas aquí sí se ve al momento:
-  pedido un vídeo al usuario.
+- 5: al soltar (y con Ctrl+Z) tardaba unos 3 s en colocarse con el catálogo grande: cada cambio volvía a contar los
+  millones de archivos. El núcleo guarda esos recuentos y solo los rehace si cambian archivos o carpetas (medido con
+  2,6 millones: 3,6 s → 0,001 s).
 - 13: la carpeta «Visita guiada» de %TEMP%\TotalTeca también se borra al arrancar. El archivo grande es la copia de
   trabajo del catálogo abierto (normal).
 - 18: «Copiar lo seleccionado» y «Guardar lo seleccionado como texto» quitados de **Exportar** (al pulsar el botón se
@@ -1068,5 +1069,7 @@ resultados completos de cada tanda (los cambios se suben con [skip ci]).
    Cierra y abre: lo recuerda.
 3. **Exportar** en los datos de un disco: solo **Exportar todo…** y **Copiar todo**. Para una parte: selecciónala y
    Ctrl+C.
+5. Con tu catálogo grande, abre el candado y arrastra una unidad al borde de otra: se coloca al momento al soltar.
+   Pulsa Ctrl+Z: vuelve a su sitio al momento.
 4. Abre la visita guiada, ciérrala, cierra TotalTeca y vuelve a abrirlo: en %TEMP%\TotalTeca ya no está la carpeta
    «Visita guiada».

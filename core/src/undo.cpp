@@ -232,6 +232,9 @@ std::optional<std::string> UndoLog::replay(int from_kind, int to_kind) {
     sqlite3_bind_int64(s, 1, paso);
     while (sqlite3_step(s) == SQLITE_ROW) ordenes.emplace_back(reinterpret_cast<const char*>(sqlite3_column_text(s, 0)));
     sqlite3_finalize(s);
+    toco_entradas_ = false;
+    for (const auto& o : ordenes)
+        if (o.find("entries") != std::string::npos) toco_entradas_ = true;
     exec(db_, "BEGIN");
     try {
         // Al volver atrás, una carpeta puede reaparecer antes que su unidad: se comprueba al final.
