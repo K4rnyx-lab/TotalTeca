@@ -16,6 +16,7 @@ import 'iconos.dart';
 import 'emoji.dart';
 import 'menus.dart';
 import 'propiedades.dart' show mostrarPropiedadesNodo;
+import 'pelicula_tmdb.dart' show buscarPeliculaTmdb;
 import 'rapida.dart' show datosDiscoDelLector, leerVariasRapido;
 
 /// Unidad elegida en el panel: un clic la elige (como en el Explorador) y el botón derecho la elige y abre su
@@ -438,6 +439,8 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
   ];
   // CD de audio (o mixto) en el lector: sus datos en MusicBrainz (pedido por el usuario).
   final esCdAudio = l != null && !u.sinDisco && !u.enBlanco && l.pistasAudio > 0;
+  // DVD o Blu-ray de película en el lector: sus datos en TMDb.
+  final esVideo = !esCdAudio && esDiscoVideoConectado(u);
   final menu = <(IconData, String, VoidCallback?)>[
     ...acciones,
     if (esCdAudio)
@@ -445,6 +448,12 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
         Icons.album_outlined,
         'Datos del disco en MusicBrainz…',
         libre ? () => datosDiscoDelLector(context, estado, u.raiz) : null,
+      ),
+    if (esVideo)
+      (
+        Icons.local_movies_outlined,
+        'Datos de la película en TMDb…',
+        libre ? () => buscarPeliculaTmdb(context, estado, raiz: u.raiz, etiqueta: u.volumen?.etiqueta ?? '') : null,
       ),
     // Leerla al momento sin añadirla a ningún catálogo.
     if (u.legible)
@@ -633,4 +642,15 @@ Future<void> _anadirEnCatalogo(BuildContext context, EstadoApp estado, String ra
   }
   if (estado.catalogo == null || !ctx.mounted) return;
   await anadirUnidad(ctx, estado, raiz);
+}
+
+/// Discos de vídeo ya mirados (raíz y número de serie → sí o no): el menú se hace al dibujar cada fila y no hay
+/// que leer el disco cada vez.
+final _discosVideo = <String, bool>{};
+
+/// ¿Hay en el lector un DVD-Vídeo, Blu-ray o Video CD (por sus carpetas VIDEO_TS, BDMV…)?
+bool esDiscoVideoConectado(UnidadConectada u) {
+  if (!u.esLector || !u.legible) return false;
+  final clave = '${u.raiz}|${u.volumen?.serie ?? ''}|${u.volumen?.etiqueta ?? ''}';
+  return _discosVideo.putIfAbsent(clave, () => esDiscoVideo(u.raiz));
 }

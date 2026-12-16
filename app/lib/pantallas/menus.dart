@@ -25,6 +25,9 @@ import 'emoji.dart';
 import 'colecciones.dart';
 import 'rapida.dart';
 import 'disco_musicbrainz.dart';
+import 'comparar_carpeta_mb.dart' show carpetaConAudio, carpetaConVideo, buscarDiscoDeCarpeta;
+import 'pelicula_tmdb.dart';
+import '../util/carpeta_mb.dart' show esExtensionVideo;
 
 // --- menús ----------------------------------------------------------------------
 
@@ -104,6 +107,11 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           Icons.travel_explore,
           'Buscar un disco en MusicBrainz…',
           si(true, () => anadirDiscoMusicBrainz(context, e)),
+        ),
+        _opcion(
+          Icons.local_movies_outlined,
+          'Buscar una película en TMDb…',
+          si(true, () => buscarPeliculaTmdb(context, e)),
         ),
         _opcion(
           Icons.create_new_folder_outlined,
@@ -293,6 +301,12 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
             'Datos del disco en MusicBrainz…',
             si(true, () => datosDiscoCatalogado(context, e, u)),
           ),
+        if (u.discoVideo == 'dvd' || u.discoVideo == 'bluray')
+          _opcion(
+            Icons.local_movies_outlined,
+            'Datos de la película en TMDb…',
+            si(true, () => buscarPeliculaTmdb(context, e, unidad: u)),
+          ),
         const PopupMenuDivider(),
         ..._opcionesPrestamo(context, e, u, pos, libre),
         _opcion(
@@ -407,6 +421,17 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
         si(() => copiarOMover(context, e, e.unidad(x.unidad)!, carpeta: x, mover: true)),
       ),
     ],
+    // Carpeta con audio: buscar su disco en MusicBrainz y compararlo con los archivos; carpeta con vídeos o
+    // archivo de vídeo: la película en TMDb (pedido por el usuario el 16/12/2026).
+    if (x.esCarpeta && e.catalogo != null && carpetaConAudio(e.catalogo!, x))
+      _opcion(Icons.album_outlined, 'Buscar el disco en MusicBrainz…', si(() => buscarDiscoDeCarpeta(context, e, x))),
+    if ((x.esCarpeta && e.catalogo != null && carpetaConVideo(e.catalogo!, x)) ||
+        (!x.esCarpeta && esExtensionVideo(x.extension)))
+      _opcion(
+        Icons.local_movies_outlined,
+        'Buscar la película en TMDb…',
+        si(() => buscarPeliculaTmdb(context, e, entrada: x)),
+      ),
     ..._opcionesInforme(e, enArbol ? 'c${x.id}' : EstadoApp.claveEntrada(x), enBusqueda: enBusqueda),
     const PopupMenuDivider(),
     if (x.esCarpeta && !enBusqueda) ..._opcionesPortapapeles(context, e, NodoCarpeta(x), libre),

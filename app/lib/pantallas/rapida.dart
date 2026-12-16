@@ -25,6 +25,7 @@ import 'acciones.dart';
 import 'colecciones.dart' show extColeccion, leerColeccion;
 import 'destino.dart';
 import 'disco_musicbrainz.dart';
+import 'pelicula_tmdb.dart' show buscarPeliculaTmdb;
 import 'emoji.dart';
 
 /// Color de la sesión rápida (franja, icono del árbol): ámbar, el de la «T» del logo.
@@ -54,6 +55,11 @@ enum AccionRapida {
     Icons.travel_explore,
     'Buscar un disco en MusicBrainz…',
     'Busca un CD por artista y álbum o por su código de barras y míralo sin tenerlo en el lector.',
+  ),
+  tmdb(
+    Icons.local_movies_outlined,
+    'Buscar una película en TMDb…',
+    'Busca una película por su título y mira sus datos (póster, reparto, sinopsis…) sin tener el DVD o Blu-ray.',
   );
 
   const AccionRapida(this.icono, this.titulo, this.descripcion);
@@ -110,6 +116,7 @@ Future<void> hacerAccionRapida(BuildContext context, EstadoApp estado, AccionRap
   AccionRapida.unidades => leerVariasRapido(context, estado, discos: false),
   AccionRapida.discos => leerVariasRapido(context, estado, discos: true),
   AccionRapida.musicbrainz => buscarDiscoMusicBrainzRapido(context, estado),
+  AccionRapida.tmdb => buscarPeliculaTmdb(context, estado),
 };
 
 // --- consultar catálogos ---------------------------------------------------------------------------

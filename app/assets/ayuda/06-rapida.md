@@ -26,6 +26,7 @@ Puedes tener tus catálogos abiertos a la vez: haz clic en una fila de cualquier
    - **Leer unidades o carpetas…**
    - **Leer discos del lector…**
    - **Buscar un disco en MusicBrainz…**
+   - **Buscar una película en TMDb…**
 3. Elige una. Puedes repetir el paso 1 tantas veces como quieras: lo que leas al momento se va sumando a la misma sesión rápida, y cada catálogo consultado se abre aparte.
 
 ## Consultar catálogos

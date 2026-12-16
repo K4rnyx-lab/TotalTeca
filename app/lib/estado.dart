@@ -148,6 +148,9 @@ class Ajustes {
   /// El orden del árbol al revés (segundo clic en el título de la columna, como en el Explorador).
   bool ordenArbolInverso = false;
 
+  /// Clave de TMDb puesta por el usuario ('' = la que lleva el programa).
+  String tmdbToken = '';
+
   /// Al arrancar, abrir los catálogos que estaban abiertos al cerrar (como CD Bank).
   bool abrirUltimos = true;
 
@@ -248,6 +251,7 @@ class Ajustes {
       ];
       a.ordenArbol = OrdenArbol.values.asNameMap()[j['orden_arbol']] ?? OrdenArbol.nombre;
       a.ordenArbolInverso = j['orden_arbol_inverso'] == true;
+      a.tmdbToken = j['tmdb_token'] is String ? j['tmdb_token'] as String : '';
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
       a.alAbrirOtro = j['al_abrir_otro'] as String? ?? 'preguntar';
       a.iconosColores = j['iconos_colores'] as bool? ?? true;
@@ -385,6 +389,7 @@ class Ajustes {
           'orden_conectadas': ordenConectadas,
           'orden_arbol': ordenArbol.name,
           'orden_arbol_inverso': ordenArbolInverso,
+          'tmdb_token': tmdbToken,
           'abrir_ultimos': abrirUltimos,
           'al_abrir_otro': alAbrirOtro,
           'iconos_colores': iconosColores,

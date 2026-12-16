@@ -65,7 +65,7 @@ El CD sale en el árbol con sus pistas («01 - Título»…), igual que uno leí
 
 ## Exportar o copiar los datos de un disco de MusicBrainz
 
-En las ventanas con los datos de un disco de MusicBrainz (el segundo paso de **Buscar un disco en MusicBrainz**, la ventana de datos que sale al leer un CD en la sesión rápida, **Ver los datos del disco…**, **Datos del disco en MusicBrainz…** del menú de una unidad y Propiedades de un CD de audio del catálogo) está el botón **Exportar**. MusicBrainz solo tiene música: los DVD y Blu-ray de películas no salen.
+En las ventanas con los datos de un disco de MusicBrainz (el segundo paso de **Buscar un disco en MusicBrainz**, la ventana de datos que sale al leer un CD en la sesión rápida, **Ver los datos del disco…**, **Datos del disco en MusicBrainz…** del menú de una unidad y Propiedades de un CD de audio del catálogo) está el botón **Exportar**. MusicBrainz solo tiene música; para los DVD y Blu-ray de películas está [TMDb](#anadir) (más abajo).
 
 **Ejemplo: guardar en Word la carátula, los datos y las pistas de un CD.**
 
@@ -81,6 +81,53 @@ En el informe van, como en pantalla: los datos del disco (artista, álbum, año,
 
 - **Exportar → Copiar todo**: copia todos los datos y las pistas. Al pegar (Ctrl+V) en el Bloc de notas, Word o Excel, cada dato sale en su línea y separado de su valor por un tabulador (en Excel, cada cosa en su celda).
 - Para copiar **solo una parte**, selecciónala arrastrando el ratón sobre el texto y pulsa **Ctrl+C**. Se mantienen las separaciones de la pantalla, igual que en Propiedades. Para guardar **todo** como texto, usa **Exportar todo** con el formato **Texto**.
+
+## Buscar en MusicBrainz el disco de una carpeta de MP3
+
+Si tienes discos pasados a archivos (MP3, FLAC, M4A…) en carpetas con nombres como **«Artista - Álbum - Año»**, puedes buscar ese disco en MusicBrainz y comprobar si los archivos coinciden con sus pistas o saber cómo se llaman. Es solo una consulta: **no cambia nada**, ni los archivos ni el catálogo. Hace falta conexión a Internet.
+
+**Ejemplo: comprobar la carpeta «Queen - A Night at the Opera - 1975».**
+
+1. Pulsa con el **botón derecho** sobre la carpeta, en el árbol, en la lista de la derecha o en los resultados de [Buscar](#buscar), y elige **Buscar el disco en MusicBrainz…**. Solo sale en las carpetas que tienen archivos de audio (dentro o en sus subcarpetas, como «CD1» y «CD2»).
+2. Se abre la búsqueda con **Artista** («Queen») y **Álbum** («A Night at the Opera») sacados del nombre de la carpeta, y busca sola. Entiende «Artista - Álbum - Año», «Artista - Álbum (Año)», «Artista - Álbum [Año]», «Año - Artista - Álbum» y «Artista - Álbum». Si no acierta, corrige los cuadros y pulsa **Buscar**.
+3. En la lista salen primero las ediciones del **año** de la carpeta y con **tantas pistas como archivos** tiene. Haz clic en la tuya y pulsa **Siguiente**.
+4. Ves la carátula, los datos y las pistas del disco, con **Exportar**. Si la edición tiene varios discos, marca los que hay en la carpeta.
+5. Pulsa **Comparar con los archivos de la carpeta**. Sale una tabla con cada pista de MusicBrainz al lado de su archivo, emparejados por el número de pista del nombre («01 - …», «1-01 …») o, si no lo tienen, por orden:
+   - **✔** coincide: nombre parecido y, si se sabe, duración con menos de 3 segundos de diferencia;
+   - **⚠** algo es distinto: el nombre o la duración (dice cuánto);
+   - **✖** falta el archivo de esa pista;
+   - **＋** archivo que no está en el disco.
+6. Arriba sale el resumen, por ejemplo «15 de 17 pistas coinciden · 1 sin archivo · 1 archivo de más». Con **Exportar** lo guardas en Word, Excel, etc., o lo copias todo. **Cerrar** vuelve a los datos del disco.
+
+Las **duraciones** de los archivos solo se conocen si la unidad se añadió (o se actualizó) con **Archivos de audio y vídeo** en **Duración y calidad** o **También etiquetas**. Si no, se compara solo por número y nombre, y la ventana lo avisa. Con **También etiquetas**, se compara el título de la etiqueta del archivo en vez de su nombre.
+
+## Datos de películas en TMDb
+
+Para los DVD, los Blu-ray y los archivos de vídeo, TotalTeca busca la película en **TMDb** (themoviedb.org): póster, título y título original, año, duración, géneros, dirección, guion, reparto, sinopsis en castellano y valoración. Hace falta conexión a Internet. Los DVD no se reconocen solos como los CD de audio: siempre se busca por el **título**, que sale del nombre.
+
+**Dónde está:**
+
+- Botón derecho sobre un **DVD o Blu-ray de película** del catálogo: **Datos de la película en TMDb…**.
+- Con el disco metido: en el menú de **Unidades conectadas** y en el botón **Datos en TMDb…** del aviso.
+- Botón derecho sobre una **carpeta con vídeos** o un **archivo de vídeo**: **Buscar la película en TMDb…**.
+- Sin el disco: **Consulta rápida → Buscar una película en TMDb…**.
+
+En cada sitio sale solo lo que toca: MusicBrainz en la música (CD de audio, carpetas con audio) y TMDb en el vídeo.
+
+**Ejemplo: los datos de «El padrino» de un archivo «El.Padrino.1972.1080p.BluRay.x264.mkv».**
+
+1. Botón derecho sobre el archivo → **Buscar la película en TMDb…**.
+2. Se abre la búsqueda con **Título** «El Padrino» y **Año** «1972»: TotalTeca quita del nombre lo que no es del título (calidad, origen, códecs, idiomas…). Corrígelos si hace falta y pulsa **Buscar**. El año ayuda, pero no hace falta.
+3. Salen las películas que coinciden, con su póster y su título original. Haz clic en la tuya y pulsa **Siguiente** (o doble clic).
+4. Ves todos sus datos. Puedes seleccionar texto y copiarlo con Ctrl+C, y tienes:
+   - **Exportar**: todos los datos en Word, Excel, etc. (con el póster dentro en Word, LibreOffice Writer, RTF y página web) o **Copiar todo**;
+   - **Guardar el póster…**: en su tamaño original, como JPG;
+   - **Guardar en el catálogo** (solo en las unidades): la unidad pasa a llamarse **«Título (Año)»** y los datos de la película se añaden a sus **notas** (lo que ya tenía no se borra). Pregunta antes y se deshace con **Ctrl+Z**.
+5. **Atrás** vuelve a los resultados; **Cerrar** (o Esc) cierra la ventana.
+
+**La clave de TMDb.** TMDb solo responde a programas con clave. TotalTeca lleva una, así que normalmente no hay que hacer nada. Si no la lleva o TMDb la rechaza, TotalTeca te pide una con los pasos para conseguirla gratis y la guarda para las siguientes veces. Se cambia o se quita en el menú de opciones (el del tema, arriba a la derecha) → **Clave de TMDb (películas)…**; si la dejas vacía, se vuelve a usar la del programa.
+
+Los datos e imágenes son de TMDb. Este programa usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.
 
 ## Discos en blanco
 

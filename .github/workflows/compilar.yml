@@ -70,10 +70,21 @@ jobs:
         working-directory: app
         run: flutter analyze
 
-      # Compila también el núcleo (core/) y deja totalteca.dll junto a TotalTeca.exe.
+      # Compila también el núcleo (core/) y deja totalteca.dll junto a TotalTeca.exe. La clave de TMDb (datos de
+      # películas) sale del secreto TMDB_TOKEN del repositorio: nunca se escribe en el código ni en el registro.
       - name: Compilar
         working-directory: app
-        run: flutter build windows --release
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TMDB_TOKEN)) {
+            Write-Host "::warning::Sin el secreto TMDB_TOKEN: TotalTeca pedirá una clave de TMDb al buscar películas."
+            flutter build windows --release
+          } else {
+            Write-Host "Clave de TMDb: incluida."
+            flutter build windows --release "--dart-define=TMDB_TOKEN=$env:TMDB_TOKEN"
+          }
 
       - name: Pruebas con el núcleo real
         working-directory: app

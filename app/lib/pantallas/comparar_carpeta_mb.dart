@@ -1,0 +1,327 @@
+// TotalTeca 2026 – botón derecho en una carpeta con archivos de audio → «Buscar el disco en MusicBrainz…»
+// (pedido por el usuario el 16/12/2026): la búsqueda sale del nombre de la carpeta («Artista - Álbum - Año»),
+// se elige la edición y se ponen lado a lado sus pistas y los archivos de la carpeta. Solo consulta: no cambia
+// ni los archivos ni el catálogo (escribir las etiquetas será del módulo de Etiquetado de la Multimedia Suite).
+import 'package:material_ui/material_ui.dart';
+
+import '../estado.dart';
+import '../nucleo/catalogo.dart';
+import '../nucleo/modelos.dart';
+import '../util/ayuda_raton.dart';
+import '../util/carpeta_mb.dart';
+import '../util/formato.dart';
+import '../util/musicbrainz.dart';
+import '../util/tabla_informe.dart';
+import 'caratula.dart' show caratulaPngTemporal;
+import 'disco_musicbrainz.dart';
+import 'emoji.dart';
+import 'exportar_disco.dart';
+import 'texto_separado.dart';
+
+/// Hasta cuántas carpetas se miran para saber si hay audio o vídeo (para el menú, que tiene que salir al momento).
+const _limiteCarpetas = 200;
+
+/// ¿Hay en [carpeta] (o en sus subcarpetas) archivos que cumplan [es]? Mira como mucho [_limiteCarpetas] carpetas.
+bool _hayArchivos(Catalogo c, Entrada carpeta, bool Function(String ext) es) {
+  final pendientes = [carpeta];
+  var vistas = 0;
+  while (pendientes.isNotEmpty && vistas < _limiteCarpetas) {
+    final x = pendientes.removeAt(0);
+    vistas++;
+    for (final h in c.contenido(x.unidad, x.id)) {
+      if (h.esCarpeta) {
+        pendientes.add(h);
+      } else if (es(h.extension)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool carpetaConAudio(Catalogo c, Entrada carpeta) => _hayArchivos(c, carpeta, esExtensionAudio);
+bool carpetaConVideo(Catalogo c, Entrada carpeta) => _hayArchivos(c, carpeta, esExtensionVideo);
+
+/// Los archivos de audio de [carpeta] y de sus subcarpetas (con la ruta de la subcarpeta).
+List<ArchivoAudio> archivosAudioDe(Catalogo c, Entrada carpeta) {
+  final out = <ArchivoAudio>[];
+  void recorrer(Entrada x, String sub, int nivel) {
+    for (final h in c.contenido(x.unidad, x.id)) {
+      if (h.esCarpeta) {
+        if (nivel < 6) recorrer(h, sub.isEmpty ? h.nombre : '$sub/${h.nombre}', nivel + 1);
+      } else if (esExtensionAudio(h.extension)) {
+        out.add(ArchivoAudio(nombre: h.nombre, subcarpeta: sub, ms: h.duracion, titulo: h.multimedia.titulo));
+      }
+    }
+  }
+
+  recorrer(carpeta, '', 0);
+  return out;
+}
+
+/// Botón derecho en una carpeta → «Buscar el disco en MusicBrainz…».
+Future<void> buscarDiscoDeCarpeta(BuildContext context, EstadoApp estado, Entrada carpeta) async {
+  final c = estado.catalogo;
+  if (c == null) return;
+  final archivos = archivosAudioDe(c, carpeta);
+  await showDialog<void>(
+    context: context,
+    builder: (_) => DialogoDiscoMusicBrainz(
+      catalogo: c,
+      estado: estado,
+      carpeta: CarpetaMB(nombre: carpeta.nombre, archivos: archivos),
+    ),
+  );
+}
+
+String _signo(Coincidencia c) => switch (c) {
+  Coincidencia.coincide => '✔',
+  Coincidencia.distinto => '⚠',
+  Coincidencia.falta => '✖',
+  Coincidencia.sobra => '＋',
+};
+
+String _palabra(Coincidencia c) => switch (c) {
+  Coincidencia.coincide => 'Coincide',
+  Coincidencia.distinto => 'Distinto',
+  Coincidencia.falta => 'Falta',
+  Coincidencia.sobra => 'De más',
+};
+
+String _numero(FilaComparacion f, bool varios) {
+  final p = f.pista;
+  if (p == null) return '';
+  final n = p.numero.toString().padLeft(2, '0');
+  return varios && f.disco != null ? '${f.disco!.disco}-$n' : n;
+}
+
+/// La comparación como tabla de informe.
+TablaInforme tablaComparacion(
+  CarpetaMB carpeta,
+  List<DiscoMB> discos,
+  List<FilaComparacion> filas, {
+  ({String ruta, int ancho, int alto})? caratula,
+}) {
+  final hoy = DateTime.now();
+  String dos(int n) => n.toString().padLeft(2, '0');
+  final varios = discos.length > 1;
+  final t = TablaInforme(
+    titulo: 'Comparación de «${carpeta.nombre}» con «${discos.first.nombre}»',
+    subtitulo: 'Datos de MusicBrainz · generado el ${dos(hoy.day)}/${dos(hoy.month)}/${hoy.year} por TotalTeca 2026',
+    encabezados: const ['Resultado', 'Nº', 'Pista en MusicBrainz', 'Duración', 'Archivo', 'Duración', 'Diferencia'],
+    derecha: const [3, 5],
+  );
+  t.filas.add(FilaInforme(['Resumen', resumenComparacion(filas), '', '', '', '', ''], negrita: true, imagen: caratula));
+  for (final f in filas) {
+    t.fila([
+      '${_signo(f.estado)} ${_palabra(f.estado)}',
+      _numero(f, varios),
+      f.pista?.titulo ?? '',
+      (f.pista?.ms ?? 0) > 0 ? duracionLegible(f.pista!.ms) : '',
+      f.archivo?.ruta ?? '',
+      (f.archivo?.ms ?? 0) > 0 ? duracionLegible(f.archivo!.ms) : '',
+      f.aviso,
+    ]);
+  }
+  if (!carpeta.archivos.any((a) => a.ms > 0)) t.notas.add(avisoSinDuraciones);
+  if (discos.first.idEdicion.isNotEmpty) {
+    t.notas.add('Edición en MusicBrainz: https://musicbrainz.org/release/${discos.first.idEdicion}');
+  }
+  return t;
+}
+
+const avisoSinDuraciones =
+    'Las duraciones de los archivos no se leyeron al añadir la unidad: se compara solo por número y nombre. '
+    'Para tenerlas, actualiza la unidad con «Archivos de audio y vídeo» en «Duración y calidad» o «También '
+    'etiquetas».';
+
+/// Ventana con la comparación de las pistas de [discos] con los archivos de [carpeta].
+Future<void> mostrarComparacionCarpeta(
+  BuildContext context,
+  EstadoApp? estado,
+  CarpetaMB carpeta,
+  List<DiscoMB> discos, {
+  String caratula = '',
+}) => showDialog<void>(
+  context: context,
+  builder: (_) => _DialogoComparacion(estado: estado, carpeta: carpeta, discos: discos),
+);
+
+class _DialogoComparacion extends StatelessWidget {
+  const _DialogoComparacion({required this.estado, required this.carpeta, required this.discos});
+  final EstadoApp? estado;
+  final CarpetaMB carpeta;
+  final List<DiscoMB> discos;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final tam = MediaQuery.sizeOf(context);
+    final filas = compararConArchivos(discos, carpeta.archivos);
+    final varios = discos.length > 1;
+    final sinDuraciones = !carpeta.archivos.any((a) => a.ms > 0);
+    Color? color(Coincidencia c) => switch (c) {
+      Coincidencia.coincide => Colors.green.shade700,
+      Coincidencia.distinto => Colors.orange.shade800,
+      Coincidencia.falta => cs.error,
+      Coincidencia.sobra => cs.primary,
+    };
+    const negrita = TextStyle(fontWeight: FontWeight.w600);
+    Widget celda(String texto, double? ancho, {bool derecha = false, TextStyle? estilo}) {
+      final w = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Text(texto, style: estilo, textAlign: derecha ? TextAlign.right : TextAlign.left),
+      );
+      return ancho == null ? Expanded(child: w) : SizedBox(width: ancho, child: w);
+    }
+
+    final cabecera = Row(
+      children: [
+        celda('', 26),
+        celda('Nº', varios ? 46 : 34, estilo: negrita),
+        celda('Pista en MusicBrainz', null, estilo: negrita),
+        celda('Duración', 64, derecha: true, estilo: negrita),
+        celda('Archivo', null, estilo: negrita),
+        celda('Duración', 64, derecha: true, estilo: negrita),
+        celda('Diferencia', 150, estilo: negrita),
+      ],
+    );
+    return Dialog(
+      insetPadding: const EdgeInsets.all(20),
+      child: SizedBox(
+        width: (tam.width - 40).clamp(0, 1100).toDouble(),
+        height: (tam.height - 40).clamp(0, 760).toDouble(),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Icono(Icons.compare_arrows),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Comparar «${discos.first.nombre}» con la carpeta',
+                      style: t.titleLarge,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text('Carpeta: ${carpeta.nombre}', maxLines: 1, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 4),
+              Text(resumenComparacion(filas), style: t.titleSmall),
+              if (sinDuraciones) Text(avisoSinDuraciones, style: t.bodySmall?.copyWith(color: cs.error)),
+              Text(
+                '✔ coincide (nombre parecido y, si se sabe, duración con menos de 3 s de diferencia) · ⚠ algo distinto · '
+                '✖ falta el archivo de esa pista · ＋ archivo que no está en el disco',
+                style: t.bodySmall,
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, caja) {
+                    final ancho = caja.maxWidth < 760 ? 760.0 : caja.maxWidth;
+                    final tabla = SizedBox(
+                      width: ancho,
+                      child: Column(
+                        children: [
+                          cabecera,
+                          const Divider(height: 6),
+                          Expanded(
+                            child: SelectionArea(
+                              child: TextoSeparado(
+                                child: Scrollbar(
+                                  child: ListView(
+                                    primary: true,
+                                    padding: const EdgeInsets.only(right: 16),
+                                    children: [
+                                      for (final f in filas)
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(vertical: 3),
+                                          child: Row(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              AyudaRaton(
+                                                mensaje: _palabra(f.estado),
+                                                child: celda(
+                                                  _signo(f.estado),
+                                                  26,
+                                                  estilo: TextStyle(
+                                                    color: color(f.estado),
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ),
+                                              celda(_numero(f, varios), varios ? 46 : 34),
+                                              celda(f.pista?.titulo ?? '—', null),
+                                              celda(
+                                                (f.pista?.ms ?? 0) > 0 ? duracionLegible(f.pista!.ms) : '',
+                                                64,
+                                                derecha: true,
+                                              ),
+                                              celda(f.archivo?.ruta ?? '—', null),
+                                              celda(
+                                                (f.archivo?.ms ?? 0) > 0 ? duracionLegible(f.archivo!.ms) : '',
+                                                64,
+                                                derecha: true,
+                                              ),
+                                              celda(f.aviso, 150, estilo: TextStyle(color: color(f.estado))),
+                                            ],
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (ancho <= caja.maxWidth) return tabla;
+                    return Scrollbar(
+                      child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: tabla),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text('Solo es una consulta: no se cambia nada, ni los archivos ni el catálogo.', style: t.bodySmall),
+              const SizedBox(height: 6),
+              OverflowBar(
+                alignment: MainAxisAlignment.end,
+                overflowAlignment: OverflowBarAlignment.end,
+                spacing: 8,
+                children: [
+                  if (estado != null)
+                    AyudaRaton(
+                      mensaje: 'Exportar la comparación (Word, Excel, texto…) o copiarla toda',
+                      child: BotonExportarTabla(
+                        estado: estado!,
+                        titulo: 'Exportar la comparación',
+                        nombreArchivo: 'Comparación - ${carpeta.nombre}',
+                        tabla: (im) => tablaComparacion(carpeta, discos, filas, caratula: im),
+                        imagen: discos.first.idEdicion.isEmpty
+                            ? null
+                            : () => caratulaPngTemporal(discos.first.idEdicion),
+                        textoImagen: 'Con la carátula',
+                      ),
+                    ),
+                  AyudaRaton(
+                    mensaje: 'Volver a los datos del disco (Esc)',
+                    child: FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Cerrar')),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

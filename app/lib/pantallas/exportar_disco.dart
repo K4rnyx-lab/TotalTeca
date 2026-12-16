@@ -204,3 +204,138 @@ class BotonExportarDisco extends StatelessWidget {
     ),
   );
 }
+
+/// Último formato elegido al exportar otras tablas (comparación con una carpeta, película…).
+String _formatoTabla = 'docx';
+
+/// Exporta una tabla hecha por la ventana como informe: elige el formato y dónde guardarlo, la crea y la abre
+/// (si así está en las opciones de Informes). [imagen], si se da, descarga la imagen que va dentro (solo en
+/// Word, Writer, RTF y página web) y la tabla la recibe en [tabla].
+Future<void> exportarTabla(
+  BuildContext context,
+  EstadoApp e,
+  String titulo,
+  String nombreArchivo,
+  TablaInforme Function(({String ruta, int ancho, int alto})? imagen) tabla, {
+  Future<({String ruta, int ancho, int alto})?> Function()? imagen,
+  String textoImagen = 'Con la imagen',
+}) async {
+  var elegido = _formatoTabla;
+  var conImagen = true;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (dc) => StatefulBuilder(
+      builder: (dc, ponerEstado) {
+        final admite = imagen != null && const {'docx', 'odt', 'rtf', 'html'}.contains(elegido);
+        return AlertDialog(
+          scrollable: true,
+          title: Text(titulo),
+          content: SizedBox(
+            width: 560,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Todo lo que se ve. Elige el formato:'),
+                const SizedBox(height: 10),
+                FilaFormatos(formato: elegido, alCambiar: (k) => ponerEstado(() => elegido = k)),
+                if (imagen != null) ...[
+                  const SizedBox(height: 8),
+                  CheckboxListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: admite && conImagen,
+                    onChanged: admite ? (v) => ponerEstado(() => conImagen = v ?? true) : null,
+                    title: Text(textoImagen),
+                    subtitle: Text(
+                      admite
+                          ? 'Se descarga de Internet (hace falta conexión).'
+                          : 'Solo en Word, LibreOffice Writer, RTF y página web.',
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dc, false), child: const Text('Cancelar')),
+            FilledButton(onPressed: () => Navigator.pop(dc, true), child: const Text('Exportar…')),
+          ],
+        );
+      },
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  _formatoTabla = elegido;
+  final ruta = await elegirDestinoInforme(e, nombreArchivo, elegido);
+  if (ruta == null || !context.mounted) return;
+  ({String ruta, int ancho, int alto})? im;
+  try {
+    await e.enTarea('Creando el informe…', () async {
+      if (conImagen && imagen != null && const {'docx', 'odt', 'rtf', 'html'}.contains(elegido)) {
+        try {
+          im = await imagen();
+        } catch (_) {
+          im = null;
+        }
+      }
+      await Catalogo.informeTabla(tabla(im).spec, elegido, ruta);
+    });
+  } catch (err) {
+    if (context.mounted) await mostrarError(context, err);
+    return;
+  } finally {
+    final x = im;
+    if (x != null) {
+      try {
+        File(x.ruta).deleteSync();
+      } catch (_) {}
+    }
+  }
+  if (context.mounted) await avisarInformeCreado(context, e, ruta, abrir: e.ajustes.abrirInforme);
+}
+
+/// Botón «Exportar» (exportar todo como informe o copiar todo) para una tabla cualquiera.
+class BotonExportarTabla extends StatelessWidget {
+  const BotonExportarTabla({
+    super.key,
+    required this.estado,
+    required this.titulo,
+    required this.nombreArchivo,
+    required this.tabla,
+    this.imagen,
+    this.textoImagen = 'Con la imagen',
+  });
+  final EstadoApp estado;
+  final String titulo, nombreArchivo, textoImagen;
+  final TablaInforme Function(({String ruta, int ancho, int alto})? imagen) tabla;
+  final Future<({String ruta, int ancho, int alto})?> Function()? imagen;
+
+  @override
+  Widget build(BuildContext context) => MenuAnchor(
+    menuChildren: [
+      MenuItemButton(
+        leadingIcon: const Icono(Icons.description_outlined),
+        onPressed: () =>
+            exportarTabla(context, estado, titulo, nombreArchivo, tabla, imagen: imagen, textoImagen: textoImagen),
+        child: const Text('Exportar todo (Word, Excel, texto…)…'),
+      ),
+      MenuItemButton(
+        leadingIcon: const Icono(Icons.copy_all_outlined),
+        onPressed: () {
+          Clipboard.setData(ClipboardData(text: tabla(null).texto));
+          ScaffoldMessenger.maybeOf(context)
+            ?..hideCurrentSnackBar()
+            ..showSnackBar(const SnackBar(content: Text('Copiado todo: pégalo donde quieras (Ctrl+V).')));
+        },
+        child: const Text('Copiar todo'),
+      ),
+    ],
+    builder: (context, menu, _) => TextButton.icon(
+      onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      icon: const Icono(Icons.ios_share),
+      label: const Text('Exportar'),
+    ),
+  );
+}

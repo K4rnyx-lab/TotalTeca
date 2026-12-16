@@ -1084,3 +1084,36 @@ resultados completos de cada tanda (los cambios se suben con [skip ci]).
    en ella. Prueba con una columna corta como **Tamaño** o **Unidades**: el título se ve entero, sin «…».
 8. Árbol con muchas columnas, de modo que salga la barra de abajo: desplázate del todo a la derecha y haz doble clic
    en la raya de la última columna: se ajusta (antes la tapaba la barra de desplazamiento vertical).
+
+**Buscar en MusicBrainz el disco de una carpeta (nuevo, pedido en la n256)**
+
+9. Abre un catálogo con una carpeta de MP3 llamada como «Artista - Álbum - Año». Botón derecho sobre ella en la lista
+   de la derecha: sale **Buscar el disco en MusicBrainz…**. En una carpeta de documentos o fotos no sale.
+10. Púlsalo: la ventana trae **Artista** y **Álbum** escritos con lo del nombre de la carpeta y ya ha buscado. Las
+    ediciones del año de la carpeta salen primero.
+11. Elige la tuya → **Siguiente**: carátula, datos y pistas, sin «Nombre de la unidad» ni «Grupo» (no añade nada).
+12. Pulsa **Comparar con los archivos de la carpeta**: cada pista al lado de su archivo con ✔ ⚠ ✖ ＋ y el resumen
+    arriba («15 de 17 pistas coinciden…»). Si la unidad se añadió sin «Archivos de audio y vídeo», avisa de que
+    compara sin duraciones.
+13. **Exportar → Exportar todo…** en Word: sale la tabla de la comparación con la carátula. **Cerrar** dos veces: el
+    catálogo no ha cambiado (no pide guardar por esto).
+14. Lo mismo desde el árbol (botón derecho sobre la carpeta) y desde los resultados de **Buscar**. Con un álbum doble en
+    subcarpetas «CD1» y «CD2», marca los dos discos antes de comparar.
+
+**Datos de películas en TMDb (nuevo)**
+
+15. Botón derecho sobre un **archivo de vídeo** (MKV, MP4, AVI…) → **Buscar la película en TMDb…**: el título y el año
+    salen del nombre, sin «1080p», «BluRay», «x264»… Elige la película → **Siguiente**: póster, datos, reparto,
+    sinopsis en castellano y, abajo, el logotipo y la frase de TMDb.
+16. **Exportar → Exportar todo…** en Word con el póster; **Guardar el póster…** guarda un JPG.
+17. Un **DVD o Blu-ray de película** del catálogo: botón derecho → **Datos de la película en TMDb…** (en un CD de
+    audio sale MusicBrainz y no TMDb). Pulsa **Guardar en el catálogo** → **Guardar**: la unidad pasa a llamarse
+    «Título (Año)» y Propiedades → Notas lleva los datos. **Ctrl+Z** lo deshace.
+18. Mete un DVD de película: en **Unidades conectadas**, botón derecho → **Datos de la película en TMDb…**; en el aviso
+    de arriba, botón **Datos en TMDb…**.
+19. **Consulta rápida → Buscar una película en TMDb…**: busca una película escribiendo el título.
+20. Menú de opciones (el del tema) → **Clave de TMDb (películas)…**: dice que se usa la del programa. Escribe algo
+    inventado y **Guardar**; busca una película: TMDb no la acepta y TotalTeca pide otra. Bórrala, deja el cuadro vacío
+    y **Guardar**: vuelve a funcionar con la del programa.
+21. Ayuda (F1) → «Añadir y actualizar unidades»: apartados nuevos «Buscar en MusicBrainz el disco de una carpeta de MP3»
+    y «Datos de películas en TMDb». Abajo de la ventana de ayuda, la mención de MusicBrainz y TMDb.

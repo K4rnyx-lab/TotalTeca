@@ -18,7 +18,9 @@ import '../util/formato.dart';
 import '../util/conectadas.dart';
 import 'acciones.dart';
 import 'rapida.dart';
-import 'panel_unidades.dart' show mostrarMenuUnidadConectada;
+import 'panel_unidades.dart' show mostrarMenuUnidadConectada, esDiscoVideoConectado;
+import 'pelicula_tmdb.dart' show buscarPeliculaTmdb, pedirClaveTmdb;
+import '../util/tmdb.dart' show tmdbTokenCompilado;
 import 'portapapeles.dart';
 import 'ayuda.dart';
 import 'buscar.dart';
@@ -470,6 +472,17 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
           icon: const Icono(Icons.album_outlined, size: 18),
           onPressed: _libre ? () => datosDiscoDelLector(context, estado, raiz) : null,
           label: const Text('Datos en MusicBrainz…'),
+        ),
+      );
+    } else if (conectada != null && esDiscoVideoConectado(conectada)) {
+      botones.insert(
+        0,
+        TextButton.icon(
+          icon: const Icono(Icons.local_movies_outlined, size: 18),
+          onPressed: _libre
+              ? () => buscarPeliculaTmdb(context, estado, raiz: raiz, etiqueta: conectada.volumen?.etiqueta ?? '')
+              : null,
+          label: const Text('Datos en TMDb…'),
         ),
       );
     }
@@ -1080,6 +1093,17 @@ class _BarraModulos extends StatelessWidget {
                 }
                 if (v is (int,)) estado.cambiarMesesSinActualizar(v.$1);
                 if (v == 'sinfecha') estado.cambiarAvisarSinFecha(!estado.ajustes.avisarSinFecha);
+                if (v == 'tmdb') {
+                  pedirClaveTmdb(
+                    context,
+                    estado,
+                    motivo: estado.ajustes.tmdbToken.isNotEmpty
+                        ? 'Ahora se usa la clave que pusiste. Para volver a la que lleva el programa, déjala vacía.'
+                        : tmdbTokenCompilado.isNotEmpty
+                        ? 'Ahora se usa la clave que lleva el programa: no hace falta poner ninguna.'
+                        : 'Este TotalTeca no lleva clave de TMDb: pon la tuya para buscar películas.',
+                  );
+                }
                 if (v is String && v.startsWith('otro:')) {
                   estado.ajustes.alAbrirOtro = v.substring(5);
                   estado.ajustes.guardar();
@@ -1184,6 +1208,8 @@ class _BarraModulos extends StatelessWidget {
                   checked: estado.ajustes.avisarSinFecha,
                   child: const Text('Avisar también si no consta cuándo se leyó'),
                 ),
+                const PopupMenuDivider(),
+                const PopupMenuItem(value: 'tmdb', child: Text('Clave de TMDb (películas)…')),
               ],
             ),
             zonaVisita(

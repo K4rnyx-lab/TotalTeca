@@ -388,3 +388,14 @@ Columnas (16/12/2026, regla del usuario): el doble clic en la raya de un título
 título (con la flecha del orden) y lo escrito, en todas las listas (`anchoJusto`, `Tabla._ajustar`, Informes, árbol); con
 barra a los lados, el árbol deja sitio a la derecha para que la barra vertical no tape la raya de la última columna.
 Menús: en todo elemento con menú, el clic izquierdo solo elige y el botón derecho lo elige y abre el menú (regla del usuario).
+MusicBrainz por carpetas (16/12/2026, pedido por el usuario): botón derecho en una carpeta con audio → «Buscar el disco en
+MusicBrainz…» (pantallas/comparar_carpeta_mb.dart, util/carpeta_mb.dart): artista/álbum/año del nombre, busca sola,
+`DialogoDiscoMusicBrainz(carpeta:)` sin añadir nada y «Comparar con los archivos de la carpeta» (✔ ⚠ ✖ ＋, exportable con
+`BotonExportarTabla`). Solo consulta.
+TMDb hecho (16/12/2026): util/tmdb.dart y pantallas/pelicula_tmdb.dart; búsqueda por título (`consultaDeNombre` limpia
+nombres de archivos), ficha en castellano, Exportar, Guardar el póster, «Guardar en el catálogo» (unidad «Título (Año)» y
+datos en sus notas). Menús según el tipo: CD de audio → MusicBrainz; DVD/Blu-ray (`discoVideo`, `esDiscoVideoConectado`),
+carpeta con vídeos o archivo de vídeo → TMDb; también en la Consulta rápida. Clave: secreto TMDB_TOKEN de GitHub
+(cuenta «TotalTeca» del usuario en TMDb, uso personal/no comercial) → `--dart-define`; si falta o da 401, se pide y se
+guarda en ajustes `tmdb_token` (menú de opciones «Clave de TMDb (películas)…»). Mención de TMDb en la ventana y en la ayuda;
+`LogoTmdb` es provisional: cambiarlo por el logotipo oficial antes de publicar la 1.1.

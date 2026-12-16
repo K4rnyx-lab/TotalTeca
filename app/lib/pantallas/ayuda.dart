@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import '../ayuda/texto_ayuda.dart';
 import '../estado.dart';
 import '../nucleo/catalogo.dart';
+import '../util/tmdb.dart' show avisoTmdb;
 import 'divisor.dart';
+import 'pelicula_tmdb.dart' show LogoTmdb;
 import 'emoji.dart';
 import 'texto_separado.dart';
 
@@ -257,6 +259,24 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                     'Creado por KnX & Claude (Anthropic)',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            // Mención de las fuentes de datos (TMDb la pide en sus condiciones, con su logotipo).
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+              child: Row(
+                children: [
+                  const LogoTmdb(alto: 14),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Datos de discos: MusicBrainz. Datos de películas: TMDb. $avisoTmdb',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                    ),
                   ),
                 ],
               ),

@@ -36,6 +36,24 @@ Uint8List? convertirCaratula(Uint8List datos, String formato) {
 /// Nombre de archivo sin caracteres que Windows no admite.
 String _nombreArchivo(String t) => t.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), '_').trim();
 
+/// Descarga una imagen (carátula, póster…).
+Future<Uint8List> descargarImagen(String url) => _descargar(url);
+
+/// Descarga la imagen [url] y la deja como PNG en la carpeta temporal (para meterla en un informe). null si falla.
+Future<({String ruta, int ancho, int alto})?> imagenPngTemporal(String url) async {
+  try {
+    final datos = await _descargar(url);
+    final imagen = img.decodeImage(datos);
+    if (imagen == null) return null;
+    final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
+    final ruta = p.join(dir.path, 'imagen-${DateTime.now().microsecondsSinceEpoch}.png');
+    await File(ruta).writeAsBytes(img.encodePng(imagen));
+    return (ruta: ruta, ancho: imagen.width, alto: imagen.height);
+  } catch (_) {
+    return null;
+  }
+}
+
 Future<Uint8List> _descargar(String url) async {
   final cliente = HttpClient()..connectionTimeout = const Duration(seconds: 10);
   try {
@@ -43,9 +61,7 @@ Future<Uint8List> _descargar(String url) async {
     pet.headers.set(HttpHeaders.userAgentHeader, 'TotalTeca/1.0.0 (catalogador de discos)');
     final resp = await pet.close().timeout(const Duration(seconds: 60));
     if (resp.statusCode != 200) {
-      throw HttpException(
-        resp.statusCode == 404 ? 'Esta edición no tiene carátula en ese tamaño.' : 'Error ${resp.statusCode}.',
-      );
+      throw HttpException(resp.statusCode == 404 ? 'Esa imagen no está en ese tamaño.' : 'Error ${resp.statusCode}.');
     }
     final b = BytesBuilder(copy: false);
     await for (final trozo in resp.timeout(const Duration(seconds: 60))) {
