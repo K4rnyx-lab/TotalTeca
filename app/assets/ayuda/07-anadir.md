@@ -122,7 +122,7 @@ En cada sitio sale solo lo que toca: MusicBrainz en la música (CD de audio, car
 **Ejemplo: los datos de «El padrino» de un archivo «El.Padrino.1972.1080p.BluRay.x264.mkv».**
 
 1. Botón derecho sobre el archivo → **Buscar la película en TMDb…**.
-2. Se abre la búsqueda con **Título** «El Padrino» y **Año** «1972»: TotalTeca quita del nombre lo que no es del título (calidad, origen, códecs, idiomas…). Corrígelos si hace falta y pulsa **Buscar**. El año ayuda, pero no hace falta.
+2. Se abre la búsqueda con **Título** «El Padrino» y **Año** «1972»: TotalTeca quita del nombre lo que no es del título (calidad, origen, códecs, idiomas…) y entiende el año detrás o delante («(1972) - El Padrino»). Corrígelos si hace falta y pulsa **Buscar**. El año ayuda, pero no hace falta.
 3. Salen las películas que coinciden, con su póster y su título original, primero las más parecidas a lo escrito (aunque las palabras vayan en otro orden) y del mismo año. Haz clic en la tuya y pulsa **Siguiente** (o doble clic).
 
    Si con el título tal cual no sale nada, TotalTeca prueba solo otras formas: separa las palabras pegadas («BLADERUNNER», «MatrixReloaded»), quita lo propio de las etiquetas («Disco 1», «Edición especial»…), busca solo con las palabras que dicen algo (sin artículos ni preposiciones como «el», «de», «los», «the»…) y prueba con menos palabras. Para decidir qué película se parece más, tampoco cuentan esas palabras. Si aun así no sale, escribe solo una o dos palabras del título, o el título original.

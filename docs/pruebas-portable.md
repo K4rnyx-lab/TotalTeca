@@ -1138,3 +1138,6 @@ resultados completos de cada tanda (los cambios se suben con [skip ci]).
    palabras parecidas («el», «de», «los», «the»…) no cuentan: «Los anillos» encuentra «El señor de los anillos».
 9. TMDb en un DVD del catálogo: en los datos de la película ya no está **Guardar en el catálogo** (solo consulta: la
    unidad no cambia).
+10. Archivo de vídeo con el año delante, «(2012) - Título.mkv» (o «[2012] Título», «2012 - Título»): botón derecho →
+    **Buscar la película en TMDb…**: **Título** sale sin el año y **Año** con él, y la encuentra sin tocar nada.
+    Igual con una carpeta de música «(1975) - Artista - Álbum» en MusicBrainz.

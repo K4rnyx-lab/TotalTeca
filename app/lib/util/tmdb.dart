@@ -474,14 +474,22 @@ const _ruido = {
     final i = t.lastIndexOf('.');
     if (i > 0 && t.length - i <= 5) t = t.substring(0, i);
   }
-  t = t.replaceAll(RegExp(r'[._]+'), ' ');
+  t = t.replaceAll(RegExp(r'[._]+'), ' ').trim();
   var anio = '';
+  // El año delante: «(2012) - Los Vengadores», «[2012] Los Vengadores», «2012 - Los Vengadores» (n257). Sin
+  // paréntesis ni guion no se toma, porque puede ser parte del título («2001 Una odisea del espacio»).
+  final delante = RegExp(r'^(?:[\(\[]((?:19|20)\d\d)[\)\]]\s*[-–—:]?|((?:19|20)\d\d)\s*[-–—:])\s*(.*\S.*)$')
+      .firstMatch(t);
+  if (delante != null) {
+    anio = delante.group(1) ?? delante.group(2)!;
+    t = delante.group(3)!.trim();
+  }
   // El año: el que va entre paréntesis o corchetes y, si no, el último que aparece («Blade Runner 2049 (2017)»,
   // «2001 Una odisea del espacio 1968»), siempre que deje algo de título delante («1917» es un título).
   final conMarcas = RegExp(r'[\(\[]((?:19|20)\d\d)[\)\]]').firstMatch(t);
   final sueltos = RegExp(r'(?<=\s)((?:19|20)\d\d)(?=\s|$)').allMatches(t).toList();
   final a = conMarcas ?? (sueltos.isEmpty ? null : sueltos.last);
-  if (a != null && t.substring(0, a.start).trim().isNotEmpty) {
+  if (a != null && t.substring(0, a.start).trim().isNotEmpty && (anio.isEmpty || conMarcas != null)) {
     anio = a.group(1)!;
     // Lo que va tras el año suele ser la calidad, el origen…
     t = t.substring(0, a.start).trim();
@@ -492,7 +500,7 @@ const _ruido = {
       if (w.isNotEmpty && !_ruido.contains(w.toLowerCase()) && !RegExp(r'^\d+(\.\d)?ch$').hasMatch(w.toLowerCase())) w,
   ];
   // Sin palabras de calidad delante; el guion suelto del final («Título -») fuera.
-  var titulo = palabras.join(' ').replaceAll(RegExp(r'\s*-\s*$'), '').trim();
+  var titulo = palabras.join(' ').replaceAll(RegExp(r'^\s*[-–—:]\s*|\s*[-–—:]\s*$'), '').trim();
   // Todo en mayúsculas (etiquetas de disco): la primera letra de cada palabra en mayúscula.
   if (titulo == titulo.toUpperCase() && titulo.contains(RegExp(r'[A-Z]'))) {
     titulo = titulo.toLowerCase().split(' ').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1)).join(' ');

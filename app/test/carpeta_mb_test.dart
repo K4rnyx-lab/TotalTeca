@@ -52,6 +52,11 @@ void main() {
       album: 'A Night at the Opera',
       anio: '1975',
     ));
+    expect(datosDeNombreCarpeta('(1975) - Queen - A Night at the Opera'), (
+      artista: 'Queen',
+      album: 'A Night at the Opera',
+      anio: '1975',
+    ));
     expect(datosDeNombreCarpeta('1975 - Queen - A Night at the Opera'), (
       artista: 'Queen',
       album: 'A Night at the Opera',

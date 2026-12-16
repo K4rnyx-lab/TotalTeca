@@ -99,6 +99,16 @@ void main() {
     expect(consultaDeNombre('Blade Runner 2049 (2017)'), (titulo: 'Blade Runner 2049', anio: '2017'));
     expect(consultaDeNombre('Amelie DVDRip XviD Castellano.avi', esArchivo: true), (titulo: 'Amelie', anio: ''));
     expect(consultaDeNombre('ALIEN_D1'), (titulo: 'Alien', anio: ''));
+    // El año delante (n257, punto 15): «(Año) - Título».
+    expect(consultaDeNombre('(2012) - Los Vengadores.mkv', esArchivo: true), (titulo: 'Los Vengadores', anio: '2012'));
+    expect(consultaDeNombre('[2019] Vengadores Endgame 1080p.mkv', esArchivo: true), (
+      titulo: 'Vengadores Endgame',
+      anio: '2019',
+    ));
+    expect(consultaDeNombre('2008 - Iron Man'), (titulo: 'Iron Man', anio: '2008'));
+    expect(consultaDeNombre('(2017) - Blade Runner 2049'), (titulo: 'Blade Runner 2049', anio: '2017'));
+    expect(consultaDeNombre('2001 Una odisea del espacio'), (titulo: '2001 Una odisea del espacio', anio: ''));
+    expect(consultaDeNombre('1917.mkv', esArchivo: true), (titulo: '1917', anio: ''));
   });
 
   test('búsqueda y ficha: datos, reparto y dirección', () async {

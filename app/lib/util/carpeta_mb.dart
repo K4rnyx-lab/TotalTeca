@@ -48,6 +48,8 @@ int? numeroDiscoDeCarpeta(String nombre) {
   }
   // Lo que va entre corchetes o paréntesis y no es el año («[FLAC]», «(Remastered)»…) no sirve para buscar.
   t = t.replaceAll(RegExp(r'\s*\[[^\]]*\]'), '').trim();
+  // Lo que quede suelto al quitar el año del principio o del final («(1975) - Queen - …»).
+  t = t.replaceAll(RegExp(r'^[-–—:\s]+|[-–—:\s]+$'), '').trim();
   final partes = t.split(RegExp(r'\s+[-–—]\s+')).map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
   bool esAnio(String x) => RegExp(r'^(19|20)\d\d$').hasMatch(x);
   if (partes.length > 1 && esAnio(partes.last)) {
