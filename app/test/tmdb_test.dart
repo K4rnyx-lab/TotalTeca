@@ -186,7 +186,7 @@ void main() {
     );
   });
 
-  testWidgets('DVD del catálogo: menú, búsqueda con la clave pedida, ficha y «Guardar en el catálogo»', (tester) async {
+  testWidgets('DVD del catálogo: menú, búsqueda con la clave pedida y ficha (solo consulta)', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     tester.view.physicalSize = const Size(1400, 900);
@@ -254,26 +254,14 @@ void main() {
     expect(find.textContaining(avisoTmdb), findsOneWidget);
     expect(find.text('Exportar'), findsOneWidget);
 
-    await tester.tap(find.text('Guardar en el catálogo'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('pasa a llamarse «El padrino (1972)»'), findsOneWidget);
-    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Guardar')));
-    await tester.pumpAndSettle();
-    expect(find.text('Guardada en el catálogo'), findsOneWidget);
-    final nueva = e.sesion.catalogo!.unidades().firstWhere((x) => x.id == u.id);
-    expect(nueva.nombre, 'El padrino (1972)');
-    expect(nueva.descripcion, contains('Película (TMDb): El padrino (1972)'));
-    expect(nueva.descripcion, contains('Dirección: Francis Ford Coppola'));
-    expect(nueva.descripcion, contains('https://www.themoviedb.org/movie/238'));
+    // Solo consulta: no hay «Guardar en el catálogo» (quitado a petición del usuario, n257) y la unidad no cambia.
+    expect(find.text('Guardar en el catálogo'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Cerrar').last);
     await tester.pumpAndSettle();
-
-    // Ctrl+Z lo deshace de una vez.
-    await tester.runAsync(() => e.sesion.catalogo!.deshacer());
-    final vuelta = e.sesion.catalogo!.unidades().firstWhere((x) => x.id == u.id);
-    expect(vuelta.nombre, 'THE_GODFATHER');
-    expect(vuelta.descripcion, isEmpty);
+    final igual = e.sesion.catalogo!.unidades().firstWhere((x) => x.id == u.id);
+    expect(igual.nombre, 'THE_GODFATHER');
+    expect(igual.descripcion, isEmpty);
   });
 
   testWidgets('DVD de película en el lector: «Datos de la película en TMDb…» en el panel y botón en el aviso', (

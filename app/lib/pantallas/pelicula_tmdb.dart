@@ -1,8 +1,8 @@
 // TotalTeca 2026 – «Datos de la película en TMDb…» (decidido por el usuario el 15-16/12/2026): botón derecho en
 // un DVD o Blu-ray (catalogado o en el lector), en una carpeta con vídeos o en un archivo de vídeo. Se busca por
 // título (sale del nombre o de la etiqueta del disco), se elige la película y se ven sus datos (póster, título,
-// año, duración, géneros, dirección, reparto, sinopsis), con «Exportar», «Guardar el póster…» y, en las unidades,
-// «Guardar en el catálogo» (nombre «Título (Año)» y los datos en sus notas).
+// año, duración, géneros, dirección, reparto, sinopsis), con «Exportar» y «Guardar el póster…». Solo consulta: no
+// cambia el catálogo (el botón «Guardar en el catálogo» se quitó a petición del usuario, n257).
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -45,7 +45,7 @@ Future<void> buscarPeliculaTmdb(
   final usar = consultaDeNombre(nombre, esArchivo: entrada != null && !entrada.esCarpeta);
   await showDialog<void>(
     context: context,
-    builder: (_) => DialogoPeliculaTmdb(estado: e, titulo: usar.titulo, anio: usar.anio, unidad: unidad),
+    builder: (_) => DialogoPeliculaTmdb(estado: e, titulo: usar.titulo, anio: usar.anio),
   );
 }
 
@@ -146,22 +146,10 @@ TablaInforme tablaPelicula(FichaTmdb f, {({String ruta, int ancho, int alto})? p
   return t;
 }
 
-/// Lo que se escribe en las notas de la unidad al guardar la película en el catálogo.
-String notasPelicula(FichaTmdb f) => [
-  'Película (TMDb): ${f.pelicula.nombre}',
-  for (final (k, v) in f.datos)
-    if (k != 'Título' && k != 'Año' && k != 'Lema') '$k: $v',
-  if (f.reparto.isNotEmpty) 'Reparto: ${f.reparto.take(5).map((a) => a.nombre).join(', ')}',
-  f.enlace,
-].join('\n');
-
 class DialogoPeliculaTmdb extends StatefulWidget {
-  const DialogoPeliculaTmdb({super.key, required this.estado, this.titulo = '', this.anio = '', this.unidad});
+  const DialogoPeliculaTmdb({super.key, required this.estado, this.titulo = '', this.anio = ''});
   final EstadoApp estado;
   final String titulo, anio;
-
-  /// Unidad del catálogo (para «Guardar en el catálogo»).
-  final Unidad? unidad;
 
   @override
   State<DialogoPeliculaTmdb> createState() => _DialogoPeliculaTmdbState();
@@ -174,7 +162,6 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
   int? _elegida;
   PeliculaTmdb? _pelicula;
   FichaTmdb? _ficha;
-  bool _guardada = false;
   int _peticion = 0;
 
   EstadoApp get e => widget.estado;
@@ -238,7 +225,6 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
     setState(() {
       _pelicula = pel;
       _ficha = null;
-      _guardada = false;
     });
     var f = await pedirFicha(pel.id, claveTmdb(e));
     if (!mounted || n != _peticion) return;
@@ -257,38 +243,6 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
     _pelicula = null;
     _ficha = null;
   });
-
-  Future<void> _guardarEnCatalogo() async {
-    final f = _ficha, u = widget.unidad, c = e.catalogo;
-    if (f == null || !f.valida || u == null || c == null) return;
-    final notas = u.descripcion.trim().isEmpty ? notasPelicula(f) : '${u.descripcion.trim()}\n\n${notasPelicula(f)}';
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (d) => AlertDialog(
-        title: const Text('Guardar en el catálogo'),
-        content: Text(
-          'La unidad «${u.nombre}» pasa a llamarse «${f.pelicula.nombre}» y los datos de la película se añaden a '
-          'sus notas (lo que ya tenía no se borra). Se puede deshacer con Ctrl+Z.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Guardar')),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    try {
-      await c.agrupar('Película «${f.pelicula.nombre}»', () {
-        if (u.nombre != f.pelicula.nombre) c.renombrar('unidad', u.id, f.pelicula.nombre);
-        c.ponerNotas(u.id, notas);
-      });
-      final ses = e.sesiones.where((s) => identical(s.catalogo, c)).firstOrNull;
-      if (ses != null) e.recargarSesion(ses);
-      setState(() => _guardada = true);
-    } catch (err) {
-      if (mounted) await mostrarError(context, err);
-    }
-  }
 
   Future<void> _guardarPoster() async {
     final f = _ficha;
@@ -407,15 +361,6 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
                         onPressed: _elegida == null ? null : _siguiente,
                         icon: const Icono(Icons.arrow_forward),
                         label: const Text('Siguiente'),
-                      ),
-                    )
-                  else if (widget.unidad != null && e.catalogo != null)
-                    AyudaRaton(
-                      mensaje: 'Poner a la unidad el nombre «Título (Año)» y los datos de la película en sus notas',
-                      child: FilledButton.icon(
-                        onPressed: f != null && f.valida && !_guardada ? _guardarEnCatalogo : null,
-                        icon: Icono(_guardada ? Icons.check : Icons.save_outlined),
-                        label: Text(_guardada ? 'Guardada en el catálogo' : 'Guardar en el catálogo'),
                       ),
                     ),
                 ],
@@ -645,13 +590,6 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
                       ),
                     ],
                   ),
-              ],
-              if (_guardada) ...[
-                const SizedBox(height: 12),
-                Text(
-                  'Guardada: la unidad se llama ahora «${f.pelicula.nombre}» y sus notas llevan estos datos.',
-                  style: TextStyle(color: cs.primary, fontWeight: FontWeight.w600),
-                ),
               ],
             ],
           ),

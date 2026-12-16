@@ -82,7 +82,7 @@ class PeliculaTmdb {
   final String titulo, tituloOriginal, fecha, poster, resumen;
   String get anio => fecha.length >= 4 ? fecha.substring(0, 4) : '';
 
-  /// «Título (Año)»: así se llama la unidad al guardarla en el catálogo.
+  /// «Título (Año)»: para los nombres de los informes y del póster guardado.
   String get nombre => anio.isEmpty ? titulo : '$titulo ($anio)';
 }
 

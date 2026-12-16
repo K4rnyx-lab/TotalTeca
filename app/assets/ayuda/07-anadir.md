@@ -128,8 +128,9 @@ En cada sitio sale solo lo que toca: MusicBrainz en la música (CD de audio, car
    Si con el título tal cual no sale nada, TotalTeca prueba solo otras formas: separa las palabras pegadas («BLADERUNNER», «MatrixReloaded»), quita lo propio de las etiquetas («Disco 1», «Edición especial»…) y prueba con menos palabras. Si aun así no sale, escribe solo una o dos palabras del título, o el título original.
 4. Ves todos sus datos. Puedes seleccionar texto y copiarlo con Ctrl+C, y tienes:
    - **Exportar**: todos los datos en Word, Excel, etc. (con el póster dentro en Word, LibreOffice Writer, RTF y página web) o **Copiar todo**;
-   - **Guardar el póster…**: en su tamaño original, como JPG;
-   - **Guardar en el catálogo** (solo en las unidades): la unidad pasa a llamarse **«Título (Año)»** y los datos de la película se añaden a sus **notas** (lo que ya tenía no se borra). Pregunta antes y se deshace con **Ctrl+Z**.
+   - **Guardar el póster…**: en su tamaño original, como JPG.
+
+   Es solo una consulta: no cambia nada en el catálogo.
 5. **Atrás** vuelve a los resultados; **Cerrar** (o Esc) cierra la ventana.
 
 **La clave de TMDb.** TMDb solo responde a programas con clave. TotalTeca lleva una, así que normalmente no hay que hacer nada. Si no la lleva o TMDb la rechaza, TotalTeca te pide una con los pasos para conseguirla gratis y la guarda para las siguientes veces. Se cambia o se quita en el menú de opciones (el del tema, arriba a la derecha) → **Clave de TMDb (películas)…**; si la dejas vacía, se vuelve a usar la del programa.

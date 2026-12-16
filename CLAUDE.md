@@ -393,8 +393,9 @@ MusicBrainz…» (pantallas/comparar_carpeta_mb.dart, util/carpeta_mb.dart): art
 `DialogoDiscoMusicBrainz(carpeta:)` sin añadir nada y «Comparar con los archivos de la carpeta» (✔ ⚠ ✖ ＋, exportable con
 `BotonExportarTabla`). Solo consulta.
 TMDb hecho (16/12/2026): util/tmdb.dart y pantallas/pelicula_tmdb.dart; búsqueda por título (`consultaDeNombre` limpia
-nombres de archivos), ficha en castellano, Exportar, Guardar el póster, «Guardar en el catálogo» (unidad «Título (Año)» y
-datos en sus notas). Menús según el tipo: CD de audio → MusicBrainz; DVD/Blu-ray (`discoVideo`, `esDiscoVideoConectado`),
+nombres de archivos), ficha en castellano, Exportar, Guardar el póster; solo consulta («Guardar en el catálogo» quitado por el usuario
+tras la n257). Búsqueda flexible si no sale nada (`variantesTitulo`: pegadas, sin palabras de etiqueta, menos palabras;
+orden por `parecidoTmdb`). Menús según el tipo: CD de audio → MusicBrainz; DVD/Blu-ray (`discoVideo`, `esDiscoVideoConectado`),
 carpeta con vídeos o archivo de vídeo → TMDb; también en la Consulta rápida. Clave: secreto TMDB_TOKEN de GitHub
 (cuenta «TotalTeca» del usuario en TMDb, uso personal/no comercial) → `--dart-define`; si falta o da 401, se pide y se
 guarda en ajustes `tmdb_token` (menú de opciones «Clave de TMDb (películas)…»). Mención de TMDb en la ventana y en la ayuda;

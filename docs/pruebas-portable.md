@@ -1135,3 +1135,5 @@ resultados completos de cada tanda (los cambios se suben con [skip ci]).
    - botón derecho en la carpeta de un solo disco: artista y álbum salen de la carpeta de fuera y se marca solo ese disco.
 8. TMDb con etiquetas raras: prueba con palabras pegadas («BLADERUNNER»), con «Disco 1» o «Edición especial» de más,
    con palabras de más o en otro orden. Salen primero las películas más parecidas.
+9. TMDb en un DVD del catálogo: en los datos de la película ya no está **Guardar en el catálogo** (solo consulta: la
+   unidad no cambia).
