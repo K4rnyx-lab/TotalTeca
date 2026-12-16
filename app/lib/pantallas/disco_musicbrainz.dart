@@ -661,9 +661,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     final varios = r.discos.length > 1;
     final marcados = _marcados.toList()..sort();
     final sinDuracion = marcados.any((k) => r.discos[k].pistas.any((p) => p.ms <= 0));
-    return SelectionArea(
-      child: TextoSeparado(child: _listaPaso2(context, ed, r, datos, varios, marcados, sinDuracion)),
-    );
+    return SelectionArea(child: _listaPaso2(context, ed, r, datos, varios, marcados, sinDuracion));
   }
 
   Widget _listaPaso2(
@@ -678,7 +676,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     return Scrollbar(
-      child: ListView(
+      child: ListaSeparada(
         primary: true,
         padding: _sitioBarra,
         children: [

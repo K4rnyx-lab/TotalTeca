@@ -587,7 +587,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
     return SelectionArea(
       child: TextoSeparado(
         child: Scrollbar(
-          child: ListView(
+          child: ListaSeparada(
             primary: true,
             padding: const EdgeInsets.only(right: 16),
             children: [

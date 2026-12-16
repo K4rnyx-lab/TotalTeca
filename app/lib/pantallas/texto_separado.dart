@@ -66,3 +66,22 @@ class _DelegadoSeparado extends StaticSelectionContainerDelegate {
     return hay ? SelectedContent(plainText: b.toString()) : null;
   }
 }
+
+/// Lista con desplazamiento cuyo texto se copia separado. Una ListView junta sola el texto de sus filas
+/// al copiar (su zona de desplazamiento tiene su propia selección), así que [TextoSeparado] por fuera no
+/// sirve: aquí va por dentro de la zona de desplazamiento. Mismo uso que `ListView(children: …)`.
+class ListaSeparada extends StatelessWidget {
+  const ListaSeparada({super.key, this.primary, this.padding, required this.children});
+  final bool? primary;
+  final EdgeInsetsGeometry? padding;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    primary: primary,
+    padding: padding,
+    child: TextoSeparado(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    ),
+  );
+}
