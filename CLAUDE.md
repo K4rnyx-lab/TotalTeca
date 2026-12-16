@@ -384,3 +384,7 @@ totales y discos de vídeo mientras `sqlite3_total_changes` no cambie; las órde
 `MismasEntradas` (capi.cpp) y deshacer/rehacer miran `UndoLog::toco_entradas()`. Ordenar con 2,6 M de archivos: 3,6 s → 0,001 s.
 Unidades conectadas (16/12/2026, pedido por el usuario): un clic elige la unidad y el botón derecho abre su menú (antes
 el clic abría el menú); sigue elegida al cerrarlo.
+Columnas (16/12/2026, regla del usuario): el doble clic en la raya de un título ajusta la columna a lo más largo entre su
+título (con la flecha del orden) y lo escrito, en todas las listas (`anchoJusto`, `Tabla._ajustar`, Informes, árbol); con
+barra a los lados, el árbol deja sitio a la derecha para que la barra vertical no tape la raya de la última columna.
+Menús: en todo elemento con menú, el clic izquierdo solo elige y el botón derecho lo elige y abre el menú (regla del usuario).

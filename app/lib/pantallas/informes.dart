@@ -1175,7 +1175,8 @@ class _ListaMarcasState extends State<_ListaMarcas> {
         textScaler: escala,
         maxLines: 1,
       )..layout()).width;
-      var w = 30.0;
+      // Lo más largo entre el título de la columna y lo escrito en las filas.
+      var w = medir(columnas.firstWhere((c) => c.$1 == id, orElse: () => (id, '', 0.0)).$2);
       for (final x in filas) {
         final m = id == 'nombre' ? medir(x.texto) + 4 + x.nivel * 20 + 22 + 40 + 24 : medir(_celda(x, id));
         if (m > w) w = m;

@@ -1058,6 +1058,10 @@ resultados completos de cada tanda (los cambios se suben con [skip ci]).
   2,6 millones: 3,6 s → 0,001 s).
 - 13: la carpeta «Visita guiada» de %TEMP%\TotalTeca también se borra al arrancar. El archivo grande es la copia de
   trabajo del catálogo abierto (normal).
+- Doble clic en la raya de una columna (16/12/2026, el usuario lo comprobó en la n256): se ajustaba solo a lo escrito en
+  las filas y el título quedaba cortado, y en el árbol con barra a los lados la barra vertical tapaba la raya de la
+  última columna. Ahora se ajusta a lo más largo entre el título y lo escrito, en todas las listas (prueba
+  test/ajuste_columnas_raton_test.dart, con un ratón de verdad).
 - 18: «Copiar lo seleccionado» y «Guardar lo seleccionado como texto» quitados de **Exportar** (al pulsar el botón se
   perdía la selección; para una parte basta Ctrl+C), como propuso el usuario.
 
@@ -1075,3 +1079,8 @@ resultados completos de cada tanda (los cambios se suben con [skip ci]).
    Pulsa Ctrl+Z: vuelve a su sitio al momento.
 6. **Unidades conectadas** (en Inicio y bajo el árbol): un clic en una unidad solo la elige (se ve resaltada). Con el
    **botón derecho** se abre su menú; al cerrarlo sigue elegida. El doble clic sigue igual (verla o añadirla).
+7. Doble clic en la raya de la derecha de un título de columna (árbol, lista de la derecha, Buscar, Duplicados,
+   Préstamos, «Lo que elijas» de Informes): la columna toma el ancho de lo más largo entre su **título** y lo escrito
+   en ella. Prueba con una columna corta como **Tamaño** o **Unidades**: el título se ve entero, sin «…».
+8. Árbol con muchas columnas, de modo que salga la barra de abajo: desplázate del todo a la derecha y haz doble clic
+   en la raya de la última columna: se ajusta (antes la tapaba la barra de desplazamiento vertical).

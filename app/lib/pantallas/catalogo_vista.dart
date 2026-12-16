@@ -720,11 +720,14 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       textScaler: escala,
       maxLines: 1,
     )..layout()).width;
-    // Sin nada escrito en la columna, el ancho de su título.
+    // Lo más largo entre el título (con su margen y la flecha del orden) y lo escrito en las filas.
     final col = columnaArbol(id);
-    var w = id == 'nombre' || col == null
-        ? 60.0
-        : medir(col.titulo, estilo.copyWith(fontSize: 12, fontWeight: FontWeight.w600)) + 20;
+    var w =
+        medir(
+          id == 'nombre' ? 'Nombre' : col?.titulo ?? '',
+          estilo.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+        ) +
+        32;
     for (final f in filas) {
       final m = id == 'nombre'
           ? _sangria(f) +
@@ -769,11 +772,13 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       for (final c in cols)
         c.id: a.anchosColumnas['a.${c.id}'] ?? math.min(170.0, _anchoJustoArbol(context, c.id, filas)),
     };
-    const margen = 8.0;
     final datos = anchos.values.fold<double>(0, (s, w) => s + w);
-    final anchoNombre = a.anchosColumnas['a.nombre'] ?? math.max(150.0, anchoPanel - datos - margen);
+    final anchoNombre = a.anchosColumnas['a.nombre'] ?? math.max(150.0, anchoPanel - datos - 8);
+    final aLosLados = anchoNombre + datos + 8 > anchoPanel + 0.5;
+    // Con barra a los lados, la vertical va encima de todo a la derecha: se deja sitio para que no tape la
+    // raya de la última columna (su doble clic no llegaba).
+    final margen = aLosLados ? 22.0 : 8.0;
     final anchoTotal = anchoNombre + datos + margen;
-    final aLosLados = anchoTotal > anchoPanel + 0.5;
     final encabezado = _EncabezadoArbol(
       anchoNombre: anchoNombre,
       columnas: cols,
@@ -2272,9 +2277,9 @@ double anchoJusto(
     return tp.width;
   }
 
-  // Se ajusta a lo que hay en las filas (archivos, carpetas…), no al título de la columna;
-  // solo si la columna está vacía se usa el título.
-  var w = textos.every((t) => t.isEmpty) ? medir(titulo, FontWeight.w600) + 18 : 30.0;
+  // Lo más largo entre el título de la columna (con sitio para la flecha del orden) y lo escrito en las
+  // filas (pedido por el usuario el 16/12/2026: antes el título se quedaba cortado).
+  var w = medir(titulo, FontWeight.w600) + 18;
   for (final t in textos) {
     if (t.isEmpty) continue;
     final m = medir(t, negrita ? FontWeight.w600 : null) + (icono ? 24 : 0);
