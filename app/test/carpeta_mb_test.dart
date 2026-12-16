@@ -145,6 +145,62 @@ void main() {
     expect(f[2].archivo!.ruta, 'CD2/01 - Tres.mp3');
   });
 
+  // n257, punto 14: el usuario guarda los álbumes dobles en una carpeta y dentro una por disco, con el nombre
+  // del álbum y «CD1», «CD 1»… escrito de alguna manera.
+  test('el número de disco sale del nombre de la carpeta («CD1», «CD 2», «Disco 1»…)', () {
+    for (final (nombre, n) in [
+      ('CD1', 1),
+      ('CD 2', 2),
+      ('cd-3', 3),
+      ('Álbum CD1', 1),
+      ('Álbum (CD 2)', 2),
+      ('Álbum [Disco 2]', 2),
+      ('Disc 1 - Álbum', 1),
+      ('Álbum - Disk 2', 2),
+      ('Álbum DVD 1', 1),
+    ]) {
+      expect(numeroDiscoDeCarpeta(nombre), n, reason: nombre);
+    }
+    for (final nombre in ['Queen - A Night at the Opera - 1975', 'Disco Inferno', 'Mecano - Disco 2000', 'ABCD1']) {
+      expect(numeroDiscoDeCarpeta(nombre), isNull, reason: nombre);
+    }
+    // La marca del disco no cuenta para buscar.
+    expect(datosDeNombreCarpeta('Queen - Greatest Hits CD2 (1981)'), (
+      artista: 'Queen',
+      album: 'Greatest Hits',
+      anio: '1981',
+    ));
+    expect(datosDeNombreCarpeta('Greatest Hits - CD 1'), (artista: '', album: 'Greatest Hits', anio: ''));
+    expect(datosDeNombreCarpeta('CD1').album, isEmpty);
+  });
+
+  test('álbum doble con subcarpetas «Álbum CD 1» y «Álbum CD 2» (y otros nombres)', () {
+    final d1 = _disco([('Uno', 0), ('Dos', 0)], disco: 1, discos: 2);
+    final d2 = _disco([('Tres', 0), ('Cuatro', 0)], disco: 2, discos: 2);
+    for (final (sub1, sub2) in [
+      ('Álbum CD 1', 'Álbum CD 2'),
+      ('Disco 1 - Álbum', 'Disco 2 - Álbum'),
+      ('Álbum (CD2)', 'Álbum (CD1)'),
+    ]) {
+      // En el último, la carpeta que se ordena primero es la del disco 2: cuenta lo que dice su nombre.
+      final (a, b) = sub1.contains('CD2') ? (sub2, sub1) : (sub1, sub2);
+      final f = compararConArchivos(
+        [d1, d2],
+        [
+          ArchivoAudio(nombre: '01 - Uno.mp3', subcarpeta: a),
+          ArchivoAudio(nombre: '02 - Dos.mp3', subcarpeta: a),
+          ArchivoAudio(nombre: '01 - Tres.mp3', subcarpeta: b),
+          ArchivoAudio(nombre: '02 - Cuatro.mp3', subcarpeta: b),
+        ],
+      );
+      expect(
+        f.every((x) => x.estado == Coincidencia.coincide),
+        isTrue,
+        reason: '$sub1: ${[for (final x in f) x.aviso]}',
+      );
+    }
+  });
+
   testWidgets('botón derecho en una carpeta con MP3: buscar el disco y compararlo con los archivos', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);

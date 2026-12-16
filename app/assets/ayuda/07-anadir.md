@@ -99,6 +99,11 @@ Si tienes discos pasados a archivos (MP3, FLAC, M4A…) en carpetas con nombres 
    - **＋** archivo que no está en el disco.
 6. Arriba sale el resumen, por ejemplo «15 de 17 pistas coinciden · 1 sin archivo · 1 archivo de más». Con **Exportar** lo guardas en Word, Excel, etc., o lo copias todo. **Cerrar** vuelve a los datos del disco.
 
+**Álbumes de varios discos.** Si el álbum está en una carpeta y dentro hay una carpeta por disco («CD1», «CD 2», «Disco 1», «Álbum (CD2)»…), puedes:
+
+- pulsar con el botón derecho la carpeta del **álbum**: se comparan todos los discos que marques, cada uno con los archivos de su carpeta;
+- o pulsar la carpeta de **un solo disco**: el artista y el álbum salen de la carpeta de fuera y se marca solo ese disco.
+
 Las **duraciones** de los archivos solo se conocen si la unidad se añadió (o se actualizó) con **Archivos de audio y vídeo** en **Duración y calidad** o **También etiquetas**. Si no, se compara solo por número y nombre, y la ventana lo avisa. Con **También etiquetas**, se compara el título de la etiqueta del archivo en vez de su nombre.
 
 ## Datos de películas en TMDb
@@ -118,7 +123,9 @@ En cada sitio sale solo lo que toca: MusicBrainz en la música (CD de audio, car
 
 1. Botón derecho sobre el archivo → **Buscar la película en TMDb…**.
 2. Se abre la búsqueda con **Título** «El Padrino» y **Año** «1972»: TotalTeca quita del nombre lo que no es del título (calidad, origen, códecs, idiomas…). Corrígelos si hace falta y pulsa **Buscar**. El año ayuda, pero no hace falta.
-3. Salen las películas que coinciden, con su póster y su título original. Haz clic en la tuya y pulsa **Siguiente** (o doble clic).
+3. Salen las películas que coinciden, con su póster y su título original, primero las más parecidas a lo escrito (aunque las palabras vayan en otro orden) y del mismo año. Haz clic en la tuya y pulsa **Siguiente** (o doble clic).
+
+   Si con el título tal cual no sale nada, TotalTeca prueba solo otras formas: separa las palabras pegadas («BLADERUNNER», «MatrixReloaded»), quita lo propio de las etiquetas («Disco 1», «Edición especial»…) y prueba con menos palabras. Si aun así no sale, escribe solo una o dos palabras del título, o el título original.
 4. Ves todos sus datos. Puedes seleccionar texto y copiarlo con Ctrl+C, y tienes:
    - **Exportar**: todos los datos en Word, Excel, etc. (con el póster dentro en Word, LibreOffice Writer, RTF y página web) o **Copiar todo**;
    - **Guardar el póster…**: en su tamaño original, como JPG;

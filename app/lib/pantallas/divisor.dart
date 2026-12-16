@@ -6,10 +6,11 @@ import '../estado.dart';
 import '../util/ayuda_raton.dart';
 
 /// Ayuda que sale al pasar el ratón por un separador.
-const ayudaDivisor = 'Arrastra para cambiar el tamaño · Doble clic: tamaño de serie';
+const ayudaDivisor = 'Arrastra para cambiar el tamaño';
 
 /// Separador que se arrastra con la flecha de doble punta para cambiar el tamaño de dos
-/// apartados: [horizontal] = entre columnas (↔); si no, entre filas (↕). Doble clic: tamaño de serie.
+/// apartados: [horizontal] = entre columnas (↔); si no, entre filas (↕). El doble clic no hace nada
+/// (pedido por el usuario, n257: la flecha de doble punta solo sirve para arrastrar).
 class Divisor extends StatelessWidget {
   const Divisor({
     super.key,
@@ -17,7 +18,6 @@ class Divisor extends StatelessWidget {
     required this.alArrastrar,
     this.alEmpezar,
     this.alSoltar,
-    this.alRestaurar,
     this.grosor = 7,
   });
   final bool horizontal;
@@ -26,7 +26,6 @@ class Divisor extends StatelessWidget {
   final void Function(double) alArrastrar;
   final VoidCallback? alEmpezar;
   final VoidCallback? alSoltar;
-  final VoidCallback? alRestaurar;
   final double grosor;
 
   @override
@@ -37,7 +36,6 @@ class Divisor extends StatelessWidget {
         cursor: horizontal ? SystemMouseCursors.resizeColumn : SystemMouseCursors.resizeRow,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onDoubleTap: alRestaurar,
           onHorizontalDragStart: horizontal ? (_) => alEmpezar?.call() : null,
           onHorizontalDragUpdate: horizontal ? (d) => alArrastrar(d.delta.dx) : null,
           onHorizontalDragEnd: horizontal ? (_) => alSoltar?.call() : null,
@@ -117,11 +115,6 @@ class _DosPanelesState extends State<DosPaneles> {
             final v = _arrastrando;
             if (v == null) return;
             w.ajustes?.paneles[w.clave] = v;
-            w.ajustes?.guardar();
-            setState(() => _arrastrando = null);
-          },
-          alRestaurar: () {
-            w.ajustes?.paneles.remove(w.clave);
             w.ajustes?.guardar();
             setState(() => _arrastrando = null);
           },

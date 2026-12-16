@@ -633,11 +633,6 @@ class _FilaInicioState extends State<_FilaInicio> {
             widget.ajustes.guardar();
             setState(() => _arrastrando = null);
           },
-          alRestaurar: () {
-            widget.ajustes.paneles.remove(_clave);
-            widget.ajustes.guardar();
-            setState(() => _arrastrando = null);
-          },
         ),
       );
     },

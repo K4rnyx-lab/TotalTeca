@@ -59,6 +59,21 @@ List<ArchivoAudio> archivosAudioDe(Catalogo c, Entrada carpeta) {
   return out;
 }
 
+/// La carpeta [carpeta] con lo que hace falta para buscar su disco. Si es la de un solo disco de un álbum
+/// guardado con una carpeta por disco («Álbum CD2» o «CD 2» dentro de «Artista - Álbum - Año»), el artista y
+/// el álbum salen de la carpeta de fuera, y se marca solo ese disco.
+CarpetaMB carpetaParaBuscar(Catalogo c, Entrada carpeta, List<ArchivoAudio> archivos) {
+  final disco = numeroDiscoDeCarpeta(carpeta.nombre);
+  var busqueda = carpeta.nombre;
+  if (disco != null && carpeta.padre != null && datosDeNombreCarpeta(carpeta.nombre).artista.isEmpty) {
+    try {
+      final padre = c.entrada(carpeta.padre!);
+      if (padre.esCarpeta && datosDeNombreCarpeta(padre.nombre).album.isNotEmpty) busqueda = padre.nombre;
+    } catch (_) {}
+  }
+  return CarpetaMB(nombre: carpeta.nombre, archivos: archivos, busqueda: busqueda, disco: disco);
+}
+
 /// Botón derecho en una carpeta → «Buscar el disco en MusicBrainz…».
 Future<void> buscarDiscoDeCarpeta(BuildContext context, EstadoApp estado, Entrada carpeta) async {
   final c = estado.catalogo;
@@ -66,11 +81,8 @@ Future<void> buscarDiscoDeCarpeta(BuildContext context, EstadoApp estado, Entrad
   final archivos = archivosAudioDe(c, carpeta);
   await showDialog<void>(
     context: context,
-    builder: (_) => DialogoDiscoMusicBrainz(
-      catalogo: c,
-      estado: estado,
-      carpeta: CarpetaMB(nombre: carpeta.nombre, archivos: archivos),
-    ),
+    builder: (_) =>
+        DialogoDiscoMusicBrainz(catalogo: c, estado: estado, carpeta: carpetaParaBuscar(c, carpeta, archivos)),
   );
 }
 
@@ -168,23 +180,59 @@ class _DialogoComparacion extends StatelessWidget {
       Coincidencia.sobra => cs.primary,
     };
     const negrita = TextStyle(fontWeight: FontWeight.w600);
-    Widget celda(String texto, double? ancho, {bool derecha = false, TextStyle? estilo}) {
+    Widget celda(String texto, double? ancho, {bool derecha = false, TextStyle? estilo, bool titulo = false}) {
       final w = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Text(texto, style: estilo, textAlign: derecha ? TextAlign.right : TextAlign.left),
+        child: Text(
+          texto,
+          style: estilo,
+          textAlign: derecha ? TextAlign.right : TextAlign.left,
+          // Los títulos, siempre en una línea (antes «Duración» se partía en «Duració / n»).
+          maxLines: titulo ? 1 : null,
+          softWrap: !titulo,
+        ),
       );
       return ancho == null ? Expanded(child: w) : SizedBox(width: ancho, child: w);
     }
 
+    // Columnas de ancho fijo: lo justo para lo más largo entre su título y lo escrito en ellas.
+    final base = DefaultTextStyle.of(context).style;
+    final escala = MediaQuery.textScalerOf(context);
+    double medir(Iterable<String> textos, String titulo) {
+      var w = 0.0;
+      for (final (t, estilo) in [(titulo, base.merge(negrita)), for (final x in textos) (x, base)]) {
+        final tp = TextPainter(
+          text: TextSpan(text: t, style: estilo),
+          textDirection: TextDirection.ltr,
+          textScaler: escala,
+          maxLines: 1,
+        )..layout();
+        if (tp.width > w) w = tp.width;
+        tp.dispose();
+      }
+      return w.ceilToDouble() + 10;
+    }
+
+    final anchoNumero = medir(filas.map((f) => _numero(f, varios)), 'Nº');
+    final anchoDuracionPista = medir(
+      filas.map((f) => (f.pista?.ms ?? 0) > 0 ? duracionLegible(f.pista!.ms) : ''),
+      'Duración',
+    );
+    final anchoDuracionArchivo = medir(
+      filas.map((f) => (f.archivo?.ms ?? 0) > 0 ? duracionLegible(f.archivo!.ms) : ''),
+      'Duración',
+    );
+    final anchoDiferencia = medir(filas.map((f) => f.aviso), 'Diferencia');
+
     final cabecera = Row(
       children: [
         celda('', 26),
-        celda('Nº', varios ? 46 : 34, estilo: negrita),
-        celda('Pista en MusicBrainz', null, estilo: negrita),
-        celda('Duración', 64, derecha: true, estilo: negrita),
-        celda('Archivo', null, estilo: negrita),
-        celda('Duración', 64, derecha: true, estilo: negrita),
-        celda('Diferencia', 150, estilo: negrita),
+        celda('Nº', anchoNumero, estilo: negrita, titulo: true),
+        celda('Pista en MusicBrainz', null, estilo: negrita, titulo: true),
+        celda('Duración', anchoDuracionPista, derecha: true, estilo: negrita, titulo: true),
+        celda('Archivo', null, estilo: negrita, titulo: true),
+        celda('Duración', anchoDuracionArchivo, derecha: true, estilo: negrita, titulo: true),
+        celda('Diferencia', anchoDiferencia, estilo: negrita, titulo: true),
       ],
     );
     return Dialog(
@@ -257,20 +305,24 @@ class _DialogoComparacion extends StatelessWidget {
                                                   ),
                                                 ),
                                               ),
-                                              celda(_numero(f, varios), varios ? 46 : 34),
+                                              celda(_numero(f, varios), anchoNumero),
                                               celda(f.pista?.titulo ?? '—', null),
                                               celda(
                                                 (f.pista?.ms ?? 0) > 0 ? duracionLegible(f.pista!.ms) : '',
-                                                64,
+                                                anchoDuracionPista,
                                                 derecha: true,
                                               ),
                                               celda(f.archivo?.ruta ?? '—', null),
                                               celda(
                                                 (f.archivo?.ms ?? 0) > 0 ? duracionLegible(f.archivo!.ms) : '',
-                                                64,
+                                                anchoDuracionArchivo,
                                                 derecha: true,
                                               ),
-                                              celda(f.aviso, 150, estilo: TextStyle(color: color(f.estado))),
+                                              celda(
+                                                f.aviso,
+                                                anchoDiferencia,
+                                                estilo: TextStyle(color: color(f.estado)),
+                                              ),
                                             ],
                                           ),
                                         ),

@@ -4,7 +4,7 @@ Debajo del árbol (y en la pantalla de Inicio) está el panel **Unidades conecta
 
 ## Qué puedes hacer
 
-- **Un clic** en una unidad la elige (se ve resaltada), como en el Explorador de Windows. Con el **botón derecho** se elige y se abre su menú con todo lo que se puede hacer con ella. **Doble clic**: si ya está en un catálogo abierto, la enseña; si no, la añade.
+- **Un clic** en una unidad la elige (se ve resaltada), como en el Explorador de Windows. Con el **botón derecho** se elige y se abre su menú con todo lo que se puede hacer con ella. El **doble clic** no hace nada: así no se empieza a leer una unidad sin querer.
 - **Propiedades del disco** (en el menú): etiqueta, soporte, sistema de archivos, número de serie y espacio libre.
 - Sin ningún catálogo abierto (por ejemplo, en Inicio): **Añadir a un catálogo nuevo…** o **Añadir a un catálogo que ya tengo…** (elige entre los recientes u otro archivo); se abre el catálogo y se añade la unidad.
 - **Añadir al catálogo…** si todavía no está.

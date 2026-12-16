@@ -127,6 +127,65 @@ void main() {
     expect((await pedirFicha(238, 'x')).problema, sinConexionTmdb);
   });
 
+  // n257, punto 18: las etiquetas de los DVD y los nombres de archivo no siempre llevan el título entero, o lo
+  // llevan con las palabras pegadas, en otro orden o con cosas de más.
+  test('búsqueda flexible: palabras pegadas, de más o en otro orden', () async {
+    final pelis = {
+      'Blade Runner': [(78, 'Blade Runner', 'Blade Runner', '1982-06-25')],
+      'Matrix Reloaded': [(604, 'Matrix Reloaded', 'The Matrix Reloaded', '2003-05-15')],
+      'El señor de los anillos': [
+        (120, 'El señor de los anillos: La comunidad del anillo', 'The Lord of the Rings', '2001-12-18'),
+        (122, 'El señor de los anillos: El retorno del rey', 'The Lord of the Rings', '2003-12-01'),
+      ],
+      'Anillos': [(999, 'Anillos', 'Rings', '2017-02-01')],
+    };
+    final pedidas = <String>[];
+    peticionTmdb = (uri, token) async {
+      final q = uri.queryParameters['query']!;
+      pedidas.add(q);
+      final l = pelis.entries.where((x) => normalizarTitulo(x.key) == normalizarTitulo(q)).firstOrNull?.value ?? [];
+      return (
+        codigo: 200,
+        cuerpo: jsonEncode({
+          'total_results': l.length,
+          'results': [
+            for (final (id, t, o, f) in l) {'id': id, 'title': t, 'original_title': o, 'release_date': f},
+          ],
+        }),
+      );
+    };
+    // Palabras pegadas en mayúsculas (etiqueta de un DVD).
+    var r = await buscarPeliculas('BLADERUNNER', '', 'x');
+    expect(r.peliculas.map((x) => x.id), [78]);
+    // Pegadas con mayúscula y número.
+    r = await buscarPeliculas('MatrixReloaded', '', 'x');
+    expect(r.peliculas.map((x) => x.id), [604]);
+    // Con «Disco 1» y «Edición especial» de más, y el año de la que se busca: sale primero.
+    pedidas.clear();
+    r = await buscarPeliculas('El Señor de los Anillos Disco 1 Edición Especial', '2003', 'x');
+    expect(r.peliculas.map((x) => x.id), [122, 120]);
+    expect(pedidas.length, lessThanOrEqualTo(16));
+    // Con palabras de más que no son de etiquetas: se prueba con menos.
+    r = await buscarPeliculas('El señor de los anillos versión cine colección', '', 'x');
+    expect(r.peliculas.first.id, 120);
+    // Nada: mensaje claro y sin pasar del límite de peticiones.
+    pedidas.clear();
+    r = await buscarPeliculas('Zzzzzzz Yyyyyy Xxxxxx', '1999', 'x');
+    expect(r.peliculas, isEmpty);
+    expect(r.problema, contains('no tiene ninguna película'));
+    expect(pedidas.length, lessThanOrEqualTo(16));
+  });
+
+  test('parecido: palabras en otro orden y título pegado', () {
+    const p = PeliculaTmdb(id: 1, titulo: 'El señor de los anillos', tituloOriginal: 'LOTR', fecha: '2001-01-01');
+    expect(parecidoTmdb(p, 'anillos señor', ''), greaterThan(parecidoTmdb(p, 'anillos dragón', '')));
+    expect(parecidoTmdb(p, 'ELSEÑORDELOSANILLOS', ''), greaterThanOrEqualTo(20));
+    expect(
+      variantesTitulo('BladeRunner 2 Disco 1'),
+      containsAllInOrder(['BladeRunner 2 Disco 1', 'Blade Runner 2 Disco 1', 'Blade Runner 2']),
+    );
+  });
+
   testWidgets('DVD del catálogo: menú, búsqueda con la clave pedida, ficha y «Guardar en el catálogo»', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);

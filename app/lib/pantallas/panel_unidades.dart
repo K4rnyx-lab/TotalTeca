@@ -229,7 +229,7 @@ class PanelUnidades extends StatelessWidget {
   Widget _fila(BuildContext context, UnidadConectada u) {
     final cs = Theme.of(context).colorScheme;
     final o = opcionesUnidadConectada(context, estado, u);
-    final (v, nombre, detalle, icono, color, espacio, lleno, antigua, acciones, ayuda, principal, ya) = (
+    final (v, nombre, detalle, icono, color, espacio, lleno, antigua, acciones, ayuda, ya) = (
       o.v,
       o.nombre,
       o.detalle,
@@ -240,22 +240,18 @@ class PanelUnidades extends StatelessWidget {
       o.antigua,
       o.acciones,
       o.ayuda,
-      o.principal,
       o.ya,
     );
     void mostrarMenu(Offset pos) => mostrarMenuUnidadConectada(context, estado, u, pos);
 
     return AyudaRaton(
-      mensaje:
-          '$ayuda\nClic: elegirla · Botón derecho: opciones'
-          '${principal != null ? ' · Doble clic: ${ya.isNotEmpty ? 'verla en el catálogo' : 'añadirla'}' : ''}',
+      mensaje: '$ayuda\nClic: elegirla · Botón derecho: opciones',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onSecondaryTapDown: (d) => mostrarMenu(d.globalPosition),
         onLongPressStart: (d) => mostrarMenu(d.globalPosition),
+        // El doble clic no hace nada (pedido por el usuario, n257): leer o añadir se elige en el menú.
         onTap: () => _elegir(estado, u.raiz),
-        onDoubleTapDown: principal == null ? null : (_) {},
-        onDoubleTap: principal,
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
           decoration: _elegida.value == u.raiz
@@ -350,7 +346,6 @@ typedef OpcionesUnidad = ({
   List<(IconData, String, VoidCallback?)> acciones,
   List<(IconData, String, VoidCallback?)> menu,
   String ayuda,
-  VoidCallback? principal,
   List<({SesionCatalogo s, Unidad u})> ya,
 });
 
@@ -534,14 +529,6 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
     () => _propiedades(context, '${u.letra}  $nombre', ayuda.split('\n').skip(1).toList()),
   ));
 
-  // Doble clic: lo principal. Ver si ya está catalogada; si no, añadirla (si no hay catálogo, el menú).
-  VoidCallback? principal;
-  if (u.legible && ya.isNotEmpty) {
-    principal = menu.firstWhere((m) => m.$2 == 'Ver en el catálogo').$3;
-  } else if (u.legible && hay && libre) {
-    principal = () => anadirUnidad(context, estado, u.raiz);
-  }
-
   return (
     v: v,
     nombre: nombre,
@@ -554,7 +541,6 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
     acciones: acciones,
     menu: menu,
     ayuda: ayuda,
-    principal: principal,
     ya: ya,
   );
 }

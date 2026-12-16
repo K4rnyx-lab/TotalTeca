@@ -19,10 +19,26 @@ const extensionesVideo = {
 bool esExtensionAudio(String ext) => extensionesAudio.contains(ext.toLowerCase().replaceFirst('.', ''));
 bool esExtensionVideo(String ext) => extensionesVideo.contains(ext.toLowerCase().replaceFirst('.', ''));
 
+/// «CD1», «CD 2», «CD-3», «Disco 1», «Disc 2», «Disk 1», «DVD 2» (en cualquier sitio del nombre, entre
+/// paréntesis o corchetes también): el número de disco de los álbumes guardados con una carpeta por disco.
+final _marcaDisco = RegExp(
+  r'[\(\[]?(?<![a-záéíóúñ])(?:cd|disco|disc|disk|dvd)\s*[-_.]?\s*(\d{1,2})(?!\d)[\)\]]?',
+  caseSensitive: false,
+);
+
+/// Número de disco que dice el nombre de una carpeta («Álbum CD1», «CD 2», «Disco 1 - Álbum»…); null si no lo dice.
+int? numeroDiscoDeCarpeta(String nombre) {
+  final m = _marcaDisco.firstMatch(nombre);
+  return m == null ? null : int.parse(m.group(1)!);
+}
+
 /// Artista, álbum y año sacados del nombre de una carpeta: «Artista - Álbum - Año», «Artista - Álbum (Año)»,
-/// «Artista - Álbum [Año]», «Año - Artista - Álbum» o solo «Álbum». Lo que falta queda vacío.
+/// «Artista - Álbum [Año]», «Año - Artista - Álbum» o solo «Álbum». Lo que falta queda vacío. La marca del
+/// disco («CD1», «Disco 2»…) no cuenta.
 ({String artista, String album, String anio}) datosDeNombreCarpeta(String nombre) {
-  var t = nombre.replaceAll('_', ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  var t = nombre.replaceAll('_', ' ').replaceAll(_marcaDisco, ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  // Lo que quede suelto al quitar la marca («Álbum - », « - Álbum»).
+  t = t.replaceAll(RegExp(r'^[-–—\s]+|[-–—\s]+$'), '').trim();
   var anio = '';
   // Año entre paréntesis o corchetes al final (o en medio, como «Álbum (1999) [FLAC]»).
   final par = RegExp(r'\s*[\(\[]((?:19|20)\d\d)[\)\]]').firstMatch(t);
@@ -159,7 +175,10 @@ List<FilaComparacion> compararConArchivos(List<DiscoMB> discos, List<ArchivoAudi
     final n = a.numero.disco;
     if (n != null) return n;
     if (discos.length > 1 && subcarpetas.length > 1) {
-      final m = RegExp(r'(\d+)\s*$').firstMatch(a.subcarpeta);
+      final primera = a.subcarpeta.split('/').first;
+      final marca = numeroDiscoDeCarpeta(primera);
+      if (marca != null) return marca;
+      final m = RegExp(r'(\d+)\s*$').firstMatch(primera);
       if (m != null) return int.parse(m.group(1)!);
       return subcarpetas.indexOf(a.subcarpeta) + 1;
     }

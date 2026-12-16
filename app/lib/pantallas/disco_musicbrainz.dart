@@ -140,9 +140,17 @@ const _sinGrupo = -1, _grupoNuevo = -2, _grupoOtro = -3;
 /// La carpeta de archivos de audio cuyo disco se busca (botón derecho en una carpeta): el nombre da la búsqueda
 /// y, elegida la edición, se comparan sus pistas con los archivos (solo consulta).
 class CarpetaMB {
-  const CarpetaMB({required this.nombre, required this.archivos});
+  const CarpetaMB({required this.nombre, required this.archivos, String? busqueda, this.disco})
+    : busqueda = busqueda ?? nombre;
   final String nombre;
   final List<ArchivoAudio> archivos;
+
+  /// Nombre del que salen artista, álbum y año. En la carpeta de un solo disco de un álbum doble
+  /// («Álbum CD2» dentro de «Artista - Álbum - Año»), el de la carpeta del álbum.
+  final String busqueda;
+
+  /// Disco que dice el nombre de la carpeta («CD2» → 2): se marca solo ese.
+  final int? disco;
 }
 
 class DialogoDiscoMusicBrainz extends StatefulWidget {
@@ -189,7 +197,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     super.initState();
     final c = widget.carpeta;
     if (c != null) {
-      final d = datosDeNombreCarpeta(c.nombre);
+      final d = datosDeNombreCarpeta(c.busqueda);
       _artista.text = d.artista;
       _album.text = d.album;
       _anioCarpeta = d.anio;
@@ -281,7 +289,13 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
       ];
       // Se proponen los CD (si los hay); los DVD, vinilos… se pueden marcar a mano.
       final cds = conPistas.where((k) => _esCd(r, k)).toList();
-      _marcados.addAll(cds.isNotEmpty ? cds : conPistas);
+      // La carpeta de un solo disco («CD2»): solo ese, si la edición lo tiene.
+      final soloDisco = widget.carpeta?.disco;
+      final esDisco = [
+        for (final k in conPistas)
+          if (r.discos[k].disco == soloDisco) k,
+      ];
+      _marcados.addAll(esDisco.isNotEmpty && r.discos.length > 1 ? esDisco : (cds.isNotEmpty ? cds : conPistas));
       if (r.discos.isNotEmpty) _nombre.text = r.discos.first.nombreUnidad;
     });
   }

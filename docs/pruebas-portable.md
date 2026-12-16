@@ -1117,3 +1117,21 @@ resultados completos de cada tanda (los cambios se suben con [skip ci]).
     y **Guardar**: vuelve a funcionar con la del programa.
 21. Ayuda (F1) → «Añadir y actualizar unidades»: apartados nuevos «Buscar en MusicBrainz el disco de una carpeta de MP3»
     y «Datos de películas en TMDb». Abajo de la ventana de ayuda, la mención de MusicBrainz y TMDb.
+
+## Arreglos de la n257 (en la siguiente portable)
+
+1. Datos de un disco de MusicBrainz: selecciona unas pistas y pulsa **Ctrl+C**; pega en el Bloc de notas y en Word:
+   cada pista en su línea y lo de cada fila separado por tabuladores. Igual en la ficha de una película de TMDb y en
+   la comparación con una carpeta.
+2. Temporales: abre tu catálogo de pruebas, cierra TotalTeca y vuelve a abrirlo varias veces seguidas. En
+   %TEMP%\TotalTeca solo queda la copia del catálogo que está abierto (antes se juntaban las de la última hora).
+3. Con el candado abierto, arrastra un grupo o una unidad por encima de otras filas: la raya azul sigue al ratón sin
+   tirones, y al soltar se coloca enseguida.
+4. **Unidades conectadas**: el doble clic en una unidad no hace nada (no empieza a leerla).
+5. Doble clic en las rayas ↔ y ↕ que separan los paneles (árbol y lista, lista y ficha, Inicio): no cambia nada.
+6. Comparar con la carpeta: los títulos «Duración» y «Diferencia» se ven enteros, en una línea.
+7. Álbum doble en una carpeta con una carpeta por disco («CD1», «CD 2», «Álbum (CD2)», «Disco 1»…):
+   - botón derecho en la carpeta del álbum → comparar: cada disco con los archivos de su carpeta;
+   - botón derecho en la carpeta de un solo disco: artista y álbum salen de la carpeta de fuera y se marca solo ese disco.
+8. TMDb con etiquetas raras: prueba con palabras pegadas («BLADERUNNER»), con «Disco 1» o «Edición especial» de más,
+   con palabras de más o en otro orden. Salen primero las películas más parecidas.

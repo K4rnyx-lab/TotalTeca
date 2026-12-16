@@ -62,9 +62,10 @@ void main() {
   test('al arrancar se borran las copias de trabajo que quedaron atrás (no las recientes)', () {
     final dir = Directory.systemTemp.createTempSync('tt_limpiar_');
     addTearDown(() => dir.deleteSync(recursive: true));
-    File crear(String nombre, {bool viejo = false}) {
+    File crear(String nombre, {bool viejo = false, Duration? hace}) {
       final f = File(p.join(dir.path, nombre))..writeAsStringSync('x');
       if (viejo) f.setLastModifiedSync(DateTime.now().subtract(const Duration(days: 2)));
+      if (hace != null) f.setLastModifiedSync(DateTime.now().subtract(hace));
       return f;
     }
 
@@ -74,6 +75,8 @@ void main() {
       crear('Mis discos-1.db-shm', viejo: true),
       crear('Mis discos-1.db${Catalogo.extDeshacer}', viejo: true),
       crear('Antiguo-2.ttecadb', viejo: true),
+      // De hace unos minutos (cerrar y volver a abrir el programa enseguida): también se borra.
+      crear('Mis discos-6.db', hace: const Duration(minutes: 10)),
     ];
     final rapida = crear('${Catalogo.prefijoRapida}3.db');
     final reciente = [crear('Otro-4.db'), crear('Otro-4.db-wal')];

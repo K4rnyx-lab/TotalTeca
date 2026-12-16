@@ -45,7 +45,8 @@ void main() {
     e.irA(e.unidades.first.id, null);
     await tester.pumpAndSettle();
 
-    // ↔ entre el árbol y la lista: se arrastra, se recuerda y doble clic vuelve al de serie.
+    // ↔ entre el árbol y la lista: se arrastra y se recuerda. El doble clic no hace nada (pedido por el
+    // usuario en la n257: la flecha de doble punta solo sirve para arrastrar).
     final divisores = find.byType(Divisor);
     expect(divisores, findsNWidgets(3));
     final vertical = find.byWidgetPredicate((w) => w is Divisor && w.horizontal);
@@ -58,8 +59,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await tester.tap(vertical);
     await tester.pumpAndSettle();
-    expect(ajustes.paneles.containsKey('catalogo_arbol'), isFalse);
-    expect((tester.getCenter(vertical).dx - x0).abs(), lessThan(2));
+    expect(ajustes.paneles['catalogo_arbol'], greaterThan(450));
+    expect(tester.getCenter(vertical).dx, greaterThan(x0 + 150));
 
     // ↕ de la ficha rápida: arrastrar hacia arriba la hace más alta.
     final ficha = find.byWidgetPredicate((w) => w is Divisor && !w.horizontal).last;

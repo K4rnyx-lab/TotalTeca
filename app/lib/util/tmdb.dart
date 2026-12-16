@@ -95,26 +95,137 @@ class BusquedaTmdb {
   final bool claveNoValida;
 }
 
-/// Busca películas por título (y año, si se da). Nunca lanza.
+/// Título sin acentos ni signos, en minúsculas y con un espacio entre palabras («El Señor de los Anillos:» →
+/// «el senor de los anillos»).
+String normalizarTitulo(String t) {
+  const de = 'áàäâãåéèëêíìïîóòöôõúùüûñçýÿ', a = 'aaaaaaeeeeiiiiooooouuuuncyy';
+  final b = StringBuffer();
+  for (final r in t.toLowerCase().runes) {
+    final c = String.fromCharCode(r);
+    final i = de.indexOf(c);
+    b.write(i >= 0 ? a[i] : (RegExp(r'[a-z0-9]').hasMatch(c) ? c : ' '));
+  }
+  return b.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
+/// Palabras de las etiquetas de los discos y de los nombres de archivo que no son del título.
+final _deEtiqueta = RegExp(
+  r'\b(?:(?:disco|disc|disk|dvd|cd|bd|vol|volumen|parte|part|cara|side)\s*\d+|edici[oó]n|especial|coleccionista|'
+  r'extendid[ao]|versi[oó]n|montaje|del director|director|remasterizad[ao]|pal|ntsc|regi[oó]n\s*\d*|'
+  r'2 discos|dos discos|\d+ discos)\b',
+  caseSensitive: false,
+);
+
+/// Otras formas de escribir [titulo] para buscarlo, de la más parecida a la que menos: las palabras pegadas
+/// separadas («BladeRunner», «Matrix2»), sin lo propio de las etiquetas («Disco 1», «Edición especial»…) y
+/// con menos palabras (las etiquetas de los DVD y los nombres de archivo no siempre lo llevan todo, o llevan
+/// de más). Las palabras pegadas en mayúsculas («BLADERUNNER») se prueban aparte, partidas en dos.
+List<String> variantesTitulo(String titulo) {
+  final out = <String>[];
+  void anadir(String t) {
+    final x = t.replaceAll(RegExp(r'\s+'), ' ').replaceAll(RegExp(r'^[\s\-–—:,]+|[\s\-–—:,]+$'), '').trim();
+    if (x.isEmpty || out.any((o) => normalizarTitulo(o) == normalizarTitulo(x))) return;
+    out.add(x);
+  }
+
+  anadir(titulo);
+  final separado = titulo
+      .replaceAllMapped(RegExp(r'([a-záéíóúñ])([A-ZÁÉÍÓÚÑ])'), (m) => '${m[1]} ${m[2]}')
+      .replaceAllMapped(RegExp(r'([A-Za-zÁÉÍÓÚÑáéíóúñ])(\d)'), (m) => '${m[1]} ${m[2]}')
+      .replaceAllMapped(RegExp(r'(\d)([A-Za-zÁÉÍÓÚÑáéíóúñ])'), (m) => '${m[1]} ${m[2]}')
+      .replaceAll(RegExp(r'[_.+&]'), ' ');
+  anadir(separado);
+  final limpio = separado.replaceAll(_deEtiqueta, ' ');
+  anadir(limpio);
+  // Con menos palabras: primero quitando del final, luego del principio (sin quedarse en palabras sueltas
+  // muy cortas, que darían cualquier cosa).
+  final palabras = limpio.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  bool sirve(List<String> ws) => ws.join().replaceAll(RegExp(r'[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]'), '').length >= 4;
+  for (var k = palabras.length - 1; k >= 1; k--) {
+    if (sirve(palabras.sublist(0, k))) anadir(palabras.sublist(0, k).join(' '));
+  }
+  for (var k = palabras.length - 1; k >= 1; k--) {
+    if (sirve(palabras.sublist(palabras.length - k))) anadir(palabras.sublist(palabras.length - k).join(' '));
+  }
+  return out;
+}
+
+/// Puntos de parecido de [p] con lo buscado: cuántas palabras de [consulta] están en su título (en cualquier
+/// orden), si el título sin espacios es lo buscado sin espacios («BLADERUNNER» = «Blade Runner») y si el año
+/// coincide.
+int parecidoTmdb(PeliculaTmdb p, String consulta, String anio) {
+  final q = normalizarTitulo(consulta);
+  if (q.isEmpty) return 0;
+  var puntos = 0;
+  for (final t in {normalizarTitulo(p.titulo), normalizarTitulo(p.tituloOriginal)}) {
+    final palabras = t.split(' ').toSet();
+    final buscadas = q.split(' ');
+    var n = 0;
+    for (final w in buscadas) {
+      if (palabras.contains(w)) n++;
+    }
+    var x = buscadas.isEmpty ? 0 : (n * 10 ~/ buscadas.length);
+    if (t.replaceAll(' ', '') == q.replaceAll(' ', '')) x += 20;
+    if (x > puntos) puntos = x;
+  }
+  if (anio.isNotEmpty && p.anio == anio) puntos += 5;
+  return puntos;
+}
+
+/// Hasta cuántas peticiones hace una búsqueda probando otras formas del título.
+const _maxPeticionesBusqueda = 16;
+
+/// Busca películas por título (y año, si se da). Si no sale nada, prueba otras formas del título
+/// ([variantesTitulo] y las palabras pegadas partidas en dos) y ordena lo que sale por parecido con lo escrito
+/// (las palabras pueden ir en otro orden). Nunca lanza.
 Future<BusquedaTmdb> buscarPeliculas(String titulo, String anio, String token) async {
   if (titulo.trim().isEmpty) return const BusquedaTmdb([], problema: 'Escribe el título de la película.');
+  final conAnio = RegExp(r'^\d{4}$').hasMatch(anio.trim()) ? anio.trim() : '';
+  var peticiones = 0;
   try {
-    Future<Map<String, dynamic>> pedir(bool conAnio) => _pedirJson('/3/search/movie', {
-      'query': titulo.trim(),
-      if (conAnio && RegExp(r'^\d{4}$').hasMatch(anio.trim())) 'year': anio.trim(),
-      'language': 'es-ES',
-      'include_adult': 'false',
-    }, token);
-    var j = await pedir(true);
-    // Con el año puede no salir (el del archivo no siempre es el del estreno): se prueba sin él.
-    if ((j['results'] as List? ?? const []).isEmpty && anio.trim().isNotEmpty) j = await pedir(false);
-    final l = [for (final r in (j['results'] as List? ?? const []).whereType<Map>()) PeliculaTmdb.desdeJson(r)];
-    return BusquedaTmdb(
-      l,
-      total: (j['total_results'] as num?)?.toInt() ?? l.length,
-      problema: l.isEmpty
-          ? 'TMDb no tiene ninguna película con ese título. Prueba con menos palabras o con el título original.'
-          : '',
+    Future<Map<String, dynamic>> pedir(String q, bool usarAnio) {
+      peticiones++;
+      return _pedirJson('/3/search/movie', {
+        'query': q,
+        if (usarAnio && conAnio.isNotEmpty) 'year': conAnio,
+        'language': 'es-ES',
+        'include_adult': 'false',
+      }, token);
+    }
+
+    List<PeliculaTmdb> lista(Map<String, dynamic> j) => [
+      for (final r in (j['results'] as List? ?? const []).whereType<Map>()) PeliculaTmdb.desdeJson(r),
+    ];
+
+    BusquedaTmdb resultado(Map<String, dynamic> j, String consulta) {
+      final l = lista(j);
+      // Por parecido con lo buscado; a igual parecido, en el orden de TMDb.
+      final orden = [for (var i = 0; i < l.length; i++) (i, l[i], parecidoTmdb(l[i], consulta, conAnio))];
+      orden.sort((a, b) => b.$3 != a.$3 ? b.$3 - a.$3 : a.$1 - b.$1);
+      return BusquedaTmdb([for (final x in orden) x.$2], total: (j['total_results'] as num?)?.toInt() ?? l.length);
+    }
+
+    final variantes = variantesTitulo(titulo.trim());
+    for (var i = 0; i < variantes.length && peticiones < _maxPeticionesBusqueda; i++) {
+      final q = variantes[i];
+      var j = await pedir(q, true);
+      // Con el año puede no salir (el del archivo no siempre es el del estreno): se prueba sin él.
+      if (lista(j).isEmpty && conAnio.isNotEmpty) j = await pedir(q, false);
+      if (lista(j).isNotEmpty) return resultado(j, titulo);
+    }
+    // Una sola palabra larga («BLADERUNNER»): partida en dos por cada sitio, hasta dar con una película
+    // cuyo título, sin espacios, sea esa palabra.
+    final pegada = normalizarTitulo(titulo).replaceAll(' ', '');
+    if (!normalizarTitulo(titulo).contains(' ') && pegada.length >= 6) {
+      for (var k = 3; k <= pegada.length - 3 && peticiones < _maxPeticionesBusqueda; k++) {
+        final j = await pedir('${pegada.substring(0, k)} ${pegada.substring(k)}', false);
+        final l = lista(j);
+        if (l.any((p) => parecidoTmdb(p, titulo, '') >= 20)) return resultado(j, titulo);
+      }
+    }
+    return const BusquedaTmdb(
+      [],
+      problema: 'TMDb no tiene ninguna película con ese título. Prueba con menos palabras o con el título original.',
     );
   } on ClaveTmdbNoValida {
     return const BusquedaTmdb([], claveNoValida: true, problema: 'TMDb no acepta la clave.');

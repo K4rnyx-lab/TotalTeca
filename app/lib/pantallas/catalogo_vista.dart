@@ -48,12 +48,6 @@ class _VistaCatalogoState extends State<VistaCatalogo> {
     _ajustes.guardar();
   }
 
-  void _restaurarPanel(String clave) {
-    _ajustes.paneles.remove(clave);
-    _ajustes.guardar();
-    setState(() => _altoUnidades = _altoFicha = null);
-  }
-
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -86,7 +80,6 @@ class _VistaCatalogoState extends State<VistaCatalogo> {
               alArrastrar: (d) =>
                   setState(() => _altoUnidades = ((_altoUnidades ?? altoUnidades) - d).clamp(0.0, maxUnidades)),
               alSoltar: () => _guardarPanel('catalogo_unidades', _altoUnidades),
-              alRestaurar: () => _restaurarPanel('catalogo_unidades'),
             ),
             PanelUnidades(estado: widget.estado, altoMaximo: altoUnidades, claveLista: _claveListaUnidades),
           ],
@@ -103,7 +96,6 @@ class _VistaCatalogoState extends State<VistaCatalogo> {
                 alEmpezar: () => _altoFicha = altoFicha,
                 alArrastrar: (d) => setState(() => _altoFicha = ((_altoFicha ?? altoFicha) - d).clamp(0.0, maxFicha)),
                 alSoltar: () => _guardarPanel('catalogo_ficha', _altoFicha),
-                alRestaurar: () => _restaurarPanel('catalogo_ficha'),
               ),
               // Muy baja no cabe nada útil: se oculta, pero el separador sigue para volver a subirla.
               if (altoFicha >= 50)
@@ -419,6 +411,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
   @override
   void dispose() {
     _desplegar?.cancel();
+    _sobreAviso.dispose();
     _scroll.dispose();
     _scrollLados.dispose();
     _foco.dispose();
@@ -743,6 +736,24 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     return (w + 4).clamp(40.0, 1200.0);
   }
 
+  /// Anchos justos ya medidos de las columnas sin ancho elegido, con la huella de lo que había escrito.
+  final _anchosMedidos = <String, (int, double)>{};
+
+  /// [_anchoJustoArbol] sin volver a medir fila a fila si lo escrito en la columna no ha cambiado (se pedía
+  /// en cada redibujo, y con miles de unidades se notaba).
+  double _anchoAuto(BuildContext context, String id, List<_FilaArbol> filas) {
+    final huella = Object.hash(
+      Object.hashAll([for (final f in filas) f.datos[id]]),
+      DefaultTextStyle.of(context).style,
+      MediaQuery.textScalerOf(context),
+    );
+    final ya = _anchosMedidos[id];
+    if (ya != null && ya.$1 == huella) return ya.$2;
+    final w = _anchoJustoArbol(context, id, filas);
+    _anchosMedidos[id] = (huella, w);
+    return w;
+  }
+
   void _anchoColumna(String id, double? w) {
     setState(() {
       if (w == null) {
@@ -769,8 +780,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
         if (a.columnasArbol.contains(c.id)) c,
     ];
     final anchos = {
-      for (final c in cols)
-        c.id: a.anchosColumnas['a.${c.id}'] ?? math.min(170.0, _anchoJustoArbol(context, c.id, filas)),
+      for (final c in cols) c.id: a.anchosColumnas['a.${c.id}'] ?? math.min(170.0, _anchoAuto(context, c.id, filas)),
     };
     final datos = anchos.values.fold<double>(0, (s, w) => s + w);
     final anchoNombre = a.anchosColumnas['a.nombre'] ?? math.max(150.0, anchoPanel - datos - 8);
@@ -847,7 +857,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                   expanded: f.tieneHijos ? abierto : null,
                   label: '${clase(f.nodo, f.sesion)}: ${f.texto}',
                   child: AyudaRaton(
-                    mensaje: ayudaNodo(f.sesion, f.nodo),
+                    mensajeDe: () => ayudaNodo(f.sesion, f.nodo),
                     child: Material(
                       color: marcada
                           ? cs.tertiaryContainer
@@ -986,8 +996,11 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     );
   }
 
-  /// Fila sobre la que se está arrastrando algo y dónde se soltaría.
-  (String, Zona)? _sobre;
+  /// Fila sobre la que se está arrastrando algo y dónde se soltaría. Al cambiar solo se redibujan las filas
+  /// que lo miran, no el árbol entero (con miles de unidades, arrastrar iba a tirones; n257, punto 5).
+  final _sobreAviso = ValueNotifier<(String, Zona)?>(null);
+  (String, Zona)? get _sobre => _sobreAviso.value;
+  set _sobre((String, Zona)? v) => _sobreAviso.value = v;
 
   /// Altura del ratón dentro de la última fila por la que pasó lo arrastrado.
   double? _ultimaY;
@@ -1082,11 +1095,11 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
               }
             });
           }
-          if (nuevo != _sobre && (nuevo != null || _sobre?.$1 == f.id)) setState(() => _sobre = nuevo);
+          if (nuevo != _sobre && (nuevo != null || _sobre?.$1 == f.id)) _sobre = nuevo;
         },
         onLeave: (_) {
           if (_desplegarFila == f.id) _cancelarDespliegue();
-          if (_sobre?.$1 == f.id) setState(() => _sobre = null);
+          if (_sobre?.$1 == f.id) _sobre = null;
         },
         onAcceptWithDetails: (d) {
           // Mayús se mira al soltar (pudo pulsarse o soltarse sin mover el ratón).
@@ -1096,27 +1109,31 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
               ? null
               : zonaPermitida(d.data, f.sesion, f.nodo, f.enGrupo, _zonaDe(y, mover), mover: mover);
           _cancelarDespliegue();
-          setState(() => _sobre = null);
+          _sobre = null;
           _ultimaY = null;
           if (z != null) soltar(context, e, d.data, f.sesion, f.nodo, f.enGrupo, z);
         },
-        builder: (_, _, _) {
-          final z = _sobre?.$1 == f.id ? _sobre!.$2 : null;
-          if (z == null) return fila;
-          final linea = BorderSide(color: cs.primary, width: 2.5);
-          return Container(
-            foregroundDecoration: switch (z) {
-              Zona.dentro => BoxDecoration(
-                color: cs.primary.withValues(alpha: 0.12),
-                border: Border.all(color: cs.primary, width: 1.5),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              Zona.antes => BoxDecoration(border: Border(top: linea)),
-              Zona.despues => BoxDecoration(border: Border(bottom: linea)),
-            },
-            child: fila,
-          );
-        },
+        builder: (_, _, _) => ValueListenableBuilder(
+          valueListenable: _sobreAviso,
+          child: fila,
+          builder: (_, sobre, fila) {
+            final z = sobre?.$1 == f.id ? sobre!.$2 : null;
+            if (z == null) return fila!;
+            final linea = BorderSide(color: cs.primary, width: 2.5);
+            return Container(
+              foregroundDecoration: switch (z) {
+                Zona.dentro => BoxDecoration(
+                  color: cs.primary.withValues(alpha: 0.12),
+                  border: Border.all(color: cs.primary, width: 1.5),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                Zona.antes => BoxDecoration(border: Border(top: linea)),
+                Zona.despues => BoxDecoration(border: Border(bottom: linea)),
+              },
+              child: fila,
+            );
+          },
+        ),
       ),
     );
     return destino;

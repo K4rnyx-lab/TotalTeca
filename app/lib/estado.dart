@@ -590,7 +590,17 @@ class SesionCatalogo {
     _contenido.clear();
   }
 
-  Map<int, Unidad> get _unidadesPorId => {for (final u in unidades) u.id: u};
+  /// Las unidades por su id. Se rehace solo cuando cambia la lista (antes, cada [unidad] recorría todas, y
+  /// el árbol la pide muchas veces en cada redibujo).
+  Map<int, Unidad> get _unidadesPorId {
+    final ya = _porId;
+    if (ya != null && identical(_porIdDe, unidades) && ya.length == unidades.length) return ya;
+    _porIdDe = unidades;
+    return _porId = {for (final u in unidades) u.id: u};
+  }
+
+  Map<int, Unidad>? _porId;
+  List<Unidad>? _porIdDe;
   Unidad? unidad(int id) => _unidadesPorId[id];
   Etiqueta? etiqueta(int id) {
     for (final t in etiquetas) {

@@ -365,12 +365,13 @@ class Catalogo {
   /// catálogos y de sesiones rápidas, sus diarios y su deshacer; en Windows, al salir del programa no da
   /// tiempo a borrarlas). Lo que esté en uso (otra copia del programa abierta) Windows no deja borrarlo y
   /// se deja; se mira cada copia junto con sus archivos (-wal, -shm, .deshacer): si la principal no se puede
-  /// borrar, no se toca ninguno. Las copias de trabajo normales de menos de una hora también se dejan
-  /// (otra copia del programa podría estar preparándolas).
+  /// borrar, no se toca ninguno. Las copias de trabajo normales de menos de dos minutos también se dejan
+  /// (otra copia del programa podría estar preparándolas). Antes era una hora, y al cerrar y abrir el
+  /// programa varias veces seguidas se iban juntando copias del mismo catálogo (n257, punto 4).
   static void borrarRapidasViejas() => limpiarTemporales();
 
   /// Ver [borrarRapidasViejas]. [carpeta] solo para las pruebas. Devuelve cuántos archivos borró.
-  static int limpiarTemporales({String? carpeta, Duration margen = const Duration(hours: 1)}) {
+  static int limpiarTemporales({String? carpeta, Duration margen = const Duration(minutes: 2)}) {
     var borrados = 0;
     try {
       final dir = Directory(carpeta ?? p.join(Directory.systemTemp.path, 'TotalTeca'));

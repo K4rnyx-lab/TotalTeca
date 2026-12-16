@@ -9,11 +9,16 @@ import 'package:material_ui/material_ui.dart';
 class AyudaRaton extends StatefulWidget {
   const AyudaRaton({
     super.key,
-    required this.mensaje,
+    this.mensaje = '',
+    this.mensajeDe,
     required this.child,
     this.espera = const Duration(milliseconds: 700),
   });
   final String mensaje;
+
+  /// En vez de [mensaje]: lo calcula solo cuando va a salir (para textos que cuestan, como los del árbol,
+  /// que si no se calculaban para cada fila en cada redibujo).
+  final String Function()? mensajeDe;
   final Widget child;
   final Duration espera;
 
@@ -30,6 +35,8 @@ class _AyudaRatonState extends State<AyudaRaton> {
   Timer? _espera, _fin;
   OverlayEntry? _entrada;
   Offset _pos = Offset.zero;
+  String _texto = '';
+  String _calcular() => widget.mensajeDe?.call() ?? widget.mensaje;
 
   /// Como en Windows, cualquier tecla (Esc incluida) quita el recuadro; la tecla sigue haciendo lo suyo.
   bool _tecla(KeyEvent ev) {
@@ -45,7 +52,9 @@ class _AyudaRatonState extends State<AyudaRaton> {
   }
 
   void _mostrar() {
-    if (!mounted || widget.mensaje.isEmpty) return;
+    if (!mounted) return;
+    _texto = _calcular();
+    if (_texto.isEmpty) return;
     final overlay = Overlay.maybeOf(context);
     if (overlay == null) return;
     final caja = overlay.context.findRenderObject() as RenderBox?;
@@ -66,7 +75,7 @@ class _AyudaRatonState extends State<AyudaRaton> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                   child: Text(
-                    widget.mensaje,
+                    _texto,
                     style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onInverseSurface),
                   ),
                 ),
@@ -92,7 +101,12 @@ class _AyudaRatonState extends State<AyudaRaton> {
   @override
   void didUpdateWidget(AyudaRaton old) {
     super.didUpdateWidget(old);
-    if (old.mensaje != widget.mensaje) _entrada?.markNeedsBuild();
+    if (_entrada == null) return;
+    final nuevo = _calcular();
+    if (nuevo != _texto) {
+      _texto = nuevo;
+      _entrada?.markNeedsBuild();
+    }
   }
 
   @override
