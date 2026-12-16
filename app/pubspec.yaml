@@ -71,6 +71,7 @@ flutter:
     - assets/ayuda/
     - assets/ayuda/capturas/
     - assets/emoji/
+    - assets/logos/
     - assets/tutorial/
 
   # To add assets to your application, add an assets section, like this:

@@ -268,7 +268,7 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
               child: Row(
                 children: [
-                  const LogoTmdb(alto: 14),
+                  const LogoTmdb(alto: 12),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(

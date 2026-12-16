@@ -6,6 +6,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -647,24 +648,23 @@ class _CreditoTmdb extends StatelessWidget {
   }
 }
 
-/// Marca de TMDb («TMDB» en sus colores). Para la 1.1 se cambiará por el logotipo oficial de su página de logotipos
-/// (themoviedb.org/about/logos-attribution), que piden sus condiciones.
+/// Logotipo oficial de TMDb («Alt short (blue)» de themoviedb.org/about/logos-attribution, como piden sus
+/// condiciones), en assets/logos/tmdb.svg.
 class LogoTmdb extends StatelessWidget {
-  const LogoTmdb({super.key, this.alto = 18});
+  const LogoTmdb({super.key, this.alto = 16});
   final double alto;
 
+  /// Proporción del logotipo oficial («Alt short (blue)», 273,42 × 35,52).
+  static const proporcion = 273.42 / 35.52;
+
   @override
-  Widget build(BuildContext context) => Container(
-    height: alto,
-    padding: const EdgeInsets.symmetric(horizontal: 6),
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(alto / 2),
-      gradient: const LinearGradient(colors: [Color(0xFF90CEA1), Color(0xFF3CBEC9), Color(0xFF00B3E5)]),
-    ),
-    child: Text(
-      'TMDB',
-      style: TextStyle(color: const Color(0xFF0D253F), fontWeight: FontWeight.w900, fontSize: alto * 0.62, height: 1),
+  Widget build(BuildContext context) => Semantics(
+    label: 'TMDB',
+    child: SvgPicture.asset(
+      'assets/logos/tmdb.svg',
+      height: alto,
+      width: alto * proporcion,
+      excludeFromSemantics: true,
     ),
   );
 }

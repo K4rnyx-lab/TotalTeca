@@ -399,4 +399,8 @@ orden por `parecidoTmdb`). Menús según el tipo: CD de audio → MusicBrainz; D
 carpeta con vídeos o archivo de vídeo → TMDb; también en la Consulta rápida. Clave: secreto TMDB_TOKEN de GitHub
 (cuenta «TotalTeca» del usuario en TMDb, uso personal/no comercial) → `--dart-define`; si falta o da 401, se pide y se
 guarda en ajustes `tmdb_token` (menú de opciones «Clave de TMDb (películas)…»). Mención de TMDb en la ventana y en la ayuda;
-`LogoTmdb` es provisional: cambiarlo por el logotipo oficial antes de publicar la 1.1.
+`LogoTmdb` = logotipo oficial «Alt short (blue)» (assets/logos/tmdb.svg, mandado por el usuario el 16/12/2026).
+SIGUIENTE SESIÓN (pedido por el usuario el 16/12/2026, noche): LO PRIMERO, cuando esté en el PC, pedirle y guiarle paso
+a paso para «Exportar a CD Bank»: crear las unidades de prueba (pendrives UNIDAD1 y UNIDAD2) y crear en CD Bank, desde
+cero, el .cba de muestra (con préstamos y comentarios). Luego: rehacer ayuda/capturas/manual y compilar la n258 (lista
+«Arreglos de la n257» al final de docs/pruebas-portable.md).
