@@ -186,6 +186,25 @@ void main() {
     );
   });
 
+  // Pedido por el usuario (n257): solo cuentan las palabras que dicen algo (sustantivos, adjetivos…), no
+  // artículos, preposiciones ni conjunciones.
+  test('artículos y preposiciones no cuentan', () {
+    expect(palabrasClave('El Señor de los Anillos'), ['senor', 'anillos']);
+    expect(palabrasClave('The Lord of the Rings'), ['lord', 'rings']);
+    expect(palabrasClave('No es país para viejos'), ['no', 'es', 'pais', 'viejos']);
+    const p = PeliculaTmdb(id: 1, titulo: 'El señor de los anillos', tituloOriginal: '', fecha: '');
+    const otra = PeliculaTmdb(id: 2, titulo: 'El regreso de los muertos', tituloOriginal: '', fecha: '');
+    // «el», «de», «los» coinciden en las dos, pero solo cuenta «anillos».
+    expect(parecidoTmdb(p, 'Los anillos', ''), greaterThan(parecidoTmdb(otra, 'Los anillos', '')));
+    expect(parecidoTmdb(otra, 'Los anillos', ''), 0);
+    // Variantes: solo con las palabras que dicen algo, y sin trozos que acaben o empiecen en «de», «los»…
+    final v = variantesTitulo('El Señor de los Anillos Cine');
+    expect(v, contains('Señor Anillos Cine'));
+    expect(v, contains('El Señor de los Anillos'));
+    expect(v.where((x) => RegExp(r'\b(de|los|el)$', caseSensitive: false).hasMatch(x)), isEmpty);
+    expect(v.where((x) => palabrasClave(x).isEmpty), isEmpty);
+  });
+
   testWidgets('DVD del catálogo: menú, búsqueda con la clave pedida y ficha (solo consulta)', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);

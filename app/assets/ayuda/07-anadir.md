@@ -125,7 +125,7 @@ En cada sitio sale solo lo que toca: MusicBrainz en la música (CD de audio, car
 2. Se abre la búsqueda con **Título** «El Padrino» y **Año** «1972»: TotalTeca quita del nombre lo que no es del título (calidad, origen, códecs, idiomas…). Corrígelos si hace falta y pulsa **Buscar**. El año ayuda, pero no hace falta.
 3. Salen las películas que coinciden, con su póster y su título original, primero las más parecidas a lo escrito (aunque las palabras vayan en otro orden) y del mismo año. Haz clic en la tuya y pulsa **Siguiente** (o doble clic).
 
-   Si con el título tal cual no sale nada, TotalTeca prueba solo otras formas: separa las palabras pegadas («BLADERUNNER», «MatrixReloaded»), quita lo propio de las etiquetas («Disco 1», «Edición especial»…) y prueba con menos palabras. Si aun así no sale, escribe solo una o dos palabras del título, o el título original.
+   Si con el título tal cual no sale nada, TotalTeca prueba solo otras formas: separa las palabras pegadas («BLADERUNNER», «MatrixReloaded»), quita lo propio de las etiquetas («Disco 1», «Edición especial»…), busca solo con las palabras que dicen algo (sin artículos ni preposiciones como «el», «de», «los», «the»…) y prueba con menos palabras. Para decidir qué película se parece más, tampoco cuentan esas palabras. Si aun así no sale, escribe solo una o dos palabras del título, o el título original.
 4. Ves todos sus datos. Puedes seleccionar texto y copiarlo con Ctrl+C, y tienes:
    - **Exportar**: todos los datos en Word, Excel, etc. (con el póster dentro en Word, LibreOffice Writer, RTF y página web) o **Copiar todo**;
    - **Guardar el póster…**: en su tamaño original, como JPG.

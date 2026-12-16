@@ -108,6 +108,19 @@ String normalizarTitulo(String t) {
   return b.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
+/// Palabras que no dicen de qué película se trata (artículos, preposiciones, conjunciones… en castellano,
+/// inglés, catalán, francés, italiano y portugués): no cuentan para el parecido ni se busca solo con ellas.
+const palabrasVacias = {
+  'el', 'la', 'los', 'las', 'lo', 'un', 'una', 'unos', 'unas', 'de', 'del', 'al', 'a', 'en', 'y', 'e', 'o', 'u', //
+  'con', 'por', 'para', 'sin', 'sobre', 'entre', 'hacia', 'desde', 'hasta', 'que', 'su', 'sus', 'mi', 'tu', //
+  'the', 'an', 'of', 'and', 'or', 'in', 'on', 'at', 'to', 'for', 'from', 'with', 'by', 'into', //
+  'els', 'les', 'i', 'amb', 'le', 'des', 'du', 'et', 'il', 'gli', 'di', 'da', 'dos', 'das', 'na', //
+};
+
+/// Las palabras de [titulo] que sí dicen algo (sin [palabrasVacias]), ya normalizadas.
+List<String> palabrasClave(String titulo) =>
+    normalizarTitulo(titulo).split(' ').where((w) => w.isNotEmpty && !palabrasVacias.contains(w)).toList();
+
 /// Palabras de las etiquetas de los discos y de los nombres de archivo que no son del título.
 final _deEtiqueta = RegExp(
   r'\b(?:(?:disco|disc|disk|dvd|cd|bd|vol|volumen|parte|part|cara|side)\s*\d+|edici[oó]n|especial|coleccionista|'
@@ -140,12 +153,33 @@ List<String> variantesTitulo(String titulo) {
   // Con menos palabras: primero quitando del final, luego del principio (sin quedarse en palabras sueltas
   // muy cortas, que darían cualquier cosa).
   final palabras = limpio.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-  bool sirve(List<String> ws) => ws.join().replaceAll(RegExp(r'[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]'), '').length >= 4;
+  // Solo las palabras que dicen algo («El señor de los anillos» → «señor anillos»).
+  final clave = [
+    for (final w in palabras)
+      if (!palabrasVacias.contains(normalizarTitulo(w))) w,
+  ];
+  if (clave.length > 1 && clave.length < palabras.length) anadir(clave.join(' '));
+  // Un trozo sirve si tiene alguna palabra que diga algo y no es demasiado corto; los artículos o
+  // preposiciones que se queden en los bordes («El señor de») se quitan.
+  bool sirve(List<String> ws) => palabrasClave(ws.join(' ')).join().length >= 4;
+  bool vacia(String w) => palabrasVacias.contains(normalizarTitulo(w));
+  // Quitando del final, el principio se deja tal cual («El señor de los anillos»), pero no se acaba en
+  // «de», «los»…; quitando del principio, no se empieza por ellas.
   for (var k = palabras.length - 1; k >= 1; k--) {
-    if (sirve(palabras.sublist(0, k))) anadir(palabras.sublist(0, k).join(' '));
+    var b = k;
+    while (b > 0 && vacia(palabras[b - 1])) {
+      b--;
+    }
+    final ws = palabras.sublist(0, b);
+    if (sirve(ws)) anadir(ws.join(' '));
   }
   for (var k = palabras.length - 1; k >= 1; k--) {
-    if (sirve(palabras.sublist(palabras.length - k))) anadir(palabras.sublist(palabras.length - k).join(' '));
+    var a = palabras.length - k;
+    while (a < palabras.length && vacia(palabras[a])) {
+      a++;
+    }
+    final ws = palabras.sublist(a);
+    if (sirve(ws)) anadir(ws.join(' '));
   }
   return out;
 }
@@ -156,10 +190,12 @@ List<String> variantesTitulo(String titulo) {
 int parecidoTmdb(PeliculaTmdb p, String consulta, String anio) {
   final q = normalizarTitulo(consulta);
   if (q.isEmpty) return 0;
+  // Solo cuentan las palabras que dicen algo (no «el», «de», «the»…); si no hay ninguna, todas.
+  final clave = palabrasClave(consulta);
+  final buscadas = clave.isEmpty ? q.split(' ') : clave;
   var puntos = 0;
   for (final t in {normalizarTitulo(p.titulo), normalizarTitulo(p.tituloOriginal)}) {
     final palabras = t.split(' ').toSet();
-    final buscadas = q.split(' ');
     var n = 0;
     for (final w in buscadas) {
       if (palabras.contains(w)) n++;

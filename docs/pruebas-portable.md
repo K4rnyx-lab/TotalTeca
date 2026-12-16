@@ -1134,6 +1134,7 @@ resultados completos de cada tanda (los cambios se suben con [skip ci]).
    - botón derecho en la carpeta del álbum → comparar: cada disco con los archivos de su carpeta;
    - botón derecho en la carpeta de un solo disco: artista y álbum salen de la carpeta de fuera y se marca solo ese disco.
 8. TMDb con etiquetas raras: prueba con palabras pegadas («BLADERUNNER»), con «Disco 1» o «Edición especial» de más,
-   con palabras de más o en otro orden. Salen primero las películas más parecidas.
+   con palabras de más o en otro orden. Salen primero las películas más parecidas. Los artículos, preposiciones y
+   palabras parecidas («el», «de», «los», «the»…) no cuentan: «Los anillos» encuentra «El señor de los anillos».
 9. TMDb en un DVD del catálogo: en los datos de la película ya no está **Guardar en el catálogo** (solo consulta: la
    unidad no cambia).
