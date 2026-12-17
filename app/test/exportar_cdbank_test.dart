@@ -1,0 +1,53 @@
+// «Exportar a CD Bank»: importar la muestra hecha en CD Bank (../core/tests/cdbank/muestra.cba), exportarla
+// y volver a importarla; préstamos «Me lo prestaron».
+//   TOTALTECA_LIB=../build/libtotalteca.so flutter test test/exportar_cdbank_test.dart
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:totalteca/nucleo/catalogo.dart';
+import 'package:totalteca/nucleo/modelos.dart';
+import 'package:totalteca/pantallas/exportar_cdbank.dart';
+
+void main() {
+  late Directory dir;
+  setUp(() => dir = Directory.systemTemp.createTempSync('tt_cdbank_'));
+  tearDown(() => dir.deleteSync(recursive: true));
+  final muestra = p.join('..', 'core', 'tests', 'cdbank', 'muestra.cba');
+
+  test('nombre del archivo: «Nombre (CDBANK).cba»', () {
+    expect(nombreCdBank(r'C:\Catálogos\Mis discos.tteca'.replaceAll(r'\', '/')), 'Mis discos (CDBANK).cba');
+  });
+
+  test('importar la muestra, exportarla y volver a importarla', () async {
+    final a = await Catalogo.abrir(p.join(dir.path, 'a.tteca'));
+    final ri = await a.importarCdBank(muestra);
+    expect((ri.grupos, ri.unidades, ri.alias, ri.personas, ri.prestamos), (3, 2, 2, 1, 2));
+    final todos = a.prestamos(ConsultaPrestamos.todos);
+    expect(todos.where((x) => x.meLoPrestaron).map((x) => x.nombreUnidad), ['UNIDAD1']);
+    expect(todos.where((x) => !x.meLoPrestaron).map((x) => x.nombreUnidad), ['UNIDAD2']);
+
+    final cba = p.join(dir.path, 'a (CDBANK).cba');
+    final re = await a.exportarCdBank(cba);
+    expect((re.grupos, re.unidades, re.carpetas, re.archivos), (3, 2, 8, 9));
+    expect((re.alias, re.personas, re.prestamos, re.ubicaciones, re.ejemplares), (2, 1, 2, 1, 1));
+    expect(re.perdidos.values.every((v) => v == 0), isTrue);
+    a.cerrar();
+
+    final b = await Catalogo.abrir(p.join(dir.path, 'b.tteca'));
+    final rb = await b.importarCdBank(cba);
+    expect((rb.grupos, rb.unidades, rb.carpetas, rb.archivos, rb.conDiferencias), (3, 2, 8, 9, 0));
+    expect(b.prestamos(ConsultaPrestamos.todos).where((x) => x.meLoPrestaron).length, 1);
+    b.cerrar();
+  });
+
+  test('cambiar el tipo de préstamo', () async {
+    final c = await Catalogo.abrir(p.join(dir.path, 'c.tteca'));
+    await c.importarCdBank(muestra);
+    final x = c.prestamos(ConsultaPrestamos.activos).single;
+    expect(x.meLoPrestaron, isFalse);
+    c.tipoPrestamo(x.id, meLoPrestaron: true);
+    expect(c.prestamos(ConsultaPrestamos.activos).single.meLoPrestaron, isTrue);
+    c.cerrar();
+  });
+}

@@ -15,6 +15,7 @@ import 'divisor.dart';
 import 'logo.dart';
 import 'panel_unidades.dart';
 import 'emoji.dart';
+import 'exportar_cdbank.dart';
 import 'tutorial.dart';
 
 class Inicio extends StatelessWidget {
@@ -285,6 +286,13 @@ class Inicio extends StatelessWidget {
                         onPressed: verTutorial,
                         icon: const Icono(Icons.tour_outlined, size: 18),
                         label: const Text('Ver el tutorial'),
+                      ),
+                      // Cada catálogo elegido, a su propio archivo de CD Bank (solo desde Inicio, pedido por el usuario).
+                      TextButton.icon(
+                        style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                        onPressed: estado.tarea != null ? null : () => exportarACdBank(context, estado),
+                        icon: const Icono(Icons.upload_outlined, size: 18),
+                        label: const Text('Exportar a CD Bank…'),
                       ),
                     ],
                   ),

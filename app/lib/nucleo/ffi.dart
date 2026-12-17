@@ -268,6 +268,8 @@ class Nucleo {
       redo = l.lookupFunction<JsonC, JsonC>('tt_redo'),
       undoState = l.lookupFunction<JsonC, JsonC>('tt_undo_state'),
       importCdbank = l.lookupFunction<JsonPathC, JsonPathC>('tt_import_cdbank'),
+      exportCdbank = l.lookupFunction<JsonPathC, JsonPathC>('tt_export_cdbank'),
+      loanSetDirection = l.lookupFunction<DelGroupC, DelGroupD>('tt_loan_set_direction'),
       scanPlan = l.lookupFunction<JsonPath2C, JsonPath2C>('tt_scan_plan_ex'),
       volumeOf = l.lookupFunction<OpenVolC, OpenVolC>('tt_volume_of'),
       scanAdd = l.lookupFunction<ScanAddExC, ScanAddExD>('tt_scan_add_ex'),
@@ -356,6 +358,8 @@ class Nucleo {
   final Pointer<Utf8> Function(Pointer<TTCatalog>) redo;
   final Pointer<Utf8> Function(Pointer<TTCatalog>) undoState;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>) importCdbank;
+  final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>) exportCdbank;
+  final DelGroupD loanSetDirection;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>) scanPlan;
   final Pointer<Utf8> Function(Pointer<Utf8>) volumeOf;
   final ScanAddExD scanAdd;

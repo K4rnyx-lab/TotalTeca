@@ -373,7 +373,9 @@ List<PopupMenuEntry<VoidCallback>> _opcionesPrestamo(
     else
       _opcion(
         Icons.assignment_return_outlined,
-        'Devolver (prestada a ${prestada.nombrePersona})…',
+        prestada.meLoPrestaron
+            ? 'Devolver (me la prestó ${prestada.nombrePersona})…'
+            : 'Devolver (prestada a ${prestada.nombrePersona})…',
         libre ? () => devolverUnidad(context, e, u) : null,
       ),
     _opcion(

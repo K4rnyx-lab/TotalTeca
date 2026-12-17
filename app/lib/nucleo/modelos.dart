@@ -249,8 +249,42 @@ class ResultadoImportacion {
       carpetas = _i(j['folders']),
       archivos = _i(j['files']),
       bytes = _i(j['bytes']),
-      conDiferencias = _i(j['mismatches']);
-  final int grupos, unidades, carpetas, archivos, bytes, conDiferencias;
+      conDiferencias = _i(j['mismatches']),
+      alias = _i(j['aliases']),
+      personas = _i(j['borrowers']),
+      prestamos = _i(j['loans']);
+  final int grupos, unidades, carpetas, archivos, bytes, conDiferencias, alias, personas, prestamos;
+}
+
+/// Lo exportado a CD Bank (tt_export_cdbank) y lo que CD Bank no tiene.
+class ResultadoExportacionCdBank {
+  ResultadoExportacionCdBank.desdeJson(Map<String, dynamic> j)
+    : grupos = _i(j['groups']),
+      unidades = _i(j['units']),
+      carpetas = _i(j['folders']),
+      archivos = _i(j['files']),
+      alias = _i(j['aliases']),
+      personas = _i(j['borrowers']),
+      prestamos = _i(j['loans']),
+      ubicaciones = _i(j['locations']),
+      ejemplares = _i(j['specimens']),
+      perdidos = {
+        'Comentarios de carpetas y archivos': _i(j['lost_entry_comments']),
+        'Etiquetas': _i(j['lost_tags']),
+        'Valoraciones (estrellas)': _i(j['lost_ratings']),
+        'Datos de audio y vídeo': _i(j['lost_media']),
+        'Nombres alternativos de carpetas': _i(j['lost_folder_aliases']),
+        'Nombres alternativos de más (CD Bank muestra uno por archivo)': _i(j['lost_extra_aliases']),
+        'Nombres alternativos de unidades': _i(j['lost_unit_aliases']),
+        'Contacto y notas de las personas': _i(j['lost_borrower_contacts']),
+        'Descripciones de ubicaciones': _i(j['lost_location_descriptions']),
+        'Letras que CD Bank no tiene (salen como «?»)': _i(j['unmapped_chars']),
+        'Textos recortados al largo máximo de CD Bank': _i(j['truncated']),
+      };
+  final int grupos, unidades, carpetas, archivos, alias, personas, prestamos, ubicaciones, ejemplares;
+
+  /// Qué no pasa a CD Bank y cuántos (con cuántos = 0, nada).
+  final Map<String, int> perdidos;
 }
 
 /// Lo que pasaría al leer una ruta (tt_scan_plan), sin cambiar nada.
@@ -463,8 +497,12 @@ class Prestamo {
       devolverEl = _s(j['due_at']),
       devueltoEl = j['returned_at'] == null ? null : _s(j['returned_at']),
       notas = _s(j['notes']),
+      meLoPrestaron = _i(j['direction']) == 1,
       vencido = j['overdue'] == true;
   final int id, unidad, persona;
+
+  /// Me lo prestó la persona (en CD Bank, «de»); si no, lo presté yo.
+  final bool meLoPrestaron;
   final String nombreUnidad, nombrePersona, prestadoEl, devolverEl, notas;
 
   /// null = sigue prestado.

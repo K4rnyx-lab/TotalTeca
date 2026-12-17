@@ -28,7 +28,7 @@ const _tiposCatalogo = [
   XTypeGroup(label: 'Catálogos de TotalTeca (*.tteca)', extensions: extensionesCatalogo),
   tipoTodos,
 ];
-const _tipoCba = XTypeGroup(label: 'Catálogos de CD Bank (*.cba)', extensions: ['cba']);
+const tipoCba = XTypeGroup(label: 'Catálogos de CD Bank (*.cba)', extensions: ['cba']);
 
 Future<void> mostrarError(BuildContext context, Object e) => showDialog<void>(
   context: context,
@@ -233,12 +233,12 @@ Future<void> mostrarEnCarpeta(String ruta) async {
 /// Carpeta «Documentos» del usuario (o su carpeta personal si no existe).
 String? carpetaDocumentos() => carpetaDocumentosUsuario();
 
-const _tipoComprimido = XTypeGroup(label: 'Catálogo de TotalTeca (*.tteca)', extensions: ['tteca']);
+const tipoComprimido = XTypeGroup(label: 'Catálogo de TotalTeca (*.tteca)', extensions: ['tteca']);
 
 /// Dónde crear un catálogo nuevo (siempre .tteca, aunque se elija «Todos los archivos»).
 Future<String?> elegirDestinoCatalogo(String nombreSugerido, {String? carpeta, String boton = 'Crear'}) async {
   final r = await getSaveLocation(
-    acceptedTypeGroups: const [_tipoComprimido, tipoTodos],
+    acceptedTypeGroups: const [tipoComprimido, tipoTodos],
     initialDirectory: carpeta,
     suggestedName: p.basenameWithoutExtension(nombreSugerido),
     confirmButtonText: boton,
@@ -417,7 +417,7 @@ Future<bool> guardarCopiaConFecha(BuildContext context, EstadoApp estado, [Sesio
   }
   final propuesto = nombreCopiaConFecha(c.ruta, DateTime.now());
   final r = await getSaveLocation(
-    acceptedTypeGroups: const [_tipoComprimido, tipoTodos],
+    acceptedTypeGroups: const [tipoComprimido, tipoTodos],
     initialDirectory: Directory(p.dirname(propuesto)).existsSync() ? p.dirname(propuesto) : null,
     suggestedName: p.basename(propuesto),
     confirmButtonText: 'Guardar copia',
@@ -518,7 +518,7 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
   if (c == null) return;
   if (c.esTemporal) return guardarCatalogo(context, estado);
   final r = await getSaveLocation(
-    acceptedTypeGroups: const [_tipoComprimido, tipoTodos],
+    acceptedTypeGroups: const [tipoComprimido, tipoTodos],
     suggestedName: c.nombre,
     confirmButtonText: 'Guardar',
   );
@@ -558,7 +558,7 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
 }
 
 Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
-  final cba = await openFile(acceptedTypeGroups: const [_tipoCba, tipoTodos], confirmButtonText: 'Importar');
+  final cba = await openFile(acceptedTypeGroups: const [tipoCba, tipoTodos], confirmButtonText: 'Importar');
   if (cba == null || !context.mounted) return;
   // Lo normal es convertirlo en un catálogo nuevo de TotalTeca; también se puede añadir al abierto.
   var nuevo = true;
@@ -699,12 +699,15 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
       scrollable: true,
       icon: const Icono(Icons.check_circle_outline, color: Colors.green),
       title: const Text('Catálogo de CD Bank importado'),
-      content: _Tabla([
+      content: TablaDatos([
         ('Grupos', miles(res.grupos)),
         ('Unidades', miles(res.unidades)),
         ('Carpetas', miles(res.carpetas)),
         ('Archivos', miles(res.archivos)),
         ('Tamaño total', tamanoLegible(res.bytes)),
+        if (res.alias > 0) ('Nombres alternativos', miles(res.alias)),
+        if (res.personas > 0) ('Personas (préstamos)', miles(res.personas)),
+        if (res.prestamos > 0) ('Préstamos', miles(res.prestamos)),
         ('Guardado en', estado.catalogo?.ruta ?? c.ruta),
         if (res.conDiferencias > 0)
           (
@@ -1293,7 +1296,7 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
           final ancho = MediaQuery.sizeOf(context).width;
           final dos = ancho >= 1000;
           final izquierda = <Widget>[
-            _Tabla([
+            TablaDatos([
               ('Ruta', widget.ruta),
               if (plan.etiqueta.isNotEmpty) ('Etiqueta del volumen', plan.etiqueta),
               if (plan.serie.isNotEmpty) ('Número de serie', plan.serie),
@@ -1387,7 +1390,7 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                 ),
               if (cambios != null) ...[
                 const SizedBox(height: 8),
-                _Tabla([
+                TablaDatos([
                   ('Nuevos', miles(cambios.nuevos)),
                   ('Quitados', miles(cambios.quitados)),
                   ('Modificados', miles(cambios.modificados)),
@@ -1569,8 +1572,8 @@ class _Aviso extends StatelessWidget {
   );
 }
 
-class _Tabla extends StatelessWidget {
-  const _Tabla(this.filas);
+class TablaDatos extends StatelessWidget {
+  const TablaDatos(this.filas, {super.key});
   final List<(String, String)> filas;
   @override
   Widget build(BuildContext context) => Table(

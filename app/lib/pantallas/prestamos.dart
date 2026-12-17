@@ -80,7 +80,7 @@ String estadoPrestamo(Prestamo x) {
 
 /// «A Ana desde el 07/12/2026; devolver el 06/01/2027».
 String textoPrestamo(Prestamo x) =>
-    'A ${x.nombrePersona} desde el ${fechaCorta(x.prestadoEl)}; devolver el ${fechaCorta(x.devolverEl)}'
+    '${x.meLoPrestaron ? 'Me la prestó' : 'A'} ${x.nombrePersona} desde el ${fechaCorta(x.prestadoEl)}; devolver el ${fechaCorta(x.devolverEl)}'
     '${estaVencido(x) ? ' (vencido)' : ''}';
 
 // --- aviso al abrir un catálogo ------------------------------------------------------
@@ -391,6 +391,9 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
   final _notas = TextEditingController();
   String? _error;
 
+  /// Me lo presta la persona (en CD Bank, préstamo «de»); si no, lo presto yo.
+  bool _meLo = false;
+
   @override
   void initState() {
     super.initState();
@@ -434,7 +437,7 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
       _error = _unidad == null
           ? 'Elige la unidad.'
           : _persona == null
-          ? 'Elige a quién se presta.'
+          ? (_meLo ? 'Elige quién te lo presta.' : 'Elige a quién se presta.')
           : desde == null
           ? 'Escribe la fecha como dd/mm/aaaa.'
           : dias == null || dias < 0
@@ -443,7 +446,8 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
     });
     if (_error != null) return;
     try {
-      c.prestar(_unidad!, _persona!, prestadoEl: desde, dias: dias!, notas: _notas.text.trim());
+      final id = c.prestar(_unidad!, _persona!, prestadoEl: desde, dias: dias!, notas: _notas.text.trim());
+      if (_meLo) c.tipoPrestamo(id, meLoPrestaron: true);
       Navigator.pop(context, true);
     } catch (err) {
       setState(() => _error = err.toString());
@@ -486,13 +490,23 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
               ),
               const SizedBox(height: 12),
             ],
+            SegmentedButton<bool>(
+              key: const Key('prestar-tipo'),
+              segments: const [
+                ButtonSegment(value: false, icon: Icono(Icons.north_east), label: Text('Lo presto yo')),
+                ButtonSegment(value: true, icon: Icono(Icons.south_west), label: Text('Me lo prestan')),
+              ],
+              selected: {_meLo},
+              onSelectionChanged: (v) => setState(() => _meLo = v.first),
+            ),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
                   child: DropdownButtonFormField<int>(
                     key: const Key('prestar-persona'),
                     initialValue: _persona,
-                    decoration: const InputDecoration(labelText: 'A quién'),
+                    decoration: InputDecoration(labelText: _meLo ? 'Quién me lo presta' : 'A quién'),
                     items: [
                       for (final x in _personas)
                         DropdownMenuItem(
@@ -556,6 +570,7 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
 Future<void> _editarPrestamo(BuildContext context, EstadoApp e, Prestamo x) async {
   final fecha = TextEditingController(text: fechaCorta(x.devolverEl));
   final notas = TextEditingController(text: x.notas);
+  var meLo = x.meLoPrestaron;
   final ok = await showDialog<bool>(
     context: context,
     builder: (d) => AlertDialog(
@@ -568,8 +583,19 @@ Future<void> _editarPrestamo(BuildContext context, EstadoApp e, Prestamo x) asyn
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('A ${x.nombrePersona} desde el ${fechaCorta(x.prestadoEl)}.'),
-            const SizedBox(height: 12),
+            Text('${x.meLoPrestaron ? 'Me la prestó' : 'A'} ${x.nombrePersona} desde el ${fechaCorta(x.prestadoEl)}.'),
+            const SizedBox(height: 4),
+            StatefulBuilder(
+              builder: (context, poner) => CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: meLo,
+                onChanged: (v) => poner(() => meLo = v ?? false),
+                title: const Text('Me lo prestaron (no lo presté yo)'),
+              ),
+            ),
+            const SizedBox(height: 8),
             _CampoFecha(controlador: fecha, etiqueta: 'Devolver el'),
             const SizedBox(height: 8),
             TextField(
@@ -588,7 +614,10 @@ Future<void> _editarPrestamo(BuildContext context, EstadoApp e, Prestamo x) asyn
   if (ok != true || !context.mounted) return;
   final iso = leerFecha(fecha.text);
   if (iso == null) return mostrarError(context, 'Escribe la fecha como dd/mm/aaaa.');
-  await _cambiar(context, e, (c) => c.editarPrestamo(x.id, iso, notas.text.trim()));
+  await _cambiar(context, e, (c) {
+    c.editarPrestamo(x.id, iso, notas.text.trim());
+    if (meLo != x.meLoPrestaron) c.tipoPrestamo(x.id, meLoPrestaron: meLo);
+  });
 }
 
 // --- exportar e importar ------------------------------------------------------------------
@@ -1090,6 +1119,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
                   ],
                 ),
               ),
+              ColumnaTabla('tipo', 'Tipo', ancho: 130, texto: (x) => x.meLoPrestaron ? 'Me lo prestaron' : 'Lo presté'),
               ColumnaTabla('persona', 'Persona', ancho: 160, texto: (x) => x.nombrePersona),
               ColumnaTabla(
                 'prestado',

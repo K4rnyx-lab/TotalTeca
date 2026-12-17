@@ -860,6 +860,13 @@ class Catalogo {
     return ResultadoImportacion.desdeJson(jsonDecode(texto) as Map<String, dynamic>);
   }
 
+  /// Exporta el catálogo a un .cba que CD Bank abre con «Open from archive». No cambia el catálogo.
+  /// Se cuenta por unidades (progreso de lectura) y se cancela con [cancelarLectura].
+  Future<ResultadoExportacionCdBank> exportarCdBank(String cba) async {
+    final texto = await _tarea((n, c) => conCadenas([cba], (s) => n.tomar(n.exportCdbank(c, s[0]))));
+    return ResultadoExportacionCdBank.desdeJson(jsonDecode(texto) as Map<String, dynamic>);
+  }
+
   /// Qué pasaría al leer [ruta]. Con [solo], solo esas carpetas (relativas a [ruta], con '/').
   Future<PlanLectura> planLectura(String ruta, {List<String> solo = const []}) async {
     final texto = await _tarea(
@@ -1043,6 +1050,13 @@ class Catalogo {
     _comprobarLibre();
     _paso('Prestar una unidad');
     return _id(conCadenas([prestadoEl, notas], (s) => _n.lend(_ptr, unidad, persona, s[0], dias, s[1])));
+  }
+
+  /// Tipo de préstamo: [meLoPrestaron] = me lo prestó la persona; si no, lo presté yo.
+  void tipoPrestamo(int prestamo, {required bool meLoPrestaron}) {
+    _comprobarLibre();
+    _paso('Cambiar el tipo de préstamo');
+    _comprobar(_n.loanSetDirection(_ptr, prestamo, meLoPrestaron ? 1 : 0));
   }
 
   /// Marca el préstamo como devuelto ([el] «aaaa-mm-dd»; null = hoy).
