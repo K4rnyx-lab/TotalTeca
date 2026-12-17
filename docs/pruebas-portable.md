@@ -1191,3 +1191,6 @@ Ten a mano la muestra que creaste en CD Bank («Muestra CD Bank.cba») y, antes 
    mover una unidad de grupo o prestar.
 7. **Buscar disco en MusicBrainz a mano con el año**: en Artista «(1975) - Queen» y en Álbum «A Night at the Opera»
    → Buscar: lo encuentra (el año pegado al artista o al álbum, delante o detrás, ya no estorba).
+8. **Buscar el disco de una carpeta con el año** («(1975) - Queen - A Night at the Opera»): el texto de arriba dice
+   «las ediciones de 1975, el año de la carpeta, van primero» y, con un solo archivo, «compara sus pistas con el
+   archivo de audio» (antes «con los 1 archivo»).

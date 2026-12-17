@@ -468,8 +468,10 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     final cabecera = <Widget>[
       Text(
         widget.carpeta != null
-            ? 'Artista y álbum salen del nombre de la carpeta (cámbialos si hace falta y pulsa Buscar). Elige la '
-                  'edición y compara sus pistas con los ${cuenta(widget.carpeta!.archivos.length, 'archivo', 'archivos')} '
+            ? 'Artista y álbum salen del nombre de la carpeta (cámbialos si hace falta y pulsa Buscar)'
+                  '${_anioCarpeta.isEmpty ? '' : '; las ediciones de $_anioCarpeta, el año de la carpeta, van primero'}. '
+                  'Elige la edición y compara sus pistas con '
+                  '${widget.carpeta!.archivos.length == 1 ? 'el archivo' : 'los ${miles(widget.carpeta!.archivos.length)} archivos'} '
                   'de audio de la carpeta. No se cambia nada.'
             : 'Para añadir un CD de audio sin tenerlo en el lector: búscalo, elige la edición y se añade con sus '
                   'pistas, duraciones y datos, como si lo hubieras leído.',
