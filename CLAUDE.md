@@ -255,7 +255,7 @@ Plan hasta la 1.0 (decidido por el usuario el 09/12/2026): 1) pruebas de la port
 arreglos; 2) en el mismo paso: inglés (programa, ayuda y manual; idioma en el primer arranque y en Inicio), retoques de la
 ayuda, casillas al pasar el ratón (como el Explorador) y tutorial inicial; 3) instalador.
 Catálogo grande del usuario (medidas en la memoria del proyecto): guardar tardaba demasiado; objetivo < 10 s sin que
-crezca el archivo (mejorado el 09/12/2026, falta medirlo en su PC).
+crezca el archivo (mejorado el 09/12/2026; medido por el usuario el 17/12/2026 con la n263: 3 s con 2,6 M de archivos).
 Repositorio público desde el 09/12/2026 (minutos gratis de GitHub Actions): no subir nada personal del usuario.
 Apuntes del usuario (11/12/2026, documento «A mandar para instalable y APK de Android»):
 - Instalador de Windows: que se pueda instalar en CUALQUIER carpeta o unidad, sin depender de carpetas del sistema
