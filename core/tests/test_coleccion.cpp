@@ -316,7 +316,7 @@ static void test_migration() {
     }
     {
         Catalog cat(path);
-        CHECK_EQ(scalar(cat, "PRAGMA user_version"), 7);
+        CHECK_EQ(scalar(cat, "PRAGMA user_version"), 8);
         for (const char* t : {"locations", "borrowers", "loans", "aliases", "aliases_fts"}) {
             std::string sql = std::string("SELECT COUNT(*) FROM sqlite_master WHERE name='") + t + "'";
             CHECK_EQ(scalar(cat, sql.c_str()), 1);
@@ -358,7 +358,7 @@ static void test_migration() {
     }
     {
         Catalog cat(path);  // segunda apertura: ya es versión 2
-        CHECK_EQ(scalar(cat, "PRAGMA user_version"), 7);
+        CHECK_EQ(scalar(cat, "PRAGMA user_version"), 8);
         CHECK_EQ(cat.unit(1)->location_id.value_or(0), int64_t(1));
     }
     {

@@ -276,7 +276,9 @@ void Catalog::migrate(int from_version) {
     }
     if (from_version < 8) {
         // Versión 8: tipo de préstamo (0 = lo presté yo, 1 = me lo prestaron), como en CD Bank.
-        exec("ALTER TABLE loans ADD COLUMN direction INTEGER NOT NULL DEFAULT 0;");
+        // Los catálogos anteriores a la versión 2 no tenían préstamos: kSchema ya crea la tabla con la columna.
+        Stmt c(db_, "SELECT 1 FROM pragma_table_info('loans') WHERE name='direction'");
+        if (!c.step()) exec("ALTER TABLE loans ADD COLUMN direction INTEGER NOT NULL DEFAULT 0;");
     }
 }
 
