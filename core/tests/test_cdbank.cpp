@@ -70,10 +70,10 @@ int main() {
 
 static int prueba() {
     fs::path dir = fs::temp_directory_path() / "tt_test_cdbank";
-    fs::remove_all(dir);
+    std::error_code ec0;
+    fs::remove_all(dir, ec0);
     fs::create_directories(dir);
 
-    std::cerr << "paso 1\n";
     // 1. Importar la muestra.
     Catalog a((dir / "a.db").string());
     auto ri = import_cdbank(muestra().string(), a);
@@ -101,7 +101,6 @@ static int prueba() {
     CHECK(has(ra, "|8412345678905|U1-001|12.5|Estantería 1|"));
     CHECK(has(ra, "U|UNIDAD2|UNIDAD2|"));
 
-    std::cerr << "paso 2\n";
     // 2. Exportar y volver a importar: tiene que quedar igual.
     fs::path cba = dir / "Muestra (CDBANK).cba";
     auto re = export_cdbank(a, cba.string());
@@ -123,7 +122,6 @@ static int prueba() {
     CHECK(rb_text == ra);
     if (rb_text != ra) std::cerr << "--- importada\n" << ra << "--- exportada e importada\n" << rb_text;
 
-    std::cerr << "paso 3\n";
     // 3. Lo que CD Bank no tiene se cuenta (y no rompe nada); las letras que no existen salen como «?».
     sqlite3_exec(a.handle(),
                  "UPDATE entries SET comment='Nota', rating=4 WHERE name='Canción ñandú.txt';"
@@ -148,7 +146,6 @@ static int prueba() {
     import_cdbank((dir / "otra.cba").string(), c);
     CHECK(has(resumen(c), "U|Unidad ?|"));
 
-    std::cerr << "paso 4\n";
     // 4. Un catálogo con unidades sin grupo: van a «Sin grupo».
     Catalog d((dir / "d.db").string());
     Unit u;
@@ -159,7 +156,8 @@ static int prueba() {
     import_cdbank((dir / "suelta.cba").string(), e);
     CHECK(has(resumen(e), "U|Suelta|") && has(resumen(e), "|Sin grupo\n"));
 
-    fs::remove_all(dir);
+    std::error_code ec;  // en Windows los catálogos siguen abiertos hasta salir: lo que no se pueda, se queda
+    fs::remove_all(dir, ec);
     if (failures) {
         std::cerr << failures << " fallos\n";
         return 1;
