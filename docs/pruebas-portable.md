@@ -1189,3 +1189,5 @@ Ten a mano la muestra que creaste en CD Bank («Muestra CD Bank.cba») y, antes 
 6. **Rapidez con el catálogo grande**: con el candado abierto, arrastra un grupo a otra posición: se coloca al
    instante (antes tardaba 1-2 s). Igual de rápido al cambiar un nombre (F2), poner una valoración o una etiqueta,
    mover una unidad de grupo o prestar.
+7. **Buscar disco en MusicBrainz a mano con el año**: en Artista «(1975) - Queen» y en Álbum «A Night at the Opera»
+   → Buscar: lo encuentra (el año pegado al artista o al álbum, delante o detrás, ya no estorba).

@@ -321,10 +321,25 @@ List<EdicionMB> edicionesDesdeJson(Map<String, dynamic> j) => [
 String _frase(String t) => '"${t.trim().replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
 
 /// Consulta por artista y álbum (cualquiera de los dos puede ir vacío, no los dos).
-String consultaArtistaAlbum(String artista, String album) => [
-  if (artista.trim().isNotEmpty) 'artist:${_frase(artista)}',
-  if (album.trim().isNotEmpty) 'release:${_frase(album)}',
-].join(' AND ');
+String consultaArtistaAlbum(String artista, String album) {
+  artista = sinAnio(artista);
+  album = sinAnio(album);
+  return [
+    if (artista.trim().isNotEmpty) 'artist:${_frase(artista)}',
+    if (album.trim().isNotEmpty) 'release:${_frase(album)}',
+  ].join(' AND ');
+}
+
+/// Quita un año pegado al principio o al final («(1975) - Queen», «[1975] Queen», «1975 - Queen»,
+/// «Queen - 1975», «Queen (1975)»): MusicBrainz no lo encuentra si va dentro del artista o del álbum.
+String sinAnio(String t) {
+  // Con paréntesis o corchetes, o separado con un guion: «The 1975» o «1999» se quedan como están.
+  final r = t
+      .replaceFirst(RegExp(r'^\s*(?:[\(\[](?:19|20)\d\d[\)\]]\s*[-–—.:]?|(?:19|20)\d\d\s*[-–—.:])\s*'), '')
+      .replaceFirst(RegExp(r'\s*(?:[-–—]\s*(?:19|20)\d\d|[\(\[](?:19|20)\d\d[\)\]])\s*$'), '')
+      .trim();
+  return r.isEmpty ? t.trim() : r;
+}
 
 /// El código de barras solo con sus cifras (sin espacios ni guiones), o '' si no tiene ninguna.
 String limpiarCodigoBarras(String codigo) => codigo.replaceAll(RegExp(r'[^0-9A-Za-z]'), '');
