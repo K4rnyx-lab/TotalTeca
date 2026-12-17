@@ -77,6 +77,8 @@ const columnasUnidadesDisponibles = <ColumnaArchivos>[
   ColumnaArchivos('valoracion', 'Valoración', 'Del catálogo', ancho: 100),
   ColumnaArchivos('etiquetas', 'Etiquetas', 'Del catálogo', ancho: 180),
   ColumnaArchivos('ubicacion', 'Ubicación', 'Del catálogo', ancho: 150),
+  ColumnaArchivos('codigo', 'Código', 'Del catálogo', ancho: 100),
+  ColumnaArchivos('precio', 'Precio', 'Del catálogo', ancho: 90, derecha: true),
   ColumnaArchivos('notas', 'Notas', 'Del catálogo', ancho: 200),
 ];
 

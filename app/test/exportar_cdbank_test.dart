@@ -38,6 +38,10 @@ void main() {
     final rb = await b.importarCdBank(cba);
     expect((rb.grupos, rb.unidades, rb.carpetas, rb.archivos, rb.conDiferencias), (3, 2, 8, 9, 0));
     expect(b.prestamos(ConsultaPrestamos.todos).where((x) => x.meLoPrestaron).length, 1);
+    // El precio de CD Bank llega y se ve con coma y dos decimales.
+    final u1 = b.unidades().firstWhere((u) => u.nombre == 'UNIDAD1');
+    expect((u1.precio, u1.precioTexto, u1.codigo), (12.5, '12,50', 'U1-001'));
+    expect(b.unidades().firstWhere((u) => u.nombre == 'UNIDAD2').precio, isNull);
     b.cerrar();
   });
 

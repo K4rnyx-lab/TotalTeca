@@ -89,6 +89,7 @@ class Unidad {
       ubicacionId = _i(j['location_id']),
       codigoBarras = _s(j['barcode']),
       codigo = _s(j['code']),
+      precio = (j['price'] as num?)?.toDouble(),
       alias = _s(j['alias']),
       soloCarpetas = [
         for (final l in _s(j['only_paths']).split('\n'))
@@ -120,6 +121,12 @@ class Unidad {
   String get notas => descripcion;
   final int tipoSoporte, capacidad, usado, libre;
   final String catalogada, modificada, descripcion, ubicacion, codigoBarras, codigo, alias;
+
+  /// Precio (el de CD Bank; null si no tiene). Sin moneda: CD Bank no la guarda.
+  final double? precio;
+
+  /// El precio con dos decimales y coma («12,50»), o '' si no tiene.
+  String get precioTexto => precio == null ? '' : precio!.toStringAsFixed(2).replaceAll('.', ',');
 
   /// Ubicación asignada (0 = ninguna; [ubicacion] es su nombre).
   final int ubicacionId;

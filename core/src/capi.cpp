@@ -969,6 +969,12 @@ char* tt_units(TTCatalog* c) {
                 .str("cataloged_at", u.cataloged_at).str("modified_at", u.modified_at)
                 .str("description", u.description).str("location", u.location).str("barcode", u.barcode)
                 .str("code", u.code).str("alias", u.alias).str("only_paths", u.only_paths)
+                .add("price", [&] {
+                    if (!u.price) return std::string("null");
+                    char b[40];
+                    std::snprintf(b, sizeof b, "%.15g", *u.price);
+                    return std::string(b);
+                }())
                 .num("rating", u.rating).add("tags", ids_json(u.tags))
                 .num("location_id", u.location_id.value_or(0))
                 .num("order", orden_de(c, "units", u.id))

@@ -1171,3 +1171,8 @@ Ten a mano la muestra que creaste en CD Bank («Muestra CD Bank.cba») y, antes 
     lo presta». En el árbol, el menú dice «Devolver (me la prestó …)». En Préstamos → **Cambiar plazo…** se puede
     marcar y desmarcar «Me lo prestaron (no lo presté yo)», y la columna **Tipo** cambia.
 11. Abre un catálogo antiguo (de antes de esta versión) y guárdalo: se abre bien y sus préstamos salen como «Lo presté».
+
+## Arreglos durante las pruebas de la n263 (en la siguiente portable)
+
+1. **Precio**: Propiedades de UNIDAD1 (de la muestra) enseña **Precio: 12,50**, debajo de «Código de barras». En la
+   lista de un grupo, botón derecho en los títulos → «Del catálogo»: columnas nuevas **Código** y **Precio**.

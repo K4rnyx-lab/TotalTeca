@@ -1569,6 +1569,8 @@ class _ListaContenidoState extends State<ListaContenido> {
       'serie' => u?.serie ?? '',
       'sistema' => u?.sistemaArchivos ?? '',
       'codigo_barras' => u?.codigoBarras ?? '',
+      'codigo' => u?.codigo ?? '',
+      'precio' => u?.precioTexto ?? '',
       // Para ajustar el ancho: en pantalla siempre se ven las cinco estrellas.
       'valoracion' => '★★★★★',
       'etiquetas' => u == null ? '' : nombresEtiquetas(e.sesion, u.etiquetas),

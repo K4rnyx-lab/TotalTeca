@@ -180,6 +180,7 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
             if (_prestamo(c, u.id) case final x?) ('Prestada', textoPrestamo(x)),
           if (u.codigo.isNotEmpty) ('Código', u.codigo),
           if (u.codigoBarras.isNotEmpty) ('Código de barras', u.codigoBarras),
+          if (u.precio != null) ('Precio', u.precioTexto),
           // La descripción (también la de CD Bank) se ve y se cambia en «Notas», abajo.
         ],
         extra: EditorMarcas(estado: e, unidad: u.id),
