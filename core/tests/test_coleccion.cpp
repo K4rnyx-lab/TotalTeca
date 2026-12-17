@@ -101,7 +101,7 @@ static void test_collection() {
     remove_db(path);
     {
         Catalog cat(path);
-        CHECK_EQ(scalar(cat, "PRAGMA user_version"), 7);
+        CHECK_EQ(scalar(cat, "PRAGMA user_version"), 8);
 
         Group g;
         g.name = "Copias";
@@ -261,7 +261,7 @@ static void test_collection() {
     }
     {
         Catalog again(path);  // reabrir un catálogo de la versión 2 no cambia nada
-        CHECK_EQ(scalar(again, "PRAGMA user_version"), 7);
+        CHECK_EQ(scalar(again, "PRAGMA user_version"), 8);
         CHECK_EQ(locations(again).size(), size_t(1));
         CHECK_EQ(active_loans(again).size(), size_t(2));
     }
