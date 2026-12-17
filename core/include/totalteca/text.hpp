@@ -9,6 +9,8 @@ namespace totalteca {
 
 // Convierte texto Windows-1252 (el que usa CD Bank) a UTF-8.
 std::string cp1252_to_utf8(const std::string& in);
+// Al revés: lo que no existe en Windows-1252 sale como «?» (y se cuenta en unmapped).
+std::string utf8_to_cp1252(const std::string& in, int* unmapped = nullptr);
 
 // Extensión en minúsculas sin punto ("Foto.JPG" -> "jpg"; sin extensión -> "").
 std::string extension_of(const std::string& name);

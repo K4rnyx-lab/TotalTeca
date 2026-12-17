@@ -42,6 +42,37 @@ std::string cp1252_to_utf8(const std::string& in) {
     return out;
 }
 
+std::string utf8_to_cp1252(const std::string& in, int* unmapped) {
+    std::string out;
+    out.reserve(in.size());
+    size_t i = 0;
+    while (i < in.size()) {
+        unsigned char c = static_cast<unsigned char>(in[i]);
+        char32_t cp;
+        int n;
+        if (c < 0x80) { cp = c; n = 1; }
+        else if ((c >> 5) == 0x6) { cp = c & 0x1F; n = 2; }
+        else if ((c >> 4) == 0xE) { cp = c & 0x0F; n = 3; }
+        else if ((c >> 3) == 0x1E) { cp = c & 0x07; n = 4; }
+        else { cp = 0xFFFD; n = 1; }
+        if (i + n > in.size()) { cp = 0xFFFD; n = 1; }
+        for (int k = 1; k < n && cp != 0xFFFD; ++k) {
+            unsigned char cc = static_cast<unsigned char>(in[i + k]);
+            if ((cc >> 6) != 0x2) { cp = 0xFFFD; n = 1; break; }
+            cp = (cp << 6) | (cc & 0x3F);
+        }
+        i += n;
+        if (cp < 0x80 || (cp >= 0xA0 && cp <= 0xFF)) { out += static_cast<char>(cp); continue; }
+        int found = -1;
+        for (int k = 0; k < 32; ++k)
+            if (kCp1252High[k] == cp && cp != 0xFFFD) found = k;
+        if (found >= 0) { out += static_cast<char>(0x80 + found); continue; }
+        out += '?';
+        if (unmapped) ++*unmapped;
+    }
+    return out;
+}
+
 std::string extension_of(const std::string& name) {
     auto dot = name.find_last_of('.');
     if (dot == std::string::npos || dot == 0 || dot + 1 == name.size()) return {};

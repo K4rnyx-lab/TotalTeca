@@ -2,6 +2,7 @@
 #include "totalteca/ruta.hpp"
 #include "totalteca/cdbank.hpp"
 
+#include <sqlite3.h>
 #include <zlib.h>
 
 #include <algorithm>
@@ -14,6 +15,7 @@
 #include <variant>
 #include <vector>
 
+#include "totalteca/collection.hpp"
 #include "totalteca/text.hpp"
 
 namespace totalteca {
@@ -236,10 +238,21 @@ ImportReport import_cdbank(const std::string& cba_path, Catalog& cat, const Prog
         return it->second;
     };
 
+    auto rows_of = [&](const std::string& n) {
+        std::vector<Row> out;
+        auto it = parts.find(n);
+        if (it == parts.end()) return out;  // catálogos antiguos o sin esa tabla
+        Table t(it->second);
+        Row r;
+        while (t.next(r)) out.push_back(r);
+        return out;
+    };
+
     cat.begin();
     try {
         // Grupos (CD Bank: group.dat; Parent = grupo padre).
         std::map<int64_t, int64_t> group_map;
+        std::map<int64_t, std::pair<std::string, int64_t>> group_info;  // id -> (nombre, padre)
         std::vector<std::pair<int64_t, int64_t>> pending_parents;
         {
             Table t(get("group.dat"));
@@ -252,6 +265,7 @@ ImportReport import_cdbank(const std::string& cba_path, Catalog& cat, const Prog
                 g.modified = iso(as_int(r, "Last_Modify"));
                 int64_t old_id = as_int(r, "Id");
                 group_map[old_id] = cat.add_group(g);
+                group_info[old_id] = {g.name, as_int(r, "Parent", 0)};
                 if (int64_t parent = as_int(r, "Parent", 0)) pending_parents.emplace_back(old_id, parent);
                 ++rep.groups;
             }
@@ -260,6 +274,35 @@ ImportReport import_cdbank(const std::string& cba_path, Catalog& cat, const Prog
             if (!group_map.count(parent)) continue;
             cat.set_group_parent(group_map[child], group_map[parent]);
         }
+
+        // Ruta de un grupo («Grupo A / Subgrupo A1»), para los grupos extra de cada disco.
+        auto group_path = [&](int64_t id) {
+            std::string path;
+            for (int depth = 0; id && group_info.count(id) && depth < 64; ++depth) {
+                path = group_info[id].first + (path.empty() ? "" : kCdBankGroupSep + path);
+                id = group_info[id].second;
+            }
+            return path;
+        };
+        // Ubicaciones, ejemplares y grupos extra (ag.dat) de cada disco.
+        std::map<int64_t, int64_t> location_map;
+        for (const auto& r : rows_of("location.dat")) {
+            Location l;
+            l.name = as_str(r, "Name");
+            if (l.name.empty()) continue;
+            location_map[as_int(r, "ID")] = add_location(cat, l);
+        }
+        std::map<int64_t, std::vector<std::string>> specimens;
+        for (const auto& r : rows_of("specimen.dat")) {
+            std::string code = as_str(r, "Specimen_Code");
+            if (!code.empty()) specimens[as_int(r, "ID_Disk")].push_back(code);
+        }
+        std::map<int64_t, std::vector<std::string>> extra_groups;
+        for (const auto& r : rows_of("ag.dat")) {
+            std::string path = group_path(as_int(r, "Group_Id"));
+            if (!path.empty()) extra_groups[as_int(r, "Disk_Id")].push_back(path);
+        }
+        std::map<int64_t, int64_t> unit_map;
 
         // Discos (cd.dat) y su espejo (folders_<id>.dat + files_<id>.dat).
         std::vector<Row> discs;
@@ -286,8 +329,22 @@ ImportReport import_cdbank(const std::string& cba_path, Catalog& cat, const Prog
             u.barcode = as_str(d, "Barcode");
             u.code = as_str(d, "Code");
             u.price = as_double(d, "Price");
+            // Lo que TotalTeca no tiene aparte va a las notas, en líneas que «Exportar a CD Bank»
+            // vuelve a convertir en ejemplares y grupos extra.
+            auto add_line = [&](const std::string& prefix, const std::vector<std::string>& items) {
+                if (items.empty()) return;
+                std::string line = prefix;
+                for (size_t i = 0; i < items.size(); ++i) line += (i ? kCdBankListSep : "") + items[i];
+                if (!u.description.empty() && u.description.back() != '\n') u.description += "\r\n";
+                u.description += line;
+            };
+            add_line(kCdBankSpecimensNote, specimens[old_id]);
+            add_line(kCdBankGroupsNote, extra_groups[old_id]);
             if (progress) progress(u.name, ++index, static_cast<int>(discs.size()));
             int64_t unit_id = cat.add_unit(u);
+            unit_map[old_id] = unit_id;
+            if (int64_t loc = as_int(d, "Location_ID", 0); loc > 0 && location_map.count(loc))
+                set_unit_location(cat, unit_id, location_map[loc]);
             if (int64_t g = as_int(d, "Heading_ID", 0); group_map.count(g)) cat.add_unit_to_group(unit_id, group_map[g]);
             ++rep.units;
 
@@ -345,11 +402,55 @@ ImportReport import_cdbank(const std::string& cba_path, Catalog& cat, const Prog
                 cat.add_entry(e);
                 sum += e.size;
             }
+            // Nombres alternativos (tags_<id>.dat): Id_Parent es el archivo (o la carpeta si Folder).
+            for (const auto& r : rows_of("tags_" + std::to_string(old_id) + ".dat")) {
+                std::string alias = as_str(r, "Value_Str");
+                int64_t parent = as_int(r, "Id_Parent", 0);
+                if (alias.empty() || parent <= 0 || as_int(r, "TagType", 0) != 0) continue;
+                add_alias(cat, (as_int(r, "Folder", 0) ? folder_base : file_base) + parent, alias);
+                ++rep.aliases;
+            }
             rep.folders += static_cast<int64_t>(folders.size());
             rep.files += static_cast<int64_t>(files.size());
             rep.bytes += sum;
             if (static_cast<int64_t>(folders.size()) != as_int(d, "FoldersCount", -1) || sum != u.used)
                 ++rep.units_with_mismatch;
+        }
+        // Personas y préstamos (Loan_Type 1 = «de»: me lo prestaron).
+        std::map<int64_t, int64_t> borrower_map;
+        for (const auto& r : rows_of("borrower.dat")) {
+            Borrower b;
+            b.name = as_str(r, "Name");
+            if (b.name.empty()) continue;
+            borrower_map[as_int(r, "ID")] = add_borrower(cat, b);
+            ++rep.borrowers;
+        }
+        auto day = [](int64_t unix_secs) { return iso(unix_secs).substr(0, 10); };
+        for (const auto& r : rows_of("loans.dat")) {
+            int64_t unit = as_int(r, "CD_ID"), who = as_int(r, "Borrower_ID");
+            if (!unit_map.count(unit) || !borrower_map.count(who)) continue;
+            std::string lent = day(as_int(r, "Date_Start"));
+            if (lent.empty()) continue;
+            std::string due = day(as_int(r, "Date_Max_Return"));
+            std::string done = day(as_int(r, "Date_Complete"));
+            sqlite3_stmt* st = nullptr;
+            sqlite3_prepare_v2(cat.handle(),
+                               "INSERT INTO loans(unit_id,borrower_id,lent_at,due_at,returned_at,notes,direction) "
+                               "VALUES(?,?,?,?,?,?,?)",
+                               -1, &st, nullptr);
+            std::string notes = as_str(r, "Comment");
+            sqlite3_bind_int64(st, 1, unit_map[unit]);
+            sqlite3_bind_int64(st, 2, borrower_map[who]);
+            sqlite3_bind_text(st, 3, lent.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(st, 4, (due.empty() ? lent : due).c_str(), -1, SQLITE_TRANSIENT);
+            if (done.empty()) sqlite3_bind_null(st, 5);
+            else sqlite3_bind_text(st, 5, done.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(st, 6, notes.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_int(st, 7, as_int(r, "Loan_Type", 0) == 1 ? 1 : 0);
+            int rc = sqlite3_step(st);
+            sqlite3_finalize(st);
+            if (rc != SQLITE_DONE) throw std::runtime_error("No se pudo importar un préstamo de CD Bank.");
+            ++rep.loans;
         }
         cat.rebuild_search_index();
         cat.commit();

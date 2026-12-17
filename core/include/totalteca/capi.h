@@ -156,8 +156,16 @@ TT_API int tt_set_tag(TTCatalog* c, const char* items, int64_t tag_id, int on);
 TT_API int tt_set_rating(TTCatalog* c, const char* items, int rating);
 TT_API int tt_unit_set_notes(TTCatalog* c, int64_t unit_id, const char* notes);
 
-/* Importar un catálogo de CD Bank. Devuelve {"groups","units","folders","files","bytes","mismatches"}. */
+/* Importar un catálogo de CD Bank. Devuelve {"groups","units","folders","files","bytes","mismatches",
+ * "aliases","borrowers","loans"}. */
 TT_API char* tt_import_cdbank(TTCatalog* c, const char* cba_path);
+/* Exporta el catálogo a un .cba de CD Bank (se cuenta por unidades, como tt_import_cdbank, y se
+ * cancela con tt_cancel_scan). Devuelve lo exportado y lo que CD Bank no tiene:
+ * {"groups","units","folders","files","aliases","borrowers","loans","locations","specimens",
+ *  "lost_entry_comments","lost_tags","lost_ratings","lost_media","lost_folder_aliases",
+ *  "lost_extra_aliases","lost_unit_aliases","lost_borrower_contacts","lost_location_descriptions",
+ *  "unmapped_chars","truncated"}. */
+TT_API char* tt_export_cdbank(TTCatalog* c, const char* cba_path);
 
 /* Leer unidades y carpetas.
  * tt_scan_plan lee la ruta y devuelve qué pasaría, sin cambiar nada:

@@ -1067,7 +1067,30 @@ char* tt_import_cdbank(TTCatalog* c, const char* cba_path) {
             g_leidos = i;
         });
         return Obj().num("groups", r.groups).num("units", r.units).num("folders", r.folders).num("files", r.files)
-            .num("bytes", r.bytes).num("mismatches", r.units_with_mismatch).done();
+            .num("bytes", r.bytes).num("mismatches", r.units_with_mismatch).num("aliases", r.aliases)
+            .num("borrowers", r.borrowers).num("loans", r.loans).done();
+    });
+}
+
+char* tt_export_cdbank(TTCatalog* c, const char* cba_path) {
+    if (!check(c)) return nullptr;
+    return guard([&] {
+        g_cancelar_lectura = false;
+        g_leidos = 0;
+        struct Fin { ~Fin() { g_leidos = -1; g_cancelar_lectura = false; } } fin;
+        auto r = totalteca::export_cdbank(*c->cat, std::string(cba_path ? cba_path : ""), [](const std::string&, int i, int) {
+            if (g_cancelar_lectura) throw std::runtime_error("Exportación cancelada.");
+            g_leidos = i;
+        });
+        return Obj().num("groups", r.groups).num("units", r.units).num("folders", r.folders).num("files", r.files)
+            .num("aliases", r.aliases).num("borrowers", r.borrowers).num("loans", r.loans)
+            .num("locations", r.locations).num("specimens", r.specimens)
+            .num("lost_entry_comments", r.lost_entry_comments).num("lost_tags", r.lost_tags)
+            .num("lost_ratings", r.lost_ratings).num("lost_media", r.lost_media)
+            .num("lost_folder_aliases", r.lost_folder_aliases).num("lost_extra_aliases", r.lost_extra_aliases)
+            .num("lost_unit_aliases", r.lost_unit_aliases).num("lost_borrower_contacts", r.lost_borrower_contacts)
+            .num("lost_location_descriptions", r.lost_location_descriptions)
+            .num("unmapped_chars", r.unmapped_chars).num("truncated", r.truncated).done();
     });
 }
 
