@@ -1141,3 +1141,33 @@ resultados completos de cada tanda (los cambios se suben con [skip ci]).
 10. Archivo de vídeo con el año delante, «(2012) - Título.mkv» (o «[2012] Título», «2012 - Título»): botón derecho →
     **Buscar la película en TMDb…**: **Título** sale sin el año y **Año** con él, y la encuentra sin tocar nada.
     Igual con una carpeta de música «(1975) - Artista - Álbum» en MusicBrainz.
+
+## Exportar a CD Bank y préstamos «Me lo prestan» (también en la n258)
+
+Ten a mano la muestra que creaste en CD Bank («Muestra CD Bank.cba») y, antes de empezar, guarda tu base de CD Bank:
+**File → Archives → Guardar a archivo** (por ejemplo «Copia CD Bank antes de exportar.cba»).
+
+1. **Importar la muestra**: Inicio → **Importar de CD Bank** → «Muestra CD Bank.cba». En la ventana del resultado salen
+   también nombres alternativos, personas y préstamos.
+2. En el catálogo importado comprueba:
+   - UNIDAD1 tiene ubicación «Estantería 1», código de barras, precio y código, y en sus notas las líneas
+     «Ejemplares en CD Bank: Copia en caja azul» y «También en los grupos de CD Bank: Grupo A / Subgrupo A1»;
+   - los dos archivos de música tienen su nombre alternativo;
+   - en **Préstamos**: UNIDAD2 prestada a «Persona Prueba» (Tipo «Lo presté») y UNIDAD1 devuelta, con Tipo «Me lo
+     prestaron».
+3. Guarda ese catálogo (por ejemplo «Muestra»).
+4. **Exportar**: Inicio → abajo, **Exportar a CD Bank…**. Marca «Muestra», deja **Cada uno junto a su catálogo** y
+   pulsa **Exportar**. Sale «Muestra (CDBANK).cba» junto al catálogo y la lista de lo que no pasa a CD Bank.
+5. **Lo más importante**: en CD Bank, **File → Archives → Open from archive** → «Muestra (CDBANK).cba». Dime si lo
+   abre sin avisos y si se ven: los grupos y el subgrupo, las dos unidades con su contenido, el comentario, la
+   ubicación, el ejemplar, el grupo extra, los dos nombres alternativos, la persona y los dos préstamos («a» y «de»).
+   Si da algún error, mándame una captura.
+6. Al terminar, vuelve a tu base de CD Bank con **Open from archive** y la copia del principio.
+7. Exporta otra vez «Muestra»: pregunta antes de reemplazar «Muestra (CDBANK).cba» (el anterior va a la papelera).
+8. **Varios a la vez**: marca dos catálogos y elige **En otra carpeta…**: sale un .cba por catálogo, cada uno con su
+   nombre y «(CDBANK)». Prueba también **Elegir otro catálogo…** con uno que no esté abierto.
+9. Vuelve a importar en TotalTeca «Muestra (CDBANK).cba» (como catálogo nuevo): debe quedar igual que en el punto 2.
+10. **Me lo prestan**: botón derecho en una unidad → **Prestar…** → marca **Me lo prestan**: el campo pasa a «Quién me
+    lo presta». En el árbol, el menú dice «Devolver (me la prestó …)». En Préstamos → **Cambiar plazo…** se puede
+    marcar y desmarcar «Me lo prestaron (no lo presté yo)», y la columna **Tipo** cambia.
+11. Abre un catálogo antiguo (de antes de esta versión) y guárdalo: se abre bien y sus préstamos salen como «Lo presté».

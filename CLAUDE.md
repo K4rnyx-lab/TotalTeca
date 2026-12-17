@@ -404,3 +404,10 @@ SIGUIENTE SESIÓN (pedido por el usuario el 16/12/2026, noche): LO PRIMERO, cuan
 a paso para «Exportar a CD Bank»: crear las unidades de prueba (pendrives UNIDAD1 y UNIDAD2) y crear en CD Bank, desde
 cero, el .cba de muestra (con préstamos y comentarios). Luego: rehacer ayuda/capturas/manual y compilar la n258 (lista
 «Arreglos de la n257» al final de docs/pruebas-portable.md).
+Exportar a CD Bank hecho (17/12/2026; muestra creada por el usuario en CD Bank, saneada en core/tests/cdbank/muestra.cba;
+formato en docs/formato-cba.md): botón «Exportar a CD Bank…» en Inicio (pantallas/exportar_cdbank.dart), se marcan uno o
+varios catálogos y sale un .cba por catálogo, «Nombre (CDBANK).cba» (decisión del usuario); núcleo cdbank_export.cpp
+(`tt_export_cdbank`, informa de lo que se pierde). La importación trae ahora alias, personas, préstamos, ubicaciones;
+ejemplares y grupos extra van a las notas de la unidad en líneas propias que la exportación devuelve a su sitio.
+Esquema v8: `loans.direction` (1 = «Me lo prestaron», préstamo «de» de CD Bank; `tt_loan_set_direction`).
+v.dat se escribe sin datos de registro (C=0): falta que el usuario confirme que CD Bank lo abre (pruebas de la n258).

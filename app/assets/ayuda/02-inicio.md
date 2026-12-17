@@ -17,7 +17,7 @@ Es lo primero que ves al abrir TotalTeca y a donde vuelves con el botón **Inici
 
 Si ya tienes un catálogo de CD Bank, empieza mejor por **Importar de CD Bank**.
 
-Abajo del todo, **Ver el tutorial** abre otra vez la visita guiada del primer arranque (ver [Bienvenida](#bienvenida)).
+Abajo del todo, **Ver el tutorial** abre otra vez la visita guiada del primer arranque (ver [Bienvenida](#bienvenida)), y **Exportar a CD Bank…** pasa los catálogos que elijas a archivos de CD Bank (ver [Importar de CD Bank y exportar a CD Bank](#cdbank)).
 
 ## Las cinco tarjetas
 

@@ -23,9 +23,10 @@ Para poner una ubicación:
 
 1. En el catálogo, botón derecho sobre «DVD Vacaciones 2024» → **Prestar…** (o en el módulo **Préstamos**, botón **Prestar…**, y eliges la unidad).
 2. En la ventana «Prestar «DVD Vacaciones 2024»», elige a **Ana** en la lista de personas. Si no está, pulsa **Nueva persona…**, escribe su nombre (y, si quieres, un teléfono o correo) y acepta.
-3. Comprueba el día del préstamo y escribe el **Plazo (días)**: 15.
-4. Si quieres, escribe algo en **Notas (opcional)**.
-5. Pulsa **Prestar**. En la lista del módulo Préstamos sale el préstamo con la fecha en que debe volver.
+3. Deja marcado **Lo presto yo** (arriba de la ventana). Si es al revés, que alguien te lo presta a ti, marca **Me lo prestan**.
+4. Comprueba el día del préstamo y escribe el **Plazo (días)**: 15.
+5. Si quieres, escribe algo en **Notas (opcional)**.
+6. Pulsa **Prestar**. En la lista del módulo Préstamos sale el préstamo con la fecha en que debe volver.
 
 ### Cuando te lo devuelvan
 
@@ -37,7 +38,8 @@ Para poner una ubicación:
 
 - **Prestar…** (aquí o con el botón derecho de una unidad): eliges la unidad, a quién, el día y el plazo en días.
 - **Devolver…** cuando te la devuelvan.
-- **Cambiar plazo…** y **Eliminar…** (del historial; pide confirmación).
+- **Cambiar plazo…** y **Eliminar…** (del historial; pide confirmación). En **Cambiar plazo…** también se puede marcar o desmarcar **Me lo prestaron (no lo presté yo)**.
+- La columna **Tipo** dice si el préstamo es **Lo presté** o **Me lo prestaron** (en CD Bank, préstamos «a» y «de»).
 - Filtros: **Sin devolver**, **Vencidos** y **Todos (historial)**.
 
 Al abrir un catálogo, TotalTeca avisa si hay préstamos vencidos.
