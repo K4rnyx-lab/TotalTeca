@@ -1178,3 +1178,5 @@ Ten a mano la muestra que creaste en CD Bank («Muestra CD Bank.cba») y, antes 
    lista de un grupo, botón derecho en los títulos → «Del catálogo»: columnas nuevas **Código** y **Precio**.
 2. **Propiedades de un archivo o carpeta**: salen sus **Nombres alternativos** (uno por línea) y su **Comentario**, si
    los tiene. Muestra: «Bohemian Rhapsody - Queen.mp3» (UNIDAD2) → «Mi canción favorita».
+3. **Exportar a CD Bank un CD de audio** (p. ej. el de Hevia): en CD Bank las pistas salen con la fecha en que se añadió
+   el disco al catálogo, no con 01/01/1970.

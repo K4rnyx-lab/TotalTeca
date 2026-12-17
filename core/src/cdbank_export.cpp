@@ -455,6 +455,10 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
             e.attr = eq.i(6);
             rows.push_back(std::move(e));
         }
+        // Sin fecha propia (pistas de CD de audio): la del día en que se añadió la unidad, en vez de 01/01/1970.
+        const int64_t sin_fecha = iso_to_unix(u.cataloged).value_or(0);
+        for (auto& e : rows)
+            if (e.mtime <= 0) e.mtime = sin_fecha;
         std::unordered_map<int64_t, size_t> pos;
         for (size_t i = 0; i < rows.size(); ++i) pos[rows[i].id] = i;
         std::unordered_map<int64_t, std::vector<size_t>> children;  // 0 = raíz
