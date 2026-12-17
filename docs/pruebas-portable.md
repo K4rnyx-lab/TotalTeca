@@ -1176,3 +1176,5 @@ Ten a mano la muestra que creaste en CD Bank («Muestra CD Bank.cba») y, antes 
 
 1. **Precio**: Propiedades de UNIDAD1 (de la muestra) enseña **Precio: 12,50**, debajo de «Código de barras». En la
    lista de un grupo, botón derecho en los títulos → «Del catálogo»: columnas nuevas **Código** y **Precio**.
+2. **Propiedades de un archivo o carpeta**: salen sus **Nombres alternativos** (uno por línea) y su **Comentario**, si
+   los tiene. Muestra: «Bohemian Rhapsody - Queen.mp3» (UNIDAD2) → «Mi canción favorita».

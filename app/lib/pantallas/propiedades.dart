@@ -209,6 +209,9 @@ Future<void> mostrarPropiedadesEntrada(BuildContext context, EstadoApp e, Entrad
       if (!x.esCarpeta) ('Tamaño', _bytes(x.tamano)),
       if (x.fecha > 0) (x.esCarpeta ? 'Fecha de la carpeta' : 'Fecha del archivo', fechaLegible(x.fecha)),
       if (x.duracion > 0) ('Duración', duracionLegible(x.duracion)),
+      if (x.nombresAlternativos.isNotEmpty)
+        ('Nombres alternativos', x.nombresAlternativos.split('; ').where((n) => n.isNotEmpty).join('\n')),
+      if (x.comentario.isNotEmpty) ('Comentario', x.comentario),
       ...datosMultimedia(x.multimedia),
       if (u != null) ('Unidad añadida al catálogo', u.catalogada.isEmpty ? _sinFecha : fechaIsoLegible(u.catalogada)),
       if (u != null) ('Unidad actualizada', u.modificada.isEmpty ? _sinFecha : fechaIsoLegible(u.modificada)),
