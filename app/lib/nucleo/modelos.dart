@@ -287,11 +287,29 @@ class ResultadoExportacionCdBank {
         'Descripciones de ubicaciones': _i(j['lost_location_descriptions']),
         'Letras que CD Bank no tiene (salen como «?»)': _i(j['unmapped_chars']),
         'Textos recortados al largo máximo de CD Bank': _i(j['truncated']),
-      };
+      },
+      textosCambiados = _i(j['changed_texts']),
+      cambios = [
+        for (final c in (j['changes'] as List? ?? const []))
+          CambioCdBank(donde: _s((c as Map)['where']), que: _s(c['what']), original: _s(c['from']), queda: _s(c['to'])),
+      ];
   final int grupos, unidades, carpetas, archivos, alias, personas, prestamos, ubicaciones, ejemplares;
 
   /// Qué no pasa a CD Bank y cuántos (con cuántos = 0, nada).
   final Map<String, int> perdidos;
+
+  /// Textos que no pasan igual (letras que CD Bank no tiene o recortados): cuántos y la lista (como mucho 5.000).
+  final int textosCambiados;
+  final List<CambioCdBank> cambios;
+}
+
+/// Un texto que cambia al pasar a CD Bank.
+class CambioCdBank {
+  const CambioCdBank({required this.donde, required this.que, required this.original, required this.queda});
+
+  /// Dónde está («UNIDAD1:\Música», el grupo…), qué es («Archivo», «Carpeta», «Notas de la unidad»…), cómo está
+  /// en TotalTeca y cómo queda en CD Bank.
+  final String donde, que, original, queda;
 }
 
 /// Lo que pasaría al leer una ruta (tt_scan_plan), sin cambiar nada.

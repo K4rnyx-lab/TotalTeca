@@ -9,6 +9,8 @@
 #include <ctime>
 #include <deque>
 #include <filesystem>
+#include <functional>
+#include <tuple>
 #include <fstream>
 #include <map>
 #include <optional>
@@ -103,9 +105,17 @@ public:
         }
     }
 
-    void row(const std::vector<Val>& vals) {
+    // Dónde está lo de la fila y qué es, para la lista de textos que cambian (solo se pide si hace falta).
+    using Lugar = std::function<std::pair<std::string, std::string>()>;
+
+    void row(const std::vector<Val>& vals, const Lugar& lugar = {}) {
         if (vals.size() != fields_.size()) throw std::logic_error("CD Bank: fila con campos de más o de menos.");
-        for (size_t i = 0; i < fields_.size(); ++i) put(fields_[i], vals[i]);
+        lugar_ = &lugar;
+        for (size_t i = 0; i < fields_.size(); ++i) {
+            campo_ = fields_[i].name;
+            put(fields_[i], vals[i]);
+        }
+        lugar_ = nullptr;
     }
 
     std::string take() { return std::move(buf_); }
@@ -119,9 +129,32 @@ private:
         int lost = 0;
         std::string s = utf8_to_cp1252(utf8, &lost);
         rep_.unmapped_chars += lost;
+        bool cut = false;
         if (s.size() > max_bytes) {
             s.resize(max_bytes);
             ++rep_.truncated;
+            cut = true;
+        }
+        if (lost || cut) {
+            ++rep_.changed_texts;
+            if (rep_.changes.size() < kMaxExportChanges) {
+                ExportChange c;
+                if (lugar_ && *lugar_) std::tie(c.where, c.what) = (*lugar_)();
+                const std::string campo = campo_ ? campo_ : "";
+                if (campo == "Descript" || campo == "Comment")
+                    c.what = c.what == "Unidad"     ? "Notas de la unidad"
+                             : c.what == "Grupo"    ? "Comentario del grupo"
+                             : c.what == "Préstamo" ? "Notas del préstamo"
+                                                    : "Notas";
+                else if (campo == "Volume_Label") c.what = "Etiqueta del volumen";
+                else if (campo == "Value_Str") c.what = "Nombre alternativo";
+                else if (campo == "Specimen_Code") c.what = "Ejemplar";
+                else if (campo == "Barcode") c.what = "Código de barras";
+                else if (campo == "Code") c.what = "Código";
+                c.original = utf8;
+                c.result = cp1252_to_utf8(s) + (cut ? "…" : "");
+                rep_.changes.push_back(std::move(c));
+            }
         }
         return s;
     }
@@ -166,6 +199,8 @@ private:
 
     std::vector<FieldDef> fields_;
     ExportReport& rep_;
+    const Lugar* lugar_ = nullptr;
+    const char* campo_ = nullptr;
     std::string buf_;
 };
 
@@ -346,7 +381,8 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
             int64_t cb = static_cast<int64_t>(location_cb.size()) + 1;
             location_cb[q.i(0)] = cb;
             if (!q.t(2).empty()) ++rep.lost_location_descriptions;
-            loc_t.row({cb, q.t(1), now, std::string()});
+            loc_t.row({cb, q.t(1), now, std::string()},
+                      [] { return std::pair<std::string, std::string>("Ubicaciones", "Ubicación"); });
             ++rep.locations;
         }
     }
@@ -506,10 +542,22 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
                           {"Folder_Date", kDateTime, 8}, {"Size", kI64, 8}, {"Sub_Folders", kI32, 4},
                           {"Sub_Files", kI32, 4}},
                          rep);
+        // «UNIDAD:\carpeta\…» donde está una fila (solo se calcula si un texto cambia).
+        auto carpeta_de = [&](int64_t parent) {
+            std::string ruta;
+            for (int depth = 0; parent && depth < 512; ++depth) {
+                const auto& r = rows[pos[parent]];
+                ruta = "\\" + r.name + ruta;
+                parent = r.parent;
+            }
+            return u.name + ":" + (ruta.empty() ? std::string("\\") : ruta);
+        };
         for (size_t k : folder_order) {
             const auto& e = rows[k];
+            TableWriter::Lugar lugar = [&] { return std::pair<std::string, std::string>(carpeta_de(e.parent), "Carpeta"); };
             fo_t.row({local[e.id], e.parent ? local[e.parent] : int64_t{0}, e.name, e.attr ? e.attr : int64_t{16},
-                      unix_to_delphi_ms(e.mtime), total[e.id], sub_dirs[e.id], sub_files[e.id]});
+                      unix_to_delphi_ms(e.mtime), total[e.id], sub_dirs[e.id], sub_files[e.id]},
+                     lugar);
             if (aliases.count(e.id)) rep.lost_folder_aliases += static_cast<int64_t>(aliases[e.id].size());
         }
         TableWriter fi_t({{"ID", kI32, 4}, {"Folder_ID", kI32, 4}, {"Name", kStr, 256}, {"Size", kI64, 8},
@@ -525,12 +573,17 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
             const int64_t fid = static_cast<int64_t>(i) + 1;
             auto al = aliases.find(e.id);
             bool has_alias = al != aliases.end() && !al->second.empty();
+            TableWriter::Lugar lugar = [&] { return std::pair<std::string, std::string>(carpeta_de(e.parent), "Archivo"); };
+            TableWriter::Lugar lugar_alias = [&] {
+                return std::pair<std::string, std::string>(carpeta_de(e.parent) + "\\" + e.name, "Nombre alternativo");
+            };
             fi_t.row({fid, e.parent ? local[e.parent] : int64_t{0}, e.name, e.size, unix_to_delphi_ms(e.mtime),
                       e.attr ? e.attr : int64_t{32}, has_alias ? Val{int64_t{1}} : kNone, int64_t{0}, int64_t{0},
-                      kNone});
+                      kNone},
+                     lugar);
             if (has_alias) {
                 // CD Bank muestra un nombre alternativo por archivo: el primero.
-                tag_t.row({++tag_id, fid, int64_t{0}, int64_t{0}, al->second.front()});
+                tag_t.row({++tag_id, fid, int64_t{0}, int64_t{0}, al->second.front()}, lugar_alias);
                 ++rep.aliases;
                 rep.lost_extra_aliases += static_cast<int64_t>(al->second.size()) - 1;
             }
@@ -558,7 +611,7 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
                 g.disks_size += used;
             }
         for (const auto& s : specimens) {
-            spec_t.row({++spec_id, cb, s});
+            spec_t.row({++spec_id, cb, s}, [&] { return std::pair<std::string, std::string>(u.name, "Ejemplar"); });
             ++rep.specimens;
         }
 
@@ -574,7 +627,8 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
                   static_cast<int64_t>(folder_order.size()), int64_t{media}, int64_t{tag_id > 0 ? 1 : 0}, kNone,
                   int64_t{0}, modified, std::string(), loc, int64_t{0}, u.barcode,
                   u.price ? Val{*u.price} : kNone, kNone, kNone, u.capacity, u.code,
-                  int64_t{u.code.empty() ? 0 : 1}, std::string()});
+                  int64_t{u.code.empty() ? 0 : 1}, std::string()},
+                 [&] { return std::pair<std::string, std::string>(u.name, "Unidad"); });
         ++rep.units;
     }
 
@@ -588,7 +642,8 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
         if (std::holds_alternative<std::monostate>(created)) created = now;
         Val modified = dt(g.modified);
         if (std::holds_alternative<std::monostate>(modified)) modified = created;
-        gr_t.row({g.cb, g.name, created, g.disks, g.disks_size, parent, g.description, modified, std::string()});
+        gr_t.row({g.cb, g.name, created, g.disks, g.disks_size, parent, g.description, modified, std::string()},
+                 [&] { return std::pair<std::string, std::string>(group_path(g.id), "Grupo"); });
         ++rep.groups;
     }
 
@@ -600,7 +655,8 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
         while (q.row()) {
             int64_t cb = static_cast<int64_t>(borrower_cb.size()) + 1;
             borrower_cb[q.i(0)] = cb;
-            bo_t.row({cb, q.t(1), now, std::string()});
+            bo_t.row({cb, q.t(1), now, std::string()},
+                     [] { return std::pair<std::string, std::string>("Personas", "Persona"); });
             ++rep.borrowers;
         }
     }
@@ -621,7 +677,8 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
                 return kNone;
             };
             lo_t.row({++id, unit_cb[q.i(0)], int64_t{q.i(6) == 1 ? 1 : 0}, borrower_cb[q.i(1)], day(2), day(3), day(4),
-                      q.t(5), kNone, now, std::string()});
+                      q.t(5), kNone, now, std::string()},
+                     [&] { return std::pair<std::string, std::string>("Préstamos", "Préstamo"); });
             ++rep.loans;
         }
     }

@@ -12,6 +12,7 @@
 
 #include <functional>
 #include <string>
+#include <vector>
 
 #include "totalteca/catalog.hpp"
 
@@ -43,6 +44,14 @@ ImportReport import_cdbank(const std::string& cba_path, Catalog& catalog,
                            const ProgressFn& progress = {});
 
 // Exportación a un .cba que CD Bank abre con «Open from archive» (ver docs/formato-cba.md).
+// Un texto que no pasa igual a CD Bank (letras que no tiene o recortado por largo).
+struct ExportChange {
+    std::string where;     // «UNIDAD1:\Música», «Grupo A»…
+    std::string what;      // «Archivo», «Carpeta», «Unidad», «Notas de la unidad»…
+    std::string original;  // como está en TotalTeca
+    std::string result;    // como queda en CD Bank
+};
+
 struct ExportReport {
     int groups = 0;
     int units = 0;
@@ -65,7 +74,11 @@ struct ExportReport {
     int lost_location_descriptions = 0;
     int64_t unmapped_chars = 0;        // letras que no existen en CD Bank (salen como «?»)
     int64_t truncated = 0;             // textos recortados al largo máximo de CD Bank
+    // Los textos que cambian (como mucho kMaxExportChanges; el resto solo se cuenta).
+    std::vector<ExportChange> changes;
+    int64_t changed_texts = 0;
 };
+constexpr size_t kMaxExportChanges = 5000;
 
 ExportReport export_cdbank(Catalog& catalog, const std::string& out_path, const ProgressFn& progress = {});
 

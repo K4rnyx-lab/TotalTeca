@@ -1180,3 +1180,6 @@ Ten a mano la muestra que creaste en CD Bank («Muestra CD Bank.cba») y, antes 
    los tiene. Muestra: «Bohemian Rhapsody - Queen.mp3» (UNIDAD2) → «Mi canción favorita».
 3. **Exportar a CD Bank un CD de audio** (p. ej. el de Hevia): en CD Bank las pistas salen con la fecha en que se añadió
    el disco al catálogo, no con 01/01/1970.
+4. **Ver cuáles…**: exporta a CD Bank el catálogo grande. En el resultado, bajo «No pasa a CD Bank», pulsa
+   **Ver cuáles… (N nombres o textos cambian)**: sale la lista con Dónde, Qué es, En TotalTeca y En CD Bank. Prueba
+   el filtro, ordenar por columnas y **Exportar** (Word y Excel).

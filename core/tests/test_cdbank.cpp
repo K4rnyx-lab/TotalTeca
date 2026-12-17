@@ -142,6 +142,25 @@ static int prueba() {
     CHECK(rl.lost_folder_aliases == 1);
     CHECK(rl.lost_borrower_contacts == 1);
     CHECK(rl.unmapped_chars == 1);
+    // La lista de textos que cambian dice dónde está, qué es y cómo queda.
+    CHECK(rl.changed_texts == 1 && rl.changes.size() == 1);
+    if (!rl.changes.empty()) {
+        CHECK(rl.changes[0].what == "Unidad");
+        CHECK(rl.changes[0].original == "Unidad ✓");
+        CHECK(rl.changes[0].result == "Unidad ?");
+    }
+    // Un archivo: «Archivo», en su carpeta.
+    sqlite3_exec(a.handle(), "UPDATE entries SET name='Canción ✓.txt' WHERE name='Canción ñandú.txt';", nullptr,
+                 nullptr, nullptr);
+    auto rf = export_cdbank(a, (dir / "archivo.cba").string());
+    bool visto = false;
+    for (const auto& ch : rf.changes)
+        if (ch.what == "Archivo") {
+            visto = true;
+            CHECK(ch.where == "UNIDAD1:\\Documentos de prueba\\Año 2024\\Diciembre");
+            CHECK(ch.result == "Canción ?.txt");
+        }
+    CHECK(visto);
     Catalog c((dir / "c.db").string());
     import_cdbank((dir / "otra.cba").string(), c);
     CHECK(has(resumen(c), "U|Unidad ?|"));

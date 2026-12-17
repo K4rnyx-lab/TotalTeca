@@ -4,7 +4,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:totalteca/estado.dart';
 import 'package:totalteca/nucleo/catalogo.dart';
 import 'package:totalteca/nucleo/modelos.dart';
 import 'package:totalteca/pantallas/exportar_cdbank.dart';
@@ -53,5 +55,37 @@ void main() {
     c.tipoPrestamo(x.id, meLoPrestaron: true);
     expect(c.prestamos(ConsultaPrestamos.activos).single.meLoPrestaron, isTrue);
     c.cerrar();
+  });
+
+  testWidgets('«Ver cuáles…»: lista de lo que cambia al pasar a CD Bank, con filtro', (tester) async {
+    final r = ResultadoExportacionCdBank.desdeJson({
+      'unmapped_chars': 2,
+      'changed_texts': 2,
+      'changes': [
+        {'where': r'UNIDAD1:\Música', 'what': 'Archivo', 'from': 'Canción ✓.mp3', 'to': 'Canción ?.mp3'},
+        {'where': 'Grupo A', 'what': 'Unidad', 'from': 'Unidad ★', 'to': 'Unidad ?'},
+      ],
+    });
+    expect(r.cambios.length, 2);
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.binding.setSurfaceSize(const Size(1280, 800));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: Builder(builder: (c) => const SizedBox())),
+      ),
+    );
+    final ctx = tester.element(find.byType(SizedBox).first);
+    verCambiosCdBank(ctx, e, 'Mis discos (CDBANK).cba', r);
+    await tester.pumpAndSettle();
+    expect(find.text('Canción ?.mp3'), findsOneWidget);
+    expect(find.text('Unidad ★'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('filtro-cambios')), 'música');
+    await tester.pumpAndSettle();
+    expect(find.text('Canción ✓.mp3'), findsOneWidget);
+    expect(find.text('Unidad ★'), findsNothing);
+    await tester.tap(find.text('Cerrar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lo que cambia al pasar a CD Bank'), findsNothing);
+    await tester.binding.setSurfaceSize(null);
   });
 }

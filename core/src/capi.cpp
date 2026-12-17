@@ -1096,7 +1096,18 @@ char* tt_export_cdbank(TTCatalog* c, const char* cba_path) {
             .num("lost_folder_aliases", r.lost_folder_aliases).num("lost_extra_aliases", r.lost_extra_aliases)
             .num("lost_unit_aliases", r.lost_unit_aliases).num("lost_borrower_contacts", r.lost_borrower_contacts)
             .num("lost_location_descriptions", r.lost_location_descriptions)
-            .num("unmapped_chars", r.unmapped_chars).num("truncated", r.truncated).done();
+            .num("unmapped_chars", r.unmapped_chars).num("truncated", r.truncated)
+            .num("changed_texts", r.changed_texts)
+            .add("changes", [&] {
+                std::string a = "[";
+                for (const auto& ch : r.changes) {
+                    if (a.size() > 1) a += ",";
+                    a += Obj().str("where", ch.where).str("what", ch.what).str("from", ch.original)
+                             .str("to", ch.result).done();
+                }
+                return a + "]";
+            }())
+            .done();
     });
 }
 

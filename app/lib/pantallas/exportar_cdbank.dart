@@ -2,6 +2,7 @@
 // archivo de CD Bank, «Nombre (CDBANK).cba», porque CD Bank trabaja con un solo catálogo a la vez
 // (decidido por el usuario el 17/12/2026). Los catálogos no cambian.
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,8 +14,12 @@ import '../nucleo/ffi.dart' show ErrorNucleo;
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import '../util/papelera.dart';
+import '../util/ayuda_raton.dart';
+import '../util/tabla_informe.dart';
 import 'acciones.dart';
 import 'emoji.dart';
+import 'exportar_disco.dart' show BotonExportarTabla;
+import 'tabla.dart';
 
 /// Nombre del archivo de CD Bank para el catálogo [ruta]: «Nombre (CDBANK).cba».
 String nombreCdBank(String ruta) => '${p.basenameWithoutExtension(ruta)} (CDBANK).cba';
@@ -122,7 +127,7 @@ Future<void> exportarACdBank(BuildContext context, EstadoApp estado) async {
   if (!context.mounted) return;
   await showDialog<void>(
     context: context,
-    builder: (d) => _DialogoResultado(hechos: hechos, fallos: fallos, cancelado: cancelado),
+    builder: (d) => _DialogoResultado(estado: estado, hechos: hechos, fallos: fallos, cancelado: cancelado),
   );
 }
 
@@ -281,7 +286,8 @@ class _DialogoElegirState extends State<_DialogoElegir> {
 }
 
 class _DialogoResultado extends StatelessWidget {
-  const _DialogoResultado({required this.hechos, required this.fallos, required this.cancelado});
+  const _DialogoResultado({required this.estado, required this.hechos, required this.fallos, required this.cancelado});
+  final EstadoApp estado;
   final List<(String, ResultadoExportacionCdBank)> hechos;
   final List<(String, String)> fallos;
   final bool cancelado;
@@ -329,6 +335,16 @@ class _DialogoResultado extends StatelessWidget {
                   for (final e in r.perdidos.entries)
                     if (e.value > 0) (e.key, miles(e.value)),
                 ]),
+                if (r.cambios.isNotEmpty)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      key: ValueKey('ver-cambios-${p.basename(ruta)}'),
+                      onPressed: () => verCambiosCdBank(context, estado, p.basename(ruta), r),
+                      icon: const Icono(Icons.list_alt_outlined),
+                      label: Text('Ver cuáles… (${miles(r.textosCambiados)} nombres o textos cambian)'),
+                    ),
+                  ),
               ],
               Align(
                 alignment: Alignment.centerLeft,
@@ -346,6 +362,131 @@ class _DialogoResultado extends StatelessWidget {
         ),
       ),
       actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Aceptar'))],
+    );
+  }
+}
+
+/// Los nombres y textos que cambian al pasar a CD Bank (letras que no tiene, que salen como «?», o recortados):
+/// dónde están, cómo están en TotalTeca y cómo quedan, para poder renombrarlos si se quiere.
+Future<void> verCambiosCdBank(BuildContext context, EstadoApp estado, String archivo, ResultadoExportacionCdBank r) =>
+    showDialog<void>(
+      context: context,
+      builder: (d) => _DialogoCambios(estado: estado, archivo: archivo, r: r),
+    );
+
+class _DialogoCambios extends StatefulWidget {
+  const _DialogoCambios({required this.estado, required this.archivo, required this.r});
+  final EstadoApp estado;
+  final String archivo;
+  final ResultadoExportacionCdBank r;
+
+  @override
+  State<_DialogoCambios> createState() => _DialogoCambiosState();
+}
+
+class _DialogoCambiosState extends State<_DialogoCambios> {
+  String _filtro = '';
+
+  List<CambioCdBank> get _filas {
+    final f = _filtro.trim().toLowerCase();
+    if (f.isEmpty) return widget.r.cambios;
+    return [
+      for (final c in widget.r.cambios)
+        if ('${c.donde} ${c.que} ${c.original} ${c.queda}'.toLowerCase().contains(f)) c,
+    ];
+  }
+
+  TablaInforme _tabla(({String ruta, int ancho, int alto})? _) {
+    final hoy = DateTime.now();
+    String dos(int n) => n.toString().padLeft(2, '0');
+    final t = TablaInforme(
+      titulo: 'Lo que cambia al pasar a CD Bank: ${widget.archivo}',
+      subtitulo: 'Generado el ${dos(hoy.day)}/${dos(hoy.month)}/${hoy.year} por TotalTeca 2026',
+      encabezados: const ['Dónde', 'Qué es', 'En TotalTeca', 'En CD Bank'],
+    );
+    for (final c in _filas) {
+      t.fila([c.donde, c.que, c.original, c.queda]);
+    }
+    return t;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final tam = MediaQuery.sizeOf(context);
+    final r = widget.r;
+    final filas = _filas;
+    return Dialog(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: math.min(1100, tam.width - 48), maxHeight: tam.height - 48),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Lo que cambia al pasar a CD Bank', style: t.titleLarge),
+              const SizedBox(height: 6),
+              Text(
+                'CD Bank solo tiene las letras de Europa occidental: las demás (otros alfabetos, emojis, algunos '
+                'símbolos) salen como «?». Y algunos textos tienen un largo máximo. Si quieres, cambia estos nombres '
+                'en TotalTeca y vuelve a exportar.'
+                '${r.textosCambiados > r.cambios.length ? ' Se ven los ${miles(r.cambios.length)} primeros de ${miles(r.textosCambiados)}.' : ''}',
+                style: t.bodyMedium,
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: 280,
+                child: TextField(
+                  key: const ValueKey('filtro-cambios'),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    prefixIcon: Icono(Icons.search, size: 20),
+                    hintText: 'Filtrar',
+                  ),
+                  onChanged: (x) => setState(() => _filtro = x),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: SizedBox(
+                  height: 420,
+                  child: Tabla<CambioCdBank>(
+                    estado: widget.estado,
+                    prefijo: 'cdbank',
+                    filas: filas,
+                    vacia: 'Nada con este filtro.',
+                    ayuda: (c) => '${c.que}: ${c.donde}\nEn TotalTeca: ${c.original}\nEn CD Bank: ${c.queda}',
+                    columnas: [
+                      ColumnaTabla('donde', 'Dónde', ancho: 300, texto: (c) => c.donde),
+                      ColumnaTabla('que', 'Qué es', ancho: 140, texto: (c) => c.que),
+                      ColumnaTabla('original', 'En TotalTeca', ancho: 280, texto: (c) => c.original),
+                      ColumnaTabla('queda', 'En CD Bank', ancho: 280, texto: (c) => c.queda),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              OverflowBar(
+                alignment: MainAxisAlignment.end,
+                overflowAlignment: OverflowBarAlignment.end,
+                spacing: 8,
+                children: [
+                  AyudaRaton(
+                    mensaje: 'Exportar la lista (Word, Excel, texto…) o copiarla toda',
+                    child: BotonExportarTabla(
+                      estado: widget.estado,
+                      titulo: 'Exportar la lista',
+                      nombreArchivo: 'Cambios al pasar a CD Bank - ${p.basenameWithoutExtension(widget.archivo)}',
+                      tabla: _tabla,
+                    ),
+                  ),
+                  FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Cerrar')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
