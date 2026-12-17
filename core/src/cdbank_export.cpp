@@ -8,6 +8,7 @@
 #include <cstring>
 #include <ctime>
 #include <deque>
+#include <filesystem>
 #include <fstream>
 #include <map>
 #include <optional>
@@ -277,9 +278,12 @@ void write_archive(const std::string& path, const std::vector<std::pair<std::str
         deflateEnd(&zs);
         if (!out) throw std::runtime_error("No se pudo escribir " + path);
     }
-    std::remove(ruta_utf8(path).c_str());
-    if (std::rename(ruta_utf8(tmp).c_str(), ruta_utf8(path).c_str()) != 0) {
-        std::remove(ruta_utf8(tmp).c_str());
+    std::error_code ec;
+    std::filesystem::remove(ruta_utf8(path), ec);
+    std::filesystem::rename(ruta_utf8(tmp), ruta_utf8(path), ec);
+    if (ec) {
+        std::error_code ec2;
+        std::filesystem::remove(ruta_utf8(tmp), ec2);
         throw std::runtime_error("No se pudo crear " + path);
     }
     (void)total;
