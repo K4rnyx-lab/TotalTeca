@@ -206,15 +206,24 @@ std::optional<double> as_double(const Row& r, const char* k) {
 
 std::string iso(int64_t unix_secs) {
     if (!unix_secs) return {};
-    std::time_t t = static_cast<std::time_t>(unix_secs);
-    std::tm tm{};
-#ifdef _WIN32
-    gmtime_s(&tm, &t);
-#else
-    gmtime_r(&t, &tm);
-#endif
+    // Cuenta propia (días civiles) en vez de gmtime: en Windows, gmtime_s con fechas anteriores a 1970 falla y
+    // strftime con la fecha que deja cierra el programa.
+    int64_t days = unix_secs / 86400, rem = unix_secs % 86400;
+    if (rem < 0) rem += 86400, --days;
+    days += 719468;
+    const int64_t era = (days >= 0 ? days : days - 146096) / 146097;
+    const int64_t doe = days - era * 146097;
+    const int64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    const int64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    const int64_t mp = (5 * doy + 2) / 153;
+    const int64_t d = doy - (153 * mp + 2) / 5 + 1;
+    const int64_t m = mp < 10 ? mp + 3 : mp - 9;
+    const int64_t y = yoe + era * 400 + (m <= 2 ? 1 : 0);
+    if (y < 1 || y > 9999) return {};
     char buf[32];
-    std::strftime(buf, sizeof buf, "%Y-%m-%dT%H:%M:%S", &tm);
+    std::snprintf(buf, sizeof buf, "%04d-%02d-%02dT%02d:%02d:%02d", static_cast<int>(y), static_cast<int>(m),
+                  static_cast<int>(d), static_cast<int>(rem / 3600), static_cast<int>(rem / 60 % 60),
+                  static_cast<int>(rem % 60));
     return buf;
 }
 
