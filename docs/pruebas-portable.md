@@ -1186,3 +1186,6 @@ Ten a mano la muestra que creaste en CD Bank («Muestra CD Bank.cba») y, antes 
 5. **Temporales al salir**: abre tu catálogo grande, cierra TotalTeca con la X y vuelve a abrirlo varias veces
    seguidas (aunque sea en menos de 2 minutos). En %TEMP%\TotalTeca solo queda la copia del catálogo abierto ahora
    (un .db con sus .db-wal, .db-shm y .db.deshacer), no una por cada vez que lo abriste.
+6. **Rapidez con el catálogo grande**: con el candado abierto, arrastra un grupo a otra posición: se coloca al
+   instante (antes tardaba 1-2 s). Igual de rápido al cambiar un nombre (F2), poner una valoración o una etiqueta,
+   mover una unidad de grupo o prestar.

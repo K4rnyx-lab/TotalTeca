@@ -1866,6 +1866,8 @@ int tt_undo_enable(TTCatalog* c, const char* log_path, int max_steps) {
 
 int tt_undo_begin(TTCatalog* c, const char* label) {
     if (!check(c)) return -1;
+    // Apuntar el paso escribe en el registro de deshacer, no en las entradas: los recuentos siguen valiendo.
+    MismasEntradas mismas(c);
     return guard_int([&] {
         if (c->undo) c->undo->begin(label ? label : "");
     });
@@ -1873,6 +1875,7 @@ int tt_undo_begin(TTCatalog* c, const char* label) {
 
 int tt_undo_pause(TTCatalog* c) {
     if (!check(c)) return -1;
+    MismasEntradas mismas(c);
     return guard_int([&] {
         if (c->undo) c->undo->pause();
     });
