@@ -62,7 +62,7 @@ Future<void> avanzar(WidgetTester t, int n) async {
   // Al pasar a la segunda parte se abre el catálogo de ejemplo, que en algunos equipos (Windows de GitHub)
   // tarda más: se espera a que salga el paso siguiente (hasta unos segundos) en vez de un tiempo fijo.
   final siguiente = find.text('Paso ${n + 2} de ${zonas.length}');
-  for (var i = 0; i < 40 && n < zonas.length - 1 && siguiente.evaluate().isEmpty; i++) {
+  for (var i = 0; i < 150 && n < zonas.length - 1 && siguiente.evaluate().isEmpty; i++) {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await t.pump(const Duration(milliseconds: 100));
   }
