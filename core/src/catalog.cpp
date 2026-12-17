@@ -13,7 +13,7 @@ namespace totalteca {
 
 namespace {
 
-constexpr int kSchemaVersion = 7;
+constexpr int kSchemaVersion = 8;
 constexpr int kApplicationId = 0x54546361;  // "TTca"
 
 struct Stmt {
@@ -128,7 +128,8 @@ CREATE TABLE IF NOT EXISTS loans(
   lent_at TEXT NOT NULL,
   due_at TEXT NOT NULL,
   returned_at TEXT,
-  notes TEXT NOT NULL DEFAULT '');
+  notes TEXT NOT NULL DEFAULT '',
+  direction INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS loans_unit ON loans(unit_id);
 CREATE INDEX IF NOT EXISTS loans_active ON loans(due_at) WHERE returned_at IS NULL;
 
@@ -272,6 +273,10 @@ void Catalog::migrate(int from_version) {
         // Versión 7: orden manual de grupos y unidades en el árbol (0 = sin orden propio).
         exec("ALTER TABLE groups ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;"
              "ALTER TABLE units ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;");
+    }
+    if (from_version < 8) {
+        // Versión 8: tipo de préstamo (0 = lo presté yo, 1 = me lo prestaron), como en CD Bank.
+        exec("ALTER TABLE loans ADD COLUMN direction INTEGER NOT NULL DEFAULT 0;");
     }
 }
 

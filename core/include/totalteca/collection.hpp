@@ -52,6 +52,7 @@ struct Loan {
     std::string due_at;                      // "aaaa-mm-dd"
     std::optional<std::string> returned_at;  // vacío = sigue prestado
     std::string notes;
+    int direction = 0;                       // 0 = lo presté yo; 1 = me lo prestaron
     std::string unit_name;                   // de consulta, para mostrar
     std::string borrower_name;
 };
@@ -74,6 +75,8 @@ std::optional<Loan> active_loan_of_unit(Catalog& cat, int64_t unit_id);
 std::vector<Loan> all_loans(Catalog& cat);                        // todos, del más reciente al más antiguo
 // Cambia la fecha de devolución prevista ("aaaa-mm-dd") y las notas de un préstamo.
 void update_loan(Catalog& cat, int64_t loan_id, const std::string& due_at, const std::string& notes);
+// Tipo de préstamo: 0 = lo presté yo (a la persona); 1 = me lo prestó la persona.
+void set_loan_direction(Catalog& cat, int64_t loan_id, int direction);
 // Borra un préstamo (también del historial).
 void delete_loan(Catalog& cat, int64_t loan_id);
 

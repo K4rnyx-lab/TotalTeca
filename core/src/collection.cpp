@@ -156,11 +156,12 @@ Loan read_loan(Stmt& s) {
     l.notes = s.col_text(6);
     l.unit_name = s.col_text(7);
     l.borrower_name = s.col_text(8);
+    l.direction = static_cast<int>(s.col_i64(9));
     return l;
 }
 
 const char* kLoanSelect =
-    "SELECT l.id,l.unit_id,l.borrower_id,l.lent_at,l.due_at,l.returned_at,l.notes,u.name,b.name "
+    "SELECT l.id,l.unit_id,l.borrower_id,l.lent_at,l.due_at,l.returned_at,l.notes,u.name,b.name,l.direction "
     "FROM loans l JOIN units u ON u.id=l.unit_id JOIN borrowers b ON b.id=l.borrower_id ";
 
 std::vector<Loan> query_loans(sqlite3* db, const std::string& where_order,
@@ -401,6 +402,16 @@ void update_loan(Catalog& cat, int64_t loan_id, const std::string& due_at, const
     s.text(2, notes);
     s.i64(3, loan_id);
     s.step();
+}
+
+void set_loan_direction(Catalog& cat, int64_t loan_id, int direction) {
+    if (direction != 0 && direction != 1) throw std::runtime_error("Tipo de préstamo desconocido.");
+    Stmt s(cat.handle(), "UPDATE loans SET direction=? WHERE id=?");
+    s.i64(1, direction);
+    s.i64(2, loan_id);
+    s.step();
+    if (sqlite3_changes(cat.handle()) == 0)
+        throw std::runtime_error("No existe el préstamo " + std::to_string(loan_id) + ".");
 }
 
 void delete_loan(Catalog& cat, int64_t loan_id) {

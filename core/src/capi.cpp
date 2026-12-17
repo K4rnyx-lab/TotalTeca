@@ -1600,7 +1600,7 @@ std::string loan_json(const totalteca::Loan& l, const std::string& today) {
     o.num("id", l.id).num("unit_id", l.unit_id).str("unit_name", l.unit_name).num("borrower_id", l.borrower_id)
         .str("borrower_name", l.borrower_name).str("lent_at", l.lent_at).str("due_at", l.due_at)
         .add("returned_at", l.returned_at ? js(*l.returned_at) : "null").str("notes", l.notes)
-        .boolean("overdue", !l.returned_at && l.due_at.substr(0, 10) < today);
+        .num("direction", l.direction).boolean("overdue", !l.returned_at && l.due_at.substr(0, 10) < today);
     return o.done();
 }
 
@@ -1716,6 +1716,11 @@ int tt_loan_return(TTCatalog* c, int64_t loan_id, const char* returned_at) {
 int tt_loan_update(TTCatalog* c, int64_t loan_id, const char* due_at, const char* notes) {
     if (!check(c)) return -1;
     return guard_int([&] { totalteca::update_loan(*c->cat, loan_id, opt_text(due_at), opt_text(notes)); });
+}
+
+int tt_loan_set_direction(TTCatalog* c, int64_t loan_id, int direction) {
+    if (!check(c)) return -1;
+    return guard_int([&] { totalteca::set_loan_direction(*c->cat, loan_id, direction); });
 }
 
 int tt_loan_delete(TTCatalog* c, int64_t loan_id) {

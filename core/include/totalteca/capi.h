@@ -279,12 +279,14 @@ TT_API int64_t tt_lend(TTCatalog* c, int64_t unit_id, int64_t borrower_id, const
 TT_API int tt_loan_return(TTCatalog* c, int64_t loan_id, const char* returned_at);
 /* Cambia la fecha de devolución prevista y las notas. */
 TT_API int tt_loan_update(TTCatalog* c, int64_t loan_id, const char* due_at, const char* notes);
+/* Tipo de préstamo: 0 = lo presté yo (a la persona), 1 = me lo prestó la persona (CD Bank: «de»). */
+TT_API int tt_loan_set_direction(TTCatalog* c, int64_t loan_id, int direction);
 /* Borra un préstamo (también del historial). */
 TT_API int tt_loan_delete(TTCatalog* c, int64_t loan_id);
 /* which: 0 = activos (por fecha de devolución), 1 = vencidos (activos con plazo anterior a as_of;
  * as_of NULL o "" = hoy), 2 = historial de unit_id, 3 = todos (del más reciente al más antiguo).
  * [{"id","unit_id","unit_name","borrower_id","borrower_name","lent_at","due_at","returned_at" (null si
- * sigue prestado),"notes","overdue"}] (overdue = activo y con el plazo vencido hoy). */
+ * sigue prestado),"notes","direction" (0 = lo presté, 1 = me lo prestaron),"overdue"}] (overdue = activo y con el plazo vencido hoy). */
 TT_API char* tt_loans(TTCatalog* c, int which, int64_t unit_id, const char* as_of);
 
 /* Exporta ubicaciones, personas, la ubicación de cada unidad y los préstamos a Excel o CSV
