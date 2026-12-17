@@ -144,6 +144,9 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       estado.activar(rapida);
       if (!await puedeCerrarRapida(context, estado, rapida)) return false;
     }
+    // Ya se sale: se cierran aquí los catálogos y se borran sus copias de trabajo de %TEMP%\TotalTeca
+    // (al cerrar con la X, Windows quita la ventana sin pasar por dispose y se quedaban allí).
+    estado.cerrarTodos();
     return true;
   }
 

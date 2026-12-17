@@ -1183,3 +1183,6 @@ Ten a mano la muestra que creaste en CD Bank («Muestra CD Bank.cba») y, antes 
 4. **Ver cuáles…**: exporta a CD Bank el catálogo grande. En el resultado, bajo «No pasa a CD Bank», pulsa
    **Ver cuáles… (N nombres o textos cambian)**: sale la lista con Dónde, Qué es, En TotalTeca y En CD Bank. Prueba
    el filtro, ordenar por columnas y **Exportar** (Word y Excel).
+5. **Temporales al salir**: abre tu catálogo grande, cierra TotalTeca con la X y vuelve a abrirlo varias veces
+   seguidas (aunque sea en menos de 2 minutos). En %TEMP%\TotalTeca solo queda la copia del catálogo abierto ahora
+   (un .db con sus .db-wal, .db-shm y .db.deshacer), no una por cada vez que lo abriste.
