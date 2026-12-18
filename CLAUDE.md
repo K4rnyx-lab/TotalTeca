@@ -417,3 +417,11 @@ por catálogo (la ventana lo pone y lo quita con `Catalogo.conFiltroArchivos`). 
 `queen*.flac`, `-*.tmp`, `*.mp?`, `*.` = sin extensión) y campo «Extensiones o nombres»; categorías O campo. Duplicados,
 Estadísticas e Informes (Lista de archivos y Lo que elijas): campo «Qué archivos» (`pantallas/campo_archivos.dart`).
 Solo filtra archivos. Pruebas: core/tests/test_patrones.cpp y app/test/catalogo_test.dart.
+Arreglos de la n264 (18/12/2026): Propiedades compacta (dos columnas si hay muchos datos), menús compactos (filas de 30 px,
+sin «Crear informe de esta unidad/carpeta»), rayas de columna con zona a los dos lados (`BordeColumna.zonaDerecha/Izquierda`),
+orden al revés invierte también carpetas/subgrupos (como el Explorador), ventanas movibles (`mostrarDialogo` en
+pantallas/dialogo_movible.dart en lugar de showDialog: el título mueve siempre y, con el ratón, cualquier hueco; sobre texto
+seleccionable, selecciona), «Ver cuáles…» a todo el alto, pistas .cda al exportar a CD Bank, MusicBrainz con cuenta atrás
+(`esperaMB`, reintentos 2+4+8+16 s) y el año escrito ordena, y «Reparar nombres mal leídos» (menú de la raíz; núcleo
+repair.cpp, `tt_name_repairs`/`tt_repair_names`; la importación de .cba guarda 0x81/0x8D/0x8F/0x90/0x9D como U+0081…).
+Pruebas: final de docs/pruebas-portable.md (F1-F12 del filtro y 12 puntos).

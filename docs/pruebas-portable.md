@@ -1195,7 +1195,7 @@ Ten a mano la muestra que creaste en CD Bank («Muestra CD Bank.cba») y, antes 
    «las ediciones de 1975, el año de la carpeta, van primero» y, con un solo archivo, «compara sus pistas con el
    archivo de audio» (antes «con los 1 archivo»).
 
-## Filtro de archivos como en Windows (*.mp3) en Buscar, Duplicados, Estadísticas e Informes (en la siguiente portable)
+## Filtro de archivos como en Windows (*.mp3) en Buscar, Duplicados, Estadísticas e Informes (puntos F1-F12 de la siguiente portable)
 
 Pedido por el usuario el 18/12/2026. «*» = cualquier texto, «?» = una letra, «-» delante = excepto; sin distinguir
 mayúsculas ni tildes; solo se aplica a los archivos (las carpetas no se filtran).
@@ -1219,7 +1219,7 @@ mayúsculas ni tildes; solo se aplica a los archivos (las carpetas no se filtran
     medido: 0,4 s, 0,6 s y 1,5 s con 2,6 millones de archivos).
 12. Ayuda (F1) de Buscar, Duplicados, Estadísticas e Informes: explican el filtro con un ejemplo paso a paso.
 
-## Pedidos durante las pruebas de la n264 (por hacer, después de la tanda)
+## Pedidos durante las pruebas de la n264 (hechos el 18/12/2026; pruebas en el apartado siguiente)
 
 1. **Propiedades sin desplazamiento** (unidad, carpeta, archivo): que todo se vea de un vistazo, sin barra; ajustar
    tamaños de los elementos y de las letras (filas más juntas, letra algo menor, notas más bajas…) para que quepa.
@@ -1257,3 +1257,46 @@ mayúsculas ni tildes; solo se aplica a los archivos (las carpetas no se filtran
 11. **MusicBrainz: reintentar más tiempo antes de rendirse** (aceptado por el usuario el 18/12/2026): si contesta
     «ocupado» (503/429), seguir reintentando hasta unos 30 s en total (ahora 14 s), con cuenta atrás en la ventana y
     pudiendo cerrar. Si contesta antes, los datos salen en cuanto llegan (los 30 s son el tope, no una espera fija).
+
+## Portable con los arreglos de la n264 y el filtro de archivos (18/12/2026): qué probar
+
+Primero los 12 puntos del filtro (apartado «Filtro de archivos como en Windows», más arriba: F1-F12). Luego estos:
+
+1. **Propiedades sin barra**: botón derecho en una unidad → **Propiedades** (o Alt+Intro). Todo se ve de un vistazo,
+   sin barra de desplazamiento, con filas más juntas y letra algo menor (con muchos datos, en dos columnas). Repite con
+   una carpeta, un archivo de música y un CD de audio con carátula.
+2. **Menús compactos**: botón derecho en una unidad del árbol. Las filas son más bajas, el menú entero cabe en la
+   pantalla (1536×800) sin desplazarse y «Eliminar unidad del catálogo…» va en una sola línea. Ya no sale «Crear
+   informe de esta unidad…»: queda solo **Crear informe de esto…**. Mira también el menú de una carpeta y el de
+   Unidades conectadas.
+3. **Doble clic en las rayas de las columnas**: en el árbol, doble clic en la raya a la derecha de «Nombre», un poco a
+   la izquierda o un poco a la derecha de la raya: ajusta a la primera, sin cambiar el orden. Pruébalo también en la
+   lista de la derecha, en Buscar y en Informes.
+4. **Ordenar al revés como el Explorador**: en la lista de un grupo, clic en el título «Nombre» dos veces. Al revés,
+   primero salen las unidades (Z → A) y al final los subgrupos (Z → A). Dentro de una unidad, igual: primero los
+   archivos y al final las carpetas. Otro clic lo deja como antes.
+5. **Mover las ventanas**: abre Propiedades. Pulsa el botón izquierdo en el título y arrastra: la ventana se mueve.
+   Prueba ahora desde un hueco (margen, zona de los botones) de otra ventana, por ejemplo **Mover a otro grupo…** o
+   **Etiquetas**: también se mueve. Sobre los datos de Propiedades, arrastrar **selecciona el texto** (no mueve). Lleva
+   la ventana contra un borde: se queda pegada, sin salir de la del programa. Un clic normal en los botones sigue
+   funcionando.
+6. **«Ver cuáles…» de Exportar a CD Bank**: Inicio → **Exportar a CD Bank…** → marca un catálogo → **Ver cuáles…**:
+   la tabla llena la ventana hasta los botones, sin hueco debajo.
+7. **Reparar nombres mal leídos**: importa de CD Bank un .cba con nombres con tildes estropeadas («SÃ©nÃ©gal»,
+   «â€“»…; si tienes alguno así). Botón derecho en el nombre del catálogo (primera fila del árbol) → **Reparar nombres
+   mal leídos…**. Sale la lista con **Dónde**, **Qué es**, **Ahora**, **Quedará** y **Seguro** («Probable» en rojo).
+   Quita la marca de uno, pulsa **Reparar N nombres…** → **Reparar**. Comprueba en el árbol que quedan bien y que el
+   desmarcado sigue igual. Pulsa **Deshacer** (o Ctrl+Z): vuelven todos como estaban. En un catálogo sin fallos dice
+   «No hay nombres mal leídos».
+8. **Pistas .cda al exportar a CD Bank**: exporta un catálogo con un CD de audio y ábrelo en CD Bank: las pistas se
+   llaman «01 - … .cda» y el Tipo dice que son pistas de CD. En TotalTeca siguen sin extensión.
+9. **MusicBrainz dice qué hace**: Inicio → **Consulta rápida** → **Buscar disco en MusicBrainz**. Si MusicBrainz está
+   ocupado, bajo la barra sale «MusicBrainz está muy ocupado; reintento 1 de 4 en 2 s…» con la cuenta atrás (también
+   abajo, en la barra de estado). Puedes cerrar la ventana si no quieres esperar.
+10. **El año escrito ordena**: busca a mano con artista «(1975) - Queen» y álbum «A Night At The Opera»: las ediciones
+    de 1975 salen las primeras.
+11. **Reintentar más**: si MusicBrainz está ocupado, sigue probando hasta unos 30 s (2 + 4 + 8 + 16 s); si contesta
+    antes, los datos salen en cuanto llegan.
+12. **Ayuda (F1)**: «La ventana principal» → «Mover una ventana» y «Organizar el catálogo» → «Reparar nombres mal
+    leídos» lo explican paso a paso. El manual PDF de la portable también.
+
