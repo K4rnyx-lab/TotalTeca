@@ -1218,3 +1218,8 @@ mayúsculas ni tildes; solo se aplica a los archivos (las carpetas no se filtran
 11. **Rapidez con el catálogo grande**: `*.mp3` en Buscar, Duplicados con `*.jpg` y Estadísticas con `*.mp3` (aquí
     medido: 0,4 s, 0,6 s y 1,5 s con 2,6 millones de archivos).
 12. Ayuda (F1) de Buscar, Duplicados, Estadísticas e Informes: explican el filtro con un ejemplo paso a paso.
+
+## Pedidos durante las pruebas de la n264 (por hacer, después de la tanda)
+
+1. **Propiedades sin desplazamiento** (unidad, carpeta, archivo): que todo se vea de un vistazo, sin barra; ajustar
+   tamaños de los elementos y de las letras (filas más juntas, letra algo menor, notas más bajas…) para que quepa.
