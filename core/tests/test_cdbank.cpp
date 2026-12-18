@@ -175,6 +175,18 @@ static int prueba() {
     import_cdbank((dir / "suelta.cba").string(), e);
     CHECK(has(resumen(e), "U|Suelta|") && has(resumen(e), "|Sin grupo\n"));
 
+    // 5. Pistas de CD de audio («Pista 01», ext "cda"): en CD Bank con «.cda»; las que ya lo llevan, igual.
+    sqlite3_exec(d.handle(),
+                 "INSERT INTO entries(unit_id,parent_id,is_dir,name,ext,size,mtime,attr) SELECT id,NULL,0,"
+                 "'01 - Tanzila','cda',1000,0,0 FROM units WHERE name='Suelta';"
+                 "INSERT INTO entries(unit_id,parent_id,is_dir,name,ext,size,mtime,attr) SELECT id,NULL,0,"
+                 "'Pista 02.CDA','cda',1000,0,0 FROM units WHERE name='Suelta';",
+                 nullptr, nullptr, nullptr);
+    export_cdbank(d, (dir / "pistas.cba").string());
+    Catalog f((dir / "f.db").string());
+    import_cdbank((dir / "pistas.cba").string(), f);
+    CHECK(has(resumen(f), "|01 - Tanzila.cda|") && has(resumen(f), "|Pista 02.CDA|"));
+
     std::error_code ec;  // en Windows los catálogos siguen abiertos hasta salir: lo que no se pueda, se queda
     fs::remove_all(dir, ec);
     if (failures) {

@@ -4,6 +4,7 @@
 #include <zlib.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <ctime>
@@ -469,7 +470,7 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
     std::unordered_map<int64_t, int64_t> unit_cb;
     int64_t spec_id = 0, ag_id = 0;
 
-    Q eq(db, "SELECT id,coalesce(parent_id,0),is_dir,name,size,mtime,attr FROM entries WHERE unit_id=?");
+    Q eq(db, "SELECT id,coalesce(parent_id,0),is_dir,name,size,mtime,attr,lower(ext) FROM entries WHERE unit_id=?");
     int index = 0;
     for (const auto& u : units) {
         const int64_t cb = static_cast<int64_t>(unit_cb.size()) + 1;
@@ -489,6 +490,13 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
             e.size = eq.i(4);
             e.mtime = eq.i(5);
             e.attr = eq.i(6);
+            // Pistas de CD de audio («Pista 01», ext "cda"): con «.cda» en CD Bank, para que su Tipo diga que son
+            // pistas de CD y no archivos de música (decidido por el usuario el 18/12/2026).
+            if (!e.dir && eq.t(7) == "cda") {
+                std::string x = extension_of(e.name);
+                for (auto& ch : x) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+                if (x != "cda") e.name += ".cda";
+            }
             rows.push_back(std::move(e));
         }
         // Sin fecha propia (pistas de CD de audio): la del día en que se añadió la unidad, en vez de 01/01/1970.
