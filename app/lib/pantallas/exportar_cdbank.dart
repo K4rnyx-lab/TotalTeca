@@ -418,7 +418,12 @@ class _DialogoCambiosState extends State<_DialogoCambios> {
     final filas = _filas;
     return Dialog(
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: math.min(1100, tam.width - 48), maxHeight: tam.height - 48),
+        // Alto fijo según la ventana y la lista ocupa todo lo que queda (sin hueco bajo los botones).
+        constraints: BoxConstraints(
+          maxWidth: math.min(1100, tam.width - 48),
+          minHeight: math.min(900, tam.height - 48),
+          maxHeight: math.min(900, tam.height - 48),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -447,9 +452,8 @@ class _DialogoCambiosState extends State<_DialogoCambios> {
                 ),
               ),
               const SizedBox(height: 8),
-              Flexible(
+              Expanded(
                 child: SizedBox(
-                  height: 420,
                   child: Tabla<CambioCdBank>(
                     estado: widget.estado,
                     prefijo: 'cdbank',
