@@ -59,6 +59,8 @@ int main() {
     CHECK_EQ(repair_mojibake(estropear("Sénégal"), &g), std::string("Sénégal"));
     CHECK(!g);
     CHECK_EQ(repair_mojibake("SÃ©nÃ©gal"), std::string("Sénégal"));
+    // Leído mal dos veces: se repara de una sola vez (n266).
+    CHECK_EQ(repair_mojibake(estropear(estropear("Canción española"))), std::string("Canción española"));
     CHECK_EQ(repair_mojibake("Pista â€“ 1"), std::string("Pista – 1"));
     CHECK_EQ(repair_mojibake(estropear("Canción ñandú «Ä»")), std::string("Canción ñandú «Ä»"));
     CHECK_EQ(repair_mojibake(estropear("日本語")), std::string("日本語"));

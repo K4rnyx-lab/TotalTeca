@@ -49,6 +49,10 @@ class _VistaBuscarState extends State<VistaBuscar> {
   int? _unidad;
   int _que = 0;
   late int _limite = limitesBuscar.contains(e.ajustes.limiteBuscar) ? e.ajustes.limiteBuscar : 1000;
+
+  /// Máximo con el que se hizo la última búsqueda: «Ver todos» vale solo para esa (n266: luego no había forma
+  /// de volver a los primeros); las siguientes usan [_limite], el de «Mostrar como máximo».
+  late int _limiteUsado = _limite;
   String _unidadTamano = 'MB';
   final Set<String> _categorias = {};
 
@@ -466,8 +470,9 @@ class _VistaBuscarState extends State<VistaBuscar> {
       ..guardar();
   }
 
-  Future<void> _buscar() async {
+  Future<void> _buscar({int? limite}) async {
     final c = e.catalogo;
+    final maximo = limite ?? _limite;
     final texto = _consulta.text.trim();
     if (c == null) return;
     // Categorías: sus extensiones. El campo «Extensiones o nombres» va tal cual al núcleo, que lo entiende
@@ -503,7 +508,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
           extensiones: exts.isEmpty ? null : exts.join(','),
           archivos: archivos,
           que: _que,
-          limite: _limite,
+          limite: maximo,
           tamanoMin: _bytes(_min.text),
           tamanoMax: _bytes(_max.text),
           etiquetas: _etiquetas.toList(),
@@ -514,6 +519,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
       if (!e.sesion.rapida) e.ajustes.anotarBusqueda(texto);
       _historial.hide();
       setState(() {
+        _limiteUsado = maximo;
         e.consulta = texto;
         e.resultados = r;
         _elegido = r.isEmpty ? -1 : 0;
@@ -804,24 +810,29 @@ class _VistaBuscarState extends State<VistaBuscar> {
                   Text(
                     e.resultados == null
                         ? 'Sin tildes ni mayúsculas: «cancion» encuentra «Canción».'
-                        : e.resultados!.length < _limite
+                        : e.resultados!.length < _limiteUsado
                         ? cuenta(e.resultados!.length, 'resultado', 'resultados')
-                        : _limite == limiteTodos
+                        : _limiteUsado == limiteTodos
                         ? 'Hay más de ${miles(limiteTodos)} resultados: se muestran los ${miles(limiteTodos)} '
                               'primeros. Afina la búsqueda para ver otros.'
-                        : 'Se muestran los ${miles(_limite)} primeros resultados.',
+                        : 'Se muestran los ${miles(_limiteUsado)} primeros resultados.',
                     style: TextStyle(color: cs.onSurfaceVariant),
                   ),
-                  // Como CD Bank: verlos todos de una vez (n265). Se recuerda para las siguientes búsquedas.
-                  if (e.resultados != null && e.resultados!.length >= _limite && _limite != limiteTodos)
+                  // Como CD Bank: verlos todos de una vez (n265), solo en esta búsqueda.
+                  if (e.resultados != null && e.resultados!.length >= _limiteUsado && _limiteUsado != limiteTodos)
                     TextButton.icon(
                       key: const ValueKey('ver-todos'),
-                      onPressed: () {
-                        _ponerLimite(limiteTodos);
-                        _buscar();
-                      },
+                      onPressed: () => _buscar(limite: limiteTodos),
                       icon: const Icono(Icons.unfold_more),
                       label: const Text('Ver todos'),
+                    ),
+                  // Y volver a los primeros (los de «Mostrar como máximo»).
+                  if (e.resultados != null && _limiteUsado != _limite && e.resultados!.length > _limite)
+                    TextButton.icon(
+                      key: const ValueKey('ver-primeros'),
+                      onPressed: () => _buscar(limite: _limite),
+                      icon: const Icono(Icons.unfold_less),
+                      label: Text('Ver solo los ${miles(_limite)} primeros'),
                     ),
                 ],
               ),

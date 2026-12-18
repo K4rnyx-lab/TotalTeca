@@ -3,6 +3,7 @@
 
 #include <sqlite3.h>
 
+#include <set>
 #include <stdexcept>
 
 #include "totalteca/catalog.hpp"
@@ -103,7 +104,10 @@ char32_t juntar(char32_t base, char32_t marca) {
 
 }  // namespace
 
-std::string repair_mojibake(const std::string& text, bool* guessed) {
+namespace {
+
+/// Una pasada: deshace una capa de UTF-8 leído como Windows-1252.
+std::string repair_once(const std::string& text, bool* guessed) {
     if (guessed) *guessed = false;
     bool alguno = false;
     for (unsigned char c : text)
@@ -169,6 +173,36 @@ std::string repair_mojibake(const std::string& text, bool* guessed) {
     if (r == text) return {};
     if (guessed) *guessed = adivinado;
     return r;
+}
+
+/// Queda la huella típica de otra capa mal leída: «Ã» o «Â» seguida de un carácter que en Windows-1252 es
+/// 0x80–0xBF (así se ven las tildes y la ñ leídas mal). Sin ella no se repite (un «Ä»» de verdad se queda).
+bool queda_otra_capa(const std::string& text) {
+    const auto cps = decodificar(text);
+    for (size_t i = 0; i + 1 < cps.size(); ++i) {
+        if (cps[i] != 0xC3 && cps[i] != 0xC2) continue;
+        const int b = byte_de(cps[i + 1]);
+        if (b == -1 || (b >= 0x80 && b <= 0xBF)) return true;
+    }
+    return false;
+}
+
+}  // namespace
+
+std::string repair_mojibake(const std::string& text, bool* guessed) {
+    // Algunos nombres se leyeron mal dos o más veces («Ã\u0192Â©» → «Ã©» → «é»): se repite hasta que queda
+    // limpio, para repararlo todo de una vez (n266: hacía falta repetir «Reparar» varias veces).
+    if (guessed) *guessed = false;
+    std::string actual = text;
+    for (int vuelta = 0; vuelta < 4; ++vuelta) {
+        if (vuelta > 0 && !queda_otra_capa(actual)) break;
+        bool g = false;
+        std::string r = repair_once(actual, &g);
+        if (r.empty()) break;
+        if (guessed && g) *guessed = true;
+        actual = std::move(r);
+    }
+    return actual == text ? std::string() : actual;
 }
 
 namespace {
@@ -249,12 +283,9 @@ std::vector<NameRepair> find_name_repairs(Catalog& cat, size_t limit) {
 int64_t apply_name_repairs(Catalog& cat, const std::vector<std::pair<std::string, int64_t>>& only) {
     auto todas = find_name_repairs(cat, static_cast<size_t>(-1));
     sqlite3* db = cat.handle();
-    auto elegida = [&](const NameRepair& r) {
-        if (only.empty()) return true;
-        for (const auto& o : only)
-            if (o.first == r.kind && o.second == r.id) return true;
-        return false;
-    };
+    // Con miles de nombres marcados, buscar cada uno en la lista se notaba: se mira en un conjunto.
+    std::set<std::pair<std::string, int64_t>> marcadas(only.begin(), only.end());
+    auto elegida = [&](const NameRepair& r) { return marcadas.empty() || marcadas.count({r.kind, r.id}) > 0; };
     auto hacer = [&](const char* sql, const std::string& texto, int64_t id, const std::string& extra = {},
                      bool con_extra = false) {
         sqlite3_stmt* st = nullptr;

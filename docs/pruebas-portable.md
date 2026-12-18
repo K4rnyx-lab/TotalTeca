@@ -1355,3 +1355,12 @@ Todo lo de «Pedidos durante las pruebas de la n265» (puntos 1-11) y, además, 
 ## Pedidos durante las pruebas de la n266
 1. **El aviso «N nombres reparados. Ctrl+Z lo deshace.» se va solo** a los 6 segundos, como los demás (con el botón
    «Deshacer» se quedaba fijo hasta pulsarlo).
+2. **Buscar: «Ver todos» vale solo para esa búsqueda** y, mientras se ven todos, sale **Ver solo los 1.000 primeros**
+   (o el número de «Mostrar como máximo») para volver. La búsqueda siguiente usa otra vez «Mostrar como máximo»; para
+   ver siempre todos, elige «Todos» en esa lista de la izquierda.
+3. **Duplicados: todas las columnas ordenan** con un clic en su título (también Tipo, Se liberaría, Unidad, Ubicación y
+   Fecha); otro clic en la misma, al revés. Con Unidad, Ubicación o Fecha se ordenan las copias de cada grupo y los
+   grupos por su primera copia. «Ordenar por» tiene también esas opciones.
+4. **Reparar nombres de una sola vez**: había nombres leídos mal dos veces y cada «Reparar» solo quitaba una capa (por
+   eso salían en tandas). Ahora se reparan del todo en una pasada; los textos buenos que se parecen («Ä»») no se tocan.
+   Reparar muchos marcados es también más rápido.

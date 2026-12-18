@@ -68,13 +68,13 @@ class _Col {
 
 const _columnas = [
   _Col('nombre', 'Nombre', 320, orden: 'nombre'),
-  _Col('tipo', 'Tipo', 170),
+  _Col('tipo', 'Tipo', 170, orden: 'tipo'),
   _Col('copias', 'Copias', 70, derecha: true, orden: 'copias'),
   _Col('tamano', 'Tamaño', 120, derecha: true, orden: 'tamano'),
   _Col('ahorro', 'Se liberaría', 110, derecha: true, orden: 'ahorro'),
-  _Col('unidad', 'Unidad', 150),
-  _Col('ubicacion', 'Ubicación', 380),
-  _Col('fecha', 'Fecha', 140),
+  _Col('unidad', 'Unidad', 150, orden: 'unidad'),
+  _Col('ubicacion', 'Ubicación', 380, orden: 'ubicacion'),
+  _Col('fecha', 'Fecha', 140, orden: 'fecha'),
 ];
 const _altoFila = 30.0;
 const _compacto = VisualDensity(vertical: -4);
@@ -344,24 +344,61 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
 
   // --- resultados -------------------------------------------------------------
 
+  /// Órdenes que de entrada van de la A a la Z (los demás, de más a menos o de lo más nuevo a lo más viejo).
+  static const _ordenAscendente = {'nombre', 'tipo', 'unidad', 'ubicacion'};
+
+  /// Último orden calculado (con 90.000 grupos no se reordena en cada redibujo).
+  Object? _claveOrden;
+  List<GrupoDuplicados> _gruposOrdenados = const [];
+
+  /// Copias de cada grupo en el orden de la columna elegida (Unidad, Ubicación, Fecha); si no está, como vienen.
+  final Map<GrupoDuplicados, List<CopiaDuplicada>> _copiasOrdenadas = Map.identity();
+
+  List<CopiaDuplicada> _copias(GrupoDuplicados g) => _copiasOrdenadas[g] ?? g.copias;
+
+  void _ordenarPor(String orden) => setState(() {
+    b.ordenInverso = b.orden == orden && !b.ordenInverso;
+    b.orden = orden;
+  });
+
   List<GrupoDuplicados> _ordenados(List<GrupoDuplicados> grupos) {
-    final l = [...grupos];
-    switch (b.orden) {
-      case 'nombre':
-        l.sort((a, z) => compararNombres(a.nombre, z.nombre));
-      case 'copias':
-        l.sort((a, z) => z.copias.length.compareTo(a.copias.length));
-      case 'tamano':
-        l.sort((a, z) => z.tamano.compareTo(a.tamano));
-      default:
-        break; // el núcleo ya los da de más a menos espacio liberable
+    final clave = (grupos, b.orden, b.ordenInverso);
+    if (_claveOrden == clave) return _gruposOrdenados;
+    final signo = b.ordenInverso ? -1 : 1;
+    // Columnas de cada copia: se ordenan las copias de cada grupo y los grupos por su primera copia.
+    final int Function(CopiaDuplicada, CopiaDuplicada)? porCopia = switch (b.orden) {
+      'unidad' => (a, z) => compararNombres(a.nombreUnidad, z.nombreUnidad),
+      'ubicacion' => (a, z) => compararNombres(a.ubicacion, z.ubicacion),
+      'fecha' => (a, z) => z.fecha.compareTo(a.fecha),
+      _ => null,
+    };
+    _copiasOrdenadas.clear();
+    if (porCopia != null) {
+      for (final g in grupos) {
+        _copiasOrdenadas[g] = [...g.copias]..sort((a, z) => signo * porCopia(a, z));
+      }
     }
-    return l;
+    final int Function(GrupoDuplicados, GrupoDuplicados) porGrupo = switch (b.orden) {
+      'nombre' => (a, z) => compararNombres(a.nombre, z.nombre),
+      'tipo' => (a, z) => compararNombres(a.tipo.nombre, z.tipo.nombre),
+      'copias' => (a, z) => z.copias.length.compareTo(a.copias.length),
+      'tamano' => (a, z) => z.tamano.compareTo(a.tamano),
+      _ when porCopia != null => (a, z) => porCopia(_copias(a).first, _copias(z).first),
+      _ => (a, z) => z.ahorro.compareTo(a.ahorro),
+    };
+    // A igualdad, de más a menos espacio liberable (como los da el núcleo).
+    final l = [...grupos]
+      ..sort((a, z) {
+        final r = signo * porGrupo(a, z);
+        return r != 0 ? r : z.ahorro.compareTo(a.ahorro);
+      });
+    _claveOrden = clave;
+    return _gruposOrdenados = l;
   }
 
   List<_Fila> _filas() => [
     for (final g in _ordenados(b.resultado?.grupos ?? const []))
-      if (b.plegados.contains(g)) _Fila(g) else ...[_Fila(g), for (final c in g.copias) _Fila(g, c)],
+      if (b.plegados.contains(g)) _Fila(g) else ...[_Fila(g), for (final c in _copias(g)) _Fila(g, c)],
   ];
 
   void _alternar(GrupoDuplicados g) => setState(() {
@@ -548,7 +585,8 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                       Positioned.fill(
                         child: InkWell(
                           // Las columnas que se pueden ordenar lo hacen con un clic, como «Ordenar por».
-                          onTap: c.orden == null ? null : () => setState(() => b.orden = c.orden!),
+                          // Otro clic en la misma: al revés.
+                          onTap: c.orden == null ? null : () => _ordenarPor(c.orden!),
                           child: Row(
                             mainAxisAlignment: c.derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
                             children: [
@@ -556,7 +594,12 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                                 child: _texto1(c.titulo, derecha: c.derecha, estilo: negrita),
                               ),
                               if (c.orden != null && b.orden == c.orden)
-                                Icono(c.orden == 'nombre' ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18),
+                                Icono(
+                                  _ordenAscendente.contains(c.orden) != b.ordenInverso
+                                      ? Icons.arrow_drop_up
+                                      : Icons.arrow_drop_down,
+                                  size: 18,
+                                ),
                             ],
                           ),
                         ),
@@ -945,8 +988,15 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                       DropdownMenuItem(value: 'tamano', child: Text('Tamaño')),
                       DropdownMenuItem(value: 'copias', child: Text('Número de copias')),
                       DropdownMenuItem(value: 'nombre', child: Text('Nombre')),
+                      DropdownMenuItem(value: 'tipo', child: Text('Tipo')),
+                      DropdownMenuItem(value: 'unidad', child: Text('Unidad')),
+                      DropdownMenuItem(value: 'ubicacion', child: Text('Ubicación')),
+                      DropdownMenuItem(value: 'fecha', child: Text('Fecha')),
                     ],
-                    onChanged: (v) => setState(() => b.orden = v ?? 'ahorro'),
+                    onChanged: (v) => setState(() {
+                      b.orden = v ?? 'ahorro';
+                      b.ordenInverso = false;
+                    }),
                   ),
                   const SizedBox(width: 8),
                   IconButton(

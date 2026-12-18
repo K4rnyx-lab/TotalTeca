@@ -38,7 +38,7 @@ El informe (**Crear informe…**) sale con el mismo filtro.
 
 ## Resultados
 
-Cada grupo reúne las copias de un mismo archivo o carpeta, con el número de copias y el espacio que se liberaría. Puedes ordenar por espacio, tamaño, número de copias o nombre (con **Ordenar por** o con un clic en el título de la columna), y plegar o desplegar todos los grupos. **Doble clic** en una copia la muestra en el catálogo.
+Cada grupo reúne las copias de un mismo archivo o carpeta, con el número de copias y el espacio que se liberaría. Puedes ordenar por cualquier columna (espacio que se liberaría, tamaño, número de copias, nombre, tipo, unidad, ubicación o fecha) con **Ordenar por** o con un clic en su título; otro clic en el mismo título lo ordena al revés. Con unidad, ubicación o fecha se ordenan las copias de cada grupo, y los grupos por su primera copia. También puedes plegar o desplegar todos los grupos. **Doble clic** en una copia la muestra en el catálogo.
 
 **Las columnas**, como en las demás listas: arrastra la raya entre dos títulos para cambiar el ancho; **doble clic** en la raya lo ajusta a lo escrito. Con el **botón derecho** en los títulos eliges qué columnas se ven (la de Nombre siempre está), y tienes **Ajustar las columnas a lo escrito**, **Anchos iniciales** y **Mostrar todas las columnas**. TotalTeca lo recuerda.
 

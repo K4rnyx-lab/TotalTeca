@@ -501,6 +501,9 @@ class BusquedaDuplicados {
   final Set<int> unidades = {};
   int limite = 5000;
   String orden = 'ahorro';
+
+  /// Segundo clic en el título por el que ya está ordenado: al revés.
+  bool ordenInverso = false;
   ResultadoDuplicados? resultado;
 
   /// Opciones con las que se buscó [resultado] (para el informe): que, mínimos y unidades.
@@ -526,6 +529,7 @@ class BusquedaDuplicados {
     unidades.clear();
     limite = 5000;
     orden = 'ahorro';
+    ordenInverso = false;
     resultado = null;
     buscado = null;
     plegados.clear();

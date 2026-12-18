@@ -58,7 +58,7 @@ El mismo filtro está en [Duplicados](#duplicados), [Estadísticas](#estadistica
 - **Tamaño** mínimo y máximo (en KB, MB o GB; 1 MB = 1000 KB).
 - **Etiquetas** y **valoración** mínima.
 - **Mostrar como máximo** 200, 1.000, 5.000, 20.000 o 100.000 resultados, o **Todos** (hasta 500.000, como CD Bank; si hay más, lo dice abajo). TotalTeca recuerda lo que elijas para las siguientes búsquedas.
-- Si hay más resultados que ese número, abajo sale «Se muestran los 1.000 primeros resultados.» con el botón **Ver todos**: púlsalo y la búsqueda se repite con todos. Con cientos de miles de resultados puede tardar unos segundos.
+- Si hay más resultados que ese número, abajo sale «Se muestran los 1.000 primeros resultados.» con el botón **Ver todos**: púlsalo y la búsqueda se repite con todos (solo esa búsqueda; con cientos de miles de resultados puede tardar unos segundos). Para volver, pulsa **Ver solo los 1.000 primeros**. La búsqueda siguiente vuelve a usar **Mostrar como máximo**; si quieres ver siempre todos, elige ahí **Todos**.
 
 Puedes buscar sin escribir nada, solo con filtros (por ejemplo, todos los vídeos de más de 4 GB).
 

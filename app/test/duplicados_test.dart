@@ -162,6 +162,18 @@ void main() {
     await tester.tap(find.descendant(of: titulos, matching: find.text('Copias')));
     await tester.pumpAndSettle();
     expect(e.duplicados.orden, 'copias');
+
+    // Todas las columnas ordenan (n266): «Se liberaría», «Unidad», «Ubicación», «Fecha»; otro clic, al revés.
+    for (final (titulo, orden) in [('Se liberaría', 'ahorro'), ('Unidad', 'unidad'), ('Ubicación', 'ubicacion')]) {
+      await tester.tap(find.descendant(of: titulos, matching: find.text(titulo)));
+      await tester.pumpAndSettle();
+      expect(e.duplicados.orden, orden);
+      expect(e.duplicados.ordenInverso, isFalse);
+    }
+    await tester.tap(find.descendant(of: titulos, matching: find.text('Ubicación')));
+    await tester.pumpAndSettle();
+    expect(e.duplicados.ordenInverso, isTrue);
+    expect(tester.takeException(), isNull);
     await tester.runAsync(() async => e.cerrarTodos());
   });
 }

@@ -62,7 +62,21 @@ void main() {
     await esperar();
     expect(find.text('250 resultados'), findsOneWidget);
     expect(find.byKey(const ValueKey('ver-todos')), findsNothing);
-    expect(e.ajustes.limiteBuscar, limiteTodos);
+    // «Ver todos» vale para esta búsqueda; se puede volver a los primeros (n266).
+    expect(e.ajustes.limiteBuscar, 200);
+    expect(find.byKey(const ValueKey('ver-primeros')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('ver-primeros')));
+    await esperar();
+    expect(find.text('Se muestran los 200 primeros resultados.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ver-todos')), findsOneWidget);
+
+    // La siguiente búsqueda vuelve a usar «Mostrar como máximo» (200).
+    await tester.tap(find.byKey(const ValueKey('ver-todos')));
+    await esperar();
+    await tester.showKeyboard(find.byType(TextField).first);
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await esperar();
+    expect(find.text('Se muestran los 200 primeros resultados.'), findsOneWidget);
     e.cerrarTodos();
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 16));
