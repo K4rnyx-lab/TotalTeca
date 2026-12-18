@@ -1211,7 +1211,14 @@ class _EncabezadoArbol extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    Widget columna(String id, String titulo, double ancho, OrdenArbol? ordenDe, bool derecha) => SizedBox(
+    Widget columna(
+      String id,
+      String titulo,
+      double ancho,
+      OrdenArbol? ordenDe,
+      bool derecha, {
+      (String, double)? anterior,
+    }) => SizedBox(
       width: ancho,
       child: Stack(
         children: [
@@ -1252,9 +1259,9 @@ class _EncabezadoArbol extends StatelessWidget {
           // Borde derecho: arrastrar para cambiar el ancho; doble clic, el ancho justo.
           Positioned(
             right: 0,
-            top: 3,
-            bottom: 3,
-            width: 8,
+            top: 0,
+            bottom: 0,
+            width: BordeColumna.zonaDerecha,
             child: BordeColumna(
               ancho: ancho,
               alCambiar: (w) => alRedimensionar(id, w),
@@ -1262,6 +1269,21 @@ class _EncabezadoArbol extends StatelessWidget {
               alAjustar: () => alAjustar(id),
             ),
           ),
+          // El principio de esta columna también sirve para la raya de la anterior.
+          if (anterior != null)
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: BordeColumna.zonaIzquierda,
+              child: BordeColumna(
+                conRaya: false,
+                ancho: anterior.$2,
+                alCambiar: (w) => alRedimensionar(anterior.$1, w),
+                alSoltar: alSoltar,
+                alAjustar: () => alAjustar(anterior.$1),
+              ),
+            ),
         ],
       ),
     );
@@ -1275,7 +1297,15 @@ class _EncabezadoArbol extends StatelessWidget {
           child: Row(
             children: [
               columna('nombre', 'Nombre', anchoNombre, OrdenArbol.nombre, false),
-              for (final c in columnas) columna(c.id, c.titulo, anchos[c.id]!, c.orden, c.derecha),
+              for (final (i, c) in columnas.indexed)
+                columna(
+                  c.id,
+                  c.titulo,
+                  anchos[c.id]!,
+                  c.orden,
+                  c.derecha,
+                  anterior: i == 0 ? ('nombre', anchoNombre) : (columnas[i - 1].id, anchos[columnas[i - 1].id]!),
+                ),
               const Spacer(),
             ],
           ),
@@ -1739,7 +1769,9 @@ class _ListaContenidoState extends State<ListaContenido> {
     // Los grupos delante (como las carpetas en el Explorador) y «Sin grupo» el último de ellos; al revés, todo al
     // revés: primero las unidades y al final los grupos (como el Explorador de Windows; usuario, 18/12/2026).
     contenedores.sort((a, b) {
-      if ((a.nodo is NodoSinGrupo) != (b.nodo is NodoSinGrupo)) return (a.nodo is NodoSinGrupo ? 1 : -1) * (_asc ? 1 : -1);
+      if ((a.nodo is NodoSinGrupo) != (b.nodo is NodoSinGrupo)) {
+        return (a.nodo is NodoSinGrupo ? 1 : -1) * (_asc ? 1 : -1);
+      }
       return cmp(a, b);
     });
     unidades.sort(cmp);
@@ -2160,7 +2192,7 @@ class _ListaContenidoState extends State<ListaContenido> {
             children: [
               const SizedBox(width: 8),
               ?delante,
-              for (final c in columnas)
+              for (final (i, c) in columnas.indexed)
                 _envolver(
                   c,
                   Stack(
@@ -2192,15 +2224,30 @@ class _ListaContenidoState extends State<ListaContenido> {
                       if (alRedimensionar != null)
                         Positioned(
                           right: 0,
-                          top: 4,
-                          bottom: 4,
-                          width: 8,
+                          top: 0,
+                          bottom: 0,
+                          width: BordeColumna.zonaDerecha,
                           // Doble clic en la separación: el ancho justo para lo más largo de la columna.
                           child: BordeColumna(
                             ancho: c.ancho ?? 100,
                             alCambiar: (w) => alRedimensionar(c, w),
                             alSoltar: alSoltar,
                             alAjustar: alAjustar == null ? null : () => alAjustar(c),
+                          ),
+                        ),
+                      // El principio de esta columna también sirve para la raya de la anterior.
+                      if (alRedimensionar != null && i > 0)
+                        Positioned(
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: BordeColumna.zonaIzquierda,
+                          child: BordeColumna(
+                            conRaya: false,
+                            ancho: columnas[i - 1].ancho ?? 100,
+                            alCambiar: (w) => alRedimensionar(columnas[i - 1], w),
+                            alSoltar: alSoltar,
+                            alAjustar: alAjustar == null ? null : () => alAjustar(columnas[i - 1]),
                           ),
                         ),
                     ],

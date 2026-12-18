@@ -1217,6 +1217,14 @@ class _ListaMarcasState extends State<_ListaMarcas> {
       e.ajustes.guardar();
     }
 
+    Widget borde(String id, double inicial, {bool conRaya = true}) => BordeColumna(
+      conRaya: conRaya,
+      ancho: _ancho(id, inicial),
+      alCambiar: (w) => setState(() => e.ajustes.anchosColumnas['m.$id'] = w.clamp(50, 1200)),
+      alSoltar: e.ajustes.guardar,
+      alAjustar: () => ajustar(id),
+    );
+
     final encabezado = Material(
       color: cs.surfaceContainer,
       // Botón derecho en la cabecera: qué columnas se ven (como en la lista del catálogo).
@@ -1227,7 +1235,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
           height: 28,
           child: Row(
             children: [
-              for (final (id, titulo, inicial) in columnas)
+              for (final (i, (id, titulo, inicial)) in columnas.indexed)
                 SizedBox(
                   width: _ancho(id, inicial),
                   child: Stack(
@@ -1243,16 +1251,20 @@ class _ListaMarcasState extends State<_ListaMarcas> {
                       ),
                       Positioned(
                         right: 0,
-                        top: 4,
-                        bottom: 4,
-                        width: 8,
-                        child: BordeColumna(
-                          ancho: _ancho(id, inicial),
-                          alCambiar: (w) => setState(() => e.ajustes.anchosColumnas['m.$id'] = w.clamp(50, 1200)),
-                          alSoltar: e.ajustes.guardar,
-                          alAjustar: () => ajustar(id),
-                        ),
+                        top: 0,
+                        bottom: 0,
+                        width: BordeColumna.zonaDerecha,
+                        child: borde(id, inicial),
                       ),
+                      // El principio de esta columna también sirve para la raya de la anterior.
+                      if (i > 0)
+                        Positioned(
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: BordeColumna.zonaIzquierda,
+                          child: borde(columnas[i - 1].$1, columnas[i - 1].$3, conRaya: false),
+                        ),
                     ],
                   ),
                 ),

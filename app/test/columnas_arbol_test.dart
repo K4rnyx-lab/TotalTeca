@@ -71,6 +71,20 @@ void main() {
     );
     expect(tester.takeException(), isNull);
 
+    // Doble clic con un clic a cada lado de la raya (el primero ya dentro de «Tamaño»): también ajusta, y no
+    // ordena por tamaño (pedido por el usuario el 18/12/2026: a veces el doble clic fallaba).
+    e.ajustes.anchosColumnas['a.nombre'] = 150;
+    e.recargarSesion(e.sesion);
+    await tester.pumpAndSettle();
+    final orden = e.ajustes.ordenArbol;
+    final raya = tester.getTopRight(tituloNombre) + const Offset(0, 13);
+    await tester.tapAt(raya + const Offset(4, 0));
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.tapAt(raya + const Offset(-4, 3));
+    await tester.pumpAndSettle();
+    expect(e.ajustes.anchosColumnas['a.nombre'], ajustado);
+    expect(e.ajustes.ordenArbol, orden);
+
     // Menú del encabezado: casillas para elegir las columnas (el menú sigue abierto al marcar).
     Future<void> menu() async {
       await tester.tapAt(tester.getCenter(find.text('Nombre').first), buttons: kSecondaryButton);

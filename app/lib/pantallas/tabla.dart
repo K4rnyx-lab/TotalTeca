@@ -154,6 +154,14 @@ class _TablaState<T> extends State<Tabla<T>> {
     widget.estado.ajustes.guardar();
   }
 
+  Widget _borde(ColumnaTabla<T> c, {bool conRaya = true}) => BordeColumna(
+    conRaya: conRaya,
+    ancho: _ancho(c),
+    alCambiar: (w) => setState(() => _anchos['${widget.prefijo}.${c.id}'] = w.clamp(40, 1200)),
+    alSoltar: widget.estado.ajustes.guardar,
+    alAjustar: () => _ajustar(c),
+  );
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -168,7 +176,7 @@ class _TablaState<T> extends State<Tabla<T>> {
             child: Row(
               children: [
                 const SizedBox(width: 8),
-                for (final c in widget.columnas)
+                for (final (i, c) in widget.columnas.indexed)
                   SizedBox(
                     width: _ancho(c),
                     child: Stack(
@@ -195,18 +203,16 @@ class _TablaState<T> extends State<Tabla<T>> {
                             ),
                           ),
                         ),
-                        Positioned(
-                          right: 0,
-                          top: 4,
-                          bottom: 4,
-                          width: 8,
-                          child: BordeColumna(
-                            ancho: _ancho(c),
-                            alCambiar: (w) => setState(() => _anchos['${widget.prefijo}.${c.id}'] = w.clamp(40, 1200)),
-                            alSoltar: widget.estado.ajustes.guardar,
-                            alAjustar: () => _ajustar(c),
+                        Positioned(right: 0, top: 0, bottom: 0, width: BordeColumna.zonaDerecha, child: _borde(c)),
+                        // El principio de esta columna también sirve para la raya de la anterior.
+                        if (i > 0)
+                          Positioned(
+                            left: 0,
+                            top: 0,
+                            bottom: 0,
+                            width: BordeColumna.zonaIzquierda,
+                            child: _borde(widget.columnas[i - 1], conRaya: false),
                           ),
-                        ),
                       ],
                     ),
                   ),
