@@ -985,6 +985,30 @@ class _DesplazableHorizontalState extends State<DesplazableHorizontal> {
 /// Aspecto de los grupos de la barra de módulos (ver [_BarraModulos.estilo]).
 int estiloBarraModulos = 1;
 
+/// [hijo] con la rayita ámbar abajo, centrada (el color de la «T» del icono), si [si].
+Widget _conRaya(bool si, Widget hijo) => !si
+    ? hijo
+    : Stack(
+        children: [
+          hijo,
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 2,
+            child: Center(
+              child: Container(
+                width: 32,
+                height: 3,
+                decoration: BoxDecoration(color: const Color(0xFFF59E0B), borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+          ),
+        ],
+      );
+
+/// Rayita ámbar bajo el módulo activo (opción por elegir con el usuario, n265).
+bool rayaAmbarModulos = false;
+
 class _BarraModulos extends StatelessWidget {
   const _BarraModulos({required this.estado});
   final EstadoApp estado;
@@ -992,7 +1016,7 @@ class _BarraModulos extends StatelessWidget {
   /// Opción de aspecto de los grupos (para elegirla con el usuario, n265): 0 rayas, 1 fondo por grupo,
   /// 2 fondo por grupo y raya suave dentro.
   static int get estilo => estiloBarraModulos;
-  static const double hueco = 14;
+  static const double hueco = 10;
 
   static Widget separador(Color frente) => SizedBox(
     width: hueco,
@@ -1039,32 +1063,37 @@ class _BarraModulos extends StatelessWidget {
           label: t,
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
+            // Al pasar el ratón, un fondo algo más claro, como en Windows 11.
+            hoverColor: frente.withValues(alpha: 0.10),
             onTap: !habilitado ? null : accion ?? () => estado.cambiarModulo(m!),
-            child: Container(
-              width: ancho,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              decoration: BoxDecoration(
-                color: activo ? frente.withValues(alpha: 0.18) : null,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Opacity(
-                opacity: habilitado ? 1 : 0.45,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icono(i, size: soloIconos ? 26 : 30, color: frente),
-                    // Con la ventana estrecha, solo el icono (el nombre sale al pasar el ratón).
-                    if (!soloIconos) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        t,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: frente, fontSize: 12),
-                      ),
+            child: _conRaya(
+              activo && rayaAmbarModulos,
+              Container(
+                width: ancho,
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  color: activo ? frente.withValues(alpha: 0.18) : null,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Opacity(
+                  opacity: habilitado ? 1 : 0.45,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icono(i, size: soloIconos ? 26 : 30, color: frente),
+                      // Con la ventana estrecha, solo el icono (el nombre sale al pasar el ratón).
+                      if (!soloIconos) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          t,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: frente, fontSize: 12),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
