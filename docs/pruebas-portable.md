@@ -1235,3 +1235,5 @@ mayúsculas ni tildes; solo se aplica a los archivos (las carpetas no se filtran
 5. **Mover las ventanas arrastrándolas** (pedido por el usuario el 18/12/2026): Propiedades y las demás ventanas
    parecidas (diálogos) se pueden mover con el ratón, pulsando el botón izquierdo en su parte de arriba (título) y
    arrastrando, como en Windows y otros programas.
+6. **«Ver cuáles…» (lo que cambia al pasar a CD Bank)**: la lista no ocupa todo el alto de la ventana (queda un hueco
+   grande debajo de los botones); que la tabla llene la ventana y se vean más filas.
