@@ -254,23 +254,30 @@ Future<void> mostrarPropiedadesEntrada(BuildContext context, EstadoApp e, Entrad
 }
 
 /// [valor] es un texto o un `Future<String>` (lo que tarda, p. ej. buscar si la unidad está conectada).
-Widget _fila(BuildContext context, String etiqueta, Object valor, {double anchoEtiqueta = 170}) {
+/// Letra de los datos de Propiedades: un punto más pequeña que la normal y filas juntas, para que todo se vea
+/// de un vistazo sin desplazarse (pedido por el usuario el 18/12/2026).
+const double _letraDatos = 13;
+
+Widget _fila(BuildContext context, String etiqueta, Object valor, {double anchoEtiqueta = 150}) {
   final cs = Theme.of(context).colorScheme;
   return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 5),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: anchoEtiqueta,
-          child: Text(etiqueta, style: TextStyle(color: cs.onSurfaceVariant)),
-        ),
-        Expanded(
-          child: valor is Future<String>
-              ? FutureBuilder<String>(future: valor, builder: (_, f) => Text(f.data ?? 'Comprobando…'))
-              : Text('$valor'),
-        ),
-      ],
+    padding: const EdgeInsets.symmetric(vertical: 1.5),
+    child: DefaultTextStyle.merge(
+      style: const TextStyle(fontSize: _letraDatos, height: 1.3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: anchoEtiqueta,
+            child: Text(etiqueta, style: TextStyle(color: cs.onSurfaceVariant)),
+          ),
+          Expanded(
+            child: valor is Future<String>
+                ? FutureBuilder<String>(future: valor, builder: (_, f) => Text(f.data ?? 'Comprobando…'))
+                : Text('$valor'),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -296,15 +303,19 @@ Future<void> _dialogo(
       // Al copiar, cada dato en su línea y su nombre separado del valor por un tabulador.
       child: TextoSeparado(
         child: AlertDialog(
+          // Márgenes más justos que los de siempre: más sitio para los datos.
+          titlePadding: const EdgeInsets.fromLTRB(22, 16, 22, 6),
+          contentPadding: const EdgeInsets.fromLTRB(22, 0, 22, 4),
+          actionsPadding: const EdgeInsets.fromLTRB(22, 4, 22, 14),
           title: Row(
             children: [
-              Icono(icono, size: 36, color: colorIcono ?? cs.primary),
-              const SizedBox(width: 14),
+              Icono(icono, size: 30, color: colorIcono ?? cs.primary),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(titulo, style: t.titleLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    Text(titulo, style: t.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
                     Text(subtitulo, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
                   ],
                 ),
@@ -352,12 +363,38 @@ class ContenidoPropiedades extends StatelessWidget {
   Widget build(BuildContext context) {
     final portada = this.portada;
     if (portada == null) {
+      // Con muchos datos y sitio a los lados, en dos columnas (cada una se copia entera).
+      final ancho = MediaQuery.sizeOf(context).width - 96;
+      final dos = filas.length > 12 && ancho >= 900;
+      Widget columna(Iterable<(String, Object)> fs) => TextoSeparado(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [for (final (k, v) in fs) _fila(context, k, v, anchoEtiqueta: dos ? 140 : 150)],
+        ),
+      );
+      final mitad = (filas.length / 2).ceil();
       return SizedBox(
-        width: 560,
+        width: dos ? ancho.clamp(900.0, 1040.0) : 540,
         child: DesplazableArrastrando(
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: [const Divider(), for (final (k, v) in filas) _fila(context, k, v), ?extra],
+            children: [
+              const Divider(),
+              const SizedBox(height: 4),
+              if (dos)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: columna(filas.take(mitad))),
+                    const SizedBox(width: 24),
+                    Expanded(child: columna(filas.skip(mitad))),
+                  ],
+                )
+              else
+                for (final (k, v) in filas) _fila(context, k, v),
+              ?extra,
+            ],
           ),
         ),
       );
@@ -386,7 +423,7 @@ class ContenidoPropiedades extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
-                    children: [for (final (k, v) in fs) _fila(context, k, v, anchoEtiqueta: 120)],
+                    children: [for (final (k, v) in fs) _fila(context, k, v, anchoEtiqueta: 115)],
                   ),
                 );
                 List<List<(String, Object)>> enDos(List<(String, Object)> fs) {

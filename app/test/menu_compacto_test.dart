@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:totalteca/estado.dart';
 import 'package:totalteca/main.dart';
 import 'package:totalteca/pantallas/menus.dart';
+import 'package:totalteca/pantallas/propiedades.dart';
 
 import 'fuentes_prueba.dart';
 
@@ -52,6 +53,23 @@ void main() {
     );
     await tester.tapAt(const Offset(1500, 780));
     await tester.pumpAndSettle();
+
+    // Propiedades de la unidad: se ve todo sin desplazarse.
+    mostrarPropiedadesNodo(tester.element(find.byType(Scaffold).first), e, NodoUnidad(u));
+    await tester.pumpAndSettle();
+    expect(find.text('Cerrar'), findsOneWidget);
+    final zona = find
+        .ancestor(
+          of: find.descendant(of: find.byType(AlertDialog), matching: find.text('Usado')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    expect(tester.state<ScrollableState>(zona).position.maxScrollExtent, 0);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Cerrar'));
+    await tester.pumpAndSettle();
     e.cerrarTodos();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 16));
   });
 }
