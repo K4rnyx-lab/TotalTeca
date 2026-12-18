@@ -903,6 +903,27 @@ class Catalogo {
     return ResultadoExportacionCdBank.desdeJson(jsonDecode(texto) as Map<String, dynamic>);
   }
 
+  /// Nombres mal leídos que se pueden reparar (UTF-8 leído como Windows-1252: «SÃ©nÃ©gal» → «Sénégal»).
+  Future<List<ReparacionNombre>> reparacionesNombres() async {
+    final texto = await _tarea((n, c) => n.tomar(n.nameRepairs(c)));
+    return [for (final x in jsonDecode(texto) as List) ReparacionNombre.desdeJson(x as Map<String, dynamic>)];
+  }
+
+  /// Repara [solo] (todas si es null) como una sola acción para deshacer. Devuelve cuántos nombres cambió.
+  Future<int> repararNombres([List<ReparacionNombre>? solo]) async {
+    _comprobarLibre();
+    if (solo != null && solo.isEmpty) return 0;
+    final lista = solo == null ? '' : solo.map((r) => '${r.tipo}:${r.id}').join('\n');
+    _paso('Reparar nombres mal leídos');
+    final n = await _tarea((n, c) {
+      final r = conCadenas([lista], (s) => n.repairNames(c, s[0]));
+      if (r < 0) throw ErrorNucleo(n.ultimoError());
+      return r;
+    });
+    if (n > 0) _cambio();
+    return n;
+  }
+
   /// Qué pasaría al leer [ruta]. Con [solo], solo esas carpetas (relativas a [ruta], con '/').
   Future<PlanLectura> planLectura(String ruta, {List<String> solo = const []}) async {
     final texto = await _tarea(
@@ -1269,4 +1290,38 @@ class Catalogo {
       }
     } catch (_) {}
   }
+}
+
+/// Un nombre mal leído y cómo queda al repararlo (ver [Catalogo.reparacionesNombres]).
+class ReparacionNombre {
+  const ReparacionNombre({
+    required this.tipo,
+    required this.id,
+    required this.donde,
+    required this.que,
+    required this.antes,
+    required this.despues,
+    required this.supuesto,
+  });
+
+  factory ReparacionNombre.desdeJson(Map<String, dynamic> j) => ReparacionNombre(
+    tipo: j['kind'] as String? ?? '',
+    id: (j['id'] as num?)?.toInt() ?? 0,
+    donde: j['where'] as String? ?? '',
+    que: j['what'] as String? ?? '',
+    antes: j['from'] as String? ?? '',
+    despues: j['to'] as String? ?? '',
+    supuesto: j['guessed'] as bool? ?? false,
+  );
+
+  /// "grupo", "unidad", "etiqueta", "entrada" o "alias".
+  final String tipo;
+  final int id;
+
+  /// Dónde está («UNIDAD:\carpeta»; '' para grupos y unidades) y qué es («Archivo», «Grupo»…).
+  final String donde, que;
+  final String antes, despues;
+
+  /// Alguna letra se perdió al importar y se ha puesto la más probable.
+  final bool supuesto;
 }

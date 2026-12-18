@@ -1235,7 +1235,8 @@ mayúsculas ni tildes; solo se aplica a los archivos (las carpetas no se filtran
    las unidades o archivos (Z → A) y al final los subgrupos o carpetas (Z → A). En las listas de grupos y de carpetas.
 5. **Mover las ventanas arrastrándolas** (pedido por el usuario el 18/12/2026): Propiedades y las demás ventanas
    parecidas (diálogos) se pueden mover con el ratón, pulsando el botón izquierdo en su parte de arriba (título) y
-   arrastrando, como en Windows y otros programas.
+   arrastrando, como en Windows y otros programas. Ampliado por el usuario el mismo día: desde **cualquier parte** de la
+   ventana (no solo el título), salvo sobre texto que se puede seleccionar, que sigue seleccionándose para copiar.
 6. **«Ver cuáles…» (lo que cambia al pasar a CD Bank)**: la lista no ocupa todo el alto de la ventana (queda un hueco
    grande debajo de los botones); que la tabla llene la ventana y se vean más filas.
 7. **«Reparar nombres mal leídos»** (aceptado por el usuario el 18/12/2026, para la siguiente portable): nombres

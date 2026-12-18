@@ -119,7 +119,7 @@ La búsqueda también encontrará el archivo por esos nombres.
 
 **Copiar un dato.** Todo el texto se puede seleccionar, también los nombres de los datos: pulsa al principio del texto, arrastra hasta el final y suelta; luego **Ctrl+C**. Doble clic elige una palabra y **Ctrl+A**, toda la ventana. Al pegarlo, cada dato sale en su línea con su nombre y su valor separados por un tabulador (en Excel, cada uno en su columna); se copia solo el texto, sin colores ni negritas.
 
-**Moverse por la ventana.** Si no cabe todo (con la ventana del programa pequeña; si cabe, no hay nada que mover), usa la rueda del ratón, la barra de la derecha o **arrastra desde un hueco** sin texto (los márgenes, el espacio entre filas o la carátula): el contenido se mueve con el ratón. Arrastrar **sobre un texto** lo selecciona, no mueve la ventana.
+**Moverse por la ventana.** Si no cabe todo (con la ventana del programa pequeña; si cabe, no hay nada que mover), usa la rueda del ratón, la barra de la derecha o **arrastra desde un hueco** sin texto (los márgenes, el espacio entre filas o la carátula): el contenido se mueve con el ratón. Arrastrar **sobre un texto** lo selecciona. Para apartar la ventana entera, arrástrala por el **título** (ver [Mover una ventana](#ventana)).
 
 **Guardar la carátula.** Debajo de la carátula está el botón **Guardar carátula…** (hace falta conexión a Internet):
 
@@ -130,6 +130,17 @@ La búsqueda también encontrará el archivo por esos nombres.
 5. Abajo sale «Carátula guardada en…». Si no hay conexión, TotalTeca lo avisa y no se guarda nada.
 
 ![Propiedades de una unidad](capturas/propiedades.png)
+
+## Reparar nombres mal leídos
+
+Algunos catálogos traídos de CD Bank tienen nombres con las tildes estropeadas, como «SÃ©nÃ©gal» en vez de «Sénégal» o «Pista â€“ 1» en vez de «Pista – 1». TotalTeca los arregla sin tener los discos conectados:
+
+1. Haz clic con el botón derecho en el **nombre del catálogo** (la primera fila del árbol) y elige **Reparar nombres mal leídos…**.
+2. TotalTeca busca en grupos, unidades, carpetas, archivos y nombres alternativos. Si no encuentra ninguno, lo dice y no cambia nada.
+3. Si los encuentra, sale una lista con cada nombre: **Dónde** está, **Qué es**, cómo está **Ahora** y cómo **Quedará**. La columna **Seguro** dice **Sí** si el arreglo es seguro o **Probable** (en rojo) si faltaba una letra y TotalTeca ha puesto la más probable.
+4. Todos salen marcados. Quita la marca de los que no quieras cambiar (clic en la fila o en su casilla). Puedes escribir en **Filtrar** para ver solo algunos, usar **Marcar todos** / **Quitar todas las marcas**, o **Quitar los «Probable»** para dejar solo los seguros. Con **Exportar** sacas la lista como informe.
+5. Pulsa **Reparar N nombres…** y confirma con **Reparar**.
+6. Abajo sale «N nombres reparados» con el botón **Deshacer**. **Ctrl+Z** también lo deja todo como estaba. El catálogo no cambia de verdad hasta que lo **guardes**.
 
 ## Deshacer y rehacer
 

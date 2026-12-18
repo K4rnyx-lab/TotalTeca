@@ -10,12 +10,14 @@
 namespace totalteca {
 
 namespace {
-// Windows-1252, posiciones 0x80–0x9F (el resto coincide con Latin-1).
+// Windows-1252, posiciones 0x80–0x9F (el resto coincide con Latin-1). Las cinco que Windows-1252 no usa
+// (0x81, 0x8D, 0x8F, 0x90 y 0x9D) pasan a U+0081… como hace Windows, y no a «�»: así no se pierde el dato y
+// «Reparar nombres mal leídos» puede arreglar los nombres de CD Bank que eran UTF-8 (usuario, 18/12/2026).
 const char32_t kCp1252High[32] = {
-    0x20AC, 0xFFFD, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021,
-    0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0xFFFD, 0x017D, 0xFFFD,
-    0xFFFD, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
-    0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0xFFFD, 0x017E, 0x0178};
+    0x20AC, 0x0081, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021,
+    0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x008D, 0x017D, 0x008F,
+    0x0090, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
+    0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x009D, 0x017E, 0x0178};
 
 void append_utf8(std::string& out, char32_t cp) {
     if (cp < 0x80) {
@@ -65,7 +67,7 @@ std::string utf8_to_cp1252(const std::string& in, int* unmapped) {
         if (cp < 0x80 || (cp >= 0xA0 && cp <= 0xFF)) { out += static_cast<char>(cp); continue; }
         int found = -1;
         for (int k = 0; k < 32; ++k)
-            if (kCp1252High[k] == cp && cp != 0xFFFD) found = k;
+            if (kCp1252High[k] == cp) found = k;
         if (found >= 0) { out += static_cast<char>(0x80 + found); continue; }
         out += '?';
         if (unmapped) ++*unmapped;

@@ -1,14 +1,16 @@
-// TotalTeca 2026 – ventanas (diálogos) que se mueven arrastrando su parte de arriba con el botón izquierdo,
-// como en Windows (pedido por el usuario el 18/12/2026). Todas las ventanas se abren con [mostrarDialogo] en
-// lugar de showDialog.
+// TotalTeca 2026 – ventanas (diálogos) que se mueven arrastrando con el botón izquierdo desde cualquier parte
+// (pedido por el usuario el 18/12/2026). Todas las ventanas se abren con [mostrarDialogo] en lugar de showDialog.
 //
-// Se busca dónde está la ventana (su Material) y, encima de su franja de arriba (la del título), se pone una
-// zona que se arrastra; la esquina de arriba a la derecha queda libre por si allí hay un botón (p. ej. «X»).
+// Con el ratón, arrastrar desde cualquier sitio de la ventana la mueve, salvo donde arrastrar ya hace otra cosa
+// (seleccionar texto, mover una barra o la raya de una columna, una carátula que desplaza…): eso gana porque
+// está más dentro. Además, la franja de arriba (la del título) mueve siempre, también con el dedo, y muestra
+// el cursor de mover; su esquina derecha queda libre por si allí hay un botón (p. ej. «X»).
 // La ventana nunca sale de la del programa (regla del usuario: nada fuera de la pantalla).
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Como showDialog, pero la ventana se puede mover arrastrando su título.
+/// Como showDialog, pero la ventana se puede mover arrastrándola.
 Future<T?> mostrarDialogo<T>({required BuildContext context, required WidgetBuilder builder}) => showDialog<T>(
   context: context,
   builder: (c) => DialogoMovible(child: builder(c)),
@@ -75,6 +77,12 @@ class _DialogoMovibleState extends State<DialogoMovible> {
     return Offset(entre(d.dx, -v.left, zona.width - v.right), entre(d.dy, -v.top, zona.height - v.bottom));
   }
 
+  void _mover(DragUpdateDetails d) {
+    final zona = _clave.currentContext?.size;
+    if (zona == null) return;
+    setState(() => _desplazamiento = _limitar(_desplazamiento + d.delta, zona));
+  }
+
   @override
   Widget build(BuildContext context) {
     WidgetsBinding.instance.addPostFrameCallback(_medir);
@@ -83,7 +91,23 @@ class _DialogoMovibleState extends State<DialogoMovible> {
       key: _clave,
       children: [
         Positioned.fill(
-          child: Transform.translate(offset: _desplazamiento, child: widget.child),
+          child: Transform.translate(
+            offset: _desplazamiento,
+            // Solo cuenta lo que cae dentro de la ventana (deferToChild): fuera, el clic cierra como siempre.
+            child: RawGestureDetector(
+              key: const ValueKey('mover-desde-cualquier-sitio'),
+              behavior: HitTestBehavior.deferToChild,
+              gestures: {
+                PanGestureRecognizer: GestureRecognizerFactoryWithHandlers<PanGestureRecognizer>(
+                  () => PanGestureRecognizer(supportedDevices: {PointerDeviceKind.mouse}),
+                  (g) => g
+                    ..dragStartBehavior = DragStartBehavior.down
+                    ..onUpdate = _mover,
+                ),
+              },
+              child: widget.child,
+            ),
+          ),
         ),
         if (v != null && v.width > DialogoMovible.libreDerecha + 40)
           Positioned(
@@ -96,11 +120,7 @@ class _DialogoMovibleState extends State<DialogoMovible> {
               child: GestureDetector(
                 key: const ValueKey('mover-ventana'),
                 behavior: HitTestBehavior.opaque,
-                onPanUpdate: (d) {
-                  final zona = _clave.currentContext?.size;
-                  if (zona == null) return;
-                  setState(() => _desplazamiento = _limitar(_desplazamiento + d.delta, zona));
-                },
+                onPanUpdate: _mover,
               ),
             ),
           ),

@@ -55,6 +55,16 @@ Mientras se lee una unidad o se guarda un catálogo grande sale un cuadro en el 
 - **Esc** cierra lo que esté delante: un menú, una ventana, la lista del historial de Buscar o un recuadro de ayuda. Si no hay nada abierto y el botón **Seleccionar** está pulsado, lo apaga. Si no: fuera del catálogo, el primer **Esc** quita las marcas (si las hay) y el siguiente vuelve al catálogo. En el catálogo, quita las marcas; después, cada **Esc** sube un nivel y pliega el árbol hasta dejar solo los catálogos plegados; y uno más deja el árbol sin nada elegido, con la lista en blanco.
 - Lo que se abre con un clic (por ejemplo, el menú de una unidad conectada o el menú Ordenar) se cierra con otro clic en el mismo sitio.
 
+## Mover una ventana
+
+Las ventanas que se abren encima (Propiedades, Mover, Eliminar, Etiquetas…) se pueden apartar para ver lo que tapan:
+
+1. Pon el ratón sobre la ventana, en su título o en cualquier hueco (los márgenes, la zona de los botones…).
+2. Pulsa el **botón izquierdo** y, sin soltarlo, mueve el ratón: la ventana lo sigue.
+3. Suelta el botón donde la quieras.
+
+Sobre un **texto que se puede seleccionar** (por ejemplo, los datos de Propiedades o la Ayuda), arrastrar lo selecciona para copiarlo; ahí la ventana se mueve desde el **título**. Las ventanas nunca salen de la del programa: al llegar al borde se quedan pegadas a él.
+
 ## Avisos
 
 Al conectar un disco aparece un aviso arriba con lo que puedes hacer (añadirlo, verlo o actualizarlo). Si hay muchos, se juntan en una zona con barra de desplazamiento y un botón **Cerrar todos**.

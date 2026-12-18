@@ -28,6 +28,7 @@ import 'rapida.dart';
 import 'disco_musicbrainz.dart';
 import 'comparar_carpeta_mb.dart' show carpetaConAudio, carpetaConVideo, buscarDiscoDeCarpeta;
 import 'pelicula_tmdb.dart';
+import 'reparar_nombres.dart';
 import '../util/carpeta_mb.dart' show esExtensionVideo;
 
 // --- menús ----------------------------------------------------------------------
@@ -165,6 +166,11 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         ),
         _opcion(Icons.file_copy_outlined, 'Buscar duplicados…', si(true, () => e.verDuplicados(unidades: const []))),
         _opcion(Icons.bar_chart, 'Estadísticas…', si(true, () => e.cambiarModulo(Modulo.estadisticas))),
+        _opcion(
+          Icons.auto_fix_high,
+          'Reparar nombres mal leídos…',
+          si(true, () => repararNombresMalLeidos(context, e)),
+        ),
         const PopupMenuDivider(height: 7),
         ..._opcionesPortapapeles(context, e, n, libre),
         _opcion(

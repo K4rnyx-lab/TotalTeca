@@ -27,6 +27,7 @@
 #include "totalteca/cdbank.hpp"
 #include "totalteca/collection.hpp"
 #include "totalteca/loans_io.hpp"
+#include "totalteca/repair.hpp"
 #include "totalteca/report.hpp"
 #include "totalteca/stats.hpp"
 #include "totalteca/scanner.hpp"
@@ -1079,6 +1080,41 @@ char* tt_import_cdbank(TTCatalog* c, const char* cba_path) {
             .num("bytes", r.bytes).num("mismatches", r.units_with_mismatch).num("aliases", r.aliases)
             .num("borrowers", r.borrowers).num("loans", r.loans).done();
     });
+}
+
+char* tt_name_repairs(TTCatalog* c) {
+    if (!check(c)) return nullptr;
+    return guard([&] {
+        std::string a = "[";
+        for (const auto& r : totalteca::find_name_repairs(*c->cat)) {
+            if (a.size() > 1) a += ",";
+            a += Obj().str("kind", r.kind).num("id", r.id).str("where", r.where).str("what", r.what)
+                     .str("from", r.original).str("to", r.repaired).boolean("guessed", r.guessed).done();
+        }
+        return a + "]";
+    });
+}
+
+int64_t tt_repair_names(TTCatalog* c, const char* only) {
+    if (!check(c)) return -1;
+    int64_t n = 0;
+    int rc = guard_int([&] {
+        std::vector<std::pair<std::string, int64_t>> lista;
+        std::string t = only ? only : "";
+        size_t i = 0;
+        while (i < t.size()) {
+            size_t fin = t.find('\n', i);
+            if (fin == std::string::npos) fin = t.size();
+            std::string linea = t.substr(i, fin - i);
+            i = fin + 1;
+            auto dos = linea.find(':');
+            if (dos == std::string::npos) continue;
+            lista.emplace_back(linea.substr(0, dos), std::stoll(linea.substr(dos + 1)));
+        }
+        if (!t.empty() && lista.empty()) return;  // nada elegido
+        n = totalteca::apply_name_repairs(*c->cat, lista);
+    });
+    return rc < 0 ? -1 : n;
 }
 
 char* tt_export_cdbank(TTCatalog* c, const char* cba_path) {

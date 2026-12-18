@@ -166,6 +166,12 @@ TT_API char* tt_import_cdbank(TTCatalog* c, const char* cba_path);
  *  "lost_extra_aliases","lost_unit_aliases","lost_borrower_contacts","lost_location_descriptions",
  *  "unmapped_chars","truncated"}. */
 TT_API char* tt_export_cdbank(TTCatalog* c, const char* cba_path);
+/* «Reparar nombres mal leídos»: nombres en UTF-8 que se leyeron como Windows-1252 («SÃ©nÃ©gal»).
+ * tt_name_repairs: lo que se puede reparar, [{"kind","id","where","what","from","to","guessed"}]
+ * (kind: "grupo", "unidad", "etiqueta", "entrada" o "alias"; guessed = letra perdida reconstruida).
+ * tt_repair_names: repara las líneas «kind:id» de [only] (NULL o "" = todo); devuelve cuántos, o -1. */
+TT_API char* tt_name_repairs(TTCatalog* c);
+TT_API int64_t tt_repair_names(TTCatalog* c, const char* only);
 
 /* Leer unidades y carpetas.
  * tt_scan_plan lee la ruta y devuelve qué pasaría, sin cambiar nada:

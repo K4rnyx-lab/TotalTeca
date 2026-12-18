@@ -24,6 +24,7 @@ Puede ser que ya importaras antes ese mismo .cba. TotalTeca pregunta qué hacer:
 - Lo que TotalTeca no tiene aparte va a las notas de la unidad, en una línea propia: los **ejemplares** («Ejemplares en CD Bank: …») y los **grupos extra** («También en los grupos de CD Bank: …»). No borres esas líneas si luego quieres exportar otra vez a CD Bank: así vuelven a su sitio.
 - Algunas fechas no existen en CD Bank: en [Propiedades](#organizar) aparecen como «Sin fecha (importado de CD Bank)».
 - Tu archivo .cba no se modifica.
+- Si algún nombre sale con las tildes estropeadas («SÃ©nÃ©gal», «â€“»…), arréglalo con [Reparar nombres mal leídos](#organizar).
 
 ## Exportar a CD Bank
 

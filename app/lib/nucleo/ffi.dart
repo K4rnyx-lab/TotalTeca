@@ -274,6 +274,12 @@ class Nucleo {
       undoState = l.lookupFunction<JsonC, JsonC>('tt_undo_state'),
       importCdbank = l.lookupFunction<JsonPathC, JsonPathC>('tt_import_cdbank'),
       exportCdbank = l.lookupFunction<JsonPathC, JsonPathC>('tt_export_cdbank'),
+      nameRepairs = l.lookupFunction<JsonC, JsonC>('tt_name_repairs'),
+      repairNames = l
+          .lookupFunction<
+            Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>),
+            int Function(Pointer<TTCatalog>, Pointer<Utf8>)
+          >('tt_repair_names'),
       loanSetDirection = l.lookupFunction<DelGroupC, DelGroupD>('tt_loan_set_direction'),
       scanPlan = l.lookupFunction<JsonPath2C, JsonPath2C>('tt_scan_plan_ex'),
       volumeOf = l.lookupFunction<OpenVolC, OpenVolC>('tt_volume_of'),
@@ -365,6 +371,10 @@ class Nucleo {
   final Pointer<Utf8> Function(Pointer<TTCatalog>) undoState;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>) importCdbank;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>) exportCdbank;
+
+  /// «Reparar nombres mal leídos»: lo que se puede reparar (JSON) y repararlo («tipo:id» por línea; '' = todo).
+  final Pointer<Utf8> Function(Pointer<TTCatalog>) nameRepairs;
+  final int Function(Pointer<TTCatalog>, Pointer<Utf8>) repairNames;
   final DelGroupD loanSetDirection;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>) scanPlan;
   final Pointer<Utf8> Function(Pointer<Utf8>) volumeOf;
