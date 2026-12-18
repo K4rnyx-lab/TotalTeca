@@ -187,6 +187,21 @@ static int prueba() {
     import_cdbank((dir / "pistas.cba").string(), f);
     CHECK(has(resumen(f), "|01 - Tanzila.cda|") && has(resumen(f), "|Pista 02.CDA|"));
 
+    // 6. CD de audio añadido antes del 12/12/2026: pistas renombradas por MusicBrainz sin ext; con duración y en la
+    // raíz de un CD de audio, también salen con «.cda». Un archivo sin extensión de una unidad normal, no.
+    sqlite3_exec(d.handle(),
+                 "UPDATE units SET media_type=5 WHERE name='Suelta';"
+                 "INSERT INTO entries(unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration) SELECT id,NULL,0,"
+                 "'03 - El Salton','',1000,0,0,180000 FROM units WHERE name='Suelta';"
+                 "INSERT INTO entries(unit_id,parent_id,is_dir,name,ext,size,mtime,attr,duration) SELECT id,NULL,0,"
+                 "'LEEME','',10,0,0,0 FROM units WHERE name<>'Suelta' LIMIT 1;",
+                 nullptr, nullptr, nullptr);
+    export_cdbank(d, (dir / "pistas2.cba").string());
+    Catalog g((dir / "g.db").string());
+    import_cdbank((dir / "pistas2.cba").string(), g);
+    CHECK(has(resumen(g), "|03 - El Salton.cda|"));
+    CHECK(!has(resumen(g), "LEEME.cda"));
+
     std::error_code ec;  // en Windows los catálogos siguen abiertos hasta salir: lo que no se pueda, se queda
     fs::remove_all(dir, ec);
     if (failures) {

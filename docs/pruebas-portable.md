@@ -1337,3 +1337,7 @@ Primero los 12 puntos del filtro (apartado «Filtro de archivos como en Windows�
 10. **Arrastrar la raya de una columna dentro de una ventana ya no mueve la ventana** (punto 7, Reparar nombres): vale
     para todas las tablas de las ventanas (Reparar nombres, Exportar a CD Bank, Comparar…) y también para los
     separadores ↔ ↕. El resto de la ventana se sigue moviendo desde cualquier hueco.
+11. **Pistas «.cda» también en CD de audio añadidos antes del 12/12/2026** (n265: salían «01 - Tanzila» con Tipo
+    «Archivo ""»): al poner MusicBrainz «01 - Título», esos CD perdían el tipo de pista. Ahora la exportación reconoce
+    como pista todo archivo sin extensión, con duración, en la raíz de un CD de audio o mixto. Exporta otra vez el
+    catálogo (Reemplazar) y ábrelo en CD Bank: «01 - Tanzila.cda», con el Tipo de pista de CD.

@@ -470,7 +470,14 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
     std::unordered_map<int64_t, int64_t> unit_cb;
     int64_t spec_id = 0, ag_id = 0;
 
-    Q eq(db, "SELECT id,coalesce(parent_id,0),is_dir,name,size,mtime,attr,lower(ext) FROM entries WHERE unit_id=?");
+    // La última columna dice si es una pista de CD de audio: ext «cda» o, en catálogos con CD añadidos antes del
+    // 12/12/2026 (MusicBrainz, al poner «01 - Título», le quitaba el tipo), un archivo sin extensión en la raíz de
+    // un CD de audio o mixto que tiene duración (n265: en CD Bank salían como «Archivo ""»).
+    Q eq(db,
+         "SELECT e.id,coalesce(e.parent_id,0),e.is_dir,e.name,e.size,e.mtime,e.attr,"
+         "lower(e.ext)='cda' OR (e.is_dir=0 AND e.parent_id IS NULL AND coalesce(e.ext,'')='' AND "
+         "coalesce(e.duration,0)>0 AND u.media_type IN (5,6)) "
+         "FROM entries e JOIN units u ON u.id=e.unit_id WHERE e.unit_id=?");
     int index = 0;
     for (const auto& u : units) {
         const int64_t cb = static_cast<int64_t>(unit_cb.size()) + 1;
@@ -492,7 +499,7 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
             e.attr = eq.i(6);
             // Pistas de CD de audio («Pista 01», ext "cda"): con «.cda» en CD Bank, para que su Tipo diga que son
             // pistas de CD y no archivos de música (decidido por el usuario el 18/12/2026).
-            if (!e.dir && eq.t(7) == "cda") {
+            if (!e.dir && eq.i(7) != 0) {
                 std::string x = extension_of(e.name);
                 for (auto& ch : x) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
                 if (x != "cda") e.name += ".cda";
