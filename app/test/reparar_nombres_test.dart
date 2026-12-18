@@ -70,6 +70,8 @@ void main() {
     final nombres = await tester.runAsync(() async => (await c.reparacionesNombres()).map((r) => r.antes).toList());
     expect(nombres, ['Pista â€“ 1.txt'], reason: 'solo queda la que no se eligió');
     expect(find.textContaining('2 nombres reparados'), findsOneWidget);
+    // El aviso se va solo, como los demás, aunque lleve el botón «Deshacer» (n266).
+    expect(tester.widget<SnackBar>(find.byType(SnackBar)).persist, isFalse);
 
     // Deshacer: vuelven los tres.
     await tester.runAsync(() => c.deshacer());

@@ -73,6 +73,8 @@ Future<void> repararNombresMalLeidos(BuildContext context, EstadoApp e) async {
     ..showSnackBar(
       SnackBar(
         content: Text('${cuenta(n, 'nombre reparado', 'nombres reparados')}. Ctrl+Z lo deshace.'),
+        duration: const Duration(seconds: 6),
+        persist: false, // con botón se quedaría fijo hasta pulsarlo (n266)
         action: SnackBarAction(label: 'Deshacer', onPressed: () => deshacerCambio(context, e)),
       ),
     );

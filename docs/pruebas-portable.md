@@ -1351,3 +1351,7 @@ Todo lo de «Pedidos durante las pruebas de la n265» (puntos 1-11) y, además, 
 - **Duplicados → Crear informe…** con *.jpg *.png en «Qué archivos»: el informe sale con el mismo filtro.
 - **Rapidez frente a CD Bank**: *.mp3 en Buscar con «Ver todos» (o «Todos» en Mostrar como máximo).
 
+
+## Pedidos durante las pruebas de la n266
+1. **El aviso «N nombres reparados. Ctrl+Z lo deshace.» se va solo** a los 6 segundos, como los demás (con el botón
+   «Deshacer» se quedaba fijo hasta pulsarlo).
