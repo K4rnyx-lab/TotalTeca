@@ -1428,7 +1428,9 @@ class _ListaContenidoState extends State<ListaContenido> {
     final id = e.ajustes.ordenArchivos, asc = e.ajustes.ordenAscendente;
     final ctx = _ContextoCeldas(e, unidad, carpeta);
     int cmp(Entrada a, Entrada b) {
-      if (a.esCarpeta != b.esCarpeta) return a.esCarpeta ? -1 : 1;
+      // Carpetas primero; al revés, todo al revés: archivos primero y carpetas al final (como el Explorador de
+      // Windows, decidido por el usuario el 18/12/2026).
+      if (a.esCarpeta != b.esCarpeta) return (a.esCarpeta ? -1 : 1) * (asc ? 1 : -1);
       var r = switch (id) {
         'tamano' => a.tamano.compareTo(b.tamano),
         'fecha' => a.fecha.compareTo(b.fecha),
@@ -1734,13 +1736,14 @@ class _ListaContenidoState extends State<ListaContenido> {
       return _asc ? r : -r;
     }
 
-    // Los grupos, siempre delante (como las carpetas en el Explorador); «Sin grupo», al final.
+    // Los grupos delante (como las carpetas en el Explorador) y «Sin grupo» el último de ellos; al revés, todo al
+    // revés: primero las unidades y al final los grupos (como el Explorador de Windows; usuario, 18/12/2026).
     contenedores.sort((a, b) {
-      if ((a.nodo is NodoSinGrupo) != (b.nodo is NodoSinGrupo)) return a.nodo is NodoSinGrupo ? 1 : -1;
+      if ((a.nodo is NodoSinGrupo) != (b.nodo is NodoSinGrupo)) return (a.nodo is NodoSinGrupo ? 1 : -1) * (_asc ? 1 : -1);
       return cmp(a, b);
     });
     unidades.sort(cmp);
-    return [...contenedores, ...unidades];
+    return _asc ? [...contenedores, ...unidades] : [...unidades, ...contenedores];
   }
 
   /// Entrar en un elemento de la lista (doble clic o Intro).
