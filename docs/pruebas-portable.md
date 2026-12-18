@@ -1237,3 +1237,9 @@ mayúsculas ni tildes; solo se aplica a los archivos (las carpetas no se filtran
    arrastrando, como en Windows y otros programas.
 6. **«Ver cuáles…» (lo que cambia al pasar a CD Bank)**: la lista no ocupa todo el alto de la ventana (queda un hueco
    grande debajo de los botones); que la tabla llene la ventana y se vean más filas.
+7. **«Reparar nombres mal leídos»** (aceptado por el usuario el 18/12/2026, para la siguiente portable): nombres
+   importados de CD Bank con tildes estropeadas (UTF-8 leído como Windows-1252: «SÃ©nÃ©gal», «â€“», tildes sueltas
+   «eÌ�» de nombres con tilde descompuesta). Herramienta que los detecta y los arregla sin tener el disco conectado
+   (vista previa antes de cambiar nada, con confirmación; deshacer). Ojo: la importación de .cba convierte los bytes
+   0x81, 0x8D, 0x8F, 0x90 y 0x9D en «�» y se pierde el dato: guardarlos como U+0081… (como Windows) para poder
+   repararlos, y en los ya importados reconstruir lo más probable (Ì + � = tilde aguda combinada, etc.).
