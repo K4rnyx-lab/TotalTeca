@@ -1253,3 +1253,6 @@ mayúsculas ni tildes; solo se aplica a los archivos (las carpetas no se filtran
 10. **Buscar disco en MusicBrainz a mano: el año escrito ordena** (aceptado por el usuario el 18/12/2026): si el
     artista o el álbum llevan un año («(1975) - Queen»), las ediciones de ese año salen primero, como al buscar
     desde una carpeta.
+11. **MusicBrainz: reintentar más tiempo antes de rendirse** (aceptado por el usuario el 18/12/2026): si contesta
+    «ocupado» (503/429), seguir reintentando hasta unos 30 s en total (ahora 14 s), con cuenta atrás en la ventana y
+    pudiendo cerrar. Si contesta antes, los datos salen en cuanto llegan (los 30 s son el tope, no una espera fija).
