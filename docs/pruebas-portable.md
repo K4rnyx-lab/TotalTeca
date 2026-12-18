@@ -1327,6 +1327,7 @@ Primero los 12 puntos del filtro (apartado «Filtro de archivos como en Windows�
 7. **Buscar con muchos resultados gasta mucha menos memoria**: los textos repetidos (unidad, carpeta, extensión) se
    guardan una vez. Medido con 500.000 resultados: de 1.150 MB a 317 MB y de 6,8 s a 4,7 s.
 8. **Barra de módulos por grupos** (orden decidido por el usuario el 18/12/2026): Inicio y Catálogo · Buscar y
-   Duplicados · Informes y, a la derecha junto a las opciones, Estadísticas y Préstamos. Aspecto: pendiente de que el
-   usuario elija A (rayas), B (fondo por grupo) o C (fondo y raya suave dentro).
+   Duplicados · Informes y, a la derecha junto a las opciones, Estadísticas y Préstamos. Aspecto elegido: «B mejorada»
+   (fondo suave por grupo, resalte al pasar el ratón y rayita ámbar bajo el módulo activo). Comprueba también el
+   tema oscuro y la ventana estrecha (los botones se estrechan y, si no caben, se desplazan).
 

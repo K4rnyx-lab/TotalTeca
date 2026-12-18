@@ -4,17 +4,16 @@
 
 ## Barra de módulos (arriba)
 
-Cada botón abre una parte del programa:
+Cada botón abre una parte del programa. Van en grupos, cada uno con un fondo suave; el que estás usando se ve más claro y con una rayita ámbar debajo.
 
 - **Inicio**: la pantalla de bienvenida. Arriba, Nuevo catálogo, Abrir catálogo, Importar de CD Bank y Abrir colección; abajo, en pestañas, los catálogos **Abiertos** (con **Continuar** para volver a cada uno), los **Catálogos recientes** y las **Colecciones recientes**, y al lado las unidades conectadas.
 - **Catálogo**: el árbol de grupos y unidades, y su contenido.
 - **Buscar**: buscar archivos y carpetas en el catálogo. Ver [Buscar](#buscar).
 - **Duplicados**: archivos y carpetas repetidos. Ver [Duplicados](#duplicados).
-- **Estadísticas**: gráficos de lo que tienes. Ver [Estadísticas](#estadisticas).
-- **Préstamos**: a quién has dejado cada disco y dónde está guardado. Ver [Préstamos y ubicaciones](#prestamos).
 - **Informes**: listas en Excel, Word, texto, página web… Ver [Informes](#informes).
+- A la derecha, aparte: **Estadísticas** (gráficos de lo que tienes, ver [Estadísticas](#estadisticas)) y **Préstamos** (a quién has dejado cada disco y dónde está guardado, ver [Préstamos y ubicaciones](#prestamos)).
 
-A la derecha están el botón **Tema y avisos** (la paleta; con los iconos clásicos, el sol y la luna: tema, iconos, avisos y copias de seguridad, ver [Opciones](#opciones)) y el de **ayuda** (?).
+Del todo a la derecha están el botón **Tema y avisos** (la paleta; con los iconos clásicos, el sol y la luna: tema, iconos, avisos y copias de seguridad, ver [Opciones](#opciones)) y el de **ayuda** (?).
 
 Si la ventana es estrecha, los botones se quedan solo con su icono (el nombre sale al pasar el ratón); si aun así no caben, aparece una barra para desplazarlos (también con la rueda del ratón).
 

@@ -1006,14 +1006,14 @@ Widget _conRaya(bool si, Widget hijo) => !si
         ],
       );
 
-/// Rayita ámbar bajo el módulo activo (opción por elegir con el usuario, n265).
-bool rayaAmbarModulos = false;
+/// Rayita ámbar bajo el módulo activo (elegida por el usuario el 18/12/2026).
+bool rayaAmbarModulos = true;
 
 class _BarraModulos extends StatelessWidget {
   const _BarraModulos({required this.estado});
   final EstadoApp estado;
 
-  /// Opción de aspecto de los grupos (para elegirla con el usuario, n265): 0 rayas, 1 fondo por grupo,
+  /// Aspecto de los grupos: 0 rayas, 1 fondo por grupo (elegido por el usuario el 18/12/2026, «B mejorada»),
   /// 2 fondo por grupo y raya suave dentro.
   static int get estilo => estiloBarraModulos;
   static const double hueco = 10;

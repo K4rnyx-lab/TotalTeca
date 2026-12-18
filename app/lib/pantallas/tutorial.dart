@@ -76,7 +76,7 @@ final _pasos = <_Paso>[
     (v) =>
         '${v.conEjemplo ? 'Para enseñarte el resto se ha abierto un «$nombreEjemplo» con datos inventados. '
                   'Se cerrará solo al terminar la visita, sin guardar nada.' : 'Seguimos sobre tu catálogo «${v.nombreCatalogo}»: la visita solo lo enseña, no cambia nada.'}\n\n'
-        'Arriba cambias de pantalla: Inicio, Catálogo, Buscar, Duplicados, Estadísticas, Préstamos e Informes. '
+        'Arriba cambias de pantalla: Inicio, Catálogo, Buscar, Duplicados e Informes; a la derecha, Estadísticas y Préstamos. '
         'Desde cualquiera de ellas, Esc te devuelve al catálogo.',
     conCatalogo: true,
   ),
