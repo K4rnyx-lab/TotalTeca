@@ -286,6 +286,47 @@ void main() {
     c.cerrar();
   });
 
+  test('filtro de archivos como en Windows: Buscar, Duplicados, Estadísticas e Informes', () async {
+    final c = await Catalogo.abrir(p.join(trabajo.path, 'Filtro.tteca'));
+    final u1 = await c.anadirUnidad(datos.path, nombre: 'USB');
+    final u2 = await c.anadirUnidad(datos.path, nombre: 'Copia');
+    List<String> nombres(List<Entrada> l) => [for (final x in l) x.nombre];
+    // En la barra: *.flac, con texto, -*.mp3, y el ? de una letra.
+    expect(nombres(await c.buscar('*.flac')), ['01 Bohemian Rhapsody.flac', '01 Bohemian Rhapsody.flac']);
+    expect(nombres(await c.buscar('bohemian *.mp3')), isEmpty);
+    expect(nombres(await c.buscar('*.z6?', unidad: u1)), ['Super Mario 64 (Europe).z64']);
+    expect(nombres(await c.buscar('cancion O bohemian -*.flac', unidad: u1)), ['02 Canción del verano.mp3']);
+    // En el campo «Extensiones o nombres» (sin texto) y junto con una categoría.
+    expect(nombres(await c.buscar('', archivos: 'txt', unidad: u2)), ['léeme.txt']);
+    expect(nombres(await c.buscar('', archivos: '*CANCION*', unidad: u2)), ['02 Canción del verano.mp3']);
+    expect(await c.buscar('', archivos: '.mp3', extensiones: 'txt', unidad: u2), hasLength(2));
+    // Duplicados: solo *.z64 y excepto *.txt.
+    expect((await c.duplicados(archivos: '*.z64')).grupos.single.nombre, 'Super Mario 64 (Europe).z64');
+    expect((await c.duplicados(archivos: '-*.txt')).grupos, hasLength(3));
+    expect((await c.duplicados()).grupos, hasLength(4));
+    // Estadísticas: solo audio. Después, sin filtro, lo de siempre.
+    final audio = await c.estadisticasDetalle(archivos: '*.flac *.mp3');
+    expect(audio.archivos, 4);
+    expect(audio.bytes, 2 * (3000 + 1500));
+    expect((await c.estadisticasDetalle()).archivos, 8);
+    // Informes: lista de una unidad y de lo seleccionado, solo *.mp3.
+    final lista = p.join(trabajo.path, 'Lista.txt');
+    await c.informe('lista', 'txt', lista, unidad: u1, archivos: '*.mp3');
+    final tl = File(lista).readAsStringSync();
+    expect(tl, contains('Solo: *.mp3'));
+    expect(tl, contains('Canción del verano'));
+    expect(tl, isNot(contains('Bohemian')));
+    expect(tl, isNot(contains('Juegos')));
+    final sel = p.join(trabajo.path, 'Seleccion.txt');
+    await Catalogo.informeSeleccion([c], ['0 unit $u2'], 'txt', sel, archivos: '*.z64');
+    final ts = File(sel).readAsStringSync();
+    expect(ts, contains('Super Mario'));
+    expect(ts, isNot(contains('léeme')));
+    // El filtro no se queda puesto para lo siguiente.
+    expect(await c.buscar('bohemian'), hasLength(2));
+    c.cerrar();
+  });
+
   test('añadir solo algunas carpetas y actualizar solo esas', () async {
     final c = await Catalogo.abrir(p.join(trabajo.path, 'Solo.tteca'));
     final plan = await c.planLectura(datos.path, solo: ['Música']);

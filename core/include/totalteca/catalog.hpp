@@ -10,6 +10,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include "totalteca/patterns.hpp"
+
 struct sqlite3;
 struct sqlite3_stmt;
 
@@ -85,6 +87,7 @@ struct SearchOptions {
     std::vector<int64_t> unit_ids;      // vacío = todas
     std::optional<int64_t> within_folder;  // buscar solo dentro de esta carpeta (recursivo)
     std::vector<std::string> extensions;   // vacío = todas
+    NameFilter name_filter;                // *.mp3, -*.tmp... (ver patterns.hpp); también en la consulta
     bool files = true;
     bool folders = true;
     std::optional<int64_t> min_size, max_size;

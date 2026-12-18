@@ -39,6 +39,13 @@ La casilla **Abrir el informe al terminar** (abajo, siempre a la vista junto a *
 3. En **Qué incluir** puedes marcar o desmarcar más cosas, también de otros catálogos abiertos (botón de cada catálogo encima del árbol). Para desmarcarlo todo, pulsa **Esc**; otro **Esc** vuelve al catálogo.
 4. Elige el formato y pulsa **Crear informe**.
 
+**Ejemplo: lista solo de las películas de un disco.**
+
+1. En **Informes**, elige **Lista de archivos** (o **Lo que elijas**).
+2. En **Qué archivos**, escribe «*.mkv *.mp4 *.avi» (se escribe igual que en [Buscar](#buscar); vacío = todos).
+3. Elige la unidad o carpeta (o márcalas) y el formato.
+4. Pulsa **Crear informe**. Salen solo esos archivos y las carpetas que tienen alguno dentro; las demás no aparecen. Debajo del título dice **Solo: *.mkv, *.mp4, *.avi**.
+
 El informe es un archivo nuevo: borrarlo no cambia nada del catálogo. Si te equivocas, vuelve a crearlo con otro nombre o encima del anterior.
 
 También puedes empezar desde el botón derecho de una unidad (**Crear informe de esta unidad…**) o de una carpeta (**Crear informe de esta carpeta…**).

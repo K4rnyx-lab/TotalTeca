@@ -16,6 +16,7 @@ import '../util/formato.dart';
 import '../util/ayuda_raton.dart';
 import 'acciones.dart';
 import 'adaptable.dart';
+import 'campo_archivos.dart';
 import 'casilla_menu.dart';
 import 'catalogo_vista.dart' show ayudaNodo, ayudaEntrada;
 import 'iconos.dart';
@@ -187,6 +188,15 @@ class _VistaInformesState extends State<VistaInformes> {
   bool _recursivo = true;
   bool _arbol = true;
 
+  /// «Qué archivos» de «Lista de archivos» y «Lo que elijas» (*.mp3, -*.tmp…; vacío = todos).
+  final _archivos = TextEditingController();
+
+  @override
+  void dispose() {
+    _archivos.dispose();
+    super.dispose();
+  }
+
   /// Otros catálogos que se añaden enteros al informe de lo seleccionado.
   final List<String> _otros = [];
 
@@ -328,6 +338,7 @@ class _VistaInformesState extends State<VistaInformes> {
           _formato,
           ruta,
           arbol: _arbol,
+          archivos: _archivos.text.trim(),
         );
       });
     } catch (err) {
@@ -370,7 +381,16 @@ class _VistaInformesState extends State<VistaInformes> {
       await e.enTarea(
         'Creando ${tipo.titulo.toLowerCase()}…',
         () => _tipo == 'lista'
-            ? c.informe(_tipo, _formato, ruta, unidad: unidad, carpeta: carpeta, recursivo: _recursivo, arbol: _arbol)
+            ? c.informe(
+                _tipo,
+                _formato,
+                ruta,
+                unidad: unidad,
+                carpeta: carpeta,
+                recursivo: _recursivo,
+                arbol: _arbol,
+                archivos: _archivos.text.trim(),
+              )
             : c.informeUnidades(_tipo, _formato, ruta, elegidas ?? const {}),
       );
     } catch (err) {
@@ -467,20 +487,32 @@ class _VistaInformesState extends State<VistaInformes> {
             child: LayoutBuilder(
               builder: (context, caja) {
                 // La lista de unidades o carpetas ocupa lo que deja libre el resto del panel (medido con la
-                // ventana maximizada a 1536×800, texto al 125 %), entre 160 y 360 de alto: así, con la ventana
+                // ventana maximizada a 1536×800, texto al 125 %), entre 130 y 360 de alto: así, con la ventana
                 // grande, el panel entero cabe sin barra de desplazamiento (pedido por el usuario).
                 final resto = switch (_tipo) {
-                  'lista' => 390.0,
-                  'seleccion' => 345.0 + 56.0 * _otros.length,
+                  'lista' => 390.0 + 76.0,
+                  'seleccion' => 345.0 + 76.0 + 56.0 * _otros.length,
                   _ => 232.0,
                 };
-                final altoLista = (caja.maxHeight - resto).clamp(160.0, 360.0);
+                final altoLista = (caja.maxHeight - resto).clamp(130.0, 360.0);
                 return ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
                     Text('Formato', style: t.titleSmall),
                     const SizedBox(height: 8),
                     FilaFormatos(formato: _formato, alCambiar: (k) => setState(() => _formato = k)),
+                    if (_tipo == 'seleccion' || _tipo == 'lista') ...[
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Text('Qué archivos', style: t.titleSmall),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: CampoArchivos(controlador: _archivos, compacto: true, ejemplo: '*.mkv *.mp4'),
+                          ),
+                        ],
+                      ),
+                    ],
                     if (_tipo == 'seleccion') ...[
                       const SizedBox(height: 24),
                       Text('Qué incluir', style: t.titleSmall),

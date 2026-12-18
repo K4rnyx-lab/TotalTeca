@@ -21,6 +21,7 @@ import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
 import 'adaptable.dart';
+import 'campo_archivos.dart';
 import 'iconos.dart';
 import 'informes.dart' show FilaFormatos, avisarInformeCreado, elegirDestinoInforme;
 import 'emoji.dart';
@@ -56,6 +57,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
   EstadoApp get e => widget.estado;
   SesionCatalogo get s => e.sesion;
   final _scroll = ScrollController();
+  late final _archivos = TextEditingController(text: s.archivosEstadisticas);
   String? _error;
 
   @override
@@ -69,6 +71,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
   @override
   void dispose() {
     _scroll.dispose();
+    _archivos.dispose();
     super.dispose();
   }
 
@@ -76,22 +79,39 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
   bool get _desfasadas {
     final d = s.estadisticasDetalle;
     final b = e.estadisticas;
-    return d == null ||
-        d.archivos != b.archivos ||
+    // Con filtro de archivos, lo calculado no da los totales del catálogo: se compara con los que tenía.
+    final a = s.baseEstadisticas;
+    if (d == null) return true;
+    if (a != null) {
+      return a.archivos != b.archivos ||
+          a.bytes != b.bytes ||
+          a.unidades != b.unidades ||
+          a.grupos != b.grupos ||
+          a.carpetas != b.carpetas;
+    }
+    return d.archivos != b.archivos ||
         d.bytes != b.bytes ||
         d.unidades != b.unidades ||
         d.grupos != b.grupos ||
         d.carpetas != b.carpetas;
   }
 
+  /// Lo escrito en «Qué archivos» no es con lo que se calculó lo que se ve.
+  bool get _otroFiltro => _archivos.text.trim() != s.archivosCalculados;
+
   Future<void> _calcular() async {
     final c = e.catalogo;
     if (c == null || !mounted) return;
     try {
-      final d = await e.enTarea('Calculando las estadísticas…', c.estadisticasDetalle);
+      final archivos = _archivos.text.trim();
+      final base = e.estadisticas;
+      final d = await e.enTarea('Calculando las estadísticas…', () => c.estadisticasDetalle(archivos: archivos));
       if (!mounted) return;
       setState(() {
         s.estadisticasDetalle = d;
+        s.archivosEstadisticas = archivos;
+        s.archivosCalculados = archivos;
+        s.baseEstadisticas = base;
         _error = null;
       });
     } catch (err) {
@@ -222,6 +242,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
           apartados: _apartados,
           porArchivos: m == Medida.archivos,
           graficos: graficos,
+          archivos: s.archivosCalculados,
         ),
       );
     } catch (err) {
@@ -254,6 +275,11 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(nombre.isEmpty ? 'Estadísticas' : 'Estadísticas de «$nombre»', style: t.titleLarge),
+              if (d != null && s.archivosCalculados.isNotEmpty)
+                Chip(
+                  avatar: const Icono(Icons.filter_alt_outlined, size: 18),
+                  label: Text('Solo: ${s.archivosCalculados}'),
+                ),
               SegmentedButton<Medida>(
                 segments: const [
                   ButtonSegment(value: Medida.archivos, icon: Icono(Icons.numbers), label: Text('Archivos')),
@@ -266,6 +292,38 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
           ),
         ),
         _elegirApartados(context),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Row(
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Text('Qué archivos:', style: t.titleSmall),
+              ),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: CampoArchivos(
+                    compacto: true,
+                    controlador: _archivos,
+                    alPulsarIntro: libre && e.catalogo != null ? _calcular : null,
+                    alCambiar: (v) => setState(() => s.archivosEstadisticas = v.trim()),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (d != null && _otroFiltro && libre)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              s.archivosCalculados.isEmpty
+                  ? 'Lo que se ve es de todos los archivos: pulsa «Volver a calcular» para ver solo los que has escrito.'
+                  : 'Lo que se ve es solo de «${s.archivosCalculados}»: pulsa «Volver a calcular» para aplicar lo escrito.',
+              style: TextStyle(color: cs.tertiary),
+            ),
+          ),
         if (d != null && _desfasadas && libre)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),

@@ -19,6 +19,7 @@ namespace {
 struct Q {
     sqlite3* db;
     sqlite3_stmt* st = nullptr;
+    Q(sqlite3* d, const std::string& sql) : Q(d, sql.c_str()) {}
     Q(sqlite3* d, const char* sql) : db(d) {
         if (sqlite3_prepare_v2(db, sql, -1, &st, nullptr) != SQLITE_OK)
             throw std::runtime_error(std::string("Error de la base de datos: ") + sqlite3_errmsg(db));
@@ -132,8 +133,13 @@ StatsCategory stats_category_of(const std::string& ext) {
     }
 }
 
-DetailedStats detailed_stats(Catalog& cat) {
+DetailedStats detailed_stats(Catalog& cat, const NameFilter& filtro) {
+    // Con filtro de archivos (*.mp3…), solo cuentan los archivos que lo cumplen; las unidades sin
+    // ninguno no salen en soportes, grupos ni unidades más grandes.
+    const std::string f = filtro.sql();
+    const bool filtrado = !filtro.empty();
     DetailedStats s;
+    s.filter = filtro.describe();
     sqlite3* db = cat.handle();
     {
         Q q(db, "SELECT COUNT(*) FROM groups");
@@ -151,7 +157,7 @@ DetailedStats detailed_stats(Catalog& cat) {
         Q q(db,
             "SELECT u.id,u.name,u.media_type,u.capacity,COALESCE(e.folders,0),COALESCE(e.files,0),COALESCE(e.bytes,0) "
             "FROM units u LEFT JOIN (SELECT unit_id,SUM(is_dir) AS folders,SUM(1-is_dir) AS files,"
-            "SUM(CASE WHEN is_dir THEN 0 ELSE size END) AS bytes FROM entries GROUP BY unit_id) e ON e.unit_id=u.id");
+            "SUM(CASE WHEN is_dir THEN 0 ELSE size END) AS bytes FROM entries WHERE 1" + f + " GROUP BY unit_id) e ON e.unit_id=u.id");
         while (q.row()) {
             PerUnit p;
             p.b.id = q.i(0);
@@ -178,7 +184,7 @@ DetailedStats detailed_stats(Catalog& cat) {
     }
     std::map<std::string, StatsBucket> exts;
     {
-        Q q(db, "SELECT ext,COUNT(*),SUM(size) FROM entries WHERE is_dir=0 GROUP BY ext");
+        Q q(db, "SELECT ext,COUNT(*),SUM(size) FROM entries WHERE is_dir=0" + f + " GROUP BY ext");
         while (q.row()) {
             const std::string e = lower(q.t(0));
             auto& b = exts[e];
@@ -211,6 +217,7 @@ DetailedStats detailed_stats(Catalog& cat) {
     {
         std::map<std::pair<int, bool>, StatsBucket> m;
         for (auto& u : units) {
+            if (filtrado && u.b.files == 0) continue;
             const bool br = (u.media == 1 || u.media == 2) && u.b.capacity > kDvdLimit;
             auto& b = m[{u.media, br}];
             b.id = u.media;
@@ -237,7 +244,7 @@ DetailedStats detailed_stats(Catalog& cat) {
             b.key = name;
             for (auto uid : cat.units_in_group(gid)) {
                 auto it = unit_index.find(uid);
-                if (it == unit_index.end()) continue;
+                if (it == unit_index.end() || (filtrado && units[it->second].b.files == 0)) continue;
                 b.units += 1;
                 b.files += units[it->second].b.files;
                 b.bytes += units[it->second].b.bytes;
@@ -249,7 +256,7 @@ DetailedStats detailed_stats(Catalog& cat) {
         Q q(db, "SELECT id FROM units WHERE id NOT IN (SELECT unit_id FROM unit_groups)");
         while (q.row()) {
             auto it = unit_index.find(q.i(0));
-            if (it == unit_index.end()) continue;
+            if (it == unit_index.end() || (filtrado && units[it->second].b.files == 0)) continue;
             sin.units += 1;
             sin.files += units[it->second].b.files;
             sin.bytes += units[it->second].b.bytes;
@@ -262,7 +269,7 @@ DetailedStats detailed_stats(Catalog& cat) {
     {
         Q q(db,
             "SELECT CASE WHEN mtime>0 THEN CAST(strftime('%Y',mtime,'unixepoch') AS INTEGER) ELSE 0 END AS y,"
-            "COUNT(*),SUM(size) FROM entries WHERE is_dir=0 GROUP BY y ORDER BY y");
+            "COUNT(*),SUM(size) FROM entries WHERE is_dir=0" + f + " GROUP BY y ORDER BY y");
         while (q.row()) {
             StatsBucket b;
             b.id = q.i(0);
@@ -276,6 +283,7 @@ DetailedStats detailed_stats(Catalog& cat) {
     // 6) Las 10 unidades con más bytes.
     {
         for (auto& u : units) {
+            if (filtrado && u.b.files == 0) continue;
             StatsBucket b = u.b;
             b.bluray = (u.media == 1 || u.media == 2) && u.b.capacity > kDvdLimit;
             b.units = u.media;  // aquí «units» no tiene sentido: se guarda el soporte
@@ -309,6 +317,7 @@ ReportTable report_stats(const DetailedStats& s, const TextOptions& txt, const S
     ReportTable t;
     t.title = "Estadísticas del catálogo";
     t.subtitle = "Generado el " + format_date(std::time(nullptr), txt.date_format) + " por TotalTeca 2026";
+    if (!s.filter.empty()) t.subtitle += " · Solo: " + s.filter;
     t.headers = {"Apartado", "Unidades", "Archivos", "Tamaño", "% del tamaño", "% de archivos"};
     t.right_align = {false, true, true, true, true, true};
     t.bar_header = opt.by_files ? "Gráfico (archivos)" : "Gráfico (tamaño)";

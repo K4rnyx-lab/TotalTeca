@@ -11,6 +11,16 @@ Gráficos del catálogo activo: cuánto tienes de cada tipo, en qué soportes, d
 5. Pasa el ratón por una barra para ver su valor exacto.
 6. Para volver al catálogo, pulsa **Cerrar**, **← Volver al catálogo** o **Esc**. Lo calculado se queda para la próxima vez.
 
+**Ejemplo: cuánto ocupa la música en cada soporte y de qué años es.**
+
+1. En **Qué archivos**, escribe «*.mp3 *.flac *.m4a» (o cualquier filtro como en [Buscar](#buscar): «-*.tmp», «*.mp?»…).
+2. Pulsa **Calcular** (o **Volver a calcular**, o **Intro** en el campo).
+3. Arriba sale **Solo: *.mp3 *.flac *.m4a**: todo lo que se ve cuenta solo esos archivos. Las unidades que no tienen ninguno no salen en soportes, grupos ni unidades más grandes.
+4. Si cambias lo escrito, un aviso recuerda que hay que volver a calcular para verlo.
+5. Para volver a verlo todo, pulsa la **X** del campo y **Volver a calcular**.
+
+El informe de estadísticas sale con el filtro con el que se calculó lo que ves (y lo dice debajo del título).
+
 ## Qué se muestra
 
 - **Totales**: grupos, unidades, carpetas, archivos y tamaño.

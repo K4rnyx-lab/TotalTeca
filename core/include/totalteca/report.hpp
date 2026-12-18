@@ -87,6 +87,7 @@ struct ListingOptions {
     // con sangría, sus archivos y subcarpetas, por niveles. Implica recursive.
     bool tree = false;
     std::vector<int64_t> only_ids;     // «Sólo lo seleccionado» (vacío = todo)
+    NameFilter filter;                 // solo estos archivos (*.mp3…) y las carpetas que tienen alguno
 };
 ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOptions& txt);
 
@@ -106,6 +107,7 @@ struct SelectionCatalog {
 };
 struct SelectionReportOptions {
     bool tree = true;  // con sangría por niveles; si no, en lista con columna «Ruta»
+    NameFilter filter; // solo estos archivos (*.mp3…); lo que no tiene ninguno no sale
 };
 ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const std::vector<SelectionItem>& items,
                              const SelectionReportOptions& opt, const TextOptions& txt);

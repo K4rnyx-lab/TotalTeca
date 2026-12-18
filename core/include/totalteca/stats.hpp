@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "totalteca/catalog.hpp"
+#include "totalteca/patterns.hpp"
 #include "totalteca/report.hpp"
 
 namespace totalteca {
@@ -41,9 +42,11 @@ struct DetailedStats {
     std::vector<StatsBucket> groups_top;  // grupos de primer nivel (y «Sin grupo», id 0)
     std::vector<StatsBucket> years;   // por año de modificación, de más antiguo a más nuevo
     std::vector<StatsBucket> largest_units;  // las 10 unidades con más bytes
+    std::string filter;  // filtro de archivos aplicado («*.mp3; excepto *.tmp»), "" = todos
 };
 
-DetailedStats detailed_stats(Catalog& cat);
+// Con filtro (*.mp3, -*.tmp…), solo los archivos que lo cumplen (ver patterns.hpp).
+DetailedStats detailed_stats(Catalog& cat, const NameFilter& filtro = {});
 std::string detailed_stats_json(const DetailedStats& s);
 
 // Apartados del informe de estadísticas (bits de StatsReportOptions::sections).

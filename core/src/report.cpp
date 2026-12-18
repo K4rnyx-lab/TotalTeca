@@ -427,16 +427,29 @@ ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOp
     if (opt.col_date) { t.headers.push_back("Fecha"); t.right_align.push_back(false); }
 
     const bool recursive = opt.recursive || opt.tree;
-    // Tamaño de cada carpeta con todo su contenido (para el árbol).
-    std::unordered_map<int64_t, int64_t> dir_size;
-    if (opt.tree) {
-        std::function<int64_t(const Entry*)> sum = [&](const Entry* d) -> int64_t {
-            int64_t s = 0;
+    // Con filtro (*.mp3…): solo los archivos que lo cumplen y las carpetas que tienen alguno dentro.
+    const bool filtrado = !opt.filter.empty();
+    if (filtrado) t.subtitle += " · Solo: " + opt.filter.describe();
+    // Tamaño de cada carpeta con todo su contenido (para el árbol) y cuántos archivos que pasan el filtro tiene.
+    std::unordered_map<int64_t, int64_t> dir_size, dir_hits;
+    if (opt.tree || filtrado) {
+        std::function<std::pair<int64_t, int64_t>(const Entry*)> sum = [&](const Entry* d) {
+            int64_t s = 0, n = 0;
             auto it = children.find(d->id);
             if (it != children.end())
-                for (const Entry* ch : it->second) s += ch->is_dir ? sum(ch) : ch->size;
+                for (const Entry* ch : it->second) {
+                    if (ch->is_dir) {
+                        auto [cs, cn] = sum(ch);
+                        s += cs;
+                        n += cn;
+                    } else if (!filtrado || opt.filter.matches(ch->name)) {
+                        s += ch->size;
+                        ++n;
+                    }
+                }
             dir_size[d->id] = s;
-            return s;
+            dir_hits[d->id] = n;
+            return std::pair<int64_t, int64_t>{s, n};
         };
         for (auto& e : entries)
             if (e.is_dir && !e.parent_id) sum(&e);
@@ -447,6 +460,7 @@ ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOp
         [&](std::vector<const Entry*> level, const std::string& folder, int depth) {
             sort_level(level);
             for (const Entry* e : level) {
+                if (filtrado && (e->is_dir ? dir_hits[e->id] == 0 : !opt.filter.matches(e->name))) continue;
                 bool include = only.empty() || only.count(e->id);
                 if (include) {
                     std::string name = txtf(e->name, txt);
@@ -492,6 +506,9 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
     ReportTable t;
     t.title = "Informe de lo seleccionado";
     t.subtitle = "Generado el " + today_label(txt) + " por TotalTeca 2026" + (opt.tree ? " · en árbol" : " · en lista");
+    // Con filtro (*.mp3…): solo los archivos que lo cumplen; carpetas, unidades y grupos sin ninguno no salen.
+    const bool filtrado = !opt.filter.empty();
+    if (filtrado) t.subtitle += " · Solo: " + opt.filter.describe();
     t.headers.push_back("Nombre");
     t.right_align.push_back(false);
     if (!opt.tree) { t.headers.push_back("Ruta"); t.right_align.push_back(false); }
@@ -515,6 +532,15 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
         return t.rows.size() - 1;
     };
     auto set_size = [&](size_t row, int64_t size) { t.rows[row][col_size] = human_size(size, txt.size_base, txt.numbers); };
+    // Con filtro, quita la fila r y lo que va debajo si no se listó ningún archivo desde entonces.
+    auto podar = [&](size_t r, int64_t archivos_antes, int64_t carpetas_antes) {
+        if (!filtrado || nfiles != archivos_antes) return false;
+        t.rows.resize(r);
+        if (opt.tree) t.row_levels.resize(r);
+        t.row_bold.resize(r);
+        nfolders = carpetas_antes;
+        return true;
+    };
 
     for (size_t ci = 0; ci < cats.size(); ++ci) {
         Catalog& cat = *cats[ci].cat;
@@ -598,20 +624,32 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
         };
 
         const std::string cat_label = "Catálogo: " + cats[ci].name;
+        // ¿Hay dentro (o es) algún archivo que cumpla el filtro?
+        std::function<bool(Arbol&, const Entry*)> tiene = [&](Arbol& a, const Entry* e) -> bool {
+            if (!e->is_dir) return opt.filter.matches(e->name);
+            auto it = a.children.find(e->id);
+            if (it != a.children.end())
+                for (const Entry* ch : it->second)
+                    if (tiene(a, ch)) return true;
+            return false;
+        };
         // Recorridos: cada uno devuelve el tamaño de lo que ha listado.
         std::function<int64_t(Arbol&, const std::vector<const Entry*>&, const std::string&, int)> contenido =
             [&](Arbol& a, const std::vector<const Entry*>& nivel, const std::string& ruta, int level) -> int64_t {
             int64_t s = 0;
             for (const Entry* e : nivel) {
                 if (e->is_dir) {
+                    const int64_t nf0 = nfiles, nd0 = nfolders;
                     ++nfolders;
                     size_t r = add("Carpeta: " + txtf(e->name, txt), ruta, level, true, -1, "Carpeta",
                                    format_date(e->mtime, txt.date_format));
                     auto it = a.children.find(e->id);
                     int64_t sub = it == a.children.end() ? 0 : contenido(a, it->second, ruta + "\\" + e->name, level + 1);
+                    if (podar(r, nf0, nd0)) continue;
                     set_size(r, sub);
                     s += sub;
                 } else {
+                    if (filtrado && !opt.filter.matches(e->name)) continue;
                     ++nfiles;
                     total += e->size;
                     s += e->size;
@@ -625,17 +663,20 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
             auto it = unit_by_id.find(unit_id);
             if (it == unit_by_id.end()) return 0;
             const Unit& u = *it->second;
+            const int64_t nf0 = nfiles, nd0 = nfolders;
             size_t r = add("Unidad: " + txtf(u.name, txt), ruta, level, true, -1, "Unidad",
                            u.cataloged_at.size() >= 10 ? u.cataloged_at.substr(8, 2) + "/" + u.cataloged_at.substr(5, 2) +
                                                              "/" + u.cataloged_at.substr(0, 4)
                                                        : "");
             Arbol& a = arbol(unit_id);
             int64_t s = contenido(a, a.roots, ruta.empty() ? u.name + ":" : ruta + " › " + u.name + ":", level + 1);
+            if (podar(r, nf0, nd0)) return int64_t{0};
             set_size(r, s);
             return s;
         };
         std::function<int64_t(const Group&, const std::string&, int)> grupo = [&](const Group& g, const std::string& ruta,
                                                                                   int level) -> int64_t {
+            const int64_t nf0 = nfiles, nd0 = nfolders;
             size_t r = add("Grupo: " + txtf(g.name, txt), ruta, level, true, -1, "Grupo", "");
             const std::string dentro = ruta + " › " + g.name;
             int64_t s = 0;
@@ -644,6 +685,7 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
             auto us = units_of_group[g.id];
             sort_units(us);
             for (int64_t u : us) s += unidad(u, dentro, level + 1);
+            if (podar(r, nf0, nd0)) return int64_t{0};
             set_size(r, s);
             return s;
         };
@@ -653,9 +695,11 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
                 if (!grouped.count(u.id)) us.push_back(u.id);
             if (us.empty()) return 0;
             sort_units(us);
+            const int64_t nf0 = nfiles, nd0 = nfolders;
             size_t r = add("Grupo: Sin grupo", ruta, level, true, -1, "Grupo", "");
             int64_t s = 0;
             for (int64_t u : us) s += unidad(u, ruta + " › Sin grupo", level + 1);
+            if (podar(r, nf0, nd0)) return int64_t{0};
             set_size(r, s);
             return s;
         };
@@ -700,6 +744,7 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
             return false;
         };
 
+        const int64_t nf_cat = nfiles, nd_cat = nfolders;
         size_t r_cat = add(cat_label, "", 0, true, -1, "Catálogo", "");
         int64_t s_cat = 0;
         bool hecho_catalogo = false, hecho_sin_grupo = false;
@@ -748,6 +793,7 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
                 if (!u) continue;
                 Arbol& a = arbol(u);
                 if (!a.by_id.count(id)) continue;
+                if (filtrado && !tiene(a, a.by_id[id])) continue;
                 // Orden como en el Explorador: en cada nivel, primero las carpetas y luego los archivos.
                 // (Las marcas de carpeta/archivo no son cifras, para no juntarse con un número del nombre.)
                 std::string orden = std::string(a.by_id[id]->is_dir ? "\x02" : "\x03") + a.by_id[id]->name;
@@ -818,7 +864,7 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
             }
             cerrar_unidad();
         }
-        set_size(r_cat, s_cat);
+        if (!podar(r_cat, nf_cat, nd_cat)) set_size(r_cat, s_cat);
     }
 
     t.totals.assign(t.headers.size(), "");

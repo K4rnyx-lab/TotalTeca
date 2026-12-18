@@ -48,6 +48,8 @@ struct Recuentos {
 struct TTCatalog {
     std::unique_ptr<totalteca::Catalog> cat;
     Recuentos recuentos;
+    // Filtro de archivos (*.mp3, -*.tmp…) para lo siguiente que se pida: tt_set_name_filter.
+    totalteca::NameFilter filtro;
     // Va después de cat: se destruye antes (quita sus disparadores mientras la base sigue abierta).
     std::unique_ptr<totalteca::UndoLog> undo;
 };
@@ -1050,6 +1052,7 @@ char* tt_search_marks(TTCatalog* c, const char* query, int64_t unit_id, int64_t 
         if (max_size >= 0) o.max_size = max_size;
         o.tag_ids = parse_ids(tag_ids ? tag_ids : "");
         o.min_rating = min_rating > 0 ? min_rating : 0;
+        o.name_filter = c->filtro;
         std::string out = "[";
         for (auto& h : c->cat->search(o)) {
             std::string e = entry_json(h.entry);
@@ -1277,6 +1280,7 @@ char* tt_duplicates(TTCatalog* c, int what, int64_t min_size, int64_t size_only_
         using namespace totalteca;
         auto o = opciones_duplicados(what, min_size, size_only_min, unit_ids);
         if (max_groups > 0) o.max_groups = static_cast<size_t>(max_groups);
+        o.name_filter = c->filtro;
         auto r = find_duplicates(*c->cat, o);
         std::unordered_map<int64_t, std::string> unidades;
         for (auto& u : c->cat->units()) unidades[u.id] = u.name;
@@ -1317,6 +1321,7 @@ int tt_report_duplicates(TTCatalog* c, int what, int64_t min_size, int64_t size_
     return guard_int([&] {
         using namespace totalteca;
         auto o = opciones_duplicados(what, min_size, size_only_min, unit_ids);
+        o.name_filter = c->filtro;
         auto r = find_duplicates(*c->cat, o);
         DuplicatesReportOptions ro;
         ro.tree = layout == 1 && std::string(format ? format : "") != "csv";
@@ -1359,6 +1364,7 @@ int tt_report_selection(TTCatalog** cats, const char* names, int ncats, const ch
         if (sel.empty()) throw std::runtime_error("No hay nada seleccionado para el informe.");
         SelectionReportOptions o;
         o.tree = layout == 1 && std::string(format ? format : "") != "csv";
+        o.filter = cats[0]->filtro;
         TextOptions txt;
         auto t = report_selection(cs, sel, o, txt);
         save_report(t, formato_informe(format), out_path);
@@ -1385,6 +1391,7 @@ int tt_report_ex(TTCatalog* c, const char* kind, const char* format, const char*
             lo.unit_id = unit_id;
             if (folder_id >= 0) lo.folder_id = folder_id;
             lo.recursive = recursive != 0;
+            lo.filter = c->filtro;
             const std::string fmt = format ? format : "";
             // El CSV es para hojas de cálculo y programas: mejor una columna «Carpeta» que sangría.
             if (lo.recursive && layout == 1 && fmt != "csv") lo.tree = true;
@@ -1507,13 +1514,18 @@ int tt_unit_set_notes(TTCatalog* c, int64_t unit_id, const char* notes) {
 
 long long tt_scan_progress(void) { return g_leidos.load(); }
 
+void tt_set_name_filter(TTCatalog* c, const char* text) {
+    if (!check(c)) return;
+    c->filtro = totalteca::parse_name_filter(text ? text : "");
+}
+
 void tt_set_include_system(int include) { g_incluir_sistema = include != 0; }
 void tt_set_read_media(int level) { g_leer_multimedia = level < 0 ? 0 : level > 2 ? 2 : level; }
 void tt_cancel_scan(void) { g_cancelar_lectura = true; }
 
 char* tt_stats_detail(TTCatalog* c) {
     if (!check(c)) return nullptr;
-    return guard([&] { return totalteca::detailed_stats_json(totalteca::detailed_stats(*c->cat)); });
+    return guard([&] { return totalteca::detailed_stats_json(totalteca::detailed_stats(*c->cat, c->filtro)); });
 }
 
 int tt_report_stats(TTCatalog* c, const char* format, const char* out_path) {
@@ -1522,7 +1534,7 @@ int tt_report_stats(TTCatalog* c, const char* format, const char* out_path) {
         using namespace totalteca;
         if (!out_path || !*out_path) throw std::runtime_error("Falta el archivo del informe.");
         TextOptions txt;
-        save_report(report_stats(detailed_stats(*c->cat), txt), formato_informe(format), out_path);
+        save_report(report_stats(detailed_stats(*c->cat, c->filtro), txt), formato_informe(format), out_path);
     });
 }
 
@@ -1553,7 +1565,7 @@ int tt_report_stats_img(TTCatalog* c, const char* format, const char* out_path, 
             im.height = std::stoi(h);
             o.images[static_cast<unsigned>(std::stoul(bit))] = std::move(im);
         }
-        save_report(report_stats(detailed_stats(*c->cat), txt, o), formato_informe(format), out_path);
+        save_report(report_stats(detailed_stats(*c->cat, c->filtro), txt, o), formato_informe(format), out_path);
     });
 }
 
@@ -1622,7 +1634,7 @@ int tt_report_stats_ex(TTCatalog* c, const char* format, const char* out_path, u
         StatsReportOptions o;
         o.sections = sections & kSecAll;
         o.by_files = by_files != 0;
-        save_report(report_stats(detailed_stats(*c->cat), txt, o), formato_informe(format), out_path);
+        save_report(report_stats(detailed_stats(*c->cat, c->filtro), txt, o), formato_informe(format), out_path);
     });
 }
 

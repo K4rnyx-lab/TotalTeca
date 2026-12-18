@@ -21,10 +21,20 @@ Encuentra archivos y carpetas repetidos en tus unidades y cuánto espacio se lib
   - **Solo mismo tamaño** (archivos grandes, a partir del tamaño que elijas): aunque se llamen distinto. Compruébalos antes de borrar nada.
   - **Carpetas duplicadas**: mismo nombre, número de archivos y tamaño total.
 - **Tamaño mínimo**: para no ver archivos pequeños. Los archivos vacíos no se cuentan nunca.
+- **Qué archivos**: solo los que escribas, como en Windows (por ejemplo «*.jpg *.png» para las fotos, o «-*.tmp» para todos menos los .tmp). Vacío = todos. Se aplica a los archivos, no a las **carpetas duplicadas**. Se escribe igual que en [Buscar](#buscar).
 - **Dónde buscar**: en todas las unidades o solo en las que marques.
 - **Mostrar como máximo**: cuántos grupos de duplicados se ven (el informe los incluye todos).
 
 Pulsa **Buscar duplicados**.
+
+**Ejemplo: ver solo las fotos repetidas.**
+
+1. En **Qué buscar**, deja **Mismo nombre y tamaño**.
+2. En **Qué archivos**, escribe «*.jpg *.jpeg *.png».
+3. Pulsa **Buscar duplicados** (o **Intro** en el campo). Salen solo las fotos repetidas.
+4. Para volver a verlo todo, pulsa la **X** del campo (o **Limpiar**) y busca otra vez.
+
+El informe (**Crear informe…**) sale con el mismo filtro.
 
 ## Resultados
 

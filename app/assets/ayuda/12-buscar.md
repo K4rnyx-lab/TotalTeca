@@ -24,10 +24,36 @@ Para volver a buscar otra cosa, pulsa la **X** de dentro de la barra (borra el t
 | zelda O metroid | cualquiera de las dos (también OR) |
 | mari* | palabras que empiezan por «mari» |
 | cancion | también «Canción»: no importan tildes ni mayúsculas |
+| *.mp3 | solo los archivos con esa extensión, como en Windows |
+| queen *.flac | los .flac que tengan «queen» en el nombre |
+| *.mp3 *.flac | los de cualquiera de las dos extensiones |
+| larry -*.txt | con «larry», pero sin los .txt |
+| *.mp? | el **?** vale por una letra: .mp3, .mp4… |
+| queen*.flac | el nombre entero: empieza por «queen» y acaba en .flac |
+
+## Buscar por extensión o por nombre, como en Windows
+
+**Ejemplo: encontrar todos los archivos .flac de Queen.**
+
+1. En **Buscar**, escribe en la barra «queen *.flac».
+2. Pulsa **Intro**.
+3. Salen solo los archivos **.flac** que tienen «queen» en el nombre (las carpetas no, porque no tienen extensión).
+
+Cómo se escribe:
+
+- «*» vale por cualquier texto y «?» por una sola letra, igual que en el Explorador de Windows.
+- Un **-** delante deja fuera esos archivos: «-*.tmp».
+- «*.» (asterisco y punto) son los archivos **sin extensión**.
+- No importan mayúsculas ni tildes: «*.MP3» es lo mismo que «*.mp3».
+- Las palabras normales (sin «*» ni «?» con punto) se buscan como siempre; las de extensión filtran.
+
+Lo mismo se puede escribir en el filtro **Extensiones o nombres** de la izquierda. Ahí basta con «mp3» o «.mp3» (es lo mismo que «*.mp3»), separadas por comas, punto y coma o espacios; si un nombre lleva espacios, ponlo entre comillas: «"mi foto*.jpg"». Con una categoría marcada (por ejemplo **Música**) y algo escrito aquí, salen los archivos de la categoría **o** los escritos; los que llevan **-** delante se quitan siempre.
+
+El mismo filtro está en [Duplicados](#duplicados), [Estadísticas](#estadisticas) e [Informes](#informes) (campo **Qué archivos**).
 
 ## Filtros (a la izquierda)
 
-- **Qué buscar**: todo, solo archivos o solo carpetas; por **categorías** (vídeo, música, imágenes…) o **extensiones** (por ejemplo mkv, mp4).
+- **Qué buscar**: todo, solo archivos o solo carpetas; por **categorías** (vídeo, música, imágenes…) o **extensiones o nombres** (por ejemplo «mkv, mp4», «*.mp?» o «-*.tmp», como en Windows).
 - **Dónde buscar**: todo el catálogo, una unidad o dentro de la carpeta abierta.
 - **Tamaño** mínimo y máximo (en KB, MB o GB; 1 MB = 1000 KB).
 - **Etiquetas** y **valoración** mínima.

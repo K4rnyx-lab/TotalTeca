@@ -43,6 +43,7 @@ struct DuplicateOptions {
     bool hide_files_in_duplicate_folders = true;
     int64_t min_file_size = 1;      // los archivos de 0 bytes se ignoran siempre
     std::vector<std::string> excluded_extensions;  // "tmp", ".DS_Store"... (sin distinguir mayúsculas)
+    NameFilter name_filter;         // solo estos archivos / excepto (*.jpg, -*.tmp…; ver patterns.hpp)
     std::vector<int64_t> unit_ids;  // vacío = todas las entradas del catálogo
     size_t max_groups = 0;          // 0 = sin límite (se quedan los que más espacio liberan)
 };

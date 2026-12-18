@@ -478,7 +478,8 @@ std::string fold_name(const std::string& utf8, bool strip_accents) {
 DuplicateReport find_duplicates(Catalog& cat, const DuplicateOptions& opt) {
     sqlite3* db = cat.handle();
     FolderTree tree(db);
-    const std::string filters = unit_filter(opt.unit_ids) + ext_filter(opt.excluded_extensions);
+    const std::string filters =
+        unit_filter(opt.unit_ids) + ext_filter(opt.excluded_extensions) + opt.name_filter.sql("name", "ext", "is_dir", false);
 
     std::vector<DuplicateGroup> groups;
 

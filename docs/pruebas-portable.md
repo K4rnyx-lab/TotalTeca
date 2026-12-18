@@ -1194,3 +1194,27 @@ Ten a mano la muestra que creaste en CD Bank («Muestra CD Bank.cba») y, antes 
 8. **Buscar el disco de una carpeta con el año** («(1975) - Queen - A Night at the Opera»): el texto de arriba dice
    «las ediciones de 1975, el año de la carpeta, van primero» y, con un solo archivo, «compara sus pistas con el
    archivo de audio» (antes «con los 1 archivo»).
+
+## Filtro de archivos como en Windows (*.mp3) en Buscar, Duplicados, Estadísticas e Informes (en la siguiente portable)
+
+Pedido por el usuario el 18/12/2026. «*» = cualquier texto, «?» = una letra, «-» delante = excepto; sin distinguir
+mayúsculas ni tildes; solo se aplica a los archivos (las carpetas no se filtran).
+
+1. **Buscar, en la barra**: escribe `*.flac` → salen solo los archivos .flac (ninguna carpeta).
+2. `queen *.flac` → los .flac con «queen» en el nombre. `*.mp3 *.flac` → los de las dos extensiones.
+3. `*.mp?` → .mp3 y .mp4 juntos. `*.` → los archivos sin extensión.
+4. Con texto y excepción: `queen -*.flac` → lo de «queen» sin los .flac (las carpetas siguen saliendo).
+5. **Buscar, en el filtro «Extensiones o nombres»** (izquierda): `mp3`, `.mp3` y `*.mp3` dan lo mismo; prueba también
+   `-*.tmp` y `"*canción*"`. Antes `*.mp3` escrito ahí no encontraba nada.
+6. Marca la categoría **Música** y escribe `*.iso` en el filtro: salen la música **y** los .iso.
+7. **Guardar búsqueda…** con un filtro así y recupérala: vuelve con el filtro.
+8. **Duplicados**: en **Qué archivos** escribe `*.jpg *.png` → solo fotos repetidas. Luego `-*.tmp` → todo menos los
+   .tmp. La X del campo lo vacía. **Crear informe…** sale con el mismo filtro.
+9. **Estadísticas**: en **Qué archivos** escribe `*.mp3 *.flac` y pulsa **Calcular** (o Intro): arriba sale
+   «Solo: *.mp3 *.flac» y las cifras son solo de esos archivos. Cambia lo escrito: sale el aviso de volver a calcular.
+   **Crear informe…**: debajo del título dice «Solo: …».
+10. **Informes → Lista de archivos**: en **Qué archivos** escribe `*.mkv *.mp4`: salen solo esos y las carpetas que
+    tienen alguno (las demás no). Lo mismo con **Lo que elijas**. Vacío = todo, como antes.
+11. **Rapidez con el catálogo grande**: `*.mp3` en Buscar, Duplicados con `*.jpg` y Estadísticas con `*.mp3` (aquí
+    medido: 0,4 s, 0,6 s y 1,5 s con 2,6 millones de archivos).
+12. Ayuda (F1) de Buscar, Duplicados, Estadísticas e Informes: explican el filtro con un ejemplo paso a paso.

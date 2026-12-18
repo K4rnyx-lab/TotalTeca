@@ -479,6 +479,9 @@ class BusquedaDuplicados {
   String minimo = '', minimoSoloTamano = '100';
   String unidadTamano = 'MB';
 
+  /// Solo estos archivos / excepto, como en Windows (*.jpg *.png, -*.tmp), tal como se escribe.
+  String archivos = '';
+
   /// Buscar solo en las unidades de [unidades] (si no, en todas).
   bool soloAlgunasUnidades = false;
   final Set<int> unidades = {};
@@ -487,7 +490,7 @@ class BusquedaDuplicados {
   ResultadoDuplicados? resultado;
 
   /// Opciones con las que se buscó [resultado] (para el informe): que, mínimos y unidades.
-  ({int que, int? minimo, int? minimoSoloTamano, List<int> unidades})? buscado;
+  ({int que, int? minimo, int? minimoSoloTamano, List<int> unidades, String archivos})? buscado;
 
   /// Grupos plegados (por defecto se ven todos desplegados).
   final Set<GrupoDuplicados> plegados = Set.identity();
@@ -504,6 +507,7 @@ class BusquedaDuplicados {
     minimo = '';
     minimoSoloTamano = '100';
     unidadTamano = 'MB';
+    archivos = '';
     soloAlgunasUnidades = false;
     unidades.clear();
     limite = 5000;
@@ -565,6 +569,12 @@ class SesionCatalogo {
   /// y qué se mide en los gráficos.
   EstadisticasDetalle? estadisticasDetalle;
   Medida medidaEstadisticas = Medida.tamano;
+
+  /// Filtro «Qué archivos» de Estadísticas (*.mp3…): lo escrito y con el que se calculó lo que se ve.
+  String archivosEstadisticas = '', archivosCalculados = '';
+
+  /// Totales del catálogo cuando se calcularon (para saber si ha cambiado desde entonces).
+  Estadisticas? baseEstadisticas;
   String formatoInformeEstadisticas = 'xlsx';
 
   /// ¿Es el catálogo de [ruta]?

@@ -232,6 +232,13 @@ TT_API char* tt_duplicates(TTCatalog* c, int what, int64_t min_size, int64_t siz
 TT_API int tt_report_duplicates(TTCatalog* c, int what, int64_t min_size, int64_t size_only_min,
                                 const char* unit_ids, const char* format, const char* out_path, int layout);
 
+/* Filtro de archivos como en Windows para Buscar (tt_search_marks), duplicados, estadísticas e informes
+ * «lista» y de lo seleccionado del catálogo: "*.mp3 *.flac", "mp3, .flac", "queen*.flac", "-*.tmp" (excepto),
+ * "*." (sin extensión); * = cualquier texto, ? = una letra, sin distinguir mayúsculas ni tildes. Solo afecta a
+ * los archivos. Se queda puesto hasta que se cambie: NULL o "" lo quita. En la consulta de tt_search_marks
+ * las palabras así (*.mp3, -*.tmp) también filtran. */
+TT_API void tt_set_name_filter(TTCatalog* c, const char* text);
+
 /* Estadísticas detalladas para la pantalla «Estadísticas» (consultas agregadas):
  * {"groups","units","folders","files","bytes",
  *  "categories":[{"key":"video|audio|image|document|archive|program|other","files","bytes",...}],

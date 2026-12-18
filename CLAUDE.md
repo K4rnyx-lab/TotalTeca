@@ -411,3 +411,9 @@ varios catálogos y sale un .cba por catálogo, «Nombre (CDBANK).cba» (decisi�
 ejemplares y grupos extra van a las notas de la unidad en líneas propias que la exportación devuelve a su sitio.
 Esquema v8: `loans.direction` (1 = «Me lo prestaron», préstamo «de» de CD Bank; `tt_loan_set_direction`).
 v.dat se escribe sin datos de registro (C=0): falta que el usuario confirme que CD Bank lo abre (pruebas de la n258).
+Filtro de archivos como en Windows (18/12/2026, pedido por el usuario: «*.extensión» en todo lo que se pueda): núcleo
+`patterns.hpp/.cpp` (`NameFilter`, `parse_name_filter`, `take_name_patterns`, función SQL `tt_fold`), `tt_set_name_filter`
+por catálogo (la ventana lo pone y lo quita con `Catalogo.conFiltroArchivos`). Buscar: patrones en la barra (`*.mp3`,
+`queen*.flac`, `-*.tmp`, `*.mp?`, `*.` = sin extensión) y campo «Extensiones o nombres»; categorías O campo. Duplicados,
+Estadísticas e Informes (Lista de archivos y Lo que elijas): campo «Qué archivos» (`pantallas/campo_archivos.dart`).
+Solo filtra archivos. Pruebas: core/tests/test_patrones.cpp y app/test/catalogo_test.dart.

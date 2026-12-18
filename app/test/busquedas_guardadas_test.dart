@@ -143,7 +143,7 @@ void main() {
         ),
       ),
     );
-    await tester.enterText(find.widgetWithText(TextField, 'Extensiones'), 'jpg');
+    await tester.enterText(find.widgetWithText(TextField, 'Extensiones o nombres'), 'jpg');
     await tester.enterText(find.widgetWithText(TextField, 'Desde'), '1');
     await tester.tap(find.text('MB'));
     await tester.pumpAndSettle();

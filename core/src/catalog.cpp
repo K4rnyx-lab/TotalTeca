@@ -1,5 +1,6 @@
 // TotalTeca 2026 – núcleo del catálogo sobre SQLite.
 #include "totalteca/catalog.hpp"
+#include "totalteca/patterns.hpp"
 
 #include <sqlite3.h>
 
@@ -193,6 +194,8 @@ Catalog::Catalog(const std::string& path) {
     }
     // Orden natural por nombre (ORDER BY ... COLLATE TTNATURAL): «2» antes que «10».
     register_natural_collation(db_);
+    // tt_fold(nombre): para los filtros de archivos como en Windows (*.mp3), sin mayúsculas ni tildes.
+    register_fold_function(db_);
     // WAL: guardado rápido, lecturas mientras se escribe y sin corrupción ante cortes.
     exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;"
          "PRAGMA temp_store=MEMORY; PRAGMA cache_size=-65536;");
@@ -716,10 +719,13 @@ std::unordered_map<int64_t, std::vector<int64_t>> Catalog::unit_tags() {
 std::vector<SearchHit> Catalog::search(const SearchOptions& opt) {
     // Sin texto se puede buscar solo con filtros (extensiones, tamaño, etiquetas o valoración);
     // sin texto ni ningún filtro, to_fts5 da el error «Escribe algo que buscar.».
-    const bool con_texto = opt.query.find_first_not_of(" \t\r\n") != std::string::npos;
-    const bool con_filtro = !opt.extensions.empty() || opt.min_size || opt.max_size || !opt.tag_ids.empty() ||
-                            opt.min_rating > 0;
-    std::string match = con_texto || !con_filtro ? to_fts5(opt.query) : std::string();
+    // Los patrones de Windows de la barra (*.mp3, queen*.flac, -*.tmp) van al filtro de nombres.
+    NameFilter filtro = opt.name_filter;
+    const std::string texto = take_name_patterns(opt.query, filtro);
+    const bool con_texto = texto.find_first_not_of(" \t\r\n") != std::string::npos;
+    const bool con_filtro = !opt.extensions.empty() || !filtro.empty() || opt.min_size || opt.max_size ||
+                            !opt.tag_ids.empty() || opt.min_rating > 0;
+    std::string match = con_texto || !con_filtro ? to_fts5(texto) : std::string();
     std::string sql =
         "SELECT e.id,e.unit_id,e.parent_id,e.is_dir,e.name,e.ext,e.size,e.mtime,e.attr,u.name,e.duration,e.comment,e.media,"
         "e.rating,(SELECT group_concat(tag_id) FROM entry_tags t WHERE t.entry_id=e.id) "
@@ -742,11 +748,15 @@ std::vector<SearchHit> Catalog::search(const SearchOptions& opt) {
         for (size_t i = 0; i < opt.unit_ids.size(); ++i) sql += (i ? "," : "") + std::to_string(opt.unit_ids[i]);
         sql += ")";
     }
-    if (!opt.extensions.empty()) {
-        sql += " AND e.ext IN (";
-        for (size_t i = 0; i < opt.extensions.size(); ++i) sql += std::string(i ? "," : "") + "?" + std::to_string(i + 3);
-        sql += ")";
+    // Extensiones de las categorías y patrones: un archivo vale si cumple alguno («solo estos»); los
+    // «excepto» quitan. Con «solo estos», las carpetas no salen (como antes con las extensiones).
+    std::vector<std::string> exts;
+    for (auto& x : opt.extensions) {
+        std::string e = x;
+        for (auto& ch : e) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        exts.push_back(e);
     }
+    sql += filtro.sql("e.name", "e.ext", "e.is_dir", exts.empty() && filtro.include.empty(), exts);
     if (opt.within_folder) {
         // Buscar dentro de una carpeta concreta y todas sus subcarpetas (CD Bank no lo permite).
         sql += " AND e.parent_id IN (WITH RECURSIVE sub(id) AS (SELECT ?2 UNION ALL "
@@ -757,7 +767,6 @@ std::vector<SearchHit> Catalog::search(const SearchOptions& opt) {
     Stmt s(db_, sql);
     if (!match.empty()) s.text(1, match);
     if (opt.within_folder) s.i64(2, *opt.within_folder);
-    for (size_t i = 0; i < opt.extensions.size(); ++i) s.text(static_cast<int>(i + 3), opt.extensions[i]);
 
     std::vector<SearchHit> out;
     while (s.step()) {

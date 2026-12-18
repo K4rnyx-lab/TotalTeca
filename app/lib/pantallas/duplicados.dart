@@ -16,6 +16,7 @@ import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
 import 'adaptable.dart';
+import 'campo_archivos.dart';
 import 'iconos.dart';
 import 'informes.dart' show FilaFormatos, avisarInformeCreado, elegirDestinoInforme;
 import 'propiedades.dart';
@@ -48,6 +49,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
 
   late final _minimo = TextEditingController(text: b.minimo);
   late final _minimoSoloTamano = TextEditingController(text: b.minimoSoloTamano);
+  late final _archivos = TextEditingController(text: b.archivos);
   final _scroll = ScrollController();
   final _lados = ScrollController();
   final _foco = FocusNode();
@@ -57,6 +59,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
   void dispose() {
     _minimo.dispose();
     _minimoSoloTamano.dispose();
+    _archivos.dispose();
     _scroll.dispose();
     _lados.dispose();
     _foco.dispose();
@@ -87,6 +90,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     if (que == 0) return _aviso('Elige qué duplicados buscar.');
     b.minimo = _minimo.text;
     b.minimoSoloTamano = _minimoSoloTamano.text;
+    b.archivos = _archivos.text.trim();
     final minimo = _bytes(_minimo.text, b.unidadTamano);
     final minimoSoloTamano = _bytes(_minimoSoloTamano.text, 'MB');
     if (minimo == -1 || minimoSoloTamano == -1) return _aviso('Escribe los tamaños con números (por ejemplo, 1,5).');
@@ -106,12 +110,19 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
           tamanoMinSoloTamano: minimoSoloTamano,
           unidades: unidades,
           limite: b.limite,
+          archivos: b.archivos,
         ),
       );
       if (!mounted) return;
       setState(() {
         b.resultado = r;
-        b.buscado = (que: que, minimo: minimo, minimoSoloTamano: minimoSoloTamano, unidades: unidades);
+        b.buscado = (
+          que: que,
+          minimo: minimo,
+          minimoSoloTamano: minimoSoloTamano,
+          unidades: unidades,
+          archivos: b.archivos,
+        );
         b.plegados.clear();
         final grupos = _ordenados(r.grupos);
         _elegida = grupos.isEmpty ? null : _Fila(grupos.first);
@@ -127,6 +138,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     b.limpiar();
     _minimo.text = b.minimo;
     _minimoSoloTamano.text = b.minimoSoloTamano;
+    _archivos.text = b.archivos;
     _elegida = null;
   });
 
@@ -277,6 +289,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
           tamanoMinSoloTamano: o.minimoSoloTamano,
           unidades: o.unidades,
           arbol: b.arbolInforme,
+          archivos: o.archivos,
         ),
       );
     } catch (err) {
@@ -643,6 +656,9 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
             'Los archivos vacíos (0 bytes) no se cuentan nunca.',
             style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
           ),
+          const SizedBox(height: 16),
+          Text('Qué archivos', style: t.titleSmall),
+          CampoArchivos(controlador: _archivos, alPulsarIntro: _buscar, ejemplo: '*.jpg *.png -*.tmp'),
           const SizedBox(height: 16),
           Text('Dónde buscar', style: t.titleSmall),
           RadioGroup<bool>(

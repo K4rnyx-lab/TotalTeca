@@ -757,6 +757,7 @@ class Catalogo {
     int? unidad,
     int? dentroDe,
     String? extensiones,
+    String archivos = '',
     int que = 0,
     int limite = 1000,
     int? tamanoMin,
@@ -765,26 +766,43 @@ class Catalogo {
     int valoracionMin = 0,
   }) async {
     final texto = await _tarea(
-      (n, c) => conCadenas(
-        [consulta, extensiones, etiquetas.join(',')],
-        (s) => n.tomar(
-          n.searchMarks(
-            c,
-            s[0],
-            unidad ?? -1,
-            dentroDe ?? -1,
-            s[1],
-            que,
-            limite,
-            tamanoMin ?? -1,
-            tamanoMax ?? -1,
-            s[2],
-            valoracionMin,
+      (n, c) => conFiltroArchivos(
+        n,
+        c,
+        archivos,
+        () => conCadenas(
+          [consulta, extensiones, etiquetas.join(',')],
+          (s) => n.tomar(
+            n.searchMarks(
+              c,
+              s[0],
+              unidad ?? -1,
+              dentroDe ?? -1,
+              s[1],
+              que,
+              limite,
+              tamanoMin ?? -1,
+              tamanoMax ?? -1,
+              s[2],
+              valoracionMin,
+            ),
           ),
         ),
       ),
     );
     return [for (final e in jsonDecode(texto) as List) Entrada.desdeJson(e as Map<String, dynamic>)];
+  }
+
+  /// Ejecuta [f] con el filtro de archivos de Windows [archivos] (*.mp3, -*.tmp…; ver tt_set_name_filter)
+  /// puesto en [c] y lo quita después.
+  static T conFiltroArchivos<T>(Nucleo n, Pointer<TTCatalog> c, String archivos, T Function() f) {
+    if (archivos.trim().isEmpty) return f();
+    conCadenas([archivos], (s) => n.setNameFilter(c, s[0]));
+    try {
+      return f();
+    } finally {
+      conCadenas([''], (s) => n.setNameFilter(c, s[0]));
+    }
   }
 
   /// Qué duplicados buscar (suma de bits, como tt_duplicates).
@@ -799,11 +817,17 @@ class Catalogo {
     int? tamanoMinSoloTamano,
     List<int> unidades = const [],
     int limite = 0,
+    String archivos = '',
   }) async {
     final texto = await _tarea(
-      (n, c) => conCadenas([
-        unidades.join(','),
-      ], (s) => n.tomar(n.duplicates(c, que, tamanoMin ?? -1, tamanoMinSoloTamano ?? -1, s[0], limite))),
+      (n, c) => conFiltroArchivos(
+        n,
+        c,
+        archivos,
+        () => conCadenas([
+          unidades.join(','),
+        ], (s) => n.tomar(n.duplicates(c, que, tamanoMin ?? -1, tamanoMinSoloTamano ?? -1, s[0], limite))),
+      ),
     );
     return ResultadoDuplicados.desdeJson(jsonDecode(texto) as Map<String, dynamic>);
   }
@@ -818,18 +842,24 @@ class Catalogo {
     int? tamanoMinSoloTamano,
     List<int> unidades = const [],
     bool arbol = true,
+    String archivos = '',
   }) => _tarea((n, c) {
-    final r = conCadenas([
-      unidades.join(','),
-      formato,
-      destino,
-    ], (s) => n.reportDuplicates(c, que, tamanoMin ?? -1, tamanoMinSoloTamano ?? -1, s[0], s[1], s[2], arbol ? 1 : 0));
+    final r = conFiltroArchivos(
+      n,
+      c,
+      archivos,
+      () => conCadenas(
+        [unidades.join(','), formato, destino],
+        (s) => n.reportDuplicates(c, que, tamanoMin ?? -1, tamanoMinSoloTamano ?? -1, s[0], s[1], s[2], arbol ? 1 : 0),
+      ),
+    );
     if (r != 0) throw ErrorNucleo(n.ultimoError());
   });
 
   /// Estadísticas detalladas para la pantalla Estadísticas (consultas agregadas en el núcleo).
-  Future<EstadisticasDetalle> estadisticasDetalle() async {
-    final texto = await _tarea((n, c) => n.tomar(n.statsDetail(c)));
+  /// [archivos]: solo los archivos que cumplen ese filtro de Windows (*.mp3, -*.tmp…).
+  Future<EstadisticasDetalle> estadisticasDetalle({String archivos = ''}) async {
+    final texto = await _tarea((n, c) => conFiltroArchivos(n, c, archivos, () => n.tomar(n.statsDetail(c))));
     return EstadisticasDetalle.desdeJson(jsonDecode(texto) as Map<String, dynamic>);
   }
 
@@ -843,12 +873,18 @@ class Catalogo {
     int apartados = 0x7f,
     bool porArchivos = false,
     String graficos = '',
+    String archivos = '',
   }) => _tarea((n, c) {
-    final r = conCadenas([
-      formato,
-      destino,
-      graficos,
-    ], (s) => n.reportStatsImg(c, s[0], s[1], apartados, porArchivos ? 1 : 0, s[2]));
+    final r = conFiltroArchivos(
+      n,
+      c,
+      archivos,
+      () => conCadenas([
+        formato,
+        destino,
+        graficos,
+      ], (s) => n.reportStatsImg(c, s[0], s[1], apartados, porArchivos ? 1 : 0, s[2])),
+    );
     if (r != 0) throw ErrorNucleo(n.ultimoError());
   });
 
@@ -924,12 +960,18 @@ class Catalogo {
     int? carpeta,
     bool recursivo = true,
     bool arbol = true,
+    String archivos = '',
   }) => _tarea((n, c) {
-    final r = conCadenas([
-      tipo,
-      formato,
-      destino,
-    ], (s) => n.report(c, s[0], s[1], s[2], unidad ?? -1, carpeta ?? -1, recursivo ? 1 : 0, arbol ? 1 : 0));
+    final r = conFiltroArchivos(
+      n,
+      c,
+      archivos,
+      () => conCadenas([
+        tipo,
+        formato,
+        destino,
+      ], (s) => n.report(c, s[0], s[1], s[2], unidad ?? -1, carpeta ?? -1, recursivo ? 1 : 0, arbol ? 1 : 0)),
+    );
     if (r != 0) throw ErrorNucleo(n.ultimoError());
   });
 
@@ -947,6 +989,7 @@ class Catalogo {
     String formato,
     String destino, {
     bool arbol = true,
+    String archivos = '',
   }) async {
     for (final c in catalogos) {
       c._comprobarLibre();
@@ -965,12 +1008,17 @@ class Catalogo {
           for (var i = 0; i < direcciones.length; i++) {
             arr[i] = Pointer<TTCatalog>.fromAddress(direcciones[i]);
           }
-          final r = conCadenas([
-            nombres,
-            lineas,
-            formato,
-            destino,
-          ], (s) => n.reportSelection(arr, s[0], direcciones.length, s[1], s[2], s[3], arbol ? 1 : 0));
+          final r = conFiltroArchivos(
+            n,
+            arr[0],
+            archivos,
+            () => conCadenas([
+              nombres,
+              lineas,
+              formato,
+              destino,
+            ], (s) => n.reportSelection(arr, s[0], direcciones.length, s[1], s[2], s[3], arbol ? 1 : 0)),
+          );
           if (r != 0) throw ErrorNucleo(n.ultimoError());
         } finally {
           calloc.free(arr);

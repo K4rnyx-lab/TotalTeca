@@ -457,15 +457,15 @@ class _VistaBuscarState extends State<VistaBuscar> {
     final c = e.catalogo;
     final texto = _consulta.text.trim();
     if (c == null) return;
-    final exts = {
-      for (final cat in _categorias) ...categorias[cat]!,
-      for (final x in _extensiones.text.split(RegExp(r'[,;\s]+')))
-        if (x.trim().isNotEmpty) x.trim().replaceFirst('.', '').toLowerCase(),
-    };
+    // Categorías: sus extensiones. El campo «Extensiones o nombres» va tal cual al núcleo, que lo entiende
+    // como en Windows (mp3, *.mp3, *.mp?, queen*.flac, -*.tmp); vale lo de las categorías o lo del campo.
+    final exts = {for (final cat in _categorias) ...categorias[cat]!};
+    final archivos = _extensiones.text.trim();
     // Etiquetas que ya no existen (eliminadas en «Gestionar etiquetas…») no cuentan.
     _etiquetas.removeWhere((id) => e.sesion.etiqueta(id) == null);
     if (texto.isEmpty &&
         exts.isEmpty &&
+        archivos.isEmpty &&
         _min.text.trim().isEmpty &&
         _max.text.trim().isEmpty &&
         _etiquetas.isEmpty &&
@@ -488,6 +488,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
           unidad: _ambito == AmbitoBusqueda.unidad ? _unidad : null,
           dentroDe: _ambito == AmbitoBusqueda.carpeta ? ubic?.carpeta?.id : null,
           extensiones: exts.isEmpty ? null : exts.join(','),
+          archivos: archivos,
           que: _que,
           limite: _limite,
           tamanoMin: _bytes(_min.text),
@@ -608,7 +609,12 @@ class _VistaBuscarState extends State<VistaBuscar> {
           const SizedBox(height: 12),
           TextField(
             controller: _extensiones,
-            decoration: const InputDecoration(labelText: 'Extensiones', hintText: 'flac, mp3, zip'),
+            decoration: const InputDecoration(
+              labelText: 'Extensiones o nombres',
+              hintText: '*.mp3, flac, -*.tmp',
+              helperText: 'Como en Windows: * = cualquier texto, ? = una letra, - delante = excepto',
+              helperMaxLines: 2,
+            ),
             onSubmitted: (_) => _buscar(),
           ),
           const SizedBox(height: 16),
@@ -736,7 +742,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                   prefixIcon: const Icono(Icons.search),
                   border: const OutlineInputBorder(),
                   labelText: 'Buscar',
-                  hintText: '"frase exacta"  palabra -excluir  una O otra  comodín*',
+                  hintText: '"frase exacta"  palabra -excluir  una O otra  comodín*  *.mp3',
                   suffixIcon: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
