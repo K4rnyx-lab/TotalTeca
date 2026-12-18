@@ -23,9 +23,9 @@ Encuentra archivos y carpetas repetidos en tus unidades y cuánto espacio se lib
 - **Tamaño mínimo**: para no ver archivos pequeños. Los archivos vacíos no se cuentan nunca.
 - **Qué archivos**: solo los que escribas, como en Windows (por ejemplo «*.jpg *.png» para las fotos, o «-*.tmp» para todos menos los .tmp). Vacío = todos. Se aplica a los archivos, no a las **carpetas duplicadas**. Se escribe igual que en [Buscar](#buscar).
 - **Dónde buscar**: en todas las unidades o solo en las que marques.
-- **Mostrar como máximo**: cuántos grupos de duplicados se ven (el informe los incluye todos).
+- **Mostrar como máximo**: cuántos grupos de duplicados se ven: 1.000, 5.000, 20.000, 100.000 o **Todos** (el informe los incluye todos siempre).
 
-Pulsa **Buscar duplicados**.
+Pulsa **Buscar duplicados** (debajo de las opciones o abajo a la derecha). Al pasar el ratón por cada opción sale su explicación.
 
 **Ejemplo: ver solo las fotos repetidas.**
 
@@ -38,7 +38,9 @@ El informe (**Crear informe…**) sale con el mismo filtro.
 
 ## Resultados
 
-Cada grupo reúne las copias de un mismo archivo o carpeta, con el número de copias y el espacio que se liberaría. Puedes ordenar por espacio, tamaño, número de copias o nombre, y plegar o desplegar todos los grupos. **Doble clic** en una copia la muestra en el catálogo.
+Cada grupo reúne las copias de un mismo archivo o carpeta, con el número de copias y el espacio que se liberaría. Puedes ordenar por espacio, tamaño, número de copias o nombre (con **Ordenar por** o con un clic en el título de la columna), y plegar o desplegar todos los grupos. **Doble clic** en una copia la muestra en el catálogo.
+
+**Las columnas**, como en las demás listas: arrastra la raya entre dos títulos para cambiar el ancho; **doble clic** en la raya lo ajusta a lo escrito. Con el **botón derecho** en los títulos eliges qué columnas se ven (la de Nombre siempre está), y tienes **Ajustar las columnas a lo escrito**, **Anchos iniciales** y **Mostrar todas las columnas**. TotalTeca lo recuerda.
 
 ## Informe
 

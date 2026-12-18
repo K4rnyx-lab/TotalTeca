@@ -218,7 +218,7 @@ void main() {
         // Resultados de duplicados.
         e.cambiarModulo(Modulo.duplicados);
         await tester.pump();
-        await tester.tap(find.text('Buscar duplicados'));
+        await tester.tap(find.text('Buscar duplicados').last);
         for (var i = 0; i < 10 && e.tarea != null; i++) {
           await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
           await tester.pump();

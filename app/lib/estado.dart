@@ -165,6 +165,9 @@ class Ajustes {
   /// Copias de la versión anterior que se guardan al guardar (0 a 3).
   int copiasSeguridad = 2;
 
+  /// Cuántos resultados enseña Buscar como mucho (se recuerda; n265: «Todos», como CD Bank).
+  int limiteBuscar = 1000;
+
   /// Últimas búsquedas (la más reciente primero), como mucho [maxBusquedas].
   List<String> busquedas = [];
   static const maxBusquedas = 50;
@@ -206,6 +209,10 @@ class Ajustes {
   /// Columnas de la lista para marcar qué entra en un informe (aparte de «Nombre», que siempre está).
   List<String> columnasMarcas = [...columnasMarcasPorDefecto];
   Map<String, double> anchosColumnas = {};
+
+  /// Columnas quitadas con el botón derecho en los títulos de cada lista (Buscar, Duplicados, Préstamos…),
+  /// por el prefijo de la lista.
+  Map<String, List<String>> columnasOcultas = {};
 
   /// Tamaño de los apartados que se ajustan arrastrando su separador (en píxeles lógicos).
   Map<String, double> paneles = {};
@@ -256,6 +263,7 @@ class Ajustes {
       a.alAbrirOtro = j['al_abrir_otro'] as String? ?? 'preguntar';
       a.iconosColores = j['iconos_colores'] as bool? ?? true;
       a.copiasSeguridad = ((j['copias_seguridad'] as num?)?.toInt() ?? 2).clamp(0, 3);
+      a.limiteBuscar = (j['limite_buscar'] as num?)?.toInt() ?? 1000;
       a.busquedas = [for (final b in j['busquedas'] as List? ?? const []) b as String];
       a.busquedasGuardadas = [
         for (final b in j['busquedas_guardadas'] as List? ?? const []) ?BusquedaGuardada.fromJson(b),
@@ -294,6 +302,10 @@ class Ajustes {
       a.anchosColumnas = {
         for (final MapEntry(:key, :value) in (j['anchos_columnas'] as Map? ?? const {}).entries)
           key as String: (value as num).toDouble(),
+      };
+      a.columnasOcultas = {
+        for (final MapEntry(:key, :value) in (j['columnas_ocultas'] as Map? ?? const {}).entries)
+          if (value is List) key as String: [for (final x in value) '$x'],
       };
       a.paneles = {
         for (final MapEntry(:key, :value) in (j['paneles'] as Map? ?? const {}).entries)
@@ -394,6 +406,7 @@ class Ajustes {
           'al_abrir_otro': alAbrirOtro,
           'iconos_colores': iconosColores,
           'copias_seguridad': copiasSeguridad,
+          'limite_buscar': limiteBuscar,
           'busquedas': busquedas,
           'busquedas_guardadas': [for (final b in busquedasGuardadas) b.toJson()],
           'meses_sin_actualizar': mesesSinActualizar,
@@ -404,6 +417,7 @@ class Ajustes {
           'columnas_arbol': columnasArbol,
           'columnas_marcas': columnasMarcas,
           'anchos_columnas': anchosColumnas,
+          'columnas_ocultas': columnasOcultas,
           'paneles': paneles,
           'orden_archivos': ordenArchivos,
           'orden_ascendente': ordenAscendente,

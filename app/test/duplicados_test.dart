@@ -2,6 +2,8 @@
 //   TOTALTECA_LIB=../build/libtotalteca.so flutter test
 import 'dart:io';
 
+import 'package:flutter/gestures.dart' show kSecondaryButton;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -64,7 +66,7 @@ void main() {
     );
     expect(find.textContaining('Elige qué buscar'), findsOneWidget);
     await tester.runAsync(() async {
-      await tester.tap(find.text('Buscar duplicados'));
+      await tester.tap(find.text('Buscar duplicados').last);
       for (var i = 0; i < 50 && e.duplicados.resultado == null; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 50));
       }
@@ -83,6 +85,83 @@ void main() {
     await tester.tap(find.text('Limpiar'));
     await tester.pump();
     expect(e.duplicados.resultado, isNull);
+    await tester.runAsync(() async => e.cerrarTodos());
+  });
+
+  testWidgets('columnas como en las demás listas, «Todos» y opciones sin barra (n265)', (tester) async {
+    tester.view.physicalSize = const Size(1536, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final e = EstadoApp(Ajustes.enMemoria());
+    await tester.runAsync(() async {
+      await e.abrir(p.join(trabajo.path, 'Uno.tteca'));
+      await e.catalogo!.anadirUnidad(datos.path, nombre: 'Disco A');
+      await e.catalogo!.anadirUnidad(datos.path, nombre: 'Disco B');
+    });
+    e.recargar();
+    e.verDuplicados();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: e,
+            builder: (_, _) => VistaDuplicados(estado: e),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Las opciones de la izquierda caben sin desplazarse, con su propio botón de buscar.
+    final opciones = tester.state<ScrollableState>(
+      find.descendant(of: find.byKey(const ValueKey('opciones-duplicados')), matching: find.byType(Scrollable)).first,
+    );
+    expect(opciones.position.maxScrollExtent, 0);
+    expect(find.byKey(const ValueKey('buscar-duplicados-izquierda')), findsOneWidget);
+    // «Todos» entre los máximos (0 = sin límite).
+    await tester.tap(find.text('5.000'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Todos').last);
+    await tester.pumpAndSettle();
+    expect(e.duplicados.limite, 0);
+
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('buscar-duplicados-izquierda')));
+      for (var i = 0; i < 50 && e.duplicados.resultado == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(e.duplicados.resultado!.grupos, hasLength(2));
+
+    // Doble clic en la raya de «Nombre»: se ajusta a lo escrito.
+    final titulos = find.byKey(const ValueKey('titulos-duplicados'));
+    final nombre = find.descendant(of: titulos, matching: find.text('Nombre'));
+    final antes = e.ajustes.anchosColumnas['dup.nombre'];
+    expect(antes, isNull);
+    final raya = tester.getTopLeft(nombre) + const Offset(320 - 10, 10);
+    await tester.tapAt(raya);
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tapAt(raya);
+    await tester.pumpAndSettle();
+    expect(e.ajustes.anchosColumnas['dup.nombre'], isNotNull);
+    expect(e.ajustes.anchosColumnas['dup.nombre'], lessThan(320));
+
+    // Botón derecho en los títulos: quitar «Tipo».
+    expect(find.descendant(of: titulos, matching: find.text('Tipo')), findsOneWidget);
+    await tester.tap(nombre, buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Mostrar todas las columnas'), findsOneWidget);
+    await tester.tap(find.text('Tipo').last);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(e.ajustes.columnasOcultas['dup'], ['tipo']);
+    expect(find.descendant(of: titulos, matching: find.text('Tipo')), findsNothing);
+
+    // Clic en el título «Copias»: ordena por número de copias.
+    await tester.tap(find.descendant(of: titulos, matching: find.text('Copias')));
+    await tester.pumpAndSettle();
+    expect(e.duplicados.orden, 'copias');
     await tester.runAsync(() async => e.cerrarTodos());
   });
 }

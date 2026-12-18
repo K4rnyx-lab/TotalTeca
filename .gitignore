@@ -29,3 +29,4 @@ Thumbs.db
 app/test/capturas/
 # Informes que escribe la prueba del núcleo si se lanza desde la raíz.
 /tt_capi_*
+capturas-opciones/

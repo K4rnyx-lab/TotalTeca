@@ -982,9 +982,42 @@ class _DesplazableHorizontalState extends State<DesplazableHorizontal> {
   );
 }
 
+/// Aspecto de los grupos de la barra de módulos (ver [_BarraModulos.estilo]).
+int estiloBarraModulos = 1;
+
 class _BarraModulos extends StatelessWidget {
   const _BarraModulos({required this.estado});
   final EstadoApp estado;
+
+  /// Opción de aspecto de los grupos (para elegirla con el usuario, n265): 0 rayas, 1 fondo por grupo,
+  /// 2 fondo por grupo y raya suave dentro.
+  static int get estilo => estiloBarraModulos;
+  static const double hueco = 14;
+
+  static Widget separador(Color frente) => SizedBox(
+    width: hueco,
+    child: estilo == 0 ? Center(child: Container(width: 1, height: 44, color: frente.withValues(alpha: 0.28))) : null,
+  );
+
+  static Widget grupo(Color frente, List<Widget> botones) {
+    final hijos = <Widget>[];
+    for (final (i, b) in botones.indexed) {
+      if (i > 0 && estilo == 2) {
+        hijos.add(Container(width: 1, height: 36, color: frente.withValues(alpha: 0.14)));
+      }
+      hijos.add(b);
+    }
+    final fila = Row(mainAxisSize: MainAxisSize.min, children: hijos);
+    if (estilo == 0) return fila;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: frente.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: frente.withValues(alpha: 0.10)),
+      ),
+      child: fila,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1051,35 +1084,60 @@ class _BarraModulos extends StatelessWidget {
               // se desplazan con una barra visible (y con la rueda del ratón).
               child: LayoutBuilder(
                 builder: (context, caja) {
-                  List<Widget> botones() => [
-                    modulo(
-                      Icons.home_outlined,
-                      'Inicio',
-                      accion: estado.verInicio,
-                      activoSiempre: !hay || estado.enInicio,
-                    ),
-                    modulo(Icons.library_books_outlined, 'Catálogo', m: Modulo.catalogo),
-                    zonaVisita('buscar', modulo(Icons.search, 'Buscar', m: Modulo.buscar)),
-                    modulo(Icons.file_copy_outlined, 'Duplicados', m: Modulo.duplicados),
+                  // Por grupos (pedido por el usuario en la n265): Inicio y Catálogo · Buscar y Duplicados ·
+                  // Informes y, a la derecha, junto a las opciones, Estadísticas y Préstamos (se usan menos).
+                  List<List<Widget>> grupos() => [
+                    [
+                      modulo(
+                        Icons.home_outlined,
+                        'Inicio',
+                        accion: estado.verInicio,
+                        activoSiempre: !hay || estado.enInicio,
+                      ),
+                      modulo(Icons.library_books_outlined, 'Catálogo', m: Modulo.catalogo),
+                    ],
+                    [
+                      zonaVisita('buscar', modulo(Icons.search, 'Buscar', m: Modulo.buscar)),
+                      modulo(Icons.file_copy_outlined, 'Duplicados', m: Modulo.duplicados),
+                    ],
+                    // Solo en «TotalTeca 2026 Multimedia Suite» (--dart-define=SUITE_MULTIMEDIA=true).
+                    if (suiteMultimedia)
+                      [
+                        modulo(Icons.album_outlined, 'Ripear CD', fase: 'fase 3'),
+                        modulo(Icons.movie_outlined, 'Ripear DVD', fase: 'fase 5'),
+                        modulo(Icons.graphic_eq, 'Convertir audio', fase: 'fase 3'),
+                        modulo(Icons.video_settings_outlined, 'Convertir vídeo', fase: 'fase 5'),
+                        modulo(Icons.sell_outlined, 'Etiquetar', fase: 'fase 2'),
+                        modulo(Icons.sports_esports_outlined, 'Juegos', fase: 'fase 4'),
+                        modulo(Icons.local_fire_department_outlined, 'Grabar', fase: 'fase 6'),
+                      ],
+                    [modulo(Icons.summarize_outlined, 'Informes', m: Modulo.informes)],
+                  ];
+                  List<Widget> derecha() => [
                     modulo(Icons.bar_chart, 'Estadísticas', m: Modulo.estadisticas),
                     modulo(Icons.handshake_outlined, 'Préstamos', m: Modulo.prestamos),
-                    // Solo en «TotalTeca 2026 Multimedia Suite» (--dart-define=SUITE_MULTIMEDIA=true).
-                    if (suiteMultimedia) ...[
-                      modulo(Icons.album_outlined, 'Ripear CD', fase: 'fase 3'),
-                      modulo(Icons.movie_outlined, 'Ripear DVD', fase: 'fase 5'),
-                      modulo(Icons.graphic_eq, 'Convertir audio', fase: 'fase 3'),
-                      modulo(Icons.video_settings_outlined, 'Convertir vídeo', fase: 'fase 5'),
-                      modulo(Icons.sell_outlined, 'Etiquetar', fase: 'fase 2'),
-                      modulo(Icons.sports_esports_outlined, 'Juegos', fase: 'fase 4'),
-                      modulo(Icons.local_fire_department_outlined, 'Grabar', fase: 'fase 6'),
-                    ],
-                    modulo(Icons.summarize_outlined, 'Informes', m: Modulo.informes),
                   ];
-                  final n = botones().length;
-                  soloIconos = caja.maxWidth / n < 80;
-                  ancho = soloIconos ? (caja.maxWidth / n).clamp(44.0, 64.0) : (caja.maxWidth / n).clamp(80.0, 106.0);
-                  final fila = Row(children: botones());
-                  return zonaVisita('modulos', n * ancho <= caja.maxWidth ? fila : DesplazableHorizontal(child: fila));
+                  final n = grupos().fold<int>(0, (s, g) => s + g.length) + derecha().length;
+                  const huecos = 5 * _BarraModulos.hueco; // entre grupos y antes de los de la derecha
+                  soloIconos = (caja.maxWidth - huecos) / n < 80;
+                  ancho = soloIconos
+                      ? ((caja.maxWidth - huecos) / n).clamp(44.0, 64.0)
+                      : ((caja.maxWidth - huecos) / n).clamp(80.0, 106.0);
+                  final cabe = n * ancho + huecos <= caja.maxWidth;
+                  final izquierda = <Widget>[];
+                  for (final (i, g) in grupos().indexed) {
+                    if (i > 0) izquierda.add(_BarraModulos.separador(frente));
+                    izquierda.add(_BarraModulos.grupo(frente, g));
+                  }
+                  final fila = Row(
+                    children: [
+                      ...izquierda,
+                      // Con sitio, Estadísticas y Préstamos van a la derecha, junto a las opciones.
+                      if (cabe) const Spacer() else _BarraModulos.separador(frente),
+                      _BarraModulos.grupo(frente, derecha()),
+                    ],
+                  );
+                  return zonaVisita('modulos', cabe ? fila : DesplazableHorizontal(child: fila));
                 },
               ),
             ),

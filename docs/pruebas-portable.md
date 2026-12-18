@@ -1300,3 +1300,33 @@ Primero los 12 puntos del filtro (apartado «Filtro de archivos como en Windows�
 12. **Ayuda (F1)**: «La ventana principal» → «Mover una ventana» y «Organizar el catálogo» → «Reparar nombres mal
     leídos» lo explican paso a paso. El manual PDF de la portable también.
 
+## Pedidos durante las pruebas de la n265 (hechos el 18/12/2026, en la siguiente portable)
+
+1. **Barra de desplazamiento siempre a la vista en la lista de Buscar** (y en las demás tablas: Reparar nombres,
+   Préstamos, Comparar, Exportar a CD Bank): antes solo salía al pasar el ratón. Ahora está siempre a la derecha,
+   también cuando las columnas no caben y hay barra a los lados abajo. Prueba: busca `*.flac`, arrastra la barra de
+   la derecha con el ratón y muévete también con la barra de abajo.
+2. **Ver todos los resultados, como CD Bank**: busca `*.mp3`. Si hay más de 1.000, abajo sale «Se muestran los 1.000
+   primeros resultados.» y el botón **Ver todos**: púlsalo y salen todos (hasta 500.000). La próxima búsqueda ya sale
+   entera (se recuerda; se cambia en **Mostrar como máximo**, a la izquierda, que ahora tiene 100.000 y «Todos»).
+   Rapidez: las rutas se calculan una vez por carpeta (300.000 resultados: 9 s → 2 s en el núcleo) y la ventana no se
+   queda parada mientras lee los resultados. Mide cuánto tarda con tu catálogo grande.
+
+3. **Columnas como en las demás listas, en todas las tablas** (Duplicados, Buscar, Reparar nombres, Préstamos,
+   Comparar, Exportar a CD Bank): arrastrar la raya entre títulos cambia el ancho; doble clic en ella lo ajusta a lo
+   escrito; **botón derecho en los títulos** abre el menú «Columnas» (casillas para quitar o poner columnas; la
+   primera siempre está), con «Ajustar las columnas a lo escrito», «Anchos iniciales» y «Mostrar todas las
+   columnas». Se recuerda todo. En Duplicados, clic en Nombre, Copias, Tamaño o Se liberaría ordena por esa columna
+   (como «Ordenar por»). Barras de desplazamiento siempre a la vista.
+4. **Duplicados: «Todos» en Mostrar como máximo** (también 100.000).
+5. **Duplicados: opciones de la izquierda sin barra y con botón «Buscar duplicados»**: las explicaciones de cada
+   casilla, del tamaño mínimo y del filtro salen al pasar el ratón; «Dónde buscar» en una fila; el aviso «no borra
+   nada» pasa al texto de abajo. A 1536×800 cabe todo sin desplazarse.
+6. **Exportar a CD Bank: «Otro nombre…»** cuando el archivo ya existe: además de Reemplazar y Cancelar, abre
+   «Guardar como» con un nombre libre propuesto («… (CDBANK) (2).cba»).
+7. **Buscar con muchos resultados gasta mucha menos memoria**: los textos repetidos (unidad, carpeta, extensión) se
+   guardan una vez. Medido con 500.000 resultados: de 1.150 MB a 317 MB y de 6,8 s a 4,7 s.
+8. **Barra de módulos por grupos** (orden decidido por el usuario el 18/12/2026): Inicio y Catálogo · Buscar y
+   Duplicados · Informes y, a la derecha junto a las opciones, Estadísticas y Préstamos. Aspecto: pendiente de que el
+   usuario elija A (rayas), B (fondo por grupo) o C (fondo y raya suave dentro).
+

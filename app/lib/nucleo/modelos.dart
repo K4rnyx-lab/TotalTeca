@@ -2,7 +2,16 @@
 
 int _i(Object? v) => v is int ? v : (v is num ? v.toInt() : 0);
 String _s(Object? v) => v is String ? v : '';
-List<int> _ids(Object? v) => [for (final x in (v is List ? v : const [])) _i(x)];
+List<int> _ids(Object? v) => v is List && v.isNotEmpty ? [for (final x in v) _i(x)] : const <int>[];
+
+String _igual(String t) => t;
+
+/// Carpeta de [ruta] (todo antes de la última «\») si termina en «\[nombre]»; si no, null.
+String? _carpetaDe(String ruta, String nombre) {
+  if (ruta.isEmpty || !ruta.endsWith(nombre)) return null;
+  final i = ruta.length - nombre.length - 1;
+  return i >= 0 && ruta.codeUnitAt(i) == 0x5C ? ruta.substring(0, i) : null;
+}
 
 /// Etiqueta propia del usuario («Favoritos», «Revisar»…) para unidades, carpetas y archivos.
 class Etiqueta {
@@ -138,23 +147,26 @@ class Unidad {
 
 /// Un archivo o carpeta del catálogo (de tt_children o tt_search).
 class Entrada {
-  Entrada.desdeJson(Map<String, dynamic> j)
+  /// [compartir] devuelve una sola copia de los textos que se repiten (unidad, extensión, carpeta…): con cientos
+  /// de miles de resultados de búsqueda, cada uno ocupaba su propia copia (n265).
+  Entrada.desdeJson(Map<String, dynamic> j, [String Function(String) compartir = _igual])
     : id = _i(j['id']),
       unidad = _i(j['unit_id']),
       padre = j['parent_id'] == null ? null : _i(j['parent_id']),
       esCarpeta = j['is_dir'] == true,
       nombre = _s(j['name']),
-      extension = _s(j['ext']),
+      extension = compartir(_s(j['ext'])),
       tamano = _i(j['size']),
       fecha = _i(j['mtime']),
-      tipo = _s(j['type']),
+      tipo = compartir(_s(j['type'])),
       atributos = _i(j['attr']),
       duracion = _i(j['duration']),
-      comentario = _s(j['comment']),
+      comentario = compartir(_s(j['comment'])),
       multimedia = Multimedia.desdeTexto(_s(j['media'])),
-      nombresAlternativos = _s(j['aliases']),
-      nombreUnidad = _s(j['unit_name']),
-      ruta = _s(j['path']),
+      nombresAlternativos = compartir(_s(j['aliases'])),
+      nombreUnidad = compartir(_s(j['unit_name'])),
+      _carpeta = compartir(_carpetaDe(_s(j['path']), _s(j['name'])) ?? ''),
+      _rutaEntera = _carpetaDe(_s(j['path']), _s(j['name'])) == null && _s(j['path']).isNotEmpty ? _s(j['path']) : null,
       valoracion = _i(j['rating']),
       etiquetas = _ids(j['tags']);
   final int id, unidad;
@@ -188,7 +200,14 @@ class Entrada {
   final String nombresAlternativos;
 
   /// Solo en resultados de búsqueda.
-  final String nombreUnidad, ruta;
+  final String nombreUnidad;
+
+  /// La ruta se guarda como su carpeta (compartida por todos sus archivos) y el nombre.
+  final String _carpeta;
+  final String? _rutaEntera;
+
+  /// Ruta completa («Unidad:\carpeta\nombre»); solo en resultados de búsqueda.
+  String get ruta => _rutaEntera ?? (_carpeta.isEmpty ? '' : '$_carpeta\\$nombre');
 }
 
 /// Propiedades de un archivo de audio o vídeo leídas de su cabecera al catalogar

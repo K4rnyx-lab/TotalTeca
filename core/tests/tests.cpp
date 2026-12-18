@@ -147,6 +147,8 @@ static void test_catalog() {
         CHECK_EQ(hits.size(), size_t(1));
         if (!hits.empty())
             CHECK_EQ(hits[0].path, std::string("MEMORIA:\\Música en Español\\Super Mario 64 (Español).zip"));
+        o.query = "espanol";  // carpeta y archivo: la ruta guardada por carpeta es la misma que path_of
+        for (auto& h : cat.search(o)) CHECK_EQ(h.path, cat.path_of(h.entry.id));
         o.query = "wemb";  // inicio de palabra
         CHECK_EQ(cat.search(o).size(), size_t(1));
         o.query = "espanol";

@@ -4,6 +4,7 @@
 
 #include <sqlite3.h>
 
+#include <functional>
 #include <stdexcept>
 #include <unordered_map>
 
@@ -794,7 +795,27 @@ std::vector<SearchHit> Catalog::search(const SearchOptions& opt) {
         }
         out.push_back(std::move(h));
     }
-    for (auto& h : out) h.path = path_of(h.entry.id);
+    // Rutas: la de cada carpeta se calcula una vez y la reutilizan todos sus archivos (antes, una consulta
+    // recursiva por resultado: 300.000 resultados tardaban 9 s; para sacarlos todos, como CD Bank, n265).
+    std::unordered_map<int64_t, std::string> carpeta;  // id → «Unidad:\\ruta» de esa carpeta
+    Stmt padre(db_, "SELECT e.parent_id,e.name,u.name FROM entries e JOIN units u ON u.id=e.unit_id WHERE e.id=?");
+    std::function<const std::string&(int64_t)> ruta_carpeta = [&](int64_t id) -> const std::string& {
+        auto it = carpeta.find(id);
+        if (it != carpeta.end()) return it->second;
+        sqlite3_reset(padre.s);
+        padre.i64(1, id);
+        std::string r;
+        if (padre.step()) {
+            const bool raiz = padre.col_null(0);
+            const int64_t p = raiz ? 0 : padre.col_i64(0);
+            const std::string nombre = padre.col_text(1), unidad = padre.col_text(2);
+            r = raiz ? unidad + ":\\" + nombre : ruta_carpeta(p) + "\\" + nombre;
+        }
+        return carpeta.emplace(id, std::move(r)).first->second;
+    };
+    for (auto& h : out)
+        h.path = h.entry.parent_id ? ruta_carpeta(*h.entry.parent_id) + "\\" + h.entry.name
+                                   : h.unit_name + ":\\" + h.entry.name;
     return out;
 }
 

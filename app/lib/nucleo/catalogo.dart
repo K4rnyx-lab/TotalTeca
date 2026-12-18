@@ -765,8 +765,10 @@ class Catalogo {
     List<int> etiquetas = const [],
     int valoracionMin = 0,
   }) async {
-    final texto = await _tarea(
-      (n, c) => conFiltroArchivos(
+    // El texto se lee en el mismo proceso aparte que busca: con cientos de miles de resultados («Todos»), la
+    // ventana no se queda parada mientras tanto (la lista ya hecha pasa sin copiarse).
+    return _tarea((n, c) {
+      final texto = conFiltroArchivos(
         n,
         c,
         archivos,
@@ -788,9 +790,17 @@ class Catalogo {
             ),
           ),
         ),
-      ),
-    );
-    return [for (final e in jsonDecode(texto) as List) Entrada.desdeJson(e as Map<String, dynamic>)];
+      );
+      // Cada resultado se convierte al leerlo (no se guardan todos como diccionarios a la vez) y los textos que
+      // se repiten se comparten: con 500.000 resultados, mucha menos memoria (n265).
+      final copias = <String, String>{};
+      String compartir(String t) => t.isEmpty ? '' : copias.putIfAbsent(t, () => t);
+      final lista = jsonDecode(
+        texto,
+        reviver: (k, v) => k is int && v is Map<String, dynamic> ? Entrada.desdeJson(v, compartir) : v,
+      );
+      return [for (final e in lista as List) e as Entrada];
+    });
   }
 
   /// Ejecuta [f] con el filtro de archivos de Windows [archivos] (*.mp3, -*.tmp…; ver tt_set_name_filter)

@@ -35,7 +35,7 @@ Sirve para pasar uno o varios catálogos de TotalTeca a CD Bank. CD Bank trabaja
 1. Ve a **Inicio** y, abajo del todo, pulsa **Exportar a CD Bank…**.
 2. En la ventana «Exportar a CD Bank» marca **Mis discos**. Salen los catálogos abiertos y los recientes; si el que quieres no está, pulsa **Elegir otro catálogo…**. Puedes marcar varios.
 3. En **Dónde guardarlos**, deja **Cada uno junto a su catálogo** o elige **En otra carpeta…**.
-4. Pulsa **Exportar**. Si el archivo ya existía, TotalTeca pregunta antes de reemplazarlo (el anterior va a la papelera).
+4. Pulsa **Exportar**. Si el archivo ya existía, TotalTeca pregunta: **Reemplazar** (el anterior va a la papelera), **Otro nombre…** (se abre «Guardar como» con un nombre libre propuesto, por ejemplo «Mis discos (CDBANK) (2).cba») o **Cancelar**.
 5. Al terminar, la ventana dice dónde está «Mis discos (CDBANK).cba», cuántos grupos, unidades, carpetas y archivos tiene y qué no ha pasado a CD Bank. **Mostrar en la carpeta** abre el Explorador en ese archivo.
 
 Tus catálogos de TotalTeca no cambian. Si un catálogo abierto tiene cambios sin guardar, se exporta tal como lo ves.

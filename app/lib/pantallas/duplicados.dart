@@ -4,6 +4,8 @@
 //
 // Solo muestra lo repetido: no borra nada ni del catálogo ni de los discos.
 
+import 'dart:math' as math;
+
 import 'divisor.dart';
 
 import 'package:flutter/services.dart';
@@ -23,6 +25,9 @@ import 'informes.dart' show FilaFormatos, avisarInformeCreado, elegirDestinoInfo
 import 'propiedades.dart';
 import 'emoji.dart';
 import 'menus.dart';
+import 'menu_columnas.dart';
+import 'borde_columna.dart';
+import 'catalogo_vista.dart' show anchoJusto;
 
 /// Una fila de la lista: un grupo o, con [copia], una de sus copias.
 class _Fila {
@@ -33,9 +38,46 @@ class _Fila {
   bool es(_Fila? o) => o != null && identical(o.grupo, grupo) && identical(o.copia, copia);
 }
 
-/// Anchos de las columnas fijas (Nombre y Ubicación se reparten el resto).
-const _anchoTipo = 170.0, _anchoCopias = 70.0, _anchoTamano = 120.0, _anchoAhorro = 110.0;
-const _anchoUnidad = 150.0, _anchoFecha = 140.0, _altoFila = 30.0;
+/// Una opción de «Dónde buscar» (dentro del RadioGroup), en una sola fila con la otra.
+class _Opcion extends StatelessWidget {
+  const _Opcion({required this.valor, required this.texto});
+  final bool valor;
+  final String texto;
+  @override
+  Widget build(BuildContext context) => InkWell(
+    // También vale el clic en el texto, no solo en el círculo.
+    onTap: () => RadioGroup.maybeOf<bool>(context)?.onChanged(valor),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Radio<bool>(value: valor, visualDensity: _compacto),
+        Padding(padding: const EdgeInsets.only(right: 6), child: Text(texto)),
+      ],
+    ),
+  );
+}
+
+/// Una columna de la lista: [ancho] inicial y, si se puede ordenar con un clic en el título, [orden].
+class _Col {
+  const _Col(this.id, this.titulo, this.ancho, {this.derecha = false, this.orden});
+  final String id, titulo;
+  final double ancho;
+  final bool derecha;
+  final String? orden;
+}
+
+const _columnas = [
+  _Col('nombre', 'Nombre', 320, orden: 'nombre'),
+  _Col('tipo', 'Tipo', 170),
+  _Col('copias', 'Copias', 70, derecha: true, orden: 'copias'),
+  _Col('tamano', 'Tamaño', 120, derecha: true, orden: 'tamano'),
+  _Col('ahorro', 'Se liberaría', 110, derecha: true, orden: 'ahorro'),
+  _Col('unidad', 'Unidad', 150),
+  _Col('ubicacion', 'Ubicación', 380),
+  _Col('fecha', 'Fecha', 140),
+];
+const _altoFila = 30.0;
+const _compacto = VisualDensity(vertical: -4);
 
 class VistaDuplicados extends StatefulWidget {
   const VistaDuplicados({super.key, required this.estado});
@@ -389,46 +431,157 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     return KeyEventResult.handled;
   }
 
-  Widget _celda(String texto, double? ancho, {bool derecha = false, TextStyle? estilo}) {
-    final t = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: Text(
-        texto,
-        maxLines: 1,
-        softWrap: false,
-        overflow: TextOverflow.ellipsis,
-        textAlign: derecha ? TextAlign.right : TextAlign.left,
-        style: estilo,
-      ),
-    );
-    return ancho == null ? Expanded(child: t) : SizedBox(width: ancho, child: t);
+  // --- columnas (como en las demás listas: arrastrar la raya, doble clic para ajustar, botón derecho en los
+  // títulos para quitar o poner columnas; n265) ---------------------------------------------------------------
+
+  static const _prefijo = 'dup';
+  Map<String, double> get _anchos => e.ajustes.anchosColumnas;
+  double _ancho(_Col c) => _anchos['$_prefijo.${c.id}'] ?? c.ancho;
+  Set<String> get _ocultas => {...?e.ajustes.columnasOcultas[_prefijo]};
+  List<_Col> get _visibles {
+    final o = _ocultas;
+    return [
+      for (final (i, c) in _columnas.indexed)
+        if (i == 0 || !o.contains(c.id)) c,
+    ];
   }
 
-  Widget _encabezado(BuildContext context) {
+  void _guardarOcultas(Set<String> o) {
+    setState(
+      () => o.isEmpty ? e.ajustes.columnasOcultas.remove(_prefijo) : e.ajustes.columnasOcultas[_prefijo] = [...o],
+    );
+    e.ajustes.guardar();
+  }
+
+  /// Texto de la columna [id] en la fila [f] (también para ajustar el ancho a lo escrito).
+  String _texto(String id, _Fila f) {
+    final g = f.grupo;
+    final x = f.copia;
+    final carpeta = g.tipo == TipoDuplicado.carpeta;
+    if (x == null) {
+      return switch (id) {
+        'nombre' => g.nombre,
+        'tipo' => g.tipo.nombre,
+        'copias' => miles(g.copias.length),
+        'tamano' =>
+          carpeta
+              ? '${tamanoLegible(g.tamano)} · ${cuenta(g.archivos, 'archivo', 'archivos')}'
+              : tamanoLegible(g.tamano),
+        'ahorro' => tamanoLegible(g.ahorro),
+        _ => '',
+      };
+    }
+    return switch (id) {
+      'nombre' => x.nombre,
+      'tamano' => tamanoLegible(x.tamano),
+      'unidad' => x.nombreUnidad,
+      'ubicacion' => x.ubicacion,
+      'fecha' => x.fecha == 0 ? '' : fechaLegible(x.fecha),
+      _ => '',
+    };
+  }
+
+  void _ajustar(_Col c) {
+    // Con muchísimos grupos se mide lo que hay arriba (las primeras 3.000 filas), para que sea al momento.
+    final filas = _filas();
+    final w = anchoJusto(context, c.titulo, [for (final f in filas.take(3000)) _texto(c.id, f)], negrita: true);
+    // El nombre lleva delante la flecha de plegar y el icono, y las copias van con sangría.
+    setState(() => _anchos['$_prefijo.${c.id}'] = (w + (c.id == 'nombre' ? 64 : 0)).clamp(40, 1200).toDouble());
+    e.ajustes.guardar();
+  }
+
+  void _menuColumnas(Offset pos) => menuColumnas(
+    context,
+    pos,
+    columnas: [for (final c in _columnas) (c.id, c.titulo)],
+    ocultas: _ocultas,
+    alCambiar: (id, v) => _guardarOcultas(v ? (_ocultas..remove(id)) : (_ocultas..add(id))),
+    alAjustarTodas: () {
+      for (final c in _visibles) {
+        _ajustar(c);
+      }
+    },
+    alAnchosIniciales: () {
+      setState(() => _anchos.removeWhere((k, _) => k.startsWith('$_prefijo.')));
+      e.ajustes.guardar();
+    },
+    alMostrarTodas: () => _guardarOcultas({}),
+  );
+
+  Widget _borde(_Col c, {bool conRaya = true}) => BordeColumna(
+    conRaya: conRaya,
+    ancho: _ancho(c),
+    alCambiar: (w) => setState(() => _anchos['$_prefijo.${c.id}'] = w.clamp(40, 1200)),
+    alSoltar: e.ajustes.guardar,
+    alAjustar: () => _ajustar(c),
+  );
+
+  Widget _texto1(String texto, {bool derecha = false, TextStyle? estilo}) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 6),
+    child: Text(
+      texto,
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.ellipsis,
+      textAlign: derecha ? TextAlign.right : TextAlign.left,
+      style: estilo,
+    ),
+  );
+
+  Widget _encabezado(BuildContext context, List<_Col> columnas) {
     const negrita = TextStyle(fontWeight: FontWeight.w600);
-    return Material(
-      color: Theme.of(context).colorScheme.surfaceContainer,
-      child: SizedBox(
-        height: 30,
-        child: Row(
-          children: [
-            const SizedBox(width: 8),
-            _celda('Nombre', null, estilo: negrita),
-            _celda('Tipo', _anchoTipo, estilo: negrita),
-            _celda('Copias', _anchoCopias, derecha: true, estilo: negrita),
-            _celda('Tamaño', _anchoTamano, derecha: true, estilo: negrita),
-            _celda('Se liberaría', _anchoAhorro, derecha: true, estilo: negrita),
-            _celda('Unidad', _anchoUnidad, estilo: negrita),
-            _celda('Ubicación', null, estilo: negrita),
-            _celda('Fecha', _anchoFecha, estilo: negrita),
-            const SizedBox(width: 8),
-          ],
+    return GestureDetector(
+      key: const ValueKey('titulos-duplicados'),
+      onSecondaryTapDown: (d) => _menuColumnas(d.globalPosition),
+      child: Material(
+        color: Theme.of(context).colorScheme.surfaceContainer,
+        child: SizedBox(
+          height: 30,
+          child: Row(
+            children: [
+              const SizedBox(width: 8),
+              for (final (i, c) in columnas.indexed)
+                SizedBox(
+                  width: _ancho(c),
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: InkWell(
+                          // Las columnas que se pueden ordenar lo hacen con un clic, como «Ordenar por».
+                          onTap: c.orden == null ? null : () => setState(() => b.orden = c.orden!),
+                          child: Row(
+                            mainAxisAlignment: c.derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
+                            children: [
+                              Flexible(
+                                child: _texto1(c.titulo, derecha: c.derecha, estilo: negrita),
+                              ),
+                              if (c.orden != null && b.orden == c.orden)
+                                Icono(c.orden == 'nombre' ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Positioned(right: 0, top: 0, bottom: 0, width: BordeColumna.zonaDerecha, child: _borde(c)),
+                      if (i > 0)
+                        Positioned(
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: BordeColumna.zonaIzquierda,
+                          child: _borde(columnas[i - 1], conRaya: false),
+                        ),
+                    ],
+                  ),
+                ),
+              const SizedBox(width: 8),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _fila(BuildContext context, _Fila f) {
+  Widget _fila(BuildContext context, _Fila f, List<_Col> columnas) {
     final cs = Theme.of(context).colorScheme;
     final brillo = Theme.of(context).brightness;
     final g = f.grupo;
@@ -436,61 +589,35 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     final elegida = f.es(_elegida);
     final carpeta = g.tipo == TipoDuplicado.carpeta;
     final tipo = tipoPorNombre(x?.nombre ?? g.nombre, carpeta: carpeta);
-    final tamano = carpeta
-        ? '${tamanoLegible(g.tamano)} · ${cuenta(g.archivos, 'archivo', 'archivos')}'
-        : tamanoLegible(g.tamano);
-    final Widget contenido;
-    if (x == null) {
-      final plegado = b.plegados.contains(g);
-      const negrita = TextStyle(fontWeight: FontWeight.w600);
-      contenido = Row(
-        children: [
-          const SizedBox(width: 8),
-          Expanded(
-            child: Row(
-              children: [
-                InkWell(
-                  onTap: () => _alternar(g),
-                  child: Icono(plegado ? Icons.chevron_right : Icons.expand_more, size: 20),
-                ),
-                Icono(carpeta ? Icons.folder_copy_outlined : Icons.file_copy_outlined, size: 18, color: cs.primary),
-                _celda(g.nombre, null, estilo: negrita),
-              ],
+    const negrita = TextStyle(fontWeight: FontWeight.w600);
+    Widget celda(_Col c) {
+      final t = _texto(c.id, f);
+      if (c.id == 'nombre') {
+        return Row(
+          children: [
+            if (x == null) ...[
+              InkWell(
+                onTap: () => _alternar(g),
+                child: Icono(b.plegados.contains(g) ? Icons.chevron_right : Icons.expand_more, size: 20),
+              ),
+              Icono(carpeta ? Icons.folder_copy_outlined : Icons.file_copy_outlined, size: 18, color: cs.primary),
+            ] else ...[
+              const SizedBox(width: 38), // sangría: debajo de su grupo
+              Icono(tipo.icono, size: 18, color: tipo.color(brillo)),
+            ],
+            Expanded(
+              child: _texto1(t, estilo: x == null ? negrita : TextStyle(color: carpeta ? null : tipo.color(brillo))),
             ),
-          ),
-          _celda(g.tipo.nombre, _anchoTipo),
-          _celda(miles(g.copias.length), _anchoCopias, derecha: true, estilo: negrita),
-          _celda(tamano, _anchoTamano, derecha: true),
-          _celda(tamanoLegible(g.ahorro), _anchoAhorro, derecha: true, estilo: negrita),
-          const SizedBox(width: _anchoUnidad),
-          const Spacer(),
-          const SizedBox(width: _anchoFecha + 8),
-        ],
-      );
-    } else {
-      final color = carpeta ? null : tipo.color(brillo);
-      contenido = Row(
-        children: [
-          const SizedBox(width: 8),
-          Expanded(
-            child: Row(
-              children: [
-                const SizedBox(width: 38), // sangría: debajo de su grupo
-                Icono(tipo.icono, size: 18, color: tipo.color(brillo)),
-                _celda(x.nombre, null, estilo: TextStyle(color: color)),
-              ],
-            ),
-          ),
-          const SizedBox(width: _anchoTipo + _anchoCopias),
-          _celda(tamanoLegible(x.tamano), _anchoTamano, derecha: true),
-          const SizedBox(width: _anchoAhorro),
-          _celda(x.nombreUnidad, _anchoUnidad),
-          _celda(x.ubicacion, null),
-          _celda(x.fecha == 0 ? '' : fechaLegible(x.fecha), _anchoFecha),
-          const SizedBox(width: 8),
-        ],
+          ],
+        );
+      }
+      return _texto1(
+        t,
+        derecha: c.derecha,
+        estilo: x == null && (c.id == 'copias' || c.id == 'ahorro') ? negrita : null,
       );
     }
+
     Widget fila = Material(
       color: elegida ? cs.secondaryContainer : Colors.transparent,
       child: InkWell(
@@ -505,7 +632,12 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                 setState(() => _elegida = f);
                 _menu(x, d.globalPosition);
               },
-        child: contenido,
+        child: Row(
+          children: [
+            const SizedBox(width: 8),
+            for (final c in columnas) SizedBox(width: _ancho(c), child: celda(c)),
+          ],
+        ),
       ),
     );
     final ayuda = x != null
@@ -529,40 +661,69 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     }
     if (r.grupos.isEmpty) return const Center(child: Text('No hay duplicados con estas opciones.'));
     final filas = _filas();
+    final columnas = _visibles;
+    final anchoTotal = columnas.fold<double>(16, (s, c) => s + _ancho(c));
     return Focus(
       focusNode: _foco,
       onKeyEvent: _tecla,
       child: LayoutBuilder(
         builder: (context, caja) {
-          // Nombre y Ubicación necesitan algo de sitio: si la ventana es estrecha, se desplaza a los lados.
-          const fijo = 16 + _anchoTipo + _anchoCopias + _anchoTamano + _anchoAhorro + _anchoUnidad + _anchoFecha;
-          final ancho = caja.maxWidth < fijo + 400 ? fijo + 400 : caja.maxWidth;
+          final sinBarras = ScrollConfiguration.of(context).copyWith(scrollbars: false);
           final lista = SizedBox(
-            width: ancho,
+            width: math.max(anchoTotal, caja.maxWidth),
             child: Column(
               children: [
-                _encabezado(context),
+                _encabezado(context, columnas),
                 Expanded(
-                  child: ListView.builder(
-                    controller: _scroll,
-                    itemExtent: _altoFila,
-                    itemCount: filas.length,
-                    itemBuilder: (context, i) => _fila(context, filas[i]),
+                  child: ScrollConfiguration(
+                    behavior: sinBarras,
+                    child: ListView.builder(
+                      controller: _scroll,
+                      itemExtent: _altoFila,
+                      itemCount: filas.length,
+                      itemBuilder: (context, i) => _fila(context, filas[i], columnas),
+                    ),
                   ),
                 ),
               ],
             ),
           );
-          if (ancho <= caja.maxWidth) return lista;
+          // Barras siempre a la vista: la vertical, fuera de lo que se desplaza a los lados (n265).
+          Widget dentro = lista;
+          if (anchoTotal > caja.maxWidth + 0.5) {
+            dentro = Scrollbar(
+              controller: _lados,
+              thumbVisibility: true,
+              notificationPredicate: (n) => n.depth == 0 && n.metrics.axis == Axis.horizontal,
+              child: ScrollConfiguration(
+                behavior: sinBarras,
+                child: SingleChildScrollView(controller: _lados, scrollDirection: Axis.horizontal, child: lista),
+              ),
+            );
+          }
           return Scrollbar(
-            controller: _lados,
+            controller: _scroll,
             thumbVisibility: true,
-            child: SingleChildScrollView(controller: _lados, scrollDirection: Axis.horizontal, child: lista),
+            notificationPredicate: (n) => n.metrics.axis == Axis.vertical,
+            child: dentro,
           );
         },
       ),
     );
   }
+
+  Widget _casilla(String titulo, String ayuda, bool valor, void Function(bool) poner) => AyudaRaton(
+    mensaje: ayuda,
+    child: CheckboxListTile(
+      dense: true,
+      visualDensity: _compacto,
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      value: valor,
+      onChanged: (v) => setState(() => poner(v ?? false)),
+      title: Text(titulo),
+    ),
+  );
 
   // --- pantalla ---------------------------------------------------------------
 
@@ -582,36 +743,36 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
       tamano: 330,
       minimo: 220,
       minimoResto: 300,
+      // Compacto, para que quepa sin barra (n265); con la ventana pequeña sí se desplaza.
       primero: ListView(
-        padding: const EdgeInsets.all(16),
+        key: const ValueKey('opciones-duplicados'),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         children: [
           Text('Qué buscar', style: t.titleSmall),
-          CheckboxListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            value: b.nombreYTamano,
-            onChanged: (v) => setState(() => b.nombreYTamano = v ?? false),
-            title: const Text('Mismo nombre y tamaño'),
-            subtitle: const Text('Sin distinguir mayúsculas ni tildes.'),
+          // Las explicaciones salen al pasar el ratón (n265: que todo quepa sin barra de desplazamiento).
+          _casilla(
+            'Mismo nombre y tamaño',
+            'Sin distinguir mayúsculas ni tildes.',
+            b.nombreYTamano,
+            (v) => b.nombreYTamano = v,
           ),
-          CheckboxListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            value: b.soloTamano,
-            onChanged: (v) => setState(() => b.soloTamano = v ?? false),
-            title: const Text('Solo mismo tamaño (archivos grandes)'),
-            subtitle: const Text('Aunque se llamen distinto: compruébalos antes de borrar nada.'),
+          _casilla(
+            'Solo mismo tamaño (archivos grandes)',
+            'Aunque se llamen distinto: compruébalos antes de borrar nada.',
+            b.soloTamano,
+            (v) => b.soloTamano = v,
           ),
           if (b.soloTamano)
             Padding(
-              padding: const EdgeInsets.only(left: 16, bottom: 8),
+              padding: const EdgeInsets.only(left: 36, bottom: 4),
               child: Row(
                 children: [
                   const Text('A partir de'),
                   const SizedBox(width: 8),
                   SizedBox(
-                    width: 80,
+                    width: 70,
                     child: TextField(
+                      decoration: const InputDecoration(isDense: true),
                       controller: _minimoSoloTamano,
                       keyboardType: TextInputType.number,
                       onSubmitted: (_) => _buscar(),
@@ -622,63 +783,67 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                 ],
               ),
             ),
-          CheckboxListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            value: b.carpetas,
-            onChanged: (v) => setState(() => b.carpetas = v ?? false),
-            title: const Text('Carpetas duplicadas'),
-            subtitle: const Text(
-              'Mismo nombre, número de archivos y tamaño total. Sus archivos no se repiten uno a uno.',
+          _casilla(
+            'Carpetas duplicadas',
+            'Mismo nombre, número de archivos y tamaño total. Sus archivos no se repiten uno a uno.',
+            b.carpetas,
+            (v) => b.carpetas = v,
+          ),
+          const SizedBox(height: 8),
+          AyudaRaton(
+            mensaje:
+                'Solo se cuentan los archivos de este tamaño o más. Vacío = cualquiera.\n'
+                'Los archivos vacíos (0 bytes) no se cuentan nunca.',
+            // En una fila si cabe; con el panel estrecho, el título encima.
+            child: LayoutBuilder(
+              builder: (context, caja) {
+                final campo = Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _minimo,
+                        decoration: const InputDecoration(hintText: 'Cualquiera', isDense: true),
+                        keyboardType: TextInputType.number,
+                        onSubmitted: (_) => _buscar(),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    DropdownButton<String>(
+                      value: b.unidadTamano,
+                      isDense: true,
+                      items: tamanos,
+                      onChanged: (v) => setState(() => b.unidadTamano = v ?? 'MB'),
+                    ),
+                  ],
+                );
+                final titulo = Text('Tamaño mínimo', style: t.titleSmall);
+                if (caja.maxWidth < 280) {
+                  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [titulo, campo]);
+                }
+                return Row(
+                  children: [
+                    titulo,
+                    const SizedBox(width: 12),
+                    Expanded(child: campo),
+                  ],
+                );
+              },
             ),
           ),
-          const SizedBox(height: 12),
-          Text('Tamaño mínimo', style: t.titleSmall),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _minimo,
-                  decoration: const InputDecoration(hintText: 'Cualquiera'),
-                  keyboardType: TextInputType.number,
-                  onSubmitted: (_) => _buscar(),
-                ),
-              ),
-              const SizedBox(width: 8),
-              DropdownButton<String>(
-                value: b.unidadTamano,
-                items: tamanos,
-                onChanged: (v) => setState(() => b.unidadTamano = v ?? 'MB'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Los archivos vacíos (0 bytes) no se cuentan nunca.',
-            style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           Text('Qué archivos', style: t.titleSmall),
-          CampoArchivos(controlador: _archivos, alPulsarIntro: _buscar, ejemplo: '*.jpg *.png -*.tmp'),
-          const SizedBox(height: 16),
+          CampoArchivos(controlador: _archivos, alPulsarIntro: _buscar, ejemplo: '*.jpg *.png -*.tmp', compacto: true),
+          const SizedBox(height: 10),
           Text('Dónde buscar', style: t.titleSmall),
           RadioGroup<bool>(
             groupValue: b.soloAlgunasUnidades,
             onChanged: (v) => setState(() => b.soloAlgunasUnidades = v ?? false),
-            child: const Column(
+            child: const Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                RadioListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  value: false,
-                  title: Text('En todas las unidades'),
-                ),
-                RadioListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  value: true,
-                  title: Text('Solo en estas unidades:'),
-                ),
+                _Opcion(valor: false, texto: 'En todas'),
+                SizedBox(width: 12),
+                _Opcion(valor: true, texto: 'Solo en estas:'),
               ],
             ),
           ),
@@ -720,7 +885,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
               ),
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
@@ -728,33 +893,30 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
               const SizedBox(width: 8),
               DropdownButton<int>(
                 value: b.limite,
+                isDense: true,
                 items: const [
                   DropdownMenuItem(value: 1000, child: Text('1.000')),
                   DropdownMenuItem(value: 5000, child: Text('5.000')),
                   DropdownMenuItem(value: 20000, child: Text('20.000')),
+                  DropdownMenuItem(value: 100000, child: Text('100.000')),
+                  // 0 = sin límite en el núcleo (n265: como en Buscar, verlos todos).
+                  DropdownMenuItem(value: 0, child: Text('Todos')),
                 ],
                 onChanged: (v) => setState(() => b.limite = v ?? 5000),
               ),
               const Text(' grupos'),
             ],
           ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: cs.surfaceContainer, borderRadius: BorderRadius.circular(8)),
-            child: Row(
-              children: [
-                Icono(Icons.info_outline, size: 18, color: cs.onSurfaceVariant),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Esta pantalla solo muestra lo repetido: no borra nada, ni del catálogo ni de los discos.',
-                    style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
-                  ),
-                ),
-              ],
-            ),
+          const SizedBox(height: 10),
+          // Buscar también desde aquí, tras elegir las opciones (pedido por el usuario en la n265).
+          FilledButton.icon(
+            key: const ValueKey('buscar-duplicados-izquierda'),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(40)),
+            onPressed: libre ? _buscar : null,
+            icon: const Icono(Icons.find_replace),
+            label: const Text('Buscar duplicados'),
           ),
+          const SizedBox(height: 10),
         ],
       ),
       segundo: Column(
@@ -813,7 +975,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
               ocultable: r == null || r.encontrados <= r.grupos.length,
               principal: Text(
                 r == null
-                    ? 'Busca archivos y carpetas repetidos en varias unidades o carpetas.'
+                    ? 'Busca archivos y carpetas repetidos (solo los muestra: no borra nada).'
                     : r.encontrados > r.grupos.length
                     ? 'Se muestran los ${miles(r.grupos.length)} grupos que más espacio liberan de '
                           '${miles(r.encontrados)}; el informe los incluye todos.'

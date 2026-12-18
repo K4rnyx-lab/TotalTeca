@@ -246,7 +246,7 @@ void main() {
 
     e.cambiarModulo(Modulo.duplicados);
     await tester.pump();
-    await tester.tap(find.text('Buscar duplicados'));
+    await tester.tap(find.text('Buscar duplicados').last);
     await esperar(tester, e);
     await captura(tester, e, 'duplicados');
 

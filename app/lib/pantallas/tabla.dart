@@ -8,6 +8,7 @@ import '../util/formato.dart';
 import '../util/ayuda_raton.dart';
 import 'emoji.dart';
 import 'borde_columna.dart';
+import 'menu_columnas.dart';
 
 class ColumnaTabla<T> {
   const ColumnaTabla(
@@ -85,6 +86,40 @@ class _TablaState<T> extends State<Tabla<T>> {
   bool _activa = true;
 
   Map<String, double> get _anchos => widget.estado.ajustes.anchosColumnas;
+
+  /// Columnas a la vista: la primera siempre; las demás, salvo las quitadas con el botón derecho en los títulos.
+  Set<String> get _ocultas => {...?widget.estado.ajustes.columnasOcultas[widget.prefijo]};
+  List<ColumnaTabla<T>> get _visibles {
+    final o = _ocultas;
+    return [
+      for (final (i, c) in widget.columnas.indexed)
+        if (i == 0 || !o.contains(c.id)) c,
+    ];
+  }
+
+  void _guardarOcultas(Set<String> o) {
+    final a = widget.estado.ajustes;
+    setState(() => o.isEmpty ? a.columnasOcultas.remove(widget.prefijo) : a.columnasOcultas[widget.prefijo] = [...o]);
+    a.guardar();
+  }
+
+  void _menuColumnas(Offset pos) => menuColumnas(
+    context,
+    pos,
+    columnas: [for (final c in widget.columnas) (c.id, c.titulo)],
+    ocultas: _ocultas,
+    alCambiar: (id, v) => _guardarOcultas(v ? (_ocultas..remove(id)) : (_ocultas..add(id))),
+    alAjustarTodas: () {
+      for (final c in _visibles) {
+        _ajustar(c);
+      }
+    },
+    alAnchosIniciales: () {
+      setState(() => _anchos.removeWhere((k, _) => k.startsWith('${widget.prefijo}.')));
+      widget.estado.ajustes.guardar();
+    },
+    alMostrarTodas: () => _guardarOcultas({}),
+  );
   double _ancho(ColumnaTabla<T> c) => _anchos['${widget.prefijo}.${c.id}'] ?? c.ancho;
 
   @override
@@ -166,64 +201,70 @@ class _TablaState<T> extends State<Tabla<T>> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final filas = ordenadas;
-    final anchoTotal = widget.columnas.fold<double>(16, (s, c) => s + _ancho(c));
+    final columnas = _visibles;
+    final anchoTotal = columnas.fold<double>(16, (s, c) => s + _ancho(c));
     final tabla = Column(
       children: [
-        Material(
-          color: cs.surfaceContainer,
-          child: SizedBox(
-            height: 30,
-            child: Row(
-              children: [
-                const SizedBox(width: 8),
-                for (final (i, c) in widget.columnas.indexed)
-                  SizedBox(
-                    width: _ancho(c),
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: InkWell(
-                            onTap: () => _ordenar(c),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 6),
-                              child: Row(
-                                mainAxisAlignment: c.derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      c.titulo,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontWeight: FontWeight.w600),
+        GestureDetector(
+          key: const ValueKey('titulos-tabla'),
+          onSecondaryTapDown: (d) => _menuColumnas(d.globalPosition),
+          child: Material(
+            color: cs.surfaceContainer,
+            child: SizedBox(
+              height: 30,
+              child: Row(
+                children: [
+                  const SizedBox(width: 8),
+                  for (final (i, c) in columnas.indexed)
+                    SizedBox(
+                      width: _ancho(c),
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: InkWell(
+                              onTap: () => _ordenar(c),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 6),
+                                child: Row(
+                                  mainAxisAlignment: c.derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        c.titulo,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontWeight: FontWeight.w600),
+                                      ),
                                     ),
-                                  ),
-                                  if (_orden == c.id)
-                                    Icono(_asc ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18),
-                                ],
+                                    if (_orden == c.id)
+                                      Icono(_asc ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        Positioned(right: 0, top: 0, bottom: 0, width: BordeColumna.zonaDerecha, child: _borde(c)),
-                        // El principio de esta columna también sirve para la raya de la anterior.
-                        if (i > 0)
-                          Positioned(
-                            left: 0,
-                            top: 0,
-                            bottom: 0,
-                            width: BordeColumna.zonaIzquierda,
-                            child: _borde(widget.columnas[i - 1], conRaya: false),
-                          ),
-                      ],
+                          Positioned(right: 0, top: 0, bottom: 0, width: BordeColumna.zonaDerecha, child: _borde(c)),
+                          // El principio de esta columna también sirve para la raya de la anterior.
+                          if (i > 0)
+                            Positioned(
+                              left: 0,
+                              top: 0,
+                              bottom: 0,
+                              width: BordeColumna.zonaIzquierda,
+                              child: _borde(columnas[i - 1], conRaya: false),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                const SizedBox(width: 8),
-              ],
+                  const SizedBox(width: 8),
+                ],
+              ),
             ),
           ),
         ),
         Expanded(
           child: filas.isEmpty
               ? Center(child: Text(widget.vacia))
+              // La barra vertical la pone [_conLados], siempre visible (n265): aquí ninguna.
               : ListView.builder(
                   controller: _scroll,
                   itemExtent: widget.alto,
@@ -247,7 +288,7 @@ class _TablaState<T> extends State<Tabla<T>> {
                         child: Row(
                           children: [
                             const SizedBox(width: 8),
-                            for (final c in widget.columnas)
+                            for (final c in columnas)
                               SizedBox(
                                 width: _ancho(c),
                                 child: Padding(
@@ -279,22 +320,39 @@ class _TablaState<T> extends State<Tabla<T>> {
     return TapRegion(
       onTapInside: (_) => _activa ? null : setState(() => _activa = true),
       onTapOutside: (_) => _activa ? setState(() => _activa = false) : null,
-      child: _conLados(tabla, anchoTotal),
+      child: _conLados(tabla, anchoTotal, hayFilas: filas.isNotEmpty),
     );
   }
 
-  Widget _conLados(Widget tabla, double anchoTotal) {
+  /// Barra vertical siempre visible (pedido por el usuario en la n265: la rueda no basta) y, si las columnas no
+  /// caben, barra a los lados abajo. La vertical va fuera de lo que se desplaza a los lados, así sigue a la vista
+  /// a la derecha aunque la tabla sea más ancha que la ventana.
+  Widget _conLados(Widget tabla, double anchoTotal, {required bool hayFilas}) {
     return LayoutBuilder(
       builder: (context, caja) {
-        if (anchoTotal <= caja.maxWidth + 0.5) return tabla;
-        return Scrollbar(
-          controller: _lados,
-          thumbVisibility: true,
-          child: SingleChildScrollView(
+        final sinBarras = ScrollConfiguration.of(context).copyWith(scrollbars: false);
+        Widget dentro = ScrollConfiguration(behavior: sinBarras, child: tabla);
+        if (anchoTotal > caja.maxWidth + 0.5) {
+          dentro = Scrollbar(
             controller: _lados,
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(width: anchoTotal, child: tabla),
-          ),
+            thumbVisibility: true,
+            notificationPredicate: (n) => n.depth == 0 && n.metrics.axis == Axis.horizontal,
+            child: ScrollConfiguration(
+              behavior: sinBarras,
+              child: SingleChildScrollView(
+                controller: _lados,
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(width: anchoTotal, child: tabla),
+              ),
+            ),
+          );
+        }
+        if (!hayFilas) return dentro;
+        return Scrollbar(
+          controller: _scroll,
+          thumbVisibility: true,
+          notificationPredicate: (n) => n.metrics.axis == Axis.vertical,
+          child: dentro,
         );
       },
     );

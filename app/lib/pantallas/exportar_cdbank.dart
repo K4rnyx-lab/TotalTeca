@@ -34,6 +34,31 @@ class _Origen {
   String get nombre => p.basenameWithoutExtension(ruta);
 }
 
+/// Primer nombre libre junto a [ruta]: «Nombre (CDBANK) (2).cba», «… (3).cba»…
+String nombreLibre(String ruta) {
+  final carpeta = p.dirname(ruta), base = p.basenameWithoutExtension(ruta), ext = p.extension(ruta);
+  for (var i = 2; ; i++) {
+    final r = p.join(carpeta, '$base ($i)$ext');
+    if (!File(r).existsSync()) return r;
+  }
+}
+
+/// «Guardar como» de Windows para otro nombre del .cba, con uno libre propuesto. null = cancelado. Si se elige
+/// uno que ya existe, Windows pregunta si se reemplaza.
+Future<String?> elegirOtroNombreCba(String ruta) async {
+  final r = await getSaveLocation(
+    initialDirectory: p.dirname(ruta),
+    suggestedName: p.basename(nombreLibre(ruta)),
+    acceptedTypeGroups: const [
+      XTypeGroup(label: 'Catálogos de CD Bank (*.cba)', extensions: ['cba']),
+      tipoTodos,
+    ],
+    confirmButtonText: 'Exportar',
+  );
+  if (r == null) return null;
+  return p.extension(r.path).toLowerCase() == '.cba' ? r.path : '${r.path}.cba';
+}
+
 Future<void> exportarACdBank(BuildContext context, EstadoApp estado) async {
   final origenes = <_Origen>[
     for (final s in estado.sesiones)
@@ -57,19 +82,45 @@ Future<void> exportarACdBank(BuildContext context, EstadoApp estado) async {
   final elegidos = origenes.where((o) => o.marcado).toList();
   if (elegidos.isEmpty) return;
 
-  String destinoDe(_Origen o) => p.join(eleccion.carpeta ?? p.dirname(o.ruta), nombreCdBank(o.ruta));
-  // Reemplazar un archivo que ya existe es quitar algo: se pregunta siempre.
-  final yaEstan = [for (final o in elegidos) destinoDe(o)].where((f) => File(f).existsSync()).toList();
+  final destinos = {for (final o in elegidos) o: p.join(eleccion.carpeta ?? p.dirname(o.ruta), nombreCdBank(o.ruta))};
+  String destinoDe(_Origen o) => destinos[o]!;
+  // Reemplazar un archivo que ya existe es quitar algo: se pregunta siempre. También se puede guardar con otro
+  // nombre (pedido por el usuario en la n265).
+  final yaEstan = [
+    for (final o in elegidos)
+      if (File(destinoDe(o)).existsSync()) o,
+  ];
   if (yaEstan.isNotEmpty) {
-    final si = await confirmar(
-      context,
-      yaEstan.length == 1 ? 'Ese archivo ya existe' : 'Esos archivos ya existen',
-      '${yaEstan.map((f) => '• ${p.basename(f)}').join('\n')}\n\n'
-      '${yaEstan.length == 1 ? 'Se reemplazará' : 'Se reemplazarán'} por la exportación nueva '
-      '(${yaEstan.length == 1 ? 'el anterior va' : 'los anteriores van'} a la papelera). ¿Seguir?',
-      si: 'Reemplazar',
+    final uno = yaEstan.length == 1;
+    final r = await mostrarDialogo<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        scrollable: true,
+        title: Text(uno ? 'Ese archivo ya existe' : 'Esos archivos ya existen'),
+        content: Text(
+          '${yaEstan.map((o) => '• ${p.basename(destinoDe(o))}').join('\n')}\n\n'
+          'Puedes reemplazar${uno ? 'lo' : 'los'} por la exportación nueva (${uno ? 'el anterior va' : 'los anteriores van'} '
+          'a la papelera) o guardar${uno ? 'lo' : 'los'} con otro nombre.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+          OutlinedButton(
+            key: const ValueKey('otro-nombre'),
+            onPressed: () => Navigator.pop(d, 'otro'),
+            child: const Text('Otro nombre…'),
+          ),
+          FilledButton(onPressed: () => Navigator.pop(d, 'reemplazar'), child: const Text('Reemplazar')),
+        ],
+      ),
     );
-    if (!si || !context.mounted) return;
+    if (r == null || !context.mounted) return;
+    if (r == 'otro') {
+      for (final o in yaEstan) {
+        final nuevo = await elegirOtroNombreCba(destinoDe(o));
+        if (nuevo == null || !context.mounted) return;
+        destinos[o] = nuevo;
+      }
+    }
   }
 
   final hechos = <(String, ResultadoExportacionCdBank)>[];

@@ -57,13 +57,15 @@ El mismo filtro está en [Duplicados](#duplicados), [Estadísticas](#estadistica
 - **Dónde buscar**: todo el catálogo, una unidad o dentro de la carpeta abierta.
 - **Tamaño** mínimo y máximo (en KB, MB o GB; 1 MB = 1000 KB).
 - **Etiquetas** y **valoración** mínima.
-- **Mostrar como máximo** 200, 1.000, 5.000 o 20.000 resultados.
+- **Mostrar como máximo** 200, 1.000, 5.000, 20.000 o 100.000 resultados, o **Todos** (hasta 500.000, como CD Bank; si hay más, lo dice abajo). TotalTeca recuerda lo que elijas para las siguientes búsquedas.
+- Si hay más resultados que ese número, abajo sale «Se muestran los 1.000 primeros resultados.» con el botón **Ver todos**: púlsalo y la búsqueda se repite con todos. Con cientos de miles de resultados puede tardar unos segundos.
 
 Puedes buscar sin escribir nada, solo con filtros (por ejemplo, todos los vídeos de más de 4 GB).
 
 ## Resultados
 
-- Se ordenan con un clic en el título de cada columna.
+- Se ordenan con un clic en el título de cada columna (otro clic, al revés).
+- Arrastra la raya entre dos títulos para cambiar el ancho; **doble clic** en la raya lo ajusta a lo escrito. Con el **botón derecho** en los títulos eliges qué columnas se ven (Nombre siempre está). Lo mismo en las demás tablas (Préstamos, Comparar, Reparar nombres…).
 - La columna **Copias** dice cuántas veces aparece el mismo archivo (mismo nombre y tamaño) en los resultados.
 - **Doble clic** en un resultado lo muestra en el catálogo; con el botón derecho tienes más opciones.
 

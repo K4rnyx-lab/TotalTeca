@@ -25,6 +25,11 @@ import 'tutorial.dart';
 import 'ventana.dart' show antesDeEsc;
 import 'emoji.dart';
 
+/// «Todos» en Buscar: tope de seguridad (con 2,6 millones de archivos, 500.000 resultados son unos 3 s y 1 GB
+/// de memoria; un millón, el doble). CD Bank los enseña todos; aquí, todos hasta este número.
+const limiteTodos = 500000;
+const limitesBuscar = [200, 1000, 5000, 20000, 100000, limiteTodos];
+
 class VistaBuscar extends StatefulWidget {
   const VistaBuscar({super.key, required this.estado});
   final EstadoApp estado;
@@ -43,7 +48,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
   AmbitoBusqueda _ambito = AmbitoBusqueda.todo;
   int? _unidad;
   int _que = 0;
-  int _limite = 1000;
+  late int _limite = limitesBuscar.contains(e.ajustes.limiteBuscar) ? e.ajustes.limiteBuscar : 1000;
   String _unidadTamano = 'MB';
   final Set<String> _categorias = {};
 
@@ -244,7 +249,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
       _max.text = b.tamanoMax;
       _unidadTamano = b.unidadTamano;
       _que = b.que;
-      _limite = const [200, 1000, 5000, 20000].contains(b.limite) ? b.limite : 1000;
+      _limite = limitesBuscar.contains(b.limite) ? b.limite : 1000;
       _categorias
         ..clear()
         ..addAll(b.categorias.where(categorias.containsKey));
@@ -452,6 +457,13 @@ class _VistaBuscarState extends State<VistaBuscar> {
     if (v == null || v < 0) return null;
     const f = {'KB': 1000, 'MB': 1000000, 'GB': 1000000000}; // decimales, como en pantalla e informes
     return (v * f[_unidadTamano]!).round();
+  }
+
+  void _ponerLimite(int n) {
+    setState(() => _limite = n);
+    e.ajustes
+      ..limiteBuscar = n
+      ..guardar();
   }
 
   Future<void> _buscar() async {
@@ -703,13 +715,11 @@ class _VistaBuscarState extends State<VistaBuscar> {
               const SizedBox(width: 8),
               DropdownButton<int>(
                 value: _limite,
-                items: const [
-                  DropdownMenuItem(value: 200, child: Text('200')),
-                  DropdownMenuItem(value: 1000, child: Text('1.000')),
-                  DropdownMenuItem(value: 5000, child: Text('5.000')),
-                  DropdownMenuItem(value: 20000, child: Text('20.000')),
+                items: [
+                  for (final n in limitesBuscar)
+                    DropdownMenuItem(value: n, child: Text(n == limiteTodos ? 'Todos' : miles(n))),
                 ],
-                onChanged: (v) => setState(() => _limite = v ?? 1000),
+                onChanged: (v) => _ponerLimite(v ?? 1000),
               ),
               const Text(' resultados'),
             ],
@@ -787,13 +797,33 @@ class _VistaBuscarState extends State<VistaBuscar> {
             padding: const EdgeInsets.all(12),
             child: BarraAdaptable(
               ocultable: e.resultados == null,
-              principal: Text(
-                e.resultados == null
-                    ? 'Sin tildes ni mayúsculas: «cancion» encuentra «Canción».'
-                    : e.resultados!.length >= _limite
-                    ? 'Se muestran los ${miles(_limite)} primeros resultados; afina la búsqueda para ver otros.'
-                    : cuenta(e.resultados!.length, 'resultado', 'resultados'),
-                style: TextStyle(color: cs.onSurfaceVariant),
+              principal: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [
+                  Text(
+                    e.resultados == null
+                        ? 'Sin tildes ni mayúsculas: «cancion» encuentra «Canción».'
+                        : e.resultados!.length < _limite
+                        ? cuenta(e.resultados!.length, 'resultado', 'resultados')
+                        : _limite == limiteTodos
+                        ? 'Hay más de ${miles(limiteTodos)} resultados: se muestran los ${miles(limiteTodos)} '
+                              'primeros. Afina la búsqueda para ver otros.'
+                        : 'Se muestran los ${miles(_limite)} primeros resultados.',
+                    style: TextStyle(color: cs.onSurfaceVariant),
+                  ),
+                  // Como CD Bank: verlos todos de una vez (n265). Se recuerda para las siguientes búsquedas.
+                  if (e.resultados != null && e.resultados!.length >= _limite && _limite != limiteTodos)
+                    TextButton.icon(
+                      key: const ValueKey('ver-todos'),
+                      onPressed: () {
+                        _ponerLimite(limiteTodos);
+                        _buscar();
+                      },
+                      icon: const Icono(Icons.unfold_more),
+                      label: const Text('Ver todos'),
+                    ),
+                ],
               ),
               acciones: [
                 OutlinedButton.icon(
