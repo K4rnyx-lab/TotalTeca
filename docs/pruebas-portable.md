@@ -1230,8 +1230,9 @@ mayúsculas ni tildes; solo se aplica a los archivos (las carpetas no se filtran
 3. **Doble clic en la raya de «Nombre» del árbol**: a veces no ajusta (grabación del usuario: varios intentos hasta que
    funciona). Ampliar la zona de la raya (todo el alto del título y más ancha) y tolerar más movimiento entre los dos
    clics; revisarlo en todas las listas.
-4. **Ordenar por Nombre en la lista de un grupo**: con un subgrupo y una unidad no cambia nada (los subgrupos van
-   siempre primero). Pendiente de lo que decida el usuario.
+4. **Ordenar al revés se invierte todo, como el Explorador de Windows** (decidido por el usuario el 18/12/2026,
+   opción B): en orden normal, subgrupos y carpetas primero; al invertir el orden (segundo clic en el título), primero
+   las unidades o archivos (Z → A) y al final los subgrupos o carpetas (Z → A). En las listas de grupos y de carpetas.
 5. **Mover las ventanas arrastrándolas** (pedido por el usuario el 18/12/2026): Propiedades y las demás ventanas
    parecidas (diálogos) se pueden mover con el ratón, pulsando el botón izquierdo en su parte de arriba (título) y
    arrastrando, como en Windows y otros programas.
