@@ -3,6 +3,7 @@
 // de la pantalla (tabuladores y saltos de línea).
 import 'dart:io';
 
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -85,7 +86,7 @@ Future<void> exportarDiscosMB(
   if (discos.isEmpty) return;
   var elegido = _formatoDisco;
   var conCaratula = true;
-  final ok = await showDialog<bool>(
+  final ok = await mostrarDialogo<bool>(
     context: context,
     builder: (dc) => StatefulBuilder(
       builder: (dc, ponerEstado) {
@@ -222,7 +223,7 @@ Future<void> exportarTabla(
 }) async {
   var elegido = _formatoTabla;
   var conImagen = true;
-  final ok = await showDialog<bool>(
+  final ok = await mostrarDialogo<bool>(
     context: context,
     builder: (dc) => StatefulBuilder(
       builder: (dc, ponerEstado) {

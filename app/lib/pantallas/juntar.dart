@@ -1,6 +1,7 @@
 // TotalTeca 2026 – «Juntar» dos unidades: el contenido de una pasa a otra (las carpetas con el
 // mismo nombre se juntan y, de un archivo repetido, se queda el más reciente).
 
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
@@ -53,7 +54,7 @@ Future<void> juntarConOtra(BuildContext context, EstadoApp e, Unidad u) async {
     await mostrarError(context, 'No hay otra unidad en los catálogos abiertos con la que juntarla.');
     return;
   }
-  final r = await showDialog<DestinoJuntar>(
+  final r = await mostrarDialogo<DestinoJuntar>(
     context: context,
     builder: (d) => DialogoJuntar(estado: e, origen: origen, unidad: u),
   );

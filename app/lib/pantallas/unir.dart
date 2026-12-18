@@ -1,5 +1,6 @@
 // TotalTeca 2026 – unir catálogos: juntar en uno (nuevo o uno de ellos) varios catálogos abiertos,
 // cada uno como un grupo o juntando sus grupos. Los de origen no cambian.
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -25,7 +26,7 @@ Future<void> unirCatalogos(BuildContext context, EstadoApp e) async {
   SesionCatalogo? destino; // null = uno nuevo
   var comoGrupos = true;
   var cerrarOrigen = false;
-  final ok = await showDialog<bool>(
+  final ok = await mostrarDialogo<bool>(
     context: context,
     builder: (d) => StatefulBuilder(
       builder: (d, set) {

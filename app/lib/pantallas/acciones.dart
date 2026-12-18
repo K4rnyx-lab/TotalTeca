@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -30,7 +31,7 @@ const _tiposCatalogo = [
 ];
 const tipoCba = XTypeGroup(label: 'Catálogos de CD Bank (*.cba)', extensions: ['cba']);
 
-Future<void> mostrarError(BuildContext context, Object e) => showDialog<void>(
+Future<void> mostrarError(BuildContext context, Object e) => mostrarDialogo<void>(
   context: context,
   builder: (c) => AlertDialog(
     scrollable: true,
@@ -48,7 +49,7 @@ Future<bool> confirmar(
   String si = 'Sí',
   String no = 'Cancelar',
 }) async =>
-    await showDialog<bool>(
+    await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
         scrollable: true,
@@ -136,7 +137,7 @@ Future<bool> puedeCerrarCatalogo(BuildContext context, EstadoApp estado, [Sesion
     await mostrarError(context, 'Espera a que termine «${estado.tarea}».');
     return false;
   }
-  final r = await showDialog<String>(
+  final r = await mostrarDialogo<String>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
@@ -261,7 +262,7 @@ Future<bool> antesDeAbrirOtro(
   var modo = estado.ajustes.alAbrirOtro;
   if (modo == 'preguntar') {
     var recordar = false;
-    final r = await showDialog<String>(
+    final r = await mostrarDialogo<String>(
       context: context,
       builder: (d) => StatefulBuilder(
         builder: (d, set) => AlertDialog(
@@ -468,7 +469,7 @@ Future<bool> guardarCopiaConFecha(BuildContext context, EstadoApp estado, [Sesio
 /// Al arrancar (hasta marcar «No volver a mostrar»): cómo conservar los catálogos tal como están.
 Future<void> avisoConservarOriginales(BuildContext context, EstadoApp estado) async {
   var noMostrar = false;
-  await showDialog<void>(
+  await mostrarDialogo<void>(
     context: context,
     builder: (d) => StatefulBuilder(
       builder: (d, ponerEstado) => AlertDialog(
@@ -563,7 +564,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
   // Lo normal es convertirlo en un catálogo nuevo de TotalTeca; también se puede añadir al abierto.
   var nuevo = true;
   if (estado.catalogo != null) {
-    final donde = await showDialog<bool>(
+    final donde = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
@@ -598,7 +599,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
     // Si ya existe un catálogo con ese nombre (por ejemplo, de importar antes el mismo .cba),
     // importar en él duplicaría todo: se pregunta qué hacer.
     if (File(destino).existsSync()) {
-      final que = await showDialog<String>(
+      final que = await mostrarDialogo<String>(
         context: context,
         builder: (d) => AlertDialog(
           scrollable: true,
@@ -693,7 +694,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
   estado.recargar();
   if (!ok || !context.mounted) return;
   final res = r!;
-  await showDialog<void>(
+  await mostrarDialogo<void>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
@@ -726,7 +727,7 @@ Future<void> nuevoGrupo(BuildContext context, EstadoApp estado) async {
   final sel = estado.seleccion;
   final padre = sel is NodoGrupo ? estado.grupo(sel.id) : null;
   final ctl = TextEditingController();
-  final nombre = await showDialog<String>(
+  final nombre = await mostrarDialogo<String>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
@@ -770,7 +771,7 @@ Future<bool> anadirUnidad(BuildContext context, EstadoApp estado, [String? rutaD
   }
   if (!context.mounted) return false;
   final sel = estado.seleccion;
-  final eleccion = await showDialog<_EleccionLectura>(
+  final eleccion = await mostrarDialogo<_EleccionLectura>(
     context: context,
     builder: (d) =>
         _DialogoLectura(estado: estado, ruta: ruta, plan: plan!, grupoInicial: sel is NodoGrupo ? sel.id : null),
@@ -873,7 +874,7 @@ Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? u
     return false;
   }
   if (!context.mounted) return false;
-  final eleccion = await showDialog<_EleccionLectura>(
+  final eleccion = await mostrarDialogo<_EleccionLectura>(
     context: context,
     builder: (d) => _DialogoLectura(estado: estado, ruta: rutaFinal, plan: plan!, actualizar: u),
   );

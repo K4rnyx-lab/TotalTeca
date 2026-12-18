@@ -2,6 +2,7 @@
 // de un grupo, de una unidad o de una carpeta o archivo.
 import 'dart:io';
 
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -284,7 +285,7 @@ Future<void> _dialogo(
   Widget? extra,
   ({String id, String nombre, EstadoApp e})? caratula,
   ({DiscoMB disco, EstadoApp e})? exportar,
-}) => showDialog<void>(
+}) => mostrarDialogo<void>(
   context: context,
   builder: (d) {
     final cs = Theme.of(d).colorScheme;

@@ -1,6 +1,7 @@
 // TotalTeca 2026 – «Comparar con lo catalogado»: lee una unidad conectada (o solo sus carpetas
 // elegidas) sin cambiar el catálogo y enseña qué hay nuevo, qué ya no está y qué ha cambiado
 // (tamaño o fecha), con filtros. Al final, «Actualizar la unidad» hace la lectura de verdad.
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
@@ -39,7 +40,7 @@ Future<void> compararUnidad(BuildContext context, EstadoApp e, {Unidad? unidad, 
     return;
   }
   if (!context.mounted) return;
-  final actualizar = await showDialog<bool>(
+  final actualizar = await mostrarDialogo<bool>(
     context: context,
     builder: (_) => DialogoComparacion(estado: e, comparacion: r),
   );

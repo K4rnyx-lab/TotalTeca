@@ -2,6 +2,7 @@
 // el orden (se suelta en el borde de otra fila del mismo nivel, y el orden pasa a «Manual»); con Mayús pulsada
 // al soltar se mueven grupos y unidades a otro grupo, o se copian o mueven unidades y carpetas a otro catálogo
 // abierto. Mover o copiar pide confirmación DESPUÉS de soltar; ordenar, no.
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
@@ -165,7 +166,7 @@ Future<void> soltar(
           ? (await confirmar(context, 'Mover unidad', '¿Mover «${o.texto}» ${alDestino(donde)}?$otros', si: 'Mover')
                 ? true
                 : null)
-          : await showDialog<bool>(
+          : await mostrarDialogo<bool>(
               context: context,
               builder: (d) => AlertDialog(
                 scrollable: true,
@@ -253,7 +254,7 @@ Future<void> _copiarOMover(
   final donde = mismo ? nombreDestino(s, destino) : '${nombreDestino(s, destino)} del catálogo «${dc.nombre}»';
   final r =
       decidido ??
-      await showDialog<bool>(
+      await mostrarDialogo<bool>(
         context: context,
         builder: (d) => AlertDialog(
           scrollable: true,
@@ -365,7 +366,7 @@ Future<({String nombre, Unidad? juntarCon})?> nombreSinChoque(
   final libre = nombreLibreUnidad(dc, grupo, nombre);
   if (libre == nombre) return (nombre: nombre, juntarCon: null);
   final existente = juntar ? unidadConNombre(dc, grupo, nombre, salvo: salvo) : null;
-  final r = await showDialog<String>(
+  final r = await mostrarDialogo<String>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
@@ -401,7 +402,7 @@ Future<void> _copiarGrupo(BuildContext context, EstadoApp e, Arrastre o, SesionC
   final dentro = grupoDestino(destino);
   final donde = '${nombreDestino(s, destino)} del catálogo «${dc.nombre}»';
   final unidades = o.sesion.unidadesDeGrupo(g.id, conSubgrupos: true).length;
-  final mover = await showDialog<bool>(
+  final mover = await mostrarDialogo<bool>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
@@ -427,7 +428,7 @@ Future<void> _copiarGrupo(BuildContext context, EstadoApp e, Arrastre o, SesionC
       n++;
     }
     final otro = '${g.nombre} ($n)';
-    final r = await showDialog<String>(
+    final r = await mostrarDialogo<String>(
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,

@@ -7,6 +7,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -148,7 +149,7 @@ Future<bool> _cambiar(BuildContext context, EstadoApp e, void Function(Catalogo 
 Future<void> prestarUnidad(BuildContext context, EstadoApp e, {Unidad? unidad}) async {
   final c = e.catalogo;
   if (c == null) return;
-  final hecho = await showDialog<bool>(
+  final hecho = await mostrarDialogo<bool>(
     context: context,
     builder: (_) => _DialogoPrestar(estado: e, unidad: unidad),
   );
@@ -174,7 +175,7 @@ Future<void> devolverUnidad(BuildContext context, EstadoApp e, Unidad u) async {
 /// Marca como devuelto [x], preguntando la fecha (hoy, por defecto).
 Future<void> devolverPrestamo(BuildContext context, EstadoApp e, Prestamo x) async {
   final fecha = TextEditingController(text: fechaCorta(hoyIso()));
-  final ok = await showDialog<bool>(
+  final ok = await mostrarDialogo<bool>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
@@ -333,7 +334,7 @@ Future<List<String>?> _pedirDosCampos(
 }) {
   final campos = [primero, segundo, ?tercero];
   final ctl = [for (final c in campos) TextEditingController(text: c.$2)];
-  return showDialog<List<String>>(
+  return mostrarDialogo<List<String>>(
     context: context,
     builder: (d) {
       void aceptar() {
@@ -571,7 +572,7 @@ Future<void> _editarPrestamo(BuildContext context, EstadoApp e, Prestamo x) asyn
   final fecha = TextEditingController(text: fechaCorta(x.devolverEl));
   final notas = TextEditingController(text: x.notas);
   var meLo = x.meLoPrestaron;
-  final ok = await showDialog<bool>(
+  final ok = await mostrarDialogo<bool>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
@@ -649,7 +650,7 @@ Future<void> exportarPrestamos(BuildContext context, EstadoApp e, String formato
   e.ajustes.carpetaInformes = p.dirname(ruta);
   e.ajustes.guardar();
   if (!context.mounted) return;
-  await showDialog<void>(
+  await mostrarDialogo<void>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
@@ -702,7 +703,7 @@ Future<void> importarPrestamos(BuildContext context, EstadoApp e, [String? archi
     return;
   }
   if (!context.mounted) return;
-  final ok = await showDialog<bool>(
+  final ok = await mostrarDialogo<bool>(
     context: context,
     builder: (_) => DialogoImportarPrestamos(estado: e, archivo: f, plan: plan),
   );
@@ -1192,7 +1193,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
       for (final u in e.unidades)
         if (u.ubicacionId == x.id) u.id,
     };
-    final elegidas = await showDialog<Set<int>>(
+    final elegidas = await mostrarDialogo<Set<int>>(
       context: context,
       builder: (_) => _DialogoElegirUnidades(estado: e, ubicacion: x, marcadas: antes),
     );

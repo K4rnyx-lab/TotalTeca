@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:image/image.dart' as img;
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -78,7 +79,7 @@ Future<void> guardarCaratula(BuildContext context, EstadoApp e, String idEdicion
   // Las opciones de la última vez.
   var tamano = tamanosCaratula.any((x) => x.$1 == e.ajustes.caratulaTamano) ? e.ajustes.caratulaTamano : '1200';
   var formato = e.ajustes.caratulaFormato == 'png' ? 'png' : 'jpg';
-  final ok = await showDialog<bool>(
+  final ok = await mostrarDialogo<bool>(
     context: context,
     builder: (d) => StatefulBuilder(
       builder: (d, ponerEstado) => AlertDialog(
@@ -172,7 +173,7 @@ Future<void> guardarCaratula(BuildContext context, EstadoApp e, String idEdicion
       ..showSnackBar(SnackBar(content: Text('Carátula guardada en «$ruta».')));
   } catch (err) {
     if (!context.mounted) return;
-    await showDialog<void>(
+    await mostrarDialogo<void>(
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('No se ha podido guardar la carátula'),

@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -206,7 +207,7 @@ Future<void> abrirColeccion(BuildContext context, EstadoApp estado, [String? rut
 /// Algunos catálogos de la colección no están: se dice cuáles y se ofrece quitarlos de ella.
 Future<void> _avisarQueFaltan(BuildContext context, EstadoApp estado, String coleccion, List<String> faltan) async {
   final uno = faltan.length == 1;
-  final quitar = await showDialog<bool>(
+  final quitar = await mostrarDialogo<bool>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,

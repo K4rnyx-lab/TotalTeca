@@ -4,6 +4,7 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -543,7 +544,7 @@ Future<String?> _pedirNombre(BuildContext context, String titulo, String actual)
   // Al cambiar el nombre de un archivo, se selecciona sin la extensión, como en Windows.
   final punto = actual.lastIndexOf('.');
   ctl.selection = TextSelection(baseOffset: 0, extentOffset: punto > 0 ? punto : actual.length);
-  return showDialog<String>(
+  return mostrarDialogo<String>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
@@ -681,7 +682,7 @@ Future<(int?,)?> _elegirGrupo(
   }
 
   anadir(null, 0);
-  return showDialog<(int?,)>(
+  return mostrarDialogo<(int?,)>(
     context: context,
     builder: (d) {
       final cs = Theme.of(d).colorScheme;
@@ -776,7 +777,7 @@ Future<T?> _confirmarEliminar<T>(
   required T Function() valor,
   String boton = 'Eliminar',
 }) {
-  return showDialog<T>(
+  return mostrarDialogo<T>(
     context: context,
     builder: (d) {
       final cs = Theme.of(d).colorScheme;
@@ -1015,7 +1016,7 @@ Future<void> eliminarArchivoCatalogo(BuildContext context, EstadoApp e) async {
   final ruta = c.ruta;
   final existe = File(ruta).existsSync();
   final cs = Theme.of(context).colorScheme;
-  final uno = await showDialog<bool>(
+  final uno = await mostrarDialogo<bool>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
@@ -1106,7 +1107,7 @@ Future<void> editarNotasEntrada(BuildContext context, EstadoApp e, Entrada x) as
   if (c == null) return;
   final comentario = TextEditingController(text: x.comentario);
   final alias = TextEditingController(text: x.nombresAlternativos.split('; ').where((n) => n.isNotEmpty).join('\n'));
-  final ok = await showDialog<bool>(
+  final ok = await mostrarDialogo<bool>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,

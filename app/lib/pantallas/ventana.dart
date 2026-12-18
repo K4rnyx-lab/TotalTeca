@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 import '../estado.dart';
 import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
+import '../util/musicbrainz.dart' show esperaMB;
 import '../util/antiguedad.dart';
 import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
@@ -1279,6 +1280,7 @@ class _BarraEstadoState extends State<_BarraEstado> {
                   liveRegion: true,
                   child: Text(
                     '${e.tarea}  ${dosCifras(transcurrido.inMinutes)}:${dosCifras(transcurrido.inSeconds % 60)}'
+                    '${esperaMB.value.isEmpty ? '' : ' · ${esperaMB.value}'}'
                     '${e.tareaDeLectura && Catalogo.leidos() > 0 ? ' · ${cuenta(Catalogo.leidos(), e.unidadesDeLectura.$1, e.unidadesDeLectura.$2)}' : ''}',
                     overflow: TextOverflow.ellipsis,
                   ),

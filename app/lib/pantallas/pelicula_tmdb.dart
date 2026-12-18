@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -44,7 +45,7 @@ Future<void> buscarPeliculaTmdb(
   // Unidad: su nombre en el catálogo (al añadir un disco se propone su etiqueta, y si ya se cambió, mejor ese).
   final nombre = entrada?.nombre ?? unidad?.nombre ?? etiqueta;
   final usar = consultaDeNombre(nombre, esArchivo: entrada != null && !entrada.esCarpeta);
-  await showDialog<void>(
+  await mostrarDialogo<void>(
     context: context,
     builder: (_) => DialogoPeliculaTmdb(estado: e, titulo: usar.titulo, anio: usar.anio),
   );
@@ -53,7 +54,7 @@ Future<void> buscarPeliculaTmdb(
 /// Pide la clave de TMDb (con la guía para conseguirla) y la guarda en los ajustes. true si se guardó una.
 Future<bool> pedirClaveTmdb(BuildContext context, EstadoApp e, {String motivo = ''}) async {
   final ctl = TextEditingController(text: e.ajustes.tmdbToken);
-  final r = await showDialog<String>(
+  final r = await mostrarDialogo<String>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,

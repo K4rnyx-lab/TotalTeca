@@ -12,6 +12,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -76,7 +77,7 @@ Future<void> buscarDiscoMusicBrainzRapido(BuildContext context, EstadoApp estado
 
 /// La ventana «Consulta rápida»: elegir qué consultar. Desde la tarjeta de Inicio y el botón «Rápido».
 Future<void> consultaRapida(BuildContext context, EstadoApp estado) async {
-  final a = await showDialog<AccionRapida>(
+  final a = await mostrarDialogo<AccionRapida>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
@@ -215,7 +216,7 @@ Future<SesionCatalogo> consultarUno(EstadoApp estado, String ruta) async {
 /// Con [discos], la ventana empieza con los discos del lector marcados; con [marcar], solo esa unidad (desde
 /// el aviso de unidad conectada o disco metido).
 Future<void> leerVariasRapido(BuildContext context, EstadoApp estado, {required bool discos, String? marcar}) async {
-  final eleccion = await showDialog<_LecturaRapida>(
+  final eleccion = await mostrarDialogo<_LecturaRapida>(
     context: context,
     builder: (d) => _DialogoLeerVarias(estado: estado, discos: discos, marcar: marcar),
   );
@@ -320,7 +321,7 @@ String nombreSinEtiqueta(String raiz) {
 }
 
 /// Elegir entre varias ediciones de MusicBrainz del mismo disco. null = ninguna (sin sus datos).
-Future<DiscoMB?> elegirEdicionMB(BuildContext context, List<DiscoMB> discos) => showDialog<DiscoMB>(
+Future<DiscoMB?> elegirEdicionMB(BuildContext context, List<DiscoMB> discos) => mostrarDialogo<DiscoMB>(
   context: context,
   builder: (d) => AlertDialog(
     scrollable: true,
@@ -612,7 +613,7 @@ Future<bool> pasarACatalogo(BuildContext context, EstadoApp estado) async {
     return false;
   }
   final destino = Destino(estado, sinActual: true);
-  final ok = await showDialog<bool>(
+  final ok = await mostrarDialogo<bool>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
@@ -716,7 +717,7 @@ Future<bool> puedeCerrarRapida(BuildContext context, EstadoApp estado, SesionCat
       await mostrarError(context, 'Espera a que termine «${estado.tarea}».');
       return false;
     }
-    final r = await showDialog<String>(
+    final r = await mostrarDialogo<String>(
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
@@ -856,7 +857,7 @@ Future<void> datosDiscoDelLector(BuildContext context, EstadoApp estado, String 
   );
   if (!ctx.mounted) return;
   if (r.discos.isEmpty) {
-    final aMano = await showDialog<bool>(
+    final aMano = await mostrarDialogo<bool>(
       context: ctx,
       builder: (d) => AlertDialog(
         icon: const Icono(Icons.album_outlined),
@@ -906,7 +907,7 @@ Future<void> datosDiscoCatalogado(BuildContext context, EstadoApp estado, Unidad
   if (carpeta != null) pistas = estado.contenido(u.id, carpeta.id);
   final id = pistas.map((x) => x.multimedia.idMusicBrainz).where((x) => x.isNotEmpty).firstOrNull;
   if (id == null) {
-    await showDialog<void>(
+    await mostrarDialogo<void>(
       context: ctx,
       builder: (d) => AlertDialog(
         icon: const Icono(Icons.album_outlined),

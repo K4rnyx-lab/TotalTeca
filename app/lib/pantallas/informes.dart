@@ -6,6 +6,7 @@ import 'divisor.dart';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -151,7 +152,7 @@ Future<void> avisarInformeCreado(BuildContext context, EstadoApp e, String ruta,
   }
   if (!context.mounted) return;
   // Se queda a la vista hasta que la cierres (antes era un aviso que se iba solo).
-  await showDialog<void>(
+  await mostrarDialogo<void>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,

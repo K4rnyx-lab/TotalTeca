@@ -7,6 +7,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -353,7 +354,7 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
   final destino = Destino(e);
   final nombre = TextEditingController(text: carpeta?.nombre ?? u.nombre);
   var quitarOrigen = mover; // se puede cambiar en el cuadro: mover = copiar y quitar del origen
-  final ok = await showDialog<bool>(
+  final ok = await mostrarDialogo<bool>(
     context: context,
     builder: (dlg) => StatefulBuilder(
       builder: (dlg, setD) => AlertDialog(
@@ -485,7 +486,7 @@ Future<void> copiarOMoverVarias(
   if (c == null || e.tarea != null || us.isEmpty) return;
   final destino = Destino(e);
   var quitarOrigen = false;
-  final ok = await showDialog<bool>(
+  final ok = await mostrarDialogo<bool>(
     context: context,
     builder: (dlg) => StatefulBuilder(
       builder: (dlg, setD) => AlertDialog(

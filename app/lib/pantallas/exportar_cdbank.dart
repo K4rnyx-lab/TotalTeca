@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -48,7 +49,7 @@ Future<void> exportarACdBank(BuildContext context, EstadoApp estado) async {
   for (final o in origenes) {
     if (activo != null && p.equals(o.ruta, activo)) o.marcado = true;
   }
-  final eleccion = await showDialog<_Eleccion>(
+  final eleccion = await mostrarDialogo<_Eleccion>(
     context: context,
     builder: (d) => _DialogoElegir(origenes: origenes),
   );
@@ -125,7 +126,7 @@ Future<void> exportarACdBank(BuildContext context, EstadoApp estado) async {
     }
   }
   if (!context.mounted) return;
-  await showDialog<void>(
+  await mostrarDialogo<void>(
     context: context,
     builder: (d) => _DialogoResultado(estado: estado, hechos: hechos, fallos: fallos, cancelado: cancelado),
   );
@@ -369,7 +370,7 @@ class _DialogoResultado extends StatelessWidget {
 /// Los nombres y textos que cambian al pasar a CD Bank (letras que no tiene, que salen como «?», o recortados):
 /// dónde están, cómo están en TotalTeca y cómo quedan, para poder renombrarlos si se quiere.
 Future<void> verCambiosCdBank(BuildContext context, EstadoApp estado, String archivo, ResultadoExportacionCdBank r) =>
-    showDialog<void>(
+    mostrarDialogo<void>(
       context: context,
       builder: (d) => _DialogoCambios(estado: estado, archivo: archivo, r: r),
     );

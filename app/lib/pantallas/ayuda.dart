@@ -2,6 +2,7 @@
 // pantalla en la que estás). El texto está en assets/ayuda/*.md, el mismo del manual en PDF.
 import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/services.dart';
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../ayuda/texto_ayuda.dart';
@@ -47,7 +48,7 @@ Future<void> mostrarAyudaCompleta(
 }) async {
   final temas = await cargarTemasAyuda();
   if (!context.mounted) return;
-  await showDialog<void>(
+  await mostrarDialogo<void>(
     context: context,
     builder: (_) => VentanaAyuda(temas: temas, inicial: tema, ajustes: ajustes, verTutorial: verTutorial),
   );

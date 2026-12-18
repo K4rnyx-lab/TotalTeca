@@ -2,6 +2,7 @@
 // conectado ahora, si ya está en el catálogo, y los botones Añadir, Actualizar y Expulsar.
 import 'dart:io';
 
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -576,7 +577,7 @@ Future<void> mostrarMenuUnidadConectada(BuildContext context, EstadoApp estado, 
 }
 
 /// «Propiedades del disco»: lo mismo que sale al pasar el ratón, en una ventana.
-Future<void> _propiedades(BuildContext context, String titulo, List<String> lineas) => showDialog<void>(
+Future<void> _propiedades(BuildContext context, String titulo, List<String> lineas) => mostrarDialogo<void>(
   context: Navigator.of(context, rootNavigator: true).context,
   builder: (d) => AlertDialog(
     scrollable: true,
@@ -600,7 +601,7 @@ Future<void> _anadirEnCatalogo(BuildContext context, EstadoApp estado, String ra
     final recientes = estado.ajustes.recientes.where((r) => File(r).existsSync()).toList();
     String? elegido;
     if (recientes.isNotEmpty) {
-      elegido = await showDialog<String>(
+      elegido = await mostrarDialogo<String>(
         context: ctx,
         builder: (d) => SimpleDialog(
           title: const Text('¿En qué catálogo la añado?'),

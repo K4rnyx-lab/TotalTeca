@@ -4,6 +4,7 @@
 // Solo cambian el catálogo (que queda «sin guardar», como con las demás ediciones).
 import 'dart:async';
 
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
@@ -280,7 +281,7 @@ Future<({String nombre, int color})?> _dialogoEtiqueta(
   final ctl = TextEditingController(text: nombre)
     ..selection = TextSelection(baseOffset: 0, extentOffset: nombre.length);
   var elegido = color;
-  return showDialog<({String nombre, int color})>(
+  return mostrarDialogo<({String nombre, int color})>(
     context: context,
     builder: (d) => StatefulBuilder(
       builder: (d, set) {
@@ -355,7 +356,7 @@ Future<({String nombre, int color})?> _dialogoEtiqueta(
 Future<void> gestionarEtiquetas(BuildContext context, EstadoApp e) async {
   final c = e.catalogo;
   if (c == null) return;
-  await showDialog<void>(
+  await mostrarDialogo<void>(
     context: context,
     builder: (d) => StatefulBuilder(
       builder: (d, set) {

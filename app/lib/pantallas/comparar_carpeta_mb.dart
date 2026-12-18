@@ -2,6 +2,7 @@
 // (pedido por el usuario el 16/12/2026): la búsqueda sale del nombre de la carpeta («Artista - Álbum - Año»),
 // se elige la edición y se ponen lado a lado sus pistas y los archivos de la carpeta. Solo consulta: no cambia
 // ni los archivos ni el catálogo (escribir las etiquetas será del módulo de Etiquetado de la Multimedia Suite).
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
@@ -79,7 +80,7 @@ Future<void> buscarDiscoDeCarpeta(BuildContext context, EstadoApp estado, Entrad
   final c = estado.catalogo;
   if (c == null) return;
   final archivos = archivosAudioDe(c, carpeta);
-  await showDialog<void>(
+  await mostrarDialogo<void>(
     context: context,
     builder: (_) =>
         DialogoDiscoMusicBrainz(catalogo: c, estado: estado, carpeta: carpetaParaBuscar(c, carpeta, archivos)),
@@ -154,7 +155,7 @@ Future<void> mostrarComparacionCarpeta(
   CarpetaMB carpeta,
   List<DiscoMB> discos, {
   String caratula = '',
-}) => showDialog<void>(
+}) => mostrarDialogo<void>(
   context: context,
   builder: (_) => _DialogoComparacion(estado: estado, carpeta: carpeta, discos: discos),
 );

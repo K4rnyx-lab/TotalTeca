@@ -3,6 +3,7 @@
 // discos, cuáles) y se añade como unidad de CD de audio con sus pistas, duraciones y datos (título,
 // artista, álbum, año, género, edición de MusicBrainz y código de barras), igual que al leer el CD.
 // La unidad no tiene número de serie: para actualizarla o compararla hay que meter el CD y elegir el lector.
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
@@ -33,7 +34,7 @@ Future<int?> anadirDiscoMusicBrainz(BuildContext context, EstadoApp estado, {Cat
     ).showSnackBar(const SnackBar(content: Text('Abre o crea primero el catálogo en el que quieres añadir el disco.')));
     return null;
   }
-  final e = await showDialog<EleccionDiscoMB>(
+  final e = await mostrarDialogo<EleccionDiscoMB>(
     context: context,
     builder: (_) => DialogoDiscoMusicBrainz(catalogo: c, grupo: grupo, estado: estado),
   );
@@ -206,14 +207,23 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     }
   }
 
-  /// Con una carpeta, primero las ediciones de su año y con tantas pistas como archivos tiene (el resto, en el
-  /// orden de MusicBrainz).
-  List<EdicionMB> _ordenCarpeta(List<EdicionMB> l) {
+  /// El año buscado: el escrito junto al artista o el álbum («(1975) - Queen») o, si no, el de la carpeta.
+  String get _anioBuscado {
+    final escrito = anioEscrito(_artista.text);
+    if (escrito.isNotEmpty) return escrito;
+    final enAlbum = anioEscrito(_album.text);
+    return enAlbum.isNotEmpty ? enAlbum : _anioCarpeta;
+  }
+
+  /// Primero las ediciones del año buscado y, con una carpeta, con tantas pistas como archivos tiene (el resto,
+  /// en el orden de MusicBrainz). El año escrito a mano también ordena (aceptado por el usuario el 18/12/2026).
+  List<EdicionMB> _ordenar(List<EdicionMB> l) {
     final c = widget.carpeta;
-    if (c == null) return l;
+    final anio = _porCodigo ? '' : _anioBuscado;
+    if (c == null && anio.isEmpty) return l;
     int puntos(EdicionMB e) =>
-        (_anioCarpeta.isNotEmpty && e.fecha.startsWith(_anioCarpeta) ? 2 : 0) +
-        (e.pistas > 0 && e.pistas == c.archivos.length ? 1 : 0);
+        (anio.isNotEmpty && e.fecha.startsWith(anio) ? 2 : 0) +
+        (c != null && e.pistas > 0 && e.pistas == c.archivos.length ? 1 : 0);
     final n = [for (var i = 0; i < l.length; i++) (i, l[i])];
     n.sort((a, b) {
       final d = puntos(b.$2) - puntos(a.$2);
@@ -259,9 +269,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     if (!mounted || n != _peticion) return;
     setState(() {
       _buscando = false;
-      _busqueda = widget.carpeta == null
-          ? r
-          : BusquedaMB(_ordenCarpeta(r.ediciones), total: r.total, problema: r.problema);
+      _busqueda = BusquedaMB(_ordenar(r.ediciones), total: r.total, problema: r.problema);
       _elegida = r.ediciones.isEmpty ? null : 0;
     });
   }
@@ -542,9 +550,10 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
         ],
       ),
       const SizedBox(height: 8),
-      if (_buscando)
-        const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: LinearProgressIndicator())
-      else if (b != null && b.problema.isNotEmpty)
+      if (_buscando) ...[
+        const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: LinearProgressIndicator()),
+        const AvisoEsperaMB(),
+      ] else if (b != null && b.problema.isNotEmpty)
         Text(b.problema, style: TextStyle(color: b.ediciones.isEmpty && b.total == 0 ? cs.error : null))
       else if (b != null)
         Text(
@@ -643,7 +652,12 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
       return const Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [CircularProgressIndicator(), SizedBox(height: 10), Text('Pidiendo las pistas a MusicBrainz…')],
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 10),
+            Text('Pidiendo las pistas a MusicBrainz…'),
+            AvisoEsperaMB(),
+          ],
         ),
       );
     }
@@ -914,7 +928,7 @@ Future<RespuestaDatosMB> verDatosDiscoMB(
     ('Código de barras', d.codigoBarras),
     ('Pistas', '${d.pistas.length} (${duracionLegible(d.pistas.fold<int>(0, (t, p) => t + p.ms))})'),
   ].where((x) => x.$2.isNotEmpty);
-  final r = await showDialog<RespuestaDatosMB>(
+  final r = await mostrarDialogo<RespuestaDatosMB>(
     context: context,
     builder: (dc) => AlertDialog(
       scrollable: true,
@@ -1016,3 +1030,24 @@ Widget _filaPista(PistaMB p, DiscoMB d) => Padding(
 /// Hueco a la derecha de las listas con barra de desplazamiento, para que la barra no tape la flecha de los
 /// desplegables ni las duraciones (visto por el usuario el 15/12/2026).
 const _sitioBarra = EdgeInsets.only(right: 16);
+
+/// Lo que pasa mientras se espera a MusicBrainz (reintentos con cuenta atrás), bajo la barra de progreso; nada
+/// si no hay nada especial.
+class AvisoEsperaMB extends StatelessWidget {
+  const AvisoEsperaMB({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<String>(
+    valueListenable: esperaMB,
+    builder: (context, texto, _) => texto.isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 4),
+            child: Text(
+              '$texto Puedes cerrar la ventana si no quieres esperar.',
+              key: const ValueKey('espera-mb'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+  );
+}

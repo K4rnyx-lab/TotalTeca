@@ -1,6 +1,7 @@
 // TotalTeca 2026 – elegir con casillas qué carpetas y archivos de una unidad se añaden al catálogo.
 import 'dart:io';
 
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -18,7 +19,7 @@ Future<SeleccionCarpetas?> elegirCarpetas(
   List<String> iniciales = const [],
   bool juntasInicial = true,
   bool permitirSeparadas = true,
-}) => showDialog<SeleccionCarpetas>(
+}) => mostrarDialogo<SeleccionCarpetas>(
   context: context,
   builder: (_) =>
       _DialogoCarpetas(raiz: raiz, iniciales: iniciales, juntas: juntasInicial, permitirSeparadas: permitirSeparadas),

@@ -3,6 +3,7 @@
 
 import 'divisor.dart';
 
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -280,7 +281,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
   Future<String?> _pedirNombre(String titulo, String actual, String boton) async {
     final ctl = TextEditingController(text: actual)
       ..selection = TextSelection(baseOffset: 0, extentOffset: actual.length);
-    final n = await showDialog<String>(
+    final n = await mostrarDialogo<String>(
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,

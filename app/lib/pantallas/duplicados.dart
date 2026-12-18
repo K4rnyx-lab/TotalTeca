@@ -7,6 +7,7 @@
 import 'divisor.dart';
 
 import 'package:flutter/services.dart';
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
@@ -203,7 +204,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     final r = b.resultado;
     final o = b.buscado;
     if (c == null || r == null || o == null) return;
-    final crear = await showDialog<bool>(
+    final crear = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => StatefulBuilder(
         builder: (d, ponerEstado) {

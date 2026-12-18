@@ -6,6 +6,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
+
 import '../nucleo/catalogo.dart';
 import 'formato.dart';
 
@@ -178,15 +180,40 @@ Future<RespuestaMB> _pedirUnaVez(Uri uri) async {
 }
 
 /// Esperas antes de cada reintento cuando MusicBrainz está muy ocupado (503) o pide ir más despacio
-/// (429), cosa que pasa a menudo (avisado por el usuario): se vuelve a pedir solo, sin molestar.
-List<Duration> esperasReintentoMB = const [Duration(seconds: 2), Duration(seconds: 4), Duration(seconds: 8)];
+/// (429), cosa que pasa a menudo (avisado por el usuario): se vuelve a pedir solo, sin molestar. Unos 30 s en
+/// total antes de rendirse (aceptado por el usuario el 18/12/2026); si contesta antes, se sigue en el acto.
+List<Duration> esperasReintentoMB = const [
+  Duration(seconds: 2),
+  Duration(seconds: 4),
+  Duration(seconds: 8),
+  Duration(seconds: 16),
+];
+
+/// Qué pasa mientras se espera a MusicBrainz («ocupado; reintento en 4 s…»); '' = nada especial. Las
+/// ventanas lo enseñan bajo su barra de progreso, para que no parezca que el programa se ha quedado colgado.
+final esperaMB = ValueNotifier<String>('');
 
 Future<RespuestaMB> _pedir(Uri uri) async {
   var r = await _pedirUnaVez(uri);
-  for (final espera in esperasReintentoMB) {
-    if (r.codigo != 503 && r.codigo != 429) break;
-    await Future<void>.delayed(espera);
-    r = await _pedirUnaVez(uri);
+  final n = esperasReintentoMB.length;
+  try {
+    for (var i = 0; i < n; i++) {
+      if (r.codigo != 503 && r.codigo != 429) break;
+      final espera = esperasReintentoMB[i];
+      // Cuenta atrás de segundo en segundo.
+      var queda = espera;
+      while (queda > Duration.zero) {
+        final s = (queda.inMilliseconds / 1000).ceil();
+        esperaMB.value = 'MusicBrainz está muy ocupado; reintento ${i + 1} de $n en $s s…';
+        final paso = queda < const Duration(seconds: 1) ? queda : const Duration(seconds: 1);
+        await Future<void>.delayed(paso);
+        queda -= paso;
+      }
+      esperaMB.value = 'MusicBrainz estaba muy ocupado; reintento ${i + 1} de $n…';
+      r = await _pedirUnaVez(uri);
+    }
+  } finally {
+    esperaMB.value = '';
   }
   return r;
 }
@@ -339,6 +366,15 @@ String sinAnio(String t) {
       .replaceFirst(RegExp(r'\s*(?:[-–—]\s*(?:19|20)\d\d|[\(\[](?:19|20)\d\d[\)\]])\s*$'), '')
       .trim();
   return r.isEmpty ? t.trim() : r;
+}
+
+/// El año pegado al principio o al final que quita [sinAnio] («(1975) - Queen» → «1975»); '' si no lleva.
+String anioEscrito(String t) {
+  final s = sinAnio(t);
+  if (s == t.trim()) return '';
+  final i = t.indexOf(s);
+  final fuera = i < 0 ? t : t.replaceRange(i, i + s.length, ' ');
+  return RegExp(r'(?:19|20)\d\d').firstMatch(fuera)?.group(0) ?? '';
 }
 
 /// El código de barras solo con sus cifras (sin espacios ni guiones), o '' si no tiene ninguna.

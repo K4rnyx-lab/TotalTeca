@@ -11,6 +11,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -168,7 +169,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
     final c = e.catalogo;
     if (c == null) return;
     var formato = s.formatoInformeEstadisticas;
-    final crear = await showDialog<bool>(
+    final crear = await mostrarDialogo<bool>(
       context: context,
       builder: (d) => StatefulBuilder(
         builder: (d, ponerEstado) => AlertDialog(
