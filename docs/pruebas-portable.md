@@ -1223,3 +1223,12 @@ mayúsculas ni tildes; solo se aplica a los archivos (las carpetas no se filtran
 
 1. **Propiedades sin desplazamiento** (unidad, carpeta, archivo): que todo se vea de un vistazo, sin barra; ajustar
    tamaños de los elementos y de las letras (filas más juntas, letra algo menor, notas más bajas…) para que quepa.
+2. **Menús de botón derecho de un vistazo** (aceptado por el usuario el 18/12/2026, puntos 1-4): filas compactas como
+   en Windows (unos 30-32 px, letra un punto menor, separadores más finos) en todos los menús; algo más anchos (que
+   «Eliminar unidad del catálogo…» quepa en una línea); quitar lo repetido («Crear informe de esta unidad…» y «Crear
+   informe de esto…»: dejar uno); si aun así no cabe, el menú se sigue desplazando.
+3. **Doble clic en la raya de «Nombre» del árbol**: a veces no ajusta (grabación del usuario: varios intentos hasta que
+   funciona). Ampliar la zona de la raya (todo el alto del título y más ancha) y tolerar más movimiento entre los dos
+   clics; revisarlo en todas las listas.
+4. **Ordenar por Nombre en la lista de un grupo**: con un subgrupo y una unidad no cambia nada (los subgrupos van
+   siempre primero). Pendiente de lo que decida el usuario.
