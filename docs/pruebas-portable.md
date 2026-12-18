@@ -1243,3 +1243,6 @@ mayúsculas ni tildes; solo se aplica a los archivos (las carpetas no se filtran
    (vista previa antes de cambiar nada, con confirmación; deshacer). Ojo: la importación de .cba convierte los bytes
    0x81, 0x8D, 0x8F, 0x90 y 0x9D en «�» y se pierde el dato: guardarlos como U+0081… (como Windows) para poder
    repararlos, y en los ya importados reconstruir lo más probable (Ì + � = tilde aguda combinada, etc.).
+8. **Pistas de CD de audio al exportar a CD Bank con «.cda»** (cambiado por el usuario el 18/12/2026; antes se decidió
+   sin extensión): «01 - Tanzila.cda», para que en CD Bank el Tipo diga que son pistas de CD y no archivos de música.
+   En TotalTeca no cambia nada (las pistas siguen sin extensión en el nombre).
