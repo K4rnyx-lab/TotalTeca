@@ -1232,3 +1232,6 @@ mayúsculas ni tildes; solo se aplica a los archivos (las carpetas no se filtran
    clics; revisarlo en todas las listas.
 4. **Ordenar por Nombre en la lista de un grupo**: con un subgrupo y una unidad no cambia nada (los subgrupos van
    siempre primero). Pendiente de lo que decida el usuario.
+5. **Mover las ventanas arrastrándolas** (pedido por el usuario el 18/12/2026): Propiedades y las demás ventanas
+   parecidas (diálogos) se pueden mover con el ratón, pulsando el botón izquierdo en su parte de arriba (título) y
+   arrastrando, como en Windows y otros programas.
