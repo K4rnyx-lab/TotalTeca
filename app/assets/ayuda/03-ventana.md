@@ -62,7 +62,7 @@ Las ventanas que se abren encima (Propiedades, Mover, Eliminar, Etiquetas…) se
 2. Pulsa el **botón izquierdo** y, sin soltarlo, mueve el ratón: la ventana lo sigue.
 3. Suelta el botón donde la quieras.
 
-Sobre un **texto que se puede seleccionar** (por ejemplo, los datos de Propiedades o la Ayuda), arrastrar lo selecciona para copiarlo; ahí la ventana se mueve desde el **título**. Las ventanas nunca salen de la del programa: al llegar al borde se quedan pegadas a él.
+Sobre un **texto que se puede seleccionar** (por ejemplo, los datos de Propiedades o la Ayuda), arrastrar lo selecciona para copiarlo; ahí la ventana se mueve desde el **título**. Arrastrar la raya entre los títulos de una columna, un separador o una barra de desplazamiento cambia el ancho o desplaza, sin mover la ventana. Las ventanas nunca salen de la del programa: al llegar al borde se quedan pegadas a él.
 
 ## Avisos
 

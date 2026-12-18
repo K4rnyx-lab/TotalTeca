@@ -1331,3 +1331,9 @@ Primero los 12 puntos del filtro (apartado «Filtro de archivos como en Windows�
    (fondo suave por grupo, resalte al pasar el ratón y rayita ámbar bajo el módulo activo). Comprueba también el
    tema oscuro y la ventana estrecha (los botones se estrechan y, si no caben, se desplazan).
 
+9. **Doble clic en la raya de «Nombre» del árbol** (vídeo del usuario, puntos 3 y 4 de la n264): el nombre del
+   catálogo, en negrita, ya cabe entero (faltaban unos píxeles del margen derecho y salía «…»). Prueba con un catálogo
+   guardado y otro «sin guardar».
+10. **Arrastrar la raya de una columna dentro de una ventana ya no mueve la ventana** (punto 7, Reparar nombres): vale
+    para todas las tablas de las ventanas (Reparar nombres, Exportar a CD Bank, Comparar…) y también para los
+    separadores ↔ ↕. El resto de la ventana se sigue moviendo desde cualquier hueco.

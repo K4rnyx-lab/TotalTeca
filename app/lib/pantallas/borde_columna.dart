@@ -90,22 +90,35 @@ class _BordeColumnaState extends State<BordeColumna> {
   @override
   Widget build(BuildContext context) => MouseRegion(
     cursor: SystemMouseCursors.resizeColumn,
-    child: Listener(
+    // Se queda la pulsación en cuanto empieza: así, dentro de una ventana que se mueve arrastrando desde
+    // cualquier hueco, arrastrar la raya no mueve también la ventana (n265, punto 7).
+    child: RawGestureDetector(
       behavior: HitTestBehavior.opaque,
-      onPointerDown: _bajar,
-      onPointerMove: _mover,
-      onPointerUp: (_) => _subir(),
-      onPointerCancel: (_) => _subir(),
-      child: widget.conRaya
-          ? Align(
-              alignment: Alignment.centerRight,
-              child: Container(
-                width: 1,
-                margin: const EdgeInsets.only(right: 1, top: 4, bottom: 4),
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-            )
-          : const SizedBox.expand(),
+      gestures: {
+        EagerGestureRecognizer: GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
+          EagerGestureRecognizer.new,
+          (_) {},
+        ),
+      },
+      child: _raya(context),
     ),
+  );
+
+  Widget _raya(BuildContext context) => Listener(
+    behavior: HitTestBehavior.opaque,
+    onPointerDown: _bajar,
+    onPointerMove: _mover,
+    onPointerUp: (_) => _subir(),
+    onPointerCancel: (_) => _subir(),
+    child: widget.conRaya
+        ? Align(
+            alignment: Alignment.centerRight,
+            child: Container(
+              width: 1,
+              margin: const EdgeInsets.only(right: 1, top: 4, bottom: 4),
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+          )
+        : const SizedBox.expand(),
   );
 }

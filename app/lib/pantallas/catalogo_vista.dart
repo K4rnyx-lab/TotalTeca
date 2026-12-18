@@ -693,7 +693,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     );
   }
 
-  /// Lo que ocupa a la izquierda del nombre en una fila: sangría, asa, flecha, casilla e icono.
+  /// Lo que ocupa una fila además del nombre: sangría, asa, flecha, casilla, icono y el margen derecho.
   double _sangria(_FilaArbol f) =>
       4.0 +
       f.nivel * 16 +
@@ -701,11 +701,13 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       24 +
       (e.modoSeleccion ? 26 : 0) +
       18 +
+      6 +
       6;
 
   /// Ancho justo de una columna del árbol para lo más largo que hay en ella (doble clic en su borde).
   double _anchoJustoArbol(BuildContext context, String id, List<_FilaArbol> filas) {
-    final estilo = DefaultTextStyle.of(context).style;
+    // El mismo estilo que el de las filas (van dentro de un Material, que pone el bodyMedium del tema).
+    final estilo = Theme.of(context).textTheme.bodyMedium ?? DefaultTextStyle.of(context).style;
     final escala = MediaQuery.textScalerOf(context);
     double medir(String t, TextStyle st) => (TextPainter(
       text: TextSpan(text: t, style: st),
@@ -724,7 +726,15 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     for (final f in filas) {
       final m = id == 'nombre'
           ? _sangria(f) +
-                medir(f.texto, f.nodo is NodoRaiz ? estilo.copyWith(fontWeight: FontWeight.bold) : estilo) +
+                medir(
+                  f.texto,
+                  f.nodo is NodoRaiz
+                      ? estilo.copyWith(
+                          fontWeight: FontWeight.bold,
+                          fontStyle: f.sesion.rapida ? FontStyle.italic : null,
+                        )
+                      : estilo,
+                ) +
                 ((f.datos['estado'] ?? '').isEmpty
                     ? 0
                     : 8 + medir(f.datos['estado']!, estilo.copyWith(fontSize: 11)) + 2)
@@ -733,7 +743,9 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           : medir(f.datos[id]!, estilo.copyWith(fontSize: 11)) + 12;
       if (m > w) w = m;
     }
-    return (w + 4).clamp(40.0, 1200.0);
+    // Un poco de holgura: con la letra de Windows, medir y dibujar pueden diferir en una fracción de píxel y
+    // el nombre salía con «…» (n265: el doble clic dejaba cortado el nombre del catálogo).
+    return (w + 8).clamp(40.0, 1200.0);
   }
 
   /// Anchos justos ya medidos de las columnas sin ancho elegido, con la huella de lo que había escrito.

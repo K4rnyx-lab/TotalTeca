@@ -4,6 +4,7 @@
 import 'dart:io';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -126,5 +127,41 @@ void main() {
     expect(b.anchosColumnas['a.nombre'], 321);
     expect(b.anchosColumnas['a.tamano'], 77);
     expect(b.columnasArbol, ['tamano', 'fecha']);
+  });
+
+  // n265 (vídeo del usuario): con el catálogo guardado (sin «sin guardar»), el doble clic en la raya de
+  // «Nombre» dejaba el nombre del catálogo, en negrita, cortado con «…» (faltaba el margen derecho de la fila).
+  testWidgets('Doble clic en «Nombre»: el nombre del catálogo en negrita cabe entero', (tester) async {
+    tester.view.physicalSize = const Size(1500, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_ajuste_raiz_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final datos = Directory(p.join(dir.path, 'datos'))..createSync();
+    File(p.join(datos.path, 'a.txt')).writeAsStringSync('hola');
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.pumpWidget(TotalTecaApp(estado: e));
+    const largo = 'COPIA EJEMPLO Lista WWW 010101 - Abr25';
+    await tester.runAsync(() async {
+      await e.abrir(p.join(dir.path, '$largo.tteca'));
+      await e.sesion.catalogo!.anadirUnidad(datos.path, nombre: 'REPERTORIO', grupo: null);
+      await e.sesion.catalogo!.guardar();
+    });
+    e.conectadas.parar();
+    e.recargarSesion(e.sesion);
+    e.verCatalogo();
+    await tester.pumpAndSettle();
+    final tituloNombre = find.ancestor(of: find.text('Nombre').first, matching: find.byType(SizedBox)).first;
+    final raya = tester.getTopRight(tituloNombre) + const Offset(-4, 13);
+    await tester.tapAt(raya);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(raya);
+    await tester.pumpAndSettle();
+    expect(e.ajustes.anchosColumnas['a.nombre'], isNotNull);
+    final nombre = tester.renderObject<RenderParagraph>(
+      find.descendant(of: find.text(largo).first, matching: find.byType(RichText)).first,
+    );
+    expect(nombre.didExceedMaxLines, isFalse);
+    expect(tester.takeException(), isNull);
   });
 }

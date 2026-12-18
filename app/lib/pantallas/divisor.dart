@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
@@ -34,27 +35,89 @@ class Divisor extends StatelessWidget {
       mensaje: ayudaDivisor,
       child: MouseRegion(
         cursor: horizontal ? SystemMouseCursors.resizeColumn : SystemMouseCursors.resizeRow,
-        child: GestureDetector(
+        // Se queda la pulsación en cuanto empieza (así, dentro de una ventana que se mueve arrastrando desde
+        // cualquier hueco, arrastrar el separador no mueve también la ventana; n265, punto 7) y sigue al
+        // ratón con sus eventos directamente.
+        child: RawGestureDetector(
           behavior: HitTestBehavior.opaque,
-          onHorizontalDragStart: horizontal ? (_) => alEmpezar?.call() : null,
-          onHorizontalDragUpdate: horizontal ? (d) => alArrastrar(d.delta.dx) : null,
-          onHorizontalDragEnd: horizontal ? (_) => alSoltar?.call() : null,
-          onVerticalDragStart: horizontal ? null : (_) => alEmpezar?.call(),
-          onVerticalDragUpdate: horizontal ? null : (d) => alArrastrar(d.delta.dy),
-          onVerticalDragEnd: horizontal ? null : (_) => alSoltar?.call(),
-          child: horizontal
-              ? SizedBox(
-                  width: grosor,
-                  child: VerticalDivider(width: grosor),
-                )
-              : SizedBox(
-                  height: grosor,
-                  child: Divider(height: grosor),
-                ),
+          gestures: {
+            EagerGestureRecognizer: GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
+              EagerGestureRecognizer.new,
+              (_) {},
+            ),
+          },
+          child: _Arrastre(
+            horizontal: horizontal,
+            alEmpezar: alEmpezar,
+            alArrastrar: alArrastrar,
+            alSoltar: alSoltar,
+            child: horizontal
+                ? SizedBox(
+                    width: grosor,
+                    child: VerticalDivider(width: grosor),
+                  )
+                : SizedBox(
+                    height: grosor,
+                    child: Divider(height: grosor),
+                  ),
+          ),
         ),
       ),
     );
   }
+}
+
+/// Sigue la pulsación con el botón izquierdo (o el dedo) sobre el separador.
+class _Arrastre extends StatefulWidget {
+  const _Arrastre({
+    required this.horizontal,
+    required this.alArrastrar,
+    required this.child,
+    this.alEmpezar,
+    this.alSoltar,
+  });
+  final bool horizontal;
+  final void Function(double) alArrastrar;
+  final VoidCallback? alEmpezar, alSoltar;
+  final Widget child;
+
+  @override
+  State<_Arrastre> createState() => _ArrastreState();
+}
+
+class _ArrastreState extends State<_Arrastre> {
+  int? _puntero;
+  bool _empezado = false;
+
+  void _fin(PointerEvent ev) {
+    if (ev.pointer != _puntero) return;
+    _puntero = null;
+    if (_empezado) widget.alSoltar?.call();
+    _empezado = false;
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.opaque,
+    onPointerDown: (ev) {
+      if (_puntero != null || (ev.kind == PointerDeviceKind.mouse && ev.buttons != kPrimaryButton)) return;
+      _puntero = ev.pointer;
+      _empezado = false;
+    },
+    onPointerMove: (ev) {
+      if (ev.pointer != _puntero) return;
+      final d = widget.horizontal ? ev.delta.dx : ev.delta.dy;
+      if (d == 0) return;
+      if (!_empezado) {
+        _empezado = true;
+        widget.alEmpezar?.call();
+      }
+      widget.alArrastrar(d);
+    },
+    onPointerUp: _fin,
+    onPointerCancel: _fin,
+    child: widget.child,
+  );
 }
 
 /// Dos apartados con un [Divisor] entre ellos. Uno tiene tamaño propio (el primero o, con
