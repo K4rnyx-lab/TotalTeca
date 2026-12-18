@@ -1092,7 +1092,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
           item(Icons.library_add_outlined, 'Añadir otro catálogo…', widget.alAnadirCatalogo!),
         if (widget.alAnadirCba != null)
           item(Icons.download_outlined, 'Añadir un catálogo de CD Bank (.cba)…', widget.alAnadirCba!),
-        if (widget.alAnadirCatalogo != null || widget.alAnadirCba != null) const PopupMenuDivider(),
+        if (widget.alAnadirCatalogo != null || widget.alAnadirCba != null) const PopupMenuDivider(height: 7),
         if (_modo != _Modo.una) ...[
           item(Icons.select_all, 'Marcar todo', () => e.ponerMarcas(['r'], true)),
           item(Icons.deselect, 'Desmarcar todo', e.quitarMarcas),

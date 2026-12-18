@@ -41,21 +41,21 @@ PopupMenuItem<VoidCallback> _opcion(
 }) => PopupMenuItem<VoidCallback>(
   value: f,
   enabled: f != null,
-  height: 38,
+  height: 30,
   child: Builder(
     builder: (context) {
       final cs = Theme.of(context).colorScheme;
       final color = peligro ? cs.error : null;
       return Row(
         children: [
-          Icono(icono, size: 20, color: color),
-          const SizedBox(width: 12),
+          Icono(icono, size: 18, color: color),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(texto, style: TextStyle(color: color)),
           ),
           if (atajo != null) ...[
             const SizedBox(width: 24),
-            Text(atajo, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+            Text(atajo, style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
           ],
         ],
       );
@@ -77,7 +77,14 @@ Future<T?> menuUnico<T>({
   if (_hayMenuAbierto) return null;
   _hayMenuAbierto = true;
   try {
-    return await showMenu<T>(context: context, position: position, items: items, constraints: constraints);
+    // Más ancho que el de siempre (280) para que «Eliminar unidad del catálogo…» quepa en una línea; si no
+    // cabe en alto, el menú se desplaza.
+    return await showMenu<T>(
+      context: context,
+      position: position,
+      items: items,
+      constraints: constraints ?? const BoxConstraints(minWidth: 112, maxWidth: 400),
+    );
   } finally {
     _hayMenuAbierto = false;
   }
@@ -125,7 +132,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         ),
         _opcion(Icons.file_copy_outlined, 'Buscar duplicados…', si(true, () => e.verDuplicados(unidades: const []))),
         _opcion(Icons.bar_chart, 'Estadísticas…', si(true, () => e.cambiarModulo(Modulo.estadisticas))),
-        const PopupMenuDivider(),
+        const PopupMenuDivider(height: 7),
         ..._opcionesPortapapeles(context, e, n, libre),
         _opcion(Icons.drive_file_move_outline, 'Pasar a un catálogo…', si(true, () => pasarACatalogo(context, e))),
         _opcion(
@@ -158,7 +165,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         ),
         _opcion(Icons.file_copy_outlined, 'Buscar duplicados…', si(true, () => e.verDuplicados(unidades: const []))),
         _opcion(Icons.bar_chart, 'Estadísticas…', si(true, () => e.cambiarModulo(Modulo.estadisticas))),
-        const PopupMenuDivider(),
+        const PopupMenuDivider(height: 7),
         ..._opcionesPortapapeles(context, e, n, libre),
         _opcion(
           Icons.edit_outlined,
@@ -178,7 +185,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           si(true, () => guardarColeccion(context, e)),
         ),
         _opcion(Icons.close, 'Cerrar catálogo', si(true, () => cerrarCatalogo(context, e))),
-        const PopupMenuDivider(),
+        const PopupMenuDivider(height: 7),
         _opcion(
           Icons.delete_forever_outlined,
           'Eliminar el archivo del catálogo…',
@@ -198,7 +205,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
             anadirUnidad(context, e);
           }),
         ),
-        const PopupMenuDivider(),
+        const PopupMenuDivider(height: 7),
         ..._opcionesPortapapeles(context, e, n, libre),
         _opcion(Icons.drive_file_move_outline, 'Mover todas a un grupo…', si(hay, () => moverSinGrupo(context, e))),
         _opcion(
@@ -206,7 +213,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           'Copiar o mover todas a otro catálogo…',
           si(hay, () => copiarOMoverVarias(context, e, e.unidadesSinGrupo(), que: 'las unidades de «Sin grupo»')),
         ),
-        const PopupMenuDivider(),
+        const PopupMenuDivider(height: 7),
         _opcion(
           Icons.delete_outline,
           'Eliminar todas del catálogo…',
@@ -248,7 +255,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
             () => e.verDuplicados(unidades: [for (final u in e.unidadesDeGrupo(id, conSubgrupos: true)) u.id]),
           ),
         ),
-        const PopupMenuDivider(),
+        const PopupMenuDivider(height: 7),
         ..._opcionesPortapapeles(context, e, n, libre),
         _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(true, () => renombrarNodo(context, e, n)), atajo: 'F2'),
         _opcion(Icons.drive_file_move_outline, 'Mover a otro grupo…', si(true, () => moverGrupo(context, e, g))),
@@ -266,7 +273,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
             ),
           ),
         ),
-        const PopupMenuDivider(),
+        const PopupMenuDivider(height: 7),
         _opcion(
           Icons.delete_outline,
           'Eliminar grupo…',
@@ -308,17 +315,9 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
             'Datos de la película en TMDb…',
             si(true, () => buscarPeliculaTmdb(context, e, unidad: u)),
           ),
-        const PopupMenuDivider(),
+        const PopupMenuDivider(height: 7),
         ..._opcionesPrestamo(context, e, u, pos, libre),
-        _opcion(
-          Icons.summarize_outlined,
-          'Crear informe de esta unidad…',
-          si(true, () {
-            e.seleccionar(n);
-            e.cambiarModulo(Modulo.informes);
-          }),
-        ),
-        const PopupMenuDivider(),
+        const PopupMenuDivider(height: 7),
         ..._opcionesPortapapeles(context, e, n, libre),
         _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(true, () => renombrarNodo(context, e, n)), atajo: 'F2'),
         _opcion(Icons.drive_file_move_outline, 'Mover a otro grupo…', si(true, () => moverUnidad(context, e, u))),
@@ -334,7 +333,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           si(true, () => copiarOMover(context, e, u, mover: true)),
         ),
         ...opcionesMarcas(context, e, 'u$id', pos, libre: libre),
-        const PopupMenuDivider(),
+        const PopupMenuDivider(height: 7),
         _opcion(
           Icons.delete_outline,
           'Eliminar unidad del catálogo…',
@@ -349,7 +348,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
   if (n is! NodoCarpeta) items.addAll(_opcionesInforme(e, n.clave));
   if (n is! NodoCarpeta) {
     items.addAll([
-      const PopupMenuDivider(),
+      const PopupMenuDivider(height: 7),
       _opcion(Icons.info_outline, 'Propiedades', () => mostrarPropiedadesNodo(context, e, n), atajo: 'Alt+Intro'),
     ]);
   }
@@ -406,11 +405,6 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
       _opcion(Icons.open_in_new, 'Mostrar en el catálogo', () => irAEntrada(context, e, x))
     else if (x.esCarpeta && !enArbol)
       _opcion(Icons.folder_open_outlined, 'Abrir', () => e.irA(x.unidad, x), atajo: 'Intro'),
-    if (x.esCarpeta)
-      _opcion(Icons.summarize_outlined, 'Crear informe de esta carpeta…', () {
-        e.irA(x.unidad, x);
-        e.cambiarModulo(Modulo.informes);
-      }),
     _opcion(Icons.content_copy, 'Copiar ruta', () => copiarRuta(context, e, x)),
     if (x.esCarpeta && e.unidad(x.unidad) != null) ...[
       _opcion(
@@ -436,7 +430,7 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
         si(() => buscarPeliculaTmdb(context, e, entrada: x)),
       ),
     ..._opcionesInforme(e, enArbol ? 'c${x.id}' : EstadoApp.claveEntrada(x), enBusqueda: enBusqueda),
-    const PopupMenuDivider(),
+    const PopupMenuDivider(height: 7),
     if (x.esCarpeta && !enBusqueda) ..._opcionesPortapapeles(context, e, NodoCarpeta(x), libre),
     _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(() => renombrarEntrada(context, e, x)), atajo: 'F2'),
     _opcion(Icons.notes_outlined, 'Comentario y nombres alternativos…', si(() => editarNotasEntrada(context, e, x))),
@@ -448,7 +442,7 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
       libre: libre,
       conMarcados: !enBusqueda,
     ),
-    const PopupMenuDivider(),
+    const PopupMenuDivider(height: 7),
     _opcion(
       Icons.delete_outline,
       x.esCarpeta ? 'Eliminar carpeta del catálogo…' : 'Eliminar archivo del catálogo…',
@@ -456,7 +450,7 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
       atajo: 'Supr',
       peligro: true,
     ),
-    const PopupMenuDivider(),
+    const PopupMenuDivider(height: 7),
     _opcion(Icons.info_outline, 'Propiedades', () => mostrarPropiedadesEntrada(context, e, x), atajo: 'Alt+Intro'),
   ];
 }
@@ -488,7 +482,7 @@ List<PopupMenuEntry<VoidCallback>> _opcionesPortapapeles(BuildContext context, E
         libre && pp != null ? () => pegar(context, e, en: n) : null,
         atajo: 'Ctrl+V',
       ),
-    const PopupMenuDivider(),
+    const PopupMenuDivider(height: 7),
   ];
 }
 
@@ -498,7 +492,7 @@ List<PopupMenuEntry<VoidCallback>> _opcionesInforme(EstadoApp e, String clave, {
   final marcado = e.marcados.contains(clave);
   final n = e.marcados.length + (marcado ? 0 : 1);
   return [
-    const PopupMenuDivider(),
+    const PopupMenuDivider(height: 7),
     _opcion(
       marcado ? Icons.check_box_outlined : Icons.check_box_outline_blank,
       marcado ? 'Quitar la marca' : 'Marcar para informe',
@@ -1188,7 +1182,7 @@ Future<void> menuHuecoArbol(BuildContext context, EstadoApp e, Offset pos) async
         si(true, () => pegar(context, e, en: const NodoRaiz())),
         atajo: 'Ctrl+V',
       ),
-      const PopupMenuDivider(),
+      const PopupMenuDivider(height: 7),
     ],
     _opcion(Icons.note_add_outlined, 'Nuevo catálogo…', si(true, () => nuevoCatalogo(context, e)), atajo: 'Ctrl+N'),
     _opcion(Icons.folder_open_outlined, 'Abrir catálogo…', si(true, () => abrirCatalogo(context, e)), atajo: 'Ctrl+O'),
@@ -1208,7 +1202,7 @@ Future<void> menuHuecoArbol(BuildContext context, EstadoApp e, Offset pos) async
       atajo: 'Ctrl+I',
     ),
     _opcion(Icons.merge_type, 'Unir catálogos…', si(e.sesiones.length > 1, () => unirCatalogos(context, e))),
-    const PopupMenuDivider(),
+    const PopupMenuDivider(height: 7),
     _opcion(Icons.collections_bookmark_outlined, 'Abrir colección…', si(true, () => abrirColeccion(context, e))),
     if (e.ajustes.coleccionesRecientes.isNotEmpty)
       _opcion(
@@ -1224,7 +1218,7 @@ Future<void> menuHuecoArbol(BuildContext context, EstadoApp e, Offset pos) async
       'Guardar los catálogos abiertos como colección…',
       si(e.sesiones.isNotEmpty, () => guardarColeccion(context, e)),
     ),
-    const PopupMenuDivider(),
+    const PopupMenuDivider(height: 7),
     _opcion(
       Icons.save_outlined,
       sinGuardar.length > 1 ? 'Guardar todos (${sinGuardar.length})' : 'Guardar todos',
@@ -1251,7 +1245,7 @@ Future<String?> _mostrarRecientes(BuildContext context, Offset pos, List<String>
       for (final r in recientes)
         PopupMenuItem(
           value: r,
-          height: 38,
+          height: 30,
           child: Tooltip(message: r, child: Text(p.basename(r))),
         ),
     ],

@@ -134,7 +134,7 @@ PopupMenuItem<VoidCallback> _item(Widget icono, String texto, VoidCallback? f, {
     PopupMenuItem<VoidCallback>(
       value: f,
       enabled: f != null,
-      height: 38,
+      height: 30,
       child: Row(
         children: [
           SizedBox(width: 20, child: Center(child: icono)),
@@ -169,7 +169,7 @@ List<PopupMenuEntry<VoidCallback>> opcionesMarcas(
   final varios = o.total > 1 ? ' (${o.total})' : '';
   const flecha = Icono(Icons.chevron_right, size: 18);
   return [
-    const PopupMenuDivider(),
+    const PopupMenuDivider(height: 7),
     _item(
       const Icono(Icons.label_outline, size: 20),
       'Etiquetas$varios',
@@ -220,7 +220,7 @@ Future<void> menuEtiquetas(BuildContext context, EstadoApp e, Objetivos o, Offse
     items.add(_item(const SizedBox(), 'Aún no hay etiquetas', null));
   }
   items.addAll([
-    const PopupMenuDivider(),
+    const PopupMenuDivider(height: 7),
     _item(const Icono(Icons.new_label_outlined, size: 20), 'Nueva etiqueta…', () async {
       final id = await nuevaEtiqueta(context, e);
       if (id != null && context.mounted) await ponerEtiqueta(context, e, o, id, true);
@@ -244,7 +244,7 @@ Future<void> menuValoracion(BuildContext context, EstadoApp e, Objetivos o, Offs
         () => ponerValoracion(context, e, o, n),
         detras: Estrellas(valor: n, tamano: 16),
       ),
-    const PopupMenuDivider(),
+    const PopupMenuDivider(height: 7),
     _item(marca(0), 'Sin valorar', () => ponerValoracion(context, e, o, 0)),
   ]);
 }

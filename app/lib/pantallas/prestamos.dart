@@ -222,7 +222,7 @@ Future<void> menuUbicacion(BuildContext context, EstadoApp e, Unidad u, Offset p
   PopupMenuItem<VoidCallback> opcion(IconData? i, String t, VoidCallback f, {bool marcada = false}) =>
       PopupMenuItem<VoidCallback>(
         value: f,
-        height: 36,
+        height: 30,
         child: Row(
           children: [
             Icono(marcada ? Icons.check : i, size: 20),
@@ -244,7 +244,7 @@ Future<void> menuUbicacion(BuildContext context, EstadoApp e, Unidad u, Offset p
           () => _cambiar(context, e, (c) => c.ponerUbicacion(u.id, l.id)),
           marcada: u.ubicacionId == l.id,
         ),
-      if (lista.isNotEmpty) const PopupMenuDivider(),
+      if (lista.isNotEmpty) const PopupMenuDivider(height: 7),
       opcion(Icons.not_listed_location_outlined, 'Sin ubicación', () async {
         if (u.ubicacionId == 0 && u.ubicacion.isEmpty) return;
         if (!await confirmar(
@@ -972,7 +972,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
         PopupMenuItem<VoidCallback>(
           value: f,
           enabled: f != null,
-          height: 38,
+          height: 30,
           child: Row(
             children: [
               Icono(i, size: 20, color: peligro ? Theme.of(context).colorScheme.error : null),
@@ -996,7 +996,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
           x.activo ? () => _tras(_editarPrestamo(context, e, x)) : null,
         ),
         opcion(Icons.open_in_new, 'Ver la unidad en el catálogo', () => _verUnidad(x.unidad)),
-        const PopupMenuDivider(),
+        const PopupMenuDivider(height: 7),
         opcion(Icons.delete_outline, 'Eliminar del historial…', () => _eliminarPrestamo(x), peligro: true),
       ],
     );

@@ -167,7 +167,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     PopupMenuItem<VoidCallback> opcion(IconData i, String t, VoidCallback f, [String? atajo]) =>
         PopupMenuItem<VoidCallback>(
           value: f,
-          height: 38,
+          height: 30,
           child: Row(
             children: [
               Icono(i, size: 20),
@@ -187,7 +187,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
       items: [
         opcion(Icons.open_in_new, 'Mostrar en el catálogo', () => _mostrar(x), 'Intro'),
         opcion(Icons.content_copy, 'Copiar ruta', () => _conEntrada(x, (en) async => copiarRuta(context, e, en))),
-        const PopupMenuDivider(),
+        const PopupMenuDivider(height: 7),
         opcion(
           Icons.info_outline,
           'Propiedades',

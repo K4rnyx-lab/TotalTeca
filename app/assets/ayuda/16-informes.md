@@ -48,4 +48,4 @@ La casilla **Abrir el informe al terminar** (abajo, siempre a la vista junto a *
 
 El informe es un archivo nuevo: borrarlo no cambia nada del catálogo. Si te equivocas, vuelve a crearlo con otro nombre o encima del anterior.
 
-También puedes empezar desde el botón derecho de una unidad (**Crear informe de esta unidad…**) o de una carpeta (**Crear informe de esta carpeta…**).
+También puedes empezar desde el botón derecho de un grupo, una unidad o una carpeta: **Crear informe de esto…** (o **Crear informe de lo seleccionado**, si ya tienes otras cosas marcadas).

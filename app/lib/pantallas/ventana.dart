@@ -1150,7 +1150,7 @@ class _BarraModulos extends StatelessWidget {
                   checked: estado.ajustes.tema == ThemeMode.dark,
                   child: const Text('Tema oscuro'),
                 ),
-                const PopupMenuDivider(),
+                const PopupMenuDivider(height: 7),
                 CheckedPopupMenuItem(
                   value: 'iconos:color',
                   checked: estado.ajustes.iconosColores,
@@ -1166,7 +1166,7 @@ class _BarraModulos extends StatelessWidget {
                   checked: estado.ajustes.casillasRaton,
                   child: const Text('Casillas al pasar el ratón por la lista'),
                 ),
-                const PopupMenuDivider(),
+                const PopupMenuDivider(height: 7),
                 CheckedPopupMenuItem(
                   value: 'avisar',
                   checked: estado.ajustes.avisarUnidades,
@@ -1179,7 +1179,7 @@ class _BarraModulos extends StatelessWidget {
                   ('solo', 'Cerrar los abiertos y abrir solo ese'),
                 ])
                   CheckedPopupMenuItem(value: 'otro:$v', checked: estado.ajustes.alAbrirOtro == v, child: Text(t)),
-                const PopupMenuDivider(),
+                const PopupMenuDivider(height: 7),
                 CheckedPopupMenuItem(
                   value: 'ultimo',
                   checked: estado.ajustes.abrirUltimos,
@@ -1190,11 +1190,11 @@ class _BarraModulos extends StatelessWidget {
                   checked: estado.ajustes.avisoOriginales,
                   child: const Text('Recordar al arrancar cómo conservar los originales'),
                 ),
-                const PopupMenuDivider(),
+                const PopupMenuDivider(height: 7),
                 const PopupMenuItem(enabled: false, height: 32, child: Text('Copias de seguridad al guardar')),
                 for (final (n, t) in [(0, 'Ninguna'), (1, 'La última'), (2, 'Las 2 últimas'), (3, 'Las 3 últimas')])
                   CheckedPopupMenuItem(value: n, checked: estado.ajustes.copiasSeguridad == n, child: Text(t)),
-                const PopupMenuDivider(),
+                const PopupMenuDivider(height: 7),
                 const PopupMenuItem(
                   enabled: false,
                   height: 32,
@@ -1212,7 +1212,7 @@ class _BarraModulos extends StatelessWidget {
                   checked: estado.ajustes.avisarSinFecha,
                   child: const Text('Avisar también si no consta cuándo se leyó'),
                 ),
-                const PopupMenuDivider(),
+                const PopupMenuDivider(height: 7),
                 const PopupMenuItem(value: 'tmdb', child: Text('Clave de TMDb (películas)…')),
               ],
             ),

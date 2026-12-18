@@ -555,16 +555,17 @@ Future<void> mostrarMenuUnidadConectada(BuildContext context, EstadoApp estado, 
   final f = await menuUnico<VoidCallback>(
     context: context,
     position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
-    constraints: const BoxConstraints(minWidth: 112, maxWidth: 380),
+    constraints: const BoxConstraints(minWidth: 112, maxWidth: 400),
     items: [
       for (final (i, t, f) in menu)
         PopupMenuItem<VoidCallback>(
           value: f,
           enabled: f != null,
+          height: 30,
           child: Row(
             children: [
-              Icono(i, size: 20),
-              const SizedBox(width: 12),
+              Icono(i, size: 18),
+              const SizedBox(width: 10),
               Flexible(child: Text(t)),
             ],
           ),

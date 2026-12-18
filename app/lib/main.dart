@@ -23,7 +23,7 @@ ThemeData tema(Brightness brillo) {
     secondary: colorAmbar,
     tertiary: colorTeja,
   );
-  return ThemeData(
+  final base = ThemeData(
     colorScheme: esquema,
     useMaterial3: true,
     visualDensity: VisualDensity.compact,
@@ -31,6 +31,18 @@ ThemeData tema(Brightness brillo) {
     fontFamilyFallback: const ['Segoe UI Symbol', 'DejaVu Sans'],
     tooltipTheme: const TooltipThemeData(waitDuration: Duration(milliseconds: 500)),
     dividerTheme: const DividerThemeData(space: 1, thickness: 1),
+  );
+  // Menús compactos: letra un punto más pequeña (pedido por el usuario el 18/12/2026, para ver todo el menú
+  // del botón derecho de un vistazo). Con la misma fuente que el resto del programa.
+  final letraMenu = base.textTheme.labelLarge!.copyWith(fontSize: 13);
+  return base.copyWith(
+    popupMenuTheme: PopupMenuThemeData(
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => letraMenu.copyWith(
+          color: s.contains(WidgetState.disabled) ? esquema.onSurface.withValues(alpha: 0.38) : esquema.onSurface,
+        ),
+      ),
+    ),
   );
 }
 

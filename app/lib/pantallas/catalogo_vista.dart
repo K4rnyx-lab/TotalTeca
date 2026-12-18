@@ -160,7 +160,7 @@ class _BarraArbol extends StatelessWidget {
             itemBuilder: (_) => [
               for (final o in OrdenArbol.values)
                 CheckedPopupMenuItem(value: o, checked: o == actual, child: Text(o.texto)),
-              const PopupMenuDivider(),
+              const PopupMenuDivider(height: 7),
               const PopupMenuItem(
                 enabled: false,
                 child: Text(
@@ -1197,7 +1197,7 @@ class _EncabezadoArbol extends StatelessWidget {
             },
             child: Text(c.titulo),
           ),
-        const PopupMenuDivider(),
+        const PopupMenuDivider(height: 7),
         const PopupMenuItem(value: 1, child: Text('Ajustar las columnas a lo escrito')),
         const PopupMenuItem(value: 2, child: Text('Anchos iniciales')),
         const PopupMenuItem(value: 3, child: Text('Restablecer columnas')),
@@ -1510,7 +1510,7 @@ class _ListaContenidoState extends State<ListaContenido> {
         PopupMenuItem(value: '<$sobre', enabled: i > 1, child: Text('Mover «$t» a la izquierda')),
         PopupMenuItem(value: '>$sobre', enabled: i < _columnas.length - 1, child: Text('Mover «$t» a la derecha')),
         PopupMenuItem(value: '-$sobre', child: Text('Ocultar «$t»')),
-        const PopupMenuDivider(),
+        const PopupMenuDivider(height: 7),
       ]);
     }
     String? grupo;
@@ -1557,7 +1557,10 @@ class _ListaContenidoState extends State<ListaContenido> {
         ),
       );
     }
-    items.addAll([const PopupMenuDivider(), const PopupMenuItem(value: '*', child: Text('Restablecer columnas'))]);
+    items.addAll([
+      const PopupMenuDivider(height: 7),
+      const PopupMenuItem(value: '*', child: Text('Restablecer columnas')),
+    ]);
     final r = await menuUnico<String>(
       context: context,
       position: RelativeRect.fromLTRB(pos.dx, pos.dy, pos.dx, pos.dy),
@@ -1629,7 +1632,7 @@ class _ListaContenidoState extends State<ListaContenido> {
           child: Text('Mover «$t» a la derecha'),
         ),
         PopupMenuItem(value: '-$sobre', child: Text('Ocultar «$t»')),
-        const PopupMenuDivider(),
+        const PopupMenuDivider(height: 7),
       ]);
     }
     String? grupo;
@@ -1664,7 +1667,10 @@ class _ListaContenidoState extends State<ListaContenido> {
         ),
       );
     }
-    items.addAll([const PopupMenuDivider(), const PopupMenuItem(value: '*', child: Text('Restablecer columnas'))]);
+    items.addAll([
+      const PopupMenuDivider(height: 7),
+      const PopupMenuItem(value: '*', child: Text('Restablecer columnas')),
+    ]);
     final r = await menuUnico<String>(
       context: context,
       position: RelativeRect.fromLTRB(pos.dx, pos.dy, pos.dx, pos.dy),
