@@ -1247,3 +1247,9 @@ mayúsculas ni tildes; solo se aplica a los archivos (las carpetas no se filtran
 8. **Pistas de CD de audio al exportar a CD Bank con «.cda»** (cambiado por el usuario el 18/12/2026; antes se decidió
    sin extensión): «01 - Tanzila.cda», para que en CD Bank el Tipo diga que son pistas de CD y no archivos de música.
    En TotalTeca no cambia nada (las pistas siguen sin extensión en el nombre).
+9. **Buscar disco en MusicBrainz: decir qué está haciendo mientras espera** (aceptado por el usuario el 18/12/2026):
+   la búsqueda a mano tardó unos 30 s solo con la barra moviéndose. Bajo la barra, un texto con lo que pasa
+   («MusicBrainz está ocupado; reintento en 4 s…», «Probando sin el año…»), para que no parezca colgado.
+10. **Buscar disco en MusicBrainz a mano: el año escrito ordena** (aceptado por el usuario el 18/12/2026): si el
+    artista o el álbum llevan un año («(1975) - Queen»), las ediciones de ese año salen primero, como al buscar
+    desde una carpeta.
