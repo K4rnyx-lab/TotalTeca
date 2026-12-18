@@ -425,3 +425,10 @@ seleccionable, selecciona), «Ver cuáles…» a todo el alto, pistas .cda al ex
 (`esperaMB`, reintentos 2+4+8+16 s) y el año escrito ordena, y «Reparar nombres mal leídos» (menú de la raíz; núcleo
 repair.cpp, `tt_name_repairs`/`tt_repair_names`; la importación de .cba guarda 0x81/0x8D/0x8F/0x90/0x9D como U+0081…).
 Pruebas: final de docs/pruebas-portable.md (F1-F12 del filtro y 12 puntos).
+Arreglos de la n265 (18-19/12/2026): barras de desplazamiento a la vista y menú «Columnas» (botón derecho en los títulos,
+`menu_columnas.dart`, ajuste `columnas_ocultas`) en todas las tablas, también Duplicados; Buscar con «Ver todos»/«Todos»
+(`limite_buscar`, hasta 500.000) y mucha menos memoria; barra de módulos por grupos con rayita ámbar; «Otro nombre…» al
+exportar a CD Bank; doble clic en «Nombre» del árbol cuenta el margen derecho; rayas de columna y separadores se quedan
+el arrastre (EagerGestureRecognizer: no mueven la ventana); .cda también en pistas sin ext de CD de audio antiguos.
+Pruebas: final de docs/pruebas-portable.md («Portable n266»).
+

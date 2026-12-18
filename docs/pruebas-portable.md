@@ -1341,3 +1341,13 @@ Primero los 12 puntos del filtro (apartado «Filtro de archivos como en Windows�
     «Archivo ""»): al poner MusicBrainz «01 - Título», esos CD perdían el tipo de pista. Ahora la exportación reconoce
     como pista todo archivo sin extensión, con duración, en la raíz de un CD de audio o mixto. Exporta otra vez el
     catálogo (Reemplazar) y ábrelo en CD Bank: «01 - Tanzila.cda», con el Tipo de pista de CD.
+
+### Portable n266 (19/12/2026): qué probar
+Todo lo de «Pedidos durante las pruebas de la n265» (puntos 1-11) y, además, lo que no se pudo probar en la n265:
+- **Ver cuáles…**: cambia el nombre de una unidad de prueba a «Prueba ★», Inicio → Exportar a CD Bank…, marca ese
+  catálogo → Exportar; en el resultado, pulsa «Ver cuáles…»: la tabla llena la ventana hasta los botones.
+- **No hay nombres mal leídos**: en un catálogo ya reparado (o uno hecho con Nuevo), botón derecho en su nombre →
+  Reparar nombres mal leídos…: sale el aviso.
+- **Duplicados → Crear informe…** con *.jpg *.png en «Qué archivos»: el informe sale con el mismo filtro.
+- **Rapidez frente a CD Bank**: *.mp3 en Buscar con «Ver todos» (o «Todos» en Mostrar como máximo).
+
