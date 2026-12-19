@@ -18,6 +18,7 @@ import 'disco_musicbrainz.dart';
 import 'emoji.dart';
 import 'exportar_disco.dart';
 import 'texto_separado.dart';
+import '../idioma/idioma.dart';
 
 /// Hasta cuántas carpetas se miran para saber si hay audio o vídeo (para el menú, que tiene que salir al momento).
 const _limiteCarpetas = 200;
@@ -95,10 +96,10 @@ String _signo(Coincidencia c) => switch (c) {
 };
 
 String _palabra(Coincidencia c) => switch (c) {
-  Coincidencia.coincide => 'Coincide',
-  Coincidencia.distinto => 'Distinto',
-  Coincidencia.falta => 'Falta',
-  Coincidencia.sobra => 'De más',
+  Coincidencia.coincide => tr('Coincide'),
+  Coincidencia.distinto => tr('Distinto'),
+  Coincidencia.falta => tr('Falta'),
+  Coincidencia.sobra => tr('De más'),
 };
 
 String _numero(FilaComparacion f, bool varios) {
@@ -116,15 +117,24 @@ TablaInforme tablaComparacion(
   ({String ruta, int ancho, int alto})? caratula,
 }) {
   final hoy = DateTime.now();
-  String dos(int n) => n.toString().padLeft(2, '0');
   final varios = discos.length > 1;
   final t = TablaInforme(
-    titulo: 'Comparación de «${carpeta.nombre}» con «${discos.first.nombre}»',
-    subtitulo: 'Datos de MusicBrainz · generado el ${dos(hoy.day)}/${dos(hoy.month)}/${hoy.year} por TotalTeca 2026',
-    encabezados: const ['Resultado', 'Nº', 'Pista en MusicBrainz', 'Duración', 'Archivo', 'Duración', 'Diferencia'],
+    titulo: tr('Comparación de «{nombre}» con «{nombre2}»', {'nombre': carpeta.nombre, 'nombre2': discos.first.nombre}),
+    subtitulo: tr('Datos de MusicBrainz · generado el {fecha} por TotalTeca 2026', {'fecha': fechaDia(hoy)}),
+    encabezados: [
+      tr('Resultado'),
+      'Nº',
+      tr('Pista en MusicBrainz'),
+      tr('Duración'),
+      tr('Archivo'),
+      tr('Duración'),
+      tr('Diferencia'),
+    ],
     derecha: const [3, 5],
   );
-  t.filas.add(FilaInforme(['Resumen', resumenComparacion(filas), '', '', '', '', ''], negrita: true, imagen: caratula));
+  t.filas.add(
+    FilaInforme([tr('Resumen'), resumenComparacion(filas), '', '', '', '', ''], negrita: true, imagen: caratula),
+  );
   for (final f in filas) {
     t.fila([
       '${_signo(f.estado)} ${_palabra(f.estado)}',
@@ -138,15 +148,18 @@ TablaInforme tablaComparacion(
   }
   if (!carpeta.archivos.any((a) => a.ms > 0)) t.notas.add(avisoSinDuraciones);
   if (discos.first.idEdicion.isNotEmpty) {
-    t.notas.add('Edición en MusicBrainz: https://musicbrainz.org/release/${discos.first.idEdicion}');
+    t.notas.add(
+      tr('Edición en MusicBrainz: {url}', {'url': 'https://musicbrainz.org/release/${discos.first.idEdicion}'}),
+    );
   }
   return t;
 }
 
-const avisoSinDuraciones =
-    'Las duraciones de los archivos no se leyeron al añadir la unidad: se compara solo por número y nombre. '
-    'Para tenerlas, actualiza la unidad con «Archivos de audio y vídeo» en «Duración y calidad» o «También '
-    'etiquetas».';
+String get avisoSinDuraciones => tr(
+  'Las duraciones de los archivos no se leyeron al añadir la unidad: se compara solo por número y nombre. '
+  'Para tenerlas, actualiza la unidad con «Archivos de audio y vídeo» en «Duración y calidad» o «También '
+  'etiquetas».',
+);
 
 /// Ventana con la comparación de las pistas de [discos] con los archivos de [carpeta].
 Future<void> mostrarComparacionCarpeta(
@@ -217,23 +230,23 @@ class _DialogoComparacion extends StatelessWidget {
     final anchoNumero = medir(filas.map((f) => _numero(f, varios)), 'Nº');
     final anchoDuracionPista = medir(
       filas.map((f) => (f.pista?.ms ?? 0) > 0 ? duracionLegible(f.pista!.ms) : ''),
-      'Duración',
+      tr('Duración'),
     );
     final anchoDuracionArchivo = medir(
       filas.map((f) => (f.archivo?.ms ?? 0) > 0 ? duracionLegible(f.archivo!.ms) : ''),
-      'Duración',
+      tr('Duración'),
     );
-    final anchoDiferencia = medir(filas.map((f) => f.aviso), 'Diferencia');
+    final anchoDiferencia = medir(filas.map((f) => f.aviso), tr('Diferencia'));
 
     final cabecera = Row(
       children: [
         celda('', 26),
         celda('Nº', anchoNumero, estilo: negrita, titulo: true),
-        celda('Pista en MusicBrainz', null, estilo: negrita, titulo: true),
-        celda('Duración', anchoDuracionPista, derecha: true, estilo: negrita, titulo: true),
-        celda('Archivo', null, estilo: negrita, titulo: true),
-        celda('Duración', anchoDuracionArchivo, derecha: true, estilo: negrita, titulo: true),
-        celda('Diferencia', anchoDiferencia, estilo: negrita, titulo: true),
+        celda(tr('Pista en MusicBrainz'), null, estilo: negrita, titulo: true),
+        celda(tr('Duración'), anchoDuracionPista, derecha: true, estilo: negrita, titulo: true),
+        celda(tr('Archivo'), null, estilo: negrita, titulo: true),
+        celda(tr('Duración'), anchoDuracionArchivo, derecha: true, estilo: negrita, titulo: true),
+        celda(tr('Diferencia'), anchoDiferencia, estilo: negrita, titulo: true),
       ],
     );
     return Dialog(
@@ -252,7 +265,7 @@ class _DialogoComparacion extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Comparar «${discos.first.nombre}» con la carpeta',
+                      tr('Comparar «{nombre}» con la carpeta', {'nombre': discos.first.nombre}),
                       style: t.titleLarge,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -261,13 +274,15 @@ class _DialogoComparacion extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
-              Text('Carpeta: ${carpeta.nombre}', maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(tr('Carpeta: {nombre}', {'nombre': carpeta.nombre}), maxLines: 1, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 4),
               Text(resumenComparacion(filas), style: t.titleSmall),
               if (sinDuraciones) Text(avisoSinDuraciones, style: t.bodySmall?.copyWith(color: cs.error)),
               Text(
-                '✔ coincide (nombre parecido y, si se sabe, duración con menos de 3 s de diferencia) · ⚠ algo distinto · '
-                '✖ falta el archivo de esa pista · ＋ archivo que no está en el disco',
+                tr(
+                  '✔ coincide (nombre parecido y, si se sabe, duración con menos de 3 s de diferencia) · ⚠ algo distinto · '
+                  '✖ falta el archivo de esa pista · ＋ archivo que no está en el disco',
+                ),
                 style: t.bodySmall,
               ),
               const SizedBox(height: 8),
@@ -344,7 +359,7 @@ class _DialogoComparacion extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              Text('Solo es una consulta: no se cambia nada, ni los archivos ni el catálogo.', style: t.bodySmall),
+              Text(tr('Solo es una consulta: no se cambia nada, ni los archivos ni el catálogo.'), style: t.bodySmall),
               const SizedBox(height: 6),
               OverflowBar(
                 alignment: MainAxisAlignment.end,
@@ -353,21 +368,21 @@ class _DialogoComparacion extends StatelessWidget {
                 children: [
                   if (estado != null)
                     AyudaRaton(
-                      mensaje: 'Exportar la comparación (Word, Excel, texto…) o copiarla toda',
+                      mensaje: tr('Exportar la comparación (Word, Excel, texto…) o copiarla toda'),
                       child: BotonExportarTabla(
                         estado: estado!,
-                        titulo: 'Exportar la comparación',
-                        nombreArchivo: 'Comparación - ${carpeta.nombre}',
+                        titulo: tr('Exportar la comparación'),
+                        nombreArchivo: tr('Comparación - {nombre}', {'nombre': carpeta.nombre}),
                         tabla: (im) => tablaComparacion(carpeta, discos, filas, caratula: im),
                         imagen: discos.first.idEdicion.isEmpty
                             ? null
                             : () => caratulaPngTemporal(discos.first.idEdicion),
-                        textoImagen: 'Con la carátula',
+                        textoImagen: tr('Con la carátula'),
                       ),
                     ),
                   AyudaRaton(
-                    mensaje: 'Volver a los datos del disco (Esc)',
-                    child: FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Cerrar')),
+                    mensaje: tr('Volver a los datos del disco (Esc)'),
+                    child: FilledButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cerrar'))),
                   ),
                 ],
               ),

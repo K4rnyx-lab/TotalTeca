@@ -7,6 +7,8 @@ import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 
+import '../idioma/idioma.dart';
+
 final class TTCatalog extends Opaque {}
 
 typedef VersionC = Pointer<Utf8> Function();
@@ -429,7 +431,7 @@ class Nucleo {
 
   String ultimoError() {
     final m = lastError().toDartString();
-    return m.isEmpty ? 'Error desconocido del núcleo.' : m;
+    return m.isEmpty ? tr('Error desconocido del núcleo.') : m;
   }
 
   /// Convierte un char* JSON del núcleo en texto y lo libera.

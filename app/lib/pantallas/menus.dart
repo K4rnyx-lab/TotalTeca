@@ -30,6 +30,7 @@ import 'comparar_carpeta_mb.dart' show carpetaConAudio, carpetaConVideo, buscarD
 import 'pelicula_tmdb.dart';
 import 'reparar_nombres.dart';
 import '../util/carpeta_mb.dart' show esExtensionVideo;
+import '../idioma/idioma.dart';
 
 // --- menús ----------------------------------------------------------------------
 
@@ -50,12 +51,12 @@ PopupMenuItem<VoidCallback> _opcion(
       return Row(
         children: [
           Icono(icono, size: 18, color: color),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Expanded(
             child: Text(texto, style: TextStyle(color: color)),
           ),
           if (atajo != null) ...[
-            const SizedBox(width: 24),
+            SizedBox(width: 24),
             Text(atajo, style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
           ],
         ],
@@ -84,7 +85,7 @@ Future<T?> menuUnico<T>({
       context: context,
       position: position,
       items: items,
-      constraints: constraints ?? const BoxConstraints(minWidth: 112, maxWidth: 400),
+      constraints: constraints ?? BoxConstraints(minWidth: 112, maxWidth: 400),
     );
   } finally {
     _hayMenuAbierto = false;
@@ -95,7 +96,7 @@ Future<void> _mostrar(BuildContext context, Offset pos, List<PopupMenuEntry<Void
   final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
   final f = await menuUnico<VoidCallback>(
     context: context,
-    position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
+    position: RelativeRect.fromRect(pos & Size(1, 1), Offset.zero & caja.size),
     items: items,
   );
   f?.call();
@@ -111,34 +112,34 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
     // eliminan (Supr las cierra).
     case NodoRaiz() when e.sesion.rapida:
       items.addAll([
-        _opcion(iconoRapida, 'Consultar más…', si(true, () => consultaRapida(context, e))),
+        _opcion(iconoRapida, tr('Consultar más…'), si(true, () => consultaRapida(context, e))),
         _opcion(
           Icons.travel_explore,
-          'Buscar un disco en MusicBrainz…',
+          tr('Buscar un disco en MusicBrainz…'),
           si(true, () => anadirDiscoMusicBrainz(context, e)),
         ),
         _opcion(
           Icons.local_movies_outlined,
-          'Buscar una película en TMDb…',
+          tr('Buscar una película en TMDb…'),
           si(true, () => buscarPeliculaTmdb(context, e)),
         ),
         _opcion(
           Icons.create_new_folder_outlined,
-          'Nuevo grupo…',
+          tr('Nuevo grupo…'),
           si(true, () {
-            e.seleccionar(const NodoRaiz());
+            e.seleccionar(NodoRaiz());
             nuevoGrupo(context, e);
           }),
           atajo: 'Ctrl+G',
         ),
-        _opcion(Icons.file_copy_outlined, 'Buscar duplicados…', si(true, () => e.verDuplicados(unidades: const []))),
-        _opcion(Icons.bar_chart, 'Estadísticas…', si(true, () => e.cambiarModulo(Modulo.estadisticas))),
-        const PopupMenuDivider(height: 7),
+        _opcion(Icons.file_copy_outlined, tr('Buscar duplicados…'), si(true, () => e.verDuplicados(unidades: []))),
+        _opcion(Icons.bar_chart, tr('Estadísticas…'), si(true, () => e.cambiarModulo(Modulo.estadisticas))),
+        PopupMenuDivider(height: 7),
         ..._opcionesPortapapeles(context, e, n, libre),
-        _opcion(Icons.drive_file_move_outline, 'Pasar a un catálogo…', si(true, () => pasarACatalogo(context, e))),
+        _opcion(Icons.drive_file_move_outline, tr('Pasar a un catálogo…'), si(true, () => pasarACatalogo(context, e))),
         _opcion(
           Icons.close,
-          e.sesion.esConsulta ? 'Cerrar la consulta' : 'Cerrar la sesión rápida',
+          e.sesion.esConsulta ? tr('Cerrar la consulta') : tr('Cerrar la sesión rápida'),
           si(true, () => cerrarRapida(context, e)),
         ),
       ]);
@@ -146,57 +147,57 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
       items.addAll([
         _opcion(
           Icons.create_new_folder_outlined,
-          'Nuevo grupo…',
+          tr('Nuevo grupo…'),
           si(true, () {
-            e.seleccionar(const NodoRaiz());
+            e.seleccionar(NodoRaiz());
             nuevoGrupo(context, e);
           }),
           atajo: 'Ctrl+G',
         ),
         _opcion(
           Icons.add_to_drive_outlined,
-          'Añadir unidad…',
+          tr('Añadir unidad…'),
           si(true, () => anadirUnidad(context, e)),
           atajo: 'Ctrl+D',
         ),
         _opcion(
           Icons.travel_explore,
-          'Añadir disco desde MusicBrainz…',
+          tr('Añadir disco desde MusicBrainz…'),
           si(true, () => anadirDiscoMusicBrainz(context, e)),
         ),
-        _opcion(Icons.file_copy_outlined, 'Buscar duplicados…', si(true, () => e.verDuplicados(unidades: const []))),
-        _opcion(Icons.bar_chart, 'Estadísticas…', si(true, () => e.cambiarModulo(Modulo.estadisticas))),
+        _opcion(Icons.file_copy_outlined, tr('Buscar duplicados…'), si(true, () => e.verDuplicados(unidades: []))),
+        _opcion(Icons.bar_chart, tr('Estadísticas…'), si(true, () => e.cambiarModulo(Modulo.estadisticas))),
         _opcion(
           Icons.auto_fix_high,
-          'Reparar nombres mal leídos…',
+          tr('Reparar nombres mal leídos…'),
           si(true, () => repararNombresMalLeidos(context, e)),
         ),
-        const PopupMenuDivider(height: 7),
+        PopupMenuDivider(height: 7),
         ..._opcionesPortapapeles(context, e, n, libre),
         _opcion(
           Icons.edit_outlined,
-          'Cambiar nombre del catálogo…',
+          tr('Cambiar nombre del catálogo…'),
           si(true, () => renombrarArchivoCatalogo(context, e)),
           atajo: 'F2',
         ),
         _opcion(
           Icons.event_available_outlined,
-          'Guardar como copia con fecha…',
+          tr('Guardar como copia con fecha…'),
           si(true, () => guardarCopiaConFecha(context, e)),
         ),
-        _opcion(Icons.merge_type, 'Unir catálogos…', si(e.sesiones.length > 1, () => unirCatalogos(context, e))),
+        _opcion(Icons.merge_type, tr('Unir catálogos…'), si(e.sesiones.length > 1, () => unirCatalogos(context, e))),
         _opcion(
           Icons.library_add_check_outlined,
-          'Guardar los catálogos abiertos como colección…',
+          tr('Guardar los catálogos abiertos como colección…'),
           si(true, () => guardarColeccion(context, e)),
         ),
-        _opcion(Icons.close, 'Cerrar catálogo', si(true, () => cerrarCatalogo(context, e))),
-        const PopupMenuDivider(height: 7),
+        _opcion(Icons.close, tr('Cerrar catálogo'), si(true, () => cerrarCatalogo(context, e))),
+        PopupMenuDivider(height: 7),
         _opcion(
           Icons.delete_forever_outlined,
-          'Eliminar el archivo del catálogo…',
+          tr('Eliminar el archivo del catálogo…'),
           si(true, () => eliminarArchivoCatalogo(context, e)),
-          atajo: 'Supr',
+          atajo: tr('Supr'),
           peligro: true,
         ),
       ]);
@@ -205,26 +206,26 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
       items.addAll([
         _opcion(
           Icons.add_to_drive_outlined,
-          'Añadir unidad…',
+          tr('Añadir unidad…'),
           si(true, () {
-            e.seleccionar(const NodoSinGrupo());
+            e.seleccionar(NodoSinGrupo());
             anadirUnidad(context, e);
           }),
         ),
-        const PopupMenuDivider(height: 7),
+        PopupMenuDivider(height: 7),
         ..._opcionesPortapapeles(context, e, n, libre),
-        _opcion(Icons.drive_file_move_outline, 'Mover todas a un grupo…', si(hay, () => moverSinGrupo(context, e))),
+        _opcion(Icons.drive_file_move_outline, tr('Mover todas a un grupo…'), si(hay, () => moverSinGrupo(context, e))),
         _opcion(
           Icons.move_up_outlined,
-          'Copiar o mover todas a otro catálogo…',
-          si(hay, () => copiarOMoverVarias(context, e, e.unidadesSinGrupo(), que: 'las unidades de «Sin grupo»')),
+          tr('Copiar o mover todas a otro catálogo…'),
+          si(hay, () => copiarOMoverVarias(context, e, e.unidadesSinGrupo(), que: tr('las unidades de «Sin grupo»'))),
         ),
-        const PopupMenuDivider(height: 7),
+        PopupMenuDivider(height: 7),
         _opcion(
           Icons.delete_outline,
-          'Eliminar todas del catálogo…',
+          tr('Eliminar todas del catálogo…'),
           si(hay, () => eliminarNodo(context, e, n)),
-          atajo: 'Supr',
+          atajo: tr('Supr'),
           peligro: true,
         ),
       ]);
@@ -234,7 +235,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
       items.addAll([
         _opcion(
           Icons.create_new_folder_outlined,
-          'Nuevo grupo dentro…',
+          tr('Nuevo grupo dentro…'),
           si(true, () {
             e.seleccionar(n);
             nuevoGrupo(context, e);
@@ -242,7 +243,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         ),
         _opcion(
           Icons.add_to_drive_outlined,
-          'Añadir unidad a este grupo…',
+          tr('Añadir unidad a este grupo…'),
           si(true, () {
             e.seleccionar(n);
             anadirUnidad(context, e);
@@ -250,41 +251,41 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         ),
         _opcion(
           Icons.travel_explore,
-          'Añadir disco desde MusicBrainz a este grupo…',
+          tr('Añadir disco desde MusicBrainz a este grupo…'),
           si(true, () => anadirDiscoMusicBrainz(context, e, grupo: id)),
         ),
         _opcion(
           Icons.file_copy_outlined,
-          'Buscar duplicados en este grupo…',
+          tr('Buscar duplicados en este grupo…'),
           si(
             e.unidadesDeGrupo(id, conSubgrupos: true).isNotEmpty,
             () => e.verDuplicados(unidades: [for (final u in e.unidadesDeGrupo(id, conSubgrupos: true)) u.id]),
           ),
         ),
-        const PopupMenuDivider(height: 7),
+        PopupMenuDivider(height: 7),
         ..._opcionesPortapapeles(context, e, n, libre),
-        _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(true, () => renombrarNodo(context, e, n)), atajo: 'F2'),
-        _opcion(Icons.drive_file_move_outline, 'Mover a otro grupo…', si(true, () => moverGrupo(context, e, g))),
+        _opcion(Icons.edit_outlined, tr('Cambiar nombre…'), si(true, () => renombrarNodo(context, e, n)), atajo: 'F2'),
+        _opcion(Icons.drive_file_move_outline, tr('Mover a otro grupo…'), si(true, () => moverGrupo(context, e, g))),
         _opcion(
           Icons.move_up_outlined,
-          'Copiar o mover a otro catálogo o grupo…',
+          tr('Copiar o mover a otro catálogo o grupo…'),
           si(
             true,
             () => copiarOMoverVarias(
               context,
               e,
               e.unidadesDeGrupo(id, conSubgrupos: true),
-              que: 'el grupo «${g.nombre}»',
+              que: tr('el grupo «{nombre}»', {'nombre': g.nombre}),
               grupo: g,
             ),
           ),
         ),
-        const PopupMenuDivider(height: 7),
+        PopupMenuDivider(height: 7),
         _opcion(
           Icons.delete_outline,
-          'Eliminar grupo…',
+          tr('Eliminar grupo…'),
           si(true, () => eliminarNodo(context, e, n)),
-          atajo: 'Supr',
+          atajo: tr('Supr'),
           peligro: true,
         ),
       ]);
@@ -294,7 +295,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
       items.addAll([
         _opcion(
           Icons.sync,
-          'Actualizar unidad…',
+          tr('Actualizar unidad…'),
           si(true, () {
             e.seleccionar(n);
             actualizarUnidad(context, e);
@@ -303,7 +304,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         ),
         _opcion(
           Icons.compare_arrows,
-          'Comparar con lo catalogado…',
+          tr('Comparar con lo catalogado…'),
           si(true, () {
             e.seleccionar(n);
             compararUnidad(context, e, unidad: u);
@@ -312,39 +313,39 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         if (u.tipoSoporte == 5 || u.tipoSoporte == 6)
           _opcion(
             Icons.album_outlined,
-            'Datos del disco en MusicBrainz…',
+            tr('Datos del disco en MusicBrainz…'),
             si(true, () => datosDiscoCatalogado(context, e, u)),
           ),
         if (u.discoVideo == 'dvd' || u.discoVideo == 'bluray')
           _opcion(
             Icons.local_movies_outlined,
-            'Datos de la película en TMDb…',
+            tr('Datos de la película en TMDb…'),
             si(true, () => buscarPeliculaTmdb(context, e, unidad: u)),
           ),
-        const PopupMenuDivider(height: 7),
+        PopupMenuDivider(height: 7),
         ..._opcionesPrestamo(context, e, u, pos, libre),
-        const PopupMenuDivider(height: 7),
+        PopupMenuDivider(height: 7),
         ..._opcionesPortapapeles(context, e, n, libre),
-        _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(true, () => renombrarNodo(context, e, n)), atajo: 'F2'),
-        _opcion(Icons.drive_file_move_outline, 'Mover a otro grupo…', si(true, () => moverUnidad(context, e, u))),
-        _opcion(Icons.merge_type, 'Juntar con otra unidad…', si(true, () => juntarConOtra(context, e, u))),
+        _opcion(Icons.edit_outlined, tr('Cambiar nombre…'), si(true, () => renombrarNodo(context, e, n)), atajo: 'F2'),
+        _opcion(Icons.drive_file_move_outline, tr('Mover a otro grupo…'), si(true, () => moverUnidad(context, e, u))),
+        _opcion(Icons.merge_type, tr('Juntar con otra unidad…'), si(true, () => juntarConOtra(context, e, u))),
         _opcion(
           Icons.copy_all_outlined,
-          'Copiar a otro catálogo o grupo…',
+          tr('Copiar a otro catálogo o grupo…'),
           si(true, () => copiarOMover(context, e, u, mover: false)),
         ),
         _opcion(
           Icons.move_up_outlined,
-          'Mover a otro catálogo o grupo…',
+          tr('Mover a otro catálogo o grupo…'),
           si(true, () => copiarOMover(context, e, u, mover: true)),
         ),
         ...opcionesMarcas(context, e, 'u$id', pos, libre: libre),
-        const PopupMenuDivider(height: 7),
+        PopupMenuDivider(height: 7),
         _opcion(
           Icons.delete_outline,
-          'Eliminar unidad del catálogo…',
+          tr('Eliminar unidad del catálogo…'),
           si(true, () => eliminarNodo(context, e, n)),
-          atajo: 'Supr',
+          atajo: tr('Supr'),
           peligro: true,
         ),
       ]);
@@ -354,8 +355,8 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
   if (n is! NodoCarpeta) items.addAll(_opcionesInforme(e, n.clave));
   if (n is! NodoCarpeta) {
     items.addAll([
-      const PopupMenuDivider(height: 7),
-      _opcion(Icons.info_outline, 'Propiedades', () => mostrarPropiedadesNodo(context, e, n), atajo: 'Alt+Intro'),
+      PopupMenuDivider(height: 7),
+      _opcion(Icons.info_outline, tr('Propiedades'), () => mostrarPropiedadesNodo(context, e, n), atajo: 'Alt+Intro'),
     ]);
   }
   await _mostrar(context, pos, items);
@@ -375,18 +376,18 @@ List<PopupMenuEntry<VoidCallback>> _opcionesPrestamo(
   } catch (_) {}
   return [
     if (prestada == null)
-      _opcion(Icons.handshake_outlined, 'Prestar…', libre ? () => prestarUnidad(context, e, unidad: u) : null)
+      _opcion(Icons.handshake_outlined, tr('Prestar…'), libre ? () => prestarUnidad(context, e, unidad: u) : null)
     else
       _opcion(
         Icons.assignment_return_outlined,
         prestada.meLoPrestaron
-            ? 'Devolver (me la prestó ${prestada.nombrePersona})…'
-            : 'Devolver (prestada a ${prestada.nombrePersona})…',
+            ? tr('Devolver (me la prestó {nombrePersona})…', {'nombrePersona': prestada.nombrePersona})
+            : tr('Devolver (prestada a {nombrePersona})…', {'nombrePersona': prestada.nombrePersona}),
         libre ? () => devolverUnidad(context, e, u) : null,
       ),
     _opcion(
       Icons.place_outlined,
-      u.ubicacion.isEmpty ? 'Ubicación ▸' : 'Ubicación: ${u.ubicacion} ▸',
+      u.ubicacion.isEmpty ? tr('Ubicación ▸') : tr('Ubicación: {ubicacion} ▸', {'ubicacion': u.ubicacion}),
       libre ? () => menuUbicacion(context, e, u, pos) : null,
     ),
   ];
@@ -408,38 +409,46 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
   VoidCallback? si(VoidCallback f) => libre ? f : null;
   return [
     if (enBusqueda)
-      _opcion(Icons.open_in_new, 'Mostrar en el catálogo', () => irAEntrada(context, e, x))
+      _opcion(Icons.open_in_new, tr('Mostrar en el catálogo'), () => irAEntrada(context, e, x))
     else if (x.esCarpeta && !enArbol)
-      _opcion(Icons.folder_open_outlined, 'Abrir', () => e.irA(x.unidad, x), atajo: 'Intro'),
-    _opcion(Icons.content_copy, 'Copiar ruta', () => copiarRuta(context, e, x)),
+      _opcion(Icons.folder_open_outlined, tr('Abrir'), () => e.irA(x.unidad, x), atajo: tr('Intro')),
+    _opcion(Icons.content_copy, tr('Copiar ruta'), () => copiarRuta(context, e, x)),
     if (x.esCarpeta && e.unidad(x.unidad) != null) ...[
       _opcion(
         Icons.copy_all_outlined,
-        'Copiar carpeta a otro catálogo o grupo…',
+        tr('Copiar carpeta a otro catálogo o grupo…'),
         si(() => copiarOMover(context, e, e.unidad(x.unidad)!, carpeta: x, mover: false)),
       ),
       _opcion(
         Icons.move_up_outlined,
-        'Mover carpeta a otro catálogo o grupo…',
+        tr('Mover carpeta a otro catálogo o grupo…'),
         si(() => copiarOMover(context, e, e.unidad(x.unidad)!, carpeta: x, mover: true)),
       ),
     ],
     // Carpeta con audio: buscar su disco en MusicBrainz y compararlo con los archivos; carpeta con vídeos o
     // archivo de vídeo: la película en TMDb (pedido por el usuario el 16/12/2026).
     if (x.esCarpeta && e.catalogo != null && carpetaConAudio(e.catalogo!, x))
-      _opcion(Icons.album_outlined, 'Buscar el disco en MusicBrainz…', si(() => buscarDiscoDeCarpeta(context, e, x))),
+      _opcion(
+        Icons.album_outlined,
+        tr('Buscar el disco en MusicBrainz…'),
+        si(() => buscarDiscoDeCarpeta(context, e, x)),
+      ),
     if ((x.esCarpeta && e.catalogo != null && carpetaConVideo(e.catalogo!, x)) ||
         (!x.esCarpeta && esExtensionVideo(x.extension)))
       _opcion(
         Icons.local_movies_outlined,
-        'Buscar la película en TMDb…',
+        tr('Buscar la película en TMDb…'),
         si(() => buscarPeliculaTmdb(context, e, entrada: x)),
       ),
     ..._opcionesInforme(e, enArbol ? 'c${x.id}' : EstadoApp.claveEntrada(x), enBusqueda: enBusqueda),
-    const PopupMenuDivider(height: 7),
+    PopupMenuDivider(height: 7),
     if (x.esCarpeta && !enBusqueda) ..._opcionesPortapapeles(context, e, NodoCarpeta(x), libre),
-    _opcion(Icons.edit_outlined, 'Cambiar nombre…', si(() => renombrarEntrada(context, e, x)), atajo: 'F2'),
-    _opcion(Icons.notes_outlined, 'Comentario y nombres alternativos…', si(() => editarNotasEntrada(context, e, x))),
+    _opcion(Icons.edit_outlined, tr('Cambiar nombre…'), si(() => renombrarEntrada(context, e, x)), atajo: 'F2'),
+    _opcion(
+      Icons.notes_outlined,
+      tr('Comentario y nombres alternativos…'),
+      si(() => editarNotasEntrada(context, e, x)),
+    ),
     ...opcionesMarcas(
       context,
       e,
@@ -448,16 +457,16 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
       libre: libre,
       conMarcados: !enBusqueda,
     ),
-    const PopupMenuDivider(height: 7),
+    PopupMenuDivider(height: 7),
     _opcion(
       Icons.delete_outline,
-      x.esCarpeta ? 'Eliminar carpeta del catálogo…' : 'Eliminar archivo del catálogo…',
+      x.esCarpeta ? tr('Eliminar carpeta del catálogo…') : tr('Eliminar archivo del catálogo…'),
       si(() => eliminarEntrada(context, e, x)),
-      atajo: 'Supr',
+      atajo: tr('Supr'),
       peligro: true,
     ),
-    const PopupMenuDivider(height: 7),
-    _opcion(Icons.info_outline, 'Propiedades', () => mostrarPropiedadesEntrada(context, e, x), atajo: 'Alt+Intro'),
+    PopupMenuDivider(height: 7),
+    _opcion(Icons.info_outline, tr('Propiedades'), () => mostrarPropiedadesEntrada(context, e, x), atajo: 'Alt+Intro'),
   ];
 }
 
@@ -470,13 +479,13 @@ List<PopupMenuEntry<VoidCallback>> _opcionesPortapapeles(BuildContext context, E
     if (copiable) ...[
       _opcion(
         Icons.content_copy_outlined,
-        'Copiar',
+        tr('Copiar'),
         libre ? () => copiarElegido(context, e, nodo: n) : null,
         atajo: 'Ctrl+C',
       ),
       _opcion(
         Icons.content_cut,
-        'Cortar',
+        tr('Cortar'),
         libre ? () => copiarElegido(context, e, nodo: n, cortar: true) : null,
         atajo: 'Ctrl+X',
       ),
@@ -484,32 +493,34 @@ List<PopupMenuEntry<VoidCallback>> _opcionesPortapapeles(BuildContext context, E
     if (n is! NodoCarpeta)
       _opcion(
         Icons.content_paste,
-        pp == null ? 'Pegar' : 'Pegar «${pp.que.texto}»${pp.cortar ? ' (cortado)' : ''}',
+        pp == null
+            ? tr('Pegar')
+            : tr('Pegar «{texto}»{x}', {'texto': pp.que.texto, 'x': pp.cortar ? ' (cortado)' : ''}),
         libre && pp != null ? () => pegar(context, e, en: n) : null,
         atajo: 'Ctrl+V',
       ),
-    const PopupMenuDivider(height: 7),
+    PopupMenuDivider(height: 7),
   ];
 }
 
 /// «Marcar para informe» y «Crear informe de lo seleccionado» en los menús del botón derecho.
 List<PopupMenuEntry<VoidCallback>> _opcionesInforme(EstadoApp e, String clave, {bool enBusqueda = false}) {
-  if (enBusqueda) return const [];
+  if (enBusqueda) return [];
   final marcado = e.marcados.contains(clave);
   final n = e.marcados.length + (marcado ? 0 : 1);
   return [
-    const PopupMenuDivider(height: 7),
+    PopupMenuDivider(height: 7),
     _opcion(
       marcado ? Icons.check_box_outlined : Icons.check_box_outline_blank,
-      marcado ? 'Quitar la marca' : 'Marcar para informe',
+      marcado ? tr('Quitar la marca') : tr('Marcar para informe'),
       () => e.alternarMarca(clave),
       atajo: 'Ctrl+clic',
     ),
     _opcion(
       Icons.summarize_outlined,
       e.marcados.isEmpty || (e.marcados.length == 1 && marcado)
-          ? 'Crear informe de esto…'
-          : 'Crear informe de lo seleccionado ($n)…',
+          ? tr('Crear informe de esto…')
+          : tr('Crear informe de lo seleccionado ({n})…', {'n': n}),
       e.tarea == null ? () => e.pedirInformeSeleccion([clave]) : null,
     ),
   ];
@@ -536,7 +547,7 @@ void copiarRuta(BuildContext context, EstadoApp e, Entrada x) {
   Clipboard.setData(ClipboardData(text: ruta));
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text('Ruta copiada: $ruta')));
+    ..showSnackBar(SnackBar(content: Text(tr('Ruta copiada: {ruta}', {'ruta': ruta}))));
 }
 
 Future<String?> _pedirNombre(BuildContext context, String titulo, String actual) {
@@ -554,13 +565,13 @@ Future<String?> _pedirNombre(BuildContext context, String titulo, String actual)
         child: TextField(
           controller: ctl,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Nombre nuevo'),
+          decoration: InputDecoration(labelText: tr('Nombre nuevo')),
           onSubmitted: (v) => Navigator.pop(d, v),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.pop(d, ctl.text), child: const Text('Cambiar')),
+        TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
+        FilledButton(onPressed: () => Navigator.pop(d, ctl.text), child: Text(tr('Cambiar'))),
       ],
     ),
   );
@@ -581,13 +592,13 @@ Future<void> renombrarNodo(BuildContext context, EstadoApp e, Nodo n) async {
     case NodoGrupo(:final id):
       final g = e.grupo(id);
       if (g == null) return;
-      final nombre = await _pedirNombre(context, 'Cambiar el nombre del grupo', g.nombre);
+      final nombre = await _pedirNombre(context, tr('Cambiar el nombre del grupo'), g.nombre);
       if (nombre == null || nombre.trim() == g.nombre || !context.mounted) return;
       await aplicarNombreNodo(context, e, n, nombre);
     case NodoUnidad(:final id):
       final u = e.unidad(id);
       if (u == null) return;
-      final nombre = await _pedirNombre(context, 'Cambiar el nombre de la unidad', u.nombre);
+      final nombre = await _pedirNombre(context, tr('Cambiar el nombre de la unidad'), u.nombre);
       if (nombre == null || nombre.trim() == u.nombre || !context.mounted) return;
       await aplicarNombreNodo(context, e, n, nombre);
     case NodoCarpeta(:final carpeta):
@@ -606,7 +617,7 @@ Future<void> renombrarEntrada(BuildContext context, EstadoApp e, Entrada x) asyn
   if (c == null) return;
   final nombre = await _pedirNombre(
     context,
-    x.esCarpeta ? 'Cambiar el nombre de la carpeta' : 'Cambiar el nombre del archivo',
+    x.esCarpeta ? tr('Cambiar el nombre de la carpeta') : tr('Cambiar el nombre del archivo'),
     x.nombre,
   );
   if (nombre == null || nombre.trim() == x.nombre || !context.mounted) return;
@@ -693,12 +704,12 @@ Future<(int?,)?> _elegirGrupo(
         contentPadding: EdgeInsets.only(left: 16.0 + nivel * 20, right: 16),
         leading: Icono(icono, size: 20),
         title: Text(texto),
-        trailing: id == actual ? const Text('(ahora)') : null,
+        trailing: id == actual ? Text('(ahora)') : null,
         onTap: id == actual ? null : () => Navigator.pop(d, (id,)),
       );
       return AlertDialog(
         title: Text(titulo),
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        contentPadding: EdgeInsets.symmetric(vertical: 12),
         content: SizedBox(
           width: 420,
           height: (MediaQuery.sizeOf(context).height - 280).clamp(160.0, 360.0),
@@ -709,7 +720,7 @@ Future<(int?,)?> _elegirGrupo(
             ],
           ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar')))],
       );
     },
   );
@@ -725,13 +736,13 @@ Future<void> moverUnidad(BuildContext context, EstadoApp e, Unidad u) async {
   final r = await _elegirGrupo(
     context,
     e,
-    titulo: 'Mover «${u.nombre}» a…',
-    ninguno: 'Sin grupo',
+    titulo: tr('Mover «{nombre}» a…', {'nombre': u.nombre}),
+    ninguno: tr('Sin grupo'),
     actual: grupos.length == 1 ? grupos.first : (grupos.isEmpty ? null : -1),
   );
   if (r == null || !context.mounted) return;
   await _hacer(context, () async {
-    await c.agrupar('Mover «${u.nombre}»', () => c.moverUnidad(u.id, r.$1));
+    await c.agrupar(tr('Mover «{nombre}»', {'nombre': u.nombre}), () => c.moverUnidad(u.id, r.$1));
     e.recargar(conservarCarpeta: true);
     e.desplegarHasta(e.rutaUnidad(u.id));
     e.seleccionar(NodoUnidad(u.id));
@@ -754,14 +765,14 @@ Future<void> moverGrupo(BuildContext context, EstadoApp e, Grupo g) async {
   final r = await _elegirGrupo(
     context,
     e,
-    titulo: 'Mover el grupo «${g.nombre}» dentro de…',
-    ninguno: 'Primer nivel (fuera de cualquier grupo)',
+    titulo: tr('Mover el grupo «{nombre}» dentro de…', {'nombre': g.nombre}),
+    ninguno: tr('Primer nivel (fuera de cualquier grupo)'),
     actual: g.padre,
     excluir: excluir,
   );
   if (r == null || !context.mounted) return;
   await _hacer(context, () async {
-    await c.agrupar('Mover el grupo «${g.nombre}»', () => c.moverGrupo(g.id, r.$1));
+    await c.agrupar(tr('Mover el grupo «{nombre}»', {'nombre': g.nombre}), () => c.moverGrupo(g.id, r.$1));
     e.recargar(conservarCarpeta: true);
     e.desplegarHasta(e.rutaGrupo(g.id));
     e.seleccionar(NodoGrupo(g.id));
@@ -775,8 +786,9 @@ Future<T?> _confirmarEliminar<T>(
   required String titulo,
   required List<Widget> contenido,
   required T Function() valor,
-  String boton = 'Eliminar',
+  String? boton,
 }) {
+  boton ??= tr('Eliminar');
   return mostrarDialogo<T>(
     context: context,
     builder: (d) {
@@ -795,24 +807,26 @@ Future<T?> _confirmarEliminar<T>(
               ...contenido,
               const SizedBox(height: 16),
               Text(
-                'Solo se quita del catálogo: los archivos de tus discos no se tocan.',
+                tr('Solo se quita del catálogo: los archivos de tus discos no se tocan.'),
                 style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
               ),
               const SizedBox(height: 4),
               Text(
-                'El archivo del catálogo no cambia hasta que pulses Guardar: si te equivocas, '
-                'cierra sin guardar.',
+                tr(
+                  'El archivo del catálogo no cambia hasta que pulses Guardar: si te equivocas, '
+                  'cierra sin guardar.',
+                ),
                 style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(autofocus: true, onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+          TextButton(autofocus: true, onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: cs.error, foregroundColor: cs.onError),
             onPressed: () => Navigator.pop(d, valor()),
-            child: Text(boton),
+            child: Text(boton!),
           ),
         ],
       );
@@ -833,12 +847,13 @@ Future<void> eliminarNodo(BuildContext context, EstadoApp e, Nodo n) async {
       final ok = await _confirmarEliminar<bool>(
         context,
         e,
-        titulo: 'Eliminar el grupo «${g.nombre}»',
+        titulo: tr('Eliminar el grupo «{nombre}»', {'nombre': g.nombre}),
         valor: () => conUnidades,
         contenido: [
-          if (subgrupos > 0) Text('Se eliminan también sus ${cuenta(subgrupos, 'subgrupo', 'subgrupos')}.'),
+          if (subgrupos > 0)
+            Text(tr('Se eliminan también sus {x}.', {'x': cuenta(subgrupos, 'subgrupo', 'subgrupos')})),
           if (us.isEmpty)
-            const Text('El grupo está vacío.')
+            Text(tr('El grupo está vacío.'))
           else
             StatefulBuilder(
               builder: (context, set) => RadioGroup<bool>(
@@ -849,18 +864,26 @@ Future<void> eliminarNodo(BuildContext context, EstadoApp e, Nodo n) async {
                     RadioListTile<bool>(
                       contentPadding: EdgeInsets.zero,
                       value: false,
-                      title: const Text('Eliminar solo el grupo'),
+                      title: Text(tr('Eliminar solo el grupo')),
                       subtitle: Text(
-                        'Sus ${cuenta(us.length, 'unidad', 'unidades')} se conservan y pasan a «Sin grupo».',
+                        tr('Sus {x} se conservan y pasan a «Sin grupo».', {
+                          'x': cuenta(us.length, 'unidad', 'unidades'),
+                        }),
                       ),
                     ),
                     RadioListTile<bool>(
                       contentPadding: EdgeInsets.zero,
                       value: true,
-                      title: const Text('Eliminar el grupo y sus unidades'),
+                      title: Text(tr('Eliminar el grupo y sus unidades')),
                       subtitle: Text(
-                        '${cuenta(us.length, 'unidad', 'unidades')} con '
-                        '${cuenta(us.fold<int>(0, (s, u) => s + u.archivos), 'archivo', 'archivos')}.',
+                        tr(
+                          '{x} con '
+                          '{x2}.',
+                          {
+                            'x': cuenta(us.length, 'unidad', 'unidades'),
+                            'x2': cuenta(us.fold<int>(0, (s, u) => s + u.archivos), 'archivo', 'archivos'),
+                          },
+                        ),
                       ),
                     ),
                   ],
@@ -876,8 +899,11 @@ Future<void> eliminarNodo(BuildContext context, EstadoApp e, Nodo n) async {
           e.seleccionar(g.padre == null ? const NodoRaiz() : NodoGrupo(g.padre!));
         }
         await e.enTarea(
-          'Eliminando «${g.nombre}»…',
-          () => c.agrupar('Eliminar el grupo «${g.nombre}»', () => c.eliminarGrupo(id, conUnidades: ok)),
+          tr('Eliminando «{nombre}»…', {'nombre': g.nombre}),
+          () => c.agrupar(
+            tr('Eliminar el grupo «{nombre}»', {'nombre': g.nombre}),
+            () => c.eliminarGrupo(id, conUnidades: ok),
+          ),
         );
         e.recargar(conservarCarpeta: true);
         e.refrescarResultados(antes);
@@ -888,13 +914,20 @@ Future<void> eliminarNodo(BuildContext context, EstadoApp e, Nodo n) async {
       final ok = await _confirmarEliminar<bool>(
         context,
         e,
-        titulo: 'Eliminar «${u.nombre}» del catálogo',
+        titulo: tr('Eliminar «{nombre}» del catálogo', {'nombre': u.nombre}),
         valor: () => true,
         contenido: [
           Text(
-            'Se quitan del catálogo la unidad y su contenido: '
-            '${cuenta(u.carpetas, 'carpeta', 'carpetas')} y ${cuenta(u.archivos, 'archivo', 'archivos')}'
-            '${u.usado > 0 ? ' (${tamanoLegible(u.usado)})' : ''}.',
+            tr(
+              'Se quitan del catálogo la unidad y su contenido: '
+              '{x} y {x2}'
+              '{x3}.',
+              {
+                'x': cuenta(u.carpetas, 'carpeta', 'carpetas'),
+                'x2': cuenta(u.archivos, 'archivo', 'archivos'),
+                'x3': u.usado > 0 ? ' (${tamanoLegible(u.usado)})' : '',
+              },
+            ),
           ),
         ],
       );
@@ -907,8 +940,8 @@ Future<void> eliminarNodo(BuildContext context, EstadoApp e, Nodo n) async {
           }
         }
         await e.enTarea(
-          'Eliminando «${u.nombre}»…',
-          () => c.agrupar('Eliminar «${u.nombre}»', () => c.eliminarUnidad(id)),
+          tr('Eliminando «{nombre}»…', {'nombre': u.nombre}),
+          () => c.agrupar(tr('Eliminar «{nombre}»', {'nombre': u.nombre}), () => c.eliminarUnidad(id)),
         );
         e.recargar(conservarCarpeta: true);
         e.refrescarResultados(antes);
@@ -925,13 +958,19 @@ Future<void> eliminarNodo(BuildContext context, EstadoApp e, Nodo n) async {
       final ok = await _confirmarEliminar<bool>(
         context,
         e,
-        titulo: 'Eliminar todas las unidades de «Sin grupo»',
+        titulo: tr('Eliminar todas las unidades de «Sin grupo»'),
         valor: () => true,
-        boton: 'Eliminar todas',
+        boton: tr('Eliminar todas'),
         contenido: [
           Text(
-            'Se quitan del catálogo ${cuenta(us.length, 'unidad', 'unidades')} con '
-            '${cuenta(us.fold<int>(0, (s, u) => s + u.archivos), 'archivo', 'archivos')}:',
+            tr(
+              'Se quitan del catálogo {x} con '
+              '{x2}:',
+              {
+                'x': cuenta(us.length, 'unidad', 'unidades'),
+                'x2': cuenta(us.fold<int>(0, (s, u) => s + u.archivos), 'archivo', 'archivos'),
+              },
+            ),
           ),
           const SizedBox(height: 8),
           for (final u in us.take(8)) Text('· ${u.nombre}', maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -943,8 +982,8 @@ Future<void> eliminarNodo(BuildContext context, EstadoApp e, Nodo n) async {
       await _hacer(context, () async {
         e.seleccionar(const NodoRaiz());
         await e.enTarea(
-          'Eliminando ${cuenta(us.length, 'unidad', 'unidades')}…',
-          () => c.agrupar('Eliminar ${cuenta(us.length, 'unidad', 'unidades')} de «Sin grupo»', () async {
+          tr('Eliminando {x}…', {'x': cuenta(us.length, 'unidad', 'unidades')}),
+          () => c.agrupar(tr('Eliminar {x} de «Sin grupo»', {'x': cuenta(us.length, 'unidad', 'unidades')}), () async {
             for (final u in us) {
               await c.eliminarUnidad(u.id);
             }
@@ -964,13 +1003,13 @@ Future<void> moverSinGrupo(BuildContext context, EstadoApp e) async {
   final r = await _elegirGrupo(
     context,
     e,
-    titulo: 'Mover las ${cuenta(us.length, 'unidad', 'unidades')} de «Sin grupo» a…',
-    ninguno: 'Sin grupo',
+    titulo: tr('Mover las {x} de «Sin grupo» a…', {'x': cuenta(us.length, 'unidad', 'unidades')}),
+    ninguno: tr('Sin grupo'),
     actual: null,
   );
   if (r == null || r.$1 == null || !context.mounted) return;
   await _hacer(context, () async {
-    await c.agrupar('Mover ${cuenta(us.length, 'unidad', 'unidades')} de «Sin grupo»', () {
+    await c.agrupar(tr('Mover {x} de «Sin grupo»', {'x': cuenta(us.length, 'unidad', 'unidades')}), () {
       for (final u in us) {
         c.moverUnidad(u.id, r.$1);
       }
@@ -985,7 +1024,7 @@ Future<void> moverSinGrupo(BuildContext context, EstadoApp e) async {
 Future<void> renombrarArchivoCatalogo(BuildContext context, EstadoApp e, [String? nuevo]) async {
   final c = e.catalogo;
   if (c == null) return;
-  final nombre = (nuevo ?? await _pedirNombre(context, 'Cambiar el nombre del catálogo', c.nombre))?.trim();
+  final nombre = (nuevo ?? await _pedirNombre(context, tr('Cambiar el nombre del catálogo'), c.nombre))?.trim();
   if (nombre == null || nombre.isEmpty || nombre == c.nombre || !context.mounted) return;
   if (RegExp(r'[\\/:*?"<>|]').hasMatch(nombre)) {
     await mostrarError(context, 'El nombre no puede llevar estos caracteres: \\ / : * ? " < > |');
@@ -994,7 +1033,7 @@ Future<void> renombrarArchivoCatalogo(BuildContext context, EstadoApp e, [String
   final antes = c.ruta;
   final destino = p.join(p.dirname(antes), '$nombre${p.extension(antes)}');
   if (File(destino).existsSync()) {
-    await mostrarError(context, 'Ya hay un archivo «${p.basename(destino)}» en esa carpeta.');
+    await mostrarError(context, tr('Ya hay un archivo «{destino}» en esa carpeta.', {'destino': p.basename(destino)}));
     return;
   }
   await _hacer(context, () async {
@@ -1021,7 +1060,7 @@ Future<void> eliminarArchivoCatalogo(BuildContext context, EstadoApp e) async {
     builder: (d) => AlertDialog(
       scrollable: true,
       icon: Icono(Icons.delete_forever_outlined, color: cs.error),
-      title: Text('Eliminar el catálogo «${c.nombre}»'),
+      title: Text(tr('Eliminar el catálogo «{nombre}»', {'nombre': c.nombre})),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1030,18 +1069,20 @@ Future<void> eliminarArchivoCatalogo(BuildContext context, EstadoApp e) async {
           const SizedBox(height: 12),
           Text(
             existe
-                ? 'El archivo del catálogo se enviará a la papelera de Windows, con todos sus grupos y unidades. '
-                      'Los discos y sus archivos no se tocan. Podrás recuperarlo desde la papelera.'
-                : 'Este catálogo aún no se ha guardado: se cerrará sin guardar y se perderá.',
+                ? tr(
+                    'El archivo del catálogo se enviará a la papelera de Windows, con todos sus grupos y unidades. '
+                    'Los discos y sus archivos no se tocan. Podrás recuperarlo desde la papelera.',
+                  )
+                : tr('Este catálogo aún no se ha guardado: se cerrará sin guardar y se perderá.'),
           ),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Cancelar'))),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: cs.error, foregroundColor: cs.onError),
           onPressed: () => Navigator.pop(d, true),
-          child: const Text('Eliminar…'),
+          child: Text(tr('Eliminar…')),
         ),
       ],
     ),
@@ -1049,9 +1090,9 @@ Future<void> eliminarArchivoCatalogo(BuildContext context, EstadoApp e) async {
   if (uno != true || !context.mounted) return;
   final dos = await confirmar(
     context,
-    '¿Seguro?',
-    'Última confirmación: se eliminará «${p.basename(ruta)}». ¿Continuar?',
-    si: 'Sí, eliminarlo',
+    tr('¿Seguro?'),
+    tr('Última confirmación: se eliminará «{ruta}». ¿Continuar?', {'ruta': p.basename(ruta)}),
+    si: tr('Sí, eliminarlo'),
   );
   if (!dos || !context.mounted) return;
   e.cerrar(olvidar: true);
@@ -1063,7 +1104,7 @@ Future<void> eliminarArchivoCatalogo(BuildContext context, EstadoApp e) async {
     if (context.mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('«${p.basename(ruta)}» está en la papelera.')));
+        ..showSnackBar(SnackBar(content: Text(tr('«{ruta}» está en la papelera.', {'ruta': p.basename(ruta)}))));
     }
   });
 }
@@ -1074,11 +1115,13 @@ Future<void> eliminarEntrada(BuildContext context, EstadoApp e, Entrada x) async
   final ok = await _confirmarEliminar<bool>(
     context,
     e,
-    titulo: x.esCarpeta ? 'Eliminar la carpeta «${x.nombre}»' : 'Eliminar el archivo «${x.nombre}»',
+    titulo: x.esCarpeta
+        ? tr('Eliminar la carpeta «{nombre}»', {'nombre': x.nombre})
+        : tr('Eliminar el archivo «{nombre}»', {'nombre': x.nombre}),
     valor: () => true,
     contenido: [
       SelectableText(c.rutaDe(x.id)),
-      if (x.esCarpeta) ...[const SizedBox(height: 8), const Text('Se quita del catálogo con todo su contenido.')],
+      if (x.esCarpeta) ...[const SizedBox(height: 8), Text(tr('Se quita del catálogo con todo su contenido.'))],
     ],
   );
   if (ok != true || !context.mounted) return;
@@ -1093,8 +1136,8 @@ Future<void> eliminarEntrada(BuildContext context, EstadoApp e, Entrada x) async
       }
     }
     await e.enTarea(
-      'Eliminando «${x.nombre}»…',
-      () => c.agrupar('Eliminar «${x.nombre}»', () => c.eliminarEntrada(x.id)),
+      tr('Eliminando «{nombre}»…', {'nombre': x.nombre}),
+      () => c.agrupar(tr('Eliminar «{nombre}»', {'nombre': x.nombre}), () => c.eliminarEntrada(x.id)),
     );
     e.recargar(conservarCarpeta: true);
     e.refrescarResultados(antes);
@@ -1111,7 +1154,7 @@ Future<void> editarNotasEntrada(BuildContext context, EstadoApp e, Entrada x) as
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
-      title: Text('«${x.nombre}»'),
+      title: Text(comillas(x.nombre)),
       content: SizedBox(
         width: 480,
         child: Column(
@@ -1121,15 +1164,15 @@ Future<void> editarNotasEntrada(BuildContext context, EstadoApp e, Entrada x) as
               controller: comentario,
               autofocus: true,
               maxLines: 3,
-              decoration: const InputDecoration(labelText: 'Comentario', border: OutlineInputBorder()),
+              decoration: InputDecoration(labelText: tr('Comentario'), border: OutlineInputBorder()),
             ),
             const SizedBox(height: 16),
             TextField(
               controller: alias,
               maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'Nombres alternativos (uno por línea)',
-                helperText: 'La búsqueda también lo encuentra por estos nombres.',
+              decoration: InputDecoration(
+                labelText: tr('Nombres alternativos (uno por línea)'),
+                helperText: tr('La búsqueda también lo encuentra por estos nombres.'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -1137,8 +1180,8 @@ Future<void> editarNotasEntrada(BuildContext context, EstadoApp e, Entrada x) as
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Aceptar')),
+        TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Cancelar'))),
+        FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('Aceptar'))),
       ],
     ),
   );
@@ -1160,7 +1203,7 @@ Future<void> menuHuecoLista(BuildContext context, EstadoApp e, Offset pos) async
   await _mostrar(context, pos, [
     _opcion(
       Icons.content_paste,
-      pp == null ? 'Pegar' : 'Pegar «${pp.que.texto}»${pp.cortar ? ' (cortado)' : ''}',
+      pp == null ? tr('Pegar') : tr('Pegar «{texto}»{x}', {'texto': pp.que.texto, 'x': pp.cortar ? ' (cortado)' : ''}),
       e.tarea == null && pp != null && n is! NodoCarpeta ? () => pegar(context, e, en: n) : null,
       atajo: 'Ctrl+V',
     ),
@@ -1184,18 +1227,27 @@ Future<void> menuHuecoArbol(BuildContext context, EstadoApp e, Offset pos) async
     if (pp != null && e.catalogo != null) ...[
       _opcion(
         Icons.content_paste,
-        'Pegar «${pp.que.texto}»${pp.cortar ? ' (cortado)' : ''} en «${e.catalogo!.nombre}»',
+        tr('Pegar «{texto}»{x} en «{nombre}»', {
+          'texto': pp.que.texto,
+          'x': pp.cortar ? ' (cortado)' : '',
+          'nombre': e.catalogo!.nombre,
+        }),
         si(true, () => pegar(context, e, en: const NodoRaiz())),
         atajo: 'Ctrl+V',
       ),
       const PopupMenuDivider(height: 7),
     ],
-    _opcion(Icons.note_add_outlined, 'Nuevo catálogo…', si(true, () => nuevoCatalogo(context, e)), atajo: 'Ctrl+N'),
-    _opcion(Icons.folder_open_outlined, 'Abrir catálogo…', si(true, () => abrirCatalogo(context, e)), atajo: 'Ctrl+O'),
+    _opcion(Icons.note_add_outlined, tr('Nuevo catálogo…'), si(true, () => nuevoCatalogo(context, e)), atajo: 'Ctrl+N'),
+    _opcion(
+      Icons.folder_open_outlined,
+      tr('Abrir catálogo…'),
+      si(true, () => abrirCatalogo(context, e)),
+      atajo: 'Ctrl+O',
+    ),
     if (recientes.isNotEmpty)
       _opcion(
         Icons.history,
-        'Abrir reciente ▸',
+        tr('Abrir reciente ▸'),
         si(true, () async {
           final r = await _mostrarRecientes(context, pos, recientes);
           if (r != null && context.mounted) await abrirCatalogo(context, e, r);
@@ -1203,17 +1255,17 @@ Future<void> menuHuecoArbol(BuildContext context, EstadoApp e, Offset pos) async
       ),
     _opcion(
       Icons.download_outlined,
-      'Importar de CD Bank…',
+      tr('Importar de CD Bank…'),
       si(true, () => importarCdBank(context, e)),
       atajo: 'Ctrl+I',
     ),
-    _opcion(Icons.merge_type, 'Unir catálogos…', si(e.sesiones.length > 1, () => unirCatalogos(context, e))),
+    _opcion(Icons.merge_type, tr('Unir catálogos…'), si(e.sesiones.length > 1, () => unirCatalogos(context, e))),
     const PopupMenuDivider(height: 7),
-    _opcion(Icons.collections_bookmark_outlined, 'Abrir colección…', si(true, () => abrirColeccion(context, e))),
+    _opcion(Icons.collections_bookmark_outlined, tr('Abrir colección…'), si(true, () => abrirColeccion(context, e))),
     if (e.ajustes.coleccionesRecientes.isNotEmpty)
       _opcion(
         Icons.history,
-        'Colecciones recientes ▸',
+        tr('Colecciones recientes ▸'),
         si(true, () async {
           final r = await _mostrarRecientes(context, pos, e.ajustes.coleccionesRecientes);
           if (r != null && context.mounted) await abrirColeccion(context, e, r);
@@ -1221,13 +1273,13 @@ Future<void> menuHuecoArbol(BuildContext context, EstadoApp e, Offset pos) async
       ),
     _opcion(
       Icons.library_add_check_outlined,
-      'Guardar los catálogos abiertos como colección…',
+      tr('Guardar los catálogos abiertos como colección…'),
       si(e.sesiones.isNotEmpty, () => guardarColeccion(context, e)),
     ),
     const PopupMenuDivider(height: 7),
     _opcion(
       Icons.save_outlined,
-      sinGuardar.length > 1 ? 'Guardar todos (${sinGuardar.length})' : 'Guardar todos',
+      sinGuardar.length > 1 ? tr('Guardar todos ({length})', {'length': sinGuardar.length}) : tr('Guardar todos'),
       si(sinGuardar.isNotEmpty, () async {
         final activo = e.sesion;
         for (final s in sinGuardar) {

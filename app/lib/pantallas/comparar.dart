@@ -12,6 +12,7 @@ import '../util/formato.dart';
 import 'acciones.dart';
 import 'tabla.dart';
 import 'emoji.dart';
+import '../idioma/idioma.dart';
 
 /// Compara [unidad] (o la del árbol) con lo que hay ahora en el disco. Con [rutaDada]
 /// (la unidad ya localizada, p. ej. desde «Unidades conectadas») no se busca.
@@ -21,19 +22,23 @@ Future<void> compararUnidad(BuildContext context, EstadoApp e, {Unidad? unidad, 
   final u = unidad ?? (e.ubicacion == null ? null : e.unidad(e.ubicacion!.unidad));
   if (u == null) {
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Selecciona primero en el árbol la unidad que quieres comparar.')));
+        .showSnackBar(SnackBar(content: Text(tr('Selecciona primero en el árbol la unidad que quieres comparar.'))));
     return;
   }
-  final ruta = await localizarUnidad(context, e, u, rutaDada: rutaDada, boton: 'Comparar con esta carpeta');
+  final ruta = await localizarUnidad(context, e, u, rutaDada: rutaDada, boton: tr('Comparar con esta carpeta'));
   if (ruta == null || !context.mounted) return;
   Comparacion r;
   Catalogo.incluirSistema = e.ajustes.incluirSistema; // como al añadir: si no, saldrían como diferencias
   try {
-    r = await e.enTarea('Comparando «${u.nombre}» con lo catalogado…', () => c.comparar(ruta, u.id), lectura: true);
+    r = await e.enTarea(
+      tr('Comparando «{nombre}» con lo catalogado…', {'nombre': u.nombre}),
+      () => c.comparar(ruta, u.id),
+      lectura: true,
+    );
   } catch (err) {
     if (!context.mounted) return;
     if (err is ErrorNucleo && err.mensaje == 'Lectura cancelada.') {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Comparación cancelada.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Comparación cancelada.'))));
     } else {
       await mostrarError(context, err);
     }
@@ -94,15 +99,15 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
   }
 
   static String _que(ElementoComparado x) => switch (x.diferencia) {
-    Diferencia.nuevo => 'Nuevo',
-    Diferencia.eliminado => 'Ya no está',
+    Diferencia.nuevo => tr('Nuevo'),
+    Diferencia.eliminado => tr('Ya no está'),
     Diferencia.cambiado =>
       x.cambiaTamano && x.cambiaFecha
-          ? 'Cambiado (tamaño y fecha)'
+          ? tr('Cambiado (tamaño y fecha)')
           : x.cambiaTamano
-          ? 'Cambiado (tamaño)'
-          : 'Cambiado (fecha)',
-    Diferencia.igual => 'Igual',
+          ? tr('Cambiado (tamaño)')
+          : tr('Cambiado (fecha)'),
+    Diferencia.igual => tr('Igual'),
   };
 
   static IconData _icono(Diferencia d) => switch (d) {
@@ -166,7 +171,7 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
     String bytes(int b, bool hay) => hay ? tamanoLegible(b) : '';
     return AlertDialog(
       icon: const Icono(Icons.compare_arrows),
-      title: Text('«${r.nombreUnidad}» comparada con lo catalogado'),
+      title: Text(tr('«{nombreUnidad}» comparada con lo catalogado', {'nombreUnidad': r.nombreUnidad})),
       content: SizedBox(
         width: (tamano.width - 120).clamp(480, 1200).toDouble(),
         height: (tamano.height - 280).clamp(260, 760).toDouble(),
@@ -175,9 +180,12 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
           children: [
             Text(
               r.sinCambios
-                  ? 'No hay diferencias: lo que hay en ${r.ruta} es igual que lo catalogado '
-                        '(${cuenta(r.iguales, 'elemento', 'elementos')}).'
-                  : 'Leído en ${r.ruta}. El catálogo no ha cambiado: esto es solo una comparación.',
+                  ? tr(
+                      'No hay diferencias: lo que hay en {ruta} es igual que lo catalogado '
+                      '({x}).',
+                      {'ruta': r.ruta, 'x': cuenta(r.iguales, 'elemento', 'elementos')},
+                    )
+                  : tr('Leído en {ruta}. El catálogo no ha cambiado: esto es solo una comparación.', {'ruta': r.ruta}),
             ),
             if (r.otroOrigen || r.errores > 0 || r.recortada) ...[
               const SizedBox(height: 6),
@@ -190,8 +198,9 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
                 child: Text(
                   [
                     if (r.otroOrigen) r.aviso,
-                    if (r.errores > 0) 'No se ha podido leer ${cuenta(r.errores, 'elemento', 'elementos')}.',
-                    if (r.recortada) 'Hay demasiados elementos: se ven los 100.000 primeros de cada pestaña.',
+                    if (r.errores > 0)
+                      tr('No se ha podido leer {x}.', {'x': cuenta(r.errores, 'elemento', 'elementos')}),
+                    if (r.recortada) tr('Hay demasiados elementos: se ven los 100.000 primeros de cada pestaña.'),
                   ].join(' '),
                 ),
               ),
@@ -201,11 +210,11 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
             Wrap(
               runSpacing: 4,
               children: [
-                _pestana(null, 'Todas'),
-                _pestana(Diferencia.nuevo, 'Nuevos'),
-                _pestana(Diferencia.eliminado, 'Ya no están'),
-                _pestana(Diferencia.cambiado, 'Cambiados'),
-                _pestana(Diferencia.igual, 'Iguales'),
+                _pestana(null, tr('Todas')),
+                _pestana(Diferencia.nuevo, tr('Nuevos')),
+                _pestana(Diferencia.eliminado, tr('Ya no están')),
+                _pestana(Diferencia.cambiado, tr('Cambiados')),
+                _pestana(Diferencia.igual, tr('Iguales')),
               ],
             ),
             const Divider(height: 1),
@@ -220,17 +229,17 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
                     '${cuenta(r.iguales, 'elemento igual', 'elementos iguales')}, ${tamanoLegible(r.bytesIguales)}.',
                   ),
                 FilterChip(
-                  label: const Text('Mostrar carpetas'),
+                  label: Text(tr('Mostrar carpetas')),
                   selected: _carpetas,
                   onSelected: (v) => setState(() => _carpetas = v),
                 ),
                 SizedBox(
                   width: 240,
                   child: TextField(
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       isDense: true,
                       prefixIcon: Icono(Icons.search, size: 20),
-                      hintText: 'Filtrar por nombre o carpeta',
+                      hintText: tr('Filtrar por nombre o carpeta'),
                     ),
                     onChanged: (t) => setState(() => _texto = t),
                   ),
@@ -243,19 +252,25 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
                 estado: widget.estado,
                 prefijo: 'cmp',
                 filas: _filas,
-                vacia: 'Nada con estos filtros.',
+                vacia: tr('Nada con estos filtros.'),
                 colorTexto: (context, x) => _color(context, x.diferencia),
                 ayuda: (x) => [
                   '${_que(x)}: ${x.ruta.replaceAll('/', '\\')}',
                   if (x.diferencia != Diferencia.nuevo && !x.esCarpeta)
-                    'En el catálogo: ${tamanoLegible(x.tamanoAntes)}, ${fechaLegible(x.fechaAntes)}',
+                    tr('En el catálogo: {tamanoAntes}, {fechaAntes}', {
+                      'tamanoAntes': tamanoLegible(x.tamanoAntes),
+                      'fechaAntes': fechaLegible(x.fechaAntes),
+                    }),
                   if (x.diferencia != Diferencia.eliminado && !x.esCarpeta)
-                    'En el disco: ${tamanoLegible(x.tamanoAhora)}, ${fechaLegible(x.fechaAhora)}',
+                    tr('En el disco: {tamanoAhora}, {fechaAhora}', {
+                      'tamanoAhora': tamanoLegible(x.tamanoAhora),
+                      'fechaAhora': fechaLegible(x.fechaAhora),
+                    }),
                 ].join('\n'),
                 columnas: [
                   ColumnaTabla(
                     'que',
-                    'Diferencia',
+                    tr('Diferencia'),
                     ancho: 200,
                     conIcono: true,
                     texto: _que,
@@ -277,7 +292,7 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
                   ),
                   ColumnaTabla(
                     'nombre',
-                    'Nombre',
+                    tr('Nombre'),
                     ancho: 260,
                     conIcono: true,
                     texto: (x) => x.nombre,
@@ -289,10 +304,10 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
                       ],
                     ),
                   ),
-                  ColumnaTabla('carpeta', 'Carpeta', ancho: 260, texto: (x) => x.carpeta),
+                  ColumnaTabla('carpeta', tr('Carpeta'), ancho: 260, texto: (x) => x.carpeta),
                   ColumnaTabla(
                     'antes',
-                    'Tamaño en el catálogo',
+                    tr('Tamaño en el catálogo'),
                     ancho: 150,
                     derecha: true,
                     texto: (x) => bytes(x.tamanoAntes, x.diferencia != Diferencia.nuevo && !x.esCarpeta),
@@ -300,7 +315,7 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
                   ),
                   ColumnaTabla(
                     'ahora',
-                    'Tamaño ahora',
+                    tr('Tamaño ahora'),
                     ancho: 120,
                     derecha: true,
                     texto: (x) => bytes(x.tamanoAhora, x.diferencia != Diferencia.eliminado && !x.esCarpeta),
@@ -308,14 +323,14 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
                   ),
                   ColumnaTabla(
                     'fantes',
-                    'Fecha en el catálogo',
+                    tr('Fecha en el catálogo'),
                     ancho: 150,
                     texto: (x) => x.diferencia == Diferencia.nuevo ? '' : fechaLegible(x.fechaAntes),
                     orden: (x) => x.fechaAntes,
                   ),
                   ColumnaTabla(
                     'fahora',
-                    'Fecha ahora',
+                    tr('Fecha ahora'),
                     ancho: 150,
                     texto: (x) => x.diferencia == Diferencia.eliminado ? '' : fechaLegible(x.fechaAhora),
                     orden: (x) => x.fechaAhora,
@@ -327,11 +342,11 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cerrar')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cerrar'))),
         FilledButton.icon(
           onPressed: r.sinCambios ? null : () => Navigator.pop(context, true),
           icon: const Icono(Icons.sync),
-          label: const Text('Actualizar la unidad…'),
+          label: Text(tr('Actualizar la unidad…')),
         ),
       ],
     );

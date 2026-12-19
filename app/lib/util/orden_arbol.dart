@@ -1,16 +1,19 @@
 // TotalTeca 2026 – orden de grupos y unidades en el árbol (alfabético, manual, tamaño, fecha o tipo).
 import '../nucleo/modelos.dart';
 import 'formato.dart';
+import '../idioma/idioma.dart';
 
 enum OrdenArbol {
-  nombre('Por nombre (A-Z)'),
-  manual('Manual (arrastrando)'),
-  tamano('Por tamaño (mayor primero)'),
-  fecha('Por fecha (más reciente primero)'),
-  tipo('Por tipo de soporte');
+  nombre(/*tr*/ 'Por nombre (A-Z)'),
+  manual(/*tr*/ 'Manual (arrastrando)'),
+  tamano(/*tr*/ 'Por tamaño (mayor primero)'),
+  fecha(/*tr*/ 'Por fecha (más reciente primero)'),
+  tipo(/*tr*/ 'Por tipo de soporte');
 
-  const OrdenArbol(this.texto);
-  final String texto;
+  const OrdenArbol(this._texto);
+  final String _texto;
+
+  String get texto => tr(_texto);
 }
 
 int _nombre(String a, String b) => compararNombres(a, b);

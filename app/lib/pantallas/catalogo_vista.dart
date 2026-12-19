@@ -27,6 +27,7 @@ import 'propiedades.dart';
 import 'emoji.dart';
 import 'tutorial.dart';
 import 'borde_columna.dart';
+import '../idioma/idioma.dart';
 
 class VistaCatalogo extends StatefulWidget {
   const VistaCatalogo({super.key, required this.estado});
@@ -135,17 +136,21 @@ class _BarraArbol extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              estado.sesiones.length > 1 ? 'Catálogos abiertos' : 'Catálogo',
+              estado.sesiones.length > 1 ? tr('Catálogos abiertos') : tr('Catálogo'),
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
             ),
           ),
           IconButton(
             tooltip: estado.ajustes.arrastrar
-                ? 'Desbloqueado: arrastra por el asa ⠿ para cambiar el orden; con Mayús, para mover o copiar '
-                      'a otro sitio. Pulsa para fijar.'
-                : 'Fijado: pulsa para poder arrastrar (ordenar catálogos, grupos y unidades; con Mayús, mover o '
-                      'copiar a otro grupo o catálogo).',
+                ? tr(
+                    'Desbloqueado: arrastra por el asa ⠿ para cambiar el orden; con Mayús, para mover o copiar '
+                    'a otro sitio. Pulsa para fijar.',
+                  )
+                : tr(
+                    'Fijado: pulsa para poder arrastrar (ordenar catálogos, grupos y unidades; con Mayús, mover o '
+                    'copiar a otro grupo o catálogo).',
+                  ),
             visualDensity: VisualDensity.compact,
             iconSize: 18,
             isSelected: estado.ajustes.arrastrar,
@@ -154,17 +159,19 @@ class _BarraArbol extends StatelessWidget {
             onPressed: () => estado.cambiarArrastrar(!estado.ajustes.arrastrar),
           ),
           PopupMenuButton<OrdenArbol>(
-            tooltip: 'Ordenar grupos y unidades',
+            tooltip: tr('Ordenar grupos y unidades'),
             initialValue: actual,
             onSelected: estado.cambiarOrdenArbol,
             itemBuilder: (_) => [
               for (final o in OrdenArbol.values)
                 CheckedPopupMenuItem(value: o, checked: o == actual, child: Text(o.texto)),
               const PopupMenuDivider(height: 7),
-              const PopupMenuItem(
+              PopupMenuItem(
                 enabled: false,
                 child: Text(
-                  'Para ordenar a mano, abre el candado y arrastra grupos\ny unidades al borde de otra fila: el orden pasa a «Manual».',
+                  tr(
+                    'Para ordenar a mano, abre el candado y arrastra grupos\ny unidades al borde de otra fila: el orden pasa a «Manual».',
+                  ),
                   style: TextStyle(fontSize: 12),
                 ),
               ),
@@ -176,7 +183,7 @@ class _BarraArbol extends StatelessWidget {
                 children: [
                   Icono(Icons.sort, size: 18, color: cs.primary),
                   const SizedBox(width: 4),
-                  Text('Ordenar', style: TextStyle(fontSize: 12, color: cs.primary)),
+                  Text(tr('Ordenar'), style: TextStyle(fontSize: 12, color: cs.primary)),
                 ],
               ),
             ),
@@ -205,7 +212,7 @@ class _Cabecera extends StatelessWidget {
           child: Row(
             children: [
               IconButton(
-                tooltip: 'Subir un nivel (Retroceso)',
+                tooltip: tr('Subir un nivel (Retroceso)'),
                 icon: const Icono(Icons.arrow_upward),
                 onPressed: nada || (ubic?.carpeta == null && ubic == null && estado.seleccion is NodoRaiz)
                     ? null
@@ -247,28 +254,29 @@ class _Cabecera extends StatelessWidget {
                 const SizedBox(width: 4),
                 if (estrecho)
                   IconButton(
-                    tooltip: 'Crear informe de lo marcado (${estado.marcados.length})',
+                    tooltip: tr('Crear informe de lo marcado ({length})', {'length': estado.marcados.length}),
                     icon: const Icono(Icons.summarize_outlined, size: 18),
                     onPressed: estado.tarea == null ? () => estado.pedirInformeSeleccion() : null,
                   )
                 else
                   TextButton.icon(
                     icon: const Icono(Icons.summarize_outlined, size: 18),
-                    label: const Text('Crear informe'),
+                    label: Text(tr('Crear informe')),
                     onPressed: estado.tarea == null ? () => estado.pedirInformeSeleccion() : null,
                   ),
                 IconButton(
-                  tooltip: 'Desmarcar todo',
+                  tooltip: tr('Desmarcar todo'),
                   icon: const Icono(Icons.deselect),
                   onPressed: estado.quitarMarcas,
                 ),
               ],
               const SizedBox(width: 4),
               Tooltip(
-                message:
-                    'Muestra casillas para marcar varios elementos con el ratón '
-                    '(también Ctrl+clic y, en la lista, Mayús+clic). Para que la casilla salga solo al '
-                    'pasar el ratón por la lista: menú del tema, «Casillas al pasar el ratón por la lista».',
+                message: tr(
+                  'Muestra casillas para marcar varios elementos con el ratón '
+                  '(también Ctrl+clic y, en la lista, Mayús+clic). Para que la casilla salga solo al '
+                  'pasar el ratón por la lista: menú del tema, «Casillas al pasar el ratón por la lista».',
+                ),
                 child: estrecho
                     ? IconButton(
                         icon: const Icono(Icons.checklist),
@@ -282,7 +290,7 @@ class _Cabecera extends StatelessWidget {
                       )
                     : FilterChip(
                         avatar: const Icono(Icons.checklist, size: 18),
-                        label: const Text('Seleccionar'),
+                        label: Text(tr('Seleccionar')),
                         selected: estado.modoSeleccion,
                         showCheckmark: false,
                         onSelected: (_) => estado.alternarModoSeleccion(),
@@ -510,7 +518,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
         'r',
         const NodoRaiz(),
         0,
-        e.catalogo?.nombre ?? 'Catálogo',
+        e.catalogo?.nombre ?? tr('Catálogo'),
         e.rapida ? iconoRapida : Icons.library_books_outlined,
         true,
         // Tamaño de todo el catálogo y, con varios abiertos, cuál tiene cambios sin guardar.
@@ -518,7 +526,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           ..._resumen(e.unidades),
           'estado': [
             if (e.esConsulta) 'consulta',
-            if (e.catalogo?.cambiosSinGuardar ?? false) 'sin guardar',
+            if (e.catalogo?.cambiosSinGuardar ?? false) tr('sin guardar'),
           ].join(' · '),
         },
       ),
@@ -535,7 +543,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
             'r/s',
             const NodoSinGrupo(),
             1,
-            'Sin grupo',
+            tr('Sin grupo'),
             Icons.inventory_2_outlined,
             true,
             datos: _resumen(sueltas),
@@ -719,7 +727,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     final col = columnaArbol(id);
     var w =
         medir(
-          id == 'nombre' ? 'Nombre' : col?.titulo ?? '',
+          id == 'nombre' ? tr('Nombre') : col?.titulo ?? '',
           estilo.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
         ) +
         32;
@@ -840,7 +848,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       focusNode: _foco,
       onKeyEvent: (n, ev) => _tecla(n, ev, filas),
       child: Semantics(
-        label: 'Árbol del catálogo',
+        label: tr('Árbol del catálogo'),
         // Botón derecho en el hueco (las filas tienen su propio menú): nuevo, abrir, importar, guardar todos.
         child: GestureDetector(
           behavior: HitTestBehavior.translucent,
@@ -1062,8 +1070,8 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
               // Recordatorio mientras se arrastra.
               Text(
                 f.nodo is NodoRaiz
-                    ? 'Suéltalo encima o debajo de otro catálogo'
-                    : 'Borde de otra fila: colocarlo · Mayús: mover a otro sitio',
+                    ? tr('Suéltalo encima o debajo de otro catálogo')
+                    : tr('Borde de otra fila: colocarlo · Mayús: mover a otro sitio'),
                 style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
               ),
             ],
@@ -1073,9 +1081,11 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       child: MouseRegion(
         cursor: SystemMouseCursors.grab,
         child: Tooltip(
-          message:
-              'Arrastra «${f.texto}» al borde de otra fila del mismo nivel para colocarlo ahí.\n'
-              'Con Mayús pulsada al soltar, se mueve a otro grupo o se copia a otro catálogo.',
+          message: tr(
+            'Arrastra «{texto}» al borde de otra fila del mismo nivel para colocarlo ahí.\n'
+            'Con Mayús pulsada al soltar, se mueve a otro grupo o se copia a otro catálogo.',
+            {'texto': f.texto},
+          ),
           child: SizedBox(width: 16, child: Icono(Icons.drag_indicator, size: 16, color: cs.outline)),
         ),
       ),
@@ -1194,11 +1204,11 @@ class _EncabezadoArbol extends StatelessWidget {
           enabled: false,
           height: 28,
           child: Text(
-            'Columnas del árbol',
+            tr('Columnas del árbol'),
             style: TextStyle(fontWeight: FontWeight.w600, color: cs.primary),
           ),
         ),
-        CasillaMenu(height: 34, marcada: true, enabled: false, alCambiar: (_) => false, child: const Text('Nombre')),
+        CasillaMenu(height: 34, marcada: true, enabled: false, alCambiar: (_) => false, child: Text(tr('Nombre'))),
         for (final c in columnasArbolDisponibles)
           CasillaMenu(
             height: 34,
@@ -1210,9 +1220,9 @@ class _EncabezadoArbol extends StatelessWidget {
             child: Text(c.titulo),
           ),
         const PopupMenuDivider(height: 7),
-        const PopupMenuItem(value: 1, child: Text('Ajustar las columnas a lo escrito')),
-        const PopupMenuItem(value: 2, child: Text('Anchos iniciales')),
-        const PopupMenuItem(value: 3, child: Text('Restablecer columnas')),
+        PopupMenuItem(value: 1, child: Text(tr('Ajustar las columnas a lo escrito'))),
+        PopupMenuItem(value: 2, child: Text(tr('Anchos iniciales'))),
+        PopupMenuItem(value: 3, child: Text(tr('Restablecer columnas'))),
       ],
     );
     if (r == 1) alAjustarTodas();
@@ -1237,9 +1247,18 @@ class _EncabezadoArbol extends StatelessWidget {
           Positioned.fill(
             child: Tooltip(
               message: ordenDe == null
-                  ? '$titulo: arrastra el borde para cambiar el ancho; doble clic en el borde lo ajusta'
-                  : 'Clic: ordenar ${ordenDe == OrdenArbol.tipo ? 'por tipo de soporte' : 'por ${titulo.toLowerCase()}'}'
-                        '; otro clic: al revés',
+                  ? tr('{titulo}: arrastra el borde para cambiar el ancho; doble clic en el borde lo ajusta', {
+                      'titulo': titulo,
+                    })
+                  : tr(
+                      'Clic: ordenar {x}'
+                      '; otro clic: al revés',
+                      {
+                        'x': ordenDe == OrdenArbol.tipo
+                            ? tr('por tipo de soporte')
+                            : tr('por {x}', {'x': titulo.toLowerCase()}),
+                      },
+                    ),
               child: InkWell(
                 onTap: ordenDe == null ? null : () => alOrdenar(ordenDe),
                 child: Padding(
@@ -1308,7 +1327,7 @@ class _EncabezadoArbol extends StatelessWidget {
           height: 26,
           child: Row(
             children: [
-              columna('nombre', 'Nombre', anchoNombre, OrdenArbol.nombre, false),
+              columna('nombre', tr('Nombre'), anchoNombre, OrdenArbol.nombre, false),
               for (final (i, c) in columnas.indexed)
                 columna(
                   c.id,
@@ -1519,9 +1538,13 @@ class _ListaContenidoState extends State<ListaContenido> {
       final t = columnaArchivos(sobre)!.titulo;
       final i = _columnas.indexOf(sobre);
       items.addAll([
-        PopupMenuItem(value: '<$sobre', enabled: i > 1, child: Text('Mover «$t» a la izquierda')),
-        PopupMenuItem(value: '>$sobre', enabled: i < _columnas.length - 1, child: Text('Mover «$t» a la derecha')),
-        PopupMenuItem(value: '-$sobre', child: Text('Ocultar «$t»')),
+        PopupMenuItem(value: '<$sobre', enabled: i > 1, child: Text(tr('Mover «{t}» a la izquierda', {'t': t}))),
+        PopupMenuItem(
+          value: '>$sobre',
+          enabled: i < _columnas.length - 1,
+          child: Text(tr('Mover «{t}» a la derecha', {'t': t})),
+        ),
+        PopupMenuItem(value: '-$sobre', child: Text(tr('Ocultar «{t}»', {'t': t}))),
         const PopupMenuDivider(height: 7),
       ]);
     }
@@ -1571,7 +1594,7 @@ class _ListaContenidoState extends State<ListaContenido> {
     }
     items.addAll([
       const PopupMenuDivider(height: 7),
-      const PopupMenuItem(value: '*', child: Text('Restablecer columnas')),
+      PopupMenuItem(value: '*', child: Text(tr('Restablecer columnas'))),
     ]);
     final r = await menuUnico<String>(
       context: context,
@@ -1637,13 +1660,13 @@ class _ListaContenidoState extends State<ListaContenido> {
       final t = columnaUnidades(sobre)!.titulo;
       final i = a.columnasUnidades.indexOf(sobre);
       items.addAll([
-        PopupMenuItem(value: '<$sobre', enabled: i > 1, child: Text('Mover «$t» a la izquierda')),
+        PopupMenuItem(value: '<$sobre', enabled: i > 1, child: Text(tr('Mover «{t}» a la izquierda', {'t': t}))),
         PopupMenuItem(
           value: '>$sobre',
           enabled: i < a.columnasUnidades.length - 1,
-          child: Text('Mover «$t» a la derecha'),
+          child: Text(tr('Mover «{t}» a la derecha', {'t': t})),
         ),
-        PopupMenuItem(value: '-$sobre', child: Text('Ocultar «$t»')),
+        PopupMenuItem(value: '-$sobre', child: Text(tr('Ocultar «{t}»', {'t': t}))),
         const PopupMenuDivider(height: 7),
       ]);
     }
@@ -1681,7 +1704,7 @@ class _ListaContenidoState extends State<ListaContenido> {
     }
     items.addAll([
       const PopupMenuDivider(height: 7),
-      const PopupMenuItem(value: '*', child: Text('Restablecer columnas')),
+      PopupMenuItem(value: '*', child: Text(tr('Restablecer columnas'))),
     ]);
     final r = await menuUnico<String>(
       context: context,
@@ -1718,8 +1741,11 @@ class _ListaContenidoState extends State<ListaContenido> {
         us.fold(0, (s, u) => s + u.usado),
         us.fold(0, (s, u) => s + u.archivos),
         hijos > 0
-            ? 'Grupo · ${cuenta(hijos, 'grupo', 'grupos')}, ${cuenta(us.length, 'unidad', 'unidades')}'
-            : 'Grupo · ${cuenta(us.length, 'unidad', 'unidades')}',
+            ? tr('Grupo · {x}, {x2}', {
+                'x': cuenta(hijos, 'grupo', 'grupos'),
+                'x2': cuenta(us.length, 'unidad', 'unidades'),
+              })
+            : tr('Grupo · {x}', {'x': cuenta(us.length, 'unidad', 'unidades')}),
         g.modificado.isNotEmpty ? g.modificado : g.creado,
         Icons.folder_special_outlined,
         cs.primary,
@@ -1750,10 +1776,10 @@ class _ListaContenidoState extends State<ListaContenido> {
           contenedores.add(
             _Elemento(
               const NodoSinGrupo(),
-              'Sin grupo',
+              tr('Sin grupo'),
               sueltas.fold(0, (s, u) => s + u.usado),
               sueltas.fold(0, (s, u) => s + u.archivos),
-              'Grupo · ${cuenta(sueltas.length, 'unidad', 'unidades')}',
+              tr('Grupo · {x}', {'x': cuenta(sueltas.length, 'unidad', 'unidades')}),
               '',
               Icons.inventory_2_outlined,
               cs.primary,
@@ -1875,7 +1901,7 @@ class _ListaContenidoState extends State<ListaContenido> {
             ),
             Expanded(
               child: entradas.isEmpty
-                  ? const Center(child: Text('Esta carpeta está vacía.'))
+                  ? Center(child: Text(tr('Esta carpeta está vacía.')))
                   : Focus(
                       focusNode: _foco,
                       onKeyEvent: (_, ev) {
@@ -1931,7 +1957,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                               conCasilla: e.modoSeleccion,
                               casillaRaton: _casillaRaton,
                               alMarcar: () => _marcarConCasilla(claves[i]),
-                              semantica: '${x.esCarpeta ? 'Carpeta' : 'Archivo'} ${x.nombre}',
+                              semantica: '${x.esCarpeta ? tr('Carpeta') : tr('Archivo')} ${x.nombre}',
                               ayuda: ayudaEntrada(e.sesion, x),
                               onTap: () {
                                 if (_clicDeMarca(
@@ -2071,8 +2097,8 @@ class _ListaContenidoState extends State<ListaContenido> {
               ? Center(
                   child: Text(
                     e.unidades.isEmpty
-                        ? 'El catálogo está vacío. Usa «Añadir unidad» o «Importar CD Bank» para empezar.'
-                        : 'Este grupo está vacío.',
+                        ? tr('El catálogo está vacío. Usa «Añadir unidad» o «Importar CD Bank» para empezar.')
+                        : tr('Este grupo está vacío.'),
                   ),
                 )
               : _RecuadroSeleccion(
@@ -2094,7 +2120,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                         conCasilla: e.modoSeleccion,
                         casillaRaton: _casillaRaton,
                         alMarcar: () => _marcarConCasilla(claves[i]),
-                        semantica: '${u.nodo is NodoUnidad ? 'Unidad' : 'Grupo'} ${u.nombre}',
+                        semantica: '${u.nodo is NodoUnidad ? tr('Unidad') : tr('Grupo')} ${u.nombre}',
                         ayuda: ayudaNodo(e.sesion, u.nodo),
                         onTap: () {
                           if (_clicDeMarca(
@@ -2307,7 +2333,7 @@ class _ContextoCeldas {
     'atributos' => atributosLegibles(x.atributos),
     'carpeta' => rutaCarpeta,
     'unidad' => u?.nombre ?? '',
-    'grupo' => grupos.isEmpty ? 'Sin grupo' : grupos,
+    'grupo' => grupos.isEmpty ? tr('Sin grupo') : grupos,
     'duracion' => x.duracion > 0 ? duracionLegible(x.duracion) : '',
     'titulo' => x.multimedia.titulo,
     'artista' => x.multimedia.artista,
@@ -2504,13 +2530,13 @@ String ayudaNodo(SesionCatalogo e, Nodo n) {
         }
       } catch (_) {}
       return [
-        'Catálogo: ${c?.nombre ?? ''}',
+        tr('Catálogo: {x}', {'x': c?.nombre ?? ''}),
         c?.ruta ?? '',
         '${cuenta(e.gruposHijos(null).length, 'grupo', 'grupos')} · ${cuenta(e.unidades.length, 'unidad', 'unidades')}',
         '${carpetas(e.unidades)} · ${archivos(e.unidades)} · ${tam(e.unidades)}',
-        if (enDisco.isNotEmpty) 'Ocupa en disco: $enDisco',
-        if (guardado.isNotEmpty) 'Guardado: $guardado',
-        if (c != null && c.cambiosSinGuardar) 'Hay cambios sin guardar',
+        if (enDisco.isNotEmpty) tr('Ocupa en disco: {enDisco}', {'enDisco': enDisco}),
+        if (guardado.isNotEmpty) tr('Guardado: {guardado}', {'guardado': guardado}),
+        if (c != null && c.cambiosSinGuardar) tr('Hay cambios sin guardar'),
       ].join('\n');
     case NodoGrupo(:final id):
       final g = e.grupo(id);
@@ -2518,19 +2544,19 @@ String ayudaNodo(SesionCatalogo e, Nodo n) {
       final sub = e.gruposHijos(id).length;
       final padre = g?.padre == null ? null : e.grupo(g!.padre!);
       return [
-        'Grupo: ${g?.nombre ?? ''}',
-        if (padre != null) 'Dentro de: ${padre.nombre}',
+        tr('Grupo: {x}', {'x': g?.nombre ?? ''}),
+        if (padre != null) tr('Dentro de: {nombre}', {'nombre': padre.nombre}),
         [if (sub > 0) cuenta(sub, 'subgrupo', 'subgrupos'), cuenta(us.length, 'unidad', 'unidades')].join(' · '),
         '${carpetas(us)} · ${archivos(us)} · ${tam(us)}',
-        if (g != null && g.creado.isNotEmpty) 'Creado: ${fechaIsoLegible(g.creado)}',
+        if (g != null && g.creado.isNotEmpty) tr('Creado: {creado}', {'creado': fechaIsoLegible(g.creado)}),
         if (g != null && g.modificado.isNotEmpty && g.modificado != g.creado)
-          'Último cambio: ${fechaIsoLegible(g.modificado)}',
-        if (g != null && g.descripcion.isNotEmpty) 'Descripción: ${g.descripcion}',
+          tr('Último cambio: {modificado}', {'modificado': fechaIsoLegible(g.modificado)}),
+        if (g != null && g.descripcion.isNotEmpty) tr('Descripción: {descripcion}', {'descripcion': g.descripcion}),
       ].join('\n');
     case NodoSinGrupo():
       final us = e.unidadesSinGrupo();
       return [
-        'Sin grupo: unidades que no están en ningún grupo',
+        tr('Sin grupo: unidades que no están en ningún grupo'),
         cuenta(us.length, 'unidad', 'unidades'),
         '${carpetas(us)} · ${archivos(us)} · ${tam(us)}',
       ].join('\n');
@@ -2543,25 +2569,37 @@ String ayudaNodo(SesionCatalogo e, Nodo n) {
       ];
       return [
         '${u.clase}: ${u.nombre}',
-        if (u.etiqueta.isNotEmpty && u.etiqueta != u.nombre) 'Etiqueta: ${u.etiqueta}',
-        if (u.alias.isNotEmpty) 'Otros nombres: ${u.alias}',
-        if (grupos.isNotEmpty) 'Grupo: ${grupos.join(', ')}',
-        'Usado: ${tamanoLegible(u.usado)}${u.capacidad > 0 ? ' de ${tamanoLegible(u.capacidad)}' : ''}'
-            '${u.libre > 0 ? ' · libre: ${tamanoLegible(u.libre)}' : ''}',
+        if (u.etiqueta.isNotEmpty && u.etiqueta != u.nombre) tr('Etiqueta: {etiqueta}', {'etiqueta': u.etiqueta}),
+        if (u.alias.isNotEmpty) tr('Otros nombres: {alias}', {'alias': u.alias}),
+        if (grupos.isNotEmpty) tr('Grupo: {x}', {'x': grupos.join(', ')}),
+        tr(
+          'Usado: {usado}{x}'
+          '{x2}',
+          {
+            'usado': tamanoLegible(u.usado),
+            'x': u.capacidad > 0 ? tr(' de {x}', {'x': tamanoLegible(u.capacidad)}) : '',
+            'x2': u.libre > 0 ? tr(' · libre: {libre}', {'libre': tamanoLegible(u.libre)}) : '',
+          },
+        ),
         '${cuenta(u.carpetas, 'carpeta', 'carpetas')} · ${cuenta(u.archivos, 'archivo', 'archivos')}',
-        if (u.sistemaArchivos.isNotEmpty) 'Sistema de archivos: ${u.sistemaArchivos}',
-        if (u.serie.isNotEmpty) 'Número de serie: ${u.serie}',
-        if (u.rutaOrigen.isNotEmpty) 'Leída de: ${u.rutaOrigen}',
+        if (u.sistemaArchivos.isNotEmpty)
+          tr('Sistema de archivos: {sistemaArchivos}', {'sistemaArchivos': u.sistemaArchivos}),
+        if (u.serie.isNotEmpty) tr('Número de serie: {serie}', {'serie': u.serie}),
+        if (u.rutaOrigen.isNotEmpty) tr('Leída de: {rutaOrigen}', {'rutaOrigen': u.rutaOrigen}),
         if (u.soloCarpetas.isNotEmpty)
-          'Solo: ${u.soloCarpetas.take(5).join(', ')}${u.soloCarpetas.length > 5 ? ' y ${u.soloCarpetas.length - 5} más' : ''}',
-        if (u.catalogada.isNotEmpty) 'Catalogada: ${fechaIsoLegible(u.catalogada)}',
-        if (u.modificada.isNotEmpty && u.modificada != u.catalogada) 'Actualizada: ${fechaIsoLegible(u.modificada)}',
-        if (u.ubicacion.isNotEmpty) 'Ubicación: ${u.ubicacion}',
-        if (u.codigo.isNotEmpty) 'Código: ${u.codigo}',
-        if (u.codigoBarras.isNotEmpty) 'Código de barras: ${u.codigoBarras}',
-        if (u.valoracion > 0) 'Valoración: ${estrellasTexto(u.valoracion)}',
-        if (u.etiquetas.isNotEmpty) 'Etiquetas: ${nombresEtiquetas(e, u.etiquetas)}',
-        if (u.notas.isNotEmpty) 'Notas: ${u.notas}',
+          tr('Solo: {x}{x2}', {
+            'x': u.soloCarpetas.take(5).join(', '),
+            'x2': u.soloCarpetas.length > 5 ? tr(' y {x} más', {'x': u.soloCarpetas.length - 5}) : '',
+          }),
+        if (u.catalogada.isNotEmpty) tr('Catalogada: {catalogada}', {'catalogada': fechaIsoLegible(u.catalogada)}),
+        if (u.modificada.isNotEmpty && u.modificada != u.catalogada)
+          tr('Actualizada: {modificada}', {'modificada': fechaIsoLegible(u.modificada)}),
+        if (u.ubicacion.isNotEmpty) tr('Ubicación: {ubicacion}', {'ubicacion': u.ubicacion}),
+        if (u.codigo.isNotEmpty) tr('Código: {codigo}', {'codigo': u.codigo}),
+        if (u.codigoBarras.isNotEmpty) tr('Código de barras: {codigoBarras}', {'codigoBarras': u.codigoBarras}),
+        if (u.valoracion > 0) tr('Valoración: {valoracion}', {'valoracion': estrellasTexto(u.valoracion)}),
+        if (u.etiquetas.isNotEmpty) tr('Etiquetas: {x}', {'x': nombresEtiquetas(e, u.etiquetas)}),
+        if (u.notas.isNotEmpty) tr('Notas: {notas}', {'notas': u.notas}),
       ].join('\n');
     case NodoCarpeta(:final carpeta):
       return ayudaEntrada(e, carpeta);
@@ -2581,19 +2619,20 @@ String ayudaEntrada(SesionCatalogo e, Entrada x) {
   final dentro = k > 0 ? ruta.substring(0, k) : ruta;
   final atributos = atributosLegibles(x.atributos);
   return [
-    '${x.esCarpeta ? 'Carpeta' : 'Archivo'}: ${x.nombre}',
-    if (!x.esCarpeta) 'Tipo: ${x.tipo.isNotEmpty ? x.tipo : tipoDe(x).nombre}',
-    if (!x.esCarpeta || x.tamano > 0) 'Tamaño: ${tamanoLegible(x.tamano)}',
-    if (x.fecha > 0) 'Modificado: ${fechaLegible(x.fecha)}',
-    if (x.duracion > 0) 'Duración: ${duracionLegible(x.duracion)}',
+    '${x.esCarpeta ? tr('Carpeta') : tr('Archivo')}: ${x.nombre}',
+    if (!x.esCarpeta) tr('Tipo: {x}', {'x': x.tipo.isNotEmpty ? x.tipo : tipoDe(x).nombre}),
+    if (!x.esCarpeta || x.tamano > 0) tr('Tamaño: {tamano}', {'tamano': tamanoLegible(x.tamano)}),
+    if (x.fecha > 0) tr('Modificado: {fecha}', {'fecha': fechaLegible(x.fecha)}),
+    if (x.duracion > 0) tr('Duración: {duracion}', {'duracion': duracionLegible(x.duracion)}),
     ...lineasMultimedia(x.multimedia),
-    if (atributos.isNotEmpty) 'Atributos: $atributos',
-    if (x.nombresAlternativos.isNotEmpty) 'Otros nombres: ${x.nombresAlternativos}',
-    if (x.comentario.isNotEmpty) 'Comentario: ${x.comentario}',
-    if (x.valoracion > 0) 'Valoración: ${estrellasTexto(x.valoracion)}',
-    if (x.etiquetas.isNotEmpty) 'Etiquetas: ${nombresEtiquetas(e, x.etiquetas)}',
-    if (unidad.isNotEmpty) 'Unidad: $unidad',
-    if (dentro.isNotEmpty) 'En: $dentro',
+    if (atributos.isNotEmpty) tr('Atributos: {atributos}', {'atributos': atributos}),
+    if (x.nombresAlternativos.isNotEmpty)
+      tr('Otros nombres: {nombresAlternativos}', {'nombresAlternativos': x.nombresAlternativos}),
+    if (x.comentario.isNotEmpty) tr('Comentario: {comentario}', {'comentario': x.comentario}),
+    if (x.valoracion > 0) tr('Valoración: {valoracion}', {'valoracion': estrellasTexto(x.valoracion)}),
+    if (x.etiquetas.isNotEmpty) tr('Etiquetas: {x}', {'x': nombresEtiquetas(e, x.etiquetas)}),
+    if (unidad.isNotEmpty) tr('Unidad: {unidad}', {'unidad': unidad}),
+    if (dentro.isNotEmpty) tr('En: {dentro}', {'dentro': dentro}),
   ].join('\n');
 }
 
@@ -2927,70 +2966,83 @@ class FichaRapida extends StatelessWidget {
       if (u == null) return const [];
       final soloAlgo = u.soloCarpetas.isNotEmpty;
       return [
-        _Apartado('Disco', [
-          _Dato('Unidad', u.nombre, 'Nombre con el que ves la unidad en el catálogo (lo puedes cambiar con F2).'),
-          _Dato('Soporte', u.clase, 'Tipo de disco: disco duro, pendrive, CD, DVD, Blu-ray…'),
-          _Dato('Etiqueta', u.etiqueta, 'Nombre que tiene el disco en Windows (la etiqueta del volumen).'),
+        _Apartado(tr('Disco'), [
           _Dato(
-            'Número de serie',
+            tr('Unidad'),
+            u.nombre,
+            tr('Nombre con el que ves la unidad en el catálogo (lo puedes cambiar con F2).'),
+          ),
+          _Dato(tr('Soporte'), u.clase, tr('Tipo de disco: disco duro, pendrive, CD, DVD, Blu-ray…')),
+          _Dato(tr('Etiqueta'), u.etiqueta, tr('Nombre que tiene el disco en Windows (la etiqueta del volumen).')),
+          _Dato(
+            tr('Número de serie'),
             u.serie,
-            'Número de serie del volumen: así se reconoce el disco al conectarlo, aunque cambie de letra.',
+            tr('Número de serie del volumen: así se reconoce el disco al conectarlo, aunque cambie de letra.'),
           ),
-          _Dato('Sistema de archivos', u.sistemaArchivos, 'Formato del disco: NTFS, FAT32, exFAT, CDFS, UDF…'),
-          _Dato('Ubicación', u.ubicacion, 'Dónde guardas el disco (se elige en Préstamos y ubicaciones).'),
-          _Dato('Código', u.codigo, 'Código que le has puesto al disco.'),
-          _Dato('Nombre alternativo', u.alias, 'Otro nombre con el que también se encuentra al buscar.'),
-          _Dato('Valoración', estrellasTexto(u.valoracion), 'Estrellas que le has dado (botón derecho → Valoración).'),
+          _Dato(tr('Sistema de archivos'), u.sistemaArchivos, tr('Formato del disco: NTFS, FAT32, exFAT, CDFS, UDF…')),
+          _Dato(tr('Ubicación'), u.ubicacion, tr('Dónde guardas el disco (se elige en Préstamos y ubicaciones).')),
+          _Dato(tr('Código'), u.codigo, tr('Código que le has puesto al disco.')),
+          _Dato(tr('Nombre alternativo'), u.alias, tr('Otro nombre con el que también se encuentra al buscar.')),
           _Dato(
-            'Etiquetas',
-            nombresEtiquetas(estado.sesion, u.etiquetas),
-            'Etiquetas que le has puesto (botón derecho → Etiquetas).',
+            tr('Valoración'),
+            estrellasTexto(u.valoracion),
+            tr('Estrellas que le has dado (botón derecho → Valoración).'),
           ),
-          _Dato('Notas', u.notas, 'Tus notas sobre esta unidad (en Propiedades).'),
+          _Dato(
+            tr('Etiquetas'),
+            nombresEtiquetas(estado.sesion, u.etiquetas),
+            tr('Etiquetas que le has puesto (botón derecho → Etiquetas).'),
+          ),
+          _Dato(tr('Notas'), u.notas, tr('Tus notas sobre esta unidad (en Propiedades).')),
         ]),
-        _Apartado('Lo catalogado', [
+        _Apartado(tr('Lo catalogado'), [
           // Con solo algunas carpetas no se pone «Unidad completa» (se contradecía con la línea siguiente).
           if (!soloAlgo || u.rutaOrigen.isNotEmpty)
             _Dato(
-              'Qué se leyó',
-              u.rutaOrigen.isEmpty ? 'Toda la unidad' : u.rutaOrigen,
-              'Parte del disco que está en el catálogo: toda la unidad o solo una carpeta suya.',
+              tr('Qué se leyó'),
+              u.rutaOrigen.isEmpty ? tr('Toda la unidad') : u.rutaOrigen,
+              tr('Parte del disco que está en el catálogo: toda la unidad o solo una carpeta suya.'),
             ),
           if (soloAlgo)
             _Dato(
-              'Solo las carpetas',
+              tr('Solo las carpetas'),
               u.soloCarpetas.join(', '),
-              'Al añadirla elegiste solo estas carpetas (cada una con todo su contenido). «Actualizar» relee solo ellas.',
+              tr(
+                'Al añadirla elegiste solo estas carpetas (cada una con todo su contenido). «Actualizar» relee solo ellas.',
+              ),
             ),
           _Dato(
-            'Contenido',
-            '${cuenta(u.archivos, 'archivo', 'archivos')} en ${cuenta(u.carpetas, 'carpeta', 'carpetas')}',
-            'Archivos y carpetas que hay en el catálogo de esta unidad.',
+            tr('Contenido'),
+            tr('{x} en {x2}', {
+              'x': cuenta(u.archivos, 'archivo', 'archivos'),
+              'x2': cuenta(u.carpetas, 'carpeta', 'carpetas'),
+            }),
+            tr('Archivos y carpetas que hay en el catálogo de esta unidad.'),
           ),
           _Dato(
-            'Tamaño de lo leído',
+            tr('Tamaño de lo leído'),
             u.usado > 0 ? tamanoLegible(u.usado) : '',
-            'Lo que ocupan todos los archivos catalogados de esta unidad.',
+            tr('Lo que ocupan todos los archivos catalogados de esta unidad.'),
           ),
-          _Dato('Añadida el', fechaIsoLegible(u.catalogada), 'Cuándo se añadió esta unidad al catálogo.'),
+          _Dato(tr('Añadida el'), fechaIsoLegible(u.catalogada), tr('Cuándo se añadió esta unidad al catálogo.')),
           _Dato(
-            'Actualizada el',
+            tr('Actualizada el'),
             u.modificada.isNotEmpty && u.modificada != u.catalogada ? fechaIsoLegible(u.modificada) : '',
-            'La última vez que se actualizó (se volvió a leer el disco).',
+            tr('La última vez que se actualizó (se volvió a leer el disco).'),
           ),
         ]),
         if (u.capacidad > 0 || u.libre > 0)
-          _Apartado('Espacio del disco', [
-            _Dato('Capacidad', u.capacidad > 0 ? tamanoLegible(u.capacidad) : '', 'Tamaño total del disco.'),
+          _Apartado(tr('Espacio del disco'), [
+            _Dato(tr('Capacidad'), u.capacidad > 0 ? tamanoLegible(u.capacidad) : '', tr('Tamaño total del disco.')),
             _Dato(
-              'Ocupado',
+              tr('Ocupado'),
               u.capacidad > 0 ? tamanoLegible((u.capacidad - u.libre).clamp(0, u.capacidad)) : '',
-              'Lo que estaba ocupado en el disco la última vez que se leyó (todo el disco, no solo lo catalogado).',
+              tr('Lo que estaba ocupado en el disco la última vez que se leyó (todo el disco, no solo lo catalogado).'),
             ),
             _Dato(
-              'Libre',
+              tr('Libre'),
               u.libre > 0 ? tamanoLegible(u.libre) : '',
-              'Espacio libre del disco la última vez que se leyó.',
+              tr('Espacio libre del disco la última vez que se leyó.'),
             ),
           ], extra: u.capacidad > 0 ? _BarraEspacio(capacidad: u.capacidad, libre: u.libre) : null),
       ];
@@ -3007,11 +3059,15 @@ class FichaRapida extends StatelessWidget {
     final ubic = estado.ubicacion;
     if (m != null && ubic != null) {
       return [
-        ('Nombre', m.nombre),
-        ('Ruta', c.rutaDe(m.id)),
-        ('Tipo', m.tipo),
-        if (!(m.esCarpeta && m.tamano == 0)) ('Tamaño', '${tamanoLegible(m.tamano)} (${miles(m.tamano)} bytes)'),
-        ('Fecha', fechaLegible(m.fecha)),
+        (tr('Nombre'), m.nombre),
+        (tr('Ruta'), c.rutaDe(m.id)),
+        (tr('Tipo'), m.tipo),
+        if (!(m.esCarpeta && m.tamano == 0))
+          (
+            tr('Tamaño'),
+            tr('{tamano} ({tamano2} bytes)', {'tamano': tamanoLegible(m.tamano), 'tamano2': miles(m.tamano)}),
+          ),
+        (tr('Fecha'), fechaLegible(m.fecha)),
       ];
     }
     switch (estado.seleccion) {
@@ -3020,21 +3076,21 @@ class FichaRapida extends StatelessWidget {
         if (g == null) return const [];
         final us = estado.unidadesDeGrupo(id, conSubgrupos: true);
         return [
-          ('Grupo', g.nombre),
-          ('Unidades', miles(us.length)),
-          ('Archivos', miles(us.fold(0, (s, u) => s + u.archivos))),
-          ('Tamaño', tamanoLegible(us.fold(0, (s, u) => s + u.usado))),
-          ('Descripción', g.descripcion),
+          (tr('Grupo'), g.nombre),
+          (tr('Unidades'), miles(us.length)),
+          (tr('Archivos'), miles(us.fold(0, (s, u) => s + u.archivos))),
+          (tr('Tamaño'), tamanoLegible(us.fold(0, (s, u) => s + u.usado))),
+          (tr('Descripción'), g.descripcion),
         ];
       default:
         final s = estado.estadisticas;
         return [
-          ('Catálogo', c.ruta),
-          ('Grupos', miles(s.grupos)),
-          ('Unidades', miles(s.unidades)),
-          ('Carpetas', miles(s.carpetas)),
-          ('Archivos', miles(s.archivos)),
-          ('Tamaño total', tamanoLegible(s.bytes)),
+          (tr('Catálogo'), c.ruta),
+          (tr('Grupos'), miles(s.grupos)),
+          (tr('Unidades'), miles(s.unidades)),
+          (tr('Carpetas'), miles(s.carpetas)),
+          (tr('Archivos'), miles(s.archivos)),
+          (tr('Tamaño total'), tamanoLegible(s.bytes)),
         ];
     }
   }
@@ -3063,7 +3119,11 @@ class _BarraEspacio extends StatelessWidget {
     final f = capacidad == 0 ? 0.0 : ocupado / capacidad;
     final casiLleno = f >= 0.9;
     return AyudaRaton(
-      mensaje: 'Ocupado: ${tamanoLegible(ocupado)} (${(f * 100).round()} %). Libre: ${tamanoLegible(libre)}.',
+      mensaje: tr('Ocupado: {ocupado} ({x} %). Libre: {libre}.', {
+        'ocupado': tamanoLegible(ocupado),
+        'x': (f * 100).round(),
+        'libre': tamanoLegible(libre),
+      }),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -3085,7 +3145,7 @@ class _BarraEspacio extends StatelessWidget {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              '${(f * 100).round()} % ocupado',
+              tr('{x} % ocupado', {'x': (f * 100).round()}),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),

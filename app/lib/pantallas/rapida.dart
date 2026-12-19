@@ -28,6 +28,7 @@ import 'destino.dart';
 import 'disco_musicbrainz.dart';
 import 'pelicula_tmdb.dart' show buscarPeliculaTmdb;
 import 'emoji.dart';
+import '../idioma/idioma.dart';
 
 /// Color de la sesión rápida (franja, icono del árbol): ámbar, el de la «T» del logo.
 const colorRapida = Color(0xFFF59E0B);
@@ -39,33 +40,36 @@ const iconoRapida = Icons.bolt;
 enum AccionRapida {
   catalogos(
     Icons.folder_open_outlined,
-    'Consultar catálogos…',
-    'Uno o varios catálogos de TotalTeca (.tteca), de CD Bank (.cba) o una colección (.ttcol), sin convertirlos ni guardarlos.',
+    /*tr*/ 'Consultar catálogos…',
+    /*tr*/ 'Uno o varios catálogos de TotalTeca (.tteca), de CD Bank (.cba) o una colección (.ttcol), sin convertirlos ni guardarlos.',
   ),
   unidades(
     Icons.usb_outlined,
-    'Leer unidades o carpetas…',
-    'Lee al momento una o varias unidades conectadas o carpetas, para buscar en ellas o sacar informes.',
+    /*tr*/ 'Leer unidades o carpetas…',
+    /*tr*/ 'Lee al momento una o varias unidades conectadas o carpetas, para buscar en ellas o sacar informes.',
   ),
   discos(
     Icons.album_outlined,
-    'Leer discos del lector…',
-    'Lee los CD, DVD o Blu-ray que tengas metidos; los CD de audio, con sus datos de MusicBrainz.',
+    /*tr*/ 'Leer discos del lector…',
+    /*tr*/ 'Lee los CD, DVD o Blu-ray que tengas metidos; los CD de audio, con sus datos de MusicBrainz.',
   ),
   musicbrainz(
     Icons.travel_explore,
-    'Buscar un disco en MusicBrainz…',
-    'Busca un CD por artista y álbum o por su código de barras y míralo sin tenerlo en el lector.',
+    /*tr*/ 'Buscar un disco en MusicBrainz…',
+    /*tr*/ 'Busca un CD por artista y álbum o por su código de barras y míralo sin tenerlo en el lector.',
   ),
   tmdb(
     Icons.local_movies_outlined,
-    'Buscar una película en TMDb…',
-    'Busca una película por su título y mira sus datos (póster, reparto, sinopsis…) sin tener el DVD o Blu-ray.',
+    /*tr*/ 'Buscar una película en TMDb…',
+    /*tr*/ 'Busca una película por su título y mira sus datos (póster, reparto, sinopsis…) sin tener el DVD o Blu-ray.',
   );
 
-  const AccionRapida(this.icono, this.titulo, this.descripcion);
+  const AccionRapida(this.icono, this._titulo, this._descripcion);
   final IconData icono;
-  final String titulo, descripcion;
+  final String _titulo, _descripcion;
+
+  String get titulo => tr(_titulo);
+  String get descripcion => tr(_descripcion);
 }
 
 /// «Buscar un disco en MusicBrainz…» en la sesión rápida: el CD se añade a ella, sin tenerlo en el lector.
@@ -81,18 +85,20 @@ Future<void> consultaRapida(BuildContext context, EstadoApp estado) async {
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
-      icon: const Icono(iconoRapida, color: colorRapida),
-      title: const Text('Consulta rápida'),
+      icon: Icono(iconoRapida, color: colorRapida),
+      title: Text(tr('Consulta rápida')),
       content: SizedBox(
         width: 520,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Los catálogos que consultes se abren aparte, cada uno con su nombre; lo que leas al momento va a la '
-              '«Sesión rápida». En todos puedes buscar, sacar informes, ver estadísticas o duplicados como en '
-              'cualquier catálogo, y al cerrarlos no queda nada guardado.',
+            Text(
+              tr(
+                'Los catálogos que consultes se abren aparte, cada uno con su nombre; lo que leas al momento va a la '
+                '«Sesión rápida». En todos puedes buscar, sacar informes, ver estadísticas o duplicados como en '
+                'cualquier catálogo, y al cerrarlos no queda nada guardado.',
+              ),
             ),
             const SizedBox(height: 8),
             for (final x in AccionRapida.values)
@@ -105,7 +111,7 @@ Future<void> consultaRapida(BuildContext context, EstadoApp estado) async {
           ],
         ),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar')))],
     ),
   );
   if (a == null || !context.mounted) return;
@@ -127,14 +133,14 @@ Future<void> hacerAccionRapida(BuildContext context, EstadoApp estado, AccionRap
 Future<void> consultarCatalogos(BuildContext context, EstadoApp estado, [List<String>? rutas]) async {
   rutas ??= [
     for (final f in await openFiles(
-      acceptedTypeGroups: const [
+      acceptedTypeGroups: [
         XTypeGroup(
-          label: 'Catálogos de TotalTeca, de CD Bank y colecciones (*.tteca; *.cba; *.ttcol)',
+          label: tr('Catálogos de TotalTeca, de CD Bank y colecciones (*.tteca; *.cba; *.ttcol)'),
           extensions: ['tteca', 'cba', 'ttcol'],
         ),
         tipoTodos,
       ],
-      confirmButtonText: 'Consultar',
+      confirmButtonText: tr('Consultar'),
     ))
       f.path,
   ];
@@ -149,7 +155,7 @@ Future<void> consultarCatalogos(BuildContext context, EstadoApp estado, [List<St
             if (existe) c,
         ]);
       } catch (e) {
-        await mostrarError(context, 'No se ha podido leer la colección «${p.basename(r)}»: $e');
+        await mostrarError(context, tr('No se ha podido leer la colección «{r}»: {e}', {'r': p.basename(r), 'e': e}));
         if (!context.mounted) return;
       }
     } else {
@@ -173,8 +179,12 @@ Future<void> consultarCatalogos(BuildContext context, EstadoApp estado, [List<St
     estado.seleccionar(const NodoRaiz());
     estado.avisarRapida(
       hechas == 1
-          ? '«${ultima!.catalogo!.nombre}» abierto para consultar: no se guarda y el archivo no cambia.'
-          : '$hechas catálogos abiertos para consultar: no se guardan y los archivos no cambian.',
+          ? tr('«{nombre}» abierto para consultar: no se guarda y el archivo no cambia.', {
+              'nombre': ultima!.catalogo!.nombre,
+            })
+          : tr('{hechas} catálogos abiertos para consultar: no se guardan y los archivos no cambian.', {
+              'hechas': hechas,
+            }),
     );
   }
 }
@@ -182,7 +192,7 @@ Future<void> consultarCatalogos(BuildContext context, EstadoApp estado, [List<St
 /// Abre un catálogo para consultarlo (sin guardar) y lo pone en el árbol. Lo de antes no se puede «deshacer».
 @visibleForTesting
 Future<SesionCatalogo> consultarUno(EstadoApp estado, String ruta) async {
-  if (!File(ruta).existsSync()) throw 'No se encuentra «$ruta».';
+  if (!File(ruta).existsSync()) throw tr('No se encuentra «{ruta}».', {'ruta': ruta});
   final nombre = estado.nombreLibreConsulta(p.basenameWithoutExtension(ruta));
   if (p.extension(ruta).toLowerCase() == '.cba') {
     // CD Bank: se importa en un catálogo temporal (no se convierte ni se guarda nada).
@@ -190,10 +200,10 @@ Future<SesionCatalogo> consultarUno(EstadoApp estado, String ruta) async {
     c.consultaDe = ruta;
     try {
       await estado.enTarea(
-        'Leyendo ${p.basename(ruta)}…',
+        tr('Leyendo {ruta}…', {'ruta': p.basename(ruta)}),
         () => c.importarCdBank(ruta),
         lectura: true,
-        cuenta: ('disco importado', 'discos importados'),
+        cuenta: (/*tr*/ 'disco importado', /*tr*/ 'discos importados'),
       );
       c.olvidarDeshacer();
     } catch (_) {
@@ -204,7 +214,7 @@ Future<SesionCatalogo> consultarUno(EstadoApp estado, String ruta) async {
   }
   // TotalTeca: se abre en una copia temporal, que se borra al cerrarla.
   final c = await estado.enTarea(
-    'Abriendo ${p.basename(ruta)}…',
+    tr('Abriendo {ruta}…', {'ruta': p.basename(ruta)}),
     () => Catalogo.consulta(ruta, nombre: nombre, progreso: estado.avance),
   );
   return estado.anadirConsulta(c);
@@ -257,7 +267,7 @@ Future<void> _leerEnRapida(BuildContext context, EstadoApp estado, _LecturaRapid
       if (mb != null) nombre = nombreDiscoMB(mb.nombreUnidad, mb);
       if (mb == null && eleccion.musicBrainz && esRaiz && (soporte == 5 || soporte == 6)) {
         final r = await estado.enTarea(
-          'Buscando el disco en MusicBrainz…',
+          tr('Buscando el disco en MusicBrainz…'),
           () => buscarEnMusicBrainz(Catalogo.idDisco(ruta)),
         );
         if (!context.mounted) return;
@@ -269,7 +279,7 @@ Future<void> _leerEnRapida(BuildContext context, EstadoApp estado, _LecturaRapid
           final que = await verDatosDiscoMB(
             context,
             mb,
-            anadir: 'Añadir a la sesión rápida',
+            anadir: tr('Añadir a la sesión rápida'),
             otraEdicion: r.discos.length > 1,
             estado: estado,
           );
@@ -284,10 +294,10 @@ Future<void> _leerEnRapida(BuildContext context, EstadoApp estado, _LecturaRapid
       final nombreGrupo = grupoPorContenido(ruta, soporte);
       if (!context.mounted) return;
       final ok = await intentar(context, () async {
-        await c.agrupar('Leer «$nombre»', () async {
+        await c.agrupar(tr('Leer «{nombre}»', {'nombre': nombre}), () async {
           final g = grupoConNombre(c, null, nombreGrupo) ?? c.crearGrupo(nombreGrupo);
           final id = await estado.enTarea(
-            'Leyendo $ruta…',
+            tr('Leyendo {ruta}…', {'ruta': ruta}),
             () => c.anadirUnidad(ruta, nombre: nombreLibreUnidad(c, g, nombre), grupo: g),
             lectura: true,
           );
@@ -311,13 +321,15 @@ Future<void> _leerEnRapida(BuildContext context, EstadoApp estado, _LecturaRapid
     estado.desplegarHasta(estado.rutaUnidad(ultima!));
     estado.irA(ultima!, null);
   }
-  if (leidas > 0) estado.avisarRapida('${cuenta(leidas, 'unidad leída', 'unidades leídas')} en la sesión rápida.');
+  if (leidas > 0) {
+    estado.avisarRapida(tr('{x} en la sesión rápida.', {'x': cuenta(leidas, 'unidad leída', 'unidades leídas')}));
+  }
 }
 
 /// «Disco (E:)» para una unidad sin etiqueta.
 String nombreSinEtiqueta(String raiz) {
   final r = raiz.replaceAll(RegExp(r'[\\/]+$'), '');
-  return r.isEmpty ? 'Disco' : 'Disco ($r)';
+  return r.isEmpty ? tr('Disco') : tr('Disco ({r})', {'r': r});
 }
 
 /// Elegir entre varias ediciones de MusicBrainz del mismo disco. null = ninguna (sin sus datos).
@@ -325,7 +337,7 @@ Future<DiscoMB?> elegirEdicionMB(BuildContext context, List<DiscoMB> discos) => 
   context: context,
   builder: (d) => AlertDialog(
     scrollable: true,
-    title: const Text('Elige la edición del disco'),
+    title: Text(tr('Elige la edición del disco')),
     content: SizedBox(
       width: 560,
       child: Column(
@@ -341,7 +353,7 @@ Future<DiscoMB?> elegirEdicionMB(BuildContext context, List<DiscoMB> discos) => 
         ],
       ),
     ),
-    actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Sin datos de MusicBrainz'))],
+    actions: [TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Sin datos de MusicBrainz')))],
   ),
 );
 
@@ -379,7 +391,7 @@ class _DialogoLeerVariasState extends State<_DialogoLeerVarias> {
       final v = u.volumen!;
       final et = v.etiqueta.isNotEmpty
           ? v.etiqueta
-          : (u.esLector ? (u.lector!.tipoDisco.isEmpty ? 'Disco' : u.lector!.tipoDisco) : 'Disco local');
+          : (u.esLector ? (u.lector!.tipoDisco.isEmpty ? tr('Disco') : u.lector!.tipoDisco) : tr('Disco local'));
       final icono = u.esLector
           ? (v.tipoSoporte == 5 || v.tipoSoporte == 6 ? Icons.album_outlined : Icons.album)
           : (v.externa ? Icons.usb_outlined : Icons.storage_outlined);
@@ -389,7 +401,7 @@ class _DialogoLeerVariasState extends State<_DialogoLeerVarias> {
   }
 
   Future<void> _anadirCarpetas() async {
-    final rutas = await getDirectoryPaths(confirmButtonText: 'Leer estas carpetas');
+    final rutas = await getDirectoryPaths(confirmButtonText: tr('Leer estas carpetas'));
     if (!mounted) return;
     setState(() {
       for (final r in rutas) {
@@ -405,15 +417,15 @@ class _DialogoLeerVariasState extends State<_DialogoLeerVarias> {
     final cs = Theme.of(context).colorScheme;
     final alto = MediaQuery.sizeOf(context).height;
     return AlertDialog(
-      icon: const Icono(iconoRapida, color: colorRapida),
-      title: Text(widget.discos ? 'Leer discos del lector' : 'Leer unidades o carpetas'),
+      icon: Icono(iconoRapida, color: colorRapida),
+      title: Text(widget.discos ? tr('Leer discos del lector') : tr('Leer unidades o carpetas')),
       content: SizedBox(
         width: 560,
         height: (alto - 280).clamp(200, 520).toDouble(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Marca lo que quieres leer. Va a la sesión rápida: al cerrarla no queda nada guardado.'),
+            Text(tr('Marca lo que quieres leer. Va a la sesión rápida: al cerrarla no queda nada guardado.')),
             const SizedBox(height: 8),
             Expanded(
               child: DecoratedBox(
@@ -424,8 +436,8 @@ class _DialogoLeerVariasState extends State<_DialogoLeerVarias> {
                           padding: const EdgeInsets.all(16),
                           child: Text(
                             widget.discos
-                                ? 'No hay ningún disco en los lectores. Mete uno o elige una carpeta.'
-                                : 'No hay unidades conectadas que leer. Elige una carpeta.',
+                                ? tr('No hay ningún disco en los lectores. Mete uno o elige una carpeta.')
+                                : tr('No hay unidades conectadas que leer. Elige una carpeta.'),
                             textAlign: TextAlign.center,
                           ),
                         ),
@@ -450,17 +462,17 @@ class _DialogoLeerVariasState extends State<_DialogoLeerVarias> {
             OutlinedButton.icon(
               onPressed: _anadirCarpetas,
               icon: const Icono(Icons.create_new_folder_outlined),
-              label: const Text('Añadir carpetas…'),
+              label: Text(tr('Añadir carpetas…')),
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<int>(
               initialValue: _nivel,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Archivos de audio y vídeo'),
-              items: const [
-                DropdownMenuItem(value: 0, child: Text('Nada')),
-                DropdownMenuItem(value: 1, child: Text('Solo duración y calidad')),
-                DropdownMenuItem(value: 2, child: Text('Duración, calidad y etiquetas')),
+              decoration: InputDecoration(labelText: tr('Archivos de audio y vídeo')),
+              items: [
+                DropdownMenuItem(value: 0, child: Text(tr('Nada'))),
+                DropdownMenuItem(value: 1, child: Text(tr('Solo duración y calidad'))),
+                DropdownMenuItem(value: 2, child: Text(tr('Duración, calidad y etiquetas'))),
               ],
               onChanged: (v) => setState(() => _nivel = v ?? _nivel),
             ),
@@ -470,7 +482,7 @@ class _DialogoLeerVariasState extends State<_DialogoLeerVarias> {
               controlAffinity: ListTileControlAffinity.leading,
               value: _sistema,
               onChanged: (v) => setState(() => _sistema = v ?? false),
-              title: const Text('Incluir las carpetas del sistema'),
+              title: Text(tr('Incluir las carpetas del sistema')),
             ),
             CheckboxListTile(
               dense: true,
@@ -478,13 +490,13 @@ class _DialogoLeerVariasState extends State<_DialogoLeerVarias> {
               controlAffinity: ListTileControlAffinity.leading,
               value: _mb,
               onChanged: (v) => setState(() => _mb = v ?? false),
-              title: const Text('Buscar los datos de los CD de audio en MusicBrainz'),
+              title: Text(tr('Buscar los datos de los CD de audio en MusicBrainz')),
             ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
         FilledButton.icon(
           onPressed: _marcadas.isEmpty
               ? null
@@ -501,7 +513,7 @@ class _DialogoLeerVariasState extends State<_DialogoLeerVarias> {
                   ),
                 ),
           icon: const Icono(Icons.play_arrow),
-          label: Text(_marcadas.length <= 1 ? 'Leer' : 'Leer ${_marcadas.length}'),
+          label: Text(_marcadas.length <= 1 ? tr('Leer') : tr('Leer {length}', {'length': _marcadas.length})),
         ),
       ],
     );
@@ -596,11 +608,13 @@ Future<bool> pasarACatalogo(BuildContext context, EstadoApp estado) async {
   final s = estado.sesion.rapida ? estado.sesion : estado.sesionRapida;
   if (s == null || estado.tarea != null) return false;
   estado.activar(s);
-  final deDonde = s.esConsulta ? '«${s.catalogo!.nombre}»' : 'la sesión rápida';
+  final deDonde = s.esConsulta ? comillas(s.catalogo!.nombre) : tr('la sesión rápida');
   if (!s.tieneAlgo) {
     await mostrarError(
       context,
-      '${s.esConsulta ? '«${s.catalogo!.nombre}»' : 'La sesión rápida'} está vacía: no hay nada que pasar.',
+      tr('{x} está vacía: no hay nada que pasar.', {
+        'x': s.esConsulta ? comillas(s.catalogo!.nombre) : tr('La sesión rápida'),
+      }),
     );
     return false;
   }
@@ -608,7 +622,9 @@ Future<bool> pasarACatalogo(BuildContext context, EstadoApp estado) async {
   if (q.vacio) {
     await mostrarError(
       context,
-      'Solo hay archivos sueltos marcados. Se pueden pasar grupos, unidades y carpetas: marca la carpeta que los tiene.',
+      tr(
+        'Solo hay archivos sueltos marcados. Se pueden pasar grupos, unidades y carpetas: marca la carpeta que los tiene.',
+      ),
     );
     return false;
   }
@@ -618,7 +634,7 @@ Future<bool> pasarACatalogo(BuildContext context, EstadoApp estado) async {
     builder: (d) => AlertDialog(
       scrollable: true,
       icon: const Icono(Icons.drive_file_move_outline),
-      title: const Text('Pasar a un catálogo'),
+      title: Text(tr('Pasar a un catálogo')),
       content: SizedBox(
         width: 520,
         child: Column(
@@ -627,15 +643,27 @@ Future<bool> pasarACatalogo(BuildContext context, EstadoApp estado) async {
           children: [
             Text(
               q.todo
-                  ? 'Se pasa todo lo de $deDonde (${q.texto}). Si solo quieres una parte, márcala antes con «Seleccionar».'
-                  : 'Se pasa lo marcado: ${q.texto}.',
+                  ? tr(
+                      'Se pasa todo lo de {deDonde} ({texto}). Si solo quieres una parte, márcala antes con «Seleccionar».',
+                      {'deDonde': deDonde, 'texto': q.texto},
+                    )
+                  : tr('Se pasa lo marcado: {texto}.', {'texto': q.texto}),
             ),
             if (q.archivosSueltos > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  '${cuenta(q.archivosSueltos, 'archivo suelto marcado no se pasa', 'archivos sueltos marcados no se pasan')} '
-                  '(solo grupos, unidades y carpetas).',
+                  tr(
+                    '{x} '
+                    '(solo grupos, unidades y carpetas).',
+                    {
+                      'x': cuenta(
+                        q.archivosSueltos,
+                        'archivo suelto marcado no se pasa',
+                        'archivos sueltos marcados no se pasan',
+                      ),
+                    },
+                  ),
                   style: TextStyle(color: Theme.of(d).colorScheme.onSurfaceVariant),
                 ),
               ),
@@ -643,20 +671,20 @@ Future<bool> pasarACatalogo(BuildContext context, EstadoApp estado) async {
             SelectorDestino(destino: destino),
             const SizedBox(height: 8),
             Text(
-              '${s.esConsulta ? 'La consulta' : 'La sesión rápida'} sigue abierta, como estaba.',
+              tr('{x} sigue abierta, como estaba.', {'x': s.esConsulta ? tr('La consulta') : tr('La sesión rápida')}),
               style: TextStyle(fontSize: 12, color: Theme.of(d).colorScheme.onSurfaceVariant),
             ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Cancelar'))),
         ListenableBuilder(
           listenable: destino,
           builder: (_, _) => FilledButton.icon(
             icon: const Icono(Icons.drive_file_move_outline),
             onPressed: destino.listo ? () => Navigator.pop(d, true) : null,
-            label: const Text('Pasar'),
+            label: Text(tr('Pasar')),
           ),
         ),
       ],
@@ -670,9 +698,9 @@ Future<bool> pasarACatalogo(BuildContext context, EstadoApp estado) async {
   final otroAbierto = destino.abierta != null;
   final nombreDestino = destino.nombreCatalogo;
   try {
-    await destino.catalogo.agrupar('Pasar de $deDonde', () async {
+    await destino.catalogo.agrupar(tr('Pasar de {deDonde}', {'deDonde': deDonde}), () async {
       final dentro = destino.grupoFinal();
-      await estado.enTarea('Pasando a $nombreDestino…', () async {
+      await estado.enTarea(tr('Pasando a {nombreDestino}…', {'nombreDestino': nombreDestino}), () async {
         for (final g in q.grupos) {
           await copiarArbolDeGrupo(s, g, destino.catalogo, dentro);
         }
@@ -695,14 +723,20 @@ Future<bool> pasarACatalogo(BuildContext context, EstadoApp estado) async {
         }
       });
     });
-    await estado.enTarea('Guardando $nombreDestino…', destino.terminar);
+    await estado.enTarea(tr('Guardando {nombreDestino}…', {'nombreDestino': nombreDestino}), destino.terminar);
   } catch (err) {
     destino.descartar();
     if (context.mounted) await mostrarError(context, err);
     return false;
   }
   estado.avisar();
-  estado.avisarRapida('Pasado a $nombreDestino: ${q.texto}${otroAbierto ? ' (sin guardar todavía)' : ' (guardado)'}.');
+  estado.avisarRapida(
+    tr('Pasado a {nombreDestino}: {texto}{x}.', {
+      'nombreDestino': nombreDestino,
+      'texto': q.texto,
+      'x': otroAbierto ? tr(' (sin guardar todavía)') : ' (guardado)',
+    }),
+  );
   return true;
 }
 
@@ -714,26 +748,29 @@ Future<bool> puedeCerrarRapida(BuildContext context, EstadoApp estado, SesionCat
   if (s.esConsulta) return true;
   while (s.tieneAlgo) {
     if (estado.tarea != null) {
-      await mostrarError(context, 'Espera a que termine «${estado.tarea}».');
+      await mostrarError(context, tr('Espera a que termine «{tarea}».', {'tarea': estado.tarea}));
       return false;
     }
     final r = await mostrarDialogo<String>(
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
-        icon: const Icono(iconoRapida, color: colorRapida),
-        title: const Text('¿Cerrar la sesión rápida?'),
+        icon: Icono(iconoRapida, color: colorRapida),
+        title: Text(tr('¿Cerrar la sesión rápida?')),
         content: Text(
-          'Tiene ${cuenta(s.unidades.length, 'unidad', 'unidades')}. No se guarda nada: al cerrarla se borra '
-          'todo sin dejar rastro. Si quieres conservar algo, pásalo antes a un catálogo.',
+          tr(
+            'Tiene {x}. No se guarda nada: al cerrarla se borra '
+            'todo sin dejar rastro. Si quieres conservar algo, pásalo antes a un catálogo.',
+            {'x': cuenta(s.unidades.length, 'unidad', 'unidades')},
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
-          TextButton(onPressed: () => Navigator.pop(d, 'pasar'), child: const Text('Pasar a un catálogo…')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
+          TextButton(onPressed: () => Navigator.pop(d, 'pasar'), child: Text(tr('Pasar a un catálogo…'))),
           FilledButton(
             autofocus: true,
             onPressed: () => Navigator.pop(d, 'cerrar'),
-            child: const Text('Cerrar sin guardar'),
+            child: Text(tr('Cerrar sin guardar')),
           ),
         ],
       ),
@@ -787,39 +824,39 @@ class FranjaRapida extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   consulta
-                      ? 'Consulta: no se guarda y el archivo original no cambia'
-                      : 'Sesión rápida: al cerrarla no se guarda nada',
+                      ? tr('Consulta: no se guarda y el archivo original no cambia')
+                      : tr('Sesión rápida: al cerrarla no se guarda nada'),
                   style: TextStyle(color: texto, fontWeight: FontWeight.w600),
                 ),
               ],
             ),
             AyudaRaton(
-              mensaje: 'Consultar otros catálogos o leer al momento unidades, carpetas o discos.',
+              mensaje: tr('Consultar otros catálogos o leer al momento unidades, carpetas o discos.'),
               child: TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: texto, visualDensity: VisualDensity.compact),
                 onPressed: libre ? () => consultaRapida(context, estado) : null,
                 icon: const Icono(Icons.add, size: 18),
-                label: const Text('Consultar más…'),
+                label: Text(tr('Consultar más…')),
               ),
             ),
             AyudaRaton(
-              mensaje: 'Copia lo marcado (o todo, si no hay nada marcado) a un catálogo nuevo, abierto o guardado.',
+              mensaje: tr('Copia lo marcado (o todo, si no hay nada marcado) a un catálogo nuevo, abierto o guardado.'),
               child: TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: texto, visualDensity: VisualDensity.compact),
                 onPressed: libre ? () => pasarACatalogo(context, estado) : null,
                 icon: const Icono(Icons.drive_file_move_outline, size: 18),
-                label: const Text('Pasar a un catálogo…'),
+                label: Text(tr('Pasar a un catálogo…')),
               ),
             ),
             AyudaRaton(
               mensaje: consulta
-                  ? 'Cierra esta consulta. El archivo original sigue como estaba.'
-                  : 'Cierra la sesión rápida y borra todo lo que tiene, sin dejar rastro.',
+                  ? tr('Cierra esta consulta. El archivo original sigue como estaba.')
+                  : tr('Cierra la sesión rápida y borra todo lo que tiene, sin dejar rastro.'),
               child: TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: texto, visualDensity: VisualDensity.compact),
                 onPressed: libre ? () => cerrarRapida(context, estado) : null,
                 icon: const Icono(Icons.close, size: 18),
-                label: Text(consulta ? 'Cerrar la consulta' : 'Cerrar la sesión rápida'),
+                label: Text(consulta ? tr('Cerrar la consulta') : tr('Cerrar la sesión rápida')),
               ),
             ),
             // El aviso se parte en varias líneas si no cabe (ventana pequeña o letra grande).
@@ -852,7 +889,7 @@ class FranjaRapida extends StatelessWidget {
 Future<void> datosDiscoDelLector(BuildContext context, EstadoApp estado, String raiz) async {
   final ctx = Navigator.of(context, rootNavigator: true).context;
   final r = await estado.enTarea(
-    'Buscando el disco en MusicBrainz…',
+    tr('Buscando el disco en MusicBrainz…'),
     () => buscarEnMusicBrainz(Catalogo.idDisco(raiz)),
   );
   if (!ctx.mounted) return;
@@ -861,16 +898,18 @@ Future<void> datosDiscoDelLector(BuildContext context, EstadoApp estado, String 
       context: ctx,
       builder: (d) => AlertDialog(
         icon: const Icono(Icons.album_outlined),
-        title: const Text('Datos del disco en MusicBrainz'),
+        title: Text(tr('Datos del disco en MusicBrainz')),
         content: Text(
-          '${r.problema}\n\nPuedes buscarlo a mano por artista y álbum o por el código de barras de la caja.',
+          tr('{problema}\n\nPuedes buscarlo a mano por artista y álbum o por el código de barras de la caja.', {
+            'problema': r.problema,
+          }),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cerrar')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Cerrar'))),
           FilledButton.icon(
             onPressed: () => Navigator.pop(d, true),
             icon: const Icono(Icons.search),
-            label: const Text('Buscar a mano…'),
+            label: Text(tr('Buscar a mano…')),
           ),
         ],
       ),
@@ -885,7 +924,7 @@ Future<void> datosDiscoDelLector(BuildContext context, EstadoApp estado, String 
     final que = await verDatosDiscoMB(
       ctx,
       mb,
-      anadir: 'Leerlo en la sesión rápida',
+      anadir: tr('Leerlo en la sesión rápida'),
       otraEdicion: r.discos.length > 1,
       estado: estado,
     );
@@ -911,17 +950,20 @@ Future<void> datosDiscoCatalogado(BuildContext context, EstadoApp estado, Unidad
       context: ctx,
       builder: (d) => AlertDialog(
         icon: const Icono(Icons.album_outlined),
-        title: const Text('Datos del disco en MusicBrainz'),
+        title: Text(tr('Datos del disco en MusicBrainz')),
         content: Text(
-          '«${u.nombre}» se añadió sin datos de MusicBrainz y no está en el lector. Mete el CD y vuelve a '
-          'intentarlo, o actualiza la unidad con la casilla «Buscar los datos del disco en MusicBrainz».',
+          tr(
+            '«{nombre}» se añadió sin datos de MusicBrainz y no está en el lector. Mete el CD y vuelve a '
+            'intentarlo, o actualiza la unidad con la casilla «Buscar los datos del disco en MusicBrainz».',
+            {'nombre': u.nombre},
+          ),
         ),
-        actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Cerrar'))],
+        actions: [FilledButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cerrar')))],
       ),
     );
     return;
   }
-  final r = await estado.enTarea('Pidiendo los datos a MusicBrainz…', () => pedirEdicion(id));
+  final r = await estado.enTarea(tr('Pidiendo los datos a MusicBrainz…'), () => pedirEdicion(id));
   if (!ctx.mounted) return;
   if (r.discos.isEmpty) {
     await mostrarError(ctx, r.problema);

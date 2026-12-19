@@ -16,6 +16,7 @@ import 'package:path/path.dart' as p;
 import 'estadisticas.dart';
 import 'ffi.dart';
 import 'modelos.dart';
+import '../idioma/idioma.dart';
 
 /// Un solo formato de catálogo (decisión del 09/12/2026): .tteca, comprimido. Al abrir se
 /// mira el contenido, así que un archivo antiguo sin comprimir también se abre y, al
@@ -77,8 +78,8 @@ class Catalogo {
   String? consultaDe;
 
   String get _noSeGuarda => consultaDe != null
-      ? 'Una consulta no se guarda: usa «Pasar a un catálogo…» (el archivo original no cambia).'
-      : 'La sesión rápida no se guarda: usa «Pasar a un catálogo…».';
+      ? tr('Una consulta no se guarda: usa «Pasar a un catálogo…» (el archivo original no cambia).')
+      : tr('La sesión rápida no se guarda: usa «Pasar a un catálogo…».');
 
   /// El historial de deshacer empieza de cero (p. ej. tras cargar una consulta: no se «deshace» el catálogo).
   void olvidarDeshacer() => conCadenas(['$rutaTrabajo$extDeshacer'], (s) => _n.undoEnable(_ptr, s[0], pasosDeshacer));
@@ -263,7 +264,7 @@ class Catalogo {
   /// rápida, «rapida-…», que se borra al cerrar) y no se puede guardar: el archivo [ruta] no cambia.
   /// [nombre] es el que se ve en el árbol (por defecto, el del archivo).
   static Future<Catalogo> consulta(String ruta, {String? nombre, void Function(double)? progreso}) async {
-    if (!File(ruta).existsSync()) throw ErrorNucleo('No se encuentra «$ruta».');
+    if (!File(ruta).existsSync()) throw ErrorNucleo(tr('No se encuentra «{ruta}».', {'ruta': ruta}));
     final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
     final trabajo = p.join(dir.path, '$prefijoRapida${DateTime.now().microsecondsSinceEpoch}$extTrabajo');
     final addr = await _prepararConProgreso(ruta, trabajo, progreso);
@@ -452,8 +453,8 @@ class Catalogo {
   }
 
   void _comprobarLibre() {
-    if (_ptr == nullptr) throw ErrorNucleo('Catálogo cerrado.');
-    if (_ocupado) throw ErrorNucleo('El catálogo está ocupado con otra tarea; espera a que termine.');
+    if (_ptr == nullptr) throw ErrorNucleo(tr('Catálogo cerrado.'));
+    if (_ocupado) throw ErrorNucleo(tr('El catálogo está ocupado con otra tarea; espera a que termine.'));
   }
 
   Estadisticas estadisticas() => Estadisticas.desdeJson(_json(() => _n.stats(_ptr)) as Map<String, dynamic>);
@@ -490,7 +491,7 @@ class Catalogo {
 
   int crearGrupo(String nombre, {int? padre}) {
     _comprobarLibre();
-    _paso('Crear el grupo «$nombre»');
+    _paso(tr('Crear el grupo «{nombre}»', {'nombre': nombre}));
     final id = conCadenas([nombre], (s) => _n.groupAdd(_ptr, s[0], padre ?? -1));
     if (id < 0) throw ErrorNucleo(_n.ultimoError());
     _cambio();
@@ -499,7 +500,7 @@ class Catalogo {
 
   void ponerEnGrupo(int unidad, int grupo) {
     _comprobarLibre();
-    _paso('Poner en un grupo');
+    _paso(tr('Poner en un grupo'));
     if (_n.groupAddUnit(_ptr, unidad, grupo) != 0) throw ErrorNucleo(_n.ultimoError());
     _cambio();
   }
@@ -512,28 +513,28 @@ class Catalogo {
   /// Cambia el nombre en el catálogo (nunca en el disco). [tipo]: grupo, unidad o entrada.
   void renombrar(String tipo, int id, String nombre) {
     _comprobarLibre();
-    _paso('Cambiar el nombre a «$nombre»');
+    _paso(tr('Cambiar el nombre a «{nombre}»', {'nombre': nombre}));
     _comprobar(conCadenas([tipo, nombre], (s) => _n.rename(_ptr, s[0], id, s[1])));
   }
 
   /// Comentario de un archivo o carpeta (vacío = sin comentario).
   void comentar(int entrada, String comentario) {
     _comprobarLibre();
-    _paso('Comentario');
+    _paso(tr('Comentario'));
     _comprobar(conCadenas([comentario], (s) => _n.setComment(_ptr, entrada, s[0])));
   }
 
   /// Propiedades de audio/vídeo de un archivo (ver [Multimedia.aTexto]).
   void ponerMultimedia(int entrada, String media) {
     _comprobarLibre();
-    _paso('Datos de audio y vídeo');
+    _paso(tr('Datos de audio y vídeo'));
     _comprobar(conCadenas([media], (s) => _n.setMedia(_ptr, entrada, s[0])));
   }
 
   /// Código de barras de una unidad.
   void ponerCodigoBarras(int unidad, String codigo) {
     _comprobarLibre();
-    _paso('Código de barras');
+    _paso(tr('Código de barras'));
     _comprobar(conCadenas([codigo], (s) => _n.unitSetBarcode(_ptr, unidad, s[0])));
   }
 
@@ -557,7 +558,7 @@ class Catalogo {
   /// Nombres alternativos de un archivo o carpeta (sustituyen a los que tuviera).
   void ponerNombresAlternativos(int entrada, List<String> nombres) {
     _comprobarLibre();
-    _paso('Nombres alternativos');
+    _paso(tr('Nombres alternativos'));
     _comprobar(conCadenas([nombres.join('\n')], (s) => _n.setAliases(_ptr, entrada, s[0])));
   }
 
@@ -571,7 +572,7 @@ class Catalogo {
   /// Crea una etiqueta y devuelve su id (falla si ya hay una con ese nombre).
   int crearEtiqueta(String nombre, {int color = 0}) {
     _comprobarLibre();
-    _paso('Crear la etiqueta «$nombre»');
+    _paso(tr('Crear la etiqueta «{nombre}»', {'nombre': nombre}));
     final id = conCadenas([nombre], (s) => _n.tagAdd(_ptr, s[0], color));
     if (id < 0) throw ErrorNucleo(_n.ultimoError());
     _cambio();
@@ -580,14 +581,14 @@ class Catalogo {
 
   void cambiarEtiqueta(int id, String nombre, int color) {
     _comprobarLibre();
-    _paso('Cambiar la etiqueta «$nombre»');
+    _paso(tr('Cambiar la etiqueta «{nombre}»', {'nombre': nombre}));
     _comprobar(conCadenas([nombre], (s) => _n.tagUpdate(_ptr, id, s[0], color)));
   }
 
   /// Elimina la etiqueta y la quita de todo lo que la llevaba.
   void eliminarEtiqueta(int id) {
     _comprobarLibre();
-    _paso('Eliminar una etiqueta');
+    _paso(tr('Eliminar una etiqueta'));
     _comprobar(_n.tagDelete(_ptr, id));
   }
 
@@ -597,42 +598,42 @@ class Catalogo {
   /// Pone ([poner] = true) o quita una etiqueta a varias unidades y carpetas o archivos a la vez.
   void marcarEtiqueta(int etiqueta, {List<int> unidades = const [], List<int> entradas = const [], bool poner = true}) {
     _comprobarLibre();
-    _paso(poner ? 'Poner una etiqueta' : 'Quitar una etiqueta');
+    _paso(poner ? tr('Poner una etiqueta') : tr('Quitar una etiqueta'));
     _comprobar(conCadenas([_elementos(unidades, entradas)], (s) => _n.setTag(_ptr, s[0], etiqueta, poner ? 1 : 0)));
   }
 
   /// Valoración (0 = sin valorar, 1–5 estrellas) de varias unidades y carpetas o archivos a la vez.
   void valorar(int estrellas, {List<int> unidades = const [], List<int> entradas = const []}) {
     _comprobarLibre();
-    _paso('Valoración');
+    _paso(tr('Valoración'));
     _comprobar(conCadenas([_elementos(unidades, entradas)], (s) => _n.setRating(_ptr, s[0], estrellas)));
   }
 
   /// Notas de una unidad (texto libre; vacío = sin notas).
   void ponerNotas(int unidad, String notas) {
     _comprobarLibre();
-    _paso('Notas');
+    _paso(tr('Notas'));
     _comprobar(conCadenas([notas], (s) => _n.unitSetNotes(_ptr, unidad, s[0])));
   }
 
   /// Deja la unidad solo en [grupo] (null = «Sin grupo»).
   void moverUnidad(int unidad, int? grupo) {
     _comprobarLibre();
-    _paso('Mover una unidad');
+    _paso(tr('Mover una unidad'));
     _comprobar(_n.unitSetGroup(_ptr, unidad, grupo ?? -1));
   }
 
   /// Orden manual del árbol: los grupos o unidades [ids] en este orden.
   void ordenar({required bool grupos, required List<int> ids}) {
     _comprobarLibre();
-    _paso('Cambiar el orden');
+    _paso(tr('Cambiar el orden'));
     _comprobar(conCadenas([grupos ? 'group' : 'unit', ids.join('\n')], (s) => _n.setOrder(_ptr, s[0], s[1])));
   }
 
   /// Mete el grupo dentro de [padre] (null = primer nivel).
   void moverGrupo(int grupo, int? padre) {
     _comprobarLibre();
-    _paso('Mover un grupo');
+    _paso(tr('Mover un grupo'));
     _comprobar(_n.groupSetParent(_ptr, grupo, padre ?? -1));
   }
 
@@ -642,7 +643,7 @@ class Catalogo {
     final otro = !identical(destino, this);
     if (otro) destino._comprobarLibre();
     _comprobarLibre();
-    destino._paso(carpeta == null ? 'Copiar una unidad' : 'Copiar una carpeta');
+    destino._paso(carpeta == null ? tr('Copiar una unidad') : tr('Copiar una carpeta'));
     final dst = destino._ptr.address;
     if (otro) destino._ocupado = true;
     try {
@@ -675,7 +676,7 @@ class Catalogo {
     final otro = !identical(destino, this);
     if (otro) destino._comprobarLibre();
     _comprobarLibre();
-    destino._paso('Juntar en una unidad');
+    destino._paso(tr('Juntar en una unidad'));
     final dst = destino._ptr.address;
     if (otro) destino._ocupado = true;
     try {
@@ -719,15 +720,15 @@ class Catalogo {
   // Borrar puede tardar con millones de archivos (también se quitan de la búsqueda).
 
   /// Quita la unidad del catálogo (no toca el disco).
-  Future<void> eliminarUnidad(int unidad) => _borrar('Eliminar una unidad', (n, c) => n.deleteUnit(c, unidad));
+  Future<void> eliminarUnidad(int unidad) => _borrar(tr('Eliminar una unidad'), (n, c) => n.deleteUnit(c, unidad));
 
   /// Quita el grupo; sus unidades pasan a «Sin grupo», o se quitan también si [conUnidades].
   Future<void> eliminarGrupo(int grupo, {required bool conUnidades}) =>
-      _borrar('Eliminar un grupo', (n, c) => n.deleteGroup(c, grupo, conUnidades ? 1 : 0));
+      _borrar(tr('Eliminar un grupo'), (n, c) => n.deleteGroup(c, grupo, conUnidades ? 1 : 0));
 
   /// Quita del catálogo un archivo, o una carpeta con todo su contenido.
   Future<void> eliminarEntrada(int entrada) =>
-      _borrar('Eliminar un archivo o carpeta', (n, c) => n.deleteEntry(c, entrada));
+      _borrar(tr('Eliminar un archivo o carpeta'), (n, c) => n.deleteEntry(c, entrada));
 
   Future<void> _borrar(String etiqueta, int Function(Nucleo n, Pointer<TTCatalog> c) f) async {
     _comprobarLibre();
@@ -900,7 +901,7 @@ class Catalogo {
 
   Future<ResultadoImportacion> importarCdBank(String cba) async {
     _comprobarLibre();
-    _paso('Importar de CD Bank');
+    _paso(tr('Importar de CD Bank'));
     final texto = await _tarea((n, c) => conCadenas([cba], (s) => n.tomar(n.importCdbank(c, s[0]))));
     _cambio();
     return ResultadoImportacion.desdeJson(jsonDecode(texto) as Map<String, dynamic>);
@@ -924,7 +925,7 @@ class Catalogo {
     _comprobarLibre();
     if (solo != null && solo.isEmpty) return 0;
     final lista = solo == null ? '' : solo.map((r) => '${r.tipo}:${r.id}').join('\n');
-    _paso('Reparar nombres mal leídos');
+    _paso(tr('Reparar nombres mal leídos'));
     final n = await _tarea((n, c) {
       final r = conCadenas([lista], (s) => n.repairNames(c, s[0]));
       if (r < 0) throw ErrorNucleo(n.ultimoError());
@@ -946,7 +947,7 @@ class Catalogo {
   /// esas carpetas (con todo su contenido) y las recuerda para «Actualizar».
   Future<int> anadirUnidad(String ruta, {String? nombre, int? grupo, List<String> solo = const []}) async {
     _comprobarLibre();
-    _paso(nombre == null || nombre.isEmpty ? 'Añadir una unidad' : 'Añadir «$nombre»');
+    _paso(nombre == null || nombre.isEmpty ? tr('Añadir una unidad') : tr('Añadir «{nombre}»', {'nombre': nombre}));
     final id = await _tarea((n, c) {
       final id = conCadenas([ruta, nombre, solo.join('\n')], (s) => n.scanAdd(c, s[0], s[1], grupo ?? -1, s[2]));
       if (id < 0) throw ErrorNucleo(n.ultimoError());
@@ -961,7 +962,7 @@ class Catalogo {
   /// serie ni ruta de origen. Devuelve el id de la unidad nueva.
   int anadirCdAudio(String nombre, List<int> duracionesMs, {int? grupo}) {
     _comprobarLibre();
-    _paso('Añadir «$nombre»');
+    _paso(tr('Añadir «{nombre}»', {'nombre': nombre}));
     final id = conCadenas([nombre, duracionesMs.join('\n')], (s) => _n.addAudioCd(_ptr, s[0], grupo ?? -1, s[1]));
     if (id < 0) throw ErrorNucleo(_n.ultimoError());
     _cambio();
@@ -972,7 +973,7 @@ class Catalogo {
   /// (vacío = toda la unidad) y la unidad las recuerda; sin él, las que ya tenía.
   Future<void> actualizarUnidad(String ruta, int unidad, {List<String>? solo}) async {
     _comprobarLibre();
-    _paso('Actualizar una unidad');
+    _paso(tr('Actualizar una unidad'));
     await _tarea((n, c) {
       final r = solo == null
           ? conCadenas([ruta], (s) => n.scanUpdate(c, s[0], unidad))
@@ -1077,27 +1078,27 @@ class Catalogo {
 
   int crearUbicacion(String nombre, {String descripcion = ''}) {
     _comprobarLibre();
-    _paso('Crear la ubicación «$nombre»');
+    _paso(tr('Crear la ubicación «{nombre}»', {'nombre': nombre}));
     return _id(conCadenas([nombre, descripcion], (s) => _n.locationAdd(_ptr, s[0], s[1])));
   }
 
   void editarUbicacion(int id, String nombre, {String descripcion = ''}) {
     _comprobarLibre();
-    _paso('Cambiar la ubicación «$nombre»');
+    _paso(tr('Cambiar la ubicación «{nombre}»', {'nombre': nombre}));
     _comprobar(conCadenas([nombre, descripcion], (s) => _n.locationUpdate(_ptr, id, s[0], s[1])));
   }
 
   /// Borra la ubicación; sus unidades se quedan sin ubicación.
   void eliminarUbicacion(int id) {
     _comprobarLibre();
-    _paso('Eliminar una ubicación');
+    _paso(tr('Eliminar una ubicación'));
     _comprobar(_n.locationDelete(_ptr, id));
   }
 
   /// Pone la unidad en esa ubicación (null = sin ubicación).
   void ponerUbicacion(int unidad, int? ubicacion) {
     _comprobarLibre();
-    _paso('Cambiar la ubicación de una unidad');
+    _paso(tr('Cambiar la ubicación de una unidad'));
     _comprobar(_n.unitSetLocation(_ptr, unidad, ubicacion ?? 0));
   }
 
@@ -1107,55 +1108,55 @@ class Catalogo {
 
   int crearPersona(String nombre, {String contacto = '', String notas = ''}) {
     _comprobarLibre();
-    _paso('Añadir a «$nombre»');
+    _paso(tr('Añadir a «{nombre}»', {'nombre': nombre}));
     return _id(conCadenas([nombre, contacto, notas], (s) => _n.borrowerAdd(_ptr, s[0], s[1], s[2])));
   }
 
   void editarPersona(int id, String nombre, {String contacto = '', String notas = ''}) {
     _comprobarLibre();
-    _paso('Cambiar los datos de «$nombre»');
+    _paso(tr('Cambiar los datos de «{nombre}»', {'nombre': nombre}));
     _comprobar(conCadenas([nombre, contacto, notas], (s) => _n.borrowerUpdate(_ptr, id, s[0], s[1], s[2])));
   }
 
   /// Falla si la persona tiene préstamos (activos o en el historial).
   void eliminarPersona(int id) {
     _comprobarLibre();
-    _paso('Eliminar una persona');
+    _paso(tr('Eliminar una persona'));
     _comprobar(_n.borrowerDelete(_ptr, id));
   }
 
   /// Presta la unidad. [prestadoEl] «aaaa-mm-dd» (null = hoy). Devuelve el id del préstamo.
   int prestar(int unidad, int persona, {String? prestadoEl, int dias = 30, String notas = ''}) {
     _comprobarLibre();
-    _paso('Prestar una unidad');
+    _paso(tr('Prestar una unidad'));
     return _id(conCadenas([prestadoEl, notas], (s) => _n.lend(_ptr, unidad, persona, s[0], dias, s[1])));
   }
 
   /// Tipo de préstamo: [meLoPrestaron] = me lo prestó la persona; si no, lo presté yo.
   void tipoPrestamo(int prestamo, {required bool meLoPrestaron}) {
     _comprobarLibre();
-    _paso('Cambiar el tipo de préstamo');
+    _paso(tr('Cambiar el tipo de préstamo'));
     _comprobar(_n.loanSetDirection(_ptr, prestamo, meLoPrestaron ? 1 : 0));
   }
 
   /// Marca el préstamo como devuelto ([el] «aaaa-mm-dd»; null = hoy).
   void devolver(int prestamo, {String? el}) {
     _comprobarLibre();
-    _paso('Devolver un préstamo');
+    _paso(tr('Devolver un préstamo'));
     _comprobar(conCadenas([el], (s) => _n.loanReturn(_ptr, prestamo, s[0])));
   }
 
   /// Cambia la fecha de devolución prevista («aaaa-mm-dd») y las notas.
   void editarPrestamo(int prestamo, String devolverEl, String notas) {
     _comprobarLibre();
-    _paso('Cambiar un préstamo');
+    _paso(tr('Cambiar un préstamo'));
     _comprobar(conCadenas([devolverEl, notas], (s) => _n.loanUpdate(_ptr, prestamo, s[0], s[1])));
   }
 
   /// Borra un préstamo, también del historial.
   void eliminarPrestamo(int prestamo) {
     _comprobarLibre();
-    _paso('Eliminar un préstamo');
+    _paso(tr('Eliminar un préstamo'));
     _comprobar(_n.loanDelete(_ptr, prestamo));
   }
 
@@ -1178,7 +1179,7 @@ class Catalogo {
   Future<ResultadoImportacionPrestamos> importarPrestamos(String archivo, {bool aplicar = false}) async {
     if (aplicar) {
       _comprobarLibre();
-      _paso('Importar préstamos y ubicaciones');
+      _paso(tr('Importar préstamos y ubicaciones'));
     }
     final texto = await _tarea(
       (n, c) => conCadenas([archivo], (s) => n.tomar(n.loansImport(c, s[0], aplicar ? 1 : 0))),

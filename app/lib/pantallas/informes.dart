@@ -24,6 +24,7 @@ import 'iconos.dart';
 import 'emoji.dart';
 import 'menus.dart';
 import 'borde_columna.dart';
+import '../idioma/idioma.dart';
 
 class _Tipo {
   const _Tipo(this.clave, this.titulo, this.texto, this.icono, this.archivo);
@@ -31,59 +32,66 @@ class _Tipo {
   final IconData icono;
 }
 
-const _tipos = [
-  _Tipo(
-    'unidades',
-    'Informe por unidades',
-    'Una fila por unidad: nombre, soporte, archivos, tamaño, fechas…',
-    Icons.storage_outlined,
-    'Unidades',
-  ),
-  _Tipo(
-    'lista',
-    'Lista de archivos',
-    'El contenido de una unidad o carpeta, con o sin subcarpetas.',
-    Icons.list_alt_outlined,
-    'Lista',
-  ),
-  _Tipo(
-    'espacio',
-    'Espacio usado',
-    'Cuánto ocupa cada unidad y cuánto queda libre.',
-    Icons.pie_chart_outline,
-    'Espacio',
-  ),
-  _Tipo(
-    'seleccion',
-    'Lo que elijas',
-    'Uno o varios catálogos, grupos, unidades, carpetas o archivos, marcados con casillas.',
-    Icons.checklist,
-    'Seleccion',
-  ),
-];
+final _tiposPorIdioma = PorIdioma<List<_Tipo>>(
+  () => [
+    _Tipo(
+      'unidades',
+      tr('Informe por unidades'),
+      tr('Una fila por unidad: nombre, soporte, archivos, tamaño, fechas…'),
+      Icons.storage_outlined,
+      tr('Unidades'),
+    ),
+    _Tipo(
+      'lista',
+      tr('Lista de archivos'),
+      tr('El contenido de una unidad o carpeta, con o sin subcarpetas.'),
+      Icons.list_alt_outlined,
+      tr('Lista'),
+    ),
+    _Tipo(
+      'espacio',
+      tr('Espacio usado'),
+      tr('Cuánto ocupa cada unidad y cuánto queda libre.'),
+      Icons.pie_chart_outline,
+      tr('Espacio'),
+    ),
+    _Tipo(
+      'seleccion',
+      tr('Lo que elijas'),
+      tr('Uno o varios catálogos, grupos, unidades, carpetas o archivos, marcados con casillas.'),
+      Icons.checklist,
+      tr('Seleccion'),
+    ),
+  ],
+);
+
+List<_Tipo> get _tipos => _tiposPorIdioma.valor;
 
 /// Formatos de informe (extensión y nombre), en el orden en que se ofrecen.
-const formatosInforme = <(String, String)>[
-  ('xlsx', 'Excel (.xlsx)'),
-  ('docx', 'Word (.docx)'),
-  ('txt', 'Texto (.txt)'),
-  ('csv', 'CSV'),
-  ('html', 'Página web (HTML)'),
-  ('rtf', 'RTF'),
-  ('ods', 'LibreOffice Calc (.ods)'),
-  ('odt', 'LibreOffice Writer (.odt)'),
-];
+final _formatosInformePorIdioma = PorIdioma<List<(String, String)>>(
+  () => <(String, String)>[
+    ('xlsx', tr('Excel (.xlsx)')),
+    ('docx', tr('Word (.docx)')),
+    ('txt', tr('Texto (.txt)')),
+    ('csv', 'CSV'),
+    ('html', tr('Página web (HTML)')),
+    ('rtf', 'RTF'),
+    ('ods', tr('LibreOffice Calc (.ods)')),
+    ('odt', tr('LibreOffice Writer (.odt)')),
+  ],
+);
+List<(String, String)> get formatosInforme => _formatosInformePorIdioma.valor;
 
 /// Nombre corto de un formato, para la fila de formatos (el completo sale al pasar el ratón).
 String nombreCortoFormato(String ext) => switch (ext) {
-  'xlsx' => 'Excel',
-  'docx' => 'Word',
-  'txt' => 'Texto',
+  'xlsx' => tr('Excel'),
+  'docx' => tr('Word'),
+  'txt' => tr('Texto'),
   'csv' => 'CSV',
-  'html' => 'Web (HTML)',
+  'html' => tr('Web (HTML)'),
   'rtf' => 'RTF',
-  'ods' => 'Calc (.ods)',
-  'odt' => 'Writer (.odt)',
+  'ods' => tr('Calc (.ods)'),
+  'odt' => tr('Writer (.odt)'),
   _ => ext,
 };
 
@@ -132,7 +140,7 @@ Future<String?> elegirDestinoInforme(EstadoApp e, String base, String formato) a
       ),
       tipoTodos,
     ],
-    confirmButtonText: 'Crear informe',
+    confirmButtonText: tr('Crear informe'),
   );
   if (destino == null) return null;
   var ruta = destino.path;
@@ -157,20 +165,20 @@ Future<void> avisarInformeCreado(BuildContext context, EstadoApp e, String ruta,
     builder: (d) => AlertDialog(
       scrollable: true,
       icon: const Icono(Icons.check_circle_outline, color: Colors.green),
-      title: const Text('Informe creado'),
+      title: Text(tr('Informe creado')),
       content: SelectableText(ruta),
       actions: [
         TextButton.icon(
           icon: const Icono(Icons.folder_open_outlined),
           onPressed: () => mostrarEnCarpeta(ruta),
-          label: const Text('Abrir carpeta'),
+          label: Text(tr('Abrir carpeta')),
         ),
         TextButton.icon(
           icon: const Icono(Icons.open_in_new),
           onPressed: () => abrirConElSistema(ruta),
-          label: const Text('Abrir informe'),
+          label: Text(tr('Abrir informe')),
         ),
-        FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Cerrar')),
+        FilledButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cerrar'))),
       ],
     ),
   );
@@ -263,15 +271,15 @@ class _VistaInformesState extends State<VistaInformes> {
 
   Future<void> _anadirOtro() async {
     final f = await openFile(
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'Catálogos de TotalTeca (*.tteca)', extensions: extensionesCatalogo),
+      acceptedTypeGroups: [
+        XTypeGroup(label: tr('Catálogos de TotalTeca (*.tteca)'), extensions: extensionesCatalogo),
         tipoTodos,
       ],
-      confirmButtonText: 'Añadir',
+      confirmButtonText: tr('Añadir'),
     );
     if (f == null || !mounted) return;
     if (e.sesionDe(f.path) != null) {
-      await mostrarError(context, 'Ese catálogo ya está abierto: márcalo en la lista.');
+      await mostrarError(context, tr('Ese catálogo ya está abierto: márcalo en la lista.'));
       return;
     }
     if (_otros.any((x) => p.equals(p.canonicalize(x), p.canonicalize(f.path)))) return;
@@ -282,25 +290,25 @@ class _VistaInformesState extends State<VistaInformes> {
   /// y se añade entero al informe.
   Future<void> _anadirCba() async {
     final cba = await openFile(
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'Catálogos de CD Bank (*.cba)', extensions: ['cba']),
+      acceptedTypeGroups: [
+        XTypeGroup(label: tr('Catálogos de CD Bank (*.cba)'), extensions: ['cba']),
         tipoTodos,
       ],
-      confirmButtonText: 'Convertir y añadir',
+      confirmButtonText: tr('Convertir y añadir'),
     );
     if (cba == null || !mounted) return;
     final ruta = await elegirDestinoCatalogo(
       cba.path,
       carpeta: p.dirname(cba.path),
-      boton: 'Guardar el catálogo convertido',
+      boton: tr('Guardar el catálogo convertido'),
     );
     if (ruta == null || !mounted) return;
     if (File(ruta).existsSync()) {
-      await mostrarError(context, '«${p.basename(ruta)}» ya existe. Elige otro nombre.');
+      await mostrarError(context, tr('«{ruta}» ya existe. Elige otro nombre.', {'ruta': p.basename(ruta)}));
       return;
     }
     try {
-      await e.enTarea('Convirtiendo ${cba.name}…', () async {
+      await e.enTarea(tr('Convirtiendo {name}…', {'name': cba.name}), () async {
         final c = await Catalogo.abrir(ruta);
         try {
           await c.importarCdBank(cba.path);
@@ -325,11 +333,11 @@ class _VistaInformesState extends State<VistaInformes> {
   Future<void> _crearSeleccion() async {
     final elementos = e.elementosMarcados();
     if (elementos.isEmpty && _otros.isEmpty) return;
-    final ruta = await elegirDestinoInforme(e, '${e.catalogo!.nombre} - Seleccion', _formato);
+    final ruta = await elegirDestinoInforme(e, tr('{nombre} - Seleccion', {'nombre': e.catalogo!.nombre}), _formato);
     if (ruta == null || !mounted) return;
     final abiertos = <Catalogo>[];
     try {
-      await e.enTarea('Creando el informe de lo seleccionado…', () async {
+      await e.enTarea(tr('Creando el informe de lo seleccionado…'), () async {
         for (final o in _otros) {
           abiertos.add(await Catalogo.abrir(o));
         }
@@ -371,7 +379,10 @@ class _VistaInformesState extends State<VistaInformes> {
         carpeta = id;
       }
       final u = e.unidad(unidad);
-      base = '${u?.nombre ?? 'Unidad'}${carpeta == null ? '' : ' - ${c.entrada(carpeta).nombre}'} - Lista';
+      base = tr('{x}{x2} - Lista', {
+        'x': u?.nombre ?? tr('Unidad'),
+        'x2': carpeta == null ? '' : ' - ${c.entrada(carpeta).nombre}',
+      });
     } else {
       elegidas = _unidadesElegidas();
       if (elegidas != null && elegidas.isEmpty) return;
@@ -380,7 +391,7 @@ class _VistaInformesState extends State<VistaInformes> {
     if (ruta == null || !mounted) return;
     try {
       await e.enTarea(
-        'Creando ${tipo.titulo.toLowerCase()}…',
+        tr('Creando {x}…', {'x': tipo.titulo.toLowerCase()}),
         () => _tipo == 'lista'
             ? c.informe(
                 _tipo,
@@ -418,8 +429,8 @@ class _VistaInformesState extends State<VistaInformes> {
       try {
         final id = int.parse(claveLista.substring(1));
         listaDe = claveLista.startsWith('u')
-            ? 'Unidad: ${e.unidad(id)?.nombre ?? ''}'
-            : 'Carpeta: ${e.catalogo!.rutaDe(id)}';
+            ? tr('Unidad: {x}', {'x': e.unidad(id)?.nombre ?? ''})
+            : tr('Carpeta: {x}', {'x': e.catalogo!.rutaDe(id)});
       } catch (_) {}
     }
     // Con varios catálogos abiertos, se elige cuál se ve en el árbol.
@@ -453,7 +464,7 @@ class _VistaInformesState extends State<VistaInformes> {
       primero: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('Tipo de informe', style: t.titleSmall),
+          Text(tr('Tipo de informe'), style: t.titleSmall),
           const SizedBox(height: 8),
           for (final x in _tipos)
             Card(
@@ -470,10 +481,12 @@ class _VistaInformesState extends State<VistaInformes> {
           Card(
             child: ListTile(
               leading: const Icono(Icons.file_copy_outlined),
-              title: const Text('Duplicados'),
-              subtitle: const Text(
-                'Archivos y carpetas repetidos y el espacio que ocupan de más. '
-                'Se abre la pantalla Duplicados: busca y crea el informe desde allí.',
+              title: Text(tr('Duplicados')),
+              subtitle: Text(
+                tr(
+                  'Archivos y carpetas repetidos y el espacio que ocupan de más. '
+                  'Se abre la pantalla Duplicados: busca y crea el informe desde allí.',
+                ),
               ),
               trailing: const Icono(Icons.chevron_right),
               onTap: () => e.verDuplicados(),
@@ -499,28 +512,30 @@ class _VistaInformesState extends State<VistaInformes> {
                 return ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    Text('Formato', style: t.titleSmall),
+                    Text(tr('Formato'), style: t.titleSmall),
                     const SizedBox(height: 8),
                     FilaFormatos(formato: _formato, alCambiar: (k) => setState(() => _formato = k)),
                     if (_tipo == 'seleccion' || _tipo == 'lista') ...[
                       const SizedBox(height: 16),
                       Row(
                         children: [
-                          Text('Qué archivos', style: t.titleSmall),
+                          Text(tr('Qué archivos'), style: t.titleSmall),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: CampoArchivos(controlador: _archivos, compacto: true, ejemplo: '*.mkv *.mp4'),
+                            child: CampoArchivos(controlador: _archivos, compacto: true, ejemplo: tr('*.mkv *.mp4')),
                           ),
                         ],
                       ),
                     ],
                     if (_tipo == 'seleccion') ...[
                       const SizedBox(height: 24),
-                      Text('Qué incluir', style: t.titleSmall),
+                      Text(tr('Qué incluir'), style: t.titleSmall),
                       const SizedBox(height: 4),
                       Text(
-                        'Marca lo que quieras. También puedes marcar en el catálogo con el botón «Seleccionar», '
-                        'con Ctrl+clic o con el botón derecho.',
+                        tr(
+                          'Marca lo que quieras. También puedes marcar en el catálogo con el botón «Seleccionar», '
+                          'con Ctrl+clic o con el botón derecho.',
+                        ),
                         style: TextStyle(color: cs.onSurfaceVariant),
                       ),
                       const SizedBox(height: 8),
@@ -540,10 +555,10 @@ class _VistaInformesState extends State<VistaInformes> {
                           dense: true,
                           contentPadding: EdgeInsets.zero,
                           leading: const Icono(Icons.library_books_outlined),
-                          title: Text('Catálogo: ${p.basenameWithoutExtension(o)} (entero)'),
+                          title: Text(tr('Catálogo: {x} (entero)', {'x': p.basenameWithoutExtension(o)})),
                           subtitle: Text(o, maxLines: 1, overflow: TextOverflow.ellipsis),
                           trailing: IconButton(
-                            tooltip: 'Quitar del informe',
+                            tooltip: tr('Quitar del informe'),
                             icon: const Icono(Icons.close),
                             onPressed: () => setState(() => _otros.remove(o)),
                           ),
@@ -553,27 +568,31 @@ class _VistaInformesState extends State<VistaInformes> {
                           OutlinedButton.icon(
                             onPressed: e.tarea == null ? _anadirOtro : null,
                             icon: const Icono(Icons.library_add_outlined),
-                            label: const Text('Añadir otro catálogo…'),
+                            label: Text(tr('Añadir otro catálogo…')),
                           ),
                           const SizedBox(width: 8),
                           if (e.hayMarcas)
                             TextButton.icon(
                               onPressed: e.quitarMarcas,
                               icon: const Icono(Icons.deselect),
-                              label: const Text('Desmarcar todo'),
+                              label: Text(tr('Desmarcar todo')),
                             ),
                         ],
                       ),
                       const SizedBox(height: 16),
-                      Text('Cómo mostrarlo', style: t.titleSmall),
+                      Text(tr('Cómo mostrarlo'), style: t.titleSmall),
                       const SizedBox(height: 8),
                       SegmentedButton<bool>(
-                        segments: const [
-                          ButtonSegment(value: true, icon: Icono(Icons.account_tree_outlined), label: Text('En árbol')),
+                        segments: [
+                          ButtonSegment(
+                            value: true,
+                            icon: Icono(Icons.account_tree_outlined),
+                            label: Text(tr('En árbol')),
+                          ),
                           ButtonSegment(
                             value: false,
                             icon: Icono(Icons.view_list_outlined),
-                            label: Text('Lista con columna «Ruta»'),
+                            label: Text(tr('Lista con columna «Ruta»')),
                           ),
                         ],
                         selected: {_arbol},
@@ -581,18 +600,22 @@ class _VistaInformesState extends State<VistaInformes> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Cada catálogo, grupo, unidad y carpeta sale en negrita, con su tipo delante '
-                        '(«Catálogo:», «Grupo:», «Unidad:», «Carpeta:») y, en árbol, con sangría por niveles.',
+                        tr(
+                          'Cada catálogo, grupo, unidad y carpeta sale en negrita, con su tipo delante '
+                          '(«Catálogo:», «Grupo:», «Unidad:», «Carpeta:») y, en árbol, con sangría por niveles.',
+                        ),
                         style: TextStyle(color: cs.onSurfaceVariant),
                       ),
                     ],
                     if (_tipo == 'unidades' || _tipo == 'espacio') ...[
                       const SizedBox(height: 24),
-                      Text('Qué unidades', style: t.titleSmall),
+                      Text(tr('Qué unidades'), style: t.titleSmall),
                       const SizedBox(height: 4),
                       Text(
-                        'Marca el catálogo, grupos o unidades. Si no marcas nada, entran todas las unidades del '
-                        'catálogo. Lo marcado es lo mismo que en el catálogo (botón «Seleccionar»).',
+                        tr(
+                          'Marca el catálogo, grupos o unidades. Si no marcas nada, entran todas las unidades del '
+                          'catálogo. Lo marcado es lo mismo que en el catálogo (botón «Seleccionar»).',
+                        ),
                         style: TextStyle(color: cs.onSurfaceVariant),
                       ),
                       const SizedBox(height: 8),
@@ -609,28 +632,31 @@ class _VistaInformesState extends State<VistaInformes> {
                           Expanded(
                             child: Text(
                               elegidas == null
-                                  ? 'Entran todas las unidades de «${e.catalogo?.nombre ?? ''}» '
-                                        '(${e.unidades.length}).'
+                                  ? tr(
+                                      'Entran todas las unidades de «{x}» '
+                                      '({length}).',
+                                      {'x': e.catalogo?.nombre ?? '', 'length': e.unidades.length},
+                                    )
                                   : elegidas.isEmpty
-                                  ? 'Lo marcado no tiene unidades: marca una unidad, un grupo o el catálogo.'
-                                  : 'Entran ${cuenta(elegidas.length, 'unidad', 'unidades')}.',
+                                  ? tr('Lo marcado no tiene unidades: marca una unidad, un grupo o el catálogo.')
+                                  : tr('Entran {x}.', {'x': cuenta(elegidas.length, 'unidad', 'unidades')}),
                             ),
                           ),
                           if (e.marcados.isNotEmpty)
                             TextButton.icon(
                               onPressed: e.quitarMarcas,
                               icon: const Icono(Icons.deselect),
-                              label: const Text('Desmarcar todo'),
+                              label: Text(tr('Desmarcar todo')),
                             ),
                         ],
                       ),
                     ],
                     if (_tipo == 'lista') ...[
                       const SizedBox(height: 24),
-                      Text('Qué listar', style: t.titleSmall),
+                      Text(tr('Qué listar'), style: t.titleSmall),
                       const SizedBox(height: 4),
                       Text(
-                        'Elige una unidad o una carpeta. Doble clic, o la flecha, despliega lo que tiene dentro.',
+                        tr('Elige una unidad o una carpeta. Doble clic, o la flecha, despliega lo que tiene dentro.'),
                         style: TextStyle(color: cs.onSurfaceVariant),
                       ),
                       const SizedBox(height: 8),
@@ -659,7 +685,7 @@ class _VistaInformesState extends State<VistaInformes> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              listaDe ?? 'Elige en el árbol la unidad o la carpeta que quieres listar.',
+                              listaDe ?? tr('Elige en el árbol la unidad o la carpeta que quieres listar.'),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -668,7 +694,7 @@ class _VistaInformesState extends State<VistaInformes> {
                             TextButton.icon(
                               onPressed: () => setState(() => _listaDe = null),
                               icon: const Icono(Icons.deselect),
-                              label: const Text('Quitar la elección'),
+                              label: Text(tr('Quitar la elección')),
                             ),
                         ],
                       ),
@@ -676,24 +702,24 @@ class _VistaInformesState extends State<VistaInformes> {
                         contentPadding: EdgeInsets.zero,
                         value: _recursivo,
                         onChanged: (v) => setState(() => _recursivo = v ?? true),
-                        title: const Text('Incluir subcarpetas'),
-                        subtitle: const Text('Sin marcar, solo el nivel de la carpeta, como hacía CD Bank.'),
+                        title: Text(tr('Incluir subcarpetas')),
+                        subtitle: Text(tr('Sin marcar, solo el nivel de la carpeta, como hacía CD Bank.')),
                       ),
                       if (_recursivo) ...[
                         const SizedBox(height: 8),
-                        Text('Cómo mostrar las carpetas', style: t.titleSmall),
+                        Text(tr('Cómo mostrar las carpetas'), style: t.titleSmall),
                         const SizedBox(height: 8),
                         SegmentedButton<bool>(
-                          segments: const [
+                          segments: [
                             ButtonSegment(
                               value: true,
                               icon: Icono(Icons.account_tree_outlined),
-                              label: Text('En árbol'),
+                              label: Text(tr('En árbol')),
                             ),
                             ButtonSegment(
                               value: false,
                               icon: Icono(Icons.view_list_outlined),
-                              label: Text('Lista con columna «Carpeta»'),
+                              label: Text(tr('Lista con columna «Carpeta»')),
                             ),
                           ],
                           selected: {_arbol},
@@ -702,10 +728,14 @@ class _VistaInformesState extends State<VistaInformes> {
                         const SizedBox(height: 6),
                         Text(
                           _formato == 'csv'
-                              ? 'En CSV siempre va como lista, con la carpeta de cada archivo en su columna.'
+                              ? tr('En CSV siempre va como lista, con la carpeta de cada archivo en su columna.')
                               : _arbol
-                              ? 'Cada carpeta en negrita con el tamaño de todo su contenido y, debajo y con sangría, sus archivos y subcarpetas, por niveles.'
-                              : 'Una fila por archivo, con la carpeta a la que pertenece en su propia columna (cómoda para ordenar y filtrar en Excel).',
+                              ? tr(
+                                  'Cada carpeta en negrita con el tamaño de todo su contenido y, debajo y con sangría, sus archivos y subcarpetas, por niveles.',
+                                )
+                              : tr(
+                                  'Una fila por archivo, con la carpeta a la que pertenece en su propia columna (cómoda para ordenar y filtrar en Excel).',
+                                ),
                           style: TextStyle(color: cs.onSurfaceVariant),
                         ),
                       ],
@@ -725,7 +755,7 @@ class _VistaInformesState extends State<VistaInformes> {
               // bajan de línea (y el texto de explicación no se muestra).
               anchoMinimo: 1050,
               principal: Text(
-                'Tamaños legibles y caracteres originales (tildes, ñ…) en todos los formatos.',
+                tr('Tamaños legibles y caracteres originales (tildes, ñ…) en todos los formatos.'),
                 style: TextStyle(color: cs.onSurfaceVariant),
               ),
               acciones: [
@@ -750,7 +780,7 @@ class _VistaInformesState extends State<VistaInformes> {
                               ..guardar(),
                           ),
                         ),
-                        const Flexible(child: Text('Abrir el informe al terminar')),
+                        Flexible(child: Text(tr('Abrir el informe al terminar'))),
                       ],
                     ),
                   ),
@@ -766,7 +796,7 @@ class _VistaInformesState extends State<VistaInformes> {
                             _otros.clear();
                           }),
                     icon: const Icono(Icons.clear_all),
-                    label: const Text('Limpiar'),
+                    label: Text(tr('Limpiar')),
                   ),
                   const SizedBox(width: 8),
                 ],
@@ -774,14 +804,14 @@ class _VistaInformesState extends State<VistaInformes> {
                   style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                   onPressed: e.verCatalogo,
                   icon: const Icono(Icons.close),
-                  label: const Text('Cerrar'),
+                  label: Text(tr('Cerrar')),
                 ),
                 const SizedBox(width: 8),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(minimumSize: const Size(200, 48)),
                   onPressed: e.tarea == null && !faltaUnidad ? _crear : null,
                   icon: const Icono(Icons.summarize_outlined),
-                  label: const Text('Crear informe'),
+                  label: Text(tr('Crear informe')),
                 ),
               ],
             ),
@@ -906,7 +936,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
       icono,
       texto,
       null,
-      tipo: clave == 'r' ? 'Catálogo' : 'Grupo',
+      tipo: clave == 'r' ? tr('Catálogo') : tr('Grupo'),
       tamano: us.fold<int>(0, (t, u) => t + u.usado),
       unidades: us.length,
       archivos: us.fold<int>(0, (t, u) => t + u.archivos),
@@ -920,7 +950,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
 
   List<_Marca> _todas(BuildContext context) {
     final filas = <_Marca>[
-      _resumen('r', 0, Icons.library_books_outlined, 'Catálogo: ${e.catalogo?.nombre ?? ''}', e.unidades),
+      _resumen('r', 0, Icons.library_books_outlined, tr('Catálogo: {x}', {'x': e.catalogo?.nombre ?? ''}), e.unidades),
     ];
     final enArbol = <String>{};
     void entradas(int unidad, int? carpeta, int nivel) {
@@ -934,7 +964,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
           x.nombre,
           colorIcono(context, x),
           tamano: x.esCarpeta && x.tamano == 0 ? null : x.tamano,
-          tipo: x.esCarpeta ? 'Carpeta' : (x.tipo.isEmpty ? tipoDe(x).nombre : x.tipo),
+          tipo: x.esCarpeta ? tr('Carpeta') : (x.tipo.isEmpty ? tipoDe(x).nombre : x.tipo),
           desplegable: x.esCarpeta,
           negrita: x.esCarpeta,
           actualizado: fechaLegible(x.fecha),
@@ -950,7 +980,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
         'u${u.id}',
         nivel,
         u.icono,
-        'Unidad: ${u.nombre}',
+        tr('Unidad: {nombre}', {'nombre': u.nombre}),
         colorSoporte(context, u.soporteMostrado),
         tamano: u.usado,
         tipo: u.clase,
@@ -967,7 +997,14 @@ class _ListaMarcasState extends State<_ListaMarcas> {
 
     void grupo(Grupo g, int nivel) {
       filas.add(
-        _resumen('g${g.id}', nivel, Icons.folder_special_outlined, 'Grupo: ${g.nombre}', _deGrupo(g), creado: g.creado),
+        _resumen(
+          'g${g.id}',
+          nivel,
+          Icons.folder_special_outlined,
+          tr('Grupo: {nombre}', {'nombre': g.nombre}),
+          _deGrupo(g),
+          creado: g.creado,
+        ),
       );
       if (_plegados.contains('g${g.id}')) return;
       for (final h in e.gruposHijos(g.id)) {
@@ -984,7 +1021,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
       }
       final sueltas = e.unidadesSinGrupo();
       if (sueltas.isNotEmpty) {
-        filas.add(_resumen('s', 1, Icons.inventory_2_outlined, 'Sin grupo', sueltas));
+        filas.add(_resumen('s', 1, Icons.inventory_2_outlined, tr('Sin grupo'), sueltas));
         if (!_plegados.contains('s')) {
           for (final u in sueltas) {
             unidad(u, 2);
@@ -1004,7 +1041,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
           k,
           0,
           k.startsWith('c') ? Icons.folder_outlined : Icons.insert_drive_file_outlined,
-          '${k.startsWith('c') ? 'Carpeta' : 'Archivo'}: $ruta',
+          '${k.startsWith('c') ? tr('Carpeta') : tr('Archivo')}: $ruta',
           null,
           suelta: true,
           negrita: k.startsWith('c'),
@@ -1089,17 +1126,17 @@ class _ListaMarcasState extends State<_ListaMarcas> {
       position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
       items: [
         if (widget.alAnadirCatalogo != null)
-          item(Icons.library_add_outlined, 'Añadir otro catálogo…', widget.alAnadirCatalogo!),
+          item(Icons.library_add_outlined, tr('Añadir otro catálogo…'), widget.alAnadirCatalogo!),
         if (widget.alAnadirCba != null)
-          item(Icons.download_outlined, 'Añadir un catálogo de CD Bank (.cba)…', widget.alAnadirCba!),
+          item(Icons.download_outlined, tr('Añadir un catálogo de CD Bank (.cba)…'), widget.alAnadirCba!),
         if (widget.alAnadirCatalogo != null || widget.alAnadirCba != null) const PopupMenuDivider(height: 7),
         if (_modo != _Modo.una) ...[
-          item(Icons.select_all, 'Marcar todo', () => e.ponerMarcas(['r'], true)),
-          item(Icons.deselect, 'Desmarcar todo', e.quitarMarcas),
+          item(Icons.select_all, tr('Marcar todo'), () => e.ponerMarcas(['r'], true)),
+          item(Icons.deselect, tr('Desmarcar todo'), e.quitarMarcas),
         ],
         item(
           Icons.unfold_less,
-          'Plegar todo',
+          tr('Plegar todo'),
           () => setState(() {
             _abiertos.clear();
             for (final x in filas) {
@@ -1107,7 +1144,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
             }
           }),
         ),
-        item(Icons.unfold_more, 'Desplegar todos los grupos', () => setState(_plegados.clear)),
+        item(Icons.unfold_more, tr('Desplegar todos los grupos'), () => setState(_plegados.clear)),
       ],
     );
     f?.call();
@@ -1130,14 +1167,18 @@ class _ListaMarcasState extends State<_ListaMarcas> {
     }
   }
 
-  static const _columnasMarca = {
-    'tamano': ('Tamaño', 100.0),
-    'tipo': ('Tipo', 150.0),
-    'unidades': ('Unidades', 90.0),
-    'archivos': ('Archivos', 100.0),
-    'creado': ('Añadido', 140.0),
-    'actualizado': ('Actualizado', 140.0),
-  };
+  static final _columnasMarcaPorIdioma = PorIdioma<Map<String, (String, double)>>(
+    () => {
+      'tamano': (tr('Tamaño'), 100.0),
+      'tipo': (tr('Tipo'), 150.0),
+      'unidades': (tr('Unidades'), 90.0),
+      'archivos': (tr('Archivos'), 100.0),
+      'creado': (tr('Añadido'), 140.0),
+      'actualizado': (tr('Actualizado'), 140.0),
+    },
+  );
+
+  static Map<String, (String, double)> get _columnasMarca => _columnasMarcaPorIdioma.valor;
 
   static bool _derecha(String id) => id == 'tamano' || id == 'unidades' || id == 'archivos';
 
@@ -1154,11 +1195,13 @@ class _ListaMarcasState extends State<_ListaMarcas> {
   Future<void> _menuColumnas(Offset pos) async {
     final caja = Overlay.of(context).context.findRenderObject() as RenderBox;
     final cols = e.ajustes.columnasMarcas;
-    const ayuda = {
-      'unidades': 'En grupos y en el catálogo: cuántas unidades tienen',
-      'archivos': 'Archivos que contiene',
-      'creado': 'Cuándo se añadió al catálogo (grupos y unidades)',
-      'actualizado': 'Última vez que se leyó la unidad (en grupos, la más reciente); en carpetas y archivos, su fecha',
+    final ayuda = {
+      'unidades': tr('En grupos y en el catálogo: cuántas unidades tienen'),
+      'archivos': tr('Archivos que contiene'),
+      'creado': tr('Cuándo se añadió al catálogo (grupos y unidades)'),
+      'actualizado': tr(
+        'Última vez que se leyó la unidad (en grupos, la más reciente); en carpetas y archivos, su fecha',
+      ),
     };
     await menuUnico<String>(
       context: context,
@@ -1193,7 +1236,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
     final cs = Theme.of(context).colorScheme;
     final filas = _todas(context);
     final columnas = [
-      ('nombre', 'Nombre', 380.0),
+      ('nombre', tr('Nombre'), 380.0),
       for (final id in e.ajustes.columnasMarcas)
         if (_columnasMarca[id] case final c?) (id, c.$1, c.$2),
     ];
@@ -1345,7 +1388,9 @@ class _ListaMarcasState extends State<_ListaMarcas> {
                                 else
                                   Tooltip(
                                     message: heredada
-                                        ? 'Incluido con «${filas[por].texto}». Quita la marca para dejarlo fuera.'
+                                        ? tr('Incluido con «{x}». Quita la marca para dejarlo fuera.', {
+                                            'x': filas[por].texto,
+                                          })
                                         : '',
                                     child: Checkbox(
                                       visualDensity: VisualDensity.compact,

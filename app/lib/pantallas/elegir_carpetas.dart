@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import 'emoji.dart';
+import '../idioma/idioma.dart';
 
 /// Lo elegido: carpetas relativas a la ruta (con '/') y si van juntas en una unidad.
 typedef SeleccionCarpetas = ({List<String> carpetas, bool juntas});
@@ -184,7 +185,7 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
     final visibles = _visibles();
     final elegidas = _marcadas.toList()..sort(compararNombres);
     return AlertDialog(
-      title: const Text('Elegir carpetas y archivos'),
+      title: Text(tr('Elegir carpetas y archivos')),
       content: SizedBox(
         width: 560,
         height: (MediaQuery.sizeOf(context).height - 280).clamp(160.0, 480.0),
@@ -192,8 +193,11 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Marca lo que quieres añadir de ${widget.raiz}: carpetas (cada una con todo su contenido) o '
-              'archivos sueltos. Con el botón de la derecha de una carpeta marcas de golpe todos sus archivos.',
+              tr(
+                'Marca lo que quieres añadir de {raiz}: carpetas (cada una con todo su contenido) o '
+                'archivos sueltos. Con el botón de la derecha de una carpeta marcas de golpe todos sus archivos.',
+                {'raiz': widget.raiz},
+              ),
             ),
             const SizedBox(height: 8),
             Expanded(
@@ -205,9 +209,9 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
                 child: _raiz.cargando
                     ? const Center(child: CircularProgressIndicator())
                     : _raiz.error != null
-                    ? Center(child: Text('No se puede leer: ${_raiz.error}'))
+                    ? Center(child: Text(tr('No se puede leer: {error}', {'error': _raiz.error})))
                     : visibles.isEmpty
-                    ? const Center(child: Text('No hay nada en esta ruta.'))
+                    ? Center(child: Text(tr('No hay nada en esta ruta.')))
                     : ListView.builder(
                         itemCount: visibles.length,
                         itemExtent: 32,
@@ -218,10 +222,10 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
             const SizedBox(height: 8),
             Text(
               elegidas.isEmpty
-                  ? 'No hay nada marcado.'
+                  ? tr('No hay nada marcado.')
                   : elegidas.length == 1
-                  ? 'Marcado: ${elegidas.first}'
-                  : '${elegidas.length} elementos marcados: ${elegidas.join(', ')}',
+                  ? tr('Marcado: {first}', {'first': elegidas.first})
+                  : tr('{length} elementos marcados: {x}', {'length': elegidas.length, 'x': elegidas.join(', ')}),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: cs.onSurfaceVariant),
@@ -231,13 +235,21 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
               RadioGroup<bool>(
                 groupValue: _juntas,
                 onChanged: (v) => setState(() => _juntas = v ?? true),
-                child: const Row(
+                child: Row(
                   children: [
                     Expanded(
-                      child: RadioListTile(dense: true, value: true, title: Text('Una sola unidad con estas carpetas')),
+                      child: RadioListTile(
+                        dense: true,
+                        value: true,
+                        title: Text(tr('Una sola unidad con estas carpetas')),
+                      ),
                     ),
                     Expanded(
-                      child: RadioListTile(dense: true, value: false, title: Text('Cada carpeta como unidad aparte')),
+                      child: RadioListTile(
+                        dense: true,
+                        value: false,
+                        title: Text(tr('Cada carpeta como unidad aparte')),
+                      ),
                     ),
                   ],
                 ),
@@ -249,9 +261,9 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
       actions: [
         TextButton(
           onPressed: _marcadas.isEmpty ? null : () => setState(_marcadas.clear),
-          child: const Text('Desmarcar todas'),
+          child: Text(tr('Desmarcar todas')),
         ),
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
         FilledButton(
           onPressed: elegidas.isEmpty
               ? null
@@ -259,7 +271,7 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
                   carpetas: elegidas,
                   juntas: _juntas || elegidas.length == 1 || _hayArchivos,
                 )),
-          child: const Text('Aceptar'),
+          child: Text(tr('Aceptar')),
         ),
       ],
     );
@@ -272,11 +284,11 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
     final sinHijos = n.archivo || (n.hijos != null && n.hijos!.isEmpty);
     return AyudaRaton(
       mensaje: [
-        '${n.archivo ? 'Archivo' : 'Carpeta'}: ${n.nombre}',
+        '${n.archivo ? tr('Archivo') : tr('Carpeta')}: ${n.nombre}',
         p.joinAll([widget.raiz, ...n.rel.split('/')]),
-        if (n.archivo) 'Tamaño: ${tamanoLegible(n.tamano)}',
+        if (n.archivo) tr('Tamaño: {tamano}', {'tamano': tamanoLegible(n.tamano)}),
         if (!n.archivo && n.hijos != null) cuenta(n.hijos!.length, 'elemento', 'elementos'),
-        if (heredada) 'Incluido con «$por»',
+        if (heredada) tr('Incluido con «{por}»', {'por': por}),
       ].join('\n'),
       child: Padding(
         padding: EdgeInsets.only(left: 4.0 + n.nivel * 20),
@@ -291,13 +303,13 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
                   : IconButton(
                       iconSize: 18,
                       padding: EdgeInsets.zero,
-                      tooltip: n.abierto ? 'Cerrar' : 'Ver subcarpetas',
+                      tooltip: n.abierto ? tr('Cerrar') : tr('Ver subcarpetas'),
                       icon: Icono(n.abierto ? Icons.expand_more : Icons.chevron_right),
                       onPressed: () => n.abierto ? setState(() => n.abierto = false) : _abrir(n),
                     ),
             ),
             Tooltip(
-              message: heredada ? 'Incluido con «$por». Quita la marca para dejarlo fuera.' : '',
+              message: heredada ? tr('Incluido con «{por}». Quita la marca para dejarlo fuera.', {'por': por}) : '',
               child: Checkbox(
                 tristate: true,
                 value: valor,
@@ -315,7 +327,7 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
                 onTap: () => heredada ? _excluir(n, por) : _cambiar(n, valor != true),
                 onDoubleTap: n.archivo ? null : () => n.abierto ? setState(() => n.abierto = false) : _abrir(n),
                 child: Text(
-                  n.error != null ? '${n.nombre}  (no se puede leer)' : n.nombre,
+                  n.error != null ? tr('{nombre}  (no se puede leer)', {'nombre': n.nombre}) : n.nombre,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -329,7 +341,7 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
               IconButton(
                 iconSize: 18,
                 visualDensity: VisualDensity.compact,
-                tooltip: 'Marcar todos los archivos de esta carpeta (sin sus subcarpetas)',
+                tooltip: tr('Marcar todos los archivos de esta carpeta (sin sus subcarpetas)'),
                 icon: const Icono(Icons.playlist_add_check),
                 onPressed: () => _marcarArchivos(n),
               ),

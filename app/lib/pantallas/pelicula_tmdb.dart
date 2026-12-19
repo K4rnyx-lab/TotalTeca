@@ -23,6 +23,7 @@ import 'caratula.dart' show descargarImagen, imagenPngTemporal;
 import 'emoji.dart';
 import 'exportar_disco.dart';
 import 'texto_separado.dart';
+import '../idioma/idioma.dart';
 
 /// Clave con la que se pregunta a TMDb: la que puso el usuario o, si no, la del programa.
 String claveTmdb(EstadoApp e) =>
@@ -39,7 +40,7 @@ Future<void> buscarPeliculaTmdb(
   String etiqueta = '',
 }) async {
   if (claveTmdb(e).isEmpty) {
-    final ok = await pedirClaveTmdb(context, e, motivo: 'Este TotalTeca no lleva clave de TMDb.');
+    final ok = await pedirClaveTmdb(context, e, motivo: tr('Este TotalTeca no lleva clave de TMDb.'));
     if (!ok || !context.mounted) return;
   }
   // Unidad: su nombre en el catálogo (al añadir un disco se propone su etiqueta, y si ya se cambió, mejor ese).
@@ -59,7 +60,7 @@ Future<bool> pedirClaveTmdb(BuildContext context, EstadoApp e, {String motivo = 
     builder: (d) => AlertDialog(
       scrollable: true,
       icon: const Icono(Icons.key_outlined),
-      title: const Text('Clave de TMDb'),
+      title: Text(tr('Clave de TMDb')),
       content: SizedBox(
         width: 600,
         child: SelectionArea(
@@ -71,18 +72,22 @@ Future<bool> pedirClaveTmdb(BuildContext context, EstadoApp e, {String motivo = 
                 Text(motivo, style: const TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
               ],
-              const Text(
-                'Para buscar películas, TMDb (themoviedb.org) pide una clave. Es gratis para uso personal y se '
-                'consigue una sola vez:',
+              Text(
+                tr(
+                  'Para buscar películas, TMDb (themoviedb.org) pide una clave. Es gratis para uso personal y se '
+                  'consigue una sola vez:',
+                ),
               ),
               const SizedBox(height: 6),
-              const Text(
-                '1. Entra en themoviedb.org, pulsa «Únete a TMDB» y crea una cuenta (actívala con el correo que te '
-                'mandan).\n'
-                '2. Pulsa tu icono de perfil → Ajustes → API → Crear.\n'
-                '3. Contesta que es para uso personal (Yes), marca la casilla y acepta las condiciones.\n'
-                '4. Tipo: Desktop Application. Nombre: TotalTeca. Rellena el resto y envíalo.\n'
-                '5. En Ajustes → API copia el «API Read Access Token» (el largo, empieza por eyJ) y pégalo aquí.',
+              Text(
+                tr(
+                  '1. Entra en themoviedb.org, pulsa «Únete a TMDB» y crea una cuenta (actívala con el correo que te '
+                  'mandan).\n'
+                  '2. Pulsa tu icono de perfil → Ajustes → API → Crear.\n'
+                  '3. Contesta que es para uso personal (Yes), marca la casilla y acepta las condiciones.\n'
+                  '4. Tipo: Desktop Application. Nombre: TotalTeca. Rellena el resto y envíalo.\n'
+                  '5. En Ajustes → API copia el «API Read Access Token» (el largo, empieza por eyJ) y pégalo aquí.',
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -90,16 +95,18 @@ Future<bool> pedirClaveTmdb(BuildContext context, EstadoApp e, {String motivo = 
                 autofocus: true,
                 maxLines: 3,
                 minLines: 1,
-                decoration: const InputDecoration(
-                  labelText: 'API Read Access Token',
-                  hintText: 'eyJ…',
+                decoration: InputDecoration(
+                  labelText: tr('API Read Access Token'),
+                  hintText: tr('eyJ…'),
                   border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                'Se guarda en los ajustes de TotalTeca de este ordenador. Si la dejas vacía, se usa la que lleva el '
-                'programa (si lleva).',
+                tr(
+                  'Se guarda en los ajustes de TotalTeca de este ordenador. Si la dejas vacía, se usa la que lleva el '
+                  'programa (si lleva).',
+                ),
                 style: Theme.of(d).textTheme.bodySmall,
               ),
             ],
@@ -107,8 +114,8 @@ Future<bool> pedirClaveTmdb(BuildContext context, EstadoApp e, {String motivo = 
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.pop(d, ctl.text.trim()), child: const Text('Guardar')),
+        TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
+        FilledButton(onPressed: () => Navigator.pop(d, ctl.text.trim()), child: Text(tr('Guardar'))),
       ],
     ),
   );
@@ -123,23 +130,22 @@ Future<bool> pedirClaveTmdb(BuildContext context, EstadoApp e, {String motivo = 
 /// La ficha de la película como tabla de informe (con el póster debajo de los datos, si se da).
 TablaInforme tablaPelicula(FichaTmdb f, {({String ruta, int ancho, int alto})? poster}) {
   final hoy = DateTime.now();
-  String dos(int n) => n.toString().padLeft(2, '0');
   final t = TablaInforme(
     titulo: f.pelicula.nombre,
-    subtitulo: 'Datos de TMDb · generado el ${dos(hoy.day)}/${dos(hoy.month)}/${hoy.year} por TotalTeca 2026',
-    encabezados: const ['Dato', 'Valor'],
+    subtitulo: tr('Datos de TMDb · generado el {fecha} por TotalTeca 2026', {'fecha': fechaDia(hoy)}),
+    encabezados: [tr('Dato'), tr('Valor')],
   );
-  t.filas.add(FilaInforme(const ['Datos de la película', ''], negrita: true, imagen: poster));
+  t.filas.add(FilaInforme([tr('Datos de la película'), ''], negrita: true, imagen: poster));
   for (final (k, v) in f.datos) {
     t.fila([k, v]);
   }
-  t.fila(['Página en TMDb', f.enlace]);
+  t.fila([tr('Página en TMDb'), f.enlace]);
   if (f.sinopsis.isNotEmpty) {
-    t.fila(['Sinopsis', ''], negrita: true);
+    t.fila([tr('Sinopsis'), ''], negrita: true);
     t.fila(['', f.sinopsis]);
   }
   if (f.reparto.isNotEmpty) {
-    t.fila(['Reparto', 'Personaje'], negrita: true);
+    t.fila([tr('Reparto'), tr('Personaje')], negrita: true);
     for (final a in f.reparto) {
       t.fila([a.nombre, a.personaje]);
     }
@@ -186,7 +192,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
     final ok = await pedirClaveTmdb(
       context,
       e,
-      motivo: 'TMDb no acepta la clave que se está usando (puede haberse anulado). Pon otra para seguir.',
+      motivo: tr('TMDb no acepta la clave que se está usando (puede haberse anulado). Pon otra para seguir.'),
     );
     return ok && mounted;
   }
@@ -253,9 +259,9 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
     final destino = await getSaveLocation(
       suggestedName: '${f.pelicula.nombre.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), '_')}.jpg',
       initialDirectory: carpeta != null && Directory(carpeta).existsSync() ? carpeta : null,
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'Imagen JPG', extensions: ['jpg', 'jpeg']),
-        XTypeGroup(label: 'Todos los archivos (*.*)', extensions: ['*']),
+      acceptedTypeGroups: [
+        XTypeGroup(label: tr('Imagen JPG'), extensions: ['jpg', 'jpeg']),
+        XTypeGroup(label: tr('Todos los archivos (*.*)'), extensions: ['*']),
       ],
     );
     if (destino == null || !mounted) return;
@@ -263,7 +269,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
     if (!{'.jpg', '.jpeg'}.contains(p.extension(ruta).toLowerCase())) ruta += '.jpg';
     try {
       final datos = await e.enTarea(
-        'Descargando el póster…',
+        tr('Descargando el póster…'),
         () => descargarImagen(imagenTmdb(f.pelicula.poster, tam: 'original')),
       );
       await File(ruta).writeAsBytes(datos);
@@ -273,7 +279,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
       if (!mounted) return;
       ScaffoldMessenger.maybeOf(context)
         ?..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('Póster guardado en «$ruta».')));
+        ..showSnackBar(SnackBar(content: Text(tr('Póster guardado en «{ruta}».', {'ruta': ruta}))));
     } catch (err) {
       if (mounted) await mostrarError(context, err is SocketException ? sinConexionTmdb : err);
     }
@@ -301,7 +307,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      paso2 ? '«${_pelicula!.nombre}»' : 'Buscar película en TMDb',
+                      paso2 ? comillas(_pelicula!.nombre) : tr('Buscar película en TMDb'),
                       style: t.titleLarge,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -321,48 +327,48 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
                 children: [
                   if (paso2 && f != null && f.valida) ...[
                     AyudaRaton(
-                      mensaje: 'Exportar los datos de la película (Word, Excel, texto…) o copiarlos todos',
+                      mensaje: tr('Exportar los datos de la película (Word, Excel, texto…) o copiarlos todos'),
                       child: BotonExportarTabla(
                         estado: e,
-                        titulo: 'Exportar los datos de la película',
+                        titulo: tr('Exportar los datos de la película'),
                         nombreArchivo: f.pelicula.nombre,
                         tabla: (im) => tablaPelicula(f, poster: im),
                         imagen: f.pelicula.poster.isEmpty
                             ? null
                             : () => imagenPngTemporal(imagenTmdb(f.pelicula.poster, tam: 'w342')),
-                        textoImagen: 'Con el póster',
+                        textoImagen: tr('Con el póster'),
                       ),
                     ),
                     if (f.pelicula.poster.isNotEmpty)
                       AyudaRaton(
-                        mensaje: 'Guardar el póster en su tamaño original (JPG)',
+                        mensaje: tr('Guardar el póster en su tamaño original (JPG)'),
                         child: TextButton.icon(
                           onPressed: _guardarPoster,
                           icon: const Icono(Icons.image_outlined),
-                          label: const Text('Guardar el póster…'),
+                          label: Text(tr('Guardar el póster…')),
                         ),
                       ),
                   ],
                   if (paso2)
                     AyudaRaton(
-                      mensaje: 'Volver a los resultados de la búsqueda',
+                      mensaje: tr('Volver a los resultados de la búsqueda'),
                       child: TextButton.icon(
                         onPressed: _atras,
                         icon: const Icono(Icons.arrow_back),
-                        label: const Text('Atrás'),
+                        label: Text(tr('Atrás')),
                       ),
                     ),
                   AyudaRaton(
-                    mensaje: 'Cerrar (Esc)',
-                    child: TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cerrar')),
+                    mensaje: tr('Cerrar (Esc)'),
+                    child: TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cerrar'))),
                   ),
                   if (!paso2)
                     AyudaRaton(
-                      mensaje: 'Ver los datos de la película elegida (o doble clic en ella)',
+                      mensaje: tr('Ver los datos de la película elegida (o doble clic en ella)'),
                       child: FilledButton.icon(
                         onPressed: _elegida == null ? null : _siguiente,
                         icon: const Icono(Icons.arrow_forward),
-                        label: const Text('Siguiente'),
+                        label: Text(tr('Siguiente')),
                       ),
                     ),
                 ],
@@ -379,9 +385,11 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
     final cs = Theme.of(context).colorScheme;
     final b = _busqueda;
     final cabecera = <Widget>[
-      const Text(
-        'El título sale del nombre o de la etiqueta del disco: cámbialo si hace falta y pulsa Buscar. El año '
-        'ayuda a encontrarla, pero no hace falta.',
+      Text(
+        tr(
+          'El título sale del nombre o de la etiqueta del disco: cámbialo si hace falta y pulsa Buscar. El año '
+          'ayuda a encontrarla, pero no hace falta.',
+        ),
       ),
       const SizedBox(height: 10),
       Row(
@@ -391,7 +399,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
               key: const ValueKey('tituloTmdb'),
               controller: _titulo,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Título', isDense: true),
+              decoration: InputDecoration(labelText: tr('Título'), isDense: true),
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _buscar(),
             ),
@@ -404,17 +412,17 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
               controller: _anio,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
-              decoration: const InputDecoration(labelText: 'Año', isDense: true),
+              decoration: InputDecoration(labelText: tr('Año'), isDense: true),
               onSubmitted: (_) => _buscar(),
             ),
           ),
           const SizedBox(width: 8),
           AyudaRaton(
-            mensaje: 'Buscar en TMDb las películas con este título (Intro)',
+            mensaje: tr('Buscar en TMDb las películas con este título (Intro)'),
             child: FilledButton.icon(
               onPressed: _buscando || _titulo.text.trim().isEmpty ? null : _buscar,
               icon: const Icono(Icons.search),
-              label: const Text('Buscar'),
+              label: Text(tr('Buscar')),
             ),
           ),
         ],
@@ -427,9 +435,14 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
       else if (b != null)
         Text(
           b.total > b.peliculas.length
-              ? 'TMDb tiene ${miles(b.total)} películas que coinciden; aquí van las ${b.peliculas.length} primeras. '
-                    'Si no está la tuya, añade el año o afina el título.'
-              : '${cuenta(b.peliculas.length, 'película encontrada', 'películas encontradas')}. Elige la tuya.',
+              ? tr(
+                  'TMDb tiene {total} películas que coinciden; aquí van las {length} primeras. '
+                  'Si no está la tuya, añade el año o afina el título.',
+                  {'total': miles(b.total), 'length': b.peliculas.length},
+                )
+              : tr('{x}. Elige la tuya.', {
+                  'x': cuenta(b.peliculas.length, 'película encontrada', 'películas encontradas'),
+                }),
           style: t.bodySmall,
         ),
       const SizedBox(height: 4),
@@ -485,7 +498,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
                   children: [
                     Text(x.nombre, style: const TextStyle(fontWeight: FontWeight.w600)),
                     if (x.tituloOriginal.isNotEmpty && x.tituloOriginal != x.titulo)
-                      Text('Título original: ${x.tituloOriginal}'),
+                      Text(tr('Título original: {tituloOriginal}', {'tituloOriginal': x.tituloOriginal})),
                     if (x.resumen.isNotEmpty)
                       Text(
                         x.resumen,
@@ -508,10 +521,10 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
     final cs = Theme.of(context).colorScheme;
     final f = _ficha;
     if (f == null) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [CircularProgressIndicator(), SizedBox(height: 10), Text('Pidiendo los datos a TMDb…')],
+          children: [CircularProgressIndicator(), SizedBox(height: 10), Text(tr('Pidiendo los datos a TMDb…'))],
         ),
       );
     }
@@ -525,7 +538,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
             child: OutlinedButton.icon(
               onPressed: _siguiente,
               icon: const Icono(Icons.refresh),
-              label: const Text('Volver a intentarlo'),
+              label: Text(tr('Volver a intentarlo')),
             ),
           ),
         ],
@@ -562,8 +575,8 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
                         Text.rich(
                           TextSpan(
                             children: [
-                              const TextSpan(
-                                text: 'Página en TMDb: ',
+                              TextSpan(
+                                text: tr('Página en TMDb: '),
                                 style: TextStyle(fontWeight: FontWeight.w600),
                               ),
                               TextSpan(text: f.enlace),
@@ -577,12 +590,12 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
               ),
               if (f.sinopsis.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text('Sinopsis', style: t.titleSmall),
+                Text(tr('Sinopsis'), style: t.titleSmall),
                 Text(f.sinopsis),
               ],
               if (f.reparto.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text('Reparto', style: t.titleSmall),
+                Text(tr('Reparto'), style: t.titleSmall),
                 for (final a in f.reparto)
                   Row(
                     children: [
@@ -643,7 +656,12 @@ class _CreditoTmdb extends StatelessWidget {
       children: [
         const LogoTmdb(),
         const SizedBox(width: 8),
-        Expanded(child: Text('Datos e imágenes de TMDb (themoviedb.org). $avisoTmdb', style: t.bodySmall)),
+        Expanded(
+          child: Text(
+            tr('Datos e imágenes de TMDb (themoviedb.org). {avisoTmdb}', {'avisoTmdb': avisoTmdb}),
+            style: t.bodySmall,
+          ),
+        ),
       ],
     );
   }

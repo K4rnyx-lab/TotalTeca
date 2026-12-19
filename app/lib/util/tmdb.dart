@@ -5,11 +5,13 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../idioma/idioma.dart';
+
 /// Clave (token de lectura de la API v4) con la que se compila el programa ('' si no se dio).
 const tmdbTokenCompilado = String.fromEnvironment('TMDB_TOKEN');
 
 /// Frase obligatoria de las condiciones de TMDb.
-const avisoTmdb = 'Este programa usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.';
+String get avisoTmdb => tr('Este programa usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.');
 
 /// Respuesta de TMDb: código HTTP y cuerpo.
 typedef RespuestaTmdb = ({int codigo, String cuerpo});
@@ -37,12 +39,12 @@ class ClaveTmdbNoValida implements Exception {
   const ClaveTmdbNoValida();
 }
 
-const sinConexionTmdb =
-    'No se puede conectar con TMDb. Comprueba la conexión a Internet y vuelve a intentarlo dentro de un rato.';
+String get sinConexionTmdb =>
+    tr('No se puede conectar con TMDb. Comprueba la conexión a Internet y vuelve a intentarlo dentro de un rato.');
 
 String _problema(int codigo) => codigo == 429
-    ? 'TMDb pide ir más despacio. Espera unos segundos y vuelve a intentarlo.'
-    : 'TMDb no respondió bien (código $codigo). Vuelve a intentarlo dentro de un rato.';
+    ? tr('TMDb pide ir más despacio. Espera unos segundos y vuelve a intentarlo.')
+    : tr('TMDb no respondió bien (código {codigo}). Vuelve a intentarlo dentro de un rato.', {'codigo': codigo});
 
 Future<Map<String, dynamic>> _pedirJson(String ruta, Map<String, String> parametros, String token) async {
   if (token.trim().isEmpty) throw const ClaveTmdbNoValida();
@@ -215,7 +217,7 @@ const _maxPeticionesBusqueda = 16;
 /// ([variantesTitulo] y las palabras pegadas partidas en dos) y ordena lo que sale por parecido con lo escrito
 /// (las palabras pueden ir en otro orden). Nunca lanza.
 Future<BusquedaTmdb> buscarPeliculas(String titulo, String anio, String token) async {
-  if (titulo.trim().isEmpty) return const BusquedaTmdb([], problema: 'Escribe el título de la película.');
+  if (titulo.trim().isEmpty) return BusquedaTmdb([], problema: tr('Escribe el título de la película.'));
   final conAnio = RegExp(r'^\d{4}$').hasMatch(anio.trim()) ? anio.trim() : '';
   var peticiones = 0;
   try {
@@ -224,7 +226,7 @@ Future<BusquedaTmdb> buscarPeliculas(String titulo, String anio, String token) a
       return _pedirJson('/3/search/movie', {
         'query': q,
         if (usarAnio && conAnio.isNotEmpty) 'year': conAnio,
-        'language': 'es-ES',
+        'language': enIngles ? 'en-US' : 'es-ES',
         'include_adult': 'false',
       }, token);
     }
@@ -259,18 +261,20 @@ Future<BusquedaTmdb> buscarPeliculas(String titulo, String anio, String token) a
         if (l.any((p) => parecidoTmdb(p, titulo, '') >= 20)) return resultado(j, titulo);
       }
     }
-    return const BusquedaTmdb(
+    return BusquedaTmdb(
       [],
-      problema: 'TMDb no tiene ninguna película con ese título. Prueba con menos palabras o con el título original.',
+      problema: tr(
+        'TMDb no tiene ninguna película con ese título. Prueba con menos palabras o con el título original.',
+      ),
     );
   } on ClaveTmdbNoValida {
-    return const BusquedaTmdb([], claveNoValida: true, problema: 'TMDb no acepta la clave.');
+    return BusquedaTmdb([], claveNoValida: true, problema: tr('TMDb no acepta la clave.'));
   } on FormatException {
-    return const BusquedaTmdb([], problema: 'TMDb respondió algo que no se entiende. Vuelve a intentarlo.');
+    return BusquedaTmdb([], problema: tr('TMDb respondió algo que no se entiende. Vuelve a intentarlo.'));
   } on String catch (p) {
     return BusquedaTmdb([], problema: p);
   } catch (_) {
-    return const BusquedaTmdb([], problema: sinConexionTmdb);
+    return BusquedaTmdb([], problema: sinConexionTmdb);
   }
 }
 
@@ -308,23 +312,23 @@ class FichaTmdb {
       ? ''
       : duracionMin < 60
       ? '$duracionMin min'
-      : '${duracionMin ~/ 60} h ${(duracionMin % 60).toString().padLeft(2, '0')} min';
+      : tr('{x} h {x2} min', {'x': duracionMin ~/ 60, 'x2': (duracionMin % 60).toString().padLeft(2, '0')});
 
   /// Página de la película en TMDb.
   String get enlace => 'https://www.themoviedb.org/movie/${pelicula.id}';
 
   /// Datos en el orden de la pantalla y de los informes (sin los vacíos).
   List<(String, String)> get datos => [
-    ('Título', pelicula.titulo),
-    if (pelicula.tituloOriginal != pelicula.titulo) ('Título original', pelicula.tituloOriginal),
-    ('Año', pelicula.anio),
-    ('Duración', duracion),
-    ('Géneros', generos.join(', ')),
-    ('Dirección', directores.join(', ')),
-    ('Guion', guion.join(', ')),
-    ('País', paises.join(', ')),
-    ('Valoración en TMDb', nota > 0 ? '${nota.toStringAsFixed(1).replaceAll('.', ',')} de 10' : ''),
-    ('Lema', lema),
+    (tr('Título'), pelicula.titulo),
+    if (pelicula.tituloOriginal != pelicula.titulo) (tr('Título original'), pelicula.tituloOriginal),
+    (tr('Año'), pelicula.anio),
+    (tr('Duración'), duracion),
+    (tr('Géneros'), generos.join(', ')),
+    (tr('Dirección'), directores.join(', ')),
+    (tr('Guion'), guion.join(', ')),
+    (tr('País'), paises.join(', ')),
+    (tr('Valoración en TMDb'), nota > 0 ? tr('{x} de 10', {'x': nota.toStringAsFixed(1).replaceAll('.', ',')}) : ''),
+    (tr('Lema'), lema),
   ].where((x) => x.$2.isNotEmpty).toList();
 }
 
@@ -358,20 +362,25 @@ FichaTmdb fichaDesdeJson(Map<String, dynamic> j) {
 Future<FichaTmdb> pedirFicha(int id, String token) async {
   final vacia = PeliculaTmdb(id: id, titulo: '', tituloOriginal: '', fecha: '');
   try {
-    final j = await _pedirJson('/3/movie/$id', {'language': 'es-ES', 'append_to_response': 'credits'}, token);
+    final j = await _pedirJson('/3/movie/$id', {
+      'language': enIngles ? 'en-US' : 'es-ES',
+      'append_to_response': 'credits',
+    }, token);
     var f = fichaDesdeJson(j);
-    if (f.sinopsis.isEmpty) {
+    if (f.sinopsis.isEmpty && !enIngles) {
       try {
         final en = await _pedirJson('/3/movie/$id', {'language': 'en-US'}, token);
         final s = '${en['overview'] ?? ''}';
-        if (s.isNotEmpty) f = fichaDesdeJson({...j, 'overview': '$s (en inglés: no la hay en castellano)'});
+        if (s.isNotEmpty) {
+          f = fichaDesdeJson({...j, 'overview': '$s (en inglés: no la hay en castellano)'});
+        }
       } catch (_) {}
     }
     return f;
   } on ClaveTmdbNoValida {
-    return FichaTmdb(pelicula: vacia, claveNoValida: true, problema: 'TMDb no acepta la clave.');
+    return FichaTmdb(pelicula: vacia, claveNoValida: true, problema: tr('TMDb no acepta la clave.'));
   } on FormatException {
-    return FichaTmdb(pelicula: vacia, problema: 'TMDb respondió algo que no se entiende. Vuelve a intentarlo.');
+    return FichaTmdb(pelicula: vacia, problema: tr('TMDb respondió algo que no se entiende. Vuelve a intentarlo.'));
   } on String catch (p) {
     return FichaTmdb(pelicula: vacia, problema: p);
   } catch (_) {

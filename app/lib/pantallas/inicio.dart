@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:flutter/rendering.dart';
 
+import '../idioma/idioma.dart';
 import '../estado.dart';
 import 'rapida.dart' show colorRapida, iconoRapida;
 import '../util/formato.dart';
@@ -17,6 +18,7 @@ import 'panel_unidades.dart';
 import 'emoji.dart';
 import 'exportar_cdbank.dart';
 import 'tutorial.dart';
+import 'elegir_idioma.dart';
 
 class Inicio extends StatelessWidget {
   const Inicio({
@@ -119,25 +121,31 @@ class Inicio extends StatelessWidget {
         final alta = ventana.maxHeight >= 850;
         final media = !alta && ventana.maxHeight >= 600;
         final datos = [
-          (Icons.note_add_outlined, 'Nuevo catálogo', 'Empieza un catálogo vacío y añade tus unidades.', nuevo),
-          (Icons.folder_open_outlined, 'Abrir catálogo', 'Abre un catálogo de TotalTeca (.tteca).', abrir),
+          (Icons.note_add_outlined, tr('Nuevo catálogo'), tr('Empieza un catálogo vacío y añade tus unidades.'), nuevo),
+          (Icons.folder_open_outlined, tr('Abrir catálogo'), tr('Abre un catálogo de TotalTeca (.tteca).'), abrir),
           (
             Icons.download_outlined,
-            'Importar de CD Bank',
-            'Trae tu catálogo .cba con sus grupos, unidades y archivos.',
+            tr('Importar de CD Bank'),
+            tr('Trae tu catálogo .cba con sus grupos, unidades y archivos.'),
             importar,
           ),
           (
             Icons.collections_bookmark_outlined,
-            'Abrir colección',
-            'Abre de una vez varios catálogos guardados juntos (.ttcol).',
+            tr('Abrir colección'),
+            tr('Abre de una vez varios catálogos guardados juntos (.ttcol).'),
             abrirColeccion,
           ),
         ];
         final tarjetas = [for (final (i, ti, tx, f) in datos) grande(i, ti, tx, f)];
         // «Consulta rápida», más estrecha, a la derecha de las otras cuatro (opción A, elegida por el usuario el
         // 13/12/2026, como «Continuar sin código» en Visual Studio): Inicio conserva la distribución de la 1.0.
-        final tarjetaRapida = grande(iconoRapida, 'Consulta rápida', 'Sin guardar nada.', rapida, color: colorRapida);
+        final tarjetaRapida = grande(
+          iconoRapida,
+          tr('Consulta rápida'),
+          tr('Sin guardar nada.'),
+          rapida,
+          color: colorRapida,
+        );
         final anchoRapida = (ancho * 0.16).clamp(130.0, 210.0);
         // Como en la 1.0: 4 por fila; en ventanas estrechas, 2 (o 1).
         final porFila = ancho >= 860 ? 4 : (ancho >= 420 ? 2 : 1);
@@ -156,9 +164,12 @@ class Inicio extends StatelessWidget {
                   // Logo y nombre más grandes si la ventana es alta (pantalla completa en un monitor grande).
                   LogoTotalTeca(tamano: alta ? 112 : (media ? 84 : 64)),
                   SizedBox(height: alta ? 12 : 8),
-                  Text('TotalTeca 2026', style: alta ? t.displaySmall : (media ? t.headlineMedium : t.headlineSmall)),
                   Text(
-                    'Catalogador Y Gestor Multimedia',
+                    tr('TotalTeca 2026'),
+                    style: alta ? t.displaySmall : (media ? t.headlineMedium : t.headlineSmall),
+                  ),
+                  Text(
+                    tr('Catalogador Y Gestor Multimedia'),
                     style: alta ? t.titleLarge : (media ? t.titleMedium : t.titleSmall),
                   ),
                   SizedBox(height: alta ? 28 : (media ? 20 : 16)),
@@ -244,14 +255,18 @@ class Inicio extends StatelessWidget {
                       final Widget recientesW = _CuadroRecientes(
                         pestanas: [
                           if (estado.sesiones.isNotEmpty)
-                            ('Abiertos (${estado.sesiones.length})', _filasAbiertos(context), null),
+                            (
+                              tr('Abiertos ({length})', {'length': estado.sesiones.length}),
+                              _filasAbiertos(context),
+                              null,
+                            ),
                           if (recientes.isNotEmpty || vacio)
                             (
-                              'Catálogos recientes',
+                              tr('Catálogos recientes'),
                               vacio ? [_sinRecientes(context)] : _filasRecientes(context),
                               vacio ? null : _menuRecientes(context),
                             ),
-                          if (hayColecciones) ('Colecciones recientes', _filasColecciones(context), null),
+                          if (hayColecciones) (tr('Colecciones recientes'), _filasColecciones(context), null),
                         ],
                         alto: altoLista,
                       );
@@ -279,20 +294,28 @@ class Inicio extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: 12,
                     children: [
-                      Text('Creado por KnX & Claude (Anthropic).', style: t.bodySmall),
+                      Text(tr('Creado por KnX & Claude (Anthropic).'), style: t.bodySmall),
                       // La visita guiada del primer arranque, otra vez.
                       TextButton.icon(
                         style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                         onPressed: verTutorial,
                         icon: const Icono(Icons.tour_outlined, size: 18),
-                        label: const Text('Ver el tutorial'),
+                        label: Text(tr('Ver el tutorial')),
+                      ),
+                      // Idioma del programa (decidido por el usuario: se cambia en Inicio).
+                      TextButton.icon(
+                        key: const ValueKey('boton-idioma'),
+                        style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                        onPressed: () => elegirIdioma(context, estado),
+                        icon: const Icono(Icons.language, size: 18),
+                        label: Text('${tr('Idioma')}: ${idiomaActual.nombre}'),
                       ),
                       // Cada catálogo elegido, a su propio archivo de CD Bank (solo desde Inicio, pedido por el usuario).
                       TextButton.icon(
                         style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
                         onPressed: estado.tarea != null ? null : () => exportarACdBank(context, estado),
                         icon: const Icono(Icons.upload_outlined, size: 18),
-                        label: const Text('Exportar a CD Bank…'),
+                        label: Text(tr('Exportar a CD Bank…')),
                       ),
                     ],
                   ),
@@ -312,7 +335,7 @@ class Inicio extends StatelessWidget {
         dense: true,
         visualDensity: VisualDensity.compact,
         leading: ses.rapida
-            ? const Icono(iconoRapida, size: 26, color: colorRapida)
+            ? Icono(iconoRapida, size: 26, color: colorRapida)
             : const Icono(Icons.library_books_outlined, size: 26),
         title: Text(
           ses.catalogo!.nombre,
@@ -320,10 +343,12 @@ class Inicio extends StatelessWidget {
         ),
         subtitle: Text(
           ses.esConsulta
-              ? 'Consulta de ${ses.catalogo!.consultaDe}: no se guarda y el archivo no cambia'
+              ? tr('Consulta de {consultaDe}: no se guarda y el archivo no cambia', {
+                  'consultaDe': ses.catalogo!.consultaDe,
+                })
               : ses.rapida
-              ? 'No se guarda: al cerrarla no queda nada'
-              : '${ses.catalogo!.cambiosSinGuardar ? 'Cambios sin guardar · ' : ''}${ses.catalogo!.ruta}',
+              ? tr('No se guarda: al cerrarla no queda nada')
+              : '${ses.catalogo!.cambiosSinGuardar ? tr('Cambios sin guardar · ') : ''}${ses.catalogo!.ruta}',
           overflow: TextOverflow.ellipsis,
         ),
         onTap: () => _continuar(ses),
@@ -333,14 +358,14 @@ class Inicio extends StatelessWidget {
             FilledButton.icon(
               icon: const Icono(Icons.arrow_forward, size: 18),
               onPressed: () => _continuar(ses),
-              label: const Text('Continuar'),
+              label: Text(tr('Continuar')),
             ),
             IconButton(
               tooltip: ses.esConsulta
-                  ? 'Cerrar la consulta'
+                  ? tr('Cerrar la consulta')
                   : ses.rapida
-                  ? 'Cerrar la sesión rápida'
-                  : 'Cerrar catálogo',
+                  ? tr('Cerrar la sesión rápida')
+                  : tr('Cerrar catálogo'),
               icon: const Icono(Icons.close, size: 18),
               onPressed: estado.tarea != null ? null : () => _cerrar(context, ses),
             ),
@@ -385,22 +410,25 @@ class Inicio extends StatelessWidget {
                 title: Text(nombreColeccion(r)),
                 subtitle: Text(
                   existe
-                      ? '$n ${n == 1 ? 'catálogo' : 'catálogos'} · ${p.dirname(r)}'
-                      : '${p.dirname(r)} · no se encuentra (¿disco desconectado?)',
+                      ? '$n ${n == 1 ? tr('catálogo') : tr('catálogos')} · ${p.dirname(r)}'
+                      : tr('{r} · no se encuentra (¿disco desconectado?)', {'r': p.dirname(r)}),
                   overflow: TextOverflow.ellipsis,
                   style: existe ? null : TextStyle(color: cs.error),
                 ),
                 onTap: abrirColeccionReciente == null ? null : () => abrirColeccionReciente!(r),
                 trailing: IconButton(
-                  tooltip: 'Quitar de la lista (el archivo no se borra)',
+                  tooltip: tr('Quitar de la lista (el archivo no se borra)'),
                   icon: const Icono(Icons.close, size: 18),
                   onPressed: () async {
                     final ok = await confirmar(
                       context,
-                      'Quitar de la lista de colecciones',
-                      '¿Quitar «${nombreColeccion(r)}» de la lista?\n\nEl archivo no se borra: puedes volver '
-                          'a abrirla con «Abrir colección».',
-                      si: 'Quitar',
+                      tr('Quitar de la lista de colecciones'),
+                      tr(
+                        '¿Quitar «{r}» de la lista?\n\nEl archivo no se borra: puedes volver '
+                        'a abrirla con «Abrir colección».',
+                        {'r': nombreColeccion(r)},
+                      ),
+                      si: tr('Quitar'),
                     );
                     if (ok) {
                       estado.ajustes.quitarColeccionReciente(r);
@@ -426,8 +454,10 @@ class Inicio extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Aún no hay catálogos recientes. Crea uno con «Nuevo catálogo», abre uno que ya tengas o trae '
-              'el tuyo con «Importar de CD Bank»: aquí aparecerán los últimos que uses.',
+              tr(
+                'Aún no hay catálogos recientes. Crea uno con «Nuevo catálogo», abre uno que ya tengas o trae '
+                'el tuyo con «Importar de CD Bank»: aquí aparecerán los últimos que uses.',
+              ),
               style: TextStyle(color: cs.onSurfaceVariant),
             ),
           ),
@@ -446,16 +476,16 @@ class Inicio extends StatelessWidget {
           onPressed: recientes.any((r) => !File(r).existsSync())
               ? () => quitarRecientesQueFaltan(context, estado)
               : null,
-          child: const Text('Quitar los que ya no se encuentran'),
+          child: Text(tr('Quitar los que ya no se encuentran')),
         ),
         MenuItemButton(
           leadingIcon: const Icono(Icons.delete_sweep_outlined),
           onPressed: () => vaciarRecientes(context, estado),
-          child: const Text('Vaciar la lista…'),
+          child: Text(tr('Vaciar la lista…')),
         ),
       ],
       builder: (context, ctl, _) => IconButton(
-        tooltip: 'Limpiar la lista de recientes',
+        tooltip: tr('Limpiar la lista de recientes'),
         icon: const Icono(Icons.more_vert),
         onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
       ),
@@ -478,8 +508,8 @@ class Inicio extends StatelessWidget {
                 final st = File(r).statSync();
                 info = [
                   r,
-                  'Tamaño: ${tamanoLegible(st.size)}',
-                  'Guardado: ${fechaLegible(st.modified.millisecondsSinceEpoch ~/ 1000)}',
+                  tr('Tamaño: {size}', {'size': tamanoLegible(st.size)}),
+                  tr('Guardado: {x}', {'x': fechaLegible(st.modified.millisecondsSinceEpoch ~/ 1000)}),
                 ].join('\n');
               } catch (_) {}
             }
@@ -491,7 +521,7 @@ class Inicio extends StatelessWidget {
                 leading: Icono(existe ? Icons.history : Icons.link_off, color: existe ? null : cs.error),
                 title: Text(esElAbierto ? '${p.basename(r)}  (abierto)' : p.basename(r)),
                 subtitle: Text(
-                  existe ? p.dirname(r) : '${p.dirname(r)} · no se encuentra (¿disco desconectado?)',
+                  existe ? p.dirname(r) : tr('{r} · no se encuentra (¿disco desconectado?)', {'r': p.dirname(r)}),
                   overflow: TextOverflow.ellipsis,
                   style: existe ? null : TextStyle(color: cs.error),
                 ),
@@ -501,7 +531,7 @@ class Inicio extends StatelessWidget {
                     ? null
                     : () => abrirReciente!(r),
                 trailing: IconButton(
-                  tooltip: 'Quitar de la lista (el archivo no se borra)',
+                  tooltip: tr('Quitar de la lista (el archivo no se borra)'),
                   icon: const Icono(Icons.close, size: 18),
                   onPressed: () => quitarReciente(context, estado, r),
                 ),

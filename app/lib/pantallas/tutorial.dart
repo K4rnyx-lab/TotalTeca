@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 
 import '../estado.dart';
 import 'emoji.dart';
+import '../idioma/idioma.dart';
 
 /// Zonas de la ventana que señala la visita (una clave por zona).
 final _claves = <String, GlobalKey>{};
@@ -43,101 +44,122 @@ class _Paso {
 final _pasos = <_Paso>[
   _Paso(
     null,
-    'Bienvenido a $nombrePrograma',
-    (_) =>
-        'Esta visita te enseña en 10 pasos lo básico para empezar.\n\n'
-        '• «Siguiente» (o la flecha →) avanza y «Anterior» (←) vuelve.\n'
-        '• «Saltar» o Esc la cierra en cualquier momento.\n\n'
-        'Puedes volver a verla cuando quieras con «Ver el tutorial», en Inicio o en la Ayuda.',
+    tr('Bienvenido a {nombrePrograma}', {'nombrePrograma': nombrePrograma}),
+    (_) => tr(
+      'Esta visita te enseña en 10 pasos lo básico para empezar.\n\n'
+      '• «Siguiente» (o la flecha →) avanza y «Anterior» (←) vuelve.\n'
+      '• «Saltar» o Esc la cierra en cualquier momento.\n\n'
+      'Puedes volver a verla cuando quieras con «Ver el tutorial», en Inicio o en la Ayuda.',
+    ),
   ),
   _Paso(
     'inicio_tarjetas',
-    'Empieza aquí',
-    (_) =>
-        'Para empezar, elige una de estas opciones:\n\n'
-        '• Nuevo catálogo: uno vacío, al que luego añades tus discos.\n'
-        '• Abrir catálogo: uno de TotalTeca ya guardado (.tteca).\n'
-        '• Importar de CD Bank: trae tu catálogo .cba con sus grupos, unidades y archivos.\n'
-        '• Abrir colección: varios catálogos guardados juntos, de una vez.',
-    mensaje: 'Aquí empiezas: elige una de estas cuatro opciones.',
+    tr('Empieza aquí'),
+    (_) => tr(
+      'Para empezar, elige una de estas opciones:\n\n'
+      '• Nuevo catálogo: uno vacío, al que luego añades tus discos.\n'
+      '• Abrir catálogo: uno de TotalTeca ya guardado (.tteca).\n'
+      '• Importar de CD Bank: trae tu catálogo .cba con sus grupos, unidades y archivos.\n'
+      '• Abrir colección: varios catálogos guardados juntos, de una vez.',
+    ),
+    mensaje: tr('Aquí empiezas: elige una de estas cuatro opciones.'),
   ),
   _Paso(
     'inicio_unidades',
-    'Unidades conectadas',
-    (_) =>
-        'Aquí salen los discos duros, pendrives y lectores de CD/DVD conectados al PC.\n\n'
-        'Con un catálogo abierto, desde aquí mismo puedes añadir una unidad, actualizarla, verla en el '
-        'catálogo o expulsarla con seguridad.',
-    mensaje: 'Aquí verás los discos, pendrives y lectores conectados al PC.',
+    tr('Unidades conectadas'),
+    (_) => tr(
+      'Aquí salen los discos duros, pendrives y lectores de CD/DVD conectados al PC.\n\n'
+      'Con un catálogo abierto, desde aquí mismo puedes añadir una unidad, actualizarla, verla en el '
+      'catálogo o expulsarla con seguridad.',
+    ),
+    mensaje: tr('Aquí verás los discos, pendrives y lectores conectados al PC.'),
   ),
   _Paso(
     'modulos',
-    'La barra de módulos',
-    (v) =>
-        '${v.conEjemplo ? 'Para enseñarte el resto se ha abierto un «$nombreEjemplo» con datos inventados. '
-                  'Se cerrará solo al terminar la visita, sin guardar nada.' : 'Seguimos sobre tu catálogo «${v.nombreCatalogo}»: la visita solo lo enseña, no cambia nada.'}\n\n'
-        'Arriba cambias de pantalla: Inicio, Catálogo, Buscar, Duplicados e Informes; a la derecha, Estadísticas y Préstamos. '
-        'Desde cualquiera de ellas, Esc te devuelve al catálogo.',
+    tr('La barra de módulos'),
+    (v) => tr(
+      '{x}\n\n'
+      'Arriba cambias de pantalla: Inicio, Catálogo, Buscar, Duplicados e Informes; a la derecha, Estadísticas y Préstamos. '
+      'Desde cualquiera de ellas, Esc te devuelve al catálogo.',
+      {
+        'x': v.conEjemplo
+            ? tr(
+                'Para enseñarte el resto se ha abierto un «{nombreEjemplo}» con datos inventados. '
+                'Se cerrará solo al terminar la visita, sin guardar nada.',
+                {'nombreEjemplo': nombreEjemplo},
+              )
+            : tr('Seguimos sobre tu catálogo «{nombreCatalogo}»: la visita solo lo enseña, no cambia nada.', {
+                'nombreCatalogo': v.nombreCatalogo,
+              }),
+      },
+    ),
     conCatalogo: true,
   ),
   _Paso(
     'arbol',
-    'El árbol',
-    (_) =>
-        'A la izquierda está todo lo catalogado: el catálogo, sus grupos (por ejemplo «Discos duros»), las '
-        'unidades de cada grupo y sus carpetas.\n\n'
-        '• Un clic en una fila la abre; la flecha ▸ la despliega.\n'
-        '• Con el botón derecho tienes todo lo que se puede hacer con ella: cambiar el nombre, mover, '
-        'eliminar del catálogo, Propiedades…',
+    tr('El árbol'),
+    (_) => tr(
+      'A la izquierda está todo lo catalogado: el catálogo, sus grupos (por ejemplo «Discos duros»), las '
+      'unidades de cada grupo y sus carpetas.\n\n'
+      '• Un clic en una fila la abre; la flecha ▸ la despliega.\n'
+      '• Con el botón derecho tienes todo lo que se puede hacer con ella: cambiar el nombre, mover, '
+      'eliminar del catálogo, Propiedades…',
+    ),
     conCatalogo: true,
   ),
   _Paso(
     'lista',
-    'La lista y la ficha',
-    (_) =>
-        'A la derecha, el contenido de lo elegido en el árbol.\n\n'
-        '• Doble clic en una carpeta entra en ella.\n'
-        '• Un clic en el título de una columna ordena por ella; con el botón derecho eliges qué columnas ver.\n\n'
-        'Debajo, la ficha rápida resume lo elegido: datos del disco, lo catalogado y el espacio libre.',
+    tr('La lista y la ficha'),
+    (_) => tr(
+      'A la derecha, el contenido de lo elegido en el árbol.\n\n'
+      '• Doble clic en una carpeta entra en ella.\n'
+      '• Un clic en el título de una columna ordena por ella; con el botón derecho eliges qué columnas ver.\n\n'
+      'Debajo, la ficha rápida resume lo elegido: datos del disco, lo catalogado y el espacio libre.',
+    ),
     conCatalogo: true,
   ),
   _Paso(
     'anadir',
-    'Añadir una unidad',
-    (_) =>
-        'Para catalogar un disco:\n\n'
-        '1. Conéctalo al PC (o mete el CD/DVD).\n'
-        '2. Pulsa «Añadir unidad» (Ctrl+D).\n'
-        '3. Elige la unidad (o solo algunas carpetas) y el grupo.\n'
-        '4. Pulsa «Añadir».\n\n'
-        'Si el disco cambia, «Actualizar unidad» (F5) lo vuelve a leer.',
+    tr('Añadir una unidad'),
+    (_) => tr(
+      'Para catalogar un disco:\n\n'
+      '1. Conéctalo al PC (o mete el CD/DVD).\n'
+      '2. Pulsa «Añadir unidad» (Ctrl+D).\n'
+      '3. Elige la unidad (o solo algunas carpetas) y el grupo.\n'
+      '4. Pulsa «Añadir».\n\n'
+      'Si el disco cambia, «Actualizar unidad» (F5) lo vuelve a leer.',
+    ),
     conCatalogo: true,
   ),
   _Paso(
     'buscar',
-    'Buscar',
-    (_) =>
-        'Pulsa «Buscar», escribe parte de un nombre y pulsa Intro: salen todos los archivos y carpetas que '
-        'coinciden y en qué unidad están, aunque ese disco no esté conectado.\n\n'
-        'También puedes filtrar por tipo, tamaño, fecha, etiquetas o valoración.',
+    tr('Buscar'),
+    (_) => tr(
+      'Pulsa «Buscar», escribe parte de un nombre y pulsa Intro: salen todos los archivos y carpetas que '
+      'coinciden y en qué unidad están, aunque ese disco no esté conectado.\n\n'
+      'También puedes filtrar por tipo, tamaño, fecha, etiquetas o valoración.',
+    ),
     conCatalogo: true,
   ),
   _Paso(
     'guardar',
-    'Guardar',
-    (_) =>
-        'Importante: los cambios no se guardan solos. Trabajas sobre una copia y el catálogo solo cambia al '
-        'pulsar «Guardar» (Ctrl+S).\n\n'
-        'Si cierras el programa con cambios sin guardar, TotalTeca te lo pregunta antes.',
+    tr('Guardar'),
+    (_) => tr(
+      'Importante: los cambios no se guardan solos. Trabajas sobre una copia y el catálogo solo cambia al '
+      'pulsar «Guardar» (Ctrl+S).\n\n'
+      'Si cierras el programa con cambios sin guardar, TotalTeca te lo pregunta antes.',
+    ),
     conCatalogo: true,
   ),
   _Paso(
     'ayuda',
-    'La ayuda',
-    (v) =>
-        'Pulsa este botón (o F1) en cualquier pantalla: se abre la ayuda del tema donde estás, con índice y '
-        'buscador, explicada paso a paso. Junto al programa tienes también el manual en PDF.\n\n'
-        '¡Ya está! Pulsa «Terminar» para empezar${v.conEjemplo ? ' (el catálogo de ejemplo se cerrará)' : ''}.',
+    tr('La ayuda'),
+    (v) => tr(
+      'Pulsa este botón (o F1) en cualquier pantalla: se abre la ayuda del tema donde estás, con índice y '
+      'buscador, explicada paso a paso. Junto al programa tienes también el manual en PDF.\n\n'
+      '¡Ya está! Pulsa «Terminar» para empezar{x}.',
+      {'x': v.conEjemplo ? tr(' (el catálogo de ejemplo se cerrará)') : ''},
+    ),
     conCatalogo: true,
   ),
 ];
@@ -484,14 +506,14 @@ class _VisitaState extends State<_Visita> {
               style: TextButton.styleFrom(foregroundColor: Colors.black),
               onPressed: () => _ir(_paso - 1),
               icon: const Icono(Icons.arrow_back, size: 18, color: Colors.black),
-              label: const Text('Volver a leer'),
+              label: Text(tr('Volver a leer')),
             ),
             const SizedBox(width: 4),
             FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: Colors.black, foregroundColor: ambar),
               onPressed: () => _ir(_paso + 1),
               icon: const Icono(Icons.arrow_forward, size: 18, color: ambar),
-              label: const Text('Siguiente'),
+              label: Text(tr('Siguiente')),
             ),
           ],
         ),
@@ -522,12 +544,15 @@ class _VisitaState extends State<_Visita> {
                 Icono(Icons.tour_outlined, size: 20, color: cs.onPrimary),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text('Paso ${n + 1} de ${_pasos.length}', style: t.labelLarge?.copyWith(color: cs.onPrimary)),
+                  child: Text(
+                    tr('Paso {x} de {length}', {'x': n + 1, 'length': _pasos.length}),
+                    style: t.labelLarge?.copyWith(color: cs.onPrimary),
+                  ),
                 ),
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: cs.onPrimary),
                   onPressed: _cerrar,
-                  child: Text(ultimo ? 'Cerrar (Esc)' : 'Saltar (Esc)'),
+                  child: Text(ultimo ? tr('Cerrar (Esc)') : tr('Saltar (Esc)')),
                 ),
               ],
             ),
@@ -550,13 +575,13 @@ class _VisitaState extends State<_Visita> {
                 OutlinedButton.icon(
                   onPressed: n == 0 || _preparando ? null : () => _ir(_paso - 1),
                   icon: const Icono(Icons.arrow_back, size: 18),
-                  label: const Text('Anterior'),
+                  label: Text(tr('Anterior')),
                 ),
                 const Spacer(),
                 FilledButton.icon(
                   onPressed: _preparando ? null : () => _ir(_paso + 1),
                   icon: Icono(ultimo ? Icons.check : Icons.arrow_forward, size: 18),
-                  label: Text(ultimo ? 'Terminar' : 'Siguiente'),
+                  label: Text(ultimo ? tr('Terminar') : tr('Siguiente')),
                 ),
               ],
             ),

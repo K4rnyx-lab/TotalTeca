@@ -9,6 +9,7 @@ import '../util/ayuda_raton.dart';
 import 'emoji.dart';
 import 'borde_columna.dart';
 import 'menu_columnas.dart';
+import '../idioma/idioma.dart';
 
 class ColumnaTabla<T> {
   const ColumnaTabla(
@@ -52,7 +53,7 @@ class Tabla<T> extends StatefulWidget {
     this.ayuda,
     this.colorTexto,
     this.alto = 30,
-    this.vacia = 'No hay nada.',
+    this.vacia,
     this.ordenInicial,
     this.alOrdenar,
   });
@@ -66,7 +67,7 @@ class Tabla<T> extends StatefulWidget {
   final String Function(T)? ayuda;
   final Color? Function(BuildContext, T)? colorTexto;
   final double alto;
-  final String vacia;
+  final String? vacia;
   final String? ordenInicial;
 
   /// Avisa del orden nuevo con las filas ya ordenadas (para moverse con el teclado).
@@ -263,7 +264,7 @@ class _TablaState<T> extends State<Tabla<T>> {
         ),
         Expanded(
           child: filas.isEmpty
-              ? Center(child: Text(widget.vacia))
+              ? Center(child: Text(widget.vacia ?? tr('No hay nada.')))
               // La barra vertical la pone [_conLados], siempre visible (n265): aquí ninguna.
               : ListView.builder(
                   controller: _scroll,

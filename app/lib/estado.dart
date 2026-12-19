@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import 'idioma/idioma.dart';
 import 'nucleo/catalogo.dart';
 import 'nucleo/estadisticas.dart';
 import 'util/antiguedad.dart';
@@ -89,6 +90,12 @@ class Ajustes {
   }
 
   ThemeMode tema = ThemeMode.system;
+
+  /// Idioma del programa. Los ajustes de antes de la 1.1 (sin «idioma») siguen en castellano.
+  Idioma idioma = Idioma.es;
+
+  /// Primer arranque: aún no se ha elegido el idioma (sale la ventana para elegirlo, con el de Windows marcado).
+  bool idiomaPorElegir = false;
   double escalaTexto = 1.0;
   List<String> recientes = [];
 
@@ -230,10 +237,15 @@ class Ajustes {
       carpetaPortable: portable ? prog : null,
     );
     // Primer arranque (aún no hay ajustes): se enseña la visita guiada.
-    if (a._archivo != null && !a._archivo.existsSync()) a.tutorialVisto = false;
+    if (a._archivo != null && !a._archivo.existsSync()) {
+      a.tutorialVisto = false;
+      a.idiomaPorElegir = true;
+      a.idioma = idiomaDelSistema();
+    }
     try {
       final j = jsonDecode(a._archivo!.readAsStringSync()) as Map<String, dynamic>;
       a.tema = ThemeMode.values.byName(j['tema'] as String? ?? 'system');
+      a.idioma = Idioma.values.asNameMap()[j['idioma']] ?? Idioma.es;
       a.escalaTexto = (j['escala_texto'] as num?)?.toDouble() ?? 1.0;
       a.avisarUnidades = j['avisar_unidades'] as bool? ?? true;
       a.nivelMultimedia =
@@ -253,7 +265,7 @@ class Ajustes {
       a.conectadasManual = j['conectadas_manual'] as bool? ?? false;
       a.arrastrar = j['arrastrar'] as bool? ?? false;
       a.ordenConectadas = [
-        for (final x in j['orden_conectadas'] as List? ?? const [])
+        for (final x in j['orden_conectadas'] as List? ?? [])
           if (x is String) x,
       ];
       a.ordenArbol = OrdenArbol.values.asNameMap()[j['orden_arbol']] ?? OrdenArbol.nombre;
@@ -264,15 +276,13 @@ class Ajustes {
       a.iconosColores = j['iconos_colores'] as bool? ?? true;
       a.copiasSeguridad = ((j['copias_seguridad'] as num?)?.toInt() ?? 2).clamp(0, 3);
       a.limiteBuscar = (j['limite_buscar'] as num?)?.toInt() ?? 1000;
-      a.busquedas = [for (final b in j['busquedas'] as List? ?? const []) b as String];
-      a.busquedasGuardadas = [
-        for (final b in j['busquedas_guardadas'] as List? ?? const []) ?BusquedaGuardada.fromJson(b),
-      ];
+      a.busquedas = [for (final b in j['busquedas'] as List? ?? []) b as String];
+      a.busquedasGuardadas = [for (final b in j['busquedas_guardadas'] as List? ?? []) ?BusquedaGuardada.fromJson(b)];
       final meses = (j['meses_sin_actualizar'] as num?)?.toInt() ?? 6;
       a.mesesSinActualizar = meses < 0 ? 0 : meses;
       a.avisarSinFecha = j['avisar_sin_fecha'] as bool? ?? false;
       final cols = [
-        for (final c in j['columnas_archivos'] as List? ?? const [])
+        for (final c in j['columnas_archivos'] as List? ?? [])
           if (columnaArchivos(c as String) != null) c,
       ];
       if (cols.contains('nombre')) a.columnasArchivos = cols;
@@ -284,12 +294,12 @@ class Ajustes {
         ];
       }
       final colsCd = [
-        for (final c in j['columnas_cd'] as List? ?? const [])
+        for (final c in j['columnas_cd'] as List? ?? [])
           if (columnaArchivos(c as String) != null) c,
       ];
       if (colsCd.contains('nombre')) a.columnasCd = colsCd;
       final colsU = [
-        for (final c in j['columnas_unidades'] as List? ?? const [])
+        for (final c in j['columnas_unidades'] as List? ?? [])
           if (columnaUnidades(c as String) != null) c,
       ];
       if (colsU.contains('nombre')) a.columnasUnidades = colsU;
@@ -300,15 +310,15 @@ class Ajustes {
         ];
       }
       a.anchosColumnas = {
-        for (final MapEntry(:key, :value) in (j['anchos_columnas'] as Map? ?? const {}).entries)
+        for (final MapEntry(:key, :value) in (j['anchos_columnas'] as Map? ?? {}).entries)
           key as String: (value as num).toDouble(),
       };
       a.columnasOcultas = {
-        for (final MapEntry(:key, :value) in (j['columnas_ocultas'] as Map? ?? const {}).entries)
+        for (final MapEntry(:key, :value) in (j['columnas_ocultas'] as Map? ?? {}).entries)
           if (value is List) key as String: [for (final x in value) '$x'],
       };
       a.paneles = {
-        for (final MapEntry(:key, :value) in (j['paneles'] as Map? ?? const {}).entries)
+        for (final MapEntry(:key, :value) in (j['paneles'] as Map? ?? {}).entries)
           if (value is num && value.isFinite) key as String: value.toDouble(),
       };
       final orden = j['orden_archivos'] as String?;
@@ -316,10 +326,10 @@ class Ajustes {
       a.ordenAscendente = j['orden_ascendente'] as bool? ?? true;
       final ci = j['carpeta_informes'] as String?;
       a.carpetaInformes = ci == null ? null : a._desdeGuardada(ci);
-      a.abiertos = [for (final r in j['abiertos'] as List? ?? const []) a._desdeGuardada(r as String)];
-      a.recientes = [for (final r in j['recientes'] as List? ?? const []) a._desdeGuardada(r as String)];
+      a.abiertos = [for (final r in j['abiertos'] as List? ?? []) a._desdeGuardada(r as String)];
+      a.recientes = [for (final r in j['recientes'] as List? ?? []) a._desdeGuardada(r as String)];
       a.coleccionesRecientes = [
-        for (final r in j['colecciones_recientes'] as List? ?? const []) a._desdeGuardada(r as String),
+        for (final r in j['colecciones_recientes'] as List? ?? []) a._desdeGuardada(r as String),
       ];
     } catch (_) {}
     return a;
@@ -354,7 +364,7 @@ class Ajustes {
       }
       if (j['carpeta_informes'] is String) j['carpeta_informes'] = mover(j['carpeta_informes'] as String);
       propio.parent.createSync(recursive: true);
-      propio.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(j));
+      propio.writeAsStringSync(JsonEncoder.withIndent('  ').convert(j));
     } catch (_) {}
   }
 
@@ -380,8 +390,9 @@ class Ajustes {
     try {
       f.parent.createSync(recursive: true);
       f.writeAsStringSync(
-        const JsonEncoder.withIndent('  ').convert({
+        JsonEncoder.withIndent('  ').convert({
           'tema': tema.name,
+          'idioma': idioma.name,
           'escala_texto': escalaTexto,
           'avisar_unidades': avisarUnidades,
           'nivel_multimedia': nivelMultimedia,
@@ -561,8 +572,8 @@ class SesionCatalogo {
 
   /// Etiquetas propias del catálogo («Favoritos», «Revisar»…), por nombre.
   List<Etiqueta> etiquetas = [];
-  Estadisticas estadisticas = const Estadisticas.vacias();
-  Nodo seleccion = const NodoRaiz();
+  Estadisticas estadisticas = Estadisticas.vacias();
+  Nodo seleccion = NodoRaiz();
 
   /// Claves de ruta del árbol desplegadas ("r/g3/u7/c120").
   final Set<String> desplegados = {'r'};
@@ -752,7 +763,7 @@ class EstadoApp extends ChangeNotifier {
 
   /// Unidades con ese número de serie en todos los catálogos abiertos (el activo primero).
   List<({SesionCatalogo s, Unidad u})> unidadesConSerie(String serie) {
-    if (serie.isEmpty) return const [];
+    if (serie.isEmpty) return [];
     return [
       for (final s in [?_activa, ...sesiones.where((x) => !identical(x, _activa))])
         for (final u in s.unidades)
@@ -778,8 +789,9 @@ class EstadoApp extends ChangeNotifier {
   }
 
   /// Nombre de la unidad para los avisos; con varios catálogos abiertos, también el del catálogo.
-  String nombreConCatalogo(({SesionCatalogo s, Unidad u}) x) =>
-      sesiones.length > 1 ? '«${x.u.nombre}» (en ${x.s.catalogo!.nombre})' : '«${x.u.nombre}»';
+  String nombreConCatalogo(({SesionCatalogo s, Unidad u}) x) => sesiones.length > 1
+      ? tr('«{nombre}» (en {nombre2})', {'nombre': x.u.nombre, 'nombre2': x.s.catalogo!.nombre})
+      : comillas(x.u.nombre);
 
   /// Algún catálogo abierto tiene cambios sin guardar.
   Iterable<SesionCatalogo> get conCambios =>
@@ -795,7 +807,7 @@ class EstadoApp extends ChangeNotifier {
   void avisarRapida(String texto) {
     avisoRapida = texto;
     _relojAviso?.cancel();
-    _relojAviso = Timer(const Duration(seconds: 8), () {
+    _relojAviso = Timer(Duration(seconds: 8), () {
       avisoRapida = null;
       notifyListeners();
     });
@@ -831,7 +843,7 @@ class EstadoApp extends ChangeNotifier {
   }
 
   /// Nombre de la sesión rápida en el árbol, los informes y los avisos.
-  static const nombreRapida = 'Sesión rápida';
+  static String get nombreRapida => tr('Sesión rápida');
 
   /// Abre la sesión rápida (si no lo está), la deja como activa y la devuelve. Va la primera del árbol.
   Future<SesionCatalogo> abrirRapida() async {
@@ -986,7 +998,7 @@ class EstadoApp extends ChangeNotifier {
     }
     final propia = tarea == null;
     if (propia) {
-      tarea = 'Abriendo ${p.basename(ruta)}…';
+      tarea = tr('Abriendo {ruta}…', {'ruta': p.basename(ruta)});
       inicioTarea = DateTime.now();
     }
     progreso = 0;
@@ -1097,7 +1109,7 @@ class EstadoApp extends ChangeNotifier {
     ses.entradaMarcada = null;
     final s = ses.seleccion;
     if (s is NodoUnidad && unidad(s.id) == null || s is NodoGrupo && grupo(s.id) == null) {
-      ses.seleccion = const NodoRaiz();
+      ses.seleccion = NodoRaiz();
     }
     if (s is NodoCarpeta) {
       Entrada? sigue;
@@ -1109,7 +1121,7 @@ class EstadoApp extends ChangeNotifier {
       ses.seleccion = sigue != null
           ? NodoCarpeta(sigue)
           : unidad(s.carpeta.unidad) == null
-          ? const NodoRaiz()
+          ? NodoRaiz()
           : NodoUnidad(s.carpeta.unidad);
     }
     if (!conservarCarpeta) desplegados.removeWhere((r) => r.contains('/c'));
@@ -1177,13 +1189,13 @@ class EstadoApp extends ChangeNotifier {
   bool tareaDeLectura = false;
 
   /// Cómo se cuenta lo leído en la barra de abajo (singular, plural).
-  (String, String) unidadesDeLectura = ('elemento leído', 'elementos leídos');
+  (String, String) unidadesDeLectura = (/*tr*/ 'elemento leído', /*tr*/ 'elementos leídos');
 
   Future<T> enTarea<T>(
     String texto,
     Future<T> Function() f, {
     bool lectura = false,
-    (String, String) cuenta = ('elemento leído', 'elementos leídos'),
+    (String, String) cuenta = (/*tr*/ 'elemento leído', /*tr*/ 'elementos leídos'),
   }) async {
     tarea = texto;
     tareaDeLectura = lectura;
@@ -1236,6 +1248,23 @@ class EstadoApp extends ChangeNotifier {
     modulo = m;
     enInicio = false;
     notifyListeners();
+  }
+
+  /// Cambia el idioma de todo el programa al momento (sin cerrar nada).
+  void cambiarIdioma(Idioma i) {
+    ajustes
+      ..idioma = i
+      ..idiomaPorElegir = false
+      ..guardar();
+    idiomaActual = i;
+    notifyListeners();
+    // Todos los textos se vuelven a escribir, también los de las ventanas abiertas, sin perder nada de lo abierto.
+    void marcar(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(marcar);
+    }
+
+    WidgetsBinding.instance.rootElement?.visitChildren(marcar);
   }
 
   void cambiarTema(ThemeMode t) {
@@ -1426,7 +1455,7 @@ class EstadoApp extends ChangeNotifier {
   String tituloSeleccion() => switch (seleccion) {
     NodoRaiz() => catalogo?.nombre ?? 'TotalTeca',
     NodoGrupo(:final id) => grupo(id)?.nombre ?? '',
-    NodoSinGrupo() => 'Unidades sin grupo',
+    NodoSinGrupo() => tr('Unidades sin grupo'),
     NodoUnidad(:final id) => unidad(id)?.nombre ?? '',
     NodoCarpeta(:final carpeta) => catalogo?.rutaDe(carpeta.id) ?? carpeta.nombre,
   };

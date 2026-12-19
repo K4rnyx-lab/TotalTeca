@@ -19,21 +19,23 @@ import 'marcas.dart';
 import 'prestamos.dart' show textoPrestamo;
 import 'texto_separado.dart';
 import 'emoji.dart';
+import '../idioma/idioma.dart';
 
 /// Qué es cada elemento del árbol, en palabras (también para la cabecera).
 String clase(Nodo n, SesionCatalogo e) => switch (n) {
-  NodoRaiz() => 'Catálogo',
-  NodoGrupo() => 'Grupo',
-  NodoSinGrupo() => 'Unidades sin grupo',
+  NodoRaiz() => tr('Catálogo'),
+  NodoGrupo() => tr('Grupo'),
+  NodoSinGrupo() => tr('Unidades sin grupo'),
   NodoUnidad(:final id) => claseUnidad(e.unidad(id)?.soporteMostrado ?? 0),
-  NodoCarpeta() => 'Carpeta',
+  NodoCarpeta() => tr('Carpeta'),
 };
 
 /// «Unidad · Disco duro», o solo «Unidad» si no se sabe el soporte.
-String claseUnidad(int soporte) => soporte == 0 ? 'Unidad' : 'Unidad · ${nombreSoporte(soporte)}';
+String claseUnidad(int soporte) =>
+    soporte == 0 ? tr('Unidad') : tr('Unidad · {soporte}', {'soporte': nombreSoporte(soporte)});
 
 /// Fecha que no existe: lo creado por TotalTeca siempre la tiene, así que viene de CD Bank.
-const _sinFecha = 'Sin fecha (importado de CD Bank)';
+String get _sinFecha => tr('Sin fecha (importado de CD Bank)');
 
 /// La unidad añadida al catálogo más recientemente (null si ninguna tiene fecha).
 Unidad? _masReciente(List<Unidad> us) {
@@ -44,7 +46,7 @@ Unidad? _masReciente(List<Unidad> us) {
   return r;
 }
 
-String _bytes(int n) => n < 1000 ? tamanoLegible(n) : '${tamanoLegible(n)} (${miles(n)} bytes)';
+String _bytes(int n) => n < 1000 ? tamanoLegible(n) : tr('{n} ({n2} bytes)', {'n': tamanoLegible(n), 'n2': miles(n)});
 
 /// «Catálogo › Discos › Externos» (grupos que contienen a [grupo], incluido).
 String _rutaGrupos(EstadoApp e, int? grupo) {
@@ -56,7 +58,7 @@ String _rutaGrupos(EstadoApp e, int? grupo) {
     partes.insert(0, x.nombre);
     g = x.padre;
   }
-  return [e.catalogo?.nombre ?? 'Catálogo', ...partes].join(' › ');
+  return [e.catalogo?.nombre ?? tr('Catálogo'), ...partes].join(' › ');
 }
 
 Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) async {
@@ -68,54 +70,66 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
     case NodoRaiz():
       final s = c.estadisticas();
       final f = File(c.ruta);
-      return _dialogo(context, Icons.library_books_outlined, c.nombre, 'Catálogo', [
-        ('Archivo', c.ruta),
-        ('Cambios', c.cambiosSinGuardar ? 'Hay cambios sin guardar' : 'Todo guardado'),
-        if (f.existsSync()) ('Tamaño del archivo', _bytes(f.lengthSync())),
+      return _dialogo(context, Icons.library_books_outlined, c.nombre, tr('Catálogo'), [
+        (tr('Archivo'), c.ruta),
+        (tr('Cambios'), c.cambiosSinGuardar ? tr('Hay cambios sin guardar') : tr('Todo guardado')),
+        if (f.existsSync()) (tr('Tamaño del archivo'), _bytes(f.lengthSync())),
         (
-          'Creado',
-          s.creado.isEmpty ? 'Sin fecha (catálogo anterior a esta versión o importado)' : fechaIsoLegible(s.creado),
+          tr('Creado'),
+          s.creado.isEmpty ? tr('Sin fecha (catálogo anterior a esta versión o importado)') : fechaIsoLegible(s.creado),
         ),
         (
-          'Último guardado',
-          f.existsSync() ? fechaLegible(f.lastModifiedSync().millisecondsSinceEpoch ~/ 1000) : 'Aún no se ha guardado',
+          tr('Último guardado'),
+          f.existsSync()
+              ? fechaLegible(f.lastModifiedSync().millisecondsSinceEpoch ~/ 1000)
+              : tr('Aún no se ha guardado'),
         ),
-        ('Grupos', miles(s.grupos)),
-        ('Unidades', miles(s.unidades)),
-        ('Carpetas', miles(s.carpetas)),
-        ('Archivos', miles(s.archivos)),
-        ('Tamaño catalogado', _bytes(s.bytes)),
+        (tr('Grupos'), miles(s.grupos)),
+        (tr('Unidades'), miles(s.unidades)),
+        (tr('Carpetas'), miles(s.carpetas)),
+        (tr('Archivos'), miles(s.archivos)),
+        (tr('Tamaño catalogado'), _bytes(s.bytes)),
       ]);
     case NodoSinGrupo():
       final us = e.unidadesSinGrupo();
-      return _dialogo(context, Icons.inventory_2_outlined, 'Sin grupo', 'Unidades que no están en ningún grupo', [
-        ('Unidades', miles(us.length)),
-        ('Archivos', miles(us.fold<int>(0, (s, u) => s + u.archivos))),
-        ('Tamaño usado', _bytes(us.fold<int>(0, (s, u) => s + u.usado))),
-      ]);
+      return _dialogo(
+        context,
+        Icons.inventory_2_outlined,
+        tr('Sin grupo'),
+        tr('Unidades que no están en ningún grupo'),
+        [
+          (tr('Unidades'), miles(us.length)),
+          (tr('Archivos'), miles(us.fold<int>(0, (s, u) => s + u.archivos))),
+          (tr('Tamaño usado'), _bytes(us.fold<int>(0, (s, u) => s + u.usado))),
+        ],
+      );
     case NodoGrupo(:final id):
       final g = e.grupo(id);
       if (g == null) return;
       final directas = e.unidadesDeGrupo(id);
       final todas = e.unidadesDeGrupo(id, conSubgrupos: true);
       final subgrupos = e.gruposHijos(id);
-      return _dialogo(context, Icons.folder_special_outlined, g.nombre, 'Grupo (para ordenar unidades)', [
-        ('Dentro de', _rutaGrupos(e, g.padre)),
-        if (subgrupos.isNotEmpty) ('Subgrupos', '${subgrupos.length}: ${subgrupos.map((x) => x.nombre).join(', ')}'),
+      return _dialogo(context, Icons.folder_special_outlined, g.nombre, tr('Grupo (para ordenar unidades)'), [
+        (tr('Dentro de'), _rutaGrupos(e, g.padre)),
+        if (subgrupos.isNotEmpty)
+          (tr('Subgrupos'), '${subgrupos.length}: ${subgrupos.map((x) => x.nombre).join(', ')}'),
         (
-          'Unidades',
+          tr('Unidades'),
           todas.length == directas.length
               ? miles(directas.length)
-              : '${miles(directas.length)} en este grupo, ${miles(todas.length)} contando los subgrupos',
+              : tr('{length} en este grupo, {length2} contando los subgrupos', {
+                  'length': miles(directas.length),
+                  'length2': miles(todas.length),
+                }),
         ),
-        ('Carpetas', miles(todas.fold<int>(0, (s, u) => s + u.carpetas))),
-        ('Archivos', miles(todas.fold<int>(0, (s, u) => s + u.archivos))),
-        ('Tamaño usado', _bytes(todas.fold<int>(0, (s, u) => s + u.usado))),
-        ('Creado', g.creado.isEmpty ? _sinFecha : fechaIsoLegible(g.creado)),
-        ('Último cambio', g.modificado.isEmpty ? _sinFecha : fechaIsoLegible(g.modificado)),
+        (tr('Carpetas'), miles(todas.fold<int>(0, (s, u) => s + u.carpetas))),
+        (tr('Archivos'), miles(todas.fold<int>(0, (s, u) => s + u.archivos))),
+        (tr('Tamaño usado'), _bytes(todas.fold<int>(0, (s, u) => s + u.usado))),
+        (tr('Creado'), g.creado.isEmpty ? _sinFecha : fechaIsoLegible(g.creado)),
+        (tr('Último cambio'), g.modificado.isEmpty ? _sinFecha : fechaIsoLegible(g.modificado)),
         if (_masReciente(todas) case final u?)
-          ('Unidad añadida más reciente', '${u.nombre} (${fechaIsoLegible(u.catalogada)})'),
-        if (g.descripcion.isNotEmpty) ('Descripción', g.descripcion),
+          (tr('Unidad añadida más reciente'), '${u.nombre} (${fechaIsoLegible(u.catalogada)})'),
+        if (g.descripcion.isNotEmpty) (tr('Descripción'), g.descripcion),
       ]);
     case NodoUnidad(:final id):
       final u = e.unidad(id);
@@ -124,7 +138,7 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
         for (final g in e.grupos)
           if (g.unidadesDirectas.contains(u.id)) _rutaGrupos(e, g.id),
       ];
-      final conectada = Catalogo.rutaConectadaAsync(u).then((r) => r ?? 'No (no se encuentra su número de serie)');
+      final conectada = Catalogo.rutaConectadaAsync(u).then((r) => r ?? tr('No (no se encuentra su número de serie)'));
       String pct(int a) => u.capacidad > 0 ? ' (${(a * 100 / u.capacidad).toStringAsFixed(0)} %)' : '';
       final pistas = _pistasCd(e, u);
       final album = pistas?.map((x) => x.multimedia).where((m) => m.album.isNotEmpty).firstOrNull;
@@ -132,7 +146,7 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
         context,
         u.icono,
         u.nombre,
-        u.discoVideo.isEmpty ? claseUnidad(u.soporteMostrado) : 'Unidad · ${u.clase}',
+        u.discoVideo.isEmpty ? claseUnidad(u.soporteMostrado) : tr('Unidad · {clase}', {'clase': u.clase}),
         colorIcono: colorSoporte(context, u.soporteMostrado),
         caratula: album == null || album.idMusicBrainz.isEmpty
             ? null
@@ -140,17 +154,17 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
         exportar: pistas == null || pistas.isEmpty ? null : (disco: _discoDeUnidad(u, pistas, album), e: e),
         [
           if (album != null) ...[
-            ('Álbum', album.album),
-            if (album.artista.isNotEmpty) ('Artista', album.artista),
-            if (album.anio.isNotEmpty) ('Año', album.anio),
-            if (album.genero.isNotEmpty) ('Género', album.genero),
+            (tr('Álbum'), album.album),
+            if (album.artista.isNotEmpty) (tr('Artista'), album.artista),
+            if (album.anio.isNotEmpty) (tr('Año'), album.anio),
+            if (album.genero.isNotEmpty) (tr('Género'), album.genero),
           ],
           if (pistas != null && pistas.isNotEmpty)
-            ('Pistas', '${pistas.length} · ${duracionLegible(pistas.fold<int>(0, (s, x) => s + x.duracion))}'),
+            (tr('Pistas'), '${pistas.length} · ${duracionLegible(pistas.fold<int>(0, (s, x) => s + x.duracion))}'),
           // Lista de pistas: «01 - Título», el artista si no es el del álbum, y la duración.
           if (pistas != null && pistas.isNotEmpty)
             (
-              'Lista de pistas',
+              tr('Lista de pistas'),
               [
                 for (final x in pistas)
                   '${x.nombre}'
@@ -158,30 +172,33 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
                       '${x.duracion > 0 ? '  (${duracionLegible(x.duracion)})' : ''}',
               ].join('\n'),
             ),
-          ('Grupo', grupos.isEmpty ? 'Sin grupo' : grupos.join('\n')),
-          if (u.etiqueta.isNotEmpty) ('Etiqueta del volumen', u.etiqueta),
-          if (u.serie.isNotEmpty) ('Número de serie', u.serie),
-          if (u.sistemaArchivos.isNotEmpty) ('Sistema de archivos', u.sistemaArchivos),
-          if (u.rutaOrigen.isNotEmpty) ('Carpeta leída', u.rutaOrigen),
-          if (u.soloCarpetas.isNotEmpty) ('Solo las carpetas', u.soloCarpetas.join('\n')),
-          ('Conectada ahora', conectada),
-          if (u.capacidad > 0) ('Capacidad', _bytes(u.capacidad)),
-          ('Usado', '${_bytes(u.usado)}${pct(u.usado)}'),
-          if (u.capacidad > 0) ('Libre', '${_bytes(u.libre)}${pct(u.libre)}'),
-          ('Contenido', '${cuenta(u.carpetas, 'carpeta', 'carpetas')}, ${cuenta(u.archivos, 'archivo', 'archivos')}'),
-          ('Añadida al catálogo', u.catalogada.isEmpty ? _sinFecha : fechaIsoLegible(u.catalogada)),
-          ('Última actualización', u.modificada.isEmpty ? _sinFecha : fechaIsoLegible(u.modificada)),
+          (tr('Grupo'), grupos.isEmpty ? tr('Sin grupo') : grupos.join('\n')),
+          if (u.etiqueta.isNotEmpty) (tr('Etiqueta del volumen'), u.etiqueta),
+          if (u.serie.isNotEmpty) (tr('Número de serie'), u.serie),
+          if (u.sistemaArchivos.isNotEmpty) (tr('Sistema de archivos'), u.sistemaArchivos),
+          if (u.rutaOrigen.isNotEmpty) (tr('Carpeta leída'), u.rutaOrigen),
+          if (u.soloCarpetas.isNotEmpty) (tr('Solo las carpetas'), u.soloCarpetas.join('\n')),
+          (tr('Conectada ahora'), conectada),
+          if (u.capacidad > 0) (tr('Capacidad'), _bytes(u.capacidad)),
+          (tr('Usado'), '${_bytes(u.usado)}${pct(u.usado)}'),
+          if (u.capacidad > 0) (tr('Libre'), '${_bytes(u.libre)}${pct(u.libre)}'),
+          (
+            tr('Contenido'),
+            '${cuenta(u.carpetas, 'carpeta', 'carpetas')}, ${cuenta(u.archivos, 'archivo', 'archivos')}',
+          ),
+          (tr('Añadida al catálogo'), u.catalogada.isEmpty ? _sinFecha : fechaIsoLegible(u.catalogada)),
+          (tr('Última actualización'), u.modificada.isEmpty ? _sinFecha : fechaIsoLegible(u.modificada)),
           if (e.tarea == null)
             (
-              'Archivo más reciente',
-              c.archivoMasReciente(u.id).then((t) => t > 0 ? fechaLegible(t) : 'Sin archivos con fecha'),
+              tr('Archivo más reciente'),
+              c.archivoMasReciente(u.id).then((t) => t > 0 ? fechaLegible(t) : tr('Sin archivos con fecha')),
             ),
-          if (u.ubicacion.isNotEmpty) ('Ubicación física', u.ubicacion),
+          if (u.ubicacion.isNotEmpty) (tr('Ubicación física'), u.ubicacion),
           if (e.tarea == null)
-            if (_prestamo(c, u.id) case final x?) ('Prestada', textoPrestamo(x)),
-          if (u.codigo.isNotEmpty) ('Código', u.codigo),
-          if (u.codigoBarras.isNotEmpty) ('Código de barras', u.codigoBarras),
-          if (u.precio != null) ('Precio', u.precioTexto),
+            if (_prestamo(c, u.id) case final x?) (tr('Prestada'), textoPrestamo(x)),
+          if (u.codigo.isNotEmpty) (tr('Código'), u.codigo),
+          if (u.codigoBarras.isNotEmpty) (tr('Código de barras'), u.codigoBarras),
+          if (u.precio != null) (tr('Precio'), u.precioTexto),
           // La descripción (también la de CD Bank) se ve y se cambia en «Notas», abajo.
         ],
         extra: EditorMarcas(estado: e, unidad: u.id),
@@ -203,19 +220,20 @@ Future<void> mostrarPropiedadesEntrada(BuildContext context, EstadoApp e, Entrad
     x.nombre,
     x.tipo,
     [
-      ('Tipo', x.esCarpeta ? 'Carpeta' : '${x.tipo}${x.extension.isEmpty ? '' : ' (.${x.extension})'}'),
-      ('Ubicación', donde),
-      ('Ruta completa', ruta),
-      ('Unidad', u == null ? x.nombreUnidad : u.nombre),
-      if (!x.esCarpeta) ('Tamaño', _bytes(x.tamano)),
-      if (x.fecha > 0) (x.esCarpeta ? 'Fecha de la carpeta' : 'Fecha del archivo', fechaLegible(x.fecha)),
-      if (x.duracion > 0) ('Duración', duracionLegible(x.duracion)),
+      (tr('Tipo'), x.esCarpeta ? tr('Carpeta') : '${x.tipo}${x.extension.isEmpty ? '' : ' (.${x.extension})'}'),
+      (tr('Ubicación'), donde),
+      (tr('Ruta completa'), ruta),
+      (tr('Unidad'), u == null ? x.nombreUnidad : u.nombre),
+      if (!x.esCarpeta) (tr('Tamaño'), _bytes(x.tamano)),
+      if (x.fecha > 0) (x.esCarpeta ? tr('Fecha de la carpeta') : tr('Fecha del archivo'), fechaLegible(x.fecha)),
+      if (x.duracion > 0) (tr('Duración'), duracionLegible(x.duracion)),
       if (x.nombresAlternativos.isNotEmpty)
-        ('Nombres alternativos', x.nombresAlternativos.split('; ').where((n) => n.isNotEmpty).join('\n')),
-      if (x.comentario.isNotEmpty) ('Comentario', x.comentario),
+        (tr('Nombres alternativos'), x.nombresAlternativos.split('; ').where((n) => n.isNotEmpty).join('\n')),
+      if (x.comentario.isNotEmpty) (tr('Comentario'), x.comentario),
       ...datosMultimedia(x.multimedia),
-      if (u != null) ('Unidad añadida al catálogo', u.catalogada.isEmpty ? _sinFecha : fechaIsoLegible(u.catalogada)),
-      if (u != null) ('Unidad actualizada', u.modificada.isEmpty ? _sinFecha : fechaIsoLegible(u.modificada)),
+      if (u != null)
+        (tr('Unidad añadida al catálogo'), u.catalogada.isEmpty ? _sinFecha : fechaIsoLegible(u.catalogada)),
+      if (u != null) (tr('Unidad actualizada'), u.modificada.isEmpty ? _sinFecha : fechaIsoLegible(u.modificada)),
     ],
     colorIcono: colorIcono(context, x),
     caratula: x.multimedia.idMusicBrainz.isEmpty
@@ -238,13 +256,13 @@ Future<void> mostrarPropiedadesEntrada(BuildContext context, EstadoApp e, Entrad
             builder: (context, s) {
               final t = s.data;
               final texto = s.hasError
-                  ? 'No se ha podido calcular'
+                  ? tr('No se ha podido calcular')
                   : t == null
-                  ? 'Calculando…'
+                  ? tr('Calculando…')
                   : '${cuenta(t.carpetas, 'carpeta', 'carpetas')}, ${cuenta(t.archivos, 'archivo', 'archivos')}\n'
                         '${_bytes(t.bytes)}'
-                        '${t.reciente > 0 ? '\nArchivo más reciente: ${fechaLegible(t.reciente)}' : ''}';
-              return _fila(context, 'Contenido', texto);
+                        '${t.reciente > 0 ? tr('\nArchivo más reciente: {reciente}', {'reciente': fechaLegible(t.reciente)}) : ''}';
+              return _fila(context, tr('Contenido'), texto);
             },
           ),
         EditorMarcas(estado: e, entrada: x.id),
@@ -273,7 +291,7 @@ Widget _fila(BuildContext context, String etiqueta, Object valor, {double anchoE
           ),
           Expanded(
             child: valor is Future<String>
-                ? FutureBuilder<String>(future: valor, builder: (_, f) => Text(f.data ?? 'Comprobando…'))
+                ? FutureBuilder<String>(future: valor, builder: (_, f) => Text(f.data ?? tr('Comprobando…')))
                 : Text('$valor'),
           ),
         ],
@@ -337,7 +355,7 @@ Future<void> _dialogo(
                 child: BotonExportarDisco(estado: exportar.e, discos: () => [exportar.disco]),
               ),
             SelectionContainer.disabled(
-              child: FilledButton(autofocus: true, onPressed: () => Navigator.pop(d), child: const Text('Cerrar')),
+              child: FilledButton(autofocus: true, onPressed: () => Navigator.pop(d), child: Text(tr('Cerrar'))),
             ),
           ],
         ),
@@ -451,7 +469,7 @@ class ContenidoPropiedades extends StatelessWidget {
                               child: OutlinedButton.icon(
                                 onPressed: alGuardarCaratula,
                                 icon: const Icono(Icons.download_outlined, size: 18),
-                                label: const Text('Guardar carátula…'),
+                                label: Text(tr('Guardar carátula…')),
                               ),
                             ),
                           ),
@@ -538,16 +556,16 @@ class _Portada extends StatelessWidget {
 List<String> lineasMultimedia(Multimedia m) => [for (final (k, v) in datosMultimedia(m)) '$k: $v'];
 
 List<(String, String)> datosMultimedia(Multimedia m) => [
-  if (m.titulo.isNotEmpty) ('Título', m.titulo),
-  if (m.artista.isNotEmpty) ('Artista', m.artista),
-  if (m.album.isNotEmpty) ('Álbum', m.album),
-  if (m.anio.isNotEmpty) ('Año', m.anio),
-  if (m.genero.isNotEmpty) ('Género', m.genero),
-  if (m.resolucion.isNotEmpty) ('Resolución', m.resolucion),
-  if (m.codecVideo.isNotEmpty) ('Vídeo', m.codecVideo),
+  if (m.titulo.isNotEmpty) (tr('Título'), m.titulo),
+  if (m.artista.isNotEmpty) (tr('Artista'), m.artista),
+  if (m.album.isNotEmpty) (tr('Álbum'), m.album),
+  if (m.anio.isNotEmpty) (tr('Año'), m.anio),
+  if (m.genero.isNotEmpty) (tr('Género'), m.genero),
+  if (m.resolucion.isNotEmpty) (tr('Resolución'), m.resolucion),
+  if (m.codecVideo.isNotEmpty) (tr('Vídeo'), m.codecVideo),
   if (m.codecAudio.isNotEmpty)
-    ('Audio', [m.codecAudio, m.canalesLegible, m.frecuenciaLegible].where((t) => t.isNotEmpty).join(' · ')),
-  if (m.bitrate > 0) ('Bitrate', m.bitrateLegible),
+    (tr('Audio'), [m.codecAudio, m.canalesLegible, m.frecuenciaLegible].where((t) => t.isNotEmpty).join(' · ')),
+  if (m.bitrate > 0) (tr('Bitrate'), m.bitrateLegible),
 ];
 
 /// El préstamo sin devolver de la unidad (null si no está prestada o no se puede saber ahora).

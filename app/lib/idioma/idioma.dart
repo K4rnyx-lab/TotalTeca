@@ -1,0 +1,84 @@
+// TotalTeca 2026 – idioma del programa (castellano o inglés de Estados Unidos).
+//
+// Cada texto se escribe en castellano dentro de [tr], y su traducción está en la tabla [textosIngles]
+// (lib/idioma/en.dart), con el texto en castellano como clave. Los datos que cambian van entre llaves:
+// tr('Se han reparado {n} nombres', {'n': miles(n)}).
+//
+// Decisiones del usuario (19/12/2026): inglés de Estados Unidos; fechas y números según el idioma (en inglés
+// 12/19/2026 y 1,234.5 MB); las carpetas que crea el programa no cambian de nombre; en el primer arranque sale
+// marcado el idioma de Windows.
+import 'dart:io';
+
+import 'en.dart';
+
+/// Idiomas del programa.
+enum Idioma {
+  es('Castellano', 'es', 'ES'),
+  en('English', 'en', 'US');
+
+  const Idioma(this.nombre, this.codigo, this.pais);
+
+  /// Nombre en su propio idioma (así sale en los menús, sea cual sea el idioma elegido).
+  final String nombre;
+  final String codigo, pais;
+}
+
+Idioma _actual = Idioma.es;
+
+/// Idioma en uso.
+Idioma get idiomaActual => _actual;
+
+/// Cambia el idioma de los textos (la ventana se redibuja aparte: ver EstadoApp.cambiarIdioma).
+set idiomaActual(Idioma i) => _actual = i;
+
+bool get enIngles => _actual == Idioma.en;
+
+/// Textos sin traducción que se han pedido con el programa en inglés (para las pruebas).
+final Set<String> textosSinTraducir = {};
+
+/// Texto en el idioma elegido. [es] es el texto en castellano (y la clave de la traducción); los datos de
+/// [datos] sustituyen a {nombre} en el texto ya traducido.
+String tr(String es, [Map<String, Object?> datos = const {}]) {
+  var t = es;
+  if (_actual == Idioma.en) {
+    final en = textosIngles[es];
+    if (en == null) {
+      textosSinTraducir.add(es);
+    } else {
+      t = en;
+    }
+  }
+  if (datos.isEmpty) return t;
+  return t.replaceAllMapped(_hueco, (m) {
+    final k = m.group(1)!;
+    return datos.containsKey(k) ? '${datos[k]}' : m.group(0)!;
+  });
+}
+
+final _hueco = RegExp(r'\{(\w+)\}');
+
+/// Idioma de Windows (o del sistema): el que sale marcado en el primer arranque.
+Idioma idiomaDelSistema() {
+  final l = Platform.localeName.toLowerCase();
+  return l.startsWith('en') ? Idioma.en : Idioma.es;
+}
+
+/// Valor que depende del idioma (listas de columnas, tipos de archivo…): se crea una vez por idioma y se
+/// rehace al cambiarlo.
+class PorIdioma<T> {
+  PorIdioma(this._crear);
+  final T Function() _crear;
+  T? _valor;
+  Idioma? _de;
+
+  T get valor {
+    if (_de != _actual) {
+      _valor = _crear();
+      _de = _actual;
+    }
+    return _valor as T;
+  }
+}
+
+/// Un nombre entre comillas, como se escriben en cada idioma: «Fotos» / “Fotos”.
+String comillas(Object? texto) => enIngles ? '“$texto”' : '«$texto»';

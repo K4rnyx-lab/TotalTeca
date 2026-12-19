@@ -1,5 +1,6 @@
 // Revisión de que nada se salga de la pantalla: abre cada pantalla con ventanas pequeñas
-// (800×600 y 1024×600) y muchos elementos, y falla si algo se desborda.
+// (800×600 y 1024×600) y muchos elementos, en castellano y en inglés, y falla si algo se desborda.
+// En inglés, también falla si sale algún texto en castellano (sin traducir).
 //   TOTALTECA_LIB=../build/libtotalteca.so flutter test test/pantallas_pequenas_test.dart
 import 'dart:async';
 import 'dart:io';
@@ -9,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:totalteca/estado.dart';
+import 'package:totalteca/idioma/idioma.dart';
+import 'package:totalteca/util/ayuda_raton.dart';
 import 'package:totalteca/pantallas/rapida.dart';
 import 'package:totalteca/main.dart';
 import 'package:totalteca/pantallas/marcas.dart';
@@ -20,6 +23,53 @@ import 'package:totalteca/util/conectadas.dart';
 import 'fuentes_prueba.dart';
 
 const tamanos = [Size(800, 600), Size(1024, 600)];
+
+/// Trozos de los datos de prueba (nombres de unidades, carpetas…): no cuentan como textos sin traducir.
+const _datosDePrueba = [
+  'Beyoncé', // ejemplo de búsqueda sin tildes en inglés
+  'nombre largo',
+  'Disco de copia',
+  'Etiqueta de prueba',
+  'Catálogo de prueba',
+  'Otro catálogo',
+  'Catálogo ',
+  'Unidad con un nombre',
+  'Usuarios',
+  'archivo de prueba',
+  'Una canción',
+  'Álbum',
+  'Artista',
+  'número',
+];
+
+final _palabrasCastellano = RegExp(
+  r'[áéíóúñ¿¡]|\b(de|del|la|las|los|el|en|con|para|que|una|sin|por|y|o|al|se|su|sus|lo|es|está|hay|no hay)\b',
+  // Solo en minúsculas: «Ctrl+Y», «Ctrl+O» no son palabras en castellano.
+);
+
+/// Textos de la pantalla que parecen estar en castellano (con el programa en inglés).
+List<String> textosEnCastellano(WidgetTester tester) {
+  final r = <String>{};
+  void mirar(String? t) {
+    if (t == null || t.trim().isEmpty) return;
+    for (final linea in t.split('\n')) {
+      if (_datosDePrueba.any(linea.contains)) continue;
+      if (_palabrasCastellano.hasMatch(linea)) r.add(linea);
+    }
+  }
+
+  for (final w in tester.allWidgets) {
+    if (w is Text) mirar(w.data ?? w.textSpan?.toPlainText());
+    if (w is RichText) mirar(w.text.toPlainText());
+    if (w is Tooltip) mirar(w.message);
+    if (w is AyudaRaton) mirar(w.mensajeDe?.call() ?? w.mensaje);
+    if (w is TextField) {
+      mirar(w.decoration?.hintText);
+      mirar(w.decoration?.labelText);
+    }
+  }
+  return [...r, for (final t in textosSinTraducir) 'sin traducir: $t'];
+}
 
 List<UnidadConectada> conectadasDePrueba() => [
   for (var i = 0; i < 14; i++)
@@ -76,7 +126,10 @@ void main() {
     datos.deleteSync(recursive: true);
   });
 
-  Future<EstadoApp> montar(WidgetTester tester, Size tam, {double escala = 1.0}) async {
+  Future<EstadoApp> montar(WidgetTester tester, Size tam, {double escala = 1.0, Idioma idioma = Idioma.es}) async {
+    idiomaActual = idioma;
+    textosSinTraducir.clear();
+    addTearDown(() => idiomaActual = Idioma.es);
     // Como en Windows (en las pruebas, por defecto, Flutter se comporta como en Android).
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     tester.view.physicalSize = tam;
@@ -88,6 +141,7 @@ void main() {
     FlutterError.onError = (d) => errores.add(d.toString().split('\n').take(40).join('\n'));
     final a = Ajustes.enMemoria()
       ..abrirUltimos = false
+      ..idioma = idioma
       ..escalaTexto = escala
       ..recientes = [for (var i = 0; i < 40; i++) 'C:\\Usuarios\\Alguien\\Documentos\\Catálogos\\Catálogo $i.tteca'];
     final e = EstadoApp(a);
@@ -114,6 +168,12 @@ void main() {
       problemas.add('[$donde] $x');
     }
     errores.clear();
+    if (enIngles) {
+      for (final t in textosEnCastellano(tester)) {
+        problemas.add('[$donde] en castellano: «$t»');
+      }
+      textosSinTraducir.clear();
+    }
   }
 
   Future<void> terminar(WidgetTester tester) async {
@@ -124,141 +184,143 @@ void main() {
     expect(problemas, isEmpty);
   }
 
-  for (final tam in tamanos) {
-    for (final escala in [1.0, 1.3]) {
-      final nombre = '${tam.width.toInt()}×${tam.height.toInt()} texto $escala';
-      testWidgets('Inicio sin catálogo, $nombre', (tester) async {
-        final e = await montar(tester, tam, escala: escala);
-        await revisar(tester, 'Inicio');
-        e.cerrarTodos();
-        await terminar(tester);
-      });
+  for (final idioma in Idioma.values) {
+    for (final tam in tamanos) {
+      for (final escala in [1.0, 1.3]) {
+        final nombre = '${tam.width.toInt()}×${tam.height.toInt()} texto $escala ${idioma.name}';
+        testWidgets('Inicio sin catálogo, $nombre', (tester) async {
+          final e = await montar(tester, tam, escala: escala, idioma: idioma);
+          await revisar(tester, 'Inicio');
+          e.cerrarTodos();
+          await terminar(tester);
+        });
 
-      testWidgets('módulos con catálogo, $nombre', (tester) async {
-        final e = await montar(tester, tam, escala: escala);
-        await tester.runAsync(() => e.abrir(catalogo));
-        await revisar(tester, 'Catálogo');
-        e.verInicio();
-        await revisar(tester, 'Inicio con catálogo');
-        for (final m in Modulo.values) {
-          e.cambiarModulo(m);
+        testWidgets('módulos con catálogo, $nombre', (tester) async {
+          final e = await montar(tester, tam, escala: escala, idioma: idioma);
+          await tester.runAsync(() => e.abrir(catalogo));
+          await revisar(tester, 'Catálogo');
+          e.verInicio();
+          await revisar(tester, 'Inicio con catálogo');
+          for (final m in Modulo.values) {
+            e.cambiarModulo(m);
+            await tester.pump();
+            for (var i = 0; i < 20 && (i < 2 || e.tarea != null); i++) {
+              await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+              await tester.pump();
+            }
+            await revisar(tester, m.name);
+          }
+          e.cerrarTodos();
+          await terminar(tester);
+        });
+
+        testWidgets('sesión rápida, $nombre', (tester) async {
+          final e = await montar(tester, tam, escala: escala, idioma: idioma);
+          BuildContext ctx() => tester.element(find.byType(Scaffold).first);
+          await tester.runAsync(() => consultarCatalogos(ctx(), e, [catalogo]));
+          await revisar(tester, 'Consulta');
+          await tester.runAsync(() => e.abrirRapida());
+          e.avisarRapida(tr('La sesión rápida no se guarda. Para conservar algo, usa «Pasar a un catálogo…».'));
+          await revisar(tester, 'Sesión rápida con aviso');
+          for (final m in Modulo.values) {
+            e.cambiarModulo(m);
+            await tester.pump();
+            for (var i = 0; i < 20 && (i < 2 || e.tarea != null); i++) {
+              await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+              await tester.pump();
+            }
+            await revisar(tester, 'rápida ${m.name}');
+          }
+          e.verCatalogo();
+          e.verInicio();
+          await revisar(tester, 'Inicio con sesión rápida');
+          e.verCatalogo();
           await tester.pump();
-          for (var i = 0; i < 20 && (i < 2 || e.tarea != null); i++) {
-            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+          // Las ventanas de las acciones rápidas.
+          for (final (donde, abrir) in <(String, void Function())>[
+            ('Consulta rápida', () => consultaRapida(ctx(), e)),
+            ('Leer unidades', () => leerVariasRapido(ctx(), e, discos: false)),
+            ('Pasar a un catálogo', () => pasarACatalogo(ctx(), e)),
+            ('Cerrar sesión rápida', () => cerrarRapida(ctx(), e)),
+          ]) {
+            abrir();
+            await revisar(tester, donde);
+            Navigator.of(ctx()).pop();
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 400));
+          }
+          e.cerrarTodos();
+          await terminar(tester);
+        });
+
+        testWidgets('casos con muchos elementos, $nombre', (tester) async {
+          final e = await montar(tester, tam, escala: escala, idioma: idioma);
+          final otros = trabajo.listSync().whereType<File>().map((f) => f.path).where((x) => x != catalogo).toList();
+          for (final r in [...otros, catalogo]) {
+            await tester.runAsync(() => e.abrir(r));
+          }
+          // Todo desplegado y una unidad elegida (lista de su contenido y ficha).
+          for (final s in e.sesiones) {
+            s.desplegados.addAll(['r', for (final g in s.grupos) s.rutaGrupo(g.id)]);
+          }
+          final u = e.unidades.first;
+          e.seleccionar(NodoUnidad(u.id));
+          await revisar(tester, 'árbol desplegado');
+          // Muchos avisos de unidades conectadas a la vez.
+          e.conectadas.alCambiar!(e.conectadas.lista, {});
+          await revisar(tester, 'avisos de unidades');
+          e.verInicio();
+          await revisar(tester, 'Inicio con varios catálogos y avisos');
+          e.conectadas.alCambiar!(const [], {for (final x in e.conectadas.lista) x.raiz});
+          // Resultados de búsqueda.
+          e.cambiarModulo(Modulo.buscar);
+          e.resultados = await tester.runAsync(() => e.catalogo!.buscar('archivo'));
+          await revisar(tester, 'resultados de búsqueda');
+          // Resultados de duplicados.
+          e.cambiarModulo(Modulo.duplicados);
+          await tester.pump();
+          await tester.tap(find.text(tr('Buscar duplicados')).last);
+          for (var i = 0; i < 10 && e.tarea != null; i++) {
+            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
             await tester.pump();
           }
-          await revisar(tester, m.name);
-        }
-        e.cerrarTodos();
-        await terminar(tester);
-      });
-
-      testWidgets('sesión rápida, $nombre', (tester) async {
-        final e = await montar(tester, tam, escala: escala);
-        BuildContext ctx() => tester.element(find.byType(Scaffold).first);
-        await tester.runAsync(() => consultarCatalogos(ctx(), e, [catalogo]));
-        await revisar(tester, 'Consulta');
-        await tester.runAsync(() => e.abrirRapida());
-        e.avisarRapida('La sesión rápida no se guarda. Para conservar algo, usa «Pasar a un catálogo…».');
-        await revisar(tester, 'Sesión rápida con aviso');
-        for (final m in Modulo.values) {
-          e.cambiarModulo(m);
+          await revisar(tester, 'resultados de duplicados');
+          // Cuadros de diálogo con muchos datos.
+          e.cambiarModulo(Modulo.catalogo);
           await tester.pump();
-          for (var i = 0; i < 20 && (i < 2 || e.tarea != null); i++) {
-            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
-            await tester.pump();
+          final ctx = tester.element(find.byType(Scaffold).first);
+          // Un archivo de audio con carátula (MusicBrainz): carátula fija a la izquierda y datos a la derecha.
+          final carpeta = e.catalogo!.contenido(u.id, null).first;
+          final cancion = e.catalogo!.contenido(u.id, carpeta.id).first;
+          e.catalogo!.ponerMultimedia(
+            cancion.id,
+            'ti=Una canción con un título bastante largo\nar=Artista\nal=Álbum\ny=1999\n'
+            'g=Rock\nv=H.264\na=AAC\nw=1920\nh=1080\nch=2\nhz=44100\nbr=192\nmb=00000000-0000-0000-0000-000000000000',
+          );
+          final cancionLeida = e.catalogo!.contenido(u.id, carpeta.id).firstWhere((x) => x.id == cancion.id);
+          for (final (nombre, abrir) in [
+            ('Propiedades de unidad', () => mostrarPropiedadesNodo(ctx, e, NodoUnidad(u.id))),
+            ('Propiedades de grupo', () => mostrarPropiedadesNodo(ctx, e, NodoGrupo(e.grupos.first.id))),
+            ('Propiedades de audio con carátula', () => mostrarPropiedadesEntrada(ctx, e, cancionLeida)),
+            ('Mover grupo', () => moverGrupo(ctx, e, e.grupos.last)),
+            ('Mover unidad', () => moverUnidad(ctx, e, u)),
+            ('Eliminar unidad', () => eliminarNodo(ctx, e, NodoUnidad(u.id))),
+            ('Etiquetas', () => gestionarEtiquetas(ctx, e)),
+          ]) {
+            unawaited(abrir());
+            for (var i = 0; i < 4; i++) {
+              await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+              await tester.pump();
+            }
+            expect(find.byType(AlertDialog), findsOneWidget, reason: nombre);
+            await revisar(tester, nombre);
+            Navigator.of(tester.element(find.byType(AlertDialog))).pop();
+            await tester.pumpAndSettle();
           }
-          await revisar(tester, 'rápida ${m.name}');
-        }
-        e.verCatalogo();
-        e.verInicio();
-        await revisar(tester, 'Inicio con sesión rápida');
-        e.verCatalogo();
-        await tester.pump();
-        // Las ventanas de las acciones rápidas.
-        for (final (donde, abrir) in <(String, void Function())>[
-          ('Consulta rápida', () => consultaRapida(ctx(), e)),
-          ('Leer unidades', () => leerVariasRapido(ctx(), e, discos: false)),
-          ('Pasar a un catálogo', () => pasarACatalogo(ctx(), e)),
-          ('Cerrar sesión rápida', () => cerrarRapida(ctx(), e)),
-        ]) {
-          abrir();
-          await revisar(tester, donde);
-          Navigator.of(ctx()).pop();
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 400));
-        }
-        e.cerrarTodos();
-        await terminar(tester);
-      });
-
-      testWidgets('casos con muchos elementos, $nombre', (tester) async {
-        final e = await montar(tester, tam, escala: escala);
-        final otros = trabajo.listSync().whereType<File>().map((f) => f.path).where((x) => x != catalogo).toList();
-        for (final r in [...otros, catalogo]) {
-          await tester.runAsync(() => e.abrir(r));
-        }
-        // Todo desplegado y una unidad elegida (lista de su contenido y ficha).
-        for (final s in e.sesiones) {
-          s.desplegados.addAll(['r', for (final g in s.grupos) s.rutaGrupo(g.id)]);
-        }
-        final u = e.unidades.first;
-        e.seleccionar(NodoUnidad(u.id));
-        await revisar(tester, 'árbol desplegado');
-        // Muchos avisos de unidades conectadas a la vez.
-        e.conectadas.alCambiar!(e.conectadas.lista, {});
-        await revisar(tester, 'avisos de unidades');
-        e.verInicio();
-        await revisar(tester, 'Inicio con varios catálogos y avisos');
-        e.conectadas.alCambiar!(const [], {for (final x in e.conectadas.lista) x.raiz});
-        // Resultados de búsqueda.
-        e.cambiarModulo(Modulo.buscar);
-        e.resultados = await tester.runAsync(() => e.catalogo!.buscar('archivo'));
-        await revisar(tester, 'resultados de búsqueda');
-        // Resultados de duplicados.
-        e.cambiarModulo(Modulo.duplicados);
-        await tester.pump();
-        await tester.tap(find.text('Buscar duplicados').last);
-        for (var i = 0; i < 10 && e.tarea != null; i++) {
-          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
-          await tester.pump();
-        }
-        await revisar(tester, 'resultados de duplicados');
-        // Cuadros de diálogo con muchos datos.
-        e.cambiarModulo(Modulo.catalogo);
-        await tester.pump();
-        final ctx = tester.element(find.byType(Scaffold).first);
-        // Un archivo de audio con carátula (MusicBrainz): carátula fija a la izquierda y datos a la derecha.
-        final carpeta = e.catalogo!.contenido(u.id, null).first;
-        final cancion = e.catalogo!.contenido(u.id, carpeta.id).first;
-        e.catalogo!.ponerMultimedia(
-          cancion.id,
-          'ti=Una canción con un título bastante largo\nar=Artista\nal=Álbum\ny=1999\n'
-          'g=Rock\nv=H.264\na=AAC\nw=1920\nh=1080\nch=2\nhz=44100\nbr=192\nmb=00000000-0000-0000-0000-000000000000',
-        );
-        final cancionLeida = e.catalogo!.contenido(u.id, carpeta.id).firstWhere((x) => x.id == cancion.id);
-        for (final (nombre, abrir) in [
-          ('Propiedades de unidad', () => mostrarPropiedadesNodo(ctx, e, NodoUnidad(u.id))),
-          ('Propiedades de grupo', () => mostrarPropiedadesNodo(ctx, e, NodoGrupo(e.grupos.first.id))),
-          ('Propiedades de audio con carátula', () => mostrarPropiedadesEntrada(ctx, e, cancionLeida)),
-          ('Mover grupo', () => moverGrupo(ctx, e, e.grupos.last)),
-          ('Mover unidad', () => moverUnidad(ctx, e, u)),
-          ('Eliminar unidad', () => eliminarNodo(ctx, e, NodoUnidad(u.id))),
-          ('Etiquetas', () => gestionarEtiquetas(ctx, e)),
-        ]) {
-          unawaited(abrir());
-          for (var i = 0; i < 4; i++) {
-            await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-            await tester.pump();
-          }
-          expect(find.byType(AlertDialog), findsOneWidget, reason: nombre);
-          await revisar(tester, nombre);
-          Navigator.of(tester.element(find.byType(AlertDialog))).pop();
-          await tester.pumpAndSettle();
-        }
-        e.cerrarTodos();
-        await terminar(tester);
-      });
+          e.cerrarTodos();
+          await terminar(tester);
+        });
+      }
     }
   }
 }

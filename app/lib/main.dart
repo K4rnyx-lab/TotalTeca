@@ -3,6 +3,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'estado.dart';
+import 'idioma/idioma.dart';
 import 'nucleo/catalogo.dart';
 import 'pantallas/logo.dart';
 import 'pantallas/ventana.dart';
@@ -12,7 +13,9 @@ void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
   // Si una sesión rápida se quedó atrás (p. ej. se fue la luz), se borra: no deja rastro.
   Catalogo.borrarRapidasViejas();
-  final estado = EstadoApp(Ajustes.cargar());
+  final ajustes = Ajustes.cargar();
+  idiomaActual = ajustes.idioma;
+  final estado = EstadoApp(ajustes);
   runApp(TotalTecaApp(estado: estado, abrirAlEmpezar: args.isNotEmpty ? args.first : null));
 }
 
@@ -28,7 +31,7 @@ ThemeData tema(Brightness brillo) {
     useMaterial3: true,
     visualDensity: VisualDensity.compact,
     // Símbolos que la fuente normal no tiene (★ de la valoración).
-    fontFamilyFallback: const ['Segoe UI Symbol', 'DejaVu Sans'],
+    fontFamilyFallback: ['Segoe UI Symbol', 'DejaVu Sans'],
     tooltipTheme: const TooltipThemeData(waitDuration: Duration(milliseconds: 500)),
     dividerTheme: const DividerThemeData(space: 1, thickness: 1),
   );
@@ -62,8 +65,8 @@ class TotalTecaApp extends StatelessWidget {
       theme: tema(Brightness.light),
       darkTheme: tema(Brightness.dark),
       themeMode: estado.ajustes.tema,
-      locale: const Locale('es', 'ES'),
-      supportedLocales: const [Locale('es', 'ES')],
+      locale: Locale(estado.ajustes.idioma.codigo, estado.ajustes.idioma.pais),
+      supportedLocales: [for (final i in Idioma.values) Locale(i.codigo, i.pais)],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(estado.ajustes.escalaTexto)),

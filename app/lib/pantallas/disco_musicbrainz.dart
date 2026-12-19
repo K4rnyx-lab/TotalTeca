@@ -19,9 +19,10 @@ import 'destino.dart' show grupoConNombre;
 import 'emoji.dart';
 import 'exportar_disco.dart';
 import 'texto_separado.dart';
+import '../idioma/idioma.dart';
 
 /// Grupo que se propone si no se dice otro (como al leer un CD de audio).
-const grupoMusicaMB = 'Música';
+String get grupoMusicaMB => tr('Música');
 
 /// Busca un disco en MusicBrainz y lo añade a [catalogo] (por defecto, el activo) en el grupo [grupo]
 /// (si no se da, «Música», que se crea si no existe). Devuelve el id de la unidad creada (la primera,
@@ -31,7 +32,7 @@ Future<int?> anadirDiscoMusicBrainz(BuildContext context, EstadoApp estado, {Cat
   if (c == null) {
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Abre o crea primero el catálogo en el que quieres añadir el disco.')));
+    ).showSnackBar(SnackBar(content: Text(tr('Abre o crea primero el catálogo en el que quieres añadir el disco.'))));
     return null;
   }
   final e = await mostrarDialogo<EleccionDiscoMB>(
@@ -62,7 +63,10 @@ Future<int?> anadirDiscoMusicBrainz(BuildContext context, EstadoApp estado, {Cat
         SnackBar(
           content: Text(
             e.discos.length == 1
-                ? '«${e.discos.single.nombre}» añadido con ${cuenta(pistas, 'pista', 'pistas')}.'
+                ? tr('«{nombre}» añadido con {x}.', {
+                    'nombre': e.discos.single.nombre,
+                    'x': cuenta(pistas, 'pista', 'pistas'),
+                  })
                 : '${cuenta(e.discos.length, 'disco añadido', 'discos añadidos')} '
                       '(${cuenta(pistas, 'pista', 'pistas')}).',
           ),
@@ -88,7 +92,7 @@ String nombreDiscoMB(String base, DiscoMB d, {String formato = 'CD'}) =>
 
 /// «CD 2» (o «Disco 2» si su formato no es de CD).
 String etiquetaDiscoMB(DiscoMB d, {String formato = 'CD'}) =>
-    '${formato.isEmpty || formato.toUpperCase().contains('CD') ? 'CD' : 'Disco'} ${d.disco}';
+    '${formato.isEmpty || formato.toUpperCase().contains('CD') ? 'CD' : tr('Disco')} ${d.disco}';
 
 /// Crea en [c] una unidad de CD de audio por cada disco, con sus pistas y los datos de MusicBrainz, en el
 /// grupo [grupo] o en uno nuevo llamado [grupoNuevo]. Todo se deshace de una vez (Ctrl+Z); si algo falla,
@@ -99,10 +103,12 @@ Future<List<int>> crearUnidadesMB(
   int? grupo,
   String? grupoNuevo,
 }) async {
-  if (discos.isEmpty) throw 'No hay ningún disco que añadir.';
+  if (discos.isEmpty) throw tr('No hay ningún disco que añadir.');
   final ids = <int>[];
   var hecho = false;
-  final paso = discos.length == 1 ? 'Añadir «${discos.single.nombre}»' : 'Añadir ${discos.length} discos';
+  final paso = discos.length == 1
+      ? tr('Añadir «{nombre}»', {'nombre': discos.single.nombre})
+      : tr('Añadir {length} discos', {'length': discos.length});
   try {
     await c.agrupar(paso, () {
       var g = grupo;
@@ -371,10 +377,12 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                   Expanded(
                     child: Text(
                       paso2
-                          ? (widget.carpeta != null ? '«${_edicion!.nombre}»' : 'Añadir «${_edicion!.nombre}»')
+                          ? (widget.carpeta != null
+                                ? comillas(_edicion!.nombre)
+                                : tr('Añadir «{nombre}»', {'nombre': _edicion!.nombre}))
                           : widget.carpeta != null
-                          ? 'Buscar en MusicBrainz el disco de «${widget.carpeta!.nombre}»'
-                          : 'Buscar disco en MusicBrainz',
+                          ? tr('Buscar en MusicBrainz el disco de «{nombre}»', {'nombre': widget.carpeta!.nombre})
+                          : tr('Buscar disco en MusicBrainz'),
                       style: t.titleLarge,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -392,7 +400,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                 children: [
                   if (paso2 && widget.estado != null && _completa != null && _completa!.discos.isNotEmpty)
                     AyudaRaton(
-                      mensaje: 'Exportar los datos y las pistas (Word, Excel, texto…) o copiarlos todos',
+                      mensaje: tr('Exportar los datos y las pistas (Word, Excel, texto…) o copiarlos todos'),
                       child: BotonExportarDisco(
                         estado: widget.estado!,
                         discos: () => [
@@ -409,53 +417,54 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                           final k = r.discos.indexOf(d);
                           return [
                             etiquetaDiscoMB(d, formato: _formato(r, k)),
-                            if (k >= 0 && k < r.titulos.length && r.titulos[k].isNotEmpty) '«${r.titulos[k]}»',
+                            if (k >= 0 && k < r.titulos.length && r.titulos[k].isNotEmpty) comillas(r.titulos[k]),
                           ].join(' · ');
                         },
                       ),
                     ),
                   if (paso2)
                     AyudaRaton(
-                      mensaje: 'Volver a los resultados de la búsqueda',
+                      mensaje: tr('Volver a los resultados de la búsqueda'),
                       child: TextButton.icon(
                         onPressed: _atras,
                         icon: const Icono(Icons.arrow_back),
-                        label: const Text('Atrás'),
+                        label: Text(tr('Atrás')),
                       ),
                     ),
                   AyudaRaton(
-                    mensaje: widget.carpeta != null ? 'Cerrar (Esc)' : 'Cerrar sin añadir nada (Esc)',
+                    mensaje: widget.carpeta != null ? tr('Cerrar (Esc)') : tr('Cerrar sin añadir nada (Esc)'),
                     child: TextButton(
                       onPressed: () => Navigator.pop(context),
-                      child: Text(widget.carpeta != null ? 'Cerrar' : 'Cancelar'),
+                      child: Text(widget.carpeta != null ? tr('Cerrar') : tr('Cancelar')),
                     ),
                   ),
                   if (!paso2)
                     AyudaRaton(
-                      mensaje: 'Ver las pistas y los discos de la edición elegida (o doble clic en ella)',
+                      mensaje: tr('Ver las pistas y los discos de la edición elegida (o doble clic en ella)'),
                       child: FilledButton.icon(
                         onPressed: _elegida == null ? null : _siguiente,
                         icon: const Icono(Icons.arrow_forward),
-                        label: const Text('Siguiente'),
+                        label: Text(tr('Siguiente')),
                       ),
                     )
                   else if (widget.carpeta != null)
                     AyudaRaton(
-                      mensaje:
-                          'Poner lado a lado las pistas de este disco y los archivos de la carpeta (no cambia nada)',
+                      mensaje: tr(
+                        'Poner lado a lado las pistas de este disco y los archivos de la carpeta (no cambia nada)',
+                      ),
                       child: FilledButton.icon(
                         onPressed: _completa != null && _completa!.discos.isNotEmpty ? _comparar : null,
                         icon: const Icono(Icons.compare_arrows),
-                        label: const Text('Comparar con los archivos de la carpeta'),
+                        label: Text(tr('Comparar con los archivos de la carpeta')),
                       ),
                     )
                   else
                     AyudaRaton(
-                      mensaje: 'Añadir al catálogo el disco con sus pistas y sus datos, sin leerlo del lector',
+                      mensaje: tr('Añadir al catálogo el disco con sus pistas y sus datos, sin leerlo del lector'),
                       child: FilledButton.icon(
                         onPressed: _puedeAnadir ? _anadir : null,
                         icon: const Icono(Icons.add),
-                        label: const Text('Añadir'),
+                        label: Text(tr('Añadir')),
                       ),
                     ),
                 ],
@@ -476,21 +485,33 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     final cabecera = <Widget>[
       Text(
         widget.carpeta != null
-            ? 'Artista y álbum salen del nombre de la carpeta (cámbialos si hace falta y pulsa Buscar)'
-                  '${_anioCarpeta.isEmpty ? '' : '; las ediciones de $_anioCarpeta, el año de la carpeta, van primero'}. '
-                  'Elige la edición y compara sus pistas con '
-                  '${widget.carpeta!.archivos.length == 1 ? 'el archivo' : 'los ${miles(widget.carpeta!.archivos.length)} archivos'} '
-                  'de audio de la carpeta. No se cambia nada.'
-            : 'Para añadir un CD de audio sin tenerlo en el lector: búscalo, elige la edición y se añade con sus '
-                  'pistas, duraciones y datos, como si lo hubieras leído.',
+            ? tr(
+                'Artista y álbum salen del nombre de la carpeta (cámbialos si hace falta y pulsa Buscar)'
+                '{x}. '
+                'Elige la edición y compara sus pistas con '
+                '{x2} '
+                'de audio de la carpeta. No se cambia nada.',
+                {
+                  'x': _anioCarpeta.isEmpty
+                      ? ''
+                      : tr('; las ediciones de {x}, el año de la carpeta, van primero', {'x': _anioCarpeta}),
+                  'x2': widget.carpeta!.archivos.length == 1
+                      ? tr('el archivo')
+                      : tr('los {x} archivos', {'x': miles(widget.carpeta!.archivos.length)}),
+                },
+              )
+            : tr(
+                'Para añadir un CD de audio sin tenerlo en el lector: búscalo, elige la edición y se añade con sus '
+                'pistas, duraciones y datos, como si lo hubieras leído.',
+              ),
       ),
       const SizedBox(height: 10),
       Align(
         alignment: Alignment.centerLeft,
         child: SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: false, icon: Icono(Icons.person_search_outlined), label: Text('Artista y álbum')),
-            ButtonSegment(value: true, icon: Icono(Icons.qr_code_2), label: Text('Código de barras')),
+          segments: [
+            ButtonSegment(value: false, icon: Icono(Icons.person_search_outlined), label: Text(tr('Artista y álbum'))),
+            ButtonSegment(value: true, icon: Icono(Icons.qr_code_2), label: Text(tr('Código de barras'))),
           ],
           selected: {_porCodigo},
           onSelectionChanged: (v) => setState(() => _porCodigo = v.first),
@@ -507,9 +528,9 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                 controller: _codigo,
                 autofocus: true,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Código de barras (EAN o UPC)',
-                  hintText: 'El número que hay bajo las barras, en la parte de atrás',
+                decoration: InputDecoration(
+                  labelText: tr('Código de barras (EAN o UPC)'),
+                  hintText: tr('El número que hay bajo las barras, en la parte de atrás'),
                   isDense: true,
                 ),
                 onChanged: (_) => setState(() {}),
@@ -522,7 +543,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                 key: const ValueKey('artista'),
                 controller: _artista,
                 autofocus: true,
-                decoration: const InputDecoration(labelText: 'Artista', isDense: true),
+                decoration: InputDecoration(labelText: tr('Artista'), isDense: true),
                 onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _buscar(),
               ),
@@ -532,7 +553,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
               child: TextField(
                 key: const ValueKey('album'),
                 controller: _album,
-                decoration: const InputDecoration(labelText: 'Álbum', isDense: true),
+                decoration: InputDecoration(labelText: tr('Álbum'), isDense: true),
                 onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _buscar(),
               ),
@@ -540,11 +561,15 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
           ],
           const SizedBox(width: 8),
           AyudaRaton(
-            mensaje: _porCodigo ? 'Buscar en MusicBrainz las ediciones con este código de barras (Intro)' : 'Buscar en MusicBrainz los discos de este artista y con este título (basta con uno de los dos) (Intro)',
+            mensaje: _porCodigo
+                ? tr('Buscar en MusicBrainz las ediciones con este código de barras (Intro)')
+                : tr(
+                    'Buscar en MusicBrainz los discos de este artista y con este título (basta con uno de los dos) (Intro)',
+                  ),
             child: FilledButton.icon(
               onPressed: _puedeBuscar ? _buscar : null,
               icon: const Icono(Icons.search),
-              label: const Text('Buscar'),
+              label: Text(tr('Buscar')),
             ),
           ),
         ],
@@ -558,10 +583,16 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
       else if (b != null)
         Text(
           b.total > b.ediciones.length
-              ? 'MusicBrainz tiene ${miles(b.total)} ediciones que coinciden; aquí van las '
-                    '${b.ediciones.length} que más se parecen. Si no está la tuya, afina la búsqueda.'
-              : '${cuenta(b.ediciones.length, 'edición encontrada', 'ediciones encontradas')}. '
-                    'Elige la tuya (fíjate en el año, el país y el número de pistas).',
+              ? tr(
+                  'MusicBrainz tiene {total} ediciones que coinciden; aquí van las '
+                  '{length} que más se parecen. Si no está la tuya, afina la búsqueda.',
+                  {'total': miles(b.total), 'length': b.ediciones.length},
+                )
+              : tr(
+                  '{x}. '
+                  'Elige la tuya (fíjate en el año, el país y el número de pistas).',
+                  {'x': cuenta(b.ediciones.length, 'edición encontrada', 'ediciones encontradas')},
+                ),
           style: t.bodySmall,
         ),
       const SizedBox(height: 4),
@@ -605,7 +636,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
       if (e.formato.isNotEmpty) e.formato,
       if (e.pistas > 0) cuenta(e.pistas, 'pista', 'pistas'),
       if (e.sello.isNotEmpty) e.sello,
-      if (e.codigoBarras.isNotEmpty) 'código ${e.codigoBarras}',
+      if (e.codigoBarras.isNotEmpty) tr('código {codigoBarras}', {'codigoBarras': e.codigoBarras}),
     ].join(' · ');
     return Material(
       color: elegida ? cs.secondaryContainer : Colors.transparent,
@@ -649,13 +680,13 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     final ed = _edicion!;
     final r = _completa;
     if (_cargando || r == null) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             CircularProgressIndicator(),
             SizedBox(height: 10),
-            Text('Pidiendo las pistas a MusicBrainz…'),
+            Text(tr('Pidiendo las pistas a MusicBrainz…')),
             AvisoEsperaMB(),
           ],
         ),
@@ -671,7 +702,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
             child: OutlinedButton.icon(
               onPressed: _siguiente,
               icon: const Icono(Icons.refresh),
-              label: const Text('Volver a intentarlo'),
+              label: Text(tr('Volver a intentarlo')),
             ),
           ),
         ],
@@ -679,14 +710,14 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     }
     final primero = r.discos.first;
     final datos = [
-      ('Artista', primero.artista),
-      ('Álbum', primero.titulo),
-      ('Año', primero.anio),
-      ('Género', primero.genero),
-      ('País', primero.pais),
-      ('Formato', ed.formato),
-      ('Sello', ed.sello),
-      ('Código de barras', primero.codigoBarras),
+      (tr('Artista'), primero.artista),
+      (tr('Álbum'), primero.titulo),
+      (tr('Año'), primero.anio),
+      (tr('Género'), primero.genero),
+      (tr('País'), primero.pais),
+      (tr('Formato'), ed.formato),
+      (tr('Sello'), ed.sello),
+      (tr('Código de barras'), primero.codigoBarras),
     ].where((x) => x.$2.isNotEmpty);
     final varios = r.discos.length > 1;
     final marcados = _marcados.toList()..sort();
@@ -740,14 +771,18 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
             const SizedBox(height: 12),
             Text(
               widget.carpeta != null
-                  ? 'Esta edición tiene ${r.discos.length} discos: marca los que hay en la carpeta'
-                  : 'Esta edición tiene ${r.discos.length} discos: marca los que quieres añadir',
+                  ? tr('Esta edición tiene {length} discos: marca los que hay en la carpeta', {
+                      'length': r.discos.length,
+                    })
+                  : tr('Esta edición tiene {length} discos: marca los que quieres añadir', {'length': r.discos.length}),
               style: t.titleSmall,
             ),
             Text(
               widget.carpeta != null
-                  ? 'Se comparan sus pistas con los archivos (en subcarpetas «CD1», «CD2»… o con «1-01» en el nombre).'
-                  : 'Cada uno se añade como una unidad aparte.',
+                  ? tr(
+                      'Se comparan sus pistas con los archivos (en subcarpetas «CD1», «CD2»… o con «1-01» en el nombre).',
+                    )
+                  : tr('Cada uno se añade como una unidad aparte.'),
               style: t.bodySmall,
             ),
             for (var k = 0; k < r.discos.length; k++)
@@ -763,9 +798,9 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                   [
                     etiquetaDiscoMB(r.discos[k], formato: _formato(r, k)),
                     if (_formato(r, k).isNotEmpty && !_formato(r, k).toUpperCase().contains('CD')) _formato(r, k),
-                    if (k < r.titulos.length && r.titulos[k].isNotEmpty) '«${r.titulos[k]}»',
+                    if (k < r.titulos.length && r.titulos[k].isNotEmpty) comillas(r.titulos[k]),
                     r.discos[k].pistas.isEmpty
-                        ? 'sin lista de pistas en MusicBrainz'
+                        ? tr('sin lista de pistas en MusicBrainz')
                         : cuenta(r.discos[k].pistas.length, 'pista', 'pistas'),
                     if (r.discos[k].pistas.isNotEmpty) _duracionTotal(r.discos[k]),
                   ].join(' · '),
@@ -778,8 +813,8 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
               key: const ValueKey('nombre'),
               controller: _nombre,
               decoration: InputDecoration(
-                labelText: 'Nombre de la unidad',
-                helperText: varios ? 'A cada disco se le añade « (CD 1)», « (CD 2)»… detrás.' : null,
+                labelText: tr('Nombre de la unidad'),
+                helperText: varios ? tr('A cada disco se le añade « (CD 1)», « (CD 2)»… detrás.') : null,
                 isDense: true,
               ),
               onChanged: (_) => setState(() {}),
@@ -790,11 +825,14 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
               key: const ValueKey('grupo'),
               initialValue: _grupo,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Grupo', isDense: true),
+              decoration: InputDecoration(labelText: tr('Grupo'), isDense: true),
               items: [
-                const DropdownMenuItem(value: _sinGrupo, child: Text('Sin grupo')),
+                DropdownMenuItem(value: _sinGrupo, child: Text(tr('Sin grupo'))),
                 if (grupoMusicaDe(_grupos) == null)
-                  const DropdownMenuItem(value: _grupoNuevo, child: Text('$grupoMusicaMB (grupo nuevo)')),
+                  DropdownMenuItem(
+                    value: _grupoNuevo,
+                    child: Text(tr('{grupoMusicaMB} (grupo nuevo)', {'grupoMusicaMB': grupoMusicaMB})),
+                  ),
                 for (final (g, nivel) in _gruposEnOrden())
                   DropdownMenuItem(
                     value: g.id,
@@ -803,7 +841,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                       child: Text(g.nombre, overflow: TextOverflow.ellipsis),
                     ),
                   ),
-                const DropdownMenuItem(value: _grupoOtro, child: Text('Grupo nuevo…')),
+                DropdownMenuItem(value: _grupoOtro, child: Text(tr('Grupo nuevo…'))),
               ],
               onChanged: (v) => setState(() => _grupo = v ?? _grupo),
             ),
@@ -813,9 +851,9 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                 key: const ValueKey('nombreGrupo'),
                 controller: _nombreGrupo,
                 autofocus: true,
-                decoration: const InputDecoration(
-                  labelText: 'Nombre del grupo nuevo',
-                  helperText: 'Se crea en el primer nivel del catálogo (si ya hay uno con ese nombre, se usa ese).',
+                decoration: InputDecoration(
+                  labelText: tr('Nombre del grupo nuevo'),
+                  helperText: tr('Se crea en el primer nivel del catálogo (si ya hay uno con ese nombre, se usa ese).'),
                   isDense: true,
                 ),
                 onChanged: (_) => setState(() {}),
@@ -824,7 +862,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
             ],
           ],
           const SizedBox(height: 14),
-          Text('Pistas', style: t.titleSmall),
+          Text(tr('Pistas'), style: t.titleSmall),
           for (final k in marcados) ...[
             if (varios)
               Padding(
@@ -838,17 +876,19 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
               ),
             for (final p in r.discos[k].pistas) _filaPista(p, r.discos[k]),
           ],
-          if (marcados.isEmpty) const Text('Marca al menos un disco.'),
+          if (marcados.isEmpty) Text(tr('Marca al menos un disco.')),
           const SizedBox(height: 10),
           if (sinDuracion && widget.carpeta == null)
             Text(
-              'Algunas pistas no tienen duración en MusicBrainz: se añaden con duración 0.',
+              tr('Algunas pistas no tienen duración en MusicBrainz: se añaden con duración 0.'),
               style: TextStyle(color: cs.error),
             ),
           if (widget.carpeta == null)
             Text(
-              'Se añade sin leer el disco, así que no tiene número de serie: para actualizarlo o compararlo más '
-              'adelante, mete el CD en el lector y elígelo cuando TotalTeca lo pida.',
+              tr(
+                'Se añade sin leer el disco, así que no tiene número de serie: para actualizarlo o compararlo más '
+                'adelante, mete el CD en el lector y elígelo cuando TotalTeca lo pida.',
+              ),
               style: t.bodySmall,
             ),
         ],
@@ -919,14 +959,14 @@ Future<RespuestaDatosMB> verDatosDiscoMB(
 }) async {
   final t = Theme.of(context).textTheme;
   final datos = [
-    ('Artista', d.artista),
-    ('Álbum', d.titulo),
-    ('Año', d.anio),
-    ('Género', d.genero),
-    ('País', d.pais),
-    if (d.discos > 1) ('Disco', '${d.disco} de ${d.discos}'),
-    ('Código de barras', d.codigoBarras),
-    ('Pistas', '${d.pistas.length} (${duracionLegible(d.pistas.fold<int>(0, (t, p) => t + p.ms))})'),
+    (tr('Artista'), d.artista),
+    (tr('Álbum'), d.titulo),
+    (tr('Año'), d.anio),
+    (tr('Género'), d.genero),
+    (tr('País'), d.pais),
+    if (d.discos > 1) (tr('Disco'), tr('{x} de {x2}', {'x': d.disco, 'x2': d.discos})),
+    (tr('Código de barras'), d.codigoBarras),
+    (tr('Pistas'), '${d.pistas.length} (${duracionLegible(d.pistas.fold<int>(0, (t, p) => t + p.ms))})'),
   ].where((x) => x.$2.isNotEmpty);
   final r = await mostrarDialogo<RespuestaDatosMB>(
     context: context,
@@ -968,14 +1008,16 @@ Future<RespuestaDatosMB> verDatosDiscoMB(
                   ],
                 ),
                 const SizedBox(height: 12),
-                Text('Pistas', style: t.titleSmall),
+                Text(tr('Pistas'), style: t.titleSmall),
                 for (final p in d.pistas) _filaPista(p, d),
                 const SizedBox(height: 10),
                 Text(
                   anadir == null
-                      ? 'Datos de MusicBrainz: todavía no se ha añadido nada.'
-                      : 'Datos de MusicBrainz: todavía no se ha añadido nada. Si lo añades, TotalTeca lee el disco '
-                            'y pone estos datos en sus pistas.',
+                      ? tr('Datos de MusicBrainz: todavía no se ha añadido nada.')
+                      : tr(
+                          'Datos de MusicBrainz: todavía no se ha añadido nada. Si lo añades, TotalTeca lee el disco '
+                          'y pone estos datos en sus pistas.',
+                        ),
                   style: t.bodySmall,
                 ),
               ],
@@ -986,21 +1028,21 @@ Future<RespuestaDatosMB> verDatosDiscoMB(
       actions: [
         if (estado != null)
           AyudaRaton(
-            mensaje: 'Exportar los datos y las pistas (Word, Excel, texto…) o copiarlos todos',
+            mensaje: tr('Exportar los datos y las pistas (Word, Excel, texto…) o copiarlos todos'),
             child: BotonExportarDisco(estado: estado, discos: () => [d]),
           ),
         if (otraEdicion)
           AyudaRaton(
-            mensaje: 'Volver a la lista de ediciones de este disco',
+            mensaje: tr('Volver a la lista de ediciones de este disco'),
             child: TextButton.icon(
               onPressed: () => Navigator.pop(dc, RespuestaDatosMB.otraEdicion),
               icon: const Icono(Icons.arrow_back),
-              label: const Text('Otra edición'),
+              label: Text(tr('Otra edición')),
             ),
           ),
         TextButton(
           onPressed: () => Navigator.pop(dc, RespuestaDatosMB.noAnadir),
-          child: Text(anadir == null ? 'Cerrar' : 'No añadirlo'),
+          child: Text(anadir == null ? tr('Cerrar') : tr('No añadirlo')),
         ),
         if (anadir != null)
           FilledButton.icon(
@@ -1044,7 +1086,7 @@ class AvisoEsperaMB extends StatelessWidget {
         : Padding(
             padding: const EdgeInsets.only(top: 2, bottom: 4),
             child: Text(
-              '$texto Puedes cerrar la ventana si no quieres esperar.',
+              tr('{texto} Puedes cerrar la ventana si no quieres esperar.', {'texto': texto}),
               key: const ValueKey('espera-mb'),
               style: Theme.of(context).textTheme.bodySmall,
             ),

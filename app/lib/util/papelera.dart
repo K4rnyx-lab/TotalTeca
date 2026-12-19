@@ -1,6 +1,8 @@
 // TotalTeca 2026 – enviar un archivo a la papelera (se puede recuperar desde ella).
 import 'dart:io';
 
+import '../idioma/idioma.dart';
+
 /// Envía [ruta] a la papelera de Windows (o del escritorio en Linux). Lanza un error si no se puede.
 Future<void> enviarAPapelera(String ruta) async {
   final ProcessResult r;
@@ -21,6 +23,6 @@ Future<void> enviarAPapelera(String ruta) async {
     r = await Process.run('gio', ['trash', ruta]);
   }
   if (r.exitCode != 0 || File(ruta).existsSync()) {
-    throw 'No se pudo enviar «$ruta» a la papelera. ${r.stderr}'.trim();
+    throw tr('No se pudo enviar «{ruta}» a la papelera. {stderr}', {'ruta': ruta, 'stderr': r.stderr}).trim();
   }
 }

@@ -3,6 +3,7 @@
 // los archivos ni el catálogo.
 import 'formato.dart';
 import 'musicbrainz.dart';
+import '../idioma/idioma.dart';
 
 /// Extensiones de archivos de audio.
 const extensionesAudio = {
@@ -220,14 +221,14 @@ List<FilaComparacion> compararConArchivos(List<DiscoMB> discos, List<ArchivoAudi
   final filas = <FilaComparacion>[];
   for (final (d, p, a) in pares) {
     if (a == null) {
-      filas.add(FilaComparacion(estado: Coincidencia.falta, pista: p, disco: d, aviso: 'no hay archivo'));
+      filas.add(FilaComparacion(estado: Coincidencia.falta, pista: p, disco: d, aviso: tr('no hay archivo')));
       continue;
     }
     final avisos = <String>[];
-    if (parecido(p.titulo, a.tituloParaComparar) < 0.6) avisos.add('nombre distinto');
+    if (parecido(p.titulo, a.tituloParaComparar) < 0.6) avisos.add(tr('nombre distinto'));
     if (p.ms > 0 && a.ms > 0 && (p.ms - a.ms).abs() > margenDuracionMs) {
       final dif = ((a.ms - p.ms).abs() / 1000).round();
-      avisos.add(a.ms > p.ms ? 'dura $dif s más' : 'dura $dif s menos');
+      avisos.add(a.ms > p.ms ? tr('dura {dif} s más', {'dif': dif}) : tr('dura {dif} s menos', {'dif': dif}));
     }
     filas.add(
       FilaComparacion(
@@ -240,7 +241,7 @@ List<FilaComparacion> compararConArchivos(List<DiscoMB> discos, List<ArchivoAudi
     );
   }
   for (final a in libres) {
-    filas.add(FilaComparacion(estado: Coincidencia.sobra, archivo: a, aviso: 'no está en el disco'));
+    filas.add(FilaComparacion(estado: Coincidencia.sobra, archivo: a, aviso: tr('no está en el disco')));
   }
   return filas;
 }
@@ -250,8 +251,9 @@ String resumenComparacion(List<FilaComparacion> filas) {
   int n(Coincidencia c) => filas.where((f) => f.estado == c).length;
   final pistas = filas.where((f) => f.pista != null).length;
   return [
-    '${n(Coincidencia.coincide)} de ${cuenta(pistas, 'pista', 'pistas')} '
-        '${n(Coincidencia.coincide) == 1 ? 'coincide' : 'coinciden'}',
+    n(Coincidencia.coincide) == 1
+        ? tr('{x} de {x2} coincide', {'x': n(Coincidencia.coincide), 'x2': cuenta(pistas, 'pista', 'pistas')})
+        : tr('{x} de {x2} coinciden', {'x': n(Coincidencia.coincide), 'x2': cuenta(pistas, 'pista', 'pistas')}),
     if (n(Coincidencia.distinto) > 0) cuenta(n(Coincidencia.distinto), 'distinta', 'distintas'),
     if (n(Coincidencia.falta) > 0) cuenta(n(Coincidencia.falta), 'sin archivo', 'sin archivo'),
     if (n(Coincidencia.sobra) > 0) cuenta(n(Coincidencia.sobra), 'archivo de más', 'archivos de más'),

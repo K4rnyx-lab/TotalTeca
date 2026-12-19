@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'casilla_menu.dart';
 import 'menus.dart';
+import '../idioma/idioma.dart';
 
 Future<void> menuColumnas(
   BuildContext context,
@@ -26,7 +27,7 @@ Future<void> menuColumnas(
         enabled: false,
         height: 28,
         child: Text(
-          'Columnas',
+          tr('Columnas'),
           style: TextStyle(fontWeight: FontWeight.w600, color: cs.primary),
         ),
       ),
@@ -42,9 +43,9 @@ Future<void> menuColumnas(
           child: Text(titulo),
         ),
       const PopupMenuDivider(height: 7),
-      const PopupMenuItem(value: 1, height: 30, child: Text('Ajustar las columnas a lo escrito')),
-      const PopupMenuItem(value: 2, height: 30, child: Text('Anchos iniciales')),
-      const PopupMenuItem(value: 3, height: 30, child: Text('Mostrar todas las columnas')),
+      PopupMenuItem(value: 1, height: 30, child: Text(tr('Ajustar las columnas a lo escrito'))),
+      PopupMenuItem(value: 2, height: 30, child: Text(tr('Anchos iniciales'))),
+      PopupMenuItem(value: 3, height: 30, child: Text(tr('Mostrar todas las columnas'))),
     ],
   );
   if (r == 1) alAjustarTodas();

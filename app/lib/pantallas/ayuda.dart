@@ -13,6 +13,7 @@ import 'divisor.dart';
 import 'pelicula_tmdb.dart' show LogoTmdb;
 import 'emoji.dart';
 import 'texto_separado.dart';
+import '../idioma/idioma.dart';
 
 List<TemaAyuda>? _temas;
 
@@ -116,12 +117,12 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
               decoration: InputDecoration(
                 isDense: true,
                 prefixIcon: const Icono(Icons.search),
-                hintText: 'Buscar en la ayuda',
+                hintText: tr('Buscar en la ayuda'),
                 border: const OutlineInputBorder(),
                 suffixIcon: _busqueda.text.isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'Limpiar',
+                        tooltip: tr('Limpiar'),
                         icon: const Icono(Icons.close),
                         onPressed: () => setState(() {
                           _busqueda.clear();
@@ -147,7 +148,7 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                     ],
                   )
                 : _resultados!.isEmpty
-                ? const Padding(padding: EdgeInsets.all(16), child: Text('No se ha encontrado nada.'))
+                ? Padding(padding: EdgeInsets.all(16), child: Text(tr('No se ha encontrado nada.')))
                 : ListView(
                     children: [
                       for (final r in _resultados!)
@@ -180,7 +181,7 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'Atrás',
+                      tooltip: tr('Atrás'),
                       color: cs.onPrimary,
                       disabledColor: cs.onPrimary.withValues(alpha: 0.35),
                       icon: const Icono(Icons.arrow_back),
@@ -191,7 +192,7 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Ayuda de $nombrePrograma',
+                        tr('Ayuda de {nombrePrograma}', {'nombrePrograma': nombrePrograma}),
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: cs.onPrimary, fontSize: 16, fontWeight: FontWeight.w500),
                       ),
@@ -204,10 +205,10 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                           ver();
                         },
                         icon: const Icono(Icons.tour_outlined, size: 18),
-                        label: const Text('Ver el tutorial'),
+                        label: Text(tr('Ver el tutorial')),
                       ),
                     IconButton(
-                      tooltip: 'Cerrar (Esc)',
+                      tooltip: tr('Cerrar (Esc)'),
                       color: cs.onPrimary,
                       icon: const Icono(Icons.close),
                       onPressed: () => Navigator.pop(context),
@@ -257,7 +258,7 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                     ),
                   ),
                   Text(
-                    'Creado por KnX & Claude (Anthropic)',
+                    tr('Creado por KnX & Claude (Anthropic)'),
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                   ),
@@ -273,7 +274,9 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Datos de discos: MusicBrainz. Datos de películas: TMDb. $avisoTmdb',
+                      tr('Datos de discos: MusicBrainz. Datos de películas: TMDb. {avisoTmdb}', {
+                        'avisoTmdb': avisoTmdb,
+                      }),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),

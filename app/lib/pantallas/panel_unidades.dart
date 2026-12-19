@@ -19,6 +19,7 @@ import 'menus.dart';
 import 'propiedades.dart' show mostrarPropiedadesNodo;
 import 'pelicula_tmdb.dart' show buscarPeliculaTmdb;
 import 'rapida.dart' show datosDiscoDelLector, leerVariasRapido;
+import '../idioma/idioma.dart';
 
 /// Unidad elegida en el panel: un clic la elige (como en el Explorador) y el botón derecho la elige y abre su
 /// menú (pedido por el usuario el 16/12/2026; antes el clic abría el menú). Sigue elegida al cerrar el menú.
@@ -119,16 +120,16 @@ class PanelUnidades extends StatelessWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          'Unidades conectadas (${lista.length})',
+                          tr('Unidades conectadas ({length})', {'length': lista.length}),
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
                       ),
                       PopupMenuButton<int>(
                         tooltip: manual
-                            ? 'En el orden puesto arrastrando'
+                            ? tr('En el orden puesto arrastrando')
                             : porLibre
-                            ? 'Ordenadas por espacio libre'
-                            : 'Ordenadas por letra o ruta',
+                            ? tr('Ordenadas por espacio libre')
+                            : tr('Ordenadas por letra o ruta'),
                         iconSize: 18,
                         icon: const Icono(Icons.sort),
                         style: const ButtonStyle(visualDensity: VisualDensity.compact),
@@ -139,25 +140,25 @@ class PanelUnidades extends StatelessWidget {
                           CheckedPopupMenuItem(
                             value: 0,
                             checked: !manual && !porLibre,
-                            child: const Text('Letra o ruta'),
+                            child: Text(tr('Letra o ruta')),
                           ),
                           CheckedPopupMenuItem(
                             value: 1,
                             checked: porLibre,
-                            child: const Text('Espacio libre (de más a menos)'),
+                            child: Text(tr('Espacio libre (de más a menos)')),
                           ),
                           CheckedPopupMenuItem(
                             value: 2,
                             checked: manual,
-                            child: const Text('Manual (abre el candado y arrastra con ⠿)'),
+                            child: Text(tr('Manual (abre el candado y arrastra con ⠿)')),
                           ),
                         ],
                       ),
                       if (manual)
                         IconButton(
                           tooltip: estado.ajustes.arrastrar
-                              ? 'Desbloqueado: arrastra con ⠿ para subir o bajar. Pulsa para fijar.'
-                              : 'Fijado: pulsa para poder subir o bajar las unidades arrastrando.',
+                              ? tr('Desbloqueado: arrastra con ⠿ para subir o bajar. Pulsa para fijar.')
+                              : tr('Fijado: pulsa para poder subir o bajar las unidades arrastrando.'),
                           visualDensity: VisualDensity.compact,
                           iconSize: 18,
                           isSelected: estado.ajustes.arrastrar,
@@ -166,7 +167,7 @@ class PanelUnidades extends StatelessWidget {
                           onPressed: () => estado.cambiarArrastrar(!estado.ajustes.arrastrar),
                         ),
                       IconButton(
-                        tooltip: 'Volver a mirar',
+                        tooltip: tr('Volver a mirar'),
                         visualDensity: VisualDensity.compact,
                         iconSize: 18,
                         icon: const Icono(Icons.refresh),
@@ -181,9 +182,9 @@ class PanelUnidades extends StatelessWidget {
                   key: claveLista,
                   constraints: BoxConstraints(maxHeight: altoMaximo),
                   child: lista.isEmpty
-                      ? const Padding(
+                      ? Padding(
                           padding: EdgeInsets.fromLTRB(16, 4, 16, 10),
-                          child: Text('No hay ninguna unidad conectada.'),
+                          child: Text(tr('No hay ninguna unidad conectada.')),
                         )
                       : ReorderableListView(
                           shrinkWrap: true,
@@ -204,7 +205,7 @@ class PanelUnidades extends StatelessWidget {
                                     ReorderableDragStartListener(
                                       index: i,
                                       child: AyudaRaton(
-                                        mensaje: 'Arrastra para subirla o bajarla',
+                                        mensaje: tr('Arrastra para subirla o bajarla'),
                                         child: MouseRegion(
                                           cursor: SystemMouseCursors.grab,
                                           child: Padding(
@@ -246,7 +247,7 @@ class PanelUnidades extends StatelessWidget {
     void mostrarMenu(Offset pos) => mostrarMenuUnidadConectada(context, estado, u, pos);
 
     return AyudaRaton(
-      mensaje: '$ayuda\nClic: elegirla · Botón derecho: opciones',
+      mensaje: tr('{ayuda}\nClic: elegirla · Botón derecho: opciones', {'ayuda': ayuda}),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onSecondaryTapDown: (d) => mostrarMenu(d.globalPosition),
@@ -280,7 +281,7 @@ class PanelUnidades extends StatelessWidget {
                     ),
                     if (lleno)
                       Text(
-                        'Casi lleno: quedan ${tamanoLegible(v!.libre)}',
+                        tr('Casi lleno: quedan {x}', {'x': tamanoLegible(v!.libre)}),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: cs.error),
@@ -365,18 +366,21 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
   final String nombre;
   final String detalle;
   if (u.sinDisco) {
-    nombre = 'Lector de CD/DVD';
-    detalle = 'Sin disco';
+    nombre = tr('Lector de CD/DVD');
+    detalle = tr('Sin disco');
   } else if (u.enBlanco) {
-    nombre = 'Disco en blanco';
+    nombre = tr('Disco en blanco');
     detalle = [
       if (l!.tipoDisco.isNotEmpty) l.tipoDisco,
       if (l.capacidadEnBlanco > 0) 'unos ${tamanoLegible(l.capacidadEnBlanco)}',
     ].join(' · ');
   } else {
-    nombre = v == null || v.etiqueta.isEmpty || v.etiqueta == '/' ? 'Sin etiqueta' : v.etiqueta;
+    nombre = v == null || v.etiqueta.isEmpty || v.etiqueta == '/' ? tr('Sin etiqueta') : v.etiqueta;
     final tipo = l != null && l.pistasAudio > 0 && !l.conDatos
-        ? 'Audio CD · ${cuenta(l.pistasAudio, 'pista', 'pistas')} · ${duracionLegible(l.duracionAudio)}'
+        ? tr('Audio CD · {x} · {duracionAudio}', {
+            'x': cuenta(l.pistasAudio, 'pista', 'pistas'),
+            'duracionAudio': duracionLegible(l.duracionAudio),
+          })
         : [
             nombreSoporte(soporte),
             if (l != null && l.tipoDisco.isNotEmpty) l.tipoDisco,
@@ -385,9 +389,12 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
     final estadoCatalogo = !hay
         ? ''
         : ya.isEmpty
-        ? 'No está en el catálogo'
-        : 'En el catálogo: ${estado.nombreConCatalogo(ya.first)}${ya.length > 1 ? ' y ${ya.length - 1} más' : ''}';
-    detalle = [tipo, if (u.enLaNube) 'En la nube', if (estadoCatalogo.isNotEmpty) estadoCatalogo].join(' · ');
+        ? tr('No está en el catálogo')
+        : tr('En el catálogo: {first}{x}', {
+            'first': estado.nombreConCatalogo(ya.first),
+            'x': ya.length > 1 ? tr(' y {x} más', {'x': ya.length - 1}) : '',
+          });
+    detalle = [tipo, if (u.enLaNube) tr('En la nube'), if (estadoCatalogo.isNotEmpty) estadoCatalogo].join(' · ');
   }
 
   final icono = u.sinDisco || u.enBlanco ? Icons.album_outlined : iconoSoporte(soporte);
@@ -401,11 +408,15 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
   // Lo mismo sirve para los botones de la fila y para su menú del botón derecho.
   final acciones = <(IconData, String, VoidCallback?)>[
     if (u.legible && hay && ya.isEmpty)
-      (Icons.add_to_drive_outlined, 'Añadir al catálogo…', libre ? () => anadirUnidad(context, estado, u.raiz) : null),
+      (
+        Icons.add_to_drive_outlined,
+        tr('Añadir al catálogo…'),
+        libre ? () => anadirUnidad(context, estado, u.raiz) : null,
+      ),
     if (u.legible && ya.isNotEmpty)
       (
         Icons.sync,
-        'Actualizar «${ya.first.u.nombre}»…',
+        tr('Actualizar «{nombre}»…', {'nombre': ya.first.u.nombre}),
         libre
             ? () {
                 estado.activar(ya.first.s);
@@ -418,7 +429,7 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
     if (u.legible && ya.isNotEmpty)
       (
         Icons.visibility_outlined,
-        'Ver en el catálogo',
+        tr('Ver en el catálogo'),
         () {
           estado.activar(ya.first.s);
           estado.verCatalogo();
@@ -429,7 +440,7 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
     if (u.expulsable)
       (
         Icons.eject_outlined,
-        quitar ? 'Quitar con seguridad' : 'Expulsar',
+        quitar ? tr('Quitar con seguridad') : tr('Expulsar'),
         () => expulsarUnidad(context, estado, u.raiz),
       ),
   ];
@@ -442,26 +453,26 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
     if (esCdAudio)
       (
         Icons.album_outlined,
-        'Datos del disco en MusicBrainz…',
+        tr('Datos del disco en MusicBrainz…'),
         libre ? () => datosDiscoDelLector(context, estado, u.raiz) : null,
       ),
     if (esVideo)
       (
         Icons.local_movies_outlined,
-        'Datos de la película en TMDb…',
+        tr('Datos de la película en TMDb…'),
         libre ? () => buscarPeliculaTmdb(context, estado, raiz: u.raiz, etiqueta: u.volumen?.etiqueta ?? '') : null,
       ),
     // Leerla al momento sin añadirla a ningún catálogo.
     if (u.legible)
       (
         Icons.bolt,
-        'Consulta rápida: leerla sin añadirla…',
+        tr('Consulta rápida: leerla sin añadirla…'),
         libre ? () => leerVariasRapido(context, estado, discos: u.esLector, marcar: u.raiz) : null,
       ),
     if (u.legible && ya.isNotEmpty)
       (
         Icons.compare_arrows,
-        'Comparar con lo catalogado…',
+        tr('Comparar con lo catalogado…'),
         libre
             ? () {
                 estado.activar(ya.first.s);
@@ -472,26 +483,26 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
     if (u.legible && hay && ya.isNotEmpty)
       (
         Icons.add_to_drive_outlined,
-        'Añadirla otra vez como unidad nueva…',
+        tr('Añadirla otra vez como unidad nueva…'),
         libre ? () => anadirUnidad(context, estado, u.raiz) : null,
       ),
     // Sin ningún catálogo abierto (por ejemplo en Inicio): añadirla a uno nuevo o a uno que ya tengas.
     if (u.legible && !hay)
       (
         Icons.add_to_drive_outlined,
-        'Añadir a un catálogo nuevo…',
+        tr('Añadir a un catálogo nuevo…'),
         libre ? () => _anadirEnCatalogo(context, estado, u.raiz, nuevo: true) : null,
       ),
     if (u.legible && !hay)
       (
         Icons.folder_open_outlined,
-        'Añadir a un catálogo que ya tengo…',
+        tr('Añadir a un catálogo que ya tengo…'),
         libre ? () => _anadirEnCatalogo(context, estado, u.raiz, nuevo: false) : null,
       ),
     if (u.legible && ya.isNotEmpty)
       (
         Icons.summarize_outlined,
-        'Crear informe de esta unidad…',
+        tr('Crear informe de esta unidad…'),
         () {
           estado.activar(ya.first.s);
           estado.verCatalogo();
@@ -501,11 +512,11 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
         },
       ),
     if (!u.sinDisco && !u.enBlanco)
-      (Icons.folder_open_outlined, 'Abrir en el Explorador', () => abrirConElSistema(u.raiz)),
+      (Icons.folder_open_outlined, tr('Abrir en el Explorador'), () => abrirConElSistema(u.raiz)),
     if (u.legible && ya.isNotEmpty)
       (
         Icons.info_outlined,
-        'Propiedades en el catálogo',
+        tr('Propiedades en el catálogo'),
         () {
           estado.activar(ya.first.s);
           mostrarPropiedadesNodo(Navigator.of(context, rootNavigator: true).context, estado, NodoUnidad(ya.first.u.id));
@@ -516,17 +527,22 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
   final ayuda = [
     '${u.letra}  $nombre',
     if (detalle.isNotEmpty) detalle,
-    if (v != null && v.sistemaArchivos.isNotEmpty) 'Sistema de archivos: ${v.sistemaArchivos}',
-    if (v != null && v.serie.isNotEmpty) 'Número de serie: ${v.serie}',
+    if (v != null && v.sistemaArchivos.isNotEmpty)
+      tr('Sistema de archivos: {sistemaArchivos}', {'sistemaArchivos': v.sistemaArchivos}),
+    if (v != null && v.serie.isNotEmpty) tr('Número de serie: {serie}', {'serie': v.serie}),
     if (v != null && v.capacidad > 0)
-      'Libre: ${tamanoLegible(v.libre)} de ${tamanoLegible(v.capacidad)} (${porcentajeLibre(v.libre, v.capacidad)})',
-    if (lleno) 'Casi lleno: quedan ${tamanoLegible(v.libre)}',
-    if (antigua != null) '$antigua: conviene actualizarla',
-    if (u.expulsable) (quitar ? 'Se puede quitar con seguridad' : 'Se puede expulsar'),
+      tr('Libre: {libre} de {capacidad} ({x})', {
+        'libre': tamanoLegible(v.libre),
+        'capacidad': tamanoLegible(v.capacidad),
+        'x': porcentajeLibre(v.libre, v.capacidad),
+      }),
+    if (lleno) tr('Casi lleno: quedan {libre}', {'libre': tamanoLegible(v.libre)}),
+    if (antigua != null) tr('{antigua}: conviene actualizarla', {'antigua': antigua}),
+    if (u.expulsable) (quitar ? tr('Se puede quitar con seguridad') : tr('Se puede expulsar')),
   ].join('\n');
   menu.add((
     Icons.info_outline,
-    'Propiedades del disco',
+    tr('Propiedades del disco'),
     () => _propiedades(context, '${u.letra}  $nombre', ayuda.split('\n').skip(1).toList()),
   ));
 
@@ -589,7 +605,7 @@ Future<void> _propiedades(BuildContext context, String titulo, List<String> line
       mainAxisSize: MainAxisSize.min,
       children: [for (final l in lineas) Padding(padding: const EdgeInsets.only(bottom: 6), child: SelectableText(l))],
     ),
-    actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Cerrar'))],
+    actions: [FilledButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cerrar')))],
   ),
 );
 
@@ -605,7 +621,7 @@ Future<void> _anadirEnCatalogo(BuildContext context, EstadoApp estado, String ra
       elegido = await mostrarDialogo<String>(
         context: ctx,
         builder: (d) => SimpleDialog(
-          title: const Text('¿En qué catálogo la añado?'),
+          title: Text(tr('¿En qué catálogo la añado?')),
           children: [
             for (final r in recientes.take(10))
               SimpleDialogOption(
@@ -618,7 +634,7 @@ Future<void> _anadirEnCatalogo(BuildContext context, EstadoApp estado, String ra
               ),
             SimpleDialogOption(
               onPressed: () => Navigator.pop(d, ''),
-              child: const ListTile(leading: Icono(Icons.folder_open_outlined), title: Text('Elegir otro archivo…')),
+              child: ListTile(leading: Icono(Icons.folder_open_outlined), title: Text(tr('Elegir otro archivo…'))),
             ),
           ],
         ),

@@ -10,6 +10,7 @@ import 'arrastrar.dart';
 import 'destino.dart';
 import 'juntar.dart' show unidadConNombre;
 import '../nucleo/modelos.dart' show Unidad;
+import '../idioma/idioma.dart';
 
 /// Lo copiado o cortado (hasta que se pegue lo cortado, o se copie o corte otra cosa).
 class Portapapeles {
@@ -58,22 +59,27 @@ Future<void> copiarElegido(BuildContext context, EstadoApp e, {bool cortar = fal
     _aviso(
       context,
       marcada != null && !marcada.esCarpeta
-          ? 'Los archivos sueltos no se pueden ${cortar ? 'cortar' : 'copiar'}: elige su carpeta, su unidad o un grupo.'
-          : 'Elige primero un grupo, una unidad o una carpeta.',
+          ? tr('Los archivos sueltos no se pueden {x}: elige su carpeta, su unidad o un grupo.', {
+              'x': cortar ? 'cortar' : 'copiar',
+            })
+          : tr('Elige primero un grupo, una unidad o una carpeta.'),
     );
     return;
   }
   portapapeles = Portapapeles(a, cortar: cortar);
   e.avisar();
   final que = a.nodo is NodoGrupo
-      ? 'el grupo «${a.texto}»'
+      ? tr('el grupo «{texto}»', {'texto': a.texto})
       : a.nodo is NodoCarpeta
-      ? 'la carpeta «${a.texto}»'
-      : '«${a.texto}»';
+      ? tr('la carpeta «{texto}»', {'texto': a.texto})
+      : comillas(a.texto);
   _aviso(
     context,
-    '${cortar ? 'Cortado' : 'Copiado'}: $que. Elige el catálogo, un grupo o «Sin grupo» (también de otro '
-    'catálogo abierto) y pulsa Ctrl+V para pegarlo.',
+    tr(
+      '{x}: {que}. Elige el catálogo, un grupo o «Sin grupo» (también de otro '
+      'catálogo abierto) y pulsa Ctrl+V para pegarlo.',
+      {'x': cortar ? tr('Cortado') : tr('Copiado'), 'que': que},
+    ),
   );
 }
 
@@ -95,14 +101,14 @@ Nodo _destino(EstadoApp e, [Nodo? en]) {
 Future<void> pegar(BuildContext context, EstadoApp e, {Nodo? en}) async {
   // Con el árbol sin nada elegido (tras pulsar Esc), primero hay que elegir dónde pegar.
   if (en == null && e.sinSeleccion) {
-    _aviso(context, 'Elige primero en el árbol dónde pegar: un grupo, una unidad o una carpeta.');
+    _aviso(context, tr('Elige primero en el árbol dónde pegar: un grupo, una unidad o una carpeta.'));
     return;
   }
   final pp = portapapeles;
   if (pp == null) {
     _aviso(
       context,
-      'No hay nada copiado ni cortado: elige un grupo, una unidad o una carpeta y pulsa Ctrl+C o Ctrl+X.',
+      tr('No hay nada copiado ni cortado: elige un grupo, una unidad o una carpeta y pulsa Ctrl+C o Ctrl+X.'),
     );
     return;
   }
@@ -110,7 +116,7 @@ Future<void> pegar(BuildContext context, EstadoApp e, {Nodo? en}) async {
   // Si el catálogo de lo copiado se cerró, ya no se puede pegar.
   if (!e.sesiones.any((s) => identical(s, o.sesion)) || o.sesion.catalogo == null) {
     portapapeles = null;
-    _aviso(context, 'El catálogo de lo copiado ya no está abierto.');
+    _aviso(context, tr('El catálogo de lo copiado ya no está abierto.'));
     return;
   }
   final s = e.sesion;
@@ -124,8 +130,10 @@ Future<void> pegar(BuildContext context, EstadoApp e, {Nodo? en}) async {
     _aviso(
       context,
       mismo && o.nodo is NodoUnidad && grupoDestino(destino) == o.enGrupo
-          ? '«${o.texto}» ya está en ${nombreDestino(s, destino)}.'
-          : 'No se puede pegar en ${nombreDestino(s, destino)}: elige el catálogo, un grupo o «Sin grupo».',
+          ? tr('«{texto}» ya está en {x}.', {'texto': o.texto, 'x': nombreDestino(s, destino)})
+          : tr('No se puede pegar en {x}: elige el catálogo, un grupo o «Sin grupo».', {
+              'x': nombreDestino(s, destino),
+            }),
     );
     return;
   }
@@ -144,9 +152,9 @@ Future<void> _duplicar(BuildContext context, EstadoApp e, Arrastre o, Nodo desti
   final donde = nombreDestino(o.sesion, destino);
   final grupo = grupoDestino(destino);
   final esGrupo = o.nodo is NodoGrupo;
-  final que = esGrupo ? 'el grupo «${o.texto}»' : '«${o.texto}»';
+  final que = esGrupo ? tr('el grupo «{texto}»', {'texto': o.texto}) : comillas(o.texto);
   if (destino is NodoSinGrupo && esGrupo) {
-    _aviso(context, 'Un grupo no puede ir en «Sin grupo»: elige el catálogo u otro grupo.');
+    _aviso(context, tr('Un grupo no puede ir en «Sin grupo»: elige el catálogo u otro grupo.'));
     return;
   }
   // Una unidad con el mismo nombre ya en el destino (p. ej. al pegar dos veces): se ofrece juntarla con
@@ -160,9 +168,12 @@ Future<void> _duplicar(BuildContext context, EstadoApp e, Arrastre o, Nodo desti
     nombreCopia = r.nombre;
   } else if (!await confirmar(
     context,
-    'Pegar una copia',
-    '¿Copiar $que en $donde?\n\nSe crea una copia en el catálogo; los archivos de tus discos no se tocan.',
-    si: 'Copiar',
+    tr('Pegar una copia'),
+    tr('¿Copiar {que} en {donde}?\n\nSe crea una copia en el catálogo; los archivos de tus discos no se tocan.', {
+      'que': que,
+      'donde': donde,
+    }),
+    si: tr('Copiar'),
   )) {
     return;
   }
@@ -172,15 +183,27 @@ Future<void> _duplicar(BuildContext context, EstadoApp e, Arrastre o, Nodo desti
     final en = juntarCon;
     try {
       await e.enTarea(
-        'Juntando $que con la existente…',
-        () => c.agrupar('Juntar $que con «${en.nombre}»', () => c.juntarEn(c, id, en: en.id)),
+        tr('Juntando {que} con la existente…', {'que': que}),
+        () => c.agrupar(
+          tr('Juntar {que} con «{nombre}»', {'que': que, 'nombre': en.nombre}),
+          () => c.juntarEn(c, id, en: en.id),
+        ),
       );
     } catch (err) {
       if (context.mounted) await mostrarError(context, err);
       return;
     }
     e.recargarSesion(o.sesion, conservarCarpeta: true);
-    if (context.mounted) _aviso(context, 'Hecho: $que juntada con «${en.nombre}» en $donde (sin guardar todavía).');
+    if (context.mounted) {
+      _aviso(
+        context,
+        tr('Hecho: {que} juntada con «{nombre}» en {donde} (sin guardar todavía).', {
+          'que': que,
+          'nombre': en.nombre,
+          'donde': donde,
+        }),
+      );
+    }
     return;
   }
   try {
@@ -191,13 +214,16 @@ Future<void> _duplicar(BuildContext context, EstadoApp e, Arrastre o, Nodo desti
       for (var n = 2; grupoConNombre(c, grupo, nombre) != null; n++) {
         nombre = '${g.nombre} ($n)';
       }
-      await e.enTarea('Copiando $que…', () => copiarArbolDeGrupo(o.sesion, g, c, grupo, nombre: nombre));
+      await e.enTarea(
+        tr('Copiando {que}…', {'que': que}),
+        () => copiarArbolDeGrupo(o.sesion, g, c, grupo, nombre: nombre),
+      );
     } else {
       final nombre = nombreCopia;
       final id = (o.nodo as NodoUnidad).id;
       await e.enTarea(
-        'Copiando $que…',
-        () => c.agrupar('Copiar $que', () => c.copiarA(c, id, grupo: grupo, nombre: nombre)),
+        tr('Copiando {que}…', {'que': que}),
+        () => c.agrupar(tr('Copiar {que}', {'que': que}), () => c.copiarA(c, id, grupo: grupo, nombre: nombre)),
       );
     }
   } catch (err) {
@@ -205,5 +231,7 @@ Future<void> _duplicar(BuildContext context, EstadoApp e, Arrastre o, Nodo desti
     return;
   }
   e.recargarSesion(o.sesion, conservarCarpeta: true);
-  if (context.mounted) _aviso(context, 'Hecho: copia de $que en $donde (sin guardar todavía).');
+  if (context.mounted) {
+    _aviso(context, tr('Hecho: copia de {que} en {donde} (sin guardar todavía).', {'que': que, 'donde': donde}));
+  }
 }

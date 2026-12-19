@@ -1,6 +1,7 @@
 // TotalTeca 2026 – estadísticas detalladas del catálogo (ver tt_stats_detail) y cálculos de la
 // pantalla Estadísticas: porcentajes, medida elegida y textos de la ayuda al pasar el ratón.
 import '../util/formato.dart';
+import '../idioma/idioma.dart';
 
 int _i(Object? v) => v is int ? v : (v is num ? v.toInt() : 0);
 String _s(Object? v) => v is String ? v : '';
@@ -11,31 +12,36 @@ enum Medida { archivos, tamano }
 /// Apartados de Estadísticas: se eligen en la pantalla y son los que salen en el informe
 /// (el bit es el mismo que usa el núcleo en `tt_report_stats_ex`).
 enum ApartadoEstadisticas {
-  totales('Totales', 1),
-  tipos('Tipos de archivo', 2),
-  extensiones('Extensiones', 4),
-  soportes('Soportes', 8),
-  grupos('Grupos', 16),
-  anios('Años', 32),
-  mayores('Unidades más grandes', 64);
+  totales(/*tr*/ 'Totales', 1),
+  tipos(/*tr*/ 'Tipos de archivo', 2),
+  extensiones(/*tr*/ 'Extensiones', 4),
+  soportes(/*tr*/ 'Soportes', 8),
+  grupos(/*tr*/ 'Grupos', 16),
+  anios(/*tr*/ 'Años', 32),
+  mayores(/*tr*/ 'Unidades más grandes', 64);
 
-  const ApartadoEstadisticas(this.nombre, this.bit);
-  final String nombre;
+  const ApartadoEstadisticas(this._nombre, this.bit);
+  final String _nombre;
+
+  String get nombre => tr(_nombre);
   final int bit;
 
   bool en(int apartados) => apartados & bit != 0;
 }
 
 /// Categorías de archivo, en el orden del núcleo (y de los colores del gráfico).
-const categoriasEstadisticas = <(String, String)>[
-  ('video', 'Vídeo'),
-  ('audio', 'Audio'),
-  ('image', 'Imágenes'),
-  ('document', 'Documentos'),
-  ('archive', 'Comprimidos'),
-  ('program', 'Programas'),
-  ('other', 'Otros'),
-];
+final _categoriasEstadisticasPorIdioma = PorIdioma<List<(String, String)>>(
+  () => <(String, String)>[
+    ('video', tr('Vídeo')),
+    ('audio', tr('Audio')),
+    ('image', tr('Imágenes')),
+    ('document', tr('Documentos')),
+    ('archive', tr('Comprimidos')),
+    ('program', tr('Programas')),
+    ('other', tr('Otros')),
+  ],
+);
+List<(String, String)> get categoriasEstadisticas => _categoriasEstadisticasPorIdioma.valor;
 
 /// Un dato de un gráfico: una categoría, extensión, soporte, grupo, año o unidad.
 class Barra {
@@ -146,16 +152,23 @@ String valorLegible(int v, Medida m) => m == Medida.archivos ? cuenta(v, 'archiv
 String ayudaBarra(String titulo, Barra b, EstadisticasDetalle d, {bool conUnidades = false}) {
   final l = <String>[
     titulo,
-    '${cuenta(b.archivos, 'archivo', 'archivos')} (${porcentaje(b.archivos, d.archivos)} de los archivos)',
-    '${tamanoLegible(b.bytes)} · ${miles(b.bytes)} bytes (${porcentaje(b.bytes, d.bytes)} del tamaño)',
+    tr('{x} ({x2} de los archivos)', {
+      'x': cuenta(b.archivos, 'archivo', 'archivos'),
+      'x2': porcentaje(b.archivos, d.archivos),
+    }),
+    tr('{bytes} · {bytes2} bytes ({x} del tamaño)', {
+      'bytes': tamanoLegible(b.bytes),
+      'bytes2': miles(b.bytes),
+      'x': porcentaje(b.bytes, d.bytes),
+    }),
     if (conUnidades) cuenta(b.unidades, 'unidad', 'unidades'),
   ];
   return l.join('\n');
 }
 
 /// Nombre de la extensión para mostrar: «.mp3» o «(sin extensión)».
-String nombreExtension(String e) => e.isEmpty ? '(sin extensión)' : '.$e';
+String nombreExtension(String e) => e.isEmpty ? tr('(sin extensión)') : '.$e';
 
 /// Nombre de la categoría para mostrar.
 String nombreCategoria(String clave) =>
-    categoriasEstadisticas.firstWhere((c) => c.$1 == clave, orElse: () => (clave, 'Otros')).$2;
+    categoriasEstadisticas.firstWhere((c) => c.$1 == clave, orElse: () => (clave, tr('Otros'))).$2;

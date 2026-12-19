@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../util/ayuda_raton.dart';
 import 'emoji.dart';
+import '../idioma/idioma.dart';
 
 /// Explicación corta de cómo se escribe el filtro.
-const explicacionFiltroArchivos =
-    'Como en Windows: * = cualquier texto, ? = una letra, - delante = excepto (mp3 vale por *.mp3). '
-    'Solo se aplica a los archivos; vacío = todos.';
+String get explicacionFiltroArchivos => tr(
+  'Como en Windows: * = cualquier texto, ? = una letra, - delante = excepto (mp3 vale por *.mp3). '
+  'Solo se aplica a los archivos; vacío = todos.',
+);
 
 class CampoArchivos extends StatelessWidget {
   const CampoArchivos({
@@ -39,7 +41,7 @@ class CampoArchivos extends StatelessWidget {
         onSubmitted: (_) => alPulsarIntro?.call(),
         onChanged: alCambiar,
         decoration: InputDecoration(
-          hintText: 'Todos  (p. ej. $ejemplo)',
+          hintText: tr('Todos  (p. ej. {ejemplo})', {'ejemplo': ejemplo}),
           helperText: compacto ? null : explicacionFiltroArchivos,
           helperMaxLines: 4,
           isDense: compacto,
@@ -49,7 +51,7 @@ class CampoArchivos extends StatelessWidget {
           suffixIcon: v.text.isEmpty
               ? null
               : IconButton(
-                  tooltip: 'Todos los archivos',
+                  tooltip: tr('Todos los archivos'),
                   icon: const Icono(Icons.close, size: 18),
                   onPressed: () {
                     controlador.clear();

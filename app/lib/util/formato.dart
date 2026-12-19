@@ -1,4 +1,26 @@
-// TotalTeca 2026 – números, tamaños y fechas legibles (formato español).
+// TotalTeca 2026 – números, tamaños y fechas legibles, según el idioma: en castellano «1.234,5» y
+// «31/12/2026 18:05»; en inglés (Estados Unidos) «1,234.5» y «12/31/2026 6:05 PM».
+import '../idioma/idioma.dart';
+
+/// Número con [dec] decimales y la coma o el punto del idioma: 2,5 / 2.5.
+String decimal(num v, int dec) {
+  final s = v.toStringAsFixed(dec);
+  return enIngles ? s : s.replaceAll('.', ',');
+}
+
+/// Día de una fecha: «31/12/2026» / «12/31/2026».
+String fechaDia(DateTime d) =>
+    enIngles ? '${_dos(d.month)}/${_dos(d.day)}/${d.year}' : '${_dos(d.day)}/${_dos(d.month)}/${d.year}';
+
+/// Hora: «18:05» / «6:05 PM».
+String horaLegible(DateTime d) {
+  if (!enIngles) return '${_dos(d.hour)}:${_dos(d.minute)}';
+  final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+  return '$h:${_dos(d.minute)} ${d.hour < 12 ? 'AM' : 'PM'}';
+}
+
+/// Día y hora: «31/12/2026 18:05» / «12/31/2026 6:05 PM».
+String fechaHora(DateTime d) => '${fechaDia(d)} ${horaLegible(d)}';
 
 /// «1,09 TB» en vez de «1.094.680.942 KB». Unidades decimales (1 KB = 1000 bytes),
 /// como las indica el fabricante y como los informes del núcleo.
@@ -12,7 +34,7 @@ String tamanoLegible(int bytes) {
     i++;
   }
   final dec = v >= 100 ? 0 : (v >= 10 ? 1 : 2);
-  return '${v.toStringAsFixed(dec).replaceAll('.', ',')} ${unidades[i]}';
+  return '${decimal(v, dec)} ${unidades[i]}';
 }
 
 /// 2515553 → «2.515.553».
@@ -20,7 +42,7 @@ String miles(int n) {
   final s = n.abs().toString();
   final b = StringBuffer(n < 0 ? '-' : '');
   for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(enIngles ? ',' : '.');
     b.write(s[i]);
   }
   return b.toString();
@@ -31,8 +53,7 @@ String _dos(int n) => n.toString().padLeft(2, '0');
 /// Segundos desde 1970 → «31/12/2026 18:05» (hora local). 0 = sin fecha.
 String fechaLegible(int segundos) {
   if (segundos <= 0) return '';
-  final d = DateTime.fromMillisecondsSinceEpoch(segundos * 1000);
-  return '${_dos(d.day)}/${_dos(d.month)}/${d.year} ${_dos(d.hour)}:${_dos(d.minute)}';
+  return fechaHora(DateTime.fromMillisecondsSinceEpoch(segundos * 1000));
 }
 
 /// Fecha ISO 8601 del catálogo → «31/12/2026 18:05», o solo «31/12/2026» si no
@@ -41,13 +62,13 @@ String fechaIsoLegible(String iso) {
   final d = DateTime.tryParse(iso);
   if (d == null) return iso;
   final l = d.isUtc ? d.toLocal() : d;
-  final dia = '${_dos(l.day)}/${_dos(l.month)}/${l.year}';
+  final dia = fechaDia(l);
   if (!iso.contains('T') && !iso.contains(' ') || (l.hour == 0 && l.minute == 0 && l.second == 0)) return dia;
-  return '$dia ${_dos(l.hour)}:${_dos(l.minute)}';
+  return '$dia ${horaLegible(l)}';
 }
 
 /// «1 archivo», «2 archivos».
-String cuenta(int n, String singular, String plural) => '${miles(n)} ${n == 1 ? singular : plural}';
+String cuenta(int n, String singular, String plural) => '${miles(n)} ${tr(n == 1 ? singular : plural)}';
 
 /// «3:45», «1:02:07» (de milisegundos).
 String duracionLegible(int ms) {

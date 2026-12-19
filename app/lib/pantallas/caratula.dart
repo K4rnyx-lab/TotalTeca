@@ -11,12 +11,13 @@ import 'package:path/path.dart' as p;
 
 import '../estado.dart';
 import '../util/formato.dart';
+import '../idioma/idioma.dart';
 
 /// Tamaños que ofrece Cover Art Archive: (sufijo de la dirección, nombre, explicación).
-const tamanosCaratula = [
-  ('500', 'Mediana', '500 píxeles de lado'),
-  ('1200', 'Grande', '1200 píxeles de lado'),
-  ('', 'Original', 'tal como se subió a MusicBrainz (puede ser muy grande)'),
+List<(String, String, String)> get tamanosCaratula => [
+  ('500', tr('Mediana'), tr('500 píxeles de lado')),
+  ('1200', tr('Grande'), tr('1200 píxeles de lado')),
+  ('', tr('Original'), tr('tal como se subió a MusicBrainz (puede ser muy grande)')),
 ];
 
 /// Dirección de la carátula de la edición [idEdicion] en el tamaño [tamano] ('' = original).
@@ -62,7 +63,11 @@ Future<Uint8List> _descargar(String url) async {
     pet.headers.set(HttpHeaders.userAgentHeader, 'TotalTeca/1.0.0 (catalogador de discos)');
     final resp = await pet.close().timeout(const Duration(seconds: 60));
     if (resp.statusCode != 200) {
-      throw HttpException(resp.statusCode == 404 ? 'Esa imagen no está en ese tamaño.' : 'Error ${resp.statusCode}.');
+      throw HttpException(
+        resp.statusCode == 404
+            ? tr('Esa imagen no está en ese tamaño.')
+            : tr('Error {statusCode}.', {'statusCode': resp.statusCode}),
+      );
     }
     final b = BytesBuilder(copy: false);
     await for (final trozo in resp.timeout(const Duration(seconds: 60))) {
@@ -84,14 +89,14 @@ Future<void> guardarCaratula(BuildContext context, EstadoApp e, String idEdicion
     builder: (d) => StatefulBuilder(
       builder: (d, ponerEstado) => AlertDialog(
         scrollable: true,
-        title: const Text('Guardar carátula'),
+        title: Text(tr('Guardar carátula')),
         content: SizedBox(
           width: 420,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Tamaño', style: Theme.of(d).textTheme.titleSmall),
+              Text(tr('Tamaño'), style: Theme.of(d).textTheme.titleSmall),
               RadioGroup<String>(
                 groupValue: tamano,
                 onChanged: (v) => ponerEstado(() => tamano = v ?? tamano),
@@ -103,38 +108,38 @@ Future<void> guardarCaratula(BuildContext context, EstadoApp e, String idEdicion
                 ),
               ),
               const SizedBox(height: 8),
-              Text('Formato', style: Theme.of(d).textTheme.titleSmall),
+              Text(tr('Formato'), style: Theme.of(d).textTheme.titleSmall),
               RadioGroup<String>(
                 groupValue: formato,
                 onChanged: (v) => ponerEstado(() => formato = v ?? formato),
-                child: const Column(
+                child: Column(
                   children: [
                     RadioListTile(
                       dense: true,
                       value: 'jpg',
                       title: Text('JPG'),
-                      subtitle: Text('Ocupa poco; el de casi todas las carátulas'),
+                      subtitle: Text(tr('Ocupa poco; el de casi todas las carátulas')),
                     ),
                     RadioListTile(
                       dense: true,
                       value: 'png',
                       title: Text('PNG'),
-                      subtitle: Text('Sin pérdida de calidad al convertirla; ocupa más'),
+                      subtitle: Text(tr('Sin pérdida de calidad al convertirla; ocupa más')),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 4),
               Text(
-                'Se descarga de Cover Art Archive (hace falta conexión a Internet).',
+                tr('Se descarga de Cover Art Archive (hace falta conexión a Internet).'),
                 style: Theme.of(d).textTheme.bodySmall,
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Guardar…')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Cancelar'))),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('Guardar…'))),
         ],
       ),
     ),
@@ -147,22 +152,25 @@ Future<void> guardarCaratula(BuildContext context, EstadoApp e, String idEdicion
   final nombreTam = tamanosCaratula.firstWhere((x) => x.$1 == tamano).$2;
   final carpeta = e.ajustes.carpetaInformes;
   final destino = await getSaveLocation(
-    suggestedName: '${_nombreArchivo(nombre.isEmpty ? 'Carátula' : nombre)} ($nombreTam).$formato',
+    suggestedName: '${_nombreArchivo(nombre.isEmpty ? tr('Carátula') : nombre)} ($nombreTam).$formato',
     initialDirectory: carpeta != null && Directory(carpeta).existsSync() ? carpeta : null,
     acceptedTypeGroups: [
       formato == 'png'
-          ? const XTypeGroup(label: 'Imagen PNG', extensions: ['png'])
-          : const XTypeGroup(label: 'Imagen JPG', extensions: ['jpg', 'jpeg']),
-      const XTypeGroup(label: 'Todos los archivos (*.*)', extensions: ['*']),
+          ? XTypeGroup(label: tr('Imagen PNG'), extensions: ['png'])
+          : XTypeGroup(label: tr('Imagen JPG'), extensions: ['jpg', 'jpeg']),
+      XTypeGroup(label: tr('Todos los archivos (*.*)'), extensions: ['*']),
     ],
   );
   if (destino == null || !context.mounted) return;
   var ruta = destino.path;
   if (!{'.$formato', if (formato == 'jpg') '.jpeg'}.contains(p.extension(ruta).toLowerCase())) ruta += '.$formato';
   try {
-    final datos = await e.enTarea('Descargando la carátula…', () => _descargar(direccionCaratula(idEdicion, tamano)));
+    final datos = await e.enTarea(
+      tr('Descargando la carátula…'),
+      () => _descargar(direccionCaratula(idEdicion, tamano)),
+    );
     final listo = convertirCaratula(datos, formato);
-    if (listo == null) throw const FormatException('La imagen descargada no se puede leer.');
+    if (listo == null) throw FormatException(tr('La imagen descargada no se puede leer.'));
     await File(ruta).writeAsBytes(listo);
     e.ajustes
       ..carpetaInformes = p.dirname(ruta)
@@ -170,19 +178,19 @@ Future<void> guardarCaratula(BuildContext context, EstadoApp e, String idEdicion
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('Carátula guardada en «$ruta».')));
+      ..showSnackBar(SnackBar(content: Text(tr('Carátula guardada en «{ruta}».', {'ruta': ruta}))));
   } catch (err) {
     if (!context.mounted) return;
     await mostrarDialogo<void>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('No se ha podido guardar la carátula'),
+        title: Text(tr('No se ha podido guardar la carátula')),
         content: Text(
           err is SocketException || err is HandshakeException
-              ? 'No hay conexión con Cover Art Archive. Comprueba la conexión a Internet y vuelve a intentarlo.'
+              ? tr('No hay conexión con Cover Art Archive. Comprueba la conexión a Internet y vuelve a intentarlo.')
               : '$err',
         ),
-        actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Aceptar'))],
+        actions: [FilledButton(onPressed: () => Navigator.pop(d), child: Text(tr('Aceptar')))],
       ),
     );
   }

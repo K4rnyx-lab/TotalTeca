@@ -17,6 +17,7 @@ import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
 import 'emoji.dart';
+import '../idioma/idioma.dart';
 
 const _otro = '\u0000otro';
 const _nuevo = '\u0000nuevo';
@@ -111,7 +112,7 @@ class Destino extends ChangeNotifier {
   int? grupoFinal() {
     if (!creaGrupo) return grupo;
     final nombre = nombreGrupoNuevo.trim();
-    if (nombre.isEmpty) throw 'Escribe el nombre del grupo nuevo.';
+    if (nombre.isEmpty) throw tr('Escribe el nombre del grupo nuevo.');
     return catalogo.crearGrupo(nombre, padre: padreGrupoNuevo);
   }
 
@@ -136,7 +137,7 @@ class Destino extends ChangeNotifier {
   /// Si se cancela: se cierra el otro catálogo sin guardar.
   void descartar() => _soltar();
 
-  String get nombreCatalogo => esOtro ? p.basename(otro!.ruta) : 'este catálogo';
+  String get nombreCatalogo => esOtro ? p.basename(otro!.ruta) : tr('este catálogo');
 }
 
 /// Los grupos en orden de árbol, con su nivel (para sangrarlos en las listas).
@@ -177,8 +178,8 @@ class _SelectorDestinoState extends State<SelectorDestino> {
     var ruta = v;
     if (v == _otro) {
       final f = await openFile(
-        acceptedTypeGroups: const [
-          XTypeGroup(label: 'Catálogos de TotalTeca (*.tteca)', extensions: extensionesCatalogo),
+        acceptedTypeGroups: [
+          XTypeGroup(label: tr('Catálogos de TotalTeca (*.tteca)'), extensions: extensionesCatalogo),
           tipoTodos,
         ],
       );
@@ -186,12 +187,12 @@ class _SelectorDestinoState extends State<SelectorDestino> {
       ruta = f.path;
     } else if (v == _nuevo) {
       final f = await getSaveLocation(
-        acceptedTypeGroups: const [
-          XTypeGroup(label: 'Catálogo de TotalTeca (*.tteca)', extensions: ['tteca']),
+        acceptedTypeGroups: [
+          XTypeGroup(label: tr('Catálogo de TotalTeca (*.tteca)'), extensions: ['tteca']),
           tipoTodos,
         ],
-        suggestedName: 'Catálogo nuevo$extCatalogo',
-        confirmButtonText: 'Crear',
+        suggestedName: tr('Catálogo nuevo{extCatalogo}', {'extCatalogo': extCatalogo}),
+        confirmButtonText: tr('Crear'),
       );
       if (f == null) return setState(() {});
       ruta = conExtensionCatalogo(f.path);
@@ -241,14 +242,15 @@ class _SelectorDestinoState extends State<SelectorDestino> {
               key: ValueKey(valorCatalogo),
               initialValue: valorCatalogo,
               isExpanded: true,
-              hint: const Text('Elige el catálogo'),
-              decoration: const InputDecoration(labelText: 'Catálogo'),
+              hint: Text(tr('Elige el catálogo')),
+              decoration: InputDecoration(labelText: tr('Catálogo')),
               items: [
-                if (!d.sinActual) DropdownMenuItem(value: '', child: Text('Este catálogo · ${nombre(actual.ruta)}')),
+                if (!d.sinActual)
+                  DropdownMenuItem(value: '', child: Text(tr('Este catálogo · {ruta}', {'ruta': nombre(actual.ruta)}))),
                 for (final r in abiertos)
                   DropdownMenuItem(
                     value: r,
-                    child: Text('Abierto · ${nombre(r)}', overflow: TextOverflow.ellipsis),
+                    child: Text(tr('Abierto · {r}', {'r': nombre(r)}), overflow: TextOverflow.ellipsis),
                   ),
                 if (d.otro != null && !recientes.contains(d.otro!.ruta) && !abiertos.contains(d.otro!.ruta))
                   DropdownMenuItem(value: d.otro!.ruta, child: Text(p.basename(d.otro!.ruta))),
@@ -257,8 +259,8 @@ class _SelectorDestinoState extends State<SelectorDestino> {
                     value: r,
                     child: Text('${p.basename(r)}  ·  ${p.dirname(r)}', overflow: TextOverflow.ellipsis),
                   ),
-                const DropdownMenuItem(value: _otro, child: Text('Otro catálogo…')),
-                const DropdownMenuItem(value: _nuevo, child: Text('Catálogo nuevo…')),
+                DropdownMenuItem(value: _otro, child: Text(tr('Otro catálogo…'))),
+                DropdownMenuItem(value: _nuevo, child: Text(tr('Catálogo nuevo…'))),
               ],
               onChanged: d.cargando ? null : _elegirCatalogo,
             ),
@@ -273,8 +275,10 @@ class _SelectorDestinoState extends State<SelectorDestino> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   d.abierta != null
-                      ? 'Ese catálogo está abierto: los cambios se verán en su árbol y se guardan al pulsar Guardar en él.'
-                      : 'Ese catálogo se guardará al terminar; el que tienes abierto no cambia.',
+                      ? tr(
+                          'Ese catálogo está abierto: los cambios se verán en su árbol y se guardan al pulsar Guardar en él.',
+                        )
+                      : tr('Ese catálogo se guardará al terminar; el que tienes abierto no cambia.'),
                   style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                 ),
               ),
@@ -283,12 +287,12 @@ class _SelectorDestinoState extends State<SelectorDestino> {
               key: ValueKey('g${valorCatalogo ?? ''}'),
               initialValue: d.grupo,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Grupo'),
+              decoration: InputDecoration(labelText: tr('Grupo')),
               items: [
-                const DropdownMenuItem(value: null, child: Text('Sin grupo')),
+                DropdownMenuItem(value: null, child: Text(tr('Sin grupo'))),
                 for (final (g, nivel) in grupos)
                   DropdownMenuItem(value: g.id, child: Text('${'      ' * nivel}${g.nombre}')),
-                const DropdownMenuItem(value: _grupoNuevo, child: Text('＋ Grupo nuevo…')),
+                DropdownMenuItem(value: _grupoNuevo, child: Text(tr('＋ Grupo nuevo…'))),
               ],
               onChanged: d.cargando
                   ? null
@@ -302,8 +306,10 @@ class _SelectorDestinoState extends State<SelectorDestino> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   d.creaGrupo
-                      ? 'Propuesto por el tipo de disco y lo que tiene (se crea al añadir). Puedes cambiarle el nombre o elegir otro grupo.'
-                      : 'Propuesto por el tipo de disco y lo que tiene. Puedes elegir otro grupo.',
+                      ? tr(
+                          'Propuesto por el tipo de disco y lo que tiene (se crea al añadir). Puedes cambiarle el nombre o elegir otro grupo.',
+                        )
+                      : tr('Propuesto por el tipo de disco y lo que tiene. Puedes elegir otro grupo.'),
                   style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                 ),
               ),
@@ -315,7 +321,7 @@ class _SelectorDestinoState extends State<SelectorDestino> {
                     child: TextField(
                       controller: _nombreGrupo,
                       autofocus: !d.grupoSugerido,
-                      decoration: const InputDecoration(labelText: 'Nombre del grupo nuevo'),
+                      decoration: InputDecoration(labelText: tr('Nombre del grupo nuevo')),
                       onChanged: (v) => d.nombreGrupoNuevo = v,
                     ),
                   ),
@@ -324,9 +330,9 @@ class _SelectorDestinoState extends State<SelectorDestino> {
                     child: DropdownButtonFormField<int?>(
                       initialValue: d.padreGrupoNuevo,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Dentro de'),
+                      decoration: InputDecoration(labelText: tr('Dentro de')),
                       items: [
-                        const DropdownMenuItem(value: null, child: Text('Primer nivel')),
+                        DropdownMenuItem(value: null, child: Text(tr('Primer nivel'))),
                         for (final (g, nivel) in grupos)
                           DropdownMenuItem(value: g.id, child: Text('${'    ' * nivel}${g.nombre}')),
                       ],
@@ -350,7 +356,7 @@ class _SelectorDestinoState extends State<SelectorDestino> {
 Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada? carpeta, required bool mover}) async {
   final c = e.catalogo;
   if (c == null || e.tarea != null) return;
-  final que = carpeta == null ? '«${u.nombre}»' : 'la carpeta «${carpeta.nombre}»';
+  final que = carpeta == null ? comillas(u.nombre) : tr('la carpeta «{nombre}»', {'nombre': carpeta.nombre});
   final destino = Destino(e);
   final nombre = TextEditingController(text: carpeta?.nombre ?? u.nombre);
   var quitarOrigen = mover; // se puede cambiar en el cuadro: mover = copiar y quitar del origen
@@ -358,7 +364,7 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
     context: context,
     builder: (dlg) => StatefulBuilder(
       builder: (dlg, setD) => AlertDialog(
-        title: Text('${quitarOrigen ? 'Mover' : 'Copiar'} $que a…'),
+        title: Text('${quitarOrigen ? tr('Mover') : tr('Copiar')} $que a…'),
         content: SizedBox(
           width: 520,
           child: SingleChildScrollView(
@@ -367,13 +373,13 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (carpeta != null)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(bottom: 12),
-                    child: Text('La carpeta, con todo su contenido, pasa a ser una unidad nueva en el destino.'),
+                    child: Text(tr('La carpeta, con todo su contenido, pasa a ser una unidad nueva en el destino.')),
                   ),
                 TextField(
                   controller: nombre,
-                  decoration: const InputDecoration(labelText: 'Nombre en el destino'),
+                  decoration: InputDecoration(labelText: tr('Nombre en el destino')),
                 ),
                 const SizedBox(height: 12),
                 SelectorDestino(destino: destino),
@@ -383,9 +389,11 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
                   controlAffinity: ListTileControlAffinity.leading,
                   value: quitarOrigen,
                   onChanged: (v) => setD(() => quitarOrigen = v ?? false),
-                  title: Text('Quitar ${carpeta == null ? 'la unidad' : 'la carpeta'} del origen (mover)'),
-                  subtitle: const Text(
-                    'Sin marcar, se copia y se mantiene también aquí. Los archivos de tus discos no se tocan.',
+                  title: Text(
+                    tr('Quitar {x} del origen (mover)', {'x': carpeta == null ? tr('la unidad') : tr('la carpeta')}),
+                  ),
+                  subtitle: Text(
+                    tr('Sin marcar, se copia y se mantiene también aquí. Los archivos de tus discos no se tocan.'),
                   ),
                 ),
               ],
@@ -393,13 +401,13 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dlg, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(dlg, false), child: Text(tr('Cancelar'))),
           ListenableBuilder(
             listenable: destino,
             builder: (_, _) => FilledButton.icon(
               icon: Icono(quitarOrigen ? Icons.drive_file_move_outline : Icons.copy_all_outlined),
               onPressed: destino.cargando ? null : () => Navigator.pop(dlg, true),
-              label: Text(quitarOrigen ? 'Mover' : 'Copiar'),
+              label: Text(quitarOrigen ? tr('Mover') : tr('Copiar')),
             ),
           ),
         ],
@@ -416,14 +424,14 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
   int? nueva;
   try {
     // El grupo nuevo (si se crea) y la copia se deshacen de una vez.
-    nueva = await destino.catalogo.agrupar('Copiar $que', () {
+    nueva = await destino.catalogo.agrupar(tr('Copiar {que}', {'que': que}), () {
       final grupo = destino.grupoFinal();
       return e.enTarea(
-        '${quitarOrigen ? 'Moviendo' : 'Copiando'} $que…',
+        '${quitarOrigen ? tr('Moviendo') : tr('Copiando')} $que…',
         () => c.copiarA(destino.catalogo, u.id, carpeta: carpeta?.id, grupo: grupo, nombre: nombre.text.trim()),
       );
     });
-    if (eraOtro) await e.enTarea('Guardando $nombreDestino…', destino.terminar);
+    if (eraOtro) await e.enTarea(tr('Guardando {nombreDestino}…', {'nombreDestino': nombreDestino}), destino.terminar);
   } catch (err) {
     destino.descartar();
     if (context.mounted) await mostrarError(context, err);
@@ -431,22 +439,27 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
   }
   e.recargar(conservarCarpeta: true);
   if (!context.mounted) return;
-  final dondeTexto = eraOtro ? 'en $nombreDestino' : 'en este catálogo';
+  final dondeTexto = eraOtro ? tr('en {x}', {'x': nombreDestino}) : tr('en este catálogo');
   if (quitarOrigen) {
     final quitar = await confirmar(
       context,
-      'Quitar de aquí',
-      'Ya se ha copiado $dondeTexto. ¿Quitar ahora $que de este catálogo?\n\n'
-          'Solo se quita del catálogo: los archivos de tus discos no se tocan.',
-      si: 'Quitar',
-      no: 'Dejarla también aquí',
+      tr('Quitar de aquí'),
+      tr(
+        'Ya se ha copiado {dondeTexto}. ¿Quitar ahora {que} de este catálogo?\n\n'
+        'Solo se quita del catálogo: los archivos de tus discos no se tocan.',
+        {'dondeTexto': dondeTexto, 'que': que},
+      ),
+      si: tr('Quitar'),
+      no: tr('Dejarla también aquí'),
     );
     if (quitar && context.mounted) {
       try {
         await e.enTarea(
-          'Quitando $que…',
-          () =>
-              c.agrupar('Quitar $que', () => carpeta == null ? c.eliminarUnidad(u.id) : c.eliminarEntrada(carpeta.id)),
+          tr('Quitando {que}…', {'que': que}),
+          () => c.agrupar(
+            tr('Quitar {que}', {'que': que}),
+            () => carpeta == null ? c.eliminarUnidad(u.id) : c.eliminarEntrada(carpeta.id),
+          ),
         );
       } catch (err) {
         if (context.mounted) await mostrarError(context, err);
@@ -466,8 +479,16 @@ Future<void> copiarOMover(BuildContext context, EstadoApp e, Unidad u, {Entrada?
       SnackBar(
         content: Text(
           nu == null
-              ? 'Hecho: $que está ahora $dondeTexto${otroAbierto ? ' (sin guardar todavía)' : ' (guardado)'}.'
-              : 'Hecho: «${nu.nombre}» con ${cuenta(nu.archivos, 'archivo', 'archivos')} $dondeTexto.',
+              ? tr('Hecho: {que} está ahora {dondeTexto}{x}.', {
+                  'que': que,
+                  'dondeTexto': dondeTexto,
+                  'x': otroAbierto ? tr(' (sin guardar todavía)') : ' (guardado)',
+                })
+              : tr('Hecho: «{nombre}» con {x} {dondeTexto}.', {
+                  'nombre': nu.nombre,
+                  'x': cuenta(nu.archivos, 'archivo', 'archivos'),
+                  'dondeTexto': dondeTexto,
+                }),
         ),
       ),
     );
@@ -490,7 +511,7 @@ Future<void> copiarOMoverVarias(
     context: context,
     builder: (dlg) => StatefulBuilder(
       builder: (dlg, setD) => AlertDialog(
-        title: Text('${quitarOrigen ? 'Mover' : 'Copiar'} $que a…'),
+        title: Text('${quitarOrigen ? tr('Mover') : tr('Copiar')} $que a…'),
         content: SizedBox(
           width: 520,
           child: SingleChildScrollView(
@@ -500,8 +521,11 @@ Future<void> copiarOMoverVarias(
               children: [
                 Text(
                   grupo == null
-                      ? '${cuenta(us.length, 'unidad', 'unidades')}, cada una con su nombre.'
-                      : 'El grupo «${grupo.nombre}» con sus subgrupos y ${cuenta(us.length, 'unidad', 'unidades')}.',
+                      ? tr('{x}, cada una con su nombre.', {'x': cuenta(us.length, 'unidad', 'unidades')})
+                      : tr('El grupo «{nombre}» con sus subgrupos y {x}.', {
+                          'nombre': grupo.nombre,
+                          'x': cuenta(us.length, 'unidad', 'unidades'),
+                        }),
                 ),
                 const SizedBox(height: 12),
                 SelectorDestino(destino: destino),
@@ -511,9 +535,9 @@ Future<void> copiarOMoverVarias(
                   controlAffinity: ListTileControlAffinity.leading,
                   value: quitarOrigen,
                   onChanged: (v) => setD(() => quitarOrigen = v ?? false),
-                  title: const Text('Quitarlas del origen (mover)'),
-                  subtitle: const Text(
-                    'Sin marcar, se copian y se mantienen también aquí. Los archivos de tus discos no se tocan.',
+                  title: Text(tr('Quitarlas del origen (mover)')),
+                  subtitle: Text(
+                    tr('Sin marcar, se copian y se mantienen también aquí. Los archivos de tus discos no se tocan.'),
                   ),
                 ),
               ],
@@ -521,13 +545,13 @@ Future<void> copiarOMoverVarias(
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dlg, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(dlg, false), child: Text(tr('Cancelar'))),
           ListenableBuilder(
             listenable: destino,
             builder: (_, _) => FilledButton.icon(
               icon: Icono(quitarOrigen ? Icons.drive_file_move_outline : Icons.copy_all_outlined),
               onPressed: destino.cargando ? null : () => Navigator.pop(dlg, true),
-              label: Text(quitarOrigen ? 'Mover' : 'Copiar'),
+              label: Text(quitarOrigen ? tr('Mover') : tr('Copiar')),
             ),
           ),
         ],
@@ -542,15 +566,17 @@ Future<void> copiarOMoverVarias(
   final otroAbierto = destino.abierta != null;
   final nombreDestino = destino.nombreCatalogo;
   try {
-    await destino.catalogo.agrupar('Copiar $que', () async {
+    await destino.catalogo.agrupar(tr('Copiar {que}', {'que': que}), () async {
       final dentro = destino.grupoFinal();
       // Un grupo no puede ir dentro de sí mismo (ni de uno de sus subgrupos) en el mismo catálogo.
       if (grupo != null && !eraOtro && dentro != null) {
         for (int? g = dentro; g != null; g = e.grupo(g)?.padre) {
-          if (g == grupo.id) throw 'No se puede poner el grupo «${grupo.nombre}» dentro de sí mismo.';
+          if (g == grupo.id) {
+            throw tr('No se puede poner el grupo «{nombre}» dentro de sí mismo.', {'nombre': grupo.nombre});
+          }
         }
       }
-      await e.enTarea('${quitarOrigen ? 'Moviendo' : 'Copiando'} $que…', () async {
+      await e.enTarea('${quitarOrigen ? tr('Moviendo') : tr('Copiando')} $que…', () async {
         if (grupo == null) {
           for (final u in us) {
             await c.copiarA(destino.catalogo, u.id, grupo: dentro, nombre: u.nombre);
@@ -560,7 +586,7 @@ Future<void> copiarOMoverVarias(
         await copiarArbolDeGrupo(e.sesion, grupo, destino.catalogo, dentro);
       });
     });
-    if (eraOtro) await e.enTarea('Guardando $nombreDestino…', destino.terminar);
+    if (eraOtro) await e.enTarea(tr('Guardando {nombreDestino}…', {'nombreDestino': nombreDestino}), destino.terminar);
   } catch (err) {
     destino.descartar();
     if (context.mounted) await mostrarError(context, err);
@@ -568,21 +594,24 @@ Future<void> copiarOMoverVarias(
   }
   e.recargar(conservarCarpeta: true);
   if (!context.mounted) return;
-  final dondeTexto = eraOtro ? 'en $nombreDestino' : 'en este catálogo';
+  final dondeTexto = eraOtro ? tr('en {x}', {'x': nombreDestino}) : tr('en este catálogo');
   if (quitarOrigen) {
     final quitar = await confirmar(
       context,
-      'Quitar de aquí',
-      'Ya se han copiado $dondeTexto. ¿Quitar ahora $que de este catálogo?\n\n'
-          'Solo se quitan del catálogo: los archivos de tus discos no se tocan.',
-      si: 'Quitar',
-      no: 'Dejarlas también aquí',
+      tr('Quitar de aquí'),
+      tr(
+        'Ya se han copiado {dondeTexto}. ¿Quitar ahora {que} de este catálogo?\n\n'
+        'Solo se quitan del catálogo: los archivos de tus discos no se tocan.',
+        {'dondeTexto': dondeTexto, 'que': que},
+      ),
+      si: tr('Quitar'),
+      no: tr('Dejarlas también aquí'),
     );
     if (quitar && context.mounted) {
       try {
         await e.enTarea(
-          'Quitando $que…',
-          () => c.agrupar('Quitar $que', () async {
+          tr('Quitando {que}…', {'que': que}),
+          () => c.agrupar(tr('Quitar {que}', {'que': que}), () async {
             if (grupo != null) return c.eliminarGrupo(grupo.id, conUnidades: true);
             for (final u in us) {
               await c.eliminarUnidad(u.id);
@@ -601,8 +630,15 @@ Future<void> copiarOMoverVarias(
     ..showSnackBar(
       SnackBar(
         content: Text(
-          'Hecho: ${cuenta(us.length, 'unidad', 'unidades')} $dondeTexto'
-          '${eraOtro ? (otroAbierto ? ' (sin guardar todavía)' : ' (guardado)') : ''}.',
+          tr(
+            'Hecho: {x} {dondeTexto}'
+            '{x2}.',
+            {
+              'x': cuenta(us.length, 'unidad', 'unidades'),
+              'dondeTexto': dondeTexto,
+              'x2': eraOtro ? (otroAbierto ? tr(' (sin guardar todavía)') : ' (guardado)') : '',
+            },
+          ),
         ),
       ),
     );
@@ -657,7 +693,7 @@ Future<int> copiarArbolDeGrupo(
 }) async {
   // Todo el grupo se deshace de una vez (Ctrl+Z) en el catálogo de destino.
   return destino.agrupar(
-    'Copiar el grupo «${nombre ?? grupo.nombre}»',
+    tr('Copiar el grupo «{x}»', {'x': nombre ?? grupo.nombre}),
     () => _copiarArbolDeGrupo(origen, grupo, destino, dentro, juntar: juntar, nombre: nombre),
   );
 }

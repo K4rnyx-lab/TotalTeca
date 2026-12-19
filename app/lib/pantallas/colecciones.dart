@@ -16,10 +16,11 @@ import '../estado.dart';
 import 'acciones.dart';
 import 'emoji.dart';
 import 'prestamos.dart' show avisarPrestamosVencidos;
+import '../idioma/idioma.dart';
 
 const extColeccion = '.ttcol';
-const _tiposColeccion = [
-  XTypeGroup(label: 'Colecciones de TotalTeca (*.ttcol)', extensions: ['ttcol']),
+List<XTypeGroup> get _tiposColeccion => [
+  XTypeGroup(label: tr('Colecciones de TotalTeca (*.ttcol)'), extensions: ['ttcol']),
   tipoTodos,
 ];
 
@@ -40,7 +41,7 @@ void escribirColeccion(String ruta, List<String> catalogos) {
   ];
   File(ruta).writeAsStringSync(
     const JsonEncoder.withIndent('  ')
-        .convert({'programa': 'TotalTeca 2026', 'tipo': 'coleccion', 'version': 1, 'catalogos': lista}),
+        .convert({'programa': tr('TotalTeca 2026'), 'tipo': 'coleccion', 'version': 1, 'catalogos': lista}),
   );
 }
 
@@ -51,10 +52,10 @@ List<(String, bool)> leerColeccion(String ruta) {
   try {
     j = jsonDecode(File(ruta).readAsStringSync());
   } catch (_) {
-    throw '«${p.basename(ruta)}» no es una colección de TotalTeca.';
+    throw tr('«{ruta}» no es una colección de TotalTeca.', {'ruta': p.basename(ruta)});
   }
   if (j is! Map || j['tipo'] != 'coleccion' || j['catalogos'] is! List) {
-    throw '«${p.basename(ruta)}» no es una colección de TotalTeca.';
+    throw tr('«{ruta}» no es una colección de TotalTeca.', {'ruta': p.basename(ruta)});
   }
   final dir = p.dirname(p.absolute(ruta));
   return [
@@ -86,17 +87,29 @@ Future<void> guardarColeccion(BuildContext context, EstadoApp estado) async {
   if (sinArchivo.isNotEmpty) {
     final si = await confirmar(
       context,
-      'Guardar antes los catálogos nuevos',
-      'La colección solo apunta a archivos de catálogo, y '
-          '${sinArchivo.length == 1 ? '«${sinArchivo.first.catalogo!.nombre}» aún no se ha guardado' : 'estos catálogos aún no se han guardado: ${sinArchivo.map((s) => '«${s.catalogo!.nombre}»').join(', ')}'}. '
-          '¿Quieres guardarlos ahora?',
-      si: 'Guardarlos y seguir',
+      tr('Guardar antes los catálogos nuevos'),
+      tr(
+        'La colección solo apunta a archivos de catálogo, y '
+        '{x}. '
+        '¿Quieres guardarlos ahora?',
+        {
+          'x': sinArchivo.length == 1
+              ? tr('«{nombre}» aún no se ha guardado', {'nombre': sinArchivo.first.catalogo!.nombre})
+              : tr('estos catálogos aún no se han guardado: {x}', {
+                  'x': sinArchivo.map((s) => comillas(s.catalogo!.nombre)).join(', '),
+                }),
+        },
+      ),
+      si: tr('Guardarlos y seguir'),
     );
     if (!si || !context.mounted) return;
     for (final s in sinArchivo) {
       final ok = await intentar(
         context,
-        () => estado.enTarea('Guardando ${s.catalogo!.nombre}…', () => s.catalogo!.guardar(progreso: estado.avance)),
+        () => estado.enTarea(
+          tr('Guardando {nombre}…', {'nombre': s.catalogo!.nombre}),
+          () => s.catalogo!.guardar(progreso: estado.avance),
+        ),
       );
       if (!ok || !context.mounted) return;
     }
@@ -106,8 +119,8 @@ Future<void> guardarColeccion(BuildContext context, EstadoApp estado) async {
   final r = await getSaveLocation(
     acceptedTypeGroups: _tiposColeccion,
     initialDirectory: primero == null ? p.dirname(sesiones.first.catalogo!.ruta) : p.dirname(primero),
-    suggestedName: 'Mi colección$extColeccion',
-    confirmButtonText: 'Guardar',
+    suggestedName: tr('Mi colección{extColeccion}', {'extColeccion': extColeccion}),
+    confirmButtonText: tr('Guardar'),
   );
   if (r == null || !context.mounted) return;
   final destino = p.extension(r.path).toLowerCase() == extColeccion ? r.path : '${r.path}$extColeccion';
@@ -115,17 +128,20 @@ Future<void> guardarColeccion(BuildContext context, EstadoApp estado) async {
   if (destino != r.path && File(destino).existsSync()) {
     final si = await confirmar(
       context,
-      'Reemplazar colección',
-      'Ya existe «${p.basename(destino)}» en esa carpeta. ¿Quieres reemplazarla por esta? '
-          'Los catálogos no se tocan: solo cambia la lista.',
-      si: 'Reemplazar',
+      tr('Reemplazar colección'),
+      tr(
+        'Ya existe «{destino}» en esa carpeta. ¿Quieres reemplazarla por esta? '
+        'Los catálogos no se tocan: solo cambia la lista.',
+        {'destino': p.basename(destino)},
+      ),
+      si: tr('Reemplazar'),
     );
     if (!si || !context.mounted) return;
   }
   try {
     escribirColeccion(destino, [for (final s in sesiones) s.catalogo!.ruta]);
   } catch (e) {
-    if (context.mounted) await mostrarError(context, 'No se ha podido guardar la colección: $e');
+    if (context.mounted) await mostrarError(context, tr('No se ha podido guardar la colección: {e}', {'e': e}));
     return;
   }
   estado.ajustes.anotarColeccion(destino);
@@ -137,7 +153,11 @@ Future<void> guardarColeccion(BuildContext context, EstadoApp estado) async {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            'Colección «${nombreColeccion(destino)}» guardada con $n ${n == 1 ? 'catálogo' : 'catálogos'}.',
+            tr('Colección «{destino}» guardada con {n} {x}.', {
+              'destino': nombreColeccion(destino),
+              'n': n,
+              'x': n == 1 ? tr('catálogo') : tr('catálogos'),
+            }),
           ),
         ),
       );
@@ -151,11 +171,14 @@ Future<void> abrirColeccion(BuildContext context, EstadoApp estado, [String? rut
   if (!File(ruta).existsSync()) {
     final quitar = await confirmar(
       context,
-      'No se encuentra la colección',
-      'No se encuentra «$ruta» (¿se ha movido o está en un disco desconectado?). '
-          '¿Quieres quitarla de la lista de colecciones recientes? El archivo no se borra.',
-      si: 'Quitarla de la lista',
-      no: 'Dejarla',
+      tr('No se encuentra la colección'),
+      tr(
+        'No se encuentra «{ruta}» (¿se ha movido o está en un disco desconectado?). '
+        '¿Quieres quitarla de la lista de colecciones recientes? El archivo no se borra.',
+        {'ruta': ruta},
+      ),
+      si: tr('Quitarla de la lista'),
+      no: tr('Dejarla'),
     );
     if (quitar) {
       estado.ajustes.quitarColeccionReciente(ruta);
@@ -190,7 +213,7 @@ Future<void> abrirColeccion(BuildContext context, EstadoApp estado, [String? rut
   estado.ajustes.anotarColeccion(ruta);
   for (final r in nuevos) {
     if (!context.mounted) return;
-    await intentar(context, () => estado.enTarea('Abriendo ${p.basename(r)}…', () => estado.abrir(r)));
+    await intentar(context, () => estado.enTarea(tr('Abriendo {r}…', {'r': p.basename(r)}), () => estado.abrir(r)));
   }
   // Se termina en el primero de la colección, como al abrirla por primera vez.
   if (estan.isNotEmpty) {
@@ -213,7 +236,9 @@ Future<void> _avisarQueFaltan(BuildContext context, EstadoApp estado, String col
       scrollable: true,
       icon: const Icono(Icons.warning_amber_rounded),
       title: Text(
-        faltan.length == 1 ? 'Falta un catálogo de la colección' : 'Faltan ${faltan.length} catálogos de la colección',
+        faltan.length == 1
+            ? tr('Falta un catálogo de la colección')
+            : tr('Faltan {length} catálogos de la colección', {'length': faltan.length}),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -221,26 +246,30 @@ Future<void> _avisarQueFaltan(BuildContext context, EstadoApp estado, String col
         children: [
           Text(
             uno
-                ? 'No se ha encontrado (¿se ha movido, borrado o está en un disco desconectado?):'
-                : 'No se han encontrado (¿se han movido, borrado o están en un disco desconectado?):',
+                ? tr('No se ha encontrado (¿se ha movido, borrado o está en un disco desconectado?):')
+                : tr('No se han encontrado (¿se han movido, borrado o están en un disco desconectado?):'),
           ),
           const SizedBox(height: 8),
           for (final f in faltan) Text('•  $f'),
           const SizedBox(height: 12),
           Text(
             uno
-                ? 'Puedes dejar la colección como está (se abrirá cuando vuelva a estar) o quitarlo de ella. '
-                      'Quitarlo no borra ningún archivo.'
-                : 'Puedes dejar la colección como está (se abrirán cuando vuelvan a estar) o quitarlos de ella. '
-                      'Quitarlos no borra ningún archivo.',
+                ? tr(
+                    'Puedes dejar la colección como está (se abrirá cuando vuelva a estar) o quitarlo de ella. '
+                    'Quitarlo no borra ningún archivo.',
+                  )
+                : tr(
+                    'Puedes dejar la colección como está (se abrirán cuando vuelvan a estar) o quitarlos de ella. '
+                    'Quitarlos no borra ningún archivo.',
+                  ),
           ),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Dejarla como está')),
+        TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Dejarla como está'))),
         FilledButton(
           onPressed: () => Navigator.pop(d, true),
-          child: Text(uno ? 'Quitarlo de la colección' : 'Quitarlos de la colección'),
+          child: Text(uno ? tr('Quitarlo de la colección') : tr('Quitarlos de la colección')),
         ),
       ],
     ),
@@ -253,7 +282,7 @@ Future<void> _avisarQueFaltan(BuildContext context, EstadoApp estado, String col
     ];
     escribirColeccion(coleccion, quedan);
   } catch (e) {
-    if (context.mounted) await mostrarError(context, 'No se ha podido cambiar la colección: $e');
+    if (context.mounted) await mostrarError(context, tr('No se ha podido cambiar la colección: {e}', {'e': e}));
   }
 }
 

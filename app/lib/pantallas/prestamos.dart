@@ -19,6 +19,7 @@ import 'acciones.dart';
 import 'tabla.dart';
 import 'emoji.dart';
 import 'menus.dart';
+import '../idioma/idioma.dart';
 
 // --- fechas ------------------------------------------------------------------------
 
@@ -72,17 +73,25 @@ bool estaVencido(Prestamo x) => x.activo && diasDesde(x.devolverEl) > 0;
 
 /// «Devuelto», «Vencido hace 3 días», «Vence hoy», «Quedan 12 días».
 String estadoPrestamo(Prestamo x) {
-  if (!x.activo) return 'Devuelto';
+  if (!x.activo) return tr('Devuelto');
   final n = diasDesde(x.devolverEl);
-  if (n > 0) return 'Vencido hace ${cuenta(n, 'día', 'días')}';
-  if (n == 0) return 'Vence hoy';
-  return 'Quedan ${cuenta(-n, 'día', 'días')}';
+  if (n > 0) return tr('Vencido hace {x}', {'x': cuenta(n, 'día', 'días')});
+  if (n == 0) return tr('Vence hoy');
+  return tr('Quedan {x}', {'x': cuenta(-n, 'día', 'días')});
 }
 
 /// «A Ana desde el 07/12/2026; devolver el 06/01/2027».
-String textoPrestamo(Prestamo x) =>
-    '${x.meLoPrestaron ? 'Me la prestó' : 'A'} ${x.nombrePersona} desde el ${fechaCorta(x.prestadoEl)}; devolver el ${fechaCorta(x.devolverEl)}'
-    '${estaVencido(x) ? ' (vencido)' : ''}';
+String textoPrestamo(Prestamo x) => tr(
+  '{x} {nombrePersona} desde el {prestadoEl}; devolver el {devolverEl}'
+  '{x2}',
+  {
+    'x': x.meLoPrestaron ? tr('Me la prestó') : 'A',
+    'nombrePersona': x.nombrePersona,
+    'prestadoEl': fechaCorta(x.prestadoEl),
+    'devolverEl': fechaCorta(x.devolverEl),
+    'x2': estaVencido(x) ? ' (vencido)' : '',
+  },
+);
 
 // --- aviso al abrir un catálogo ------------------------------------------------------
 
@@ -99,9 +108,16 @@ void avisarPrestamosVencidos(BuildContext context, EstadoApp e) {
   if (v.isEmpty) return;
   final s = e.sesion;
   final texto = v.length == 1
-      ? '«${v.first.nombreUnidad}» tenía que volver el ${fechaCorta(v.first.devolverEl)} '
-            '(prestada a ${v.first.nombrePersona}).'
-      : 'Hay ${v.length} préstamos vencidos en «${c.nombre}».';
+      ? tr(
+          '«{nombreUnidad}» tenía que volver el {devolverEl} '
+          '(prestada a {nombrePersona}).',
+          {
+            'nombreUnidad': v.first.nombreUnidad,
+            'devolverEl': fechaCorta(v.first.devolverEl),
+            'nombrePersona': v.first.nombrePersona,
+          },
+        )
+      : tr('Hay {length} préstamos vencidos en «{nombre}».', {'length': v.length, 'nombre': c.nombre});
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
       duration: const Duration(seconds: 10),
@@ -114,7 +130,7 @@ void avisarPrestamosVencidos(BuildContext context, EstadoApp e) {
         ],
       ),
       action: SnackBarAction(
-        label: 'Ver',
+        label: tr('Ver'),
         onPressed: () {
           e.activar(s);
           e.verPrestamos(pestana: 1);
@@ -168,7 +184,7 @@ Future<void> devolverUnidad(BuildContext context, EstadoApp e, Unidad u) async {
     return;
   }
   if (!context.mounted) return;
-  if (x == null) return _aviso(context, '«${u.nombre}» no está prestada.');
+  if (x == null) return _aviso(context, tr('«{nombre}» no está prestada.', {'nombre': u.nombre}));
   await devolverPrestamo(context, e, x);
 }
 
@@ -180,7 +196,7 @@ Future<void> devolverPrestamo(BuildContext context, EstadoApp e, Prestamo x) asy
     builder: (d) => AlertDialog(
       scrollable: true,
       icon: const Icono(Icons.assignment_return_outlined),
-      title: Text('Devolver «${x.nombreUnidad}»'),
+      title: Text(tr('Devolver «{nombreUnidad}»', {'nombreUnidad': x.nombreUnidad})),
       content: SizedBox(
         width: 420,
         child: Column(
@@ -189,21 +205,21 @@ Future<void> devolverPrestamo(BuildContext context, EstadoApp e, Prestamo x) asy
           children: [
             Text(textoPrestamo(x)),
             const SizedBox(height: 16),
-            _CampoFecha(controlador: fecha, etiqueta: 'Devuelta el'),
+            _CampoFecha(controlador: fecha, etiqueta: tr('Devuelta el')),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Devolver')),
+        TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Cancelar'))),
+        FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('Devolver'))),
       ],
     ),
   );
   if (ok != true || !context.mounted) return;
   final iso = leerFecha(fecha.text);
-  if (iso == null) return mostrarError(context, 'Escribe la fecha como dd/mm/aaaa.');
+  if (iso == null) return mostrarError(context, tr('Escribe la fecha como dd/mm/aaaa.'));
   if (await _cambiar(context, e, (c) => c.devolver(x.id, el: iso)) && context.mounted) {
-    _aviso(context, '«${x.nombreUnidad}» marcada como devuelta.');
+    _aviso(context, tr('«{nombreUnidad}» marcada como devuelta.', {'nombreUnidad': x.nombreUnidad}));
   }
 }
 
@@ -245,24 +261,27 @@ Future<void> menuUbicacion(BuildContext context, EstadoApp e, Unidad u, Offset p
           marcada: u.ubicacionId == l.id,
         ),
       if (lista.isNotEmpty) const PopupMenuDivider(height: 7),
-      opcion(Icons.not_listed_location_outlined, 'Sin ubicación', () async {
+      opcion(Icons.not_listed_location_outlined, tr('Sin ubicación'), () async {
         if (u.ubicacionId == 0 && u.ubicacion.isEmpty) return;
         if (!await confirmar(
           context,
-          'Quitar la ubicación',
-          '¿Quitar a «${u.nombre}» de «${u.ubicacion}»? La ubicación no se borra.',
-          si: 'Quitar',
+          tr('Quitar la ubicación'),
+          tr('¿Quitar a «{nombre}» de «{ubicacion}»? La ubicación no se borra.', {
+            'nombre': u.nombre,
+            'ubicacion': u.ubicacion,
+          }),
+          si: tr('Quitar'),
         )) {
           return;
         }
         if (context.mounted) await _cambiar(context, e, (c) => c.ponerUbicacion(u.id, null));
       }, marcada: u.ubicacionId == 0 && u.ubicacion.isEmpty),
-      opcion(Icons.add_location_alt_outlined, 'Nueva ubicación…', () async {
+      opcion(Icons.add_location_alt_outlined, tr('Nueva ubicación…'), () async {
         final r = await _pedirUbicacion(context);
         if (r == null || !context.mounted) return;
         await _cambiar(context, e, (c) => c.ponerUbicacion(u.id, c.crearUbicacion(r.$1, descripcion: r.$2)));
       }),
-      opcion(Icons.list_alt_outlined, 'Administrar ubicaciones…', () => e.verPrestamos(pestana: 0)),
+      opcion(Icons.list_alt_outlined, tr('Administrar ubicaciones…'), () => e.verPrestamos(pestana: 0)),
     ],
   );
   f?.call();
@@ -285,7 +304,7 @@ class _CampoFecha extends StatelessWidget {
       labelText: etiqueta,
       hintText: 'dd/mm/aaaa',
       suffixIcon: IconButton(
-        tooltip: 'Elegir en el calendario',
+        tooltip: tr('Elegir en el calendario'),
         icon: const Icono(Icons.calendar_month_outlined),
         onPressed: () async {
           final actual = DateTime.tryParse(leerFecha(controlador.text) ?? '') ?? DateTime.now();
@@ -308,20 +327,20 @@ class _CampoFecha extends StatelessWidget {
 /// Nombre y descripción de una ubicación (nueva o para cambiarla).
 Future<(String, String)?> _pedirUbicacion(BuildContext context, [Ubicacion? actual]) => _pedirDosCampos(
   context,
-  actual == null ? 'Nueva ubicación' : 'Cambiar la ubicación',
+  actual == null ? tr('Nueva ubicación') : tr('Cambiar la ubicación'),
   Icons.place_outlined,
-  ('Nombre (p. ej. «Estantería 2», «Caja azul»)', actual?.nombre ?? ''),
-  ('Descripción (opcional)', actual?.descripcion ?? ''),
+  (tr('Nombre (p. ej. «Estantería 2», «Caja azul»)'), actual?.nombre ?? ''),
+  (tr('Descripción (opcional)'), actual?.descripcion ?? ''),
 ).then((r) => r == null ? null : (r[0], r[1]));
 
 /// Nombre, contacto y notas de una persona.
 Future<List<String>?> _pedirPersona(BuildContext context, [Persona? actual]) => _pedirDosCampos(
   context,
-  actual == null ? 'Nueva persona' : 'Cambiar los datos de la persona',
+  actual == null ? tr('Nueva persona') : tr('Cambiar los datos de la persona'),
   Icons.person_outline,
-  ('Nombre', actual?.nombre ?? ''),
-  ('Contacto (teléfono, correo…; opcional)', actual?.contacto ?? ''),
-  tercero: ('Notas (opcional)', actual?.notas ?? ''),
+  (tr('Nombre'), actual?.nombre ?? ''),
+  (tr('Contacto (teléfono, correo…; opcional)'), actual?.contacto ?? ''),
+  tercero: (tr('Notas (opcional)'), actual?.notas ?? ''),
 );
 
 Future<List<String>?> _pedirDosCampos(
@@ -365,8 +384,8 @@ Future<List<String>?> _pedirDosCampos(
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
-          FilledButton(onPressed: aceptar, child: const Text('Aceptar')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
+          FilledButton(onPressed: aceptar, child: Text(tr('Aceptar'))),
         ],
       );
     },
@@ -436,13 +455,13 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
     final dias = int.tryParse(_dias.text.trim());
     setState(() {
       _error = _unidad == null
-          ? 'Elige la unidad.'
+          ? tr('Elige la unidad.')
           : _persona == null
-          ? (_meLo ? 'Elige quién te lo presta.' : 'Elige a quién se presta.')
+          ? (_meLo ? tr('Elige quién te lo presta.') : tr('Elige a quién se presta.'))
           : desde == null
-          ? 'Escribe la fecha como dd/mm/aaaa.'
+          ? tr('Escribe la fecha como dd/mm/aaaa.')
           : dias == null || dias < 0
-          ? 'Escribe el plazo en días.'
+          ? tr('Escribe el plazo en días.')
           : null;
     });
     if (_error != null) return;
@@ -462,7 +481,7 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
     return AlertDialog(
       scrollable: true,
       icon: const Icono(Icons.handshake_outlined),
-      title: Text(u == null ? 'Prestar una unidad' : 'Prestar «${u.nombre}»'),
+      title: Text(u == null ? tr('Prestar una unidad') : tr('Prestar «{nombre}»', {'nombre': u.nombre})),
       content: SizedBox(
         width: 480,
         child: Column(
@@ -473,7 +492,7 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
               DropdownMenu<int>(
                 key: const Key('prestar-unidad'),
                 width: 480,
-                label: const Text('Unidad'),
+                label: Text(tr('Unidad')),
                 enableFilter: true,
                 requestFocusOnTap: true,
                 menuHeight: 320,
@@ -485,7 +504,7 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
                       value: x.id,
                       label: x.nombre,
                       enabled: !_prestadas.contains(x.id),
-                      trailingIcon: _prestadas.contains(x.id) ? const Text('Prestada') : null,
+                      trailingIcon: _prestadas.contains(x.id) ? Text(tr('Prestada')) : null,
                     ),
                 ],
               ),
@@ -493,9 +512,9 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
             ],
             SegmentedButton<bool>(
               key: const Key('prestar-tipo'),
-              segments: const [
-                ButtonSegment(value: false, icon: Icono(Icons.north_east), label: Text('Lo presto yo')),
-                ButtonSegment(value: true, icon: Icono(Icons.south_west), label: Text('Me lo prestan')),
+              segments: [
+                ButtonSegment(value: false, icon: Icono(Icons.north_east), label: Text(tr('Lo presto yo'))),
+                ButtonSegment(value: true, icon: Icono(Icons.south_west), label: Text(tr('Me lo prestan'))),
               ],
               selected: {_meLo},
               onSelectionChanged: (v) => setState(() => _meLo = v.first),
@@ -507,7 +526,7 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
                   child: DropdownButtonFormField<int>(
                     key: const Key('prestar-persona'),
                     initialValue: _persona,
-                    decoration: InputDecoration(labelText: _meLo ? 'Quién me lo presta' : 'A quién'),
+                    decoration: InputDecoration(labelText: _meLo ? tr('Quién me lo presta') : tr('A quién')),
                     items: [
                       for (final x in _personas)
                         DropdownMenuItem(
@@ -522,7 +541,7 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
                 TextButton.icon(
                   onPressed: _nuevaPersona,
                   icon: const Icono(Icons.person_add_alt_outlined),
-                  label: const Text('Nueva persona…'),
+                  label: Text(tr('Nueva persona…')),
                 ),
               ],
             ),
@@ -530,7 +549,11 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
             Row(
               children: [
                 Expanded(
-                  child: _CampoFecha(controlador: _desde, etiqueta: 'Prestada el', alCambiar: () => setState(() {})),
+                  child: _CampoFecha(
+                    controlador: _desde,
+                    etiqueta: tr('Prestada el'),
+                    alCambiar: () => setState(() {}),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 SizedBox(
@@ -539,18 +562,18 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
                     key: const Key('prestar-dias'),
                     controller: _dias,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Plazo (días)'),
+                    decoration: InputDecoration(labelText: tr('Plazo (días)')),
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            Text('Devolver el $_devolver'),
+            Text(tr('Devolver el {x}', {'x': _devolver})),
             const SizedBox(height: 12),
             TextField(
               controller: _notas,
-              decoration: const InputDecoration(labelText: 'Notas (opcional)'),
+              decoration: InputDecoration(labelText: tr('Notas (opcional)')),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
@@ -560,8 +583,8 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-        FilledButton(onPressed: _prestar, child: const Text('Prestar')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
+        FilledButton(onPressed: _prestar, child: Text(tr('Prestar'))),
       ],
     );
   }
@@ -577,14 +600,20 @@ Future<void> _editarPrestamo(BuildContext context, EstadoApp e, Prestamo x) asyn
     builder: (d) => AlertDialog(
       scrollable: true,
       icon: const Icono(Icons.edit_calendar_outlined),
-      title: Text('Préstamo de «${x.nombreUnidad}»'),
+      title: Text(tr('Préstamo de «{nombreUnidad}»', {'nombreUnidad': x.nombreUnidad})),
       content: SizedBox(
         width: 420,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${x.meLoPrestaron ? 'Me la prestó' : 'A'} ${x.nombrePersona} desde el ${fechaCorta(x.prestadoEl)}.'),
+            Text(
+              tr('{x} {nombrePersona} desde el {prestadoEl}.', {
+                'x': x.meLoPrestaron ? tr('Me la prestó') : 'A',
+                'nombrePersona': x.nombrePersona,
+                'prestadoEl': fechaCorta(x.prestadoEl),
+              }),
+            ),
             const SizedBox(height: 4),
             StatefulBuilder(
               builder: (context, poner) => CheckboxListTile(
@@ -593,28 +622,28 @@ Future<void> _editarPrestamo(BuildContext context, EstadoApp e, Prestamo x) asyn
                 controlAffinity: ListTileControlAffinity.leading,
                 value: meLo,
                 onChanged: (v) => poner(() => meLo = v ?? false),
-                title: const Text('Me lo prestaron (no lo presté yo)'),
+                title: Text(tr('Me lo prestaron (no lo presté yo)')),
               ),
             ),
             const SizedBox(height: 8),
-            _CampoFecha(controlador: fecha, etiqueta: 'Devolver el'),
+            _CampoFecha(controlador: fecha, etiqueta: tr('Devolver el')),
             const SizedBox(height: 8),
             TextField(
               controller: notas,
-              decoration: const InputDecoration(labelText: 'Notas'),
+              decoration: InputDecoration(labelText: tr('Notas')),
             ),
           ],
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Aceptar')),
+        TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Cancelar'))),
+        FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('Aceptar'))),
       ],
     ),
   );
   if (ok != true || !context.mounted) return;
   final iso = leerFecha(fecha.text);
-  if (iso == null) return mostrarError(context, 'Escribe la fecha como dd/mm/aaaa.');
+  if (iso == null) return mostrarError(context, tr('Escribe la fecha como dd/mm/aaaa.'));
   await _cambiar(context, e, (c) {
     c.editarPrestamo(x.id, iso, notas.text.trim());
     if (meLo != x.meLoPrestaron) c.tipoPrestamo(x.id, meLoPrestaron: meLo);
@@ -623,7 +652,7 @@ Future<void> _editarPrestamo(BuildContext context, EstadoApp e, Prestamo x) asyn
 
 // --- exportar e importar ------------------------------------------------------------------
 
-const _tiposHoja = XTypeGroup(label: 'Hojas de cálculo (*.xlsx; *.csv)', extensions: ['xlsx', 'csv']);
+XTypeGroup get _tiposHoja => XTypeGroup(label: tr('Hojas de cálculo (*.xlsx; *.csv)'), extensions: ['xlsx', 'csv']);
 
 Future<void> exportarPrestamos(BuildContext context, EstadoApp e, String formato) async {
   final c = e.catalogo;
@@ -631,18 +660,21 @@ Future<void> exportarPrestamos(BuildContext context, EstadoApp e, String formato
   final ultima = e.ajustes.carpetaInformes;
   final destino = await getSaveLocation(
     initialDirectory: ultima != null && Directory(ultima).existsSync() ? ultima : carpetaDocumentos(),
-    suggestedName: 'Préstamos y ubicaciones de ${c.nombre}.$formato'.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_'),
+    suggestedName: '${tr('Préstamos y ubicaciones de {x}', {'x': c.nombre})}.$formato'.replaceAll(
+      RegExp(r'[\\/:*?"<>|]'),
+      '_',
+    ),
     acceptedTypeGroups: [
-      XTypeGroup(label: formato == 'xlsx' ? 'Excel (*.xlsx)' : 'CSV (*.csv)', extensions: [formato]),
+      XTypeGroup(label: formato == 'xlsx' ? tr('Excel (*.xlsx)') : tr('CSV (*.csv)'), extensions: [formato]),
       tipoTodos,
     ],
-    confirmButtonText: 'Exportar',
+    confirmButtonText: tr('Exportar'),
   );
   if (destino == null || !context.mounted) return;
   var ruta = destino.path;
   if (p.extension(ruta).toLowerCase() != '.$formato') ruta = '$ruta.$formato';
   try {
-    await e.enTarea('Exportando préstamos y ubicaciones…', () => c.exportarPrestamos(formato, ruta));
+    await e.enTarea(tr('Exportando préstamos y ubicaciones…'), () => c.exportarPrestamos(formato, ruta));
   } catch (err) {
     if (context.mounted) await mostrarError(context, err);
     return;
@@ -655,7 +687,7 @@ Future<void> exportarPrestamos(BuildContext context, EstadoApp e, String formato
     builder: (d) => AlertDialog(
       scrollable: true,
       icon: const Icono(Icons.check_circle_outline, color: Colors.green),
-      title: const Text('Exportado'),
+      title: Text(tr('Exportado')),
       content: SizedBox(
         width: 480,
         child: Column(
@@ -664,9 +696,11 @@ Future<void> exportarPrestamos(BuildContext context, EstadoApp e, String formato
           children: [
             SelectableText(ruta),
             const SizedBox(height: 12),
-            const Text(
-              'Puedes cambiarlo en Excel o LibreOffice (una fila por ubicación, persona, unidad o préstamo) '
-              'y volver a importarlo aquí, en este catálogo o en otro.',
+            Text(
+              tr(
+                'Puedes cambiarlo en Excel o LibreOffice (una fila por ubicación, persona, unidad o préstamo) '
+                'y volver a importarlo aquí, en este catálogo o en otro.',
+              ),
             ),
           ],
         ),
@@ -675,14 +709,14 @@ Future<void> exportarPrestamos(BuildContext context, EstadoApp e, String formato
         TextButton.icon(
           icon: const Icono(Icons.folder_open_outlined),
           onPressed: () => mostrarEnCarpeta(ruta),
-          label: const Text('Abrir carpeta'),
+          label: Text(tr('Abrir carpeta')),
         ),
         TextButton.icon(
           icon: const Icono(Icons.open_in_new),
           onPressed: () => abrirConElSistema(ruta),
-          label: const Text('Abrir'),
+          label: Text(tr('Abrir')),
         ),
-        FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Cerrar')),
+        FilledButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cerrar'))),
       ],
     ),
   );
@@ -692,12 +726,12 @@ Future<void> exportarPrestamos(BuildContext context, EstadoApp e, String formato
 Future<void> importarPrestamos(BuildContext context, EstadoApp e, [String? archivo]) async {
   final c = e.catalogo;
   if (c == null) return;
-  archivo ??= (await openFile(acceptedTypeGroups: const [_tiposHoja, tipoTodos]))?.path;
+  archivo ??= (await openFile(acceptedTypeGroups: [_tiposHoja, tipoTodos]))?.path;
   if (archivo == null || !context.mounted) return;
   final f = archivo;
   ResultadoImportacionPrestamos plan;
   try {
-    plan = await e.enTarea('Leyendo ${p.basename(f)}…', () => c.importarPrestamos(f));
+    plan = await e.enTarea(tr('Leyendo {f}…', {'f': p.basename(f)}), () => c.importarPrestamos(f));
   } catch (err) {
     if (context.mounted) await mostrarError(context, err);
     return;
@@ -709,13 +743,20 @@ Future<void> importarPrestamos(BuildContext context, EstadoApp e, [String? archi
   );
   if (ok != true || !context.mounted) return;
   try {
-    final r = await e.enTarea('Importando préstamos y ubicaciones…', () => c.importarPrestamos(f, aplicar: true));
+    final r = await e.enTarea(tr('Importando préstamos y ubicaciones…'), () => c.importarPrestamos(f, aplicar: true));
     e.recargar(conservarCarpeta: true);
     if (context.mounted) {
       _aviso(
         context,
-        'Importado: ${cuenta(r.anadir, 'añadido', 'añadidos')}, ${cuenta(r.actualizar, 'actualizado', 'actualizados')}'
-        '${r.omitir > 0 ? ', ${cuenta(r.omitir, 'fila no importada', 'filas no importadas')}' : ''}.',
+        tr(
+          'Importado: {x}, {x2}'
+          '{x3}.',
+          {
+            'x': cuenta(r.anadir, 'añadido', 'añadidos'),
+            'x2': cuenta(r.actualizar, 'actualizado', 'actualizados'),
+            'x3': r.omitir > 0 ? ', ${cuenta(r.omitir, 'fila no importada', 'filas no importadas')}' : '',
+          },
+        ),
       );
     }
   } catch (err) {
@@ -753,7 +794,7 @@ class _DialogoImportarPrestamosState extends State<DialogoImportarPrestamos> {
     final tamano = MediaQuery.sizeOf(context);
     return AlertDialog(
       icon: const Icono(Icons.upload_file_outlined),
-      title: Text('Importar «${p.basename(widget.archivo)}»'),
+      title: Text(tr('Importar «{archivo}»', {'archivo': p.basename(widget.archivo)})),
       content: SizedBox(
         width: (tamano.width - 120).clamp(400, 1000).toDouble(),
         height: (tamano.height - 300).clamp(240, 600).toDouble(),
@@ -762,16 +803,18 @@ class _DialogoImportarPrestamosState extends State<DialogoImportarPrestamos> {
           children: [
             Text(
               [
-                if (r.anadir > 0) 'Se añaden ${miles(r.anadir)}',
-                if (r.actualizar > 0) 'se actualizan ${miles(r.actualizar)}',
-                if (r.iguales > 0) '${miles(r.iguales)} ya están igual',
-                if (r.omitir > 0) '${miles(r.omitir)} no se pueden importar',
+                if (r.anadir > 0) tr('Se añaden {anadir}', {'anadir': miles(r.anadir)}),
+                if (r.actualizar > 0) tr('se actualizan {actualizar}', {'actualizar': miles(r.actualizar)}),
+                if (r.iguales > 0) tr('{iguales} ya están igual', {'iguales': miles(r.iguales)}),
+                if (r.omitir > 0) tr('{omitir} no se pueden importar', {'omitir': miles(r.omitir)}),
               ].join(' · ').replaceFirstMapped(RegExp(r'^.'), (m) => m[0]!.toUpperCase()),
             ),
             const SizedBox(height: 4),
             Text(
-              'Las unidades se buscan por su nombre (y por su número de serie si hay varias con el mismo nombre). '
-              'No se borra nada del catálogo.',
+              tr(
+                'Las unidades se buscan por su nombre (y por su número de serie si hay varias con el mismo nombre). '
+                'No se borra nada del catálogo.',
+              ),
               style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
             ),
             CheckboxListTile(
@@ -780,28 +823,28 @@ class _DialogoImportarPrestamosState extends State<DialogoImportarPrestamos> {
               controlAffinity: ListTileControlAffinity.leading,
               value: _iguales,
               onChanged: (v) => setState(() => _iguales = v ?? false),
-              title: const Text('Ver también lo que ya está igual'),
+              title: Text(tr('Ver también lo que ya está igual')),
             ),
             Expanded(
               child: Tabla<AccionImportacion>(
                 estado: widget.estado,
                 prefijo: 'pi',
                 filas: filas,
-                vacia: r.acciones.isEmpty ? 'El archivo no trae nada que importar.' : 'Todo está ya igual.',
+                vacia: r.acciones.isEmpty ? tr('El archivo no trae nada que importar.') : tr('Todo está ya igual.'),
                 colorTexto: color,
                 columnas: [
                   ColumnaTabla(
                     'fila',
-                    'Fila',
+                    tr('Fila'),
                     ancho: 60,
                     derecha: true,
                     texto: (a) => a.fila > 0 ? '${a.fila}' : '',
                     orden: (a) => a.fila,
                   ),
-                  ColumnaTabla('que', 'Qué pasará', ancho: 130, texto: (a) => a.accionLegible),
-                  ColumnaTabla('tipo', 'Tipo', ancho: 100, texto: (a) => a.tipoLegible),
-                  ColumnaTabla('nombre', 'Nombre', ancho: 240, texto: (a) => a.nombre),
-                  ColumnaTabla('detalle', 'Detalle', ancho: 380, texto: (a) => a.detalle),
+                  ColumnaTabla('que', tr('Qué pasará'), ancho: 130, texto: (a) => a.accionLegible),
+                  ColumnaTabla('tipo', tr('Tipo'), ancho: 100, texto: (a) => a.tipoLegible),
+                  ColumnaTabla('nombre', tr('Nombre'), ancho: 240, texto: (a) => a.nombre),
+                  ColumnaTabla('detalle', tr('Detalle'), ancho: 380, texto: (a) => a.detalle),
                 ],
               ),
             ),
@@ -809,11 +852,8 @@ class _DialogoImportarPrestamosState extends State<DialogoImportarPrestamos> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-        FilledButton(
-          onPressed: r.hayCambios ? () => Navigator.pop(context, true) : null,
-          child: const Text('Importar'),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('Cancelar'))),
+        FilledButton(onPressed: r.hayCambios ? () => Navigator.pop(context, true) : null, child: Text(tr('Importar'))),
       ],
     );
   }
@@ -900,26 +940,26 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
             children: [
               Icono(Icons.handshake_outlined, color: Theme.of(context).colorScheme.primary),
               const SizedBox(width: 8),
-              Text('Préstamos y ubicaciones', style: Theme.of(context).textTheme.titleMedium),
+              Text(tr('Préstamos y ubicaciones'), style: Theme.of(context).textTheme.titleMedium),
               const Spacer(),
               PopupMenuButton<String>(
-                tooltip: 'Exportar a Excel o CSV',
+                tooltip: tr('Exportar a Excel o CSV'),
                 enabled: libre,
                 onSelected: (f) => exportarPrestamos(context, e, f),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'xlsx', child: Text('Excel (.xlsx)')),
-                  PopupMenuItem(value: 'csv', child: Text('CSV (.csv)')),
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'xlsx', child: Text(tr('Excel (.xlsx)'))),
+                  PopupMenuItem(value: 'csv', child: Text(tr('CSV (.csv)'))),
                 ],
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: Row(children: [Icono(Icons.download_outlined), SizedBox(width: 6), Text('Exportar…')]),
+                  child: Row(children: [Icono(Icons.download_outlined), SizedBox(width: 6), Text(tr('Exportar…'))]),
                 ),
               ),
               const SizedBox(width: 4),
               TextButton.icon(
                 onPressed: libre ? () => _tras(importarPrestamos(context, e)) : null,
                 icon: const Icono(Icons.upload_outlined),
-                label: const Text('Importar…'),
+                label: Text(tr('Importar…')),
               ),
             ],
           ),
@@ -929,12 +969,12 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
           isScrollable: true,
           tabAlignment: TabAlignment.start,
           tabs: [
-            Tab(text: 'Ubicaciones (${_ubicaciones.length})'),
+            Tab(text: tr('Ubicaciones ({length})', {'length': _ubicaciones.length})),
             Tab(
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Préstamos'),
+                  Text(tr('Préstamos')),
                   if (vencidos > 0) ...[
                     const SizedBox(width: 6),
                     Badge(label: Text('$vencidos'), backgroundColor: Theme.of(context).colorScheme.error),
@@ -942,7 +982,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
                 ],
               ),
             ),
-            Tab(text: 'Personas (${_personas.length})'),
+            Tab(text: tr('Personas ({length})', {'length': _personas.length})),
           ],
         ),
         const Divider(height: 1),
@@ -987,17 +1027,17 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
       items: [
         opcion(
           Icons.assignment_return_outlined,
-          'Devolver…',
+          tr('Devolver…'),
           x.activo ? () => _tras(devolverPrestamo(context, e, x)) : null,
         ),
         opcion(
           Icons.edit_calendar_outlined,
-          'Cambiar plazo y notas…',
+          tr('Cambiar plazo y notas…'),
           x.activo ? () => _tras(_editarPrestamo(context, e, x)) : null,
         ),
-        opcion(Icons.open_in_new, 'Ver la unidad en el catálogo', () => _verUnidad(x.unidad)),
+        opcion(Icons.open_in_new, tr('Ver la unidad en el catálogo'), () => _verUnidad(x.unidad)),
         const PopupMenuDivider(height: 7),
-        opcion(Icons.delete_outline, 'Eliminar del historial…', () => _eliminarPrestamo(x), peligro: true),
+        opcion(Icons.delete_outline, tr('Eliminar del historial…'), () => _eliminarPrestamo(x), peligro: true),
       ],
     );
     f?.call();
@@ -1012,10 +1052,18 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
   Future<void> _eliminarPrestamo(Prestamo x) async {
     if (!await confirmar(
       context,
-      'Eliminar el préstamo',
-      '¿Eliminar del historial el préstamo de «${x.nombreUnidad}» a ${x.nombrePersona} '
-          '(${fechaCorta(x.prestadoEl)})?${x.activo ? '\n\nSigue sin devolver: si ya te la han devuelto, usa «Devolver».' : ''}',
-      si: 'Eliminar',
+      tr('Eliminar el préstamo'),
+      tr(
+        '¿Eliminar del historial el préstamo de «{nombreUnidad}» a {nombrePersona} '
+        '({prestadoEl})?{x}',
+        {
+          'nombreUnidad': x.nombreUnidad,
+          'nombrePersona': x.nombrePersona,
+          'prestadoEl': fechaCorta(x.prestadoEl),
+          'x': x.activo ? tr('\n\nSigue sin devolver: si ya te la han devuelto, usa «Devolver».') : '',
+        },
+      ),
+      si: tr('Eliminar'),
     )) {
       return;
     }
@@ -1030,10 +1078,10 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
       children: [
         _barra([
           SegmentedButton<FiltroPrestamos>(
-            segments: const [
-              ButtonSegment(value: FiltroPrestamos.sinDevolver, label: Text('Sin devolver')),
-              ButtonSegment(value: FiltroPrestamos.vencidos, label: Text('Vencidos')),
-              ButtonSegment(value: FiltroPrestamos.todos, label: Text('Todos (historial)')),
+            segments: [
+              ButtonSegment(value: FiltroPrestamos.sinDevolver, label: Text(tr('Sin devolver'))),
+              ButtonSegment(value: FiltroPrestamos.vencidos, label: Text(tr('Vencidos'))),
+              ButtonSegment(value: FiltroPrestamos.todos, label: Text(tr('Todos (historial)'))),
             ],
             selected: {_filtro},
             onSelectionChanged: (s) => setState(() {
@@ -1045,26 +1093,26 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
           FilledButton.icon(
             onPressed: libre ? () => _tras(prestarUnidad(context, e)) : null,
             icon: const Icono(Icons.handshake_outlined),
-            label: const Text('Prestar…'),
+            label: Text(tr('Prestar…')),
           ),
           OutlinedButton.icon(
             onPressed: libre && elegido != null && elegido.activo
                 ? () => _tras(devolverPrestamo(context, e, elegido))
                 : null,
             icon: const Icono(Icons.assignment_return_outlined),
-            label: const Text('Devolver…'),
+            label: Text(tr('Devolver…')),
           ),
           OutlinedButton.icon(
             onPressed: libre && elegido != null && elegido.activo
                 ? () => _tras(_editarPrestamo(context, e, elegido))
                 : null,
             icon: const Icono(Icons.edit_calendar_outlined),
-            label: const Text('Cambiar plazo…'),
+            label: Text(tr('Cambiar plazo…')),
           ),
           OutlinedButton.icon(
             onPressed: libre && elegido != null ? () => _eliminarPrestamo(elegido) : null,
             icon: const Icono(Icons.delete_outline),
-            label: const Text('Eliminar…'),
+            label: Text(tr('Eliminar…')),
           ),
         ]),
         Expanded(
@@ -1073,9 +1121,9 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
             prefijo: 'pp',
             filas: _prestamos,
             vacia: switch (_filtro) {
-              FiltroPrestamos.sinDevolver => 'No hay nada prestado.',
-              FiltroPrestamos.vencidos => 'No hay préstamos vencidos.',
-              FiltroPrestamos.todos => 'Todavía no se ha prestado nada.',
+              FiltroPrestamos.sinDevolver => tr('No hay nada prestado.'),
+              FiltroPrestamos.vencidos => tr('No hay préstamos vencidos.'),
+              FiltroPrestamos.todos => tr('Todavía no se ha prestado nada.'),
             },
             elegida: (x) => x.id == _prestamo,
             alPulsar: (x) => setState(() => _prestamo = x.id),
@@ -1088,13 +1136,13 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
                 : cs.onSurfaceVariant,
             ayuda: (x) => [
               '${x.nombreUnidad}: ${textoPrestamo(x)}',
-              if (!x.activo) 'Devuelta el ${fechaCorta(x.devueltoEl!)}',
-              if (x.notas.isNotEmpty) 'Notas: ${x.notas}',
+              if (!x.activo) tr('Devuelta el {x}', {'x': fechaCorta(x.devueltoEl!)}),
+              if (x.notas.isNotEmpty) tr('Notas: {notas}', {'notas': x.notas}),
             ].join('\n'),
             columnas: [
               ColumnaTabla(
                 'unidad',
-                'Unidad',
+                tr('Unidad'),
                 ancho: 220,
                 conIcono: true,
                 texto: (x) => x.nombreUnidad,
@@ -1120,37 +1168,42 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
                   ],
                 ),
               ),
-              ColumnaTabla('tipo', 'Tipo', ancho: 130, texto: (x) => x.meLoPrestaron ? 'Me lo prestaron' : 'Lo presté'),
-              ColumnaTabla('persona', 'Persona', ancho: 160, texto: (x) => x.nombrePersona),
+              ColumnaTabla(
+                'tipo',
+                tr('Tipo'),
+                ancho: 130,
+                texto: (x) => x.meLoPrestaron ? tr('Me lo prestaron') : tr('Lo presté'),
+              ),
+              ColumnaTabla('persona', tr('Persona'), ancho: 160, texto: (x) => x.nombrePersona),
               ColumnaTabla(
                 'prestado',
-                'Prestada el',
+                tr('Prestada el'),
                 ancho: 110,
                 texto: (x) => fechaCorta(x.prestadoEl),
                 orden: (x) => x.prestadoEl,
               ),
               ColumnaTabla(
                 'devolver',
-                'Devolver el',
+                tr('Devolver el'),
                 ancho: 110,
                 texto: (x) => fechaCorta(x.devolverEl),
                 orden: (x) => x.devolverEl,
               ),
               ColumnaTabla(
                 'devuelto',
-                'Devuelta el',
+                tr('Devuelta el'),
                 ancho: 110,
                 texto: (x) => x.devueltoEl == null ? '' : fechaCorta(x.devueltoEl!),
                 orden: (x) => x.devueltoEl ?? '',
               ),
               ColumnaTabla(
                 'estado',
-                'Estado',
+                tr('Estado'),
                 ancho: 170,
                 texto: estadoPrestamo,
                 orden: (x) => x.activo ? -diasDesde(x.devolverEl) : 1 << 30,
               ),
-              ColumnaTabla('notas', 'Notas', ancho: 220, texto: (x) => x.notas),
+              ColumnaTabla('notas', tr('Notas'), ancho: 220, texto: (x) => x.notas),
             ],
           ),
         ),
@@ -1177,11 +1230,22 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
   Future<void> _eliminarUbicacion(Ubicacion x) async {
     if (!await confirmar(
       context,
-      'Eliminar la ubicación',
-      '¿Eliminar «${x.nombre}»?'
-          '${x.unidades > 0 ? '\n\n${cuenta(x.unidades, 'unidad se quedará', 'unidades se quedarán')} sin ubicación '
-                    '(las unidades no se borran).' : ''}',
-      si: 'Eliminar',
+      tr('Eliminar la ubicación'),
+      tr(
+        '¿Eliminar «{nombre}»?'
+        '{x}',
+        {
+          'nombre': x.nombre,
+          'x': x.unidades > 0
+              ? tr(
+                  '\n\n{x} sin ubicación '
+                  '(las unidades no se borran).',
+                  {'x': cuenta(x.unidades, 'unidad se quedará', 'unidades se quedarán')},
+                )
+              : '',
+        },
+      ),
+      si: tr('Eliminar'),
     )) {
       return;
     }
@@ -1203,9 +1267,9 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
     if (quitar.isNotEmpty &&
         !await confirmar(
           context,
-          'Quitar unidades de «${x.nombre}»',
-          '${cuenta(quitar.length, 'unidad se quedará', 'unidades se quedarán')} sin ubicación. ¿Seguir?',
-          si: 'Quitar',
+          tr('Quitar unidades de «{nombre}»', {'nombre': x.nombre}),
+          tr('{x} sin ubicación. ¿Seguir?', {'x': cuenta(quitar.length, 'unidad se quedará', 'unidades se quedarán')}),
+          si: tr('Quitar'),
         )) {
       return;
     }
@@ -1236,20 +1300,20 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
           FilledButton.icon(
             onPressed: libre ? _nuevaUbicacion : null,
             icon: const Icono(Icons.add_location_alt_outlined),
-            label: const Text('Nueva ubicación…'),
+            label: Text(tr('Nueva ubicación…')),
           ),
           OutlinedButton.icon(
             onPressed: libre && elegida != null ? () => _cambiarUbicacion(elegida) : null,
             icon: const Icono(Icons.edit_outlined),
-            label: const Text('Cambiar…'),
+            label: Text(tr('Cambiar…')),
           ),
           OutlinedButton.icon(
             onPressed: libre && elegida != null ? () => _eliminarUbicacion(elegida) : null,
             icon: const Icono(Icons.delete_outline),
-            label: const Text('Eliminar…'),
+            label: Text(tr('Eliminar…')),
           ),
           Text(
-            '${cuenta(sinUbicacion, 'unidad', 'unidades')} sin ubicación',
+            tr('{x} sin ubicación', {'x': cuenta(sinUbicacion, 'unidad', 'unidades')}),
             style: TextStyle(color: cs.onSurfaceVariant),
           ),
         ]),
@@ -1263,7 +1327,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
                   estado: e,
                   prefijo: 'pu',
                   filas: _ubicaciones,
-                  vacia: 'No hay ubicaciones. Crea una con «Nueva ubicación…».',
+                  vacia: tr('No hay ubicaciones. Crea una con «Nueva ubicación…».'),
                   elegida: (x) => x.id == _ubicacion,
                   alPulsar: (x) => setState(() => _ubicacion = x.id),
                   alDobleClic: libre ? _cambiarUbicacion : null,
@@ -1271,7 +1335,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
                   columnas: [
                     ColumnaTabla(
                       'nombre',
-                      'Nombre',
+                      tr('Nombre'),
                       ancho: 220,
                       conIcono: true,
                       texto: (x) => x.nombre,
@@ -1283,10 +1347,10 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
                         ],
                       ),
                     ),
-                    ColumnaTabla('descripcion', 'Descripción', ancho: 260, texto: (x) => x.descripcion),
+                    ColumnaTabla('descripcion', tr('Descripción'), ancho: 260, texto: (x) => x.descripcion),
                     ColumnaTabla(
                       'unidades',
-                      'Unidades',
+                      tr('Unidades'),
                       ancho: 90,
                       derecha: true,
                       texto: (x) => miles(x.unidades),
@@ -1299,7 +1363,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
               Expanded(
                 flex: 2,
                 child: elegida == null
-                    ? const Center(child: Text('Elige una ubicación para ver sus unidades.'))
+                    ? Center(child: Text(tr('Elige una ubicación para ver sus unidades.')))
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -1309,14 +1373,17 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
                               children: [
                                 Expanded(
                                   child: Text(
-                                    'En «${elegida.nombre}»: ${cuenta(unidades.length, 'unidad', 'unidades')}',
+                                    tr('En «{nombre}»: {x}', {
+                                      'nombre': elegida.nombre,
+                                      'x': cuenta(unidades.length, 'unidad', 'unidades'),
+                                    }),
                                     style: Theme.of(context).textTheme.titleSmall,
                                   ),
                                 ),
                                 TextButton.icon(
                                   onPressed: libre ? () => _ponerUnidades(elegida) : null,
                                   icon: const Icono(Icons.checklist),
-                                  label: const Text('Elegir unidades…'),
+                                  label: Text(tr('Elegir unidades…')),
                                 ),
                               ],
                             ),
@@ -1331,16 +1398,19 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
                                     title: Text(u.nombre),
                                     onTap: () => _verUnidad(u.id),
                                     trailing: IconButton(
-                                      tooltip: 'Quitar de esta ubicación',
+                                      tooltip: tr('Quitar de esta ubicación'),
                                       icon: const Icono(Icons.close, size: 18),
                                       onPressed: !libre
                                           ? null
                                           : () async {
                                               if (await confirmar(
                                                 context,
-                                                'Quitar la ubicación',
-                                                '¿Quitar «${u.nombre}» de «${elegida.nombre}»?',
-                                                si: 'Quitar',
+                                                tr('Quitar la ubicación'),
+                                                tr('¿Quitar «{nombre}» de «{nombre2}»?', {
+                                                  'nombre': u.nombre,
+                                                  'nombre2': elegida.nombre,
+                                                }),
+                                                si: tr('Quitar'),
                                               )) {
                                                 await _hacer((c) => c.ponerUbicacion(u.id, null));
                                               }
@@ -1380,12 +1450,21 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
     if (x.prestamos > 0) {
       await mostrarError(
         context,
-        '${x.nombre} tiene ${cuenta(x.prestamos, 'préstamo', 'préstamos')} en el historial. '
-        'Para eliminarla, elimina antes sus préstamos en la pestaña Préstamos («Todos (historial)»).',
+        tr(
+          '{nombre} tiene {x} en el historial. '
+          'Para eliminarla, elimina antes sus préstamos en la pestaña Préstamos («Todos (historial)»).',
+          {'nombre': x.nombre, 'x': cuenta(x.prestamos, 'préstamo', 'préstamos')},
+        ),
       );
       return;
     }
-    if (!mounted || !await confirmar(context, 'Eliminar la persona', '¿Eliminar a «${x.nombre}»?', si: 'Eliminar')) {
+    if (!mounted ||
+        !await confirmar(
+          context,
+          tr('Eliminar la persona'),
+          tr('¿Eliminar a «{nombre}»?', {'nombre': x.nombre}),
+          si: tr('Eliminar'),
+        )) {
       return;
     }
     await _hacer((c) => c.eliminarPersona(x.id));
@@ -1400,17 +1479,17 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
           FilledButton.icon(
             onPressed: libre ? _nuevaPersona : null,
             icon: const Icono(Icons.person_add_alt_outlined),
-            label: const Text('Nueva persona…'),
+            label: Text(tr('Nueva persona…')),
           ),
           OutlinedButton.icon(
             onPressed: libre && elegida != null ? () => _cambiarPersona(elegida) : null,
             icon: const Icono(Icons.edit_outlined),
-            label: const Text('Cambiar…'),
+            label: Text(tr('Cambiar…')),
           ),
           OutlinedButton.icon(
             onPressed: libre && elegida != null ? () => _eliminarPersona(elegida) : null,
             icon: const Icono(Icons.delete_outline),
-            label: const Text('Eliminar…'),
+            label: Text(tr('Eliminar…')),
           ),
         ]),
         Expanded(
@@ -1418,17 +1497,17 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
             estado: e,
             prefijo: 'pe',
             filas: _personas,
-            vacia: 'No hay personas. Se crean aquí o al prestar una unidad.',
+            vacia: tr('No hay personas. Se crean aquí o al prestar una unidad.'),
             elegida: (x) => x.id == _persona,
             alPulsar: (x) => setState(() => _persona = x.id),
             alDobleClic: libre ? _cambiarPersona : null,
             ordenInicial: 'nombre',
             columnas: [
-              ColumnaTabla('nombre', 'Nombre', ancho: 200, texto: (x) => x.nombre),
-              ColumnaTabla('contacto', 'Contacto', ancho: 220, texto: (x) => x.contacto),
+              ColumnaTabla('nombre', tr('Nombre'), ancho: 200, texto: (x) => x.nombre),
+              ColumnaTabla('contacto', tr('Contacto'), ancho: 220, texto: (x) => x.contacto),
               ColumnaTabla(
                 'activos',
-                'Sin devolver',
+                tr('Sin devolver'),
                 ancho: 110,
                 derecha: true,
                 texto: (x) => miles(x.activos),
@@ -1436,13 +1515,13 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
               ),
               ColumnaTabla(
                 'prestamos',
-                'Préstamos',
+                tr('Préstamos'),
                 ancho: 100,
                 derecha: true,
                 texto: (x) => miles(x.prestamos),
                 orden: (x) => x.prestamos,
               ),
-              ColumnaTabla('notas', 'Notas', ancho: 260, texto: (x) => x.notas),
+              ColumnaTabla('notas', tr('Notas'), ancho: 260, texto: (x) => x.notas),
             ],
           ),
         ),
@@ -1475,7 +1554,7 @@ class _DialogoElegirUnidadesState extends State<_DialogoElegirUnidades> {
     ]..sort((a, b) => compararNombres(a.nombre, b.nombre));
     return AlertDialog(
       icon: const Icono(Icons.place_outlined),
-      title: Text('Unidades en «${widget.ubicacion.nombre}»'),
+      title: Text(tr('Unidades en «{nombre}»', {'nombre': widget.ubicacion.nombre})),
       content: SizedBox(
         width: 480,
         height: (MediaQuery.sizeOf(context).height - 280).clamp(160.0, 440.0),
@@ -1483,7 +1562,7 @@ class _DialogoElegirUnidadesState extends State<_DialogoElegirUnidades> {
           children: [
             TextField(
               autofocus: true,
-              decoration: const InputDecoration(prefixIcon: Icono(Icons.search), hintText: 'Buscar unidad'),
+              decoration: InputDecoration(prefixIcon: Icono(Icons.search), hintText: tr('Buscar unidad')),
               onChanged: (t) => setState(() => _filtro = t),
             ),
             const SizedBox(height: 8),
@@ -1498,7 +1577,10 @@ class _DialogoElegirUnidadesState extends State<_DialogoElegirUnidades> {
                       onChanged: (v) => setState(() => v == true ? _marcadas.add(u.id) : _marcadas.remove(u.id)),
                       title: Text(u.nombre),
                       subtitle: u.ubicacion.isNotEmpty && u.ubicacionId != widget.ubicacion.id
-                          ? Text('Ahora en «${u.ubicacion}»', style: TextStyle(color: cs.onSurfaceVariant))
+                          ? Text(
+                              tr('Ahora en «{ubicacion}»', {'ubicacion': u.ubicacion}),
+                              style: TextStyle(color: cs.onSurfaceVariant),
+                            )
                           : null,
                     ),
                 ],
@@ -1508,8 +1590,8 @@ class _DialogoElegirUnidadesState extends State<_DialogoElegirUnidades> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.pop(context, _marcadas), child: const Text('Aceptar')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
+        FilledButton(onPressed: () => Navigator.pop(context, _marcadas), child: Text(tr('Aceptar'))),
       ],
     );
   }

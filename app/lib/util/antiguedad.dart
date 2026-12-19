@@ -1,8 +1,12 @@
 // TotalTeca 2026 – aviso de unidades que llevan mucho tiempo sin actualizar.
 import '../nucleo/modelos.dart';
+import '../idioma/idioma.dart';
 
 /// Opciones del menú de ajustes: meses sin actualizar a partir de los que se avisa (0 = nunca).
-const opcionesSinActualizar = [(0, 'Nunca avisar'), (1, '1 mes'), (3, '3 meses'), (6, '6 meses'), (12, '1 año')];
+final _opcionesSinActualizarPorIdioma = PorIdioma<List<(int, String)>>(
+  () => [(0, tr('Nunca avisar')), (1, tr('1 mes')), (3, tr('3 meses')), (6, tr('6 meses')), (12, tr('1 año'))],
+);
+List<(int, String)> get opcionesSinActualizar => _opcionesSinActualizarPorIdioma.valor;
 
 /// Última vez que se leyó la unidad: su última actualización o, si no la tiene, cuándo se
 /// añadió. Null si no consta (algunas unidades importadas de CD Bank).
@@ -27,13 +31,13 @@ String haceTiempo(DateTime desde, DateTime ahora) {
   if (meses == 0) {
     final dias = ahora.difference(desde).inDays;
     if (dias <= 0) return 'hoy';
-    return dias == 1 ? 'hace 1 día' : 'hace $dias días';
+    return dias == 1 ? tr('hace 1 día') : tr('hace {dias} días', {'dias': dias});
   }
-  if (meses < 12) return meses == 1 ? 'hace 1 mes' : 'hace $meses meses';
+  if (meses < 12) return meses == 1 ? tr('hace 1 mes') : tr('hace {meses} meses', {'meses': meses});
   final anos = meses ~/ 12, resto = meses % 12;
-  final a = anos == 1 ? '1 año' : '$anos años';
+  final a = anos == 1 ? tr('1 año') : tr('{anos} años', {'anos': anos});
   if (resto == 0) return 'hace $a';
-  return 'hace $a y ${resto == 1 ? '1 mes' : '$resto meses'}';
+  return tr('hace {a} y {x}', {'a': a, 'x': resto == 1 ? tr('1 mes') : '$resto meses'});
 }
 
 /// Texto del aviso si la unidad lleva [meses] o más sin actualizar («Sin actualizar desde hace
@@ -42,8 +46,8 @@ String haceTiempo(DateTime desde, DateTime ahora) {
 String? avisoSinActualizarUnidad(Unidad u, {required int meses, bool avisarSinFecha = false, DateTime? ahora}) {
   if (meses <= 0) return null;
   final d = ultimaLectura(u);
-  if (d == null) return avisarSinFecha ? 'No consta cuándo se leyó' : null;
+  if (d == null) return avisarSinFecha ? tr('No consta cuándo se leyó') : null;
   final hoy = ahora ?? DateTime.now();
   if (mesesEntre(d, hoy) < meses) return null;
-  return 'Sin actualizar desde ${haceTiempo(d, hoy)}';
+  return tr('Sin actualizar desde {x}', {'x': haceTiempo(d, hoy)});
 }

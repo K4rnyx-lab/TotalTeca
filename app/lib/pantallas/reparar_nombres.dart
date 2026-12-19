@@ -15,6 +15,7 @@ import 'acciones.dart';
 import 'emoji.dart';
 import 'exportar_disco.dart' show BotonExportarTabla;
 import 'tabla.dart';
+import '../idioma/idioma.dart';
 
 /// Busca los nombres mal leídos del catálogo activo, los enseña y repara los que se elijan.
 Future<void> repararNombresMalLeidos(BuildContext context, EstadoApp e) async {
@@ -22,7 +23,7 @@ Future<void> repararNombresMalLeidos(BuildContext context, EstadoApp e) async {
   if (c == null) return;
   final List<ReparacionNombre> lista;
   try {
-    lista = await e.enTarea('Buscando nombres mal leídos…', c.reparacionesNombres);
+    lista = await e.enTarea(tr('Buscando nombres mal leídos…'), c.reparacionesNombres);
   } catch (err) {
     if (context.mounted) await mostrarError(context, err);
     return;
@@ -34,9 +35,9 @@ Future<void> repararNombresMalLeidos(BuildContext context, EstadoApp e) async {
       builder: (d) => AlertDialog(
         scrollable: true,
         icon: const Icono(Icons.check_circle_outline),
-        title: const Text('No hay nombres mal leídos'),
-        content: const Text('Todos los nombres del catálogo se ven bien: no hay nada que reparar.'),
-        actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Aceptar'))],
+        title: Text(tr('No hay nombres mal leídos')),
+        content: Text(tr('Todos los nombres del catálogo se ven bien: no hay nada que reparar.')),
+        actions: [FilledButton(onPressed: () => Navigator.pop(d), child: Text(tr('Aceptar')))],
       ),
     );
     return;
@@ -48,17 +49,19 @@ Future<void> repararNombresMalLeidos(BuildContext context, EstadoApp e) async {
   if (elegidos == null || elegidos.isEmpty || !context.mounted) return;
   final ok = await confirmar(
     context,
-    '¿Reparar ${cuenta(elegidos.length, 'nombre', 'nombres')}?',
-    'Se cambian en el catálogo tal como se ve en la columna «Quedará». Los discos no se tocan.\n\n'
-        'Si algo no te gusta, Deshacer (Ctrl+Z) lo deja todo como estaba. El catálogo no cambia de verdad '
-        'hasta que lo guardes.',
-    si: 'Reparar',
+    tr('¿Reparar {x}?', {'x': cuenta(elegidos.length, 'nombre', 'nombres')}),
+    tr(
+      'Se cambian en el catálogo tal como se ve en la columna «Quedará». Los discos no se tocan.\n\n'
+      'Si algo no te gusta, Deshacer (Ctrl+Z) lo deja todo como estaba. El catálogo no cambia de verdad '
+      'hasta que lo guardes.',
+    ),
+    si: tr('Reparar'),
   );
   if (!ok || !context.mounted) return;
   int n = 0;
   try {
     n = await e.enTarea(
-      'Reparando nombres…',
+      tr('Reparando nombres…'),
       () => c.repararNombres(elegidos.length == lista.length ? null : elegidos),
     );
   } catch (err) {
@@ -72,10 +75,10 @@ Future<void> repararNombresMalLeidos(BuildContext context, EstadoApp e) async {
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text('${cuenta(n, 'nombre reparado', 'nombres reparados')}. Ctrl+Z lo deshace.'),
+        content: Text(tr('{x}. Ctrl+Z lo deshace.', {'x': cuenta(n, 'nombre reparado', 'nombres reparados')})),
         duration: const Duration(seconds: 6),
         persist: false, // con botón se quedaría fijo hasta pulsarlo (n266)
-        action: SnackBarAction(label: 'Deshacer', onPressed: () => deshacerCambio(context, e)),
+        action: SnackBarAction(label: tr('Deshacer'), onPressed: () => deshacerCambio(context, e)),
       ),
     );
 }
@@ -109,14 +112,13 @@ class _DialogoRepararNombresState extends State<DialogoRepararNombres> {
 
   TablaInforme _tabla(({String ruta, int ancho, int alto})? _) {
     final hoy = DateTime.now();
-    String dos(int n) => n.toString().padLeft(2, '0');
     final t = TablaInforme(
-      titulo: 'Nombres mal leídos: ${widget.estado.catalogo?.nombre ?? ''}',
-      subtitulo: 'Generado el ${dos(hoy.day)}/${dos(hoy.month)}/${hoy.year} por TotalTeca 2026',
-      encabezados: const ['Dónde', 'Qué es', 'Ahora', 'Quedará', 'Seguro'],
+      titulo: tr('Nombres mal leídos: {x}', {'x': widget.estado.catalogo?.nombre ?? ''}),
+      subtitulo: tr('Generado el {fecha} por TotalTeca 2026', {'fecha': fechaDia(hoy)}),
+      encabezados: [tr('Dónde'), tr('Qué es'), tr('Ahora'), tr('Quedará'), tr('Seguro')],
     );
     for (final r in _filas) {
-      t.fila([r.donde, r.que, r.antes, r.despues, r.supuesto ? 'Probable' : 'Sí']);
+      t.fila([r.donde, r.que, r.antes, r.despues, r.supuesto ? tr('Probable') : tr('Sí')]);
     }
     return t;
   }
@@ -143,14 +145,25 @@ class _DialogoRepararNombresState extends State<DialogoRepararNombres> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Reparar nombres mal leídos', style: t.titleLarge),
+              Text(tr('Reparar nombres mal leídos'), style: t.titleLarge),
               const SizedBox(height: 6),
               Text(
-                'Estos ${cuenta(widget.lista.length, 'nombre se leyó', 'nombres se leyeron')} con las letras '
-                'cambiadas (por ejemplo «SÃ©nÃ©gal» en vez de «Sénégal»), casi siempre al importarlos de CD Bank. '
-                'Se arreglan sin tener el disco conectado. Quita la marca de los que no quieras cambiar.'
-                '${_supuestos > 0 ? ' En ${cuenta(_supuestos, 'nombre', 'nombres')} se perdió alguna letra al '
-                          'importarlo y se pone la más probable («Probable» en la columna «Seguro»): revísalos.' : ''}',
+                tr(
+                  'Estos {x} con las letras '
+                  'cambiadas (por ejemplo «SÃ©nÃ©gal» en vez de «Sénégal»), casi siempre al importarlos de CD Bank. '
+                  'Se arreglan sin tener el disco conectado. Quita la marca de los que no quieras cambiar.'
+                  '{x2}',
+                  {
+                    'x': cuenta(widget.lista.length, 'nombre se leyó', 'nombres se leyeron'),
+                    'x2': _supuestos > 0
+                        ? tr(
+                            ' En {x} se perdió alguna letra al '
+                            'importarlo y se pone la más probable («Probable» en la columna «Seguro»): revísalos.',
+                            {'x': cuenta(_supuestos, 'nombre', 'nombres')},
+                          )
+                        : '',
+                  },
+                ),
                 style: t.bodyMedium,
               ),
               const SizedBox(height: 10),
@@ -160,10 +173,10 @@ class _DialogoRepararNombresState extends State<DialogoRepararNombres> {
                     width: 280,
                     child: TextField(
                       key: const ValueKey('filtro-reparar'),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         isDense: true,
                         prefixIcon: Icono(Icons.search, size: 20),
-                        hintText: 'Filtrar',
+                        hintText: tr('Filtrar'),
                       ),
                       onChanged: (x) => setState(() => _filtro = x),
                     ),
@@ -171,12 +184,12 @@ class _DialogoRepararNombresState extends State<DialogoRepararNombres> {
                   const SizedBox(width: 12),
                   TextButton(
                     onPressed: filas.isEmpty ? null : () => _marcar(filas, !todasMarcadas),
-                    child: Text(todasMarcadas ? 'Quitar todas las marcas' : 'Marcar todos'),
+                    child: Text(todasMarcadas ? tr('Quitar todas las marcas') : tr('Marcar todos')),
                   ),
                   if (_supuestos > 0)
                     TextButton(
                       onPressed: () => _marcar(widget.lista.where((r) => r.supuesto), false),
-                      child: const Text('Quitar los «Probable»'),
+                      child: Text(tr('Quitar los «Probable»')),
                     ),
                 ],
               ),
@@ -186,9 +199,14 @@ class _DialogoRepararNombresState extends State<DialogoRepararNombres> {
                   estado: widget.estado,
                   prefijo: 'reparar',
                   filas: filas,
-                  vacia: 'Nada con este filtro.',
+                  vacia: tr('Nada con este filtro.'),
                   alPulsar: (r) => _marcar([r], !_elegidos.contains(r)),
-                  ayuda: (r) => '${r.que}: ${r.donde}\nAhora: ${r.antes}\nQuedará: ${r.despues}',
+                  ayuda: (r) => tr('{que}: {donde}\nAhora: {antes}\nQuedará: {despues}', {
+                    'que': r.que,
+                    'donde': r.donde,
+                    'antes': r.antes,
+                    'despues': r.despues,
+                  }),
                   columnas: [
                     ColumnaTabla(
                       'marca',
@@ -201,17 +219,19 @@ class _DialogoRepararNombresState extends State<DialogoRepararNombres> {
                         onChanged: (v) => _marcar([r], v ?? false),
                       ),
                     ),
-                    ColumnaTabla('donde', 'Dónde', ancho: 300, texto: (r) => r.donde),
-                    ColumnaTabla('que', 'Qué es', ancho: 140, texto: (r) => r.que),
-                    ColumnaTabla('antes', 'Ahora', ancho: 260, texto: (r) => r.antes),
-                    ColumnaTabla('despues', 'Quedará', ancho: 260, texto: (r) => r.despues),
+                    ColumnaTabla('donde', tr('Dónde'), ancho: 300, texto: (r) => r.donde),
+                    ColumnaTabla('que', tr('Qué es'), ancho: 140, texto: (r) => r.que),
+                    ColumnaTabla('antes', tr('Ahora'), ancho: 260, texto: (r) => r.antes),
+                    ColumnaTabla('despues', tr('Quedará'), ancho: 260, texto: (r) => r.despues),
                     ColumnaTabla(
                       'seguro',
-                      'Seguro',
+                      tr('Seguro'),
                       ancho: 90,
-                      texto: (r) => r.supuesto ? 'Probable' : 'Sí',
-                      celda: (context, r) =>
-                          Text(r.supuesto ? 'Probable' : 'Sí', style: TextStyle(color: r.supuesto ? cs.error : null)),
+                      texto: (r) => r.supuesto ? tr('Probable') : tr('Sí'),
+                      celda: (context, r) => Text(
+                        r.supuesto ? tr('Probable') : tr('Sí'),
+                        style: TextStyle(color: r.supuesto ? cs.error : null),
+                      ),
                     ),
                   ],
                 ),
@@ -223,15 +243,15 @@ class _DialogoRepararNombresState extends State<DialogoRepararNombres> {
                 spacing: 8,
                 children: [
                   AyudaRaton(
-                    mensaje: 'Exportar la lista (Word, Excel, texto…) o copiarla toda',
+                    mensaje: tr('Exportar la lista (Word, Excel, texto…) o copiarla toda'),
                     child: BotonExportarTabla(
                       estado: widget.estado,
-                      titulo: 'Exportar la lista',
-                      nombreArchivo: 'Nombres mal leídos - ${widget.estado.catalogo?.nombre ?? ''}',
+                      titulo: tr('Exportar la lista'),
+                      nombreArchivo: tr('Nombres mal leídos - {x}', {'x': widget.estado.catalogo?.nombre ?? ''}),
                       tabla: _tabla,
                     ),
                   ),
-                  TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+                  TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
                   FilledButton.icon(
                     key: const ValueKey('reparar-elegidos'),
                     icon: const Icono(Icons.auto_fix_high),
@@ -241,7 +261,7 @@ class _DialogoRepararNombresState extends State<DialogoRepararNombres> {
                             for (final r in widget.lista)
                               if (_elegidos.contains(r)) r,
                           ]),
-                    label: Text('Reparar ${cuenta(_elegidos.length, 'nombre', 'nombres')}…'),
+                    label: Text(tr('Reparar {x}…', {'x': cuenta(_elegidos.length, 'nombre', 'nombres')})),
                   ),
                 ],
               ),

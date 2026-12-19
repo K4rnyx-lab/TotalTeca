@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart' show ValueNotifier;
 
 import '../nucleo/catalogo.dart';
 import 'formato.dart';
+import '../idioma/idioma.dart';
 
 class PistaMB {
   const PistaMB({required this.numero, required this.titulo, required this.artista, required this.ms});
@@ -49,8 +50,8 @@ class DiscoMB {
     nombre,
     if (anio.isNotEmpty) anio,
     if (pais.isNotEmpty) pais,
-    if (discos > 1) 'disco $disco de $discos',
-    if (codigoBarras.isNotEmpty) 'código $codigoBarras',
+    if (discos > 1) tr('disco {disco} de {discos}', {'disco': disco, 'discos': discos}),
+    if (codigoBarras.isNotEmpty) tr('código {codigoBarras}', {'codigoBarras': codigoBarras}),
   ].join(' · ');
 
   static String caratula(String idEdicion) => 'https://coverartarchive.org/release/$idEdicion/front-250';
@@ -148,8 +149,9 @@ Duration pausaMB = const Duration(milliseconds: 1100);
 const _agenteMB = 'TotalTeca/1.0.0 (catalogador de discos)';
 
 /// Sin conexión, el servidor no se encuentra o tarda demasiado.
-const sinConexionMB =
-    'No se puede conectar con MusicBrainz. Comprueba la conexión a Internet y vuelve a intentarlo dentro de un rato.';
+String get sinConexionMB => tr(
+  'No se puede conectar con MusicBrainz. Comprueba la conexión a Internet y vuelve a intentarlo dentro de un rato.',
+);
 
 Future<RespuestaMB> _peticionRed(Uri uri) async {
   final cliente = HttpClient()..connectionTimeout = const Duration(seconds: 8);
@@ -204,12 +206,16 @@ Future<RespuestaMB> _pedir(Uri uri) async {
       var queda = espera;
       while (queda > Duration.zero) {
         final s = (queda.inMilliseconds / 1000).ceil();
-        esperaMB.value = 'MusicBrainz está muy ocupado; reintento ${i + 1} de $n en $s s…';
+        esperaMB.value = tr('MusicBrainz está muy ocupado; reintento {x} de {n} en {s} s…', {
+          'x': i + 1,
+          'n': n,
+          's': s,
+        });
         final paso = queda < const Duration(seconds: 1) ? queda : const Duration(seconds: 1);
         await Future<void>.delayed(paso);
         queda -= paso;
       }
-      esperaMB.value = 'MusicBrainz estaba muy ocupado; reintento ${i + 1} de $n…';
+      esperaMB.value = tr('MusicBrainz estaba muy ocupado; reintento {x} de {n}…', {'x': i + 1, 'n': n});
       r = await _pedirUnaVez(uri);
     }
   } finally {
@@ -220,25 +226,27 @@ Future<RespuestaMB> _pedir(Uri uri) async {
 
 /// Motivo legible de una respuesta que no es 200.
 String _problemaCodigo(int codigo) => codigo == 503 || codigo == 429
-    ? 'MusicBrainz está muy ocupado ahora mismo: TotalTeca lo ha intentado varias veces sin suerte. '
-          'Espera un minuto y vuelve a intentarlo (no es un fallo de TotalTeca ni de tu conexión).'
-    : 'MusicBrainz no respondió bien (código $codigo). Vuelve a intentarlo dentro de un rato.';
+    ? tr(
+        'MusicBrainz está muy ocupado ahora mismo: TotalTeca lo ha intentado varias veces sin suerte. '
+        'Espera un minuto y vuelve a intentarlo (no es un fallo de TotalTeca ni de tu conexión).',
+      )
+    : tr('MusicBrainz no respondió bien (código {codigo}). Vuelve a intentarlo dentro de un rato.', {'codigo': codigo});
 
 /// Busca el disco en MusicBrainz. Nunca lanza: sin conexión o sin datos devuelve el motivo.
 Future<ConsultaMB> buscarEnMusicBrainz(String idDisco) async {
-  if (idDisco.isEmpty) return const ConsultaMB([], 'No se pudo leer la tabla de contenidos del disco.');
+  if (idDisco.isEmpty) return ConsultaMB([], tr('No se pudo leer la tabla de contenidos del disco.'));
   try {
     final uri = Uri.https('musicbrainz.org', '/ws/2/discid/$idDisco', {
       'inc': 'recordings artist-credits release-groups genres',
       'fmt': 'json',
     });
     final r = await _pedir(uri);
-    if (r.codigo == 404) return const ConsultaMB([], 'Este disco no está en MusicBrainz.');
+    if (r.codigo == 404) return ConsultaMB([], tr('Este disco no está en MusicBrainz.'));
     if (r.codigo != 200) return ConsultaMB([], _problemaCodigo(r.codigo));
     final discos = discosDesdeJson(jsonDecode(r.cuerpo) as Map<String, dynamic>, idDisco);
-    return ConsultaMB(discos, discos.isEmpty ? 'Este disco no está en MusicBrainz.' : '');
+    return ConsultaMB(discos, discos.isEmpty ? tr('Este disco no está en MusicBrainz.') : '');
   } catch (_) {
-    return const ConsultaMB([], 'Sin conexión con MusicBrainz.');
+    return ConsultaMB([], tr('Sin conexión con MusicBrainz.'));
   }
 }
 
@@ -314,7 +322,7 @@ String formatoMedios(List<Map> medios) {
   final partes = <(String, int)>[];
   for (final m in medios) {
     final f = '${m['format'] ?? ''}'.trim();
-    final nombre = f.isEmpty ? 'Disco' : f;
+    final nombre = f.isEmpty ? tr('Disco') : f;
     if (partes.isNotEmpty && partes.last.$1 == nombre) {
       partes.last = (nombre, partes.last.$2 + 1);
     } else {
@@ -386,7 +394,7 @@ String consultaCodigoBarras(String codigo) => 'barcode:${limpiarCodigoBarras(cod
 /// Busca ediciones en MusicBrainz con la consulta [consulta] (ver [consultaArtistaAlbum] y
 /// [consultaCodigoBarras]). Nunca lanza: si algo falla, el motivo va en [BusquedaMB.problema].
 Future<BusquedaMB> buscarEdiciones(String consulta) async {
-  if (consulta.trim().isEmpty) return const BusquedaMB([], problema: 'Escribe qué quieres buscar.');
+  if (consulta.trim().isEmpty) return BusquedaMB([], problema: tr('Escribe qué quieres buscar.'));
   try {
     final uri = Uri.https('musicbrainz.org', '/ws/2/release', {
       'query': consulta,
@@ -400,12 +408,12 @@ Future<BusquedaMB> buscarEdiciones(String consulta) async {
     return BusquedaMB(
       ediciones,
       total: (j['count'] as num?)?.toInt() ?? ediciones.length,
-      problema: ediciones.isEmpty ? 'MusicBrainz no tiene ningún disco que coincida con la búsqueda.' : '',
+      problema: ediciones.isEmpty ? tr('MusicBrainz no tiene ningún disco que coincida con la búsqueda.') : '',
     );
   } on FormatException {
-    return const BusquedaMB([], problema: 'MusicBrainz respondió algo que no se entiende. Vuelve a intentarlo.');
+    return BusquedaMB([], problema: tr('MusicBrainz respondió algo que no se entiende. Vuelve a intentarlo.'));
   } catch (_) {
-    return const BusquedaMB([], problema: sinConexionMB);
+    return BusquedaMB([], problema: sinConexionMB);
   }
 }
 
@@ -439,7 +447,7 @@ Future<EdicionCompletaMB> pedirEdicion(String id) async {
       'fmt': 'json',
     });
     final r = await _pedir(uri);
-    if (r.codigo == 404) return const EdicionCompletaMB([], problema: 'Esta edición ya no está en MusicBrainz.');
+    if (r.codigo == 404) return EdicionCompletaMB([], problema: tr('Esta edición ya no está en MusicBrainz.'));
     if (r.codigo != 200) return EdicionCompletaMB([], problema: _problemaCodigo(r.codigo));
     final j = jsonDecode(r.cuerpo) as Map<String, dynamic>;
     final discos = discosDeEdicion(j);
@@ -447,12 +455,12 @@ Future<EdicionCompletaMB> pedirEdicion(String id) async {
       discos,
       formatos: formatosDeEdicion(j),
       titulos: [for (final m in (j['media'] as List? ?? const []).whereType<Map>()) '${m['title'] ?? ''}'],
-      problema: discos.isEmpty ? 'MusicBrainz no tiene la lista de pistas de esta edición.' : '',
+      problema: discos.isEmpty ? tr('MusicBrainz no tiene la lista de pistas de esta edición.') : '',
     );
   } on FormatException {
-    return const EdicionCompletaMB([], problema: 'MusicBrainz respondió algo que no se entiende. Vuelve a intentarlo.');
+    return EdicionCompletaMB([], problema: tr('MusicBrainz respondió algo que no se entiende. Vuelve a intentarlo.'));
   } catch (_) {
-    return const EdicionCompletaMB([], problema: sinConexionMB);
+    return EdicionCompletaMB([], problema: sinConexionMB);
   }
 }
 

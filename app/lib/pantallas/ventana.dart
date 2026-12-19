@@ -35,6 +35,8 @@ import 'inicio.dart';
 import 'emoji.dart';
 import 'colecciones.dart';
 import 'tutorial.dart';
+import 'elegir_idioma.dart';
+import '../idioma/idioma.dart';
 
 /// Lo que debe cerrarse con Esc antes de volver al catálogo (lo pone la pantalla que tenga algo
 /// abierto encima, como el historial de Buscar). Devuelve true si ha cerrado algo.
@@ -78,9 +80,11 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       ..empezar();
     // Primer arranque: la visita guiada (salvo si se abre el programa con un archivo: entonces sale la
     // próxima vez). Después, hasta marcar «No volver a mostrar»: cómo conservar los catálogos originales.
+    // Antes que nada, en el primer arranque, el idioma (sale marcado el de Windows).
     final visita = !estado.ajustes.tutorialVisto && widget.abrirAlEmpezar == null;
-    if (visita || estado.ajustes.avisoOriginales) {
+    if (visita || estado.ajustes.avisoOriginales || estado.ajustes.idiomaPorElegir) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (estado.ajustes.idiomaPorElegir && mounted) await elegirIdioma(context, estado, primeraVez: true);
         if (visita && mounted) await verVisitaGuiada(context, estado);
         if (estado.ajustes.avisoOriginales && mounted) await avisoConservarOriginales(context, estado);
       });
@@ -279,18 +283,21 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Hay un disco en blanco en ${u.letra}${datos.isEmpty ? '' : ' ($datos)'}. '
-                'No tiene nada que catalogar; cuando esté el módulo «Grabar» podrás grabarlo desde aquí.',
+                tr(
+                  'Hay un disco en blanco en {letra}{x}. '
+                  'No tiene nada que catalogar; cuando esté el módulo «Grabar» podrás grabarlo desde aquí.',
+                  {'letra': u.letra, 'x': datos.isEmpty ? '' : ' ($datos)'},
+                ),
                 style: TextStyle(color: cs.onTertiaryContainer),
               ),
             ),
             TextButton.icon(
               icon: const Icono(Icons.eject_outlined),
               onPressed: () => expulsarUnidad(context, estado, u.raiz),
-              label: const Text('Expulsar'),
+              label: Text(tr('Expulsar')),
             ),
             IconButton(
-              tooltip: 'Cerrar este aviso',
+              tooltip: tr('Cerrar este aviso'),
               icon: Icono(Icons.close, color: cs.onTertiaryContainer),
               onPressed: () => setState(() => _avisosBlanco.removeWhere((x) => x.raiz == u.raiz)),
             ),
@@ -328,7 +335,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
               children: [
                 Expanded(
                   child: Text(
-                    '$total avisos de unidades conectadas',
+                    tr('{total} avisos de unidades conectadas', {'total': total}),
                     style: Theme.of(context).textTheme.labelLarge,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -339,7 +346,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                     _avisos.clear();
                     _avisosBlanco.clear();
                   }),
-                  label: const Text('Cerrar todos'),
+                  label: Text(tr('Cerrar todos')),
                 ),
               ],
             ),
@@ -363,7 +370,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   Widget _aviso(BuildContext context, ({String raiz, Volumen v}) a) {
     final v = a.v, raiz = a.raiz;
     final cs = Theme.of(context).colorScheme;
-    final nombre = v.etiqueta.isEmpty || v.etiqueta == '/' ? raiz : '«${v.etiqueta}» ($raiz)';
+    final nombre = v.etiqueta.isEmpty || v.etiqueta == '/' ? raiz : '${comillas(v.etiqueta)} ($raiz)';
     final datos = [
       if (v.soporteMostrado != 0) nombreSoporte(v.soporteMostrado),
       if (v.capacidad > 0) tamanoLegible(v.capacidad),
@@ -380,9 +387,9 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
 
     // Leerla en la sesión rápida, sin añadirla a ningún catálogo (pedido por el usuario).
     final rapido = AyudaRaton(
-      mensaje: 'Leerla en la sesión rápida para consultarla o sacar informes, sin añadirla a ningún catálogo',
+      mensaje: tr('Leerla en la sesión rápida para consultarla o sacar informes, sin añadirla a ningún catálogo'),
       child: TextButton.icon(
-        icon: const Icono(iconoRapida, size: 18, color: colorRapida),
+        icon: Icono(iconoRapida, size: 18, color: colorRapida),
         onPressed: !_libre
             ? null
             : () async {
@@ -397,14 +404,17 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                 // El aviso se quita solo si de verdad se leyó algo.
                 if (mounted && cuantas() > antes) cerrar();
               },
-        label: const Text('Consulta rápida…'),
+        label: Text(tr('Consulta rápida…')),
       ),
     );
     final String texto;
     final List<Widget> botones;
     String? antigua; // «Sin actualizar desde hace 7 meses»
     if (!_hayCatalogo) {
-      texto = 'Se ha conectado $nombre${datos.isEmpty ? '' : ' · $datos'}. Abre o crea un catálogo para añadirla.';
+      texto = tr('Se ha conectado {nombre}{x}. Abre o crea un catálogo para añadirla.', {
+        'nombre': nombre,
+        'x': datos.isEmpty ? '' : ' · $datos',
+      });
       botones = [
         TextButton(
           onPressed: !_libre
@@ -413,7 +423,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                   await abrirCatalogo(context, estado);
                   if (mounted && _hayCatalogo) await anadir();
                 },
-          child: const Text('Abrir catálogo y añadir…'),
+          child: Text(tr('Abrir catálogo y añadir…')),
         ),
         TextButton(
           onPressed: !_libre
@@ -422,26 +432,38 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                   await nuevoCatalogo(context, estado);
                   if (mounted && _hayCatalogo) await anadir();
                 },
-          child: const Text('Catálogo nuevo y añadir…'),
+          child: Text(tr('Catálogo nuevo y añadir…')),
         ),
         rapido,
       ];
     } else if (ya.isEmpty) {
-      texto = 'Se ha conectado $nombre${datos.isEmpty ? '' : ' · $datos'}. No está en el catálogo.';
+      texto = tr('Se ha conectado {nombre}{x}. No está en el catálogo.', {
+        'nombre': nombre,
+        'x': datos.isEmpty ? '' : ' · $datos',
+      });
       botones = [
         FilledButton.icon(
           icon: const Icono(Icons.add_to_drive_outlined),
           onPressed: _libre ? anadir : null,
-          label: const Text('Añadir al catálogo…'),
+          label: Text(tr('Añadir al catálogo…')),
         ),
         rapido,
       ];
     } else {
       antigua = estado.avisoSinActualizar(ya.first.u);
-      texto =
-          'Se ha conectado $nombre. Ya está en el catálogo como ${estado.nombreConCatalogo(ya.first)}'
-          '${ya.length > 1 ? ' y ${cuenta(ya.length - 1, 'unidad más', 'unidades más')}' : ''}'
-          '${ya.first.u.modificada.isNotEmpty ? ', leída el ${fechaIsoLegible(ya.first.u.modificada)}' : ''}.';
+      texto = tr(
+        'Se ha conectado {nombre}. Ya está en el catálogo como {first}'
+        '{x}'
+        '{x2}.',
+        {
+          'nombre': nombre,
+          'first': estado.nombreConCatalogo(ya.first),
+          'x': ya.length > 1 ? ' y ${cuenta(ya.length - 1, 'unidad más', 'unidades más')}' : '',
+          'x2': ya.first.u.modificada.isNotEmpty
+              ? tr(', leída el {modificada}', {'modificada': fechaIsoLegible(ya.first.u.modificada)})
+              : '',
+        },
+      );
       botones = [
         TextButton(
           onPressed: () {
@@ -450,9 +472,9 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
             estado.desplegarHasta(estado.rutaUnidad(ya.first.u.id));
             estado.irA(ya.first.u.id, null);
           },
-          child: const Text('Ver en el catálogo'),
+          child: Text(tr('Ver en el catálogo')),
         ),
-        TextButton(onPressed: _libre ? anadir : null, child: const Text('Añadir otras carpetas…')),
+        TextButton(onPressed: _libre ? anadir : null, child: Text(tr('Añadir otras carpetas…'))),
         FilledButton.icon(
           icon: const Icono(Icons.sync),
           onPressed: !_libre
@@ -463,7 +485,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                   estado.irA(ya.first.u.id, null);
                   if (await actualizarUnidad(context, estado, unidad: ya.first.u)) cerrar();
                 },
-          label: const Text('Actualizar…'),
+          label: Text(tr('Actualizar…')),
         ),
       ];
     }
@@ -475,7 +497,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         TextButton.icon(
           icon: const Icono(Icons.album_outlined, size: 18),
           onPressed: _libre ? () => datosDiscoDelLector(context, estado, raiz) : null,
-          label: const Text('Datos en MusicBrainz…'),
+          label: Text(tr('Datos en MusicBrainz…')),
         ),
       );
     } else if (conectada != null && esDiscoVideoConectado(conectada)) {
@@ -486,7 +508,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
           onPressed: _libre
               ? () => buscarPeliculaTmdb(context, estado, raiz: raiz, etiqueta: conectada.volumen?.etiqueta ?? '')
               : null,
-          label: const Text('Datos en TMDb…'),
+          label: Text(tr('Datos en TMDb…')),
         ),
       );
     }
@@ -522,7 +544,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
-                                '$antigua: conviene actualizarla.',
+                                tr('{antigua}: conviene actualizarla.', {'antigua': antigua}),
                                 style: TextStyle(color: cs.error, fontWeight: FontWeight.w600),
                               ),
                             ),
@@ -538,14 +560,14 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                 children: [
                   ...botones,
                   IconButton(
-                    tooltip: v.tipoSoporte == 3 || v.tipoSoporte == 4 ? 'Quitar con seguridad' : 'Expulsar',
+                    tooltip: v.tipoSoporte == 3 || v.tipoSoporte == 4 ? tr('Quitar con seguridad') : tr('Expulsar'),
                     icon: Icono(Icons.eject_outlined, color: cs.onSecondaryContainer),
                     onPressed: () => expulsarUnidad(context, estado, raiz),
                   ),
                 ],
               ),
               IconButton(
-                tooltip: 'Cerrar este aviso',
+                tooltip: tr('Cerrar este aviso'),
                 icon: Icono(Icons.close, color: cs.onSecondaryContainer),
                 onPressed: cerrar,
               ),
@@ -662,7 +684,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(estado.tarea ?? 'Un momento…', style: t.titleMedium, textAlign: TextAlign.center),
+                  Text(estado.tarea ?? tr('Un momento…'), style: t.titleMedium, textAlign: TextAlign.center),
                   const SizedBox(height: 18),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
@@ -724,15 +746,19 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     return [
       _Boton(
         Icons.undo,
-        'Deshacer',
-        deshacer.isEmpty ? 'Deshacer (Ctrl+Z): no hay nada que deshacer' : 'Deshacer «$deshacer» (Ctrl+Z)',
+        tr('Deshacer'),
+        deshacer.isEmpty
+            ? tr('Deshacer (Ctrl+Z): no hay nada que deshacer')
+            : tr('Deshacer «{deshacer}» (Ctrl+Z)', {'deshacer': deshacer}),
         deshacer.isEmpty ? null : _con(deshacerCambio),
         soloIcono: true,
       ),
       _Boton(
         Icons.redo,
-        'Rehacer',
-        rehacer.isEmpty ? 'Rehacer (Ctrl+Y): no hay nada que rehacer' : 'Rehacer «$rehacer» (Ctrl+Y)',
+        tr('Rehacer'),
+        rehacer.isEmpty
+            ? tr('Rehacer (Ctrl+Y): no hay nada que rehacer')
+            : tr('Rehacer «{rehacer}» (Ctrl+Y)', {'rehacer': rehacer}),
         rehacer.isEmpty ? null : _con((c, e) => deshacerCambio(c, e, rehacer: true)),
         soloIcono: true,
       ),
@@ -774,14 +800,19 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     return [
       // Fuera del catálogo (Buscar, Duplicados, Estadísticas, Préstamos, Informes): volver a él.
       if (!estado.enInicio && estado.modulo != Modulo.catalogo && estado.catalogo != null) ...[
-        _Boton(Icons.arrow_back, 'Volver al catálogo', 'Volver al catálogo (Esc)', estado.verCatalogo),
+        _Boton(Icons.arrow_back, tr('Volver al catálogo'), tr('Volver al catálogo (Esc)'), estado.verCatalogo),
         const _Separador(),
       ],
-      _Boton(Icons.note_add_outlined, 'Nuevo', 'Nuevo catálogo (Ctrl+N)', _con(nuevoCatalogo, necesitaCatalogo: false)),
+      _Boton(
+        Icons.note_add_outlined,
+        tr('Nuevo'),
+        tr('Nuevo catálogo (Ctrl+N)'),
+        _con(nuevoCatalogo, necesitaCatalogo: false),
+      ),
       _Boton(
         Icons.folder_open_outlined,
-        'Abrir',
-        'Abrir catálogo (Ctrl+O)',
+        tr('Abrir'),
+        tr('Abrir catálogo (Ctrl+O)'),
         _con(abrirCatalogo, necesitaCatalogo: false),
       ),
       if (recientes.isNotEmpty)
@@ -793,32 +824,35 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
             MenuItemButton(
               leadingIcon: const Icono(Icons.cleaning_services_outlined),
               onPressed: () => quitarRecientesQueFaltan(context, estado),
-              child: const Text('Quitar los que ya no se encuentran'),
+              child: Text(tr('Quitar los que ya no se encuentran')),
             ),
             MenuItemButton(
               leadingIcon: const Icono(Icons.delete_sweep_outlined),
               onPressed: () => vaciarRecientes(context, estado),
-              child: const Text('Vaciar la lista…'),
+              child: Text(tr('Vaciar la lista…')),
             ),
           ],
           builder: (context, ctl, _) => IconButton(
-            tooltip: 'Catálogos recientes',
+            tooltip: tr('Catálogos recientes'),
             icon: const Icono(Icons.history),
             onPressed: () => ctl.isOpen ? ctl.close() : ctl.open(),
           ),
         ),
-      zonaVisita('guardar', _Boton(Icons.save_outlined, 'Guardar', 'Guardar (Ctrl+S)', _conGuardar(guardarCatalogo))),
+      zonaVisita(
+        'guardar',
+        _Boton(Icons.save_outlined, tr('Guardar'), tr('Guardar (Ctrl+S)'), _conGuardar(guardarCatalogo)),
+      ),
       _Boton(
         Icons.save_as_outlined,
-        'Guardar como',
-        'Guardar con otro nombre o en otra carpeta (Ctrl+Mayús+S)',
+        tr('Guardar como'),
+        tr('Guardar con otro nombre o en otra carpeta (Ctrl+Mayús+S)'),
         _conGuardar(guardarCatalogoComo),
         secundario: true,
       ),
       _Boton(
         Icons.event_available_outlined,
-        'Copia con fecha',
-        'Guardar como copia con fecha: «Nombre (día-mes-año).tteca»; el catálogo original queda como estaba',
+        tr('Copia con fecha'),
+        tr('Guardar como copia con fecha: «Nombre (día-mes-año).tteca»; el catálogo original queda como estaba'),
         _conGuardar(guardarCopiaConFecha),
         secundario: true,
       ),
@@ -827,15 +861,15 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       const _Separador(),
       _Boton(
         Icons.download_outlined,
-        'Importar CD Bank',
-        'Importar un catálogo de CD Bank (.cba) (Ctrl+I)',
+        tr('Importar CD Bank'),
+        tr('Importar un catálogo de CD Bank (.cba) (Ctrl+I)'),
         _con(importarCdBank, necesitaCatalogo: false),
         secundario: true,
       ),
       _Boton(
         iconoRapida,
-        'Rápido',
-        'Consulta rápida sin guardar nada: catálogos, unidades, carpetas o discos',
+        tr('Rápido'),
+        tr('Consulta rápida sin guardar nada: catálogos, unidades, carpetas o discos'),
         _con(consultaRapida, necesitaCatalogo: false),
         soloIcono: true,
       ),
@@ -844,22 +878,22 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         'anadir',
         _Boton(
           Icons.add_to_drive_outlined,
-          'Añadir unidad',
-          'Leer una unidad o carpeta y añadirla (Ctrl+D)',
+          tr('Añadir unidad'),
+          tr('Leer una unidad o carpeta y añadirla (Ctrl+D)'),
           _con(anadirUnidad),
         ),
       ),
       _Boton(
         Icons.sync,
-        'Actualizar unidad',
-        'Volver a leer la unidad seleccionada (F5)',
+        tr('Actualizar unidad'),
+        tr('Volver a leer la unidad seleccionada (F5)'),
         _con(actualizarUnidad),
         secundario: true,
       ),
       _Boton(
         Icons.create_new_folder_outlined,
-        'Nuevo grupo',
-        'Crear un grupo (Ctrl+G)',
+        tr('Nuevo grupo'),
+        tr('Crear un grupo (Ctrl+G)'),
         _con(nuevoGrupo),
         secundario: true,
       ),
@@ -1056,7 +1090,7 @@ class _BarraModulos extends StatelessWidget {
       final activo = activoSiempre ?? (m != null && estado.modulo == m && hay && !estado.enInicio);
       final habilitado = accion != null || (m != null && hay);
       return Tooltip(
-        message: fase != null ? '$t: llegará en la $fase' : t,
+        message: fase != null ? tr('{t}: llegará en la {fase}', {'t': t, 'fase': fase}) : t,
         child: Semantics(
           button: true,
           selected: activo,
@@ -1119,32 +1153,32 @@ class _BarraModulos extends StatelessWidget {
                     [
                       modulo(
                         Icons.home_outlined,
-                        'Inicio',
+                        tr('Inicio'),
                         accion: estado.verInicio,
                         activoSiempre: !hay || estado.enInicio,
                       ),
-                      modulo(Icons.library_books_outlined, 'Catálogo', m: Modulo.catalogo),
+                      modulo(Icons.library_books_outlined, tr('Catálogo'), m: Modulo.catalogo),
                     ],
                     [
-                      zonaVisita('buscar', modulo(Icons.search, 'Buscar', m: Modulo.buscar)),
-                      modulo(Icons.file_copy_outlined, 'Duplicados', m: Modulo.duplicados),
+                      zonaVisita('buscar', modulo(Icons.search, tr('Buscar'), m: Modulo.buscar)),
+                      modulo(Icons.file_copy_outlined, tr('Duplicados'), m: Modulo.duplicados),
                     ],
                     // Solo en «TotalTeca 2026 Multimedia Suite» (--dart-define=SUITE_MULTIMEDIA=true).
                     if (suiteMultimedia)
                       [
-                        modulo(Icons.album_outlined, 'Ripear CD', fase: 'fase 3'),
-                        modulo(Icons.movie_outlined, 'Ripear DVD', fase: 'fase 5'),
-                        modulo(Icons.graphic_eq, 'Convertir audio', fase: 'fase 3'),
-                        modulo(Icons.video_settings_outlined, 'Convertir vídeo', fase: 'fase 5'),
-                        modulo(Icons.sell_outlined, 'Etiquetar', fase: 'fase 2'),
-                        modulo(Icons.sports_esports_outlined, 'Juegos', fase: 'fase 4'),
-                        modulo(Icons.local_fire_department_outlined, 'Grabar', fase: 'fase 6'),
+                        modulo(Icons.album_outlined, tr('Ripear CD'), fase: tr('fase 3')),
+                        modulo(Icons.movie_outlined, tr('Ripear DVD'), fase: tr('fase 5')),
+                        modulo(Icons.graphic_eq, tr('Convertir audio'), fase: tr('fase 3')),
+                        modulo(Icons.video_settings_outlined, tr('Convertir vídeo'), fase: tr('fase 5')),
+                        modulo(Icons.sell_outlined, tr('Etiquetar'), fase: tr('fase 2')),
+                        modulo(Icons.sports_esports_outlined, tr('Juegos'), fase: tr('fase 4')),
+                        modulo(Icons.local_fire_department_outlined, tr('Grabar'), fase: tr('fase 6')),
                       ],
-                    [modulo(Icons.summarize_outlined, 'Informes', m: Modulo.informes)],
+                    [modulo(Icons.summarize_outlined, tr('Informes'), m: Modulo.informes)],
                   ];
                   List<Widget> derecha() => [
-                    modulo(Icons.bar_chart, 'Estadísticas', m: Modulo.estadisticas),
-                    modulo(Icons.handshake_outlined, 'Préstamos', m: Modulo.prestamos),
+                    modulo(Icons.bar_chart, tr('Estadísticas'), m: Modulo.estadisticas),
+                    modulo(Icons.handshake_outlined, tr('Préstamos'), m: Modulo.prestamos),
                   ];
                   final n = grupos().fold<int>(0, (s, g) => s + g.length) + derecha().length;
                   const huecos = 5 * _BarraModulos.hueco; // entre grupos y antes de los de la derecha
@@ -1171,10 +1205,11 @@ class _BarraModulos extends StatelessWidget {
               ),
             ),
             PopupMenuButton<Object>(
-              tooltip: 'Tema y avisos',
+              tooltip: tr('Tema y avisos'),
               icon: Icono(Icons.brightness_6_outlined, color: frente),
               onSelected: (v) {
                 if (v is ThemeMode) estado.cambiarTema(v);
+                if (v == 'idioma') elegirIdioma(context, estado);
                 if (v == 'avisar') estado.cambiarAvisarUnidades(!estado.ajustes.avisarUnidades);
                 if (v is int) {
                   estado.ajustes.copiasSeguridad = v;
@@ -1189,10 +1224,10 @@ class _BarraModulos extends StatelessWidget {
                     context,
                     estado,
                     motivo: estado.ajustes.tmdbToken.isNotEmpty
-                        ? 'Ahora se usa la clave que pusiste. Para volver a la que lleva el programa, déjala vacía.'
+                        ? tr('Ahora se usa la clave que pusiste. Para volver a la que lleva el programa, déjala vacía.')
                         : tmdbTokenCompilado.isNotEmpty
-                        ? 'Ahora se usa la clave que lleva el programa: no hace falta poner ninguna.'
-                        : 'Este TotalTeca no lleva clave de TMDb: pon la tuya para buscar películas.',
+                        ? tr('Ahora se usa la clave que lleva el programa: no hace falta poner ninguna.')
+                        : tr('Este TotalTeca no lleva clave de TMDb: pon la tuya para buscar películas.'),
                   );
                 }
                 if (v is String && v.startsWith('otro:')) {
@@ -1222,70 +1257,87 @@ class _BarraModulos extends StatelessWidget {
                 }
               },
               itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'idioma',
+                  height: 32,
+                  child: Row(
+                    children: [
+                      const Icono(Icons.language, size: 18),
+                      const SizedBox(width: 10),
+                      Text('${tr('Idioma')}: ${idiomaActual.nombre}…'),
+                    ],
+                  ),
+                ),
+                const PopupMenuDivider(height: 7),
                 CheckedPopupMenuItem(
                   value: ThemeMode.system,
                   checked: estado.ajustes.tema == ThemeMode.system,
-                  child: const Text('Tema del sistema'),
+                  child: Text(tr('Tema del sistema')),
                 ),
                 CheckedPopupMenuItem(
                   value: ThemeMode.light,
                   checked: estado.ajustes.tema == ThemeMode.light,
-                  child: const Text('Tema claro'),
+                  child: Text(tr('Tema claro')),
                 ),
                 CheckedPopupMenuItem(
                   value: ThemeMode.dark,
                   checked: estado.ajustes.tema == ThemeMode.dark,
-                  child: const Text('Tema oscuro'),
+                  child: Text(tr('Tema oscuro')),
                 ),
                 const PopupMenuDivider(height: 7),
                 CheckedPopupMenuItem(
                   value: 'iconos:color',
                   checked: estado.ajustes.iconosColores,
-                  child: const Text('Iconos de colores'),
+                  child: Text(tr('Iconos de colores')),
                 ),
                 CheckedPopupMenuItem(
                   value: 'iconos:clasicos',
                   checked: !estado.ajustes.iconosColores,
-                  child: const Text('Iconos clásicos (de un solo color)'),
+                  child: Text(tr('Iconos clásicos (de un solo color)')),
                 ),
                 CheckedPopupMenuItem(
                   value: 'casillas',
                   checked: estado.ajustes.casillasRaton,
-                  child: const Text('Casillas al pasar el ratón por la lista'),
+                  child: Text(tr('Casillas al pasar el ratón por la lista')),
                 ),
                 const PopupMenuDivider(height: 7),
                 CheckedPopupMenuItem(
                   value: 'avisar',
                   checked: estado.ajustes.avisarUnidades,
-                  child: const Text('Avisar al conectar una unidad'),
+                  child: Text(tr('Avisar al conectar una unidad')),
                 ),
-                const PopupMenuItem(enabled: false, height: 28, child: Text('Al abrir otro catálogo:')),
+                PopupMenuItem(enabled: false, height: 28, child: Text(tr('Al abrir otro catálogo:'))),
                 for (final (v, t) in [
-                  ('preguntar', 'Preguntar'),
-                  ('anadir', 'Abrirlo junto a los abiertos'),
-                  ('solo', 'Cerrar los abiertos y abrir solo ese'),
+                  ('preguntar', tr('Preguntar')),
+                  ('anadir', tr('Abrirlo junto a los abiertos')),
+                  ('solo', tr('Cerrar los abiertos y abrir solo ese')),
                 ])
                   CheckedPopupMenuItem(value: 'otro:$v', checked: estado.ajustes.alAbrirOtro == v, child: Text(t)),
                 const PopupMenuDivider(height: 7),
                 CheckedPopupMenuItem(
                   value: 'ultimo',
                   checked: estado.ajustes.abrirUltimos,
-                  child: const Text('Abrir el último catálogo al arrancar'),
+                  child: Text(tr('Abrir el último catálogo al arrancar')),
                 ),
                 CheckedPopupMenuItem(
                   value: 'originales',
                   checked: estado.ajustes.avisoOriginales,
-                  child: const Text('Recordar al arrancar cómo conservar los originales'),
+                  child: Text(tr('Recordar al arrancar cómo conservar los originales')),
                 ),
                 const PopupMenuDivider(height: 7),
-                const PopupMenuItem(enabled: false, height: 32, child: Text('Copias de seguridad al guardar')),
-                for (final (n, t) in [(0, 'Ninguna'), (1, 'La última'), (2, 'Las 2 últimas'), (3, 'Las 3 últimas')])
+                PopupMenuItem(enabled: false, height: 32, child: Text(tr('Copias de seguridad al guardar'))),
+                for (final (n, t) in [
+                  (0, tr('Ninguna')),
+                  (1, tr('La última')),
+                  (2, tr('Las 2 últimas')),
+                  (3, tr('Las 3 últimas')),
+                ])
                   CheckedPopupMenuItem(value: n, checked: estado.ajustes.copiasSeguridad == n, child: Text(t)),
                 const PopupMenuDivider(height: 7),
-                const PopupMenuItem(
+                PopupMenuItem(
                   enabled: false,
                   height: 32,
-                  child: Text('Avisar de unidades sin actualizar desde hace'),
+                  child: Text(tr('Avisar de unidades sin actualizar desde hace')),
                 ),
                 for (final (n, t) in opcionesSinActualizar)
                   CheckedPopupMenuItem<Object>(
@@ -1297,16 +1349,16 @@ class _BarraModulos extends StatelessWidget {
                   value: 'sinfecha',
                   enabled: estado.ajustes.mesesSinActualizar > 0,
                   checked: estado.ajustes.avisarSinFecha,
-                  child: const Text('Avisar también si no consta cuándo se leyó'),
+                  child: Text(tr('Avisar también si no consta cuándo se leyó')),
                 ),
                 const PopupMenuDivider(height: 7),
-                const PopupMenuItem(value: 'tmdb', child: Text('Clave de TMDb (películas)…')),
+                PopupMenuItem(value: 'tmdb', child: Text(tr('Clave de TMDb (películas)…'))),
               ],
             ),
             zonaVisita(
               'ayuda',
               IconButton(
-                tooltip: 'Ayuda (F1)',
+                tooltip: tr('Ayuda (F1)'),
                 icon: Icono(Icons.help_outline, color: frente),
                 onPressed: () => mostrarAyudaCompleta(
                   context,
@@ -1376,19 +1428,19 @@ class _BarraEstadoState extends State<_BarraEstado> {
               if (e.tareaDeLectura)
                 TextButton.icon(
                   icon: const Icono(Icons.stop_circle_outlined, size: 18),
-                  label: const Text('Cancelar'),
+                  label: Text(tr('Cancelar')),
                   onPressed: Catalogo.cancelarLectura,
                 ),
             ] else
               Expanded(
                 child: Text(
                   c == null
-                      ? 'Sin catálogo abierto'
+                      ? tr('Sin catálogo abierto')
                       : '${c.consultaDe != null
-                                ? '${p.basename(c.consultaDe!)} (consulta, no se guarda)'
+                                ? tr('{x} (consulta, no se guarda)', {'x': p.basename(c.consultaDe!)})
                                 : c.esTemporal
-                                ? '${EstadoApp.nombreRapida} (no se guarda)'
-                                : p.basename(c.ruta)}${c.cambiosSinGuardar ? ' (cambios sin guardar)' : ''} · '
+                                ? tr('{nombreRapida} (no se guarda)', {'nombreRapida': EstadoApp.nombreRapida})
+                                : p.basename(c.ruta)}${c.cambiosSinGuardar ? tr(' (cambios sin guardar)') : ''} · '
                             '${cuenta(s.unidades, 'unidad', 'unidades')} · '
                             '${cuenta(s.carpetas, 'carpeta', 'carpetas')} · ${cuenta(s.archivos, 'archivo', 'archivos')} · '
                             '${tamanoLegible(s.bytes)}',
@@ -1397,7 +1449,7 @@ class _BarraEstadoState extends State<_BarraEstado> {
               ),
             const SizedBox(width: 12),
             Text(
-              e.ajustes.portable ? 'TotalTeca 2026 · portable' : 'TotalTeca 2026',
+              e.ajustes.portable ? tr('TotalTeca 2026 · portable') : tr('TotalTeca 2026'),
               style: TextStyle(color: cs.onSurfaceVariant),
             ),
           ],
@@ -1453,7 +1505,7 @@ class _LecturaGrandeState extends State<_LecturaGrande> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(e.tarea ?? 'Leyendo…', style: t.titleMedium, textAlign: TextAlign.center),
+                    Text(e.tarea ?? tr('Leyendo…'), style: t.titleMedium, textAlign: TextAlign.center),
                     const SizedBox(height: 18),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
@@ -1461,14 +1513,14 @@ class _LecturaGrandeState extends State<_LecturaGrande> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      n > 0 ? cuenta(n, e.unidadesDeLectura.$1, e.unidadesDeLectura.$2) : 'Empezando…',
+                      n > 0 ? cuenta(n, e.unidadesDeLectura.$1, e.unidadesDeLectura.$2) : tr('Empezando…'),
                       style: t.headlineSmall?.copyWith(color: cs.primary),
                     ),
                     Text('${dos(pasado.inMinutes)}:${dos(pasado.inSeconds % 60)}', style: t.bodyMedium),
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
                       icon: const Icono(Icons.stop_circle_outlined),
-                      label: Text(_cancelando ? 'Cancelando…' : 'Cancelar'),
+                      label: Text(_cancelando ? tr('Cancelando…') : tr('Cancelar')),
                       onPressed: _cancelando
                           ? null
                           : () {

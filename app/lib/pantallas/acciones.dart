@@ -22,33 +22,28 @@ import 'iconos.dart';
 import 'prestamos.dart' show avisarPrestamosVencidos;
 import 'rapida.dart';
 import 'emoji.dart';
+import '../idioma/idioma.dart';
 
 /// «Todos los archivos (*.*)», al final de la lista de tipos como en todos los programas de Windows.
-const tipoTodos = XTypeGroup(label: 'Todos los archivos (*.*)');
-const _tiposCatalogo = [
-  XTypeGroup(label: 'Catálogos de TotalTeca (*.tteca)', extensions: extensionesCatalogo),
+XTypeGroup get tipoTodos => XTypeGroup(label: tr('Todos los archivos (*.*)'));
+List<XTypeGroup> get _tiposCatalogo => [
+  XTypeGroup(label: tr('Catálogos de TotalTeca (*.tteca)'), extensions: extensionesCatalogo),
   tipoTodos,
 ];
-const tipoCba = XTypeGroup(label: 'Catálogos de CD Bank (*.cba)', extensions: ['cba']);
+XTypeGroup get tipoCba => XTypeGroup(label: tr('Catálogos de CD Bank (*.cba)'), extensions: ['cba']);
 
 Future<void> mostrarError(BuildContext context, Object e) => mostrarDialogo<void>(
   context: context,
   builder: (c) => AlertDialog(
     scrollable: true,
-    icon: const Icono(Icons.error_outline, color: Colors.red),
-    title: const Text('No se ha podido completar'),
+    icon: Icono(Icons.error_outline, color: Colors.red),
+    title: Text(tr('No se ha podido completar')),
     content: SelectableText(e.toString()),
-    actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('Aceptar'))],
+    actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text(tr('Aceptar')))],
   ),
 );
 
-Future<bool> confirmar(
-  BuildContext context,
-  String titulo,
-  String texto, {
-  String si = 'Sí',
-  String no = 'Cancelar',
-}) async =>
+Future<bool> confirmar(BuildContext context, String titulo, String texto, {String? si, String? no}) async =>
     await mostrarDialogo<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -56,8 +51,8 @@ Future<bool> confirmar(
         title: Text(titulo),
         content: Text(texto),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(no)),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(si)),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(no ?? tr('Cancelar'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(si ?? tr('Sí'))),
         ],
       ),
     ) ??
@@ -73,13 +68,15 @@ Future<void> deshacerCambio(BuildContext context, EstadoApp estado, {bool rehace
   if ((rehacer ? h.rehacer : h.deshacer).isEmpty) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(rehacer ? 'No hay nada que rehacer.' : 'No hay nada que deshacer.')));
+      ..showSnackBar(
+        SnackBar(content: Text(rehacer ? tr('No hay nada que rehacer.') : tr('No hay nada que deshacer.'))),
+      );
     return;
   }
   String? hecho;
   final ok = await _intentar(
     context,
-    () => estado.enTarea(rehacer ? 'Rehaciendo…' : 'Deshaciendo…', () async {
+    () => estado.enTarea(rehacer ? tr('Rehaciendo…') : tr('Deshaciendo…'), () async {
       hecho = rehacer ? await c.rehacer() : await c.deshacer();
     }),
   );
@@ -89,11 +86,13 @@ Future<void> deshacerCambio(BuildContext context, EstadoApp estado, {bool rehace
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(rehacer ? 'Rehecho: «$hecho»' : 'Deshecho: «$hecho»'),
-          duration: const Duration(seconds: 6),
+          content: Text(
+            rehacer ? tr('Rehecho: «{hecho}»', {'hecho': hecho}) : tr('Deshecho: «{hecho}»', {'hecho': hecho}),
+          ),
+          duration: Duration(seconds: 6),
           persist: false, // con botón se quedaría fijo; así se va solo
           action: SnackBarAction(
-            label: rehacer ? 'Deshacer' : 'Rehacer',
+            label: rehacer ? tr('Deshacer') : tr('Rehacer'),
             onPressed: () {
               if (context.mounted && identical(estado.catalogo, c)) {
                 deshacerCambio(context, estado, rehacer: !rehacer);
@@ -118,7 +117,7 @@ Future<bool> _intentar(BuildContext context, Future<void> Function() f) async {
     if (e is ErrorNucleo && e.mensaje == 'Lectura cancelada.') {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Lectura cancelada. El catálogo no ha cambiado.')));
+        ..showSnackBar(SnackBar(content: Text(tr('Lectura cancelada. El catálogo no ha cambiado.'))));
     } else {
       await mostrarError(context, e);
     }
@@ -134,45 +133,52 @@ Future<bool> puedeCerrarCatalogo(BuildContext context, EstadoApp estado, [Sesion
   final c = ses.catalogo;
   if (c == null || !c.cambiosSinGuardar) return true;
   if (estado.tarea != null) {
-    await mostrarError(context, 'Espera a que termine «${estado.tarea}».');
+    await mostrarError(context, tr('Espera a que termine «{tarea}».', {'tarea': estado.tarea}));
     return false;
   }
   final r = await mostrarDialogo<String>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
-      icon: const Icono(Icons.save_outlined),
-      title: Text('¿Guardar los cambios en «${p.basename(c.ruta)}»?'),
-      content: const Text('Si no los guardas, se perderán los cambios hechos desde que lo abriste o guardaste.'),
+      icon: Icono(Icons.save_outlined),
+      title: Text(tr('¿Guardar los cambios en «{ruta}»?', {'ruta': p.basename(c.ruta)})),
+      content: Text(tr('Si no los guardas, se perderán los cambios hechos desde que lo abriste o guardaste.')),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
-        TextButton(onPressed: () => Navigator.pop(d, 'no'), child: const Text('No guardar')),
+        TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
+        TextButton(onPressed: () => Navigator.pop(d, 'no'), child: Text(tr('No guardar'))),
         AyudaRaton(
-          mensaje:
-              'Guarda los cambios en «${p.basename(nombreCopiaConFecha(c.ruta, DateTime.now()))}» '
-              '(eliges dónde) y el catálogo original queda como estaba.',
+          mensaje: tr(
+            'Guarda los cambios en «{x}» '
+            '(eliges dónde) y el catálogo original queda como estaba.',
+            {'x': p.basename(nombreCopiaConFecha(c.ruta, DateTime.now()))},
+          ),
           child: TextButton(
             onPressed: () => Navigator.pop(d, 'copia'),
-            child: const Text('Guardar como copia con fecha…'),
+            child: Text(tr('Guardar como copia con fecha…')),
           ),
         ),
-        FilledButton(autofocus: true, onPressed: () => Navigator.pop(d, 'si'), child: const Text('Guardar')),
+        FilledButton(autofocus: true, onPressed: () => Navigator.pop(d, 'si'), child: Text(tr('Guardar'))),
       ],
     ),
   );
   if (r == null || !context.mounted) return false;
   if (r == 'no') return true;
   if (r == 'copia') return guardarCopiaConFecha(context, estado, cual ?? estado.sesion);
-  return _intentar(context, () => estado.enTarea('Guardando ${c.nombre}…', () => c.guardar(progreso: estado.avance)));
+  return _intentar(
+    context,
+    () => estado.enTarea(tr('Guardando {nombre}…', {'nombre': c.nombre}), () => c.guardar(progreso: estado.avance)),
+  );
 }
 
 /// Quita un catálogo de la lista de recientes, tras confirmarlo (el archivo no se toca).
 Future<void> quitarReciente(BuildContext context, EstadoApp estado, String ruta) async {
   final ok = await confirmar(
     context,
-    'Quitar de la lista de recientes',
-    '¿Quitar «${p.basename(ruta)}» de la lista?\n\nEl archivo no se borra: puedes volver a abrirlo con «Abrir».',
-    si: 'Quitar',
+    tr('Quitar de la lista de recientes'),
+    tr('¿Quitar «{ruta}» de la lista?\n\nEl archivo no se borra: puedes volver a abrirlo con «Abrir».', {
+      'ruta': p.basename(ruta),
+    }),
+    si: tr('Quitar'),
   );
   if (ok) estado.quitarReciente(ruta);
 }
@@ -186,15 +192,18 @@ Future<void> quitarRecientesQueFaltan(BuildContext context, EstadoApp estado) as
   if (faltan.isEmpty) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Todos los catálogos recientes se encuentran.')));
+      ..showSnackBar(SnackBar(content: Text(tr('Todos los catálogos recientes se encuentran.'))));
     return;
   }
   final ok = await confirmar(
     context,
-    'Quitar los que ya no se encuentran',
-    'Se quitan de la lista (si están en un disco desconectado, conéctalo antes y cancela):\n\n'
-        '${faltan.map((r) => '• $r').join('\n')}',
-    si: 'Quitar',
+    tr('Quitar los que ya no se encuentran'),
+    tr(
+      'Se quitan de la lista (si están en un disco desconectado, conéctalo antes y cancela):\n\n'
+      '{x}',
+      {'x': faltan.map((r) => '• $r').join('\n')},
+    ),
+    si: tr('Quitar'),
   );
   if (ok) estado.quitarRecientesQueFaltan();
 }
@@ -203,10 +212,12 @@ Future<void> quitarRecientesQueFaltan(BuildContext context, EstadoApp estado) as
 Future<void> vaciarRecientes(BuildContext context, EstadoApp estado) async {
   final ok = await confirmar(
     context,
-    'Vaciar la lista de recientes',
-    'Se quitan de la lista todos los catálogos recientes. Los archivos no se borran: '
-        'puedes volver a abrirlos con «Abrir».',
-    si: 'Vaciar',
+    tr('Vaciar la lista de recientes'),
+    tr(
+      'Se quitan de la lista todos los catálogos recientes. Los archivos no se borran: '
+      'puedes volver a abrirlos con «Abrir».',
+    ),
+    si: tr('Vaciar'),
   );
   if (ok) estado.vaciarRecientes();
 }
@@ -234,15 +245,15 @@ Future<void> mostrarEnCarpeta(String ruta) async {
 /// Carpeta «Documentos» del usuario (o su carpeta personal si no existe).
 String? carpetaDocumentos() => carpetaDocumentosUsuario();
 
-const tipoComprimido = XTypeGroup(label: 'Catálogo de TotalTeca (*.tteca)', extensions: ['tteca']);
+XTypeGroup get tipoComprimido => XTypeGroup(label: tr('Catálogo de TotalTeca (*.tteca)'), extensions: ['tteca']);
 
 /// Dónde crear un catálogo nuevo (siempre .tteca, aunque se elija «Todos los archivos»).
-Future<String?> elegirDestinoCatalogo(String nombreSugerido, {String? carpeta, String boton = 'Crear'}) async {
+Future<String?> elegirDestinoCatalogo(String nombreSugerido, {String? carpeta, String? boton}) async {
   final r = await getSaveLocation(
-    acceptedTypeGroups: const [tipoComprimido, tipoTodos],
+    acceptedTypeGroups: [tipoComprimido, tipoTodos],
     initialDirectory: carpeta,
     suggestedName: p.basenameWithoutExtension(nombreSugerido),
-    confirmButtonText: boton,
+    confirmButtonText: boton ?? tr('Crear'),
   );
   if (r == null) return null;
   return conExtensionCatalogo(r.path);
@@ -267,38 +278,46 @@ Future<bool> antesDeAbrirOtro(
       builder: (d) => StatefulBuilder(
         builder: (d, set) => AlertDialog(
           scrollable: true,
-          icon: const Icono(Icons.library_books_outlined),
-          title: const Text('Ya hay catálogos abiertos'),
+          icon: Icono(Icons.library_books_outlined),
+          title: Text(tr('Ya hay catálogos abiertos')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '¿Qué hacer con ${estado.sesiones.length == 1 ? '«${estado.sesiones.first.catalogo?.nombre}»' : 'los ${estado.sesiones.length} catálogos abiertos'} '
-                'al abrir «$nombre»?',
+                tr(
+                  '¿Qué hacer con {x} '
+                  'al abrir «{nombre}»?',
+                  {
+                    'x': estado.sesiones.length == 1
+                        ? comillas(estado.sesiones.first.catalogo?.nombre)
+                        : tr('los {length} catálogos abiertos', {'length': estado.sesiones.length}),
+                    'nombre': nombre,
+                  },
+                ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
                 value: recordar,
                 onChanged: (v) => set(() => recordar = v ?? false),
-                title: const Text('No volver a preguntar'),
-                subtitle: const Text('Se puede cambiar en el menú de tema y avisos (arriba a la derecha).'),
+                title: Text(tr('No volver a preguntar')),
+                subtitle: Text(tr('Se puede cambiar en el menú de tema y avisos (arriba a la derecha).')),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+            TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
             OutlinedButton(
               onPressed: () => Navigator.pop(d, 'solo'),
               child: Text(
-                coleccion ? 'Cerrar los abiertos y abrir solo esta' : 'Cerrar los abiertos y abrir solo este',
+                coleccion ? tr('Cerrar los abiertos y abrir solo esta') : tr('Cerrar los abiertos y abrir solo este'),
               ),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(d, 'anadir'),
-              child: Text(coleccion ? 'Abrirla junto a los abiertos' : 'Abrirlo junto a los abiertos'),
+              child: Text(coleccion ? tr('Abrirla junto a los abiertos') : tr('Abrirlo junto a los abiertos')),
             ),
           ],
         ),
@@ -323,14 +342,14 @@ Future<bool> antesDeAbrirOtro(
 }
 
 Future<void> nuevoCatalogo(BuildContext context, EstadoApp estado) async {
-  final ruta = await elegirDestinoCatalogo('Mi catálogo$extCatalogo');
+  final ruta = await elegirDestinoCatalogo(tr('Mi catálogo{extCatalogo}', {'extCatalogo': extCatalogo}));
   if (ruta == null || !context.mounted) return;
   if (File(ruta).existsSync()) {
     final ok = await confirmar(
       context,
-      'El catálogo ya existe',
-      '«${p.basename(ruta)}» ya existe. ¿Quieres abrirlo en lugar de crear uno nuevo?',
-      si: 'Abrirlo',
+      tr('El catálogo ya existe'),
+      tr('«{ruta}» ya existe. ¿Quieres abrirlo en lugar de crear uno nuevo?', {'ruta': p.basename(ruta)}),
+      si: tr('Abrirlo'),
     );
     if (!ok || !context.mounted) return;
   }
@@ -344,7 +363,7 @@ Future<void> abrirCatalogo(BuildContext context, EstadoApp estado, [String? ruta
   ruta ??= (await openFile(acceptedTypeGroups: _tiposCatalogo))?.path;
   if (ruta == null || !context.mounted) return;
   if (!File(ruta).existsSync()) {
-    await mostrarError(context, 'No se encuentra «$ruta».');
+    await mostrarError(context, tr('No se encuentra «{ruta}».', {'ruta': ruta}));
     return;
   }
   final r = ruta;
@@ -353,7 +372,10 @@ Future<void> abrirCatalogo(BuildContext context, EstadoApp estado, [String? ruta
       (!await antesDeAbrirOtro(context, estado, p.basename(r)) || !context.mounted)) {
     return;
   }
-  if (await _intentar(context, () => estado.enTarea('Abriendo ${p.basename(r)}…', () => estado.abrir(r))) &&
+  if (await _intentar(
+        context,
+        () => estado.enTarea(tr('Abriendo {r}…', {'r': p.basename(r)}), () => estado.abrir(r)),
+      ) &&
       context.mounted) {
     avisarPrestamosVencidos(context, estado);
   }
@@ -374,20 +396,20 @@ Future<void> guardarCatalogo(BuildContext context, EstadoApp estado) async {
     // «Pasar a un catálogo…» (abajo tapaba botones y no se iba solo).
     estado.avisarRapida(
       c.consultaDe != null
-          ? 'Una consulta no se guarda. Para conservar algo, usa «Pasar a un catálogo…».'
-          : 'La sesión rápida no se guarda. Para conservar algo, usa «Pasar a un catálogo…».',
+          ? tr('Una consulta no se guarda. Para conservar algo, usa «Pasar a un catálogo…».')
+          : tr('La sesión rápida no se guarda. Para conservar algo, usa «Pasar a un catálogo…».'),
     );
     return;
   }
   final ok = await _intentar(
     context,
-    () => estado.enTarea('Guardando ${c.nombre}…', () => c.guardar(progreso: estado.avance)),
+    () => estado.enTarea(tr('Guardando {nombre}…', {'nombre': c.nombre}), () => c.guardar(progreso: estado.avance)),
   );
   estado.avisar();
   if (ok && context.mounted) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('Guardado en ${c.ruta}')));
+      ..showSnackBar(SnackBar(content: Text(tr('Guardado en {ruta}', {'ruta': c.ruta}))));
   }
 }
 
@@ -418,31 +440,37 @@ Future<bool> guardarCopiaConFecha(BuildContext context, EstadoApp estado, [Sesio
   }
   final propuesto = nombreCopiaConFecha(c.ruta, DateTime.now());
   final r = await getSaveLocation(
-    acceptedTypeGroups: const [tipoComprimido, tipoTodos],
+    acceptedTypeGroups: [tipoComprimido, tipoTodos],
     initialDirectory: Directory(p.dirname(propuesto)).existsSync() ? p.dirname(propuesto) : null,
     suggestedName: p.basename(propuesto),
-    confirmButtonText: 'Guardar copia',
+    confirmButtonText: tr('Guardar copia'),
   );
   if (r == null || !context.mounted) return false;
   final destino = conExtensionCatalogo(r.path);
   final original = c.ruta;
   if (p.equals(p.absolute(destino), p.absolute(original)) || p.equals(p.absolute(destino), p.absolute(c.rutaTrabajo))) {
-    await mostrarError(context, 'Elige otro nombre: así el catálogo original queda como estaba.');
+    await mostrarError(context, tr('Elige otro nombre: así el catálogo original queda como estaba.'));
     return false;
   }
   if (destino != r.path && File(destino).existsSync()) {
     final si = await confirmar(
       context,
-      'Reemplazar archivo',
-      'Ya existe «${p.basename(destino)}» en esa carpeta. ¿Quieres reemplazarlo por este catálogo? '
-          'Se perderá lo que contenga ahora.',
-      si: 'Reemplazar',
+      tr('Reemplazar archivo'),
+      tr(
+        'Ya existe «{destino}» en esa carpeta. ¿Quieres reemplazarlo por este catálogo? '
+        'Se perderá lo que contenga ahora.',
+        {'destino': p.basename(destino)},
+      ),
+      si: tr('Reemplazar'),
     );
     if (!si || !context.mounted) return false;
   }
   final ok = await _intentar(
     context,
-    () => estado.enTarea('Guardando ${p.basename(destino)}…', () => c.guardarComo(destino, progreso: estado.avance)),
+    () => estado.enTarea(
+      tr('Guardando {destino}…', {'destino': p.basename(destino)}),
+      () => c.guardarComo(destino, progreso: estado.avance),
+    ),
   );
   if (ok) {
     final a = estado.ajustes;
@@ -457,8 +485,11 @@ Future<bool> guardarCopiaConFecha(BuildContext context, EstadoApp estado, [Sesio
       ..showSnackBar(
         SnackBar(
           content: Text(
-            'Copia guardada en $destino. «${p.basename(original)}» queda como estaba; '
-            'a partir de ahora trabajas en la copia.',
+            tr(
+              'Copia guardada en {destino}. «{original}» queda como estaba; '
+              'a partir de ahora trabajas en la copia.',
+              {'destino': destino, 'original': p.basename(original)},
+            ),
           ),
         ),
       );
@@ -474,36 +505,38 @@ Future<void> avisoConservarOriginales(BuildContext context, EstadoApp estado) as
     builder: (d) => StatefulBuilder(
       builder: (d, ponerEstado) => AlertDialog(
         scrollable: true,
-        icon: const Icono(Icons.inventory_outlined),
-        title: const Text('Conserva tus catálogos originales'),
+        icon: Icono(Icons.inventory_outlined),
+        title: Text(tr('Conserva tus catálogos originales')),
         content: SizedBox(
           width: 520,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'TotalTeca trabaja en una copia y el catálogo solo cambia cuando pulsas «Guardar». Si quieres '
-                'conservar un catálogo tal como está (por ejemplo, antes de hacer muchos cambios), guarda los '
-                'cambios en otro archivo:\n\n'
-                '• «Copia con fecha» (en la barra de herramientas, en el botón derecho del catálogo y al cerrar): '
-                'guarda los cambios en «Nombre (día-mes-año).tteca» y el original queda como estaba.\n'
-                '• «Guardar como»: con el nombre y en la carpeta que elijas.\n\n'
-                'Además, al guardar se aparta una copia de seguridad de la versión anterior (menú del tema: '
-                '«Copias de seguridad al guardar»). Los archivos de CD Bank (.cba) nunca se cambian.',
+              Text(
+                tr(
+                  'TotalTeca trabaja en una copia y el catálogo solo cambia cuando pulsas «Guardar». Si quieres '
+                  'conservar un catálogo tal como está (por ejemplo, antes de hacer muchos cambios), guarda los '
+                  'cambios en otro archivo:\n\n'
+                  '• «Copia con fecha» (en la barra de herramientas, en el botón derecho del catálogo y al cerrar): '
+                  'guarda los cambios en «Nombre (día-mes-año).tteca» y el original queda como estaba.\n'
+                  '• «Guardar como»: con el nombre y en la carpeta que elijas.\n\n'
+                  'Además, al guardar se aparta una copia de seguridad de la versión anterior (menú del tema: '
+                  '«Copias de seguridad al guardar»). Los archivos de CD Bank (.cba) nunca se cambian.',
+                ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
                 value: noMostrar,
                 onChanged: (v) => ponerEstado(() => noMostrar = v ?? false),
-                title: const Text('No volver a mostrar'),
+                title: Text(tr('No volver a mostrar')),
               ),
             ],
           ),
         ),
-        actions: [FilledButton(autofocus: true, onPressed: () => Navigator.pop(d), child: const Text('Entendido'))],
+        actions: [FilledButton(autofocus: true, onPressed: () => Navigator.pop(d), child: Text(tr('Entendido')))],
       ),
     ),
   );
@@ -519,31 +552,37 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
   if (c == null) return;
   if (c.esTemporal) return guardarCatalogo(context, estado);
   final r = await getSaveLocation(
-    acceptedTypeGroups: const [tipoComprimido, tipoTodos],
+    acceptedTypeGroups: [tipoComprimido, tipoTodos],
     suggestedName: c.nombre,
-    confirmButtonText: 'Guardar',
+    confirmButtonText: tr('Guardar'),
   );
   if (r == null || !context.mounted) return;
   // Siempre .tteca: si se escribe otra extensión, se le añade.
   final destino = conExtensionCatalogo(r.path);
   if (p.equals(p.absolute(destino), p.absolute(c.rutaTrabajo))) {
-    await mostrarError(context, 'Elige otro archivo.');
+    await mostrarError(context, tr('Elige otro archivo.'));
     return;
   }
   // Windows solo avisa si existe el nombre tal como se escribió; con la extensión añadida se pregunta aquí.
   if (destino != r.path && !p.equals(p.absolute(destino), p.absolute(c.ruta)) && File(destino).existsSync()) {
     final si = await confirmar(
       context,
-      'Reemplazar archivo',
-      'Ya existe «${p.basename(destino)}» en esa carpeta. ¿Quieres reemplazarlo por este catálogo? '
-          'Se perderá lo que contenga ahora.',
-      si: 'Reemplazar',
+      tr('Reemplazar archivo'),
+      tr(
+        'Ya existe «{destino}» en esa carpeta. ¿Quieres reemplazarlo por este catálogo? '
+        'Se perderá lo que contenga ahora.',
+        {'destino': p.basename(destino)},
+      ),
+      si: tr('Reemplazar'),
     );
     if (!si || !context.mounted) return;
   }
   final ok = await _intentar(
     context,
-    () => estado.enTarea('Guardando ${p.basename(destino)}…', () => c.guardarComo(destino, progreso: estado.avance)),
+    () => estado.enTarea(
+      tr('Guardando {destino}…', {'destino': p.basename(destino)}),
+      () => c.guardarComo(destino, progreso: estado.avance),
+    ),
   );
   if (ok) {
     estado.ajustes.anotarReciente(destino);
@@ -554,12 +593,16 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
   if (ok && context.mounted) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('Guardado en $destino. A partir de ahora trabajas en ese archivo.')));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(tr('Guardado en {destino}. A partir de ahora trabajas en ese archivo.', {'destino': destino})),
+        ),
+      );
   }
 }
 
 Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
-  final cba = await openFile(acceptedTypeGroups: const [tipoCba, tipoTodos], confirmButtonText: 'Importar');
+  final cba = await openFile(acceptedTypeGroups: [tipoCba, tipoTodos], confirmButtonText: 'Importar');
   if (cba == null || !context.mounted) return;
   // Lo normal es convertirlo en un catálogo nuevo de TotalTeca; también se puede añadir al abierto.
   var nuevo = true;
@@ -568,19 +611,22 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
-        icon: const Icono(Icons.download_outlined),
-        title: const Text('Importar catálogo de CD Bank'),
+        icon: Icono(Icons.download_outlined),
+        title: Text(tr('Importar catálogo de CD Bank')),
         content: Text(
-          '¿Dónde quieres los datos de «${cba.name}»?\n\n'
-          'En los dos casos el catálogo se guarda al terminar.',
+          tr(
+            '¿Dónde quieres los datos de «{name}»?\n\n'
+            'En los dos casos el catálogo se guarda al terminar.',
+            {'name': cba.name},
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
           OutlinedButton(
             onPressed: () => Navigator.pop(d, false),
-            child: Text('Añadirlos a «${estado.catalogo!.nombre}»'),
+            child: Text(tr('Añadirlos a «{nombre}»', {'nombre': estado.catalogo!.nombre})),
           ),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('En un catálogo nuevo')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('En un catálogo nuevo'))),
         ],
       ),
     );
@@ -603,22 +649,22 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
         context: context,
         builder: (d) => AlertDialog(
           scrollable: true,
-          icon: const Icono(Icons.warning_amber_rounded),
-          title: const Text('Ese catálogo ya existe'),
+          icon: Icono(Icons.warning_amber_rounded),
+          title: Text(tr('Ese catálogo ya existe')),
           content: Text(
-            '«${p.basename(destino)}» ya existe. Si ya importaste antes «${cba.name}» en él, '
-            'importarlo otra vez duplicaría todos sus grupos y unidades.\n\n'
-            '¿Qué quieres hacer?',
+            tr(
+              '«{destino}» ya existe. Si ya importaste antes «{name}» en él, '
+              'importarlo otra vez duplicaría todos sus grupos y unidades.\n\n'
+              '¿Qué quieres hacer?',
+              {'destino': p.basename(destino), 'name': cba.name},
+            ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
-            OutlinedButton(
-              onPressed: () => Navigator.pop(d, 'anadir'),
-              child: const Text('Añadir los datos igualmente'),
-            ),
+            TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
+            OutlinedButton(onPressed: () => Navigator.pop(d, 'anadir'), child: Text(tr('Añadir los datos igualmente'))),
             FilledButton(
               onPressed: () => Navigator.pop(d, 'reemplazar'),
-              child: const Text('Reemplazarlo (el antiguo va a la papelera)'),
+              child: Text(tr('Reemplazarlo (el antiguo va a la papelera)')),
             ),
           ],
         ),
@@ -638,10 +684,13 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
   } else if (estado.catalogo!.ruta.isNotEmpty) {
     final si = await confirmar(
       context,
-      'Añadir al catálogo abierto',
-      'Los grupos y unidades de «${cba.name}» se añadirán a «${estado.catalogo!.nombre}». '
-          'Si ya lo importaste antes en este catálogo, quedarán repetidos. ¿Seguir?',
-      si: 'Añadir',
+      tr('Añadir al catálogo abierto'),
+      tr(
+        'Los grupos y unidades de «{name}» se añadirán a «{nombre}». '
+        'Si ya lo importaste antes en este catálogo, quedarán repetidos. ¿Seguir?',
+        {'name': cba.name, 'nombre': estado.catalogo!.nombre},
+      ),
+      si: tr('Añadir'),
     );
     if (!si || !context.mounted) return;
   }
@@ -649,14 +698,14 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
   ResultadoImportacion? r;
   var ok = await _intentar(context, () async {
     r = await estado.enTarea(
-      'Importando ${cba.name}…',
+      tr('Importando {name}…', {'name': cba.name}),
       () => c.importarCdBank(cba.path),
       lectura: true,
-      cuenta: ('disco importado', 'discos importados'),
+      cuenta: (/*tr*/ 'disco importado', /*tr*/ 'discos importados'),
     );
     if (nuevoEn == null) {
       // Se guarda ya en el formato de TotalTeca: si no, al abrirlo desde Recientes saldría vacío.
-      await estado.enTarea('Guardando ${c.nombre}…', () => c.guardar(progreso: estado.avance));
+      await estado.enTarea(tr('Guardando {nombre}…', {'nombre': c.nombre}), () => c.guardar(progreso: estado.avance));
     }
   });
   if (temporal != null) {
@@ -671,7 +720,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
           await enviarAPapelera(destino);
         }
         await estado.enTarea(
-          'Guardando ${p.basename(destino)}…',
+          tr('Guardando {destino}…', {'destino': p.basename(destino)}),
           () => temporal!.guardarComo(destino, progreso: estado.avance),
         );
       });
@@ -685,7 +734,8 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
     if (!ok || !context.mounted) return;
     if (!await _intentar(
           context,
-          () => estado.enTarea('Abriendo ${p.basename(destino)}…', () => estado.abrir(destino)),
+          () =>
+              estado.enTarea(tr('Abriendo {destino}…', {'destino': p.basename(destino)}), () => estado.abrir(destino)),
         ) ||
         !context.mounted) {
       return;
@@ -698,25 +748,27 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
-      icon: const Icono(Icons.check_circle_outline, color: Colors.green),
-      title: const Text('Catálogo de CD Bank importado'),
+      icon: Icono(Icons.check_circle_outline, color: Colors.green),
+      title: Text(tr('Catálogo de CD Bank importado')),
       content: TablaDatos([
-        ('Grupos', miles(res.grupos)),
-        ('Unidades', miles(res.unidades)),
-        ('Carpetas', miles(res.carpetas)),
-        ('Archivos', miles(res.archivos)),
-        ('Tamaño total', tamanoLegible(res.bytes)),
-        if (res.alias > 0) ('Nombres alternativos', miles(res.alias)),
-        if (res.personas > 0) ('Personas (préstamos)', miles(res.personas)),
-        if (res.prestamos > 0) ('Préstamos', miles(res.prestamos)),
-        ('Guardado en', estado.catalogo?.ruta ?? c.ruta),
+        (tr('Grupos'), miles(res.grupos)),
+        (tr('Unidades'), miles(res.unidades)),
+        (tr('Carpetas'), miles(res.carpetas)),
+        (tr('Archivos'), miles(res.archivos)),
+        (tr('Tamaño total'), tamanoLegible(res.bytes)),
+        if (res.alias > 0) (tr('Nombres alternativos'), miles(res.alias)),
+        if (res.personas > 0) (tr('Personas (préstamos)'), miles(res.personas)),
+        if (res.prestamos > 0) (tr('Préstamos'), miles(res.prestamos)),
+        (tr('Guardado en'), estado.catalogo?.ruta ?? c.ruta),
         if (res.conDiferencias > 0)
           (
-            'Aviso',
-            '${cuenta(res.conDiferencias, 'unidad', 'unidades')} con totales distintos de los que guardaba CD Bank',
+            tr('Aviso'),
+            tr('{x} con totales distintos de los que guardaba CD Bank', {
+              'x': cuenta(res.conDiferencias, 'unidad', 'unidades'),
+            }),
           ),
       ]),
-      actions: [FilledButton(onPressed: () => Navigator.pop(d), child: const Text('Aceptar'))],
+      actions: [FilledButton(onPressed: () => Navigator.pop(d), child: Text(tr('Aceptar')))],
     ),
   );
 }
@@ -731,16 +783,16 @@ Future<void> nuevoGrupo(BuildContext context, EstadoApp estado) async {
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
-      title: Text(padre == null ? 'Nuevo grupo' : 'Nuevo grupo dentro de «${padre.nombre}»'),
+      title: Text(padre == null ? tr('Nuevo grupo') : tr('Nuevo grupo dentro de «{nombre}»', {'nombre': padre.nombre})),
       content: TextField(
         controller: ctl,
         autofocus: true,
-        decoration: const InputDecoration(labelText: 'Nombre del grupo', hintText: 'Por ejemplo: Discos duros'),
+        decoration: InputDecoration(labelText: tr('Nombre del grupo'), hintText: tr('Por ejemplo: Discos duros')),
         onSubmitted: (v) => Navigator.pop(d, v),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.pop(d, ctl.text), child: const Text('Crear')),
+        TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
+        FilledButton(onPressed: () => Navigator.pop(d, ctl.text), child: Text(tr('Crear'))),
       ],
     ),
   );
@@ -760,12 +812,13 @@ Future<bool> anadirUnidad(BuildContext context, EstadoApp estado, [String? rutaD
   Catalogo.incluirSistema = estado.ajustes.incluirSistema; // también lo usa el plan de lectura
   final c = estado.catalogo;
   if (c == null) return false;
-  final ruta = rutaDada ?? await getDirectoryPath(confirmButtonText: 'Leer esta unidad o carpeta');
+  final ruta = rutaDada ?? await getDirectoryPath(confirmButtonText: tr('Leer esta unidad o carpeta'));
   if (ruta == null || !context.mounted) return false;
   PlanLectura? plan;
   if (!await _intentar(
     context,
-    () async => plan = await estado.enTarea('Examinando $ruta…', () => c.planLectura(ruta), lectura: true),
+    () async =>
+        plan = await estado.enTarea(tr('Examinando {ruta}…', {'ruta': ruta}), () => c.planLectura(ruta), lectura: true),
   )) {
     return false;
   }
@@ -788,8 +841,9 @@ Future<String?> localizarUnidad(
   EstadoApp estado,
   Unidad u, {
   String? rutaDada,
-  String boton = 'Actualizar con esta carpeta',
+  String? boton,
 }) async {
+  boton ??= tr('Actualizar con esta carpeta');
   // Primero, entre las unidades conectadas que ya conoce el panel (rápido y fiable); si no, buscándola.
   String? enUnidad(String raiz) {
     final partes = u.rutaOrigen.split(RegExp(r'[\\/]')).where((x) => x.isNotEmpty);
@@ -808,14 +862,24 @@ Future<String?> localizarUnidad(
   if (ruta == null) {
     final ok = await confirmar(
       context,
-      'Elige dónde está la unidad',
+      tr('Elige dónde está la unidad'),
       u.serie.isEmpty && u.tipoSoporte == 5
           // CD de audio añadido sin leer el disco («Buscar disco en MusicBrainz»): no hay nada con qué buscarlo.
-          ? '«${u.nombre}» se añadió sin leer el disco (por ejemplo, desde MusicBrainz), así que TotalTeca no '
-                'puede encontrarlo solo. Mete el CD en el lector y elige su unidad.'
-          : 'No encuentro «${u.nombre}» conectada${u.serie.isEmpty ? '' : ' (número de serie ${u.serie})'}. '
-                'Conéctala y elige su carpeta${u.rutaOrigen.isEmpty ? '' : ' «${u.rutaOrigen}»'}.',
-      si: 'Elegir carpeta',
+          ? tr(
+              '«{nombre}» se añadió sin leer el disco (por ejemplo, desde MusicBrainz), así que TotalTeca no '
+              'puede encontrarlo solo. Mete el CD en el lector y elige su unidad.',
+              {'nombre': u.nombre},
+            )
+          : tr(
+              'No encuentro «{nombre}» conectada{x}. '
+              'Conéctala y elige su carpeta{x2}.',
+              {
+                'nombre': u.nombre,
+                'x': u.serie.isEmpty ? '' : tr(' (número de serie {serie})', {'serie': u.serie}),
+                'x2': u.rutaOrigen.isEmpty ? '' : ' ${comillas(u.rutaOrigen)}',
+              },
+            ),
+      si: tr('Elegir carpeta'),
     );
     if (!ok || !context.mounted) return null;
     final nueva = await getDirectoryPath(confirmButtonText: boton);
@@ -837,8 +901,15 @@ Future<String?> localizarUnidad(
     if (faltan.length == u.soloCarpetas.length) {
       await mostrarError(
         context,
-        'En «$base» no están las carpetas de esta unidad (${u.soloCarpetas.map((f) => '«$f»').join(', ')}). '
-        'Elige la carpeta que las contiene (normalmente, la raíz de la unidad${u.rutaOrigen.isEmpty ? '' : ' y luego «${u.rutaOrigen}»'}).',
+        tr(
+          'En «{base}» no están las carpetas de esta unidad ({x}). '
+          'Elige la carpeta que las contiene (normalmente, la raíz de la unidad{x2}).',
+          {
+            'base': base,
+            'x': u.soloCarpetas.map((f) => comillas(f)).join(', '),
+            'x2': u.rutaOrigen.isEmpty ? '' : tr(' y luego «{rutaOrigen}»', {'rutaOrigen': u.rutaOrigen}),
+          },
+        ),
       );
       return null;
     }
@@ -854,9 +925,8 @@ Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? u
   if (c == null) return false;
   final u = unidad ?? (estado.ubicacion == null ? null : estado.unidad(estado.ubicacion!.unidad));
   if (u == null) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Selecciona primero en el árbol la unidad que quieres actualizar.')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(tr('Selecciona primero en el árbol la unidad que quieres actualizar.'))));
     return false;
   }
   final ruta = await localizarUnidad(context, estado, u, rutaDada: rutaDada);
@@ -866,7 +936,7 @@ Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? u
   if (!await _intentar(
     context,
     () async => plan = await estado.enTarea(
-      'Examinando $rutaFinal…',
+      tr('Examinando {rutaFinal}…', {'rutaFinal': rutaFinal}),
       () => c.planLectura(rutaFinal, solo: u.soloCarpetas),
       lectura: true,
     ),
@@ -894,7 +964,7 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
             (ruta: p.joinAll([ruta, ...f.split('/')]), nombre: f.split('/').last, solo: const <String>[]),
         ]
       : [(ruta: ruta, nombre: e.nombre, solo: e.solo)];
-  final que = lecturas.length == 1 ? '«${lecturas.first.nombre}»' : cuenta(lecturas.length, 'unidad', 'unidades');
+  final que = lecturas.length == 1 ? comillas(lecturas.first.nombre) : cuenta(lecturas.length, 'unidad', 'unidades');
   if (dest != null && dest.esOtro) {
     // Añadir a otro catálogo: se lee en él, se guarda y se cierra; el abierto no cambia.
     final nombreDestino = dest.nombreCatalogo;
@@ -904,13 +974,13 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
       final grupo = dest.grupoFinal();
       for (final l in lecturas) {
         final id = await estado.enTarea(
-          'Leyendo ${l.ruta}…',
+          tr('Leyendo {ruta}…', {'ruta': l.ruta}),
           () => otro.anadirUnidad(l.ruta, nombre: l.nombre, grupo: grupo, solo: l.solo),
           lectura: true,
         );
         if (e.discoMB != null && lecturas.length == 1) aplicarDiscoMB(otro, id, e.discoMB!);
       }
-      await estado.enTarea('Guardando $nombreDestino…', dest.terminar);
+      await estado.enTarea(tr('Guardando {nombreDestino}…', {'nombreDestino': nombreDestino}), dest.terminar);
     });
     if (!ok) dest.descartar();
     if (ok && context.mounted) {
@@ -919,8 +989,16 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
         ..showSnackBar(
           SnackBar(
             content: Text(
-              '$que añadida${lecturas.length == 1 ? '' : 's'} a $nombreDestino'
-              '${yaAbierto ? ' (sin guardar todavía)' : ' (guardado)'}.',
+              tr(
+                '{que} añadida{x} a {nombreDestino}'
+                '{x2}.',
+                {
+                  'que': que,
+                  'x': lecturas.length == 1 ? '' : 's',
+                  'nombreDestino': nombreDestino,
+                  'x2': yaAbierto ? tr(' (sin guardar todavía)') : ' (guardado)',
+                },
+              ),
             ),
           ),
         );
@@ -930,16 +1008,16 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
   int? nueva;
   // Añadir (con el grupo nuevo, si se crea, y los datos de MusicBrainz) se deshace de una vez.
   final paso = e.actualizar != null
-      ? 'Actualizar «${e.nombre}»'
+      ? tr('Actualizar «{nombre}»', {'nombre': e.nombre})
       : lecturas.length == 1
-      ? 'Añadir «${lecturas.first.nombre}»'
-      : 'Añadir $que';
+      ? tr('Añadir «{nombre}»', {'nombre': lecturas.first.nombre})
+      : tr('Añadir {que}', {'que': que});
   var ok = false;
   await c.agrupar(paso, () async {
     ok = await _intentar(context, () async {
       if (e.actualizar != null) {
         await estado.enTarea(
-          'Actualizando ${e.nombre}…',
+          tr('Actualizando {nombre}…', {'nombre': e.nombre}),
           () => c.actualizarUnidad(ruta, e.actualizar!, solo: e.soloCambiado ? e.solo : null),
           lectura: true,
         );
@@ -947,7 +1025,7 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
         final grupo = dest?.grupoFinal() ?? e.grupo;
         for (final l in lecturas) {
           nueva = await estado.enTarea(
-            'Leyendo ${l.ruta}…',
+            tr('Leyendo {ruta}…', {'ruta': l.ruta}),
             () => c.anadirUnidad(l.ruta, nombre: l.nombre, grupo: grupo, solo: l.solo),
             lectura: true,
           );
@@ -977,10 +1055,14 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
       SnackBar(
         content: Text(
           lecturas.length > 1
-              ? '$que añadidas, una por carpeta.'
+              ? tr('{que} añadidas, una por carpeta.', {'que': que})
               : u == null
-              ? 'Lectura terminada.'
-              : '«${u.nombre}»: ${cuenta(u.archivos, 'archivo', 'archivos')} en ${cuenta(u.carpetas, 'carpeta', 'carpetas')}.',
+              ? tr('Lectura terminada.')
+              : tr('«{nombre}»: {x} en {x2}.', {
+                  'nombre': u.nombre,
+                  'x': cuenta(u.archivos, 'archivo', 'archivos'),
+                  'x2': cuenta(u.carpetas, 'carpeta', 'carpetas'),
+                }),
         ),
       ),
     );
@@ -1027,8 +1109,8 @@ class _EleccionLectura {
 String grupoPorContenido(String ruta, int soporte) {
   const opticos = {1, 2, 5, 6, soporteBluRay};
   if (!opticos.contains(soporte)) return grupoPorSoporte(soporte);
-  if (soporte == 5 || soporte == 6) return 'Música';
-  return esDiscoVideo(ruta) ? 'Películas' : 'Datos';
+  if (soporte == 5 || soporte == 6) return tr('Música');
+  return esDiscoVideo(ruta) ? tr('Películas') : tr('Datos');
 }
 
 /// La carpeta (o la raíz del disco) tiene en su primer nivel VIDEO_TS, BDMV, MPEGAV, MPEG2, SVCD o VCD.
@@ -1045,12 +1127,12 @@ bool esDiscoVideo(String ruta) {
 
 /// Grupo propuesto al añadir una unidad, según su tipo de disco.
 String grupoPorSoporte(int soporte) => switch (soporte) {
-  1 || 2 => 'CD y DVD',
-  5 || 6 => 'CD de audio',
+  1 || 2 => tr('CD y DVD'),
+  5 || 6 => tr('CD de audio'),
   soporteBluRay => 'Blu-ray',
-  3 => 'Pendrives y tarjetas',
-  4 => 'Discos duros',
-  _ => 'Otras unidades',
+  3 => tr('Pendrives y tarjetas'),
+  4 => tr('Discos duros'),
+  _ => tr('Otras unidades'),
 };
 
 class _DialogoLectura extends StatefulWidget {
@@ -1132,18 +1214,18 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
             if (aj.musicBrainz && _consultaMB == null) _buscarMB();
             if (aj.musicBrainz && _consultaMB != null) setState(() => _elegirDiscoMB(_consultaMB!.discos.firstOrNull));
           },
-          title: const Text('Buscar los datos del disco en MusicBrainz (Internet)'),
-          subtitle: const Text('Título, artista, año, género, nombres de las pistas y código de barras.'),
+          title: Text(tr('Buscar los datos del disco en MusicBrainz (Internet)')),
+          subtitle: Text(tr('Título, artista, año, género, nombres de las pistas y código de barras.')),
         ),
         if (aj.musicBrainz)
           Padding(
             padding: const EdgeInsets.only(left: 40, bottom: 4),
             child: _buscandoMB
-                ? const Row(
+                ? Row(
                     children: [
                       SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
                       SizedBox(width: 8),
-                      Text('Buscando el disco en MusicBrainz…'),
+                      Text(tr('Buscando el disco en MusicBrainz…')),
                     ],
                   )
                 : r == null
@@ -1151,7 +1233,11 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                 : r.discos.isEmpty
                 ? Text(r.problema)
                 : r.discos.length == 1
-                ? Text('Encontrado: ${r.discos.first.descripcion}', maxLines: 3, overflow: TextOverflow.ellipsis)
+                ? Text(
+                    tr('Encontrado: {descripcion}', {'descripcion': r.discos.first.descripcion}),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  )
                 : DropdownButton<DiscoMB>(
                     isExpanded: true,
                     value: _discoMB,
@@ -1181,11 +1267,11 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
             child: Align(
               alignment: Alignment.centerLeft,
               child: AyudaRaton(
-                mensaje: 'Ver la carátula, los datos y las pistas de esta edición antes de añadir',
+                mensaje: tr('Ver la carátula, los datos y las pistas de esta edición antes de añadir'),
                 child: TextButton.icon(
                   onPressed: () => verDatosDiscoMB(context, _discoMB!, estado: widget.estado),
                   icon: const Icono(Icons.visibility_outlined),
-                  label: const Text('Ver los datos del disco…'),
+                  label: Text(tr('Ver los datos del disco…')),
                 ),
               ),
             ),
@@ -1235,7 +1321,7 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo examinar: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('No se pudo examinar: {e}', {'e': e}))));
       }
     } finally {
       if (mounted) setState(() => _examinando = false);
@@ -1254,11 +1340,11 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
       1 => 'CD',
       2 => 'DVD',
       soporteBluRay => 'Blu-ray',
-      3 => 'Unidad extraíble',
-      _ => 'Disco',
+      3 => tr('Unidad extraíble'),
+      _ => tr('Disco'),
     };
     final serie = widget.plan.serie;
-    return '$que sin etiqueta${serie.isEmpty ? '' : ' ($serie)'}';
+    return tr('{que} sin etiqueta{x}', {'que': que, 'x': serie.isEmpty ? '' : ' ($serie)'});
   }
 
   @override
@@ -1289,7 +1375,11 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
             widget.actualizar!.rutaOrigen.isNotEmpty &&
             !p.equals(widget.actualizar!.rutaOrigen, plan.rutaOrigen.isEmpty ? widget.ruta : plan.rutaOrigen));
     return AlertDialog(
-      title: Text(widget.actualizar != null ? 'Actualizar «${widget.actualizar!.nombre}»' : 'Añadir unidad o carpeta'),
+      title: Text(
+        widget.actualizar != null
+            ? tr('Actualizar «{nombre}»', {'nombre': widget.actualizar!.nombre})
+            : tr('Añadir unidad o carpeta'),
+      ),
       // En dos columnas (lo que se va a leer | nombre, catálogo y grupo) para que se vea entera sin
       // desplazamiento; con una ventana estrecha, en una sola columna que se puede desplazar.
       content: Builder(
@@ -1298,14 +1388,17 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
           final dos = ancho >= 1000;
           final izquierda = <Widget>[
             TablaDatos([
-              ('Ruta', widget.ruta),
-              if (plan.etiqueta.isNotEmpty) ('Etiqueta del volumen', plan.etiqueta),
-              if (plan.serie.isNotEmpty) ('Número de serie', plan.serie),
-              if (plan.sistemaArchivos.isNotEmpty) ('Sistema de archivos', plan.sistemaArchivos),
+              (tr('Ruta'), widget.ruta),
+              if (plan.etiqueta.isNotEmpty) (tr('Etiqueta del volumen'), plan.etiqueta),
+              if (plan.serie.isNotEmpty) (tr('Número de serie'), plan.serie),
+              if (plan.sistemaArchivos.isNotEmpty) (tr('Sistema de archivos'), plan.sistemaArchivos),
               if (_solo.isNotEmpty)
-                (_solo.length == 1 ? 'Solo la carpeta' : 'Solo las carpetas', _solo.join(_porSeparado ? ', ' : '\n')),
-              if (!_porSeparado) ('Elementos encontrados', _examinando ? 'Examinando…' : miles(plan.elementos)),
-              if (plan.errores > 0) ('No se pudieron leer', cuenta(plan.errores, 'elemento', 'elementos')),
+                (
+                  _solo.length == 1 ? tr('Solo la carpeta') : tr('Solo las carpetas'),
+                  _solo.join(_porSeparado ? ', ' : '\n'),
+                ),
+              if (!_porSeparado) (tr('Elementos encontrados'), _examinando ? tr('Examinando…') : miles(plan.elementos)),
+              if (plan.errores > 0) (tr('No se pudieron leer'), cuenta(plan.errores, 'elemento', 'elementos')),
             ]),
             if (widget.actualizar == null) ...[
               const SizedBox(height: 8),
@@ -1321,22 +1414,24 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                 },
                 child: Column(
                   children: [
-                    const RadioListTile(
+                    RadioListTile(
                       dense: true,
                       value: false,
-                      title: Text('Toda la unidad'),
-                      subtitle: Text('Todas sus carpetas y archivos'),
+                      title: Text(tr('Toda la unidad')),
+                      subtitle: Text(tr('Todas sus carpetas y archivos')),
                     ),
                     RadioListTile(
                       dense: true,
                       value: true,
-                      title: const Text('Solo algunas carpetas o archivos…'),
-                      subtitle: const Text(
-                        'Los eliges con casillas: cada carpeta entra con todo su contenido; también archivos o pistas sueltas',
+                      title: Text(tr('Solo algunas carpetas o archivos…')),
+                      subtitle: Text(
+                        tr(
+                          'Los eliges con casillas: cada carpeta entra con todo su contenido; también archivos o pistas sueltas',
+                        ),
                       ),
                       secondary: _solo.isEmpty
                           ? null
-                          : TextButton(onPressed: _examinando ? null : _elegirCarpetas, child: const Text('Cambiar…')),
+                          : TextButton(onPressed: _examinando ? null : _elegirCarpetas, child: Text(tr('Cambiar…'))),
                     ),
                   ],
                 ),
@@ -1350,19 +1445,21 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                   Expanded(
                     child: Text(
                       _solo.isEmpty
-                          ? 'Se lee toda la unidad.'
-                          : 'Se leen ${cuenta(_solo.length, 'carpeta o archivo', 'carpetas o archivos')} elegidos.',
+                          ? tr('Se lee toda la unidad.')
+                          : tr('Se leen {x} elegidos.', {
+                              'x': cuenta(_solo.length, 'carpeta o archivo', 'carpetas o archivos'),
+                            }),
                     ),
                   ),
                   TextButton.icon(
                     icon: const Icono(Icons.checklist, size: 18),
                     onPressed: _examinando ? null : _elegirCarpetas,
-                    label: const Text('Elegir qué se lee…'),
+                    label: Text(tr('Elegir qué se lee…')),
                   ),
                   if (_solo.isNotEmpty)
                     TextButton(
                       onPressed: _examinando ? null : () => _cambiarSeleccion(const [], false),
-                      child: const Text('Toda la unidad'),
+                      child: Text(tr('Toda la unidad')),
                     ),
                 ],
               ),
@@ -1370,32 +1467,42 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
             if (_porSeparado) ...[
               const SizedBox(height: 12),
               Text(
-                'Se añadirán ${cuenta(_solo.length, 'unidad', 'unidades')}, una por carpeta, cada una con el '
-                'nombre de su carpeta y todo su contenido.',
+                tr(
+                  'Se añadirán {x}, una por carpeta, cada una con el '
+                  'nombre de su carpeta y todo su contenido.',
+                  {'x': cuenta(_solo.length, 'unidad', 'unidades')},
+                ),
               ),
             ],
             if (plan.mismoVolumen.isNotEmpty && destino == null && !_dest.esOtro && !_porSeparado) ...[
               const SizedBox(height: 12),
               Text(
-                'Del mismo volumen ya hay en el catálogo: '
-                '${plan.mismoVolumen.map((u) => '«${u.nombre}» (${u.ruta.isEmpty ? 'unidad completa' : u.ruta})').join(', ')}. '
-                'Se añadirá como entrada aparte, sin tocar las demás.',
+                tr(
+                  'Del mismo volumen ya hay en el catálogo: '
+                  '{x}. '
+                  'Se añadirá como entrada aparte, sin tocar las demás.',
+                  {
+                    'x': plan.mismoVolumen
+                        .map((u) => '${comillas(u.nombre)} (${u.ruta.isEmpty ? tr('unidad completa') : u.ruta})')
+                        .join(', '),
+                  },
+                ),
               ),
             ],
             if (destino != null && !_dest.esOtro) ...[
               const SizedBox(height: 16),
               if (widget.actualizar == null)
                 Text(
-                  'Esta ruta ya está catalogada como «${destino.nombre}».',
+                  tr('Esta ruta ya está catalogada como «{nombre}».', {'nombre': destino.nombre}),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               if (cambios != null) ...[
                 const SizedBox(height: 8),
                 TablaDatos([
-                  ('Nuevos', miles(cambios.nuevos)),
-                  ('Quitados', miles(cambios.quitados)),
-                  ('Modificados', miles(cambios.modificados)),
-                  ('Sin cambios', miles(cambios.iguales)),
+                  (tr('Nuevos'), miles(cambios.nuevos)),
+                  (tr('Quitados'), miles(cambios.quitados)),
+                  (tr('Modificados'), miles(cambios.modificados)),
+                  (tr('Sin cambios'), miles(cambios.iguales)),
                 ]),
               ],
               if (avisoAmbito || (cambios?.aviso.isNotEmpty ?? false)) ...[
@@ -1403,8 +1510,11 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                 _Aviso(
                   cambios?.aviso.isNotEmpty ?? false
                       ? cambios!.aviso
-                      : 'La ruta no es la misma que se catalogó. Si actualizas, el contenido de «${destino.nombre}» '
-                            'se sustituirá por el de esta ruta.',
+                      : tr(
+                          'La ruta no es la misma que se catalogó. Si actualizas, el contenido de «{nombre}» '
+                          'se sustituirá por el de esta ruta.',
+                          {'nombre': destino.nombre},
+                        ),
                 ),
               ],
               if (widget.actualizar == null) ...[
@@ -1412,10 +1522,10 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                 RadioGroup<bool>(
                   groupValue: _actualizar,
                   onChanged: (v) => setState(() => _actualizar = v ?? true),
-                  child: const Column(
+                  child: Column(
                     children: [
-                      RadioListTile(value: true, title: Text('Actualizar la unidad existente')),
-                      RadioListTile(value: false, title: Text('Añadir como unidad nueva')),
+                      RadioListTile(value: true, title: Text(tr('Actualizar la unidad existente'))),
+                      RadioListTile(value: false, title: Text(tr('Añadir como unidad nueva'))),
                     ],
                   ),
                 ),
@@ -1430,11 +1540,11 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                   autofocus: true,
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                    labelText: 'Nombre en el catálogo',
+                    labelText: tr('Nombre en el catálogo'),
                     helperText: plan.etiqueta.isEmpty || plan.etiqueta == '/'
-                        ? 'El disco no tiene etiqueta: escribe aquí el nombre con el que quieres verlo.'
+                        ? tr('El disco no tiene etiqueta: escribe aquí el nombre con el que quieres verlo.')
                         : null,
-                    errorText: _nombre.text.trim().isEmpty ? 'Escribe un nombre' : null,
+                    errorText: _nombre.text.trim().isEmpty ? tr('Escribe un nombre') : null,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -1445,14 +1555,14 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
             DropdownButtonFormField<int>(
               initialValue: widget.estado.ajustes.nivelMultimedia,
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Archivos de audio y vídeo',
-                helperText: 'Solo se lee el principio de cada archivo; las carátulas, nunca.',
+              decoration: InputDecoration(
+                labelText: tr('Archivos de audio y vídeo'),
+                helperText: tr('Solo se lee el principio de cada archivo; las carátulas, nunca.'),
               ),
-              items: const [
-                DropdownMenuItem(value: 0, child: Text('No leer nada (lo más rápido)')),
-                DropdownMenuItem(value: 1, child: Text('Solo duración y calidad (códecs, resolución, bitrate…)')),
-                DropdownMenuItem(value: 2, child: Text('Duración, calidad y etiquetas (título, artista, álbum…)')),
+              items: [
+                DropdownMenuItem(value: 0, child: Text(tr('No leer nada (lo más rápido)'))),
+                DropdownMenuItem(value: 1, child: Text(tr('Solo duración y calidad (códecs, resolución, bitrate…)'))),
+                DropdownMenuItem(value: 2, child: Text(tr('Duración, calidad y etiquetas (título, artista, álbum…)'))),
               ],
               onChanged: (v) => setState(() {
                 widget.estado.ajustes
@@ -1462,16 +1572,17 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
             ),
             if (!_cdAudio)
               AyudaRaton(
-                mensaje:
-                    'Windows y macOS guardan en el primer nivel de cada unidad carpetas internas suyas: '
-                    'System Volume Information, la papelera (\$RECYCLE.BIN), .Trashes… No sirven para buscar '
-                    'nada y por eso no se leen. Márcala solo si quieres que salgan en el catálogo.',
+                mensaje: tr(
+                  'Windows y macOS guardan en el primer nivel de cada unidad carpetas internas suyas: '
+                  'System Volume Information, la papelera (\$RECYCLE.BIN), .Trashes… No sirven para buscar '
+                  'nada y por eso no se leen. Márcala solo si quieres que salgan en el catálogo.',
+                ),
                 child: CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   dense: true,
                   controlAffinity: ListTileControlAffinity.leading,
                   value: widget.estado.ajustes.incluirSistema,
-                  title: const Text('Incluir las carpetas del sistema (System Volume Information, papelera…)'),
+                  title: Text(tr('Incluir las carpetas del sistema (System Volume Information, papelera…)')),
                   onChanged: (v) => setState(() {
                     widget.estado.ajustes
                       ..incluirSistema = v ?? false
@@ -1516,14 +1627,14 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
         },
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
         ListenableBuilder(
           listenable: _dest,
           builder: (context, _) {
             final actualizar = _actualizar && !_dest.esOtro;
             return FilledButton.icon(
               icon: Icono(actualizar ? Icons.sync : Icons.add),
-              label: Text(actualizar ? 'Actualizar' : 'Añadir'),
+              label: Text(actualizar ? tr('Actualizar') : tr('Añadir')),
               onPressed: _dest.cargando || _examinando || (!actualizar && !_porSeparado && _nombre.text.trim().isEmpty)
                   ? null
                   : () {
@@ -1607,5 +1718,13 @@ Future<void> expulsarUnidad(BuildContext context, EstadoApp estado, String raiz)
   }
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(quitar ? 'Ya puedes quitar $raiz con seguridad.' : 'Lector $raiz abierto.')));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          quitar
+              ? tr('Ya puedes quitar {raiz} con seguridad.', {'raiz': raiz})
+              : tr('Lector {raiz} abierto.', {'raiz': raiz}),
+        ),
+      ),
+    );
 }

@@ -26,6 +26,7 @@ import 'campo_archivos.dart';
 import 'iconos.dart';
 import 'informes.dart' show FilaFormatos, avisarInformeCreado, elegirDestinoInforme;
 import 'emoji.dart';
+import '../idioma/idioma.dart';
 
 /// Colores de las 7 categorías, en el orden de [categoriasEstadisticas] (claro, oscuro).
 const _coloresCategoria = <(int, int)>[
@@ -106,7 +107,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
     try {
       final archivos = _archivos.text.trim();
       final base = e.estadisticas;
-      final d = await e.enTarea('Calculando las estadísticas…', () => c.estadisticasDetalle(archivos: archivos));
+      final d = await e.enTarea(tr('Calculando las estadísticas…'), () => c.estadisticasDetalle(archivos: archivos));
       if (!mounted) return;
       setState(() {
         s.estadisticasDetalle = d;
@@ -150,8 +151,10 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           AyudaRaton(
-            mensaje: 'Marca los apartados que quieres ver. Los mismos salen en el informe. Siempre queda al menos uno.',
-            child: Text('Apartados:', style: Theme.of(context).textTheme.titleSmall),
+            mensaje: tr(
+              'Marca los apartados que quieres ver. Los mismos salen en el informe. Siempre queda al menos uno.',
+            ),
+            child: Text(tr('Apartados:'), style: Theme.of(context).textTheme.titleSmall),
           ),
           for (final a in ApartadoEstadisticas.values)
             FilterChip(
@@ -175,7 +178,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
         builder: (d, ponerEstado) => AlertDialog(
           scrollable: true,
           icon: const Icono(Icons.summarize_outlined),
-          title: const Text('Informe de estadísticas'),
+          title: Text(tr('Informe de estadísticas')),
           content: SizedBox(
             width: 520,
             child: Column(
@@ -183,20 +186,28 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Salen los apartados marcados en la pantalla (${_nombresApartados()}), con sus cifras y '
-                  'porcentajes, ordenados por ${s.medidaEstadisticas == Medida.archivos ? 'número de archivos' : 'tamaño'} '
-                  'como en la pantalla.',
+                  tr(
+                    'Salen los apartados marcados en la pantalla ({x}), con sus cifras y '
+                    'porcentajes, ordenados por {x2} '
+                    'como en la pantalla.',
+                    {
+                      'x': _nombresApartados(),
+                      'x2': s.medidaEstadisticas == Medida.archivos ? tr('número de archivos') : tr('tamaño'),
+                    },
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Gráficos: Word, LibreOffice Writer, RTF y Página web llevan los mismos gráficos de la pantalla '
-                  '(el anillo, las barras y las columnas de los años) debajo del título de cada apartado. Texto '
-                  'lleva una barra hecha con caracteres en cada fila. Excel, LibreOffice Calc y CSV llevan solo '
-                  'las cifras, para poder trabajar con ellas.',
+                  tr(
+                    'Gráficos: Word, LibreOffice Writer, RTF y Página web llevan los mismos gráficos de la pantalla '
+                    '(el anillo, las barras y las columnas de los años) debajo del título de cada apartado. Texto '
+                    'lleva una barra hecha con caracteres en cada fila. Excel, LibreOffice Calc y CSV llevan solo '
+                    'las cifras, para poder trabajar con ellas.',
+                  ),
                   style: TextStyle(color: Theme.of(d).colorScheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 16),
-                Text('Formato', style: Theme.of(d).textTheme.titleSmall),
+                Text(tr('Formato'), style: Theme.of(d).textTheme.titleSmall),
                 const SizedBox(height: 8),
                 FilaFormatos(formato: formato, alCambiar: (k) => ponerEstado(() => formato = k)),
                 const SizedBox(height: 8),
@@ -208,21 +219,21 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
                       ..abrirInforme = v ?? true
                       ..guardar(),
                   ),
-                  title: const Text('Abrir el informe al terminar'),
+                  title: Text(tr('Abrir el informe al terminar')),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Crear informe…')),
+            TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Cancelar'))),
+            FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('Crear informe…'))),
           ],
         ),
       ),
     );
     if (crear != true || !mounted) return;
     s.formatoInformeEstadisticas = formato;
-    final ruta = await elegirDestinoInforme(e, '${c.nombre} - Estadísticas', formato);
+    final ruta = await elegirDestinoInforme(e, tr('{nombre} - Estadísticas', {'nombre': c.nombre}), formato);
     if (ruta == null || !mounted) return;
     final d = s.estadisticasDetalle;
     final m = s.medidaEstadisticas;
@@ -236,7 +247,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
         if (!mounted) return;
       }
       await e.enTarea(
-        'Creando el informe de estadísticas…',
+        tr('Creando el informe de estadísticas…'),
         () => c.informeEstadisticas(
           formato,
           ruta,
@@ -275,16 +286,19 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(nombre.isEmpty ? 'Estadísticas' : 'Estadísticas de «$nombre»', style: t.titleLarge),
+              Text(
+                nombre.isEmpty ? tr('Estadísticas') : tr('Estadísticas de «{nombre}»', {'nombre': nombre}),
+                style: t.titleLarge,
+              ),
               if (d != null && s.archivosCalculados.isNotEmpty)
                 Chip(
                   avatar: const Icono(Icons.filter_alt_outlined, size: 18),
-                  label: Text('Solo: ${s.archivosCalculados}'),
+                  label: Text(tr('Solo: {archivosCalculados}', {'archivosCalculados': s.archivosCalculados})),
                 ),
               SegmentedButton<Medida>(
-                segments: const [
-                  ButtonSegment(value: Medida.archivos, icon: Icono(Icons.numbers), label: Text('Archivos')),
-                  ButtonSegment(value: Medida.tamano, icon: Icono(Icons.data_usage), label: Text('Tamaño')),
+                segments: [
+                  ButtonSegment(value: Medida.archivos, icon: Icono(Icons.numbers), label: Text(tr('Archivos'))),
+                  ButtonSegment(value: Medida.tamano, icon: Icono(Icons.data_usage), label: Text(tr('Tamaño'))),
                 ],
                 selected: {m},
                 onSelectionChanged: (v) => setState(() => s.medidaEstadisticas = v.first),
@@ -299,7 +313,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
             children: [
               Padding(
                 padding: const EdgeInsets.only(right: 12),
-                child: Text('Qué archivos:', style: t.titleSmall),
+                child: Text(tr('Qué archivos:'), style: t.titleSmall),
               ),
               Flexible(
                 child: ConstrainedBox(
@@ -320,8 +334,13 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
               s.archivosCalculados.isEmpty
-                  ? 'Lo que se ve es de todos los archivos: pulsa «Volver a calcular» para ver solo los que has escrito.'
-                  : 'Lo que se ve es solo de «${s.archivosCalculados}»: pulsa «Volver a calcular» para aplicar lo escrito.',
+                  ? tr(
+                      'Lo que se ve es de todos los archivos: pulsa «Volver a calcular» para ver solo los que has escrito.',
+                    )
+                  : tr(
+                      'Lo que se ve es solo de «{archivosCalculados}»: pulsa «Volver a calcular» para aplicar lo escrito.',
+                      {'archivosCalculados': s.archivosCalculados},
+                    ),
               style: TextStyle(color: cs.tertiary),
             ),
           ),
@@ -329,7 +348,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
-              'El catálogo ha cambiado desde que se calcularon: pulsa «Volver a calcular» para ponerlas al día.',
+              tr('El catálogo ha cambiado desde que se calcularon: pulsa «Volver a calcular» para ponerlas al día.'),
               style: TextStyle(color: cs.tertiary),
             ),
           ),
@@ -341,9 +360,12 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
                     child: Text(
                       _error ??
                           (libre
-                              ? 'Pulsa «Calcular» para ver las estadísticas de «$nombre»: totales, tipos de archivo, '
-                                    'extensiones, soportes, grupos, años y las unidades más grandes.'
-                              : 'Calculando las estadísticas…'),
+                              ? tr(
+                                  'Pulsa «Calcular» para ver las estadísticas de «{nombre}»: totales, tipos de archivo, '
+                                  'extensiones, soportes, grupos, años y las unidades más grandes.',
+                                  {'nombre': nombre},
+                                )
+                              : tr('Calculando las estadísticas…')),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: _error == null ? cs.onSurfaceVariant : cs.error),
                     ),
@@ -365,8 +387,10 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
           child: BarraAdaptable(
             ocultable: true,
             principal: Text(
-              'Pasa el ratón por una barra para ver su valor exacto. Tamaños en unidades decimales '
-              '(1 GB = 1000 MB).',
+              tr(
+                'Pasa el ratón por una barra para ver su valor exacto. Tamaños en unidades decimales '
+                '(1 GB = 1000 MB).',
+              ),
               style: TextStyle(color: cs.onSurfaceVariant),
             ),
             acciones: [
@@ -374,7 +398,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
                 style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                 onPressed: libre && e.catalogo != null ? _calcular : null,
                 icon: Icono(d == null ? Icons.play_arrow : Icons.refresh),
-                label: Text(d == null ? 'Calcular' : 'Volver a calcular'),
+                label: Text(d == null ? tr('Calcular') : tr('Volver a calcular')),
               ),
               const SizedBox(width: 8),
               OutlinedButton.icon(
@@ -386,21 +410,21 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
                       })
                     : null,
                 icon: const Icono(Icons.cleaning_services_outlined),
-                label: const Text('Limpiar'),
+                label: Text(tr('Limpiar')),
               ),
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                 onPressed: libre && d != null && e.catalogo != null ? _crearInforme : null,
                 icon: const Icono(Icons.summarize_outlined),
-                label: const Text('Crear informe…'),
+                label: Text(tr('Crear informe…')),
               ),
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                 onPressed: e.verCatalogo,
                 icon: const Icono(Icons.close),
-                label: const Text('Cerrar'),
+                label: Text(tr('Cerrar')),
               ),
             ],
             anchoMinimo: 900,
@@ -420,7 +444,7 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
           tarjetas,
           const SizedBox(height: 32),
           Text(
-            'El catálogo está vacío: añade unidades para ver sus estadísticas.',
+            tr('El catálogo está vacío: añade unidades para ver sus estadísticas.'),
             style: TextStyle(color: cs.onSurfaceVariant),
           ),
         ],
@@ -481,24 +505,24 @@ Widget piezaEstadisticas(BuildContext context, ApartadoEstadisticas a, Estadisti
       spacing: 12,
       runSpacing: 12,
       children: [
-        _Tarjeta(icono: Icons.folder_special_outlined, titulo: 'Grupos', valor: miles(d.grupos)),
-        _Tarjeta(icono: Icons.storage_outlined, titulo: 'Unidades', valor: miles(d.unidades)),
-        _Tarjeta(icono: Icons.folder_outlined, titulo: 'Carpetas', valor: miles(d.carpetas)),
-        _Tarjeta(icono: Icons.insert_drive_file_outlined, titulo: 'Archivos', valor: miles(d.archivos)),
+        _Tarjeta(icono: Icons.folder_special_outlined, titulo: tr('Grupos'), valor: miles(d.grupos)),
+        _Tarjeta(icono: Icons.storage_outlined, titulo: tr('Unidades'), valor: miles(d.unidades)),
+        _Tarjeta(icono: Icons.folder_outlined, titulo: tr('Carpetas'), valor: miles(d.carpetas)),
+        _Tarjeta(icono: Icons.insert_drive_file_outlined, titulo: tr('Archivos'), valor: miles(d.archivos)),
         _Tarjeta(
           icono: Icons.data_usage,
-          titulo: 'Tamaño total',
+          titulo: tr('Tamaño total'),
           valor: tamanoLegible(d.bytes),
           ayuda: '${miles(d.bytes)} bytes',
         ),
       ],
     ),
     ApartadoEstadisticas.tipos => _Panel(
-      titulo: 'Por tipo de archivo',
+      titulo: tr('Por tipo de archivo'),
       child: _Categorias(datos: d, medida: m),
     ),
     ApartadoEstadisticas.extensiones => _Panel(
-      titulo: m == Medida.tamano ? 'Extensiones con más tamaño' : 'Extensiones con más archivos',
+      titulo: m == Medida.tamano ? tr('Extensiones con más tamaño') : tr('Extensiones con más archivos'),
       child: _Barras(
         datos: d,
         medida: m,
@@ -510,7 +534,7 @@ Widget piezaEstadisticas(BuildContext context, ApartadoEstadisticas a, Estadisti
       ),
     ),
     ApartadoEstadisticas.soportes => _Panel(
-      titulo: 'Por soporte',
+      titulo: tr('Por soporte'),
       child: _Barras(
         datos: d,
         medida: m,
@@ -528,7 +552,7 @@ Widget piezaEstadisticas(BuildContext context, ApartadoEstadisticas a, Estadisti
       ),
     ),
     ApartadoEstadisticas.grupos => _Panel(
-      titulo: 'Por grupo',
+      titulo: tr('Por grupo'),
       child: _Barras(
         datos: d,
         medida: m,
@@ -546,11 +570,11 @@ Widget piezaEstadisticas(BuildContext context, ApartadoEstadisticas a, Estadisti
       ),
     ),
     ApartadoEstadisticas.anios => _Panel(
-      titulo: 'Por año de modificación',
+      titulo: tr('Por año de modificación'),
       child: _Anios(datos: d, medida: m, color: principal),
     ),
     ApartadoEstadisticas.mayores => _Panel(
-      titulo: 'Unidades más grandes',
+      titulo: tr('Unidades más grandes'),
       child: _Mayores(datos: d, color: principal),
     ),
   };
@@ -710,7 +734,7 @@ class _Barras extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    if (filas.isEmpty) return Text('Nada que mostrar.', style: TextStyle(color: cs.onSurfaceVariant));
+    if (filas.isEmpty) return Text(tr('Nada que mostrar.'), style: TextStyle(color: cs.onSurfaceVariant));
     final vistas = maximo > 0 && filas.length > maximo ? filas.take(maximo).toList() : filas;
     final mayor = vistas.map((f) => f.barra.valor(medida)).fold(0, math.max);
     final total = datos.total(medida);
@@ -732,7 +756,7 @@ class _Barras extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-              'Y ${miles(filas.length - vistas.length)} más (están todos en el informe).',
+              tr('Y {x} más (están todos en el informe).', {'x': miles(filas.length - vistas.length)}),
               style: TextStyle(color: cs.onSurfaceVariant),
             ),
           ),
@@ -868,7 +892,7 @@ class _CategoriasState extends State<_Categorias> {
     final colores = [for (var i = 0; i < cats.length; i++) colorCategoria(context, i)];
     final total = d.total(m);
     final r = _resaltada;
-    final centroTitulo = r == null ? 'Total' : nombreCategoria(cats[r].clave);
+    final centroTitulo = r == null ? tr('Total') : nombreCategoria(cats[r].clave);
     final centroValor = valorLegible(r == null ? total : valores[r], m);
     final centroPct = r == null ? '' : porcentaje(valores[r], total);
     const lado = 190.0;
@@ -1048,7 +1072,7 @@ class _Anios extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (anios.isEmpty)
-          Text('Ningún archivo tiene fecha.', style: TextStyle(color: cs.onSurfaceVariant))
+          Text(tr('Ningún archivo tiene fecha.'), style: TextStyle(color: cs.onSurfaceVariant))
         else
           SizedBox(
             height: 200,
@@ -1058,7 +1082,7 @@ class _Anios extends StatelessWidget {
                 for (var i = 0; i < anios.length; i++)
                   Expanded(
                     child: AyudaRaton(
-                      mensaje: ayudaBarra('Año ${anios[i].id}', anios[i], datos),
+                      mensaje: ayudaBarra(tr('Año {x}', {'x': anios[i].id}), anios[i], datos),
                       espera: const Duration(milliseconds: 300),
                       child: _Columna(
                         fraccion: fraccion(anios[i].valor(medida), mayor),
@@ -1074,7 +1098,7 @@ class _Anios extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-              'Máximo: ${valorLegible(mayor, medida)} en un año.',
+              tr('Máximo: {x} en un año.', {'x': valorLegible(mayor, medida)}),
               style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
             ),
           ),
@@ -1082,8 +1106,11 @@ class _Anios extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              'Sin fecha: ${cuenta(sin.archivos, 'archivo', 'archivos')} (${tamanoLegible(sin.bytes)}), '
-              'por ejemplo los importados de CD Bank.',
+              tr(
+                'Sin fecha: {x} ({bytes}), '
+                'por ejemplo los importados de CD Bank.',
+                {'x': cuenta(sin.archivos, 'archivo', 'archivos'), 'bytes': tamanoLegible(sin.bytes)},
+              ),
               style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
             ),
           ),
@@ -1169,7 +1196,7 @@ class _Mayores extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final l = datos.mayores;
-    if (l.isEmpty) return Text('No hay unidades.', style: TextStyle(color: cs.onSurfaceVariant));
+    if (l.isEmpty) return Text(tr('No hay unidades.'), style: TextStyle(color: cs.onSurfaceVariant));
     final mayor = l.map((u) => u.bytes).fold(0, math.max);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1177,7 +1204,9 @@ class _Mayores extends StatelessWidget {
         for (final u in l)
           () {
             final sop = u.bluray ? soporteBluRay : u.soporte;
-            final ocupado = u.capacidad > 0 ? ' · ${porcentaje(u.bytes, u.capacidad)} de su capacidad' : '';
+            final ocupado = u.capacidad > 0
+                ? tr(' · {x} de su capacidad', {'x': porcentaje(u.bytes, u.capacidad)})
+                : '';
             return _FilaBarra(
               nombre: u.clave,
               icono: iconoSoporte(sop),
@@ -1188,10 +1217,14 @@ class _Mayores extends StatelessWidget {
               porcentaje: porcentaje(u.bytes, datos.bytes),
               ayuda: [
                 '${u.clave} · ${nombreSoporte(sop)}',
-                '${tamanoLegible(u.bytes)} · ${miles(u.bytes)} bytes$ocupado',
-                if (u.capacidad > 0) 'Capacidad: ${tamanoLegible(u.capacidad)}',
+                tr('{bytes} · {bytes2} bytes{ocupado}', {
+                  'bytes': tamanoLegible(u.bytes),
+                  'bytes2': miles(u.bytes),
+                  'ocupado': ocupado,
+                }),
+                if (u.capacidad > 0) tr('Capacidad: {capacidad}', {'capacidad': tamanoLegible(u.capacidad)}),
                 cuenta(u.archivos, 'archivo', 'archivos'),
-                '${porcentaje(u.bytes, datos.bytes)} del tamaño del catálogo',
+                tr('{x} del tamaño del catálogo', {'x': porcentaje(u.bytes, datos.bytes)}),
               ].join('\n'),
             );
           }(),

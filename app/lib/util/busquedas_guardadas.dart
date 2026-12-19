@@ -1,6 +1,7 @@
 // TotalTeca 2026 – búsquedas guardadas de la pantalla Buscar (con nombre y todos sus filtros).
 // Se guardan en los ajustes, así que sirven para todos los catálogos. No tienen nada que ver
 // con el historial de búsquedas recientes (que solo guarda el texto).
+import '../idioma/idioma.dart';
 
 /// Dónde buscar.
 enum AmbitoBusqueda { todo, unidad, carpeta }
@@ -108,20 +109,26 @@ class BusquedaGuardada {
 
   /// Resumen de una línea por filtro, para la ayuda al pasar el ratón.
   String get resumen => [
-    if (texto.isNotEmpty) 'Texto: $texto',
+    if (texto.isNotEmpty) tr('Texto: {texto}', {'texto': texto}),
     switch (ambito) {
-      AmbitoBusqueda.todo => 'Dónde: todo el catálogo',
-      AmbitoBusqueda.unidad => 'Dónde: la unidad «$unidad»',
-      AmbitoBusqueda.carpeta => 'Dónde: dentro de la carpeta abierta',
+      AmbitoBusqueda.todo => tr('Dónde: todo el catálogo'),
+      AmbitoBusqueda.unidad => tr('Dónde: la unidad «{unidad}»', {'unidad': unidad}),
+      AmbitoBusqueda.carpeta => tr('Dónde: dentro de la carpeta abierta'),
     },
-    if (que == 1) 'Solo archivos',
-    if (que == 2) 'Solo carpetas',
-    if (categorias.isNotEmpty) 'Categorías: ${categorias.join(', ')}',
-    if (extensiones.trim().isNotEmpty) 'Extensiones: ${extensiones.trim()}',
-    if (tamanoMin.trim().isNotEmpty) 'Desde ${tamanoMin.trim()} $unidadTamano',
-    if (tamanoMax.trim().isNotEmpty) 'Hasta ${tamanoMax.trim()} $unidadTamano',
-    if (etiquetas.isNotEmpty) 'Etiquetas: ${etiquetas.join(', ')}',
-    if (valoracionMin > 0) 'Valoración: $valoracionMin ${valoracionMin == 1 ? 'estrella' : 'estrellas'} o más',
+    if (que == 1) tr('Solo archivos'),
+    if (que == 2) tr('Solo carpetas'),
+    if (categorias.isNotEmpty) tr('Categorías: {x}', {'x': categorias.map(tr).join(', ')}),
+    if (extensiones.trim().isNotEmpty) tr('Extensiones: {x}', {'x': extensiones.trim()}),
+    if (tamanoMin.trim().isNotEmpty)
+      tr('Desde {x} {unidadTamano}', {'x': tamanoMin.trim(), 'unidadTamano': unidadTamano}),
+    if (tamanoMax.trim().isNotEmpty)
+      tr('Hasta {x} {unidadTamano}', {'x': tamanoMax.trim(), 'unidadTamano': unidadTamano}),
+    if (etiquetas.isNotEmpty) tr('Etiquetas: {x}', {'x': etiquetas.join(', ')}),
+    if (valoracionMin > 0)
+      tr('Valoración: {valoracionMin} {x} o más', {
+        'valoracionMin': valoracionMin,
+        'x': valoracionMin == 1 ? 'estrella' : 'estrellas',
+      }),
   ].join('\n');
 }
 

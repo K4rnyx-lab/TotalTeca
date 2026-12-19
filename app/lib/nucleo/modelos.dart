@@ -1,8 +1,9 @@
 // TotalTeca 2026 – datos que devuelve el núcleo (JSON de capi.h).
+import '../idioma/idioma.dart';
 
 int _i(Object? v) => v is int ? v : (v is num ? v.toInt() : 0);
 String _s(Object? v) => v is String ? v : '';
-List<int> _ids(Object? v) => v is List && v.isNotEmpty ? [for (final x in v) _i(x)] : const <int>[];
+List<int> _ids(Object? v) => v is List && v.isNotEmpty ? [for (final x in v) _i(x)] : <int>[];
 
 String _igual(String t) => t;
 
@@ -54,8 +55,8 @@ class Grupo {
       descripcion = _s(j['description']),
       creado = _s(j['created']),
       modificado = _s(j['modified']),
-      unidades = [for (final u in (j['units'] as List? ?? const [])) _i(u)],
-      unidadesDirectas = [for (final u in (j['direct_units'] as List? ?? const [])) _i(u)],
+      unidades = [for (final u in (j['units'] as List? ?? [])) _i(u)],
+      unidadesDirectas = [for (final u in (j['direct_units'] as List? ?? [])) _i(u)],
       orden = _i(j['order']),
       discoVideo = _s(j['video_disc']);
   final int id;
@@ -215,7 +216,7 @@ class Entrada {
 class Multimedia {
   const Multimedia._(this._d);
   factory Multimedia.desdeTexto(String t) {
-    if (t.isEmpty) return const Multimedia._({});
+    if (t.isEmpty) return Multimedia._({});
     final d = <String, String>{};
     for (final l in t.split('\n')) {
       final i = l.indexOf('=');
@@ -256,8 +257,8 @@ class Multimedia {
   String get resolucion => ancho > 0 && alto > 0 ? '$ancho × $alto' : '';
   String get canalesLegible => switch (canales) {
     0 => '',
-    1 => 'Mono',
-    2 => 'Estéreo',
+    1 => tr('Mono'),
+    2 => tr('Estéreo'),
     6 => '5.1',
     8 => '7.1',
     _ => '$canales canales',
@@ -309,7 +310,7 @@ class ResultadoExportacionCdBank {
       },
       textosCambiados = _i(j['changed_texts']),
       cambios = [
-        for (final c in (j['changes'] as List? ?? const []))
+        for (final c in (j['changes'] as List? ?? []))
           CambioCdBank(donde: _s((c as Map)['where']), que: _s(c['what']), original: _s(c['from']), queda: _s(c['to'])),
       ];
   final int grupos, unidades, carpetas, archivos, alias, personas, prestamos, ubicaciones, ejemplares;
@@ -346,7 +347,7 @@ class PlanLectura {
       errores = _i(j['errors']),
       unidadCoincidente = _i(j['match_unit_id']),
       mismoVolumen = [
-        for (final u in (j['same_volume'] as List? ?? const []))
+        for (final u in (j['same_volume'] as List? ?? []))
           (id: _i(u['id']), nombre: _s(u['name']), ruta: _s(u['source_path'])),
       ],
       cambios = j['plan'] is Map ? CambiosLectura._(j['plan'] as Map<String, dynamic>) : null;
@@ -414,12 +415,14 @@ class Lector {
 
 /// Tipo de duplicado (ver tt_duplicates).
 enum TipoDuplicado {
-  nombreYTamano('Mismo nombre y tamaño'),
-  tamano('Mismo tamaño'),
-  carpeta('Carpeta duplicada');
+  nombreYTamano(/*tr*/ 'Mismo nombre y tamaño'),
+  tamano(/*tr*/ 'Mismo tamaño'),
+  carpeta(/*tr*/ 'Carpeta duplicada');
 
-  const TipoDuplicado(this.nombre);
-  final String nombre;
+  const TipoDuplicado(this._nombre);
+  final String _nombre;
+
+  String get nombre => tr(_nombre);
 
   static TipoDuplicado desdeClave(String k) => switch (k) {
     'size' => tamano,
@@ -580,18 +583,18 @@ class AccionImportacion {
   final int fila;
 
   String get tipoLegible => switch (tipo) {
-    'location' => 'Ubicación',
-    'borrower' => 'Persona',
-    'unit' => 'Unidad',
-    'loan' => 'Préstamo',
+    'location' => tr('Ubicación'),
+    'borrower' => tr('Persona'),
+    'unit' => tr('Unidad'),
+    'loan' => tr('Préstamo'),
     _ => '—',
   };
 
   String get accionLegible => switch (accion) {
-    'add' => 'Se añade',
-    'update' => 'Se actualiza',
-    'same' => 'Ya está igual',
-    _ => 'No se importa',
+    'add' => tr('Se añade'),
+    'update' => tr('Se actualiza'),
+    'same' => tr('Ya está igual'),
+    _ => tr('No se importa'),
   };
 }
 

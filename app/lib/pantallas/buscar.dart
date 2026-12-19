@@ -24,6 +24,7 @@ import 'tabla.dart';
 import 'tutorial.dart';
 import 'ventana.dart' show antesDeEsc;
 import 'emoji.dart';
+import '../idioma/idioma.dart';
 
 /// «Todos» en Buscar: tope de seguridad (con 2,6 millones de archivos, 500.000 resultados son unos 3 s y 1 GB
 /// de memoria; un millón, el doble). CD Bank los enseña todos; aquí, todos hasta este número.
@@ -145,7 +146,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
                           child: Text(
-                            'Búsquedas recientes (${lista.length})',
+                            tr('Búsquedas recientes ({length})', {'length': lista.length}),
                             style: Theme.of(context).textTheme.labelMedium,
                           ),
                         ),
@@ -160,7 +161,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                               _buscar();
                             },
                             trailing: IconButton(
-                              tooltip: 'Quitar esta búsqueda de la lista',
+                              tooltip: tr('Quitar esta búsqueda de la lista'),
                               iconSize: 18,
                               visualDensity: VisualDensity.compact,
                               color: c.onSurfaceVariant,
@@ -178,10 +179,13 @@ class _VistaBuscarState extends State<VistaBuscar> {
                             _historial.hide();
                             final ok = await confirmar(
                               context,
-                              'Borrar el historial de búsquedas',
-                              '¿Borrar las ${e.ajustes.busquedas.length} búsquedas recientes?\n\n'
-                                  'Solo se borra la lista; los catálogos no cambian.',
-                              si: 'Borrar',
+                              tr('Borrar el historial de búsquedas'),
+                              tr(
+                                '¿Borrar las {length} búsquedas recientes?\n\n'
+                                'Solo se borra la lista; los catálogos no cambian.',
+                                {'length': e.ajustes.busquedas.length},
+                              ),
+                              si: tr('Borrar'),
                             );
                             if (ok) setState(() => e.ajustes.busquedas = []);
                             if (ok) e.ajustes.guardar();
@@ -189,7 +193,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
                             child: Text(
-                              'Borrar el historial de búsquedas',
+                              tr('Borrar el historial de búsquedas'),
                               style: TextStyle(color: c.primary, decoration: TextDecoration.underline),
                             ),
                           ),
@@ -265,20 +269,24 @@ class _VistaBuscarState extends State<VistaBuscar> {
         t == null ? faltan.add(n) : _etiquetas.add(t.id);
       }
       if (faltan.isNotEmpty) {
-        nota = 'Este catálogo no tiene la etiqueta ${faltan.map((n) => '«$n»').join(', ')}: se busca sin ella.';
+        nota = tr('Este catálogo no tiene la etiqueta {x}: se busca sin ella.', {
+          'x': faltan.map((n) => comillas(n)).join(', '),
+        });
       }
       _ambito = b.ambito;
       if (b.ambito == AmbitoBusqueda.unidad) {
         final u = e.unidades.where((u) => u.nombre.toLowerCase() == b.unidad.toLowerCase()).firstOrNull;
         if (u == null) {
           _ambito = AmbitoBusqueda.todo;
-          nota = 'La unidad «${b.unidad}» no está en este catálogo: se busca en todo el catálogo.';
+          nota = tr('La unidad «{unidad}» no está en este catálogo: se busca en todo el catálogo.', {
+            'unidad': b.unidad,
+          });
         } else {
           _unidad = u.id;
         }
       } else if (b.ambito == AmbitoBusqueda.carpeta && e.ubicacion?.carpeta == null) {
         _ambito = AmbitoBusqueda.todo;
-        nota = 'No hay ninguna carpeta abierta: se busca en todo el catálogo.';
+        nota = tr('No hay ninguna carpeta abierta: se busca en todo el catálogo.');
       }
     });
     _buscar().then((_) {
@@ -300,12 +308,12 @@ class _VistaBuscarState extends State<VistaBuscar> {
           child: TextField(
             controller: ctl,
             autofocus: true,
-            decoration: const InputDecoration(labelText: 'Nombre', hintText: 'Por ejemplo: Películas grandes'),
+            decoration: InputDecoration(labelText: tr('Nombre'), hintText: tr('Por ejemplo: Películas grandes')),
             onSubmitted: (v) => Navigator.pop(d, v),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
           FilledButton(onPressed: () => Navigator.pop(d, ctl.text), child: Text(boton)),
         ],
       ),
@@ -320,27 +328,30 @@ class _VistaBuscarState extends State<VistaBuscar> {
     if (i < 0 || identical(e.ajustes.busquedasGuardadas[i], salvo)) return true;
     return confirmar(
       context,
-      'Reemplazar búsqueda guardada',
-      'Ya hay una búsqueda guardada que se llama «${e.ajustes.busquedasGuardadas[i].nombre}».\n\n'
-          '¿Reemplazarla por esta?',
-      si: 'Reemplazar',
+      tr('Reemplazar búsqueda guardada'),
+      tr(
+        'Ya hay una búsqueda guardada que se llama «{x}».\n\n'
+        '¿Reemplazarla por esta?',
+        {'x': e.ajustes.busquedasGuardadas[i].nombre},
+      ),
+      si: tr('Reemplazar'),
     );
   }
 
   Future<void> _guardarBusqueda() async {
     if (!_hayAlgoQueBuscar) {
-      _aviso('No hay nada que guardar: escribe qué buscar, o elige una categoría, extensiones o un tamaño.');
+      _aviso(tr('No hay nada que guardar: escribe qué buscar, o elige una categoría, extensiones o un tamaño.'));
       return;
     }
-    final nombre = await _pedirNombre('Guardar búsqueda', _consulta.text.trim(), 'Guardar');
+    final nombre = await _pedirNombre(tr('Guardar búsqueda'), _consulta.text.trim(), tr('Guardar'));
     if (nombre == null || !mounted || !await _puedeUsarNombre(nombre)) return;
     setState(() => e.ajustes.busquedasGuardadas = conBusqueda(e.ajustes.busquedasGuardadas, _actual(nombre)));
     e.ajustes.guardar();
-    if (mounted) _aviso('Búsqueda guardada como «$nombre».');
+    if (mounted) _aviso(tr('Búsqueda guardada como «{nombre}».', {'nombre': nombre}));
   }
 
   Future<void> _renombrarBusqueda(BusquedaGuardada b) async {
-    final nombre = await _pedirNombre('Cambiar nombre', b.nombre, 'Aceptar');
+    final nombre = await _pedirNombre(tr('Cambiar nombre'), b.nombre, tr('Aceptar'));
     if (nombre == null || nombre == b.nombre || !mounted || !await _puedeUsarNombre(nombre, salvo: b)) return;
     setState(() {
       final sinOtra = [
@@ -355,9 +366,11 @@ class _VistaBuscarState extends State<VistaBuscar> {
   Future<void> _eliminarBusqueda(BusquedaGuardada b) async {
     final ok = await confirmar(
       context,
-      'Eliminar búsqueda guardada',
-      '¿Eliminar la búsqueda guardada «${b.nombre}»?\n\nSolo se quita de la lista; los catálogos no cambian.',
-      si: 'Eliminar',
+      tr('Eliminar búsqueda guardada'),
+      tr('¿Eliminar la búsqueda guardada «{nombre}»?\n\nSolo se quita de la lista; los catálogos no cambian.', {
+        'nombre': b.nombre,
+      }),
+      si: tr('Eliminar'),
     );
     if (!ok || !mounted) return;
     setState(() => e.ajustes.busquedasGuardadas = [...e.ajustes.busquedasGuardadas]..remove(b));
@@ -379,7 +392,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
         MenuAnchor(
           controller: _menuGuardadas,
           menuChildren: [
-            if (lista.isEmpty) const MenuItemButton(child: Text('Aún no hay búsquedas guardadas')),
+            if (lista.isEmpty) MenuItemButton(child: Text(tr('Aún no hay búsquedas guardadas'))),
             for (final b in lista)
               MenuItemButton(
                 leadingIcon: const Icono(Icons.bookmark_outline),
@@ -388,14 +401,14 @@ class _VistaBuscarState extends State<VistaBuscar> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      tooltip: 'Cambiar nombre',
+                      tooltip: tr('Cambiar nombre'),
                       iconSize: 18,
                       visualDensity: VisualDensity.compact,
                       icon: const Icono(Icons.edit_outlined),
                       onPressed: () => cerrarY(() => _renombrarBusqueda(b)),
                     ),
                     IconButton(
-                      tooltip: 'Eliminar',
+                      tooltip: tr('Eliminar'),
                       iconSize: 18,
                       visualDensity: VisualDensity.compact,
                       icon: const Icono(Icons.delete_outline),
@@ -404,7 +417,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                   ],
                 ),
                 child: AyudaRaton(
-                  mensaje: '${b.resumen}\n\nClic: aplicar y buscar',
+                  mensaje: tr('{resumen}\n\nClic: aplicar y buscar', {'resumen': b.resumen}),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minWidth: 160, maxWidth: 320),
                     child: Text(b.nombre, overflow: TextOverflow.ellipsis),
@@ -419,7 +432,9 @@ class _VistaBuscarState extends State<VistaBuscar> {
               children: [
                 Expanded(
                   child: Text(
-                    lista.isEmpty ? 'Búsquedas guardadas' : 'Búsquedas guardadas (${lista.length})',
+                    lista.isEmpty
+                        ? tr('Búsquedas guardadas')
+                        : tr('Búsquedas guardadas ({length})', {'length': lista.length}),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -432,7 +447,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
         OutlinedButton.icon(
           onPressed: e.tarea == null ? _guardarBusqueda : null,
           icon: const Icono(Icons.bookmark_add_outlined),
-          label: const Text('Guardar búsqueda…'),
+          label: Text(tr('Guardar búsqueda…')),
         ),
       ],
     );
@@ -457,7 +472,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
   }
 
   int? _bytes(String t) {
-    final v = double.tryParse(t.trim().replaceAll(',', '.'));
+    final v = double.tryParse(enIngles ? t.trim().replaceAll(',', '') : t.trim().replaceAll(',', '.'));
     if (v == null || v < 0) return null;
     const f = {'KB': 1000, 'MB': 1000000, 'GB': 1000000000}; // decimales, como en pantalla e informes
     return (v * f[_unidadTamano]!).round();
@@ -491,8 +506,10 @@ class _VistaBuscarState extends State<VistaBuscar> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('Escribe qué buscar, o elige una categoría, extensiones, un tamaño, etiquetas o estrellas.'),
+          SnackBar(
+            content: Text(
+              tr('Escribe qué buscar, o elige una categoría, extensiones, un tamaño, etiquetas o estrellas.'),
+            ),
           ),
         );
       return;
@@ -500,7 +517,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
     final ubic = e.ubicacion;
     try {
       final r = await e.enTarea(
-        'Buscando…',
+        tr('Buscando…'),
         () => c.buscar(
           texto,
           unidad: _ambito == AmbitoBusqueda.unidad ? _unidad : null,
@@ -560,13 +577,13 @@ class _VistaBuscarState extends State<VistaBuscar> {
         children: [
           _guardadas(context),
           const SizedBox(height: 16),
-          Text('Dónde buscar', style: Theme.of(context).textTheme.titleSmall),
+          Text(tr('Dónde buscar'), style: Theme.of(context).textTheme.titleSmall),
           RadioGroup<AmbitoBusqueda>(
             groupValue: _ambito,
             onChanged: (v) => setState(() => _ambito = v ?? AmbitoBusqueda.todo),
             child: Column(
               children: [
-                const RadioListTile(dense: true, value: AmbitoBusqueda.todo, title: Text('Todo el catálogo')),
+                RadioListTile(dense: true, value: AmbitoBusqueda.todo, title: Text(tr('Todo el catálogo'))),
                 RadioListTile(
                   dense: true,
                   value: AmbitoBusqueda.unidad,
@@ -574,7 +591,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                   title: DropdownButton<int>(
                     isExpanded: true,
                     value: e.unidad(_unidad ?? -1) == null ? null : _unidad,
-                    hint: const Text('Una unidad'),
+                    hint: Text(tr('Una unidad')),
                     items: [for (final u in e.unidades) DropdownMenuItem(value: u.id, child: Text(u.nombre))],
                     onChanged: (v) => setState(() {
                       _unidad = v;
@@ -586,10 +603,10 @@ class _VistaBuscarState extends State<VistaBuscar> {
                   dense: true,
                   value: AmbitoBusqueda.carpeta,
                   enabled: carpetaActual != null,
-                  title: const Text('Dentro de la carpeta abierta'),
+                  title: Text(tr('Dentro de la carpeta abierta')),
                   subtitle: Text(
                     carpetaActual == null
-                        ? 'Abre una carpeta en el catálogo para usar esta opción'
+                        ? tr('Abre una carpeta en el catálogo para usar esta opción')
                         : e.catalogo!.rutaDe(carpetaActual.id),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -599,19 +616,19 @@ class _VistaBuscarState extends State<VistaBuscar> {
             ),
           ),
           const SizedBox(height: 12),
-          Text('Qué buscar', style: Theme.of(context).textTheme.titleSmall),
+          Text(tr('Qué buscar'), style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 6),
           SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: 0, label: Text('Todo')),
-              ButtonSegment(value: 1, label: Text('Archivos')),
-              ButtonSegment(value: 2, label: Text('Carpetas')),
+            segments: [
+              ButtonSegment(value: 0, label: Text(tr('Todo'))),
+              ButtonSegment(value: 1, label: Text(tr('Archivos'))),
+              ButtonSegment(value: 2, label: Text(tr('Carpetas'))),
             ],
             selected: {_que},
             onSelectionChanged: (s) => setState(() => _que = s.first),
           ),
           const SizedBox(height: 16),
-          Text('Categorías', style: Theme.of(context).textTheme.titleSmall),
+          Text(tr('Categorías'), style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 6),
           Wrap(
             spacing: 6,
@@ -619,7 +636,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
             children: [
               for (final cat in categorias.keys)
                 FilterChip(
-                  label: Text(cat),
+                  label: Text(tr(cat)),
                   selected: _categorias.contains(cat),
                   onSelected: (s) => setState(() => s ? _categorias.add(cat) : _categorias.remove(cat)),
                 ),
@@ -628,22 +645,22 @@ class _VistaBuscarState extends State<VistaBuscar> {
           const SizedBox(height: 12),
           TextField(
             controller: _extensiones,
-            decoration: const InputDecoration(
-              labelText: 'Extensiones o nombres',
-              hintText: '*.mp3, flac, -*.tmp',
-              helperText: 'Como en Windows: * = cualquier texto, ? = una letra, - delante = excepto',
+            decoration: InputDecoration(
+              labelText: tr('Extensiones o nombres'),
+              hintText: tr('*.mp3, flac, -*.tmp'),
+              helperText: tr('Como en Windows: * = cualquier texto, ? = una letra, - delante = excepto'),
               helperMaxLines: 2,
             ),
             onSubmitted: (_) => _buscar(),
           ),
           const SizedBox(height: 16),
-          Text('Tamaño', style: Theme.of(context).textTheme.titleSmall),
+          Text(tr('Tamaño'), style: Theme.of(context).textTheme.titleSmall),
           Row(
             children: [
               Expanded(
                 child: TextField(
                   controller: _min,
-                  decoration: const InputDecoration(labelText: 'Desde'),
+                  decoration: InputDecoration(labelText: tr('Desde')),
                   keyboardType: TextInputType.number,
                   onSubmitted: (_) => _buscar(),
                 ),
@@ -652,7 +669,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
               Expanded(
                 child: TextField(
                   controller: _max,
-                  decoration: const InputDecoration(labelText: 'Hasta'),
+                  decoration: InputDecoration(labelText: tr('Hasta')),
                   keyboardType: TextInputType.number,
                   onSubmitted: (_) => _buscar(),
                 ),
@@ -670,11 +687,11 @@ class _VistaBuscarState extends State<VistaBuscar> {
             ],
           ),
           const SizedBox(height: 16),
-          Text('Etiquetas', style: Theme.of(context).textTheme.titleSmall),
+          Text(tr('Etiquetas'), style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 6),
           if (e.sesion.etiquetas.isEmpty)
             Text(
-              'Aún no hay etiquetas. Ponlas con el botón derecho en unidades, carpetas y archivos.',
+              tr('Aún no hay etiquetas. Ponlas con el botón derecho en unidades, carpetas y archivos.'),
               style: TextStyle(color: cs.onSurfaceVariant),
             )
           else
@@ -686,19 +703,19 @@ class _VistaBuscarState extends State<VistaBuscar> {
                   FilterChip(
                     avatar: CircleAvatar(backgroundColor: colorDeEtiqueta(context, t), radius: 6),
                     label: Text(t.nombre),
-                    tooltip: 'Solo lo que lleve esta etiqueta (si eliges varias, todas)',
+                    tooltip: tr('Solo lo que lleve esta etiqueta (si eliges varias, todas)'),
                     selected: _etiquetas.contains(t.id),
                     onSelected: (s) => setState(() => s ? _etiquetas.add(t.id) : _etiquetas.remove(t.id)),
                   ),
               ],
             ),
           const SizedBox(height: 16),
-          Text('Valoración', style: Theme.of(context).textTheme.titleSmall),
+          Text(tr('Valoración'), style: Theme.of(context).textTheme.titleSmall),
           DropdownButton<int>(
             isExpanded: true,
             value: _valoracionMin,
             items: [
-              const DropdownMenuItem(value: 0, child: Text('Con o sin estrellas')),
+              DropdownMenuItem(value: 0, child: Text(tr('Con o sin estrellas'))),
               for (var n = 1; n <= 5; n++)
                 DropdownMenuItem(
                   value: n,
@@ -706,7 +723,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                     children: [
                       Estrellas(valor: n, tamano: 16),
                       const SizedBox(width: 8),
-                      Text(n == 5 ? '5 estrellas' : 'o más'),
+                      Text(n == 5 ? tr('5 estrellas') : tr('o más')),
                     ],
                   ),
                 ),
@@ -717,13 +734,13 @@ class _VistaBuscarState extends State<VistaBuscar> {
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text('Mostrar como máximo'),
+              Text(tr('Mostrar como máximo')),
               const SizedBox(width: 8),
               DropdownButton<int>(
                 value: _limite,
                 items: [
                   for (final n in limitesBuscar)
-                    DropdownMenuItem(value: n, child: Text(n == limiteTodos ? 'Todos' : miles(n))),
+                    DropdownMenuItem(value: n, child: Text(n == limiteTodos ? tr('Todos') : miles(n))),
                 ],
                 onChanged: (v) => _ponerLimite(v ?? 1000),
               ),
@@ -735,7 +752,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
           FilledButton.icon(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
             icon: const Icono(Icons.search),
-            label: const Text('Buscar'),
+            label: Text(tr('Buscar')),
             onPressed: _buscar,
           ),
         ],
@@ -758,14 +775,14 @@ class _VistaBuscarState extends State<VistaBuscar> {
                 decoration: InputDecoration(
                   prefixIcon: const Icono(Icons.search),
                   border: const OutlineInputBorder(),
-                  labelText: 'Buscar',
-                  hintText: '"frase exacta"  palabra -excluir  una O otra  comodín*  *.mp3',
+                  labelText: tr('Buscar'),
+                  hintText: tr('"frase exacta"  palabra -excluir  una O otra  comodín*  *.mp3'),
                   suffixIcon: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       // Flecha ▾ para desplegar las últimas búsquedas, como en el Explorador.
                       IconButton(
-                        tooltip: 'Últimas búsquedas',
+                        tooltip: tr('Últimas búsquedas'),
                         icon: const Icono(Icons.arrow_drop_down),
                         onPressed: e.ajustes.busquedas.isEmpty
                             ? null
@@ -780,9 +797,13 @@ class _VistaBuscarState extends State<VistaBuscar> {
                       ),
                       // X para limpiar, como en la barra de búsqueda de otros programas.
                       if (_consulta.text.isNotEmpty || e.resultados != null)
-                        IconButton(tooltip: 'Limpiar la búsqueda', icon: const Icono(Icons.close), onPressed: _limpiar),
+                        IconButton(
+                          tooltip: tr('Limpiar la búsqueda'),
+                          icon: const Icono(Icons.close),
+                          onPressed: _limpiar,
+                        ),
                       IconButton(
-                        tooltip: 'Ayuda de búsqueda (F1)',
+                        tooltip: tr('Ayuda de búsqueda (F1)'),
                         icon: const Icono(Icons.help_outline),
                         onPressed: () => mostrarAyudaCompleta(
                           context,
@@ -809,13 +830,16 @@ class _VistaBuscarState extends State<VistaBuscar> {
                 children: [
                   Text(
                     e.resultados == null
-                        ? 'Sin tildes ni mayúsculas: «cancion» encuentra «Canción».'
+                        ? tr('Sin tildes ni mayúsculas: «cancion» encuentra «Canción».')
                         : e.resultados!.length < _limiteUsado
                         ? cuenta(e.resultados!.length, 'resultado', 'resultados')
                         : _limiteUsado == limiteTodos
-                        ? 'Hay más de ${miles(limiteTodos)} resultados: se muestran los ${miles(limiteTodos)} '
-                              'primeros. Afina la búsqueda para ver otros.'
-                        : 'Se muestran los ${miles(_limiteUsado)} primeros resultados.',
+                        ? tr(
+                            'Hay más de {limiteTodos} resultados: se muestran los {limiteTodos} '
+                            'primeros. Afina la búsqueda para ver otros.',
+                            {'limiteTodos': miles(limiteTodos)},
+                          )
+                        : tr('Se muestran los {x} primeros resultados.', {'x': miles(_limiteUsado)}),
                     style: TextStyle(color: cs.onSurfaceVariant),
                   ),
                   // Como CD Bank: verlos todos de una vez (n265), solo en esta búsqueda.
@@ -824,7 +848,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                       key: const ValueKey('ver-todos'),
                       onPressed: () => _buscar(limite: limiteTodos),
                       icon: const Icono(Icons.unfold_more),
-                      label: const Text('Ver todos'),
+                      label: Text(tr('Ver todos')),
                     ),
                   // Y volver a los primeros (los de «Mostrar como máximo»).
                   if (e.resultados != null && _limiteUsado != _limite && e.resultados!.length > _limite)
@@ -832,7 +856,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                       key: const ValueKey('ver-primeros'),
                       onPressed: () => _buscar(limite: _limite),
                       icon: const Icono(Icons.unfold_less),
-                      label: Text('Ver solo los ${miles(_limite)} primeros'),
+                      label: Text(tr('Ver solo los {x} primeros', {'x': miles(_limite)})),
                     ),
                 ],
               ),
@@ -841,21 +865,21 @@ class _VistaBuscarState extends State<VistaBuscar> {
                   style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                   onPressed: _limpiar,
                   icon: const Icono(Icons.clear_all),
-                  label: const Text('Limpiar'),
+                  label: Text(tr('Limpiar')),
                 ),
                 const SizedBox(width: 8),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                   onPressed: e.verCatalogo,
                   icon: const Icono(Icons.close),
-                  label: const Text('Cerrar'),
+                  label: Text(tr('Cerrar')),
                 ),
                 const SizedBox(width: 8),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
                   onPressed: libre ? _buscar : null,
                   icon: const Icono(Icons.search),
-                  label: const Text('Buscar'),
+                  label: Text(tr('Buscar')),
                 ),
               ],
             ),
@@ -871,9 +895,9 @@ class _VistaBuscarState extends State<VistaBuscar> {
   Widget _resultados(BuildContext context) {
     final r = e.resultados;
     if (r == null) {
-      return const Center(child: Text('Los resultados aparecerán aquí. Doble clic en uno para verlo en el catálogo.'));
+      return Center(child: Text(tr('Los resultados aparecerán aquí. Doble clic en uno para verlo en el catálogo.')));
     }
-    if (r.isEmpty) return const Center(child: Text('No se ha encontrado nada.'));
+    if (r.isEmpty) return Center(child: Text(tr('No se ha encontrado nada.')));
     if (!identical(_vistaDe, r)) {
       _vista = r;
       _vistaDe = r;
@@ -936,12 +960,12 @@ class _VistaBuscarState extends State<VistaBuscar> {
         colorTexto: (context, x) => colorTexto(context, x),
         ayuda: (x) => [
           ayudaEntrada(e.sesion, x),
-          if (nCopias(x) > 1) 'Hay ${nCopias(x)} copias de este archivo en los resultados.',
+          if (nCopias(x) > 1) tr('Hay {x} copias de este archivo en los resultados.', {'x': nCopias(x)}),
         ].join('\n'),
         columnas: [
           ColumnaTabla(
             'nombre',
-            'Nombre',
+            tr('Nombre'),
             ancho: 300,
             conIcono: true,
             texto: (x) => x.nombre,
@@ -962,7 +986,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
           ),
           ColumnaTabla(
             'copias',
-            'Copias',
+            tr('Copias'),
             ancho: 80,
             texto: (x) => nCopias(x) > 1 ? '${nCopias(x)} copias' : '',
             orden: (x) => nCopias(x),
@@ -980,11 +1004,11 @@ class _VistaBuscarState extends State<VistaBuscar> {
                     ),
                   ),
           ),
-          ColumnaTabla('ubicacion', 'Ubicación', ancho: 300, texto: ubicacion),
-          ColumnaTabla('unidad', 'Unidad', ancho: 150, texto: (x) => x.nombreUnidad),
+          ColumnaTabla('ubicacion', tr('Ubicación'), ancho: 300, texto: ubicacion),
+          ColumnaTabla('unidad', tr('Unidad'), ancho: 150, texto: (x) => x.nombreUnidad),
           ColumnaTabla(
             'tamano',
-            'Tamaño',
+            tr('Tamaño'),
             ancho: 100,
             derecha: true,
             texto: (x) => x.esCarpeta && x.tamano == 0 ? '' : tamanoLegible(x.tamano),
@@ -992,21 +1016,21 @@ class _VistaBuscarState extends State<VistaBuscar> {
           ),
           ColumnaTabla(
             'tipo',
-            'Tipo',
+            tr('Tipo'),
             ancho: 150,
-            texto: (x) => x.esCarpeta ? 'Carpeta' : (x.tipo.isEmpty ? tipoDe(x).nombre : x.tipo),
+            texto: (x) => x.esCarpeta ? tr('Carpeta') : (x.tipo.isEmpty ? tipoDe(x).nombre : x.tipo),
           ),
-          ColumnaTabla('ext', 'Extensión', ancho: 80, texto: (x) => x.extension),
+          ColumnaTabla('ext', tr('Extensión'), ancho: 80, texto: (x) => x.extension),
           ColumnaTabla(
             'fecha',
-            'Fecha de modificación',
+            tr('Fecha de modificación'),
             ancho: 150,
             texto: (x) => fechaLegible(x.fecha),
             orden: (x) => x.fecha,
           ),
           ColumnaTabla(
             'valoracion',
-            'Valoración',
+            tr('Valoración'),
             ancho: 100,
             texto: (x) => '★★★★★',
             orden: (x) => x.valoracion,
@@ -1017,7 +1041,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
           ),
           ColumnaTabla(
             'etiquetas',
-            'Etiquetas',
+            tr('Etiquetas'),
             ancho: 160,
             texto: (x) => nombresEtiquetas(e.sesion, x.etiquetas),
             celda: (context, x) => EtiquetasEnLinea(sesion: e.sesion, ids: x.etiquetas),

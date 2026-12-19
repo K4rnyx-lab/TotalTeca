@@ -16,6 +16,7 @@ import 'acciones.dart' show mostrarError;
 import 'caratula.dart';
 import 'emoji.dart';
 import 'informes.dart';
+import '../idioma/idioma.dart';
 
 /// La tabla con los datos de [discos] (de la misma edición), como en pantalla: datos del disco (con la
 /// carátula debajo, si se da) y las pistas de cada disco. [etiqueta] nombra cada disco si hay varios
@@ -29,31 +30,30 @@ TablaInforme tablaDiscosMB(
 }) {
   final d = discos.first;
   final hoy = DateTime.now();
-  String dos(int n) => n.toString().padLeft(2, '0');
   final t = TablaInforme(
     titulo: d.nombre,
-    subtitulo: 'Datos de MusicBrainz · generado el ${dos(hoy.day)}/${dos(hoy.month)}/${hoy.year} por TotalTeca 2026',
-    encabezados: const ['Nº', 'Título', 'Artista', 'Duración'],
-    derecha: const [3],
+    subtitulo: tr('Datos de MusicBrainz · generado el {fecha} por TotalTeca 2026', {'fecha': fechaDia(hoy)}),
+    encabezados: ['Nº', tr('Título'), tr('Artista'), tr('Duración')],
+    derecha: [3],
   );
-  t.filas.add(FilaInforme(const ['Datos del disco', '', '', ''], negrita: true, imagen: caratula));
+  t.filas.add(FilaInforme([tr('Datos del disco'), '', '', ''], negrita: true, imagen: caratula));
   for (final (k, v) in [
-    ('Artista', d.artista),
-    ('Álbum', d.titulo),
-    ('Año', d.anio),
-    ('Género', d.genero),
-    ('País', d.pais),
-    ('Formato', formato),
-    ('Sello', sello),
-    if (discos.length == 1 && d.discos > 1) ('Disco', '${d.disco} de ${d.discos}'),
-    ('Código de barras', d.codigoBarras),
-    if (d.idEdicion.isNotEmpty) ('Edición en MusicBrainz', 'https://musicbrainz.org/release/${d.idEdicion}'),
+    (tr('Artista'), d.artista),
+    (tr('Álbum'), d.titulo),
+    (tr('Año'), d.anio),
+    (tr('Género'), d.genero),
+    (tr('País'), d.pais),
+    (tr('Formato'), formato),
+    (tr('Sello'), sello),
+    if (discos.length == 1 && d.discos > 1) (tr('Disco'), tr('{x} de {x2}', {'x': d.disco, 'x2': d.discos})),
+    (tr('Código de barras'), d.codigoBarras),
+    if (d.idEdicion.isNotEmpty) (tr('Edición en MusicBrainz'), 'https://musicbrainz.org/release/${d.idEdicion}'),
   ]) {
     if (v.isNotEmpty) t.fila([k, v, '', '']);
   }
   var pistas = 0, ms = 0;
   for (final x in discos) {
-    final nombre = discos.length > 1 ? (etiqueta?.call(x) ?? 'CD ${x.disco}') : 'Pistas';
+    final nombre = discos.length > 1 ? (etiqueta?.call(x) ?? 'CD ${x.disco}') : tr('Pistas');
     t.fila([nombre, '', '', ''], negrita: true);
     for (final p in x.pistas) {
       t.fila([
@@ -66,7 +66,12 @@ TablaInforme tablaDiscosMB(
       ms += p.ms > 0 ? p.ms : 0;
     }
   }
-  t.totales = ['', 'Total: ${cuenta(pistas, 'pista', 'pistas')}', '', duracionLegible(ms)];
+  t.totales = [
+    '',
+    tr('Total: {x}', {'x': cuenta(pistas, 'pista', 'pistas')}),
+    '',
+    duracionLegible(ms),
+  ];
   return t;
 }
 
@@ -90,42 +95,41 @@ Future<void> exportarDiscosMB(
     context: context,
     builder: (dc) => StatefulBuilder(
       builder: (dc, ponerEstado) {
-        final admiteImagen =
-            discos.first.idEdicion.isNotEmpty && const {'docx', 'odt', 'rtf', 'html'}.contains(elegido);
+        final admiteImagen = discos.first.idEdicion.isNotEmpty && {'docx', 'odt', 'rtf', 'html'}.contains(elegido);
         return AlertDialog(
           scrollable: true,
-          title: const Text('Exportar los datos del disco'),
+          title: Text(tr('Exportar los datos del disco')),
           content: SizedBox(
             width: 560,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Todo lo que se ve: datos del disco y lista de pistas. Elige el formato:'),
-                const SizedBox(height: 10),
+                Text(tr('Todo lo que se ve: datos del disco y lista de pistas. Elige el formato:')),
+                SizedBox(height: 10),
                 FilaFormatos(formato: elegido, alCambiar: (k) => ponerEstado(() => elegido = k)),
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 CheckboxListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
                   value: admiteImagen && conCaratula,
                   onChanged: admiteImagen ? (v) => ponerEstado(() => conCaratula = v ?? true) : null,
-                  title: const Text('Con la carátula'),
+                  title: Text(tr('Con la carátula')),
                   subtitle: Text(
                     admiteImagen
-                        ? 'Se descarga de Cover Art Archive (hace falta conexión a Internet).'
+                        ? tr('Se descarga de Cover Art Archive (hace falta conexión a Internet).')
                         : discos.first.idEdicion.isEmpty
-                        ? 'Este disco no tiene datos de MusicBrainz, así que no hay carátula.'
-                        : 'Solo en Word, LibreOffice Writer, RTF y página web.',
+                        ? tr('Este disco no tiene datos de MusicBrainz, así que no hay carátula.')
+                        : tr('Solo en Word, LibreOffice Writer, RTF y página web.'),
                   ),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dc, false), child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(dc, true), child: const Text('Exportar…')),
+            TextButton(onPressed: () => Navigator.pop(dc, false), child: Text(tr('Cancelar'))),
+            FilledButton(onPressed: () => Navigator.pop(dc, true), child: Text(tr('Exportar…'))),
           ],
         );
       },
@@ -137,8 +141,8 @@ Future<void> exportarDiscosMB(
   if (ruta == null || !context.mounted) return;
   ({String ruta, int ancho, int alto})? imagen;
   try {
-    await e.enTarea('Creando el informe…', () async {
-      if (conCaratula && discos.first.idEdicion.isNotEmpty && const {'docx', 'odt', 'rtf', 'html'}.contains(elegido)) {
+    await e.enTarea(tr('Creando el informe…'), () async {
+      if (conCaratula && discos.first.idEdicion.isNotEmpty && {'docx', 'odt', 'rtf', 'html'}.contains(elegido)) {
         imagen = await caratulaPngTemporal(discos.first.idEdicion);
       }
       final t = tablaDiscosMB(discos, formato: formato, sello: sello, caratula: imagen, etiqueta: etiqueta);
@@ -183,25 +187,25 @@ class BotonExportarDisco extends StatelessWidget {
   Widget build(BuildContext context) => MenuAnchor(
     menuChildren: [
       MenuItemButton(
-        leadingIcon: const Icono(Icons.description_outlined),
+        leadingIcon: Icono(Icons.description_outlined),
         onPressed: () =>
             exportarDiscosMB(context, estado, discos(), formato: formato, sello: sello, etiqueta: etiqueta),
-        child: const Text('Exportar todo (Word, Excel, texto…)…'),
+        child: Text(tr('Exportar todo (Word, Excel, texto…)…')),
       ),
       MenuItemButton(
-        leadingIcon: const Icono(Icons.copy_all_outlined),
+        leadingIcon: Icono(Icons.copy_all_outlined),
         onPressed: () {
           final t = tablaDiscosMB(discos(), formato: formato, sello: sello, etiqueta: etiqueta).texto;
           Clipboard.setData(ClipboardData(text: t));
-          _avisar(context, 'Copiado todo: pégalo donde quieras (Ctrl+V).');
+          _avisar(context, tr('Copiado todo: pégalo donde quieras (Ctrl+V).'));
         },
-        child: const Text('Copiar todo'),
+        child: Text(tr('Copiar todo')),
       ),
     ],
     builder: (context, menu, _) => TextButton.icon(
       onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-      icon: const Icono(Icons.ios_share),
-      label: const Text('Exportar'),
+      icon: Icono(Icons.ios_share),
+      label: Text(tr('Exportar')),
     ),
   );
 }
@@ -219,15 +223,16 @@ Future<void> exportarTabla(
   String nombreArchivo,
   TablaInforme Function(({String ruta, int ancho, int alto})? imagen) tabla, {
   Future<({String ruta, int ancho, int alto})?> Function()? imagen,
-  String textoImagen = 'Con la imagen',
+  String? textoImagen,
 }) async {
+  textoImagen ??= tr('Con la imagen');
   var elegido = _formatoTabla;
   var conImagen = true;
   final ok = await mostrarDialogo<bool>(
     context: context,
     builder: (dc) => StatefulBuilder(
       builder: (dc, ponerEstado) {
-        final admite = imagen != null && const {'docx', 'odt', 'rtf', 'html'}.contains(elegido);
+        final admite = imagen != null && {'docx', 'odt', 'rtf', 'html'}.contains(elegido);
         return AlertDialog(
           scrollable: true,
           title: Text(titulo),
@@ -237,22 +242,22 @@ Future<void> exportarTabla(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Todo lo que se ve. Elige el formato:'),
-                const SizedBox(height: 10),
+                Text(tr('Todo lo que se ve. Elige el formato:')),
+                SizedBox(height: 10),
                 FilaFormatos(formato: elegido, alCambiar: (k) => ponerEstado(() => elegido = k)),
                 if (imagen != null) ...[
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   CheckboxListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
                     value: admite && conImagen,
                     onChanged: admite ? (v) => ponerEstado(() => conImagen = v ?? true) : null,
-                    title: Text(textoImagen),
+                    title: Text(textoImagen!),
                     subtitle: Text(
                       admite
-                          ? 'Se descarga de Internet (hace falta conexión).'
-                          : 'Solo en Word, LibreOffice Writer, RTF y página web.',
+                          ? tr('Se descarga de Internet (hace falta conexión).')
+                          : tr('Solo en Word, LibreOffice Writer, RTF y página web.'),
                     ),
                   ),
                 ],
@@ -260,8 +265,8 @@ Future<void> exportarTabla(
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dc, false), child: const Text('Cancelar')),
-            FilledButton(onPressed: () => Navigator.pop(dc, true), child: const Text('Exportar…')),
+            TextButton(onPressed: () => Navigator.pop(dc, false), child: Text(tr('Cancelar'))),
+            FilledButton(onPressed: () => Navigator.pop(dc, true), child: Text(tr('Exportar…'))),
           ],
         );
       },
@@ -273,8 +278,8 @@ Future<void> exportarTabla(
   if (ruta == null || !context.mounted) return;
   ({String ruta, int ancho, int alto})? im;
   try {
-    await e.enTarea('Creando el informe…', () async {
-      if (conImagen && imagen != null && const {'docx', 'odt', 'rtf', 'html'}.contains(elegido)) {
+    await e.enTarea(tr('Creando el informe…'), () async {
+      if (conImagen && imagen != null && {'docx', 'odt', 'rtf', 'html'}.contains(elegido)) {
         try {
           im = await imagen();
         } catch (_) {
@@ -306,10 +311,11 @@ class BotonExportarTabla extends StatelessWidget {
     required this.nombreArchivo,
     required this.tabla,
     this.imagen,
-    this.textoImagen = 'Con la imagen',
+    this.textoImagen,
   });
   final EstadoApp estado;
-  final String titulo, nombreArchivo, textoImagen;
+  final String titulo, nombreArchivo;
+  final String? textoImagen;
   final TablaInforme Function(({String ruta, int ancho, int alto})? imagen) tabla;
   final Future<({String ruta, int ancho, int alto})?> Function()? imagen;
 
@@ -320,7 +326,7 @@ class BotonExportarTabla extends StatelessWidget {
         leadingIcon: const Icono(Icons.description_outlined),
         onPressed: () =>
             exportarTabla(context, estado, titulo, nombreArchivo, tabla, imagen: imagen, textoImagen: textoImagen),
-        child: const Text('Exportar todo (Word, Excel, texto…)…'),
+        child: Text(tr('Exportar todo (Word, Excel, texto…)…')),
       ),
       MenuItemButton(
         leadingIcon: const Icono(Icons.copy_all_outlined),
@@ -328,15 +334,15 @@ class BotonExportarTabla extends StatelessWidget {
           Clipboard.setData(ClipboardData(text: tabla(null).texto));
           ScaffoldMessenger.maybeOf(context)
             ?..hideCurrentSnackBar()
-            ..showSnackBar(const SnackBar(content: Text('Copiado todo: pégalo donde quieras (Ctrl+V).')));
+            ..showSnackBar(SnackBar(content: Text(tr('Copiado todo: pégalo donde quieras (Ctrl+V).'))));
         },
-        child: const Text('Copiar todo'),
+        child: Text(tr('Copiar todo')),
       ),
     ],
     builder: (context, menu, _) => TextButton.icon(
       onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       icon: const Icono(Icons.ios_share),
-      label: const Text('Exportar'),
+      label: Text(tr('Exportar')),
     ),
   );
 }

@@ -21,6 +21,7 @@ import 'acciones.dart';
 import 'emoji.dart';
 import 'exportar_disco.dart' show BotonExportarTabla;
 import 'tabla.dart';
+import '../idioma/idioma.dart';
 
 /// Nombre del archivo de CD Bank para el catálogo [ruta]: «Nombre (CDBANK).cba».
 String nombreCdBank(String ruta) => '${p.basenameWithoutExtension(ruta)} (CDBANK).cba';
@@ -49,11 +50,11 @@ Future<String?> elegirOtroNombreCba(String ruta) async {
   final r = await getSaveLocation(
     initialDirectory: p.dirname(ruta),
     suggestedName: p.basename(nombreLibre(ruta)),
-    acceptedTypeGroups: const [
-      XTypeGroup(label: 'Catálogos de CD Bank (*.cba)', extensions: ['cba']),
+    acceptedTypeGroups: [
+      XTypeGroup(label: tr('Catálogos de CD Bank (*.cba)'), extensions: ['cba']),
       tipoTodos,
     ],
-    confirmButtonText: 'Exportar',
+    confirmButtonText: tr('Exportar'),
   );
   if (r == null) return null;
   return p.extension(r.path).toLowerCase() == '.cba' ? r.path : '${r.path}.cba';
@@ -96,20 +97,27 @@ Future<void> exportarACdBank(BuildContext context, EstadoApp estado) async {
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
-        title: Text(uno ? 'Ese archivo ya existe' : 'Esos archivos ya existen'),
+        title: Text(uno ? tr('Ese archivo ya existe') : tr('Esos archivos ya existen')),
         content: Text(
-          '${yaEstan.map((o) => '• ${p.basename(destinoDe(o))}').join('\n')}\n\n'
-          'Puedes reemplazar${uno ? 'lo' : 'los'} por la exportación nueva (${uno ? 'el anterior va' : 'los anteriores van'} '
-          'a la papelera) o guardar${uno ? 'lo' : 'los'} con otro nombre.',
+          tr(
+            '{x}\n\n'
+            'Puedes reemplazar{x2} por la exportación nueva ({x3} '
+            'a la papelera) o guardar{x2} con otro nombre.',
+            {
+              'x': yaEstan.map((o) => '• ${p.basename(destinoDe(o))}').join('\n'),
+              'x2': uno ? (enIngles ? ' it' : 'lo') : (enIngles ? ' them' : 'los'),
+              'x3': uno ? tr('el anterior va') : tr('los anteriores van'),
+            },
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
           OutlinedButton(
             key: const ValueKey('otro-nombre'),
             onPressed: () => Navigator.pop(d, 'otro'),
-            child: const Text('Otro nombre…'),
+            child: Text(tr('Otro nombre…')),
           ),
-          FilledButton(onPressed: () => Navigator.pop(d, 'reemplazar'), child: const Text('Reemplazar')),
+          FilledButton(onPressed: () => Navigator.pop(d, 'reemplazar'), child: Text(tr('Reemplazar'))),
         ],
       ),
     );
@@ -136,7 +144,7 @@ Future<void> exportarACdBank(BuildContext context, EstadoApp estado) async {
         c = o.sesion!.catalogo!;
       } else {
         final abierto = await estado.enTarea(
-          'Abriendo ${o.nombre}…',
+          tr('Abriendo {nombre}…', {'nombre': o.nombre}),
           () => Catalogo.consulta(o.ruta, progreso: estado.avance),
         );
         propio = abierto;
@@ -145,10 +153,10 @@ Future<void> exportarACdBank(BuildContext context, EstadoApp estado) async {
       // Se exporta a un archivo aparte y, al terminar bien, ocupa el sitio del anterior.
       final tmp = '$destino.exportando';
       final r = await estado.enTarea(
-        'Exportando ${o.nombre} a CD Bank…',
+        tr('Exportando {nombre} a CD Bank…', {'nombre': o.nombre}),
         () => c.exportarCdBank(tmp),
         lectura: true,
-        cuenta: ('unidad exportada', 'unidades exportadas'),
+        cuenta: (/*tr*/ 'unidad exportada', /*tr*/ 'unidades exportadas'),
       );
       if (File(destino).existsSync()) await enviarAPapelera(destino);
       File(tmp).renameSync(destino);
@@ -202,7 +210,7 @@ class _DialogoElegirState extends State<_DialogoElegir> {
   String? _carpeta;
 
   Future<void> _otro() async {
-    final fs = await openFiles(acceptedTypeGroups: const [tipoComprimido, tipoTodos], confirmButtonText: 'Elegir');
+    final fs = await openFiles(acceptedTypeGroups: [tipoComprimido, tipoTodos], confirmButtonText: tr('Elegir'));
     if (!mounted) return;
     setState(() {
       for (final f in fs) {
@@ -217,7 +225,7 @@ class _DialogoElegirState extends State<_DialogoElegir> {
   }
 
   Future<void> _elegirCarpeta() async {
-    final d = await getDirectoryPath(confirmButtonText: 'Elegir');
+    final d = await getDirectoryPath(confirmButtonText: tr('Elegir'));
     if (d != null && mounted) setState(() => _carpeta = d);
   }
 
@@ -229,7 +237,7 @@ class _DialogoElegirState extends State<_DialogoElegir> {
     final alto = MediaQuery.sizeOf(context).height;
     return AlertDialog(
       icon: const Icono(Icons.upload_outlined),
-      title: const Text('Exportar a CD Bank'),
+      title: Text(tr('Exportar a CD Bank')),
       content: SizedBox(
         width: 560,
         child: SingleChildScrollView(
@@ -237,10 +245,12 @@ class _DialogoElegirState extends State<_DialogoElegir> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Marca los catálogos que quieres pasar a CD Bank. Cada uno se guarda en su propio archivo, '
-                '«Nombre (CDBANK).cba», porque CD Bank trabaja con un catálogo a la vez. '
-                'Tus catálogos de TotalTeca no cambian.',
+              Text(
+                tr(
+                  'Marca los catálogos que quieres pasar a CD Bank. Cada uno se guarda en su propio archivo, '
+                  '«Nombre (CDBANK).cba», porque CD Bank trabaja con un catálogo a la vez. '
+                  'Tus catálogos de TotalTeca no cambian.',
+                ),
               ),
               const SizedBox(height: 12),
               Container(
@@ -250,9 +260,9 @@ class _DialogoElegirState extends State<_DialogoElegir> {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: widget.origenes.isEmpty
-                    ? const Padding(
+                    ? Padding(
                         padding: EdgeInsets.all(12),
-                        child: Text('No hay catálogos abiertos ni recientes: usa «Elegir otro catálogo…».'),
+                        child: Text(tr('No hay catálogos abiertos ni recientes: usa «Elegir otro catálogo…».')),
                       )
                     : Scrollbar(
                         child: ListView(
@@ -269,8 +279,8 @@ class _DialogoElegirState extends State<_DialogoElegir> {
                                   [
                                     if (o.sesion != null)
                                       (o.sesion!.catalogo!.cambiosSinGuardar
-                                          ? 'Abierto, con cambios sin guardar: se exporta tal como lo ves'
-                                          : 'Abierto'),
+                                          ? tr('Abierto, con cambios sin guardar: se exporta tal como lo ves')
+                                          : tr('Abierto')),
                                     o.ruta,
                                   ].join(' · '),
                                   maxLines: 2,
@@ -286,11 +296,11 @@ class _DialogoElegirState extends State<_DialogoElegir> {
                 child: TextButton.icon(
                   onPressed: _otro,
                   icon: const Icono(Icons.add),
-                  label: const Text('Elegir otro catálogo…'),
+                  label: Text(tr('Elegir otro catálogo…')),
                 ),
               ),
               const SizedBox(height: 8),
-              Text('Dónde guardarlos', style: t.titleSmall),
+              Text(tr('Dónde guardarlos'), style: t.titleSmall),
               RadioGroup<bool>(
                 groupValue: _carpeta == null,
                 onChanged: (v) {
@@ -299,11 +309,11 @@ class _DialogoElegirState extends State<_DialogoElegir> {
                 },
                 child: Column(
                   children: [
-                    const RadioListTile<bool>(dense: true, value: true, title: Text('Cada uno junto a su catálogo')),
+                    RadioListTile<bool>(dense: true, value: true, title: Text(tr('Cada uno junto a su catálogo'))),
                     RadioListTile<bool>(
                       dense: true,
                       value: false,
-                      title: Text(_carpeta == null ? 'En otra carpeta…' : 'En $_carpeta'),
+                      title: Text(_carpeta == null ? tr('En otra carpeta…') : tr('En {x}', {'x': _carpeta})),
                     ),
                   ],
                 ),
@@ -315,11 +325,13 @@ class _DialogoElegirState extends State<_DialogoElegir> {
                   color: cs.tertiaryContainer.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Text(
-                  'Para verlo en CD Bank: File → Archives → Open from archive. CD Bank sustituye entonces lo que '
-                  'tenga cargado, así que guarda antes lo tuyo con File → Archives → Guardar a archivo.\n'
-                  'CD Bank no tiene etiquetas, valoraciones, datos de audio y vídeo ni comentarios de carpetas y '
-                  'archivos: al terminar se dice qué no ha pasado.',
+                child: Text(
+                  tr(
+                    'Para verlo en CD Bank: File → Archives → Open from archive. CD Bank sustituye entonces lo que '
+                    'tenga cargado, así que guarda antes lo tuyo con File → Archives → Guardar a archivo.\n'
+                    'CD Bank no tiene etiquetas, valoraciones, datos de audio y vídeo ni comentarios de carpetas y '
+                    'archivos: al terminar se dice qué no ha pasado.',
+                  ),
                 ),
               ),
             ],
@@ -327,10 +339,10 @@ class _DialogoElegirState extends State<_DialogoElegir> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
         FilledButton(
           onPressed: n == 0 ? null : () => Navigator.pop(context, _Eleccion(_carpeta)),
-          child: Text(n <= 1 ? 'Exportar' : 'Exportar ($n)'),
+          child: Text(n <= 1 ? tr('Exportar') : tr('Exportar ({n})', {'n': n})),
         ),
       ],
     );
@@ -356,8 +368,10 @@ class _DialogoResultado extends StatelessWidget {
       ),
       title: Text(
         hechos.isEmpty
-            ? 'No se ha exportado nada'
-            : (hechos.length == 1 ? 'Catálogo exportado a CD Bank' : '${hechos.length} catálogos exportados a CD Bank'),
+            ? tr('No se ha exportado nada')
+            : (hechos.length == 1
+                  ? tr('Catálogo exportado a CD Bank')
+                  : tr('{length} catálogos exportados a CD Bank', {'length': hechos.length})),
       ),
       content: SizedBox(
         width: 560,
@@ -369,20 +383,20 @@ class _DialogoResultado extends StatelessWidget {
               Text(p.basename(ruta), style: t.titleSmall),
               const SizedBox(height: 4),
               TablaDatos([
-                ('Guardado en', ruta),
-                ('Grupos', miles(r.grupos)),
-                ('Unidades', miles(r.unidades)),
-                ('Carpetas', miles(r.carpetas)),
-                ('Archivos', miles(r.archivos)),
-                if (r.alias > 0) ('Nombres alternativos', miles(r.alias)),
-                if (r.ubicaciones > 0) ('Ubicaciones', miles(r.ubicaciones)),
-                if (r.personas > 0) ('Personas', miles(r.personas)),
-                if (r.prestamos > 0) ('Préstamos', miles(r.prestamos)),
-                if (r.ejemplares > 0) ('Ejemplares', miles(r.ejemplares)),
+                (tr('Guardado en'), ruta),
+                (tr('Grupos'), miles(r.grupos)),
+                (tr('Unidades'), miles(r.unidades)),
+                (tr('Carpetas'), miles(r.carpetas)),
+                (tr('Archivos'), miles(r.archivos)),
+                if (r.alias > 0) (tr('Nombres alternativos'), miles(r.alias)),
+                if (r.ubicaciones > 0) (tr('Ubicaciones'), miles(r.ubicaciones)),
+                if (r.personas > 0) (tr('Personas'), miles(r.personas)),
+                if (r.prestamos > 0) (tr('Préstamos'), miles(r.prestamos)),
+                if (r.ejemplares > 0) (tr('Ejemplares'), miles(r.ejemplares)),
               ]),
               if (r.perdidos.values.any((v) => v > 0)) ...[
                 const SizedBox(height: 4),
-                Text('No pasa a CD Bank (no lo tiene):', style: t.bodyMedium),
+                Text(tr('No pasa a CD Bank (no lo tiene):'), style: t.bodyMedium),
                 TablaDatos([
                   for (final e in r.perdidos.entries)
                     if (e.value > 0) (e.key, miles(e.value)),
@@ -394,7 +408,11 @@ class _DialogoResultado extends StatelessWidget {
                       key: ValueKey('ver-cambios-${p.basename(ruta)}'),
                       onPressed: () => verCambiosCdBank(context, estado, p.basename(ruta), r),
                       icon: const Icono(Icons.list_alt_outlined),
-                      label: Text('Ver cuáles… (${miles(r.textosCambiados)} nombres o textos cambian)'),
+                      label: Text(
+                        tr('Ver cuáles… ({textosCambiados} nombres o textos cambian)', {
+                          'textosCambiados': miles(r.textosCambiados),
+                        }),
+                      ),
                     ),
                   ),
               ],
@@ -403,17 +421,18 @@ class _DialogoResultado extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: () => mostrarEnCarpeta(ruta),
                   icon: const Icono(Icons.folder_open_outlined),
-                  label: const Text('Mostrar en la carpeta'),
+                  label: Text(tr('Mostrar en la carpeta')),
                 ),
               ),
               const Divider(),
             ],
-            if (cancelado) const Text('Exportación cancelada: los catálogos que faltaban no se han exportado.'),
-            for (final (nombre, msg) in fallos) Text('«$nombre» no se pudo exportar: $msg'),
+            if (cancelado) Text(tr('Exportación cancelada: los catálogos que faltaban no se han exportado.')),
+            for (final (nombre, msg) in fallos)
+              Text(tr('«{nombre}» no se pudo exportar: {msg}', {'nombre': nombre, 'msg': msg})),
           ],
         ),
       ),
-      actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Aceptar'))],
+      actions: [FilledButton(onPressed: () => Navigator.pop(context), child: Text(tr('Aceptar')))],
     );
   }
 }
@@ -450,11 +469,10 @@ class _DialogoCambiosState extends State<_DialogoCambios> {
 
   TablaInforme _tabla(({String ruta, int ancho, int alto})? _) {
     final hoy = DateTime.now();
-    String dos(int n) => n.toString().padLeft(2, '0');
     final t = TablaInforme(
-      titulo: 'Lo que cambia al pasar a CD Bank: ${widget.archivo}',
-      subtitulo: 'Generado el ${dos(hoy.day)}/${dos(hoy.month)}/${hoy.year} por TotalTeca 2026',
-      encabezados: const ['Dónde', 'Qué es', 'En TotalTeca', 'En CD Bank'],
+      titulo: tr('Lo que cambia al pasar a CD Bank: {archivo}', {'archivo': widget.archivo}),
+      subtitulo: tr('Generado el {fecha} por TotalTeca 2026', {'fecha': fechaDia(hoy)}),
+      encabezados: [tr('Dónde'), tr('Qué es'), tr('En TotalTeca'), tr('En CD Bank')],
     );
     for (final c in _filas) {
       t.fila([c.donde, c.que, c.original, c.queda]);
@@ -481,13 +499,23 @@ class _DialogoCambiosState extends State<_DialogoCambios> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Lo que cambia al pasar a CD Bank', style: t.titleLarge),
+              Text(tr('Lo que cambia al pasar a CD Bank'), style: t.titleLarge),
               const SizedBox(height: 6),
               Text(
-                'CD Bank solo tiene las letras de Europa occidental: las demás (otros alfabetos, emojis, algunos '
-                'símbolos) salen como «?». Y algunos textos tienen un largo máximo. Si quieres, cambia estos nombres '
-                'en TotalTeca y vuelve a exportar.'
-                '${r.textosCambiados > r.cambios.length ? ' Se ven los ${miles(r.cambios.length)} primeros de ${miles(r.textosCambiados)}.' : ''}',
+                tr(
+                  'CD Bank solo tiene las letras de Europa occidental: las demás (otros alfabetos, emojis, algunos '
+                  'símbolos) salen como «?». Y algunos textos tienen un largo máximo. Si quieres, cambia estos nombres '
+                  'en TotalTeca y vuelve a exportar.'
+                  '{x}',
+                  {
+                    'x': r.textosCambiados > r.cambios.length
+                        ? tr(' Se ven los {length} primeros de {textosCambiados}.', {
+                            'length': miles(r.cambios.length),
+                            'textosCambiados': miles(r.textosCambiados),
+                          })
+                        : '',
+                  },
+                ),
                 style: t.bodyMedium,
               ),
               const SizedBox(height: 10),
@@ -495,10 +523,10 @@ class _DialogoCambiosState extends State<_DialogoCambios> {
                 width: 280,
                 child: TextField(
                   key: const ValueKey('filtro-cambios'),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     isDense: true,
                     prefixIcon: Icono(Icons.search, size: 20),
-                    hintText: 'Filtrar',
+                    hintText: tr('Filtrar'),
                   ),
                   onChanged: (x) => setState(() => _filtro = x),
                 ),
@@ -510,13 +538,18 @@ class _DialogoCambiosState extends State<_DialogoCambios> {
                     estado: widget.estado,
                     prefijo: 'cdbank',
                     filas: filas,
-                    vacia: 'Nada con este filtro.',
-                    ayuda: (c) => '${c.que}: ${c.donde}\nEn TotalTeca: ${c.original}\nEn CD Bank: ${c.queda}',
+                    vacia: tr('Nada con este filtro.'),
+                    ayuda: (c) => tr('{que}: {donde}\nEn TotalTeca: {original}\nEn CD Bank: {queda}', {
+                      'que': c.que,
+                      'donde': c.donde,
+                      'original': c.original,
+                      'queda': c.queda,
+                    }),
                     columnas: [
-                      ColumnaTabla('donde', 'Dónde', ancho: 300, texto: (c) => c.donde),
-                      ColumnaTabla('que', 'Qué es', ancho: 140, texto: (c) => c.que),
-                      ColumnaTabla('original', 'En TotalTeca', ancho: 280, texto: (c) => c.original),
-                      ColumnaTabla('queda', 'En CD Bank', ancho: 280, texto: (c) => c.queda),
+                      ColumnaTabla('donde', tr('Dónde'), ancho: 300, texto: (c) => c.donde),
+                      ColumnaTabla('que', tr('Qué es'), ancho: 140, texto: (c) => c.que),
+                      ColumnaTabla('original', tr('En TotalTeca'), ancho: 280, texto: (c) => c.original),
+                      ColumnaTabla('queda', tr('En CD Bank'), ancho: 280, texto: (c) => c.queda),
                     ],
                   ),
                 ),
@@ -528,15 +561,15 @@ class _DialogoCambiosState extends State<_DialogoCambios> {
                 spacing: 8,
                 children: [
                   AyudaRaton(
-                    mensaje: 'Exportar la lista (Word, Excel, texto…) o copiarla toda',
+                    mensaje: tr('Exportar la lista (Word, Excel, texto…) o copiarla toda'),
                     child: BotonExportarTabla(
                       estado: widget.estado,
-                      titulo: 'Exportar la lista',
+                      titulo: tr('Exportar la lista'),
                       nombreArchivo: 'Cambios al pasar a CD Bank - ${p.basenameWithoutExtension(widget.archivo)}',
                       tabla: _tabla,
                     ),
                   ),
-                  FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Cerrar')),
+                  FilledButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cerrar'))),
                 ],
               ),
             ],

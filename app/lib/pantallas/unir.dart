@@ -10,6 +10,7 @@ import '../util/formato.dart';
 import 'acciones.dart';
 import 'destino.dart';
 import 'emoji.dart';
+import '../idioma/idioma.dart';
 
 /// Une catálogos abiertos. Pregunta cuáles, en cuál (o en uno nuevo) y cómo, y lo confirma.
 Future<void> unirCatalogos(BuildContext context, EstadoApp e) async {
@@ -17,8 +18,11 @@ Future<void> unirCatalogos(BuildContext context, EstadoApp e) async {
   if (e.sesiones.length < 2) {
     await mostrarError(
       context,
-      'Para unir catálogos, ábrelos primero (salen todos en el árbol). Ahora hay '
-      '${e.sesiones.length == 1 ? 'solo uno abierto' : 'ninguno abierto'}.',
+      tr(
+        'Para unir catálogos, ábrelos primero (salen todos en el árbol). Ahora hay '
+        '{x}.',
+        {'x': e.sesiones.length == 1 ? tr('solo uno abierto') : tr('ninguno abierto')},
+      ),
     );
     return;
   }
@@ -35,14 +39,14 @@ Future<void> unirCatalogos(BuildContext context, EstadoApp e) async {
         return AlertDialog(
           scrollable: true,
           icon: const Icono(Icons.merge_type),
-          title: const Text('Unir catálogos'),
+          title: Text(tr('Unir catálogos')),
           content: SizedBox(
             width: 520,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Catálogos que se unen:'),
+                Text(tr('Catálogos que se unen:')),
                 for (final s in e.sesiones)
                   CheckboxListTile(
                     dense: true,
@@ -58,49 +62,51 @@ Future<void> unirCatalogos(BuildContext context, EstadoApp e) async {
                     ),
                   ),
                 const SizedBox(height: 8),
-                const Text('Dónde:'),
+                Text(tr('Dónde:')),
                 RadioGroup<SesionCatalogo?>(
                   groupValue: destino,
                   onChanged: (v) => set(() => destino = v),
                   child: Column(
                     children: [
-                      const RadioListTile<SesionCatalogo?>(
+                      RadioListTile<SesionCatalogo?>(
                         dense: true,
                         value: null,
-                        title: Text('En un catálogo nuevo…'),
-                        subtitle: Text('Los de origen no cambian.'),
+                        title: Text(tr('En un catálogo nuevo…')),
+                        subtitle: Text(tr('Los de origen no cambian.')),
                       ),
                       for (final s in e.sesiones)
                         if (elegidos.contains(s))
                           RadioListTile<SesionCatalogo?>(
                             dense: true,
                             value: s,
-                            title: Text('En «${nombre(s)}»'),
-                            subtitle: const Text('Se le añade lo de los demás (los demás no cambian).'),
+                            title: Text(tr('En «{s}»', {'s': nombre(s)})),
+                            subtitle: Text(tr('Se le añade lo de los demás (los demás no cambian).')),
                           ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text('Cómo:'),
+                Text(tr('Cómo:')),
                 RadioGroup<bool>(
                   groupValue: comoGrupos,
                   onChanged: (v) => set(() => comoGrupos = v ?? true),
-                  child: const Column(
+                  child: Column(
                     children: [
                       RadioListTile<bool>(
                         dense: true,
                         value: true,
-                        title: Text('Cada catálogo como un grupo'),
-                        subtitle: Text('Un grupo con el nombre de cada catálogo, con todo lo suyo dentro.'),
+                        title: Text(tr('Cada catálogo como un grupo')),
+                        subtitle: Text(tr('Un grupo con el nombre de cada catálogo, con todo lo suyo dentro.')),
                       ),
                       RadioListTile<bool>(
                         dense: true,
                         value: false,
-                        title: Text('Juntar sus grupos'),
+                        title: Text(tr('Juntar sus grupos')),
                         subtitle: Text(
-                          'Los grupos con el mismo nombre se juntan en uno; una unidad con un nombre que ya esté '
-                          'pasa a llamarse «Nombre (2)».',
+                          tr(
+                            'Los grupos con el mismo nombre se juntan en uno; una unidad con un nombre que ya esté '
+                            'pasa a llamarse «Nombre (2)».',
+                          ),
                         ),
                       ),
                     ],
@@ -112,18 +118,18 @@ Future<void> unirCatalogos(BuildContext context, EstadoApp e) async {
                   controlAffinity: ListTileControlAffinity.leading,
                   value: cerrarOrigen,
                   onChanged: (v) => set(() => cerrarOrigen = v ?? false),
-                  title: const Text('Cerrar los de origen al terminar'),
-                  subtitle: const Text('Sus archivos no se tocan.'),
+                  title: Text(tr('Cerrar los de origen al terminar')),
+                  subtitle: Text(tr('Sus archivos no se tocan.')),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+            TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
             FilledButton.icon(
               icon: const Icono(Icons.merge_type),
               onPressed: listos ? () => Navigator.pop(d, true) : null,
-              label: const Text('Unir'),
+              label: Text(tr('Unir')),
             ),
           ],
         );
@@ -135,23 +141,31 @@ Future<void> unirCatalogos(BuildContext context, EstadoApp e) async {
     for (final s in e.sesiones)
       if (elegidos.contains(s) && !identical(s, destino)) s,
   ];
-  final nombres = origenes.map((s) => '«${s.catalogo!.nombre}»').join(', ');
+  final nombres = origenes.map((s) => comillas(s.catalogo!.nombre)).join(', ');
   // Confirmación.
   final si = await confirmar(
     context,
-    'Unir catálogos',
-    '¿Unir $nombres ${destino == null ? 'en un catálogo nuevo' : 'en «${destino!.catalogo!.nombre}»'}'
-        '${comoGrupos ? ', cada uno como un grupo' : ', juntando sus grupos'}?\n\n'
-        'Los catálogos de origen no cambian${cerrarOrigen ? ' (se cerrarán al terminar)' : ''}.',
-    si: 'Unir',
+    tr('Unir catálogos'),
+    tr(
+      '¿Unir {nombres} {x}'
+      '{x2}?\n\n'
+      'Los catálogos de origen no cambian{x3}.',
+      {
+        'nombres': nombres,
+        'x': destino == null ? tr('en un catálogo nuevo') : tr('en «{nombre}»', {'nombre': destino!.catalogo!.nombre}),
+        'x2': comoGrupos ? tr(', cada uno como un grupo') : tr(', juntando sus grupos'),
+        'x3': cerrarOrigen ? tr(' (se cerrarán al terminar)') : '',
+      },
+    ),
+    si: tr('Unir'),
   );
   if (!si || !context.mounted) return;
   var dest = destino;
   if (dest == null) {
-    final ruta = await elegirDestinoCatalogo('Catálogos unidos$extCatalogo');
+    final ruta = await elegirDestinoCatalogo(tr('Catálogos unidos{extCatalogo}', {'extCatalogo': extCatalogo}));
     if (ruta == null || !context.mounted) return;
     try {
-      await e.enTarea('Creando ${p.basename(ruta)}…', () => e.abrir(ruta));
+      await e.enTarea(tr('Creando {ruta}…', {'ruta': p.basename(ruta)}), () => e.abrir(ruta));
     } catch (err) {
       if (context.mounted) await mostrarError(context, err);
       return;
@@ -161,8 +175,8 @@ Future<void> unirCatalogos(BuildContext context, EstadoApp e) async {
   final dc = dest.catalogo!;
   try {
     await e.enTarea(
-      'Uniendo catálogos…',
-      () => dc.agrupar('Unir catálogos', () async {
+      tr('Uniendo catálogos…'),
+      () => dc.agrupar(tr('Unir catálogos'), () async {
         for (final s in origenes) {
           final c = s.catalogo!;
           int? dentro;
@@ -191,6 +205,13 @@ Future<void> unirCatalogos(BuildContext context, EstadoApp e) async {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
-      SnackBar(content: Text('Hecho: $nombres unidos en «${dc.nombre}» (sin guardar todavía: pulsa Guardar).')),
+      SnackBar(
+        content: Text(
+          tr('Hecho: {nombres} unidos en «{nombre}» (sin guardar todavía: pulsa Guardar).', {
+            'nombres': nombres,
+            'nombre': dc.nombre,
+          }),
+        ),
+      ),
     );
 }

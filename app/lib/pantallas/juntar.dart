@@ -11,21 +11,23 @@ import '../util/formato.dart';
 import 'acciones.dart';
 import 'emoji.dart';
 import 'iconos.dart';
+import '../idioma/idioma.dart';
 
 /// Texto con lo que ha pasado al juntar.
 String resumenJuntar(({int anadidos, int sustituidos, int iguales}) r) {
   final partes = [
     cuenta(r.anadidos, 'archivo añadido', 'archivos añadidos'),
-    if (r.sustituidos > 0) '${cuenta(r.sustituidos, 'sustituido', 'sustituidos')} por uno más reciente',
+    if (r.sustituidos > 0) tr('{x} por uno más reciente', {'x': cuenta(r.sustituidos, 'sustituido', 'sustituidos')}),
     if (r.iguales > 0) cuenta(r.iguales, 'que ya estaba', 'que ya estaban'),
   ];
   return partes.join(', ');
 }
 
 /// Explicación común a todas las ventanas de «Juntar».
-const explicacionJuntar =
-    'Las carpetas con el mismo nombre se juntan en una; si un archivo está en las dos, se queda el más '
-    'reciente; lo demás se añade. Los archivos de tus discos no se tocan.';
+String get explicacionJuntar => tr(
+  'Las carpetas con el mismo nombre se juntan en una; si un archivo está en las dos, se queda el más '
+  'reciente; lo demás se añade. Los archivos de tus discos no se tocan.',
+);
 
 /// Unidad de [c] llamada [nombre] (sin distinguir mayúsculas) en [grupo] (null = «Sin grupo»).
 Unidad? unidadConNombre(Catalogo c, int? grupo, String nombre, {int? salvo}) {
@@ -51,7 +53,7 @@ Future<void> juntarConOtra(BuildContext context, EstadoApp e, Unidad u) async {
   if (c == null || e.tarea != null) return;
   final hayOtra = e.sesiones.any((s) => s.unidades.any((x) => !(identical(s, origen) && x.id == u.id)));
   if (!hayOtra) {
-    await mostrarError(context, 'No hay otra unidad en los catálogos abiertos con la que juntarla.');
+    await mostrarError(context, tr('No hay otra unidad en los catálogos abiertos con la que juntarla.'));
     return;
   }
   final r = await mostrarDialogo<DestinoJuntar>(
@@ -61,13 +63,13 @@ Future<void> juntarConOtra(BuildContext context, EstadoApp e, Unidad u) async {
   if (r == null || !context.mounted) return;
   final destino = r.unidad, carpeta = r.carpeta, ses = r.sesion;
   final mismo = identical(ses, origen);
-  final donde = carpeta == null ? '«${destino.nombre}»' : '«${destino.nombre} › ${carpeta.nombre}»';
-  final paso = 'Juntar «${u.nombre}» con $donde';
+  final donde = carpeta == null ? comillas(destino.nombre) : comillas('${destino.nombre} › ${carpeta.nombre}');
+  final paso = tr('Juntar «{nombre}» con {donde}', {'nombre': u.nombre, 'donde': donde});
   ({int anadidos, int sustituidos, int iguales})? res;
   final ok = await intentar(
     context,
     () => e.enTarea(
-      'Juntando «${u.nombre}» con $donde…',
+      tr('Juntando «{nombre}» con {donde}…', {'nombre': u.nombre, 'donde': donde}),
       () => c.agrupar(paso, () async {
         res = await c.juntarEn(ses.catalogo!, u.id, en: destino.id, enCarpeta: carpeta?.id);
         if (r.quitar) await c.eliminarUnidad(u.id);
@@ -86,8 +88,17 @@ Future<void> juntarConOtra(BuildContext context, EstadoApp e, Unidad u) async {
     ..showSnackBar(
       SnackBar(
         content: Text(
-          'Juntada «${u.nombre}» en $donde${mismo ? '' : ' (${ses.catalogo!.nombre})'}: ${resumenJuntar(res!)}'
-          '${r.quitar ? '; «${u.nombre}» se ha quitado' : ''} (sin guardar todavía).',
+          tr(
+            'Juntada «{nombre}» en {donde}{x}: {x2}'
+            '{x3} (sin guardar todavía).',
+            {
+              'nombre': u.nombre,
+              'donde': donde,
+              'x': mismo ? '' : ' (${ses.catalogo!.nombre})',
+              'x2': resumenJuntar(res!),
+              'x3': r.quitar ? tr('; «{nombre}» se ha quitado', {'nombre': u.nombre}) : '',
+            },
+          ),
         ),
       ),
     );
@@ -174,7 +185,7 @@ class _DialogoJuntarState extends State<DialogoJuntar> {
     }
     return [
       s.catalogo!.nombre,
-      if (gs.isEmpty) 'Sin grupo' else ...grupos,
+      if (gs.isEmpty) tr('Sin grupo') else ...grupos,
       u.nombre,
       // antepasados() ya incluye la propia carpeta.
       if (carpeta != null)
@@ -190,7 +201,7 @@ class _DialogoJuntarState extends State<DialogoJuntar> {
     final el = _elegida;
     final filas = _filtro.isEmpty ? _arbol(context) : _encontradas(context);
     return AlertDialog(
-      title: Text('Juntar «${u.nombre}» con otra unidad'),
+      title: Text(tr('Juntar «{nombre}» con otra unidad', {'nombre': u.nombre})),
       content: SizedBox(
         width: (tam.width - 80).clamp(320.0, 620.0),
         child: Column(
@@ -198,17 +209,25 @@ class _DialogoJuntarState extends State<DialogoJuntar> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'El contenido de «${u.nombre}» pasa a la unidad o carpeta que elijas (despliega con ▸; '
-              'puede ser de otro catálogo abierto). $explicacionJuntar',
+              tr(
+                'El contenido de «{nombre}» pasa a la unidad o carpeta que elijas (despliega con ▸; '
+                'puede ser de otro catálogo abierto). {explicacionJuntar}',
+                {'nombre': u.nombre, 'explicacionJuntar': explicacionJuntar},
+              ),
             ),
             const SizedBox(height: 8),
-            _linea(context, 'De:', _ruta(widget.origen, u)),
-            _linea(context, 'A:', el == null ? 'elige abajo una unidad o una carpeta' : el.ruta, apagado: el == null),
+            _linea(context, tr('De:'), _ruta(widget.origen, u)),
+            _linea(
+              context,
+              'A:',
+              el == null ? tr('elige abajo una unidad o una carpeta') : el.ruta,
+              apagado: el == null,
+            ),
             const SizedBox(height: 8),
             TextField(
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icono(Icons.search),
-                hintText: 'Buscar unidad por nombre',
+                hintText: tr('Buscar unidad por nombre'),
                 isDense: true,
               ),
               onChanged: (v) => setState(() => _filtro = v.trim()),
@@ -222,7 +241,7 @@ class _DialogoJuntarState extends State<DialogoJuntar> {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: filas.isEmpty
-                  ? const Padding(padding: EdgeInsets.all(12), child: Text('Ninguna unidad con ese nombre.'))
+                  ? Padding(padding: EdgeInsets.all(12), child: Text(tr('Ninguna unidad con ese nombre.')))
                   : Scrollbar(
                       controller: _scroll,
                       thumbVisibility: true,
@@ -235,15 +254,15 @@ class _DialogoJuntarState extends State<DialogoJuntar> {
               controlAffinity: ListTileControlAffinity.leading,
               value: _quitar,
               onChanged: (v) => setState(() => _quitar = v ?? true),
-              title: Text('Quitar «${u.nombre}» del catálogo al terminar'),
-              subtitle: const Text('Así queda una sola unidad con todo. Se puede deshacer con Ctrl+Z.'),
+              title: Text(tr('Quitar «{nombre}» del catálogo al terminar', {'nombre': u.nombre})),
+              subtitle: Text(tr('Así queda una sola unidad con todo. Se puede deshacer con Ctrl+Z.')),
             ),
           ],
         ),
       ),
       scrollable: true,
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
         FilledButton(
           onPressed: el == null
               ? null
@@ -253,7 +272,9 @@ class _DialogoJuntarState extends State<DialogoJuntar> {
                   carpeta: el.carpeta,
                   quitar: _quitar,
                 )),
-          child: Text(el == null ? 'Juntar' : 'Juntar en «${(el.carpeta?.nombre ?? el.unidad.nombre)}»'),
+          child: Text(
+            el == null ? tr('Juntar') : tr('Juntar en «{x}»', {'x': (el.carpeta?.nombre ?? el.unidad.nombre)}),
+          ),
         ),
       ],
     );
@@ -319,7 +340,7 @@ class _DialogoJuntarState extends State<DialogoJuntar> {
           icono: Icons.library_books_outlined,
           texto: s.catalogo!.nombre,
           negrita: true,
-          detalle: identical(s, widget.origen) ? 'este catálogo' : null,
+          detalle: identical(s, widget.origen) ? tr('este catálogo') : null,
         ),
       );
       if (!abierto) continue;
@@ -349,7 +370,7 @@ class _DialogoJuntarState extends State<DialogoJuntar> {
       if (sueltas.isNotEmpty) {
         final ks = '$k/s';
         filas.add(
-          _fila(context, nivel: 1, clave: ks, desplegable: true, icono: Icons.inbox_outlined, texto: 'Sin grupo'),
+          _fila(context, nivel: 1, clave: ks, desplegable: true, icono: Icons.inbox_outlined, texto: tr('Sin grupo')),
         );
         if (_abiertas.contains(ks)) {
           for (final x in sueltas) {
@@ -373,7 +394,7 @@ class _DialogoJuntarState extends State<DialogoJuntar> {
         desplegable: subs.isNotEmpty,
         icono: iconoSoporte(x.tipoSoporte),
         texto: x.nombre,
-        detalle: origen ? 'la que se junta' : tamanoLegible(x.usado),
+        detalle: origen ? tr('la que se junta') : tamanoLegible(x.usado),
         apagada: origen,
         elegida: _elegida?.es(s, x) ?? false,
         alElegir: origen ? null : () => setState(() => _elegida = _Eleccion(s, x, _ruta(s, x))),
@@ -436,7 +457,7 @@ class _DialogoJuntarState extends State<DialogoJuntar> {
                       ? IconButton(
                           padding: EdgeInsets.zero,
                           iconSize: 18,
-                          tooltip: abierta ? 'Plegar' : 'Desplegar',
+                          tooltip: abierta ? tr('Plegar') : tr('Desplegar'),
                           icon: Icono(abierta ? Icons.expand_more : Icons.chevron_right),
                           onPressed: alternar,
                         )

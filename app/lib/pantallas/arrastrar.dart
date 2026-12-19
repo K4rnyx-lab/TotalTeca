@@ -13,6 +13,7 @@ import '../util/orden_arbol.dart';
 import 'acciones.dart';
 import 'destino.dart';
 import 'juntar.dart';
+import '../idioma/idioma.dart';
 
 /// Lo que se arrastra: un grupo, una unidad o una carpeta de un catálogo abierto.
 class Arrastre {
@@ -102,9 +103,9 @@ bool _dentroDe(SesionCatalogo s, int id, int grupo) {
 }
 
 String nombreDestino(SesionCatalogo s, Nodo d) => switch (d) {
-  NodoGrupo(:final id) => 'el grupo «${s.grupo(id)?.nombre ?? ''}»',
-  NodoSinGrupo() => '«Sin grupo»',
-  _ => 'el primer nivel de «${s.catalogo?.nombre ?? 'catálogo'}»',
+  NodoGrupo(:final id) => tr('el grupo «{x}»', {'x': s.grupo(id)?.nombre ?? ''}),
+  NodoSinGrupo() => tr('«Sin grupo»'),
+  _ => tr('el primer nivel de «{x}»', {'x': s.catalogo?.nombre ?? tr('catálogo')}),
 };
 
 int? grupoDestino(Nodo d) => d is NodoGrupo ? d.id : null;
@@ -113,7 +114,8 @@ int? grupoDestino(Nodo d) => d is NodoGrupo ? d.id : null;
 Nodo grupoDeFila(int? enGrupo) => enGrupo == null ? const NodoSinGrupo() : NodoGrupo(enGrupo);
 
 /// «a» delante del destino, con contracción: «al grupo «Fotos»», «a «Sin grupo»».
-String alDestino(String donde) => donde.startsWith('el ') ? 'al ${donde.substring(3)}' : 'a $donde';
+String alDestino(String donde) =>
+    enIngles ? 'to $donde' : (donde.startsWith('el ') ? 'al ${donde.substring(3)}' : 'a $donde');
 
 /// Suelta [o] en [destino]. Ordenar se hace sin preguntar; mover o copiar, tras confirmarlo.
 /// [cortado]: viene de pegar lo cortado (Ctrl+X), que solo se mueve.
@@ -150,36 +152,47 @@ Future<void> soltar(
     if (mismo && origen is NodoGrupo) {
       final ok = await confirmar(
         context,
-        'Mover grupo',
-        '¿Mover el grupo «${o.texto}» ${alDestino(donde)}?',
-        si: 'Mover',
+        tr('Mover grupo'),
+        tr('¿Mover el grupo «{texto}» {donde}?', {'texto': o.texto, 'donde': alDestino(donde)}),
+        si: tr('Mover'),
       );
       if (!ok) return;
-      await c.agrupar('Mover el grupo «${o.texto}»', () => c.moverGrupo(origen.id, grupoDestino(destino)));
+      await c.agrupar(
+        tr('Mover el grupo «{texto}»', {'texto': o.texto}),
+        () => c.moverGrupo(origen.id, grupoDestino(destino)),
+      );
     } else if (mismo && origen is NodoUnidad) {
       // Mover / Copiar / Cancelar, preguntado después de soltar.
       final otros = (o.sesion.grupos.where((g) => g.unidadesDirectas.contains(origen.id)).length > 1)
-          ? '\n\nEstá en varios grupos: al moverla quedará solo en este.'
+          ? tr('\n\nEstá en varios grupos: al moverla quedará solo en este.')
           : '';
       // Lo cortado (Ctrl+X) solo se mueve.
       final mover = cortado
-          ? (await confirmar(context, 'Mover unidad', '¿Mover «${o.texto}» ${alDestino(donde)}?$otros', si: 'Mover')
+          ? (await confirmar(
+                  context,
+                  tr('Mover unidad'),
+                  tr('¿Mover «{texto}» {donde}?{otros}', {'texto': o.texto, 'donde': alDestino(donde), 'otros': otros}),
+                  si: tr('Mover'),
+                )
                 ? true
                 : null)
           : await mostrarDialogo<bool>(
               context: context,
               builder: (d) => AlertDialog(
                 scrollable: true,
-                title: const Text('Mover o copiar unidad'),
+                title: Text(tr('Mover o copiar unidad')),
                 content: Text(
-                  '¿Qué quieres hacer con «${o.texto}» en $donde?\n\n'
-                  'Mover: la unidad pasa a ese grupo.\nCopiar: se crea una copia de la unidad en ese grupo '
-                  'y la original se queda donde está.$otros\n\nLos archivos de tus discos no se tocan.',
+                  tr(
+                    '¿Qué quieres hacer con «{texto}» en {donde}?\n\n'
+                    'Mover: la unidad pasa a ese grupo.\nCopiar: se crea una copia de la unidad en ese grupo '
+                    'y la original se queda donde está.{otros}\n\nLos archivos de tus discos no se tocan.',
+                    {'texto': o.texto, 'donde': donde, 'otros': otros},
+                  ),
                 ),
                 actions: [
-                  TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
-                  TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Copiar')),
-                  FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Mover')),
+                  TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
+                  TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Copiar'))),
+                  FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('Mover'))),
                 ],
               ),
             );
@@ -189,7 +202,7 @@ Future<void> soltar(
         return;
       }
       final hasta = destino;
-      await c.agrupar('Mover «${o.texto}»', () => c.moverUnidad(origen.id, grupoDestino(hasta)));
+      await c.agrupar(tr('Mover «{texto}»', {'texto': o.texto}), () => c.moverUnidad(origen.id, grupoDestino(hasta)));
     } else if (origen is NodoGrupo) {
       // Grupo a otro catálogo, con sus subgrupos y unidades.
       if (!context.mounted) return;
@@ -205,7 +218,13 @@ Future<void> soltar(
     if (context.mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('«${o.texto}» está ahora en $donde (sin guardar todavía).')));
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              tr('«{texto}» está ahora en {donde} (sin guardar todavía).', {'texto': o.texto, 'donde': donde}),
+            ),
+          ),
+        );
     }
   } catch (err) {
     if (context.mounted) await mostrarError(context, err);
@@ -250,25 +269,34 @@ Future<void> _copiarOMover(
   final carpeta = origen is NodoCarpeta ? origen.carpeta : null;
   final unidad = origen is NodoUnidad ? origen.id : carpeta!.unidad;
   final mismo = identical(o.sesion, s);
-  final que = carpeta == null ? '«${o.texto}»' : 'la carpeta «${o.texto}»';
-  final donde = mismo ? nombreDestino(s, destino) : '${nombreDestino(s, destino)} del catálogo «${dc.nombre}»';
+  final que = carpeta == null ? comillas(o.texto) : tr('la carpeta «{texto}»', {'texto': o.texto});
+  final donde = mismo
+      ? nombreDestino(s, destino)
+      : tr('{x} del catálogo «{nombre}»', {'x': nombreDestino(s, destino), 'nombre': dc.nombre});
   final r =
       decidido ??
       await mostrarDialogo<bool>(
         context: context,
         builder: (d) => AlertDialog(
           scrollable: true,
-          title: Text(mismo ? 'Copiar como unidad nueva' : 'Copiar o mover a otro catálogo'),
+          title: Text(mismo ? tr('Copiar como unidad nueva') : tr('Copiar o mover a otro catálogo')),
           content: Text(
-            '¿Qué quieres hacer con $que en $donde?'
-            '${carpeta == null ? '' : '\n\nLa carpeta, con todo su contenido, pasa a ser una unidad nueva.'}'
-            '\n\nLos archivos de tus discos no se tocan.',
+            tr(
+              '¿Qué quieres hacer con {que} en {donde}?'
+              '{x}'
+              '\n\nLos archivos de tus discos no se tocan.',
+              {
+                'que': que,
+                'donde': donde,
+                'x': carpeta == null ? '' : tr('\n\nLa carpeta, con todo su contenido, pasa a ser una unidad nueva.'),
+              },
+            ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+            TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
             if (!mismo || carpeta != null)
-              TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Mover (quitar de aquí)')),
-            FilledButton(onPressed: () => Navigator.pop(d, false), child: const Text('Copiar')),
+              TextButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('Mover (quitar de aquí)'))),
+            FilledButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Copiar'))),
           ],
         ),
       );
@@ -288,16 +316,16 @@ Future<void> _copiarOMover(
   final nombre = choque.nombre;
   if (choque.juntarCon != null) {
     final en = choque.juntarCon!;
-    final paso = '${mover ? 'Mover' : 'Copiar'} y juntar $que';
+    final paso = tr('{x} y juntar {que}', {'x': mover ? tr('Mover') : tr('Copiar'), 'que': que});
     ({int anadidos, int sustituidos, int iguales})? res;
     Future<void> juntarYQuitar() async {
       res = await e.enTarea(
-        'Juntando $que…',
+        tr('Juntando {que}…', {'que': que}),
         () => dc.agrupar(paso, () => c.juntarEn(dc, unidad, carpeta: carpeta?.id, en: en.id)),
       );
       if (mover) {
         await e.enTarea(
-          'Quitando $que…',
+          tr('Quitando {que}…', {'que': que}),
           () => c.agrupar(paso, () => carpeta == null ? c.eliminarUnidad(unidad) : c.eliminarEntrada(carpeta.id)),
         );
       }
@@ -310,15 +338,20 @@ Future<void> _copiarOMover(
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(content: Text('Juntado en «${en.nombre}»: ${resumenJuntar(res!)} (sin guardar todavía).')),
+        SnackBar(
+          content: Text(
+            tr('Juntado en «{nombre}»: {x} (sin guardar todavía).', {'nombre': en.nombre, 'x': resumenJuntar(res!)}),
+          ),
+        ),
       );
     return;
   }
   // En el mismo catálogo, copiar y quitar se deshacen de una vez.
-  final paso = '${mover ? 'Mover' : 'Copiar'} ${carpeta == null ? '«${o.texto}»' : 'la carpeta «${o.texto}»'}';
+  final paso =
+      '${mover ? tr('Mover') : tr('Copiar')} ${carpeta == null ? comillas(o.texto) : tr('la carpeta «{texto}»', {'texto': o.texto})}';
   Future<int> hacer() async {
     final nueva = await e.enTarea(
-      '${mover ? 'Moviendo' : 'Copiando'} $que…',
+      '${mover ? tr('Moviendo') : tr('Copiando')} $que…',
       () => dc.agrupar(
         paso,
         () => c.copiarA(dc, unidad, carpeta: carpeta?.id, grupo: grupoDestino(destino), nombre: nombre),
@@ -326,7 +359,7 @@ Future<void> _copiarOMover(
     );
     if (mover) {
       await e.enTarea(
-        'Quitando $que…',
+        tr('Quitando {que}…', {'que': que}),
         () => c.agrupar(paso, () => carpeta == null ? c.eliminarUnidad(unidad) : c.eliminarEntrada(carpeta.id)),
       );
     }
@@ -343,8 +376,16 @@ Future<void> _copiarOMover(
     ..showSnackBar(
       SnackBar(
         content: Text(
-          'Hecho: ${u == null ? que : '«${u.nombre}» con ${cuenta(u.archivos, 'archivo', 'archivos')}'} '
-          'en $donde (sin guardar todavía).',
+          tr(
+            'Hecho: {x} '
+            'en {donde} (sin guardar todavía).',
+            {
+              'x': u == null
+                  ? que
+                  : tr('«{nombre}» con {x}', {'nombre': u.nombre, 'x': cuenta(u.archivos, 'archivo', 'archivos')}),
+              'donde': donde,
+            },
+          ),
         ),
       ),
     );
@@ -370,18 +411,32 @@ Future<({String nombre, Unidad? juntarCon})?> nombreSinChoque(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
-      title: const Text('Ya hay una unidad con ese nombre'),
+      title: Text(tr('Ya hay una unidad con ese nombre')),
       content: Text(
-        'En $donde ya hay una unidad llamada «$nombre».'
-        '${existente == null ? '' : '\n\nJuntar con la existente: $explicacionJuntar'}',
+        tr(
+          'En {donde} ya hay una unidad llamada «{nombre}».'
+          '{x}',
+          {
+            'donde': donde,
+            'nombre': nombre,
+            'x': existente == null
+                ? ''
+                : tr('\n\nJuntar con la existente: {explicacionJuntar}', {'explicacionJuntar': explicacionJuntar}),
+          },
+        ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
         if (existente != null)
-          TextButton(onPressed: () => Navigator.pop(d, 'nombre'), child: Text('Cambiar el nombre a «$libre»')),
+          TextButton(
+            onPressed: () => Navigator.pop(d, 'nombre'),
+            child: Text(tr('Cambiar el nombre a «{libre}»', {'libre': libre})),
+          ),
         FilledButton(
           onPressed: () => Navigator.pop(d, existente != null ? 'juntar' : 'nombre'),
-          child: Text(existente != null ? 'Juntar con la existente' : 'Cambiar el nombre a «$libre»'),
+          child: Text(
+            existente != null ? tr('Juntar con la existente') : tr('Cambiar el nombre a «{libre}»', {'libre': libre}),
+          ),
         ),
       ],
     ),
@@ -400,21 +455,24 @@ Future<void> _copiarGrupo(BuildContext context, EstadoApp e, Arrastre o, SesionC
   final g = o.sesion.grupo((o.nodo as NodoGrupo).id);
   if (g == null) return;
   final dentro = grupoDestino(destino);
-  final donde = '${nombreDestino(s, destino)} del catálogo «${dc.nombre}»';
+  final donde = tr('{x} del catálogo «{nombre}»', {'x': nombreDestino(s, destino), 'nombre': dc.nombre});
   final unidades = o.sesion.unidadesDeGrupo(g.id, conSubgrupos: true).length;
   final mover = await mostrarDialogo<bool>(
     context: context,
     builder: (d) => AlertDialog(
       scrollable: true,
-      title: const Text('Copiar o mover a otro catálogo'),
+      title: Text(tr('Copiar o mover a otro catálogo')),
       content: Text(
-        '¿Qué quieres hacer con el grupo «${g.nombre}» (con sus subgrupos y '
-        '${cuenta(unidades, 'unidad', 'unidades')}) en $donde?\n\nLos archivos de tus discos no se tocan.',
+        tr(
+          '¿Qué quieres hacer con el grupo «{nombre}» (con sus subgrupos y '
+          '{x}) en {donde}?\n\nLos archivos de tus discos no se tocan.',
+          {'nombre': g.nombre, 'x': cuenta(unidades, 'unidad', 'unidades'), 'donde': donde},
+        ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
-        TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Mover (quitar de aquí)')),
-        FilledButton(onPressed: () => Navigator.pop(d, false), child: const Text('Copiar')),
+        TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
+        TextButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('Mover (quitar de aquí)'))),
+        FilledButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Copiar'))),
       ],
     ),
   );
@@ -432,16 +490,22 @@ Future<void> _copiarGrupo(BuildContext context, EstadoApp e, Arrastre o, SesionC
       context: context,
       builder: (d) => AlertDialog(
         scrollable: true,
-        title: const Text('Ya hay un grupo con ese nombre'),
+        title: Text(tr('Ya hay un grupo con ese nombre')),
         content: Text(
-          'En $donde ya hay un grupo llamado «${g.nombre}».\n\n'
-          'Juntar: lo de este grupo se añade al que ya existe (los subgrupos con el mismo nombre también se '
-          'juntan, y una unidad con un nombre que ya esté pasa a llamarse «Nombre (2)»).',
+          tr(
+            'En {donde} ya hay un grupo llamado «{nombre}».\n\n'
+            'Juntar: lo de este grupo se añade al que ya existe (los subgrupos con el mismo nombre también se '
+            'juntan, y una unidad con un nombre que ya esté pasa a llamarse «Nombre (2)»).',
+            {'donde': donde, 'nombre': g.nombre},
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
-          TextButton(onPressed: () => Navigator.pop(d, 'nombre'), child: Text('Cambiar el nombre a «$otro»')),
-          FilledButton(onPressed: () => Navigator.pop(d, 'juntar'), child: const Text('Juntar con el existente')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
+          TextButton(
+            onPressed: () => Navigator.pop(d, 'nombre'),
+            child: Text(tr('Cambiar el nombre a «{otro}»', {'otro': otro})),
+          ),
+          FilledButton(onPressed: () => Navigator.pop(d, 'juntar'), child: Text(tr('Juntar con el existente'))),
         ],
       ),
     );
@@ -450,16 +514,25 @@ Future<void> _copiarGrupo(BuildContext context, EstadoApp e, Arrastre o, SesionC
     if (!juntar) nombre = otro;
   }
   await e.enTarea(
-    '${mover ? 'Moviendo' : 'Copiando'} el grupo «${g.nombre}»…',
+    tr('{x} el grupo «{nombre}»…', {'x': mover ? tr('Moviendo') : tr('Copiando'), 'nombre': g.nombre}),
     () => copiarArbolDeGrupo(o.sesion, g, dc, dentro, juntar: juntar, nombre: nombre),
   );
   if (mover) {
-    await e.enTarea('Quitando el grupo «${g.nombre}»…', () => c.eliminarGrupo(g.id, conUnidades: true));
+    await e.enTarea(
+      tr('Quitando el grupo «{nombre}»…', {'nombre': g.nombre}),
+      () => c.eliminarGrupo(g.id, conUnidades: true),
+    );
   }
   e.recargarSesion(o.sesion, conservarCarpeta: true);
   e.recargarSesion(s);
   if (!context.mounted) return;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text('Hecho: el grupo «${g.nombre}» en $donde (sin guardar todavía).')));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          tr('Hecho: el grupo «{nombre}» en {donde} (sin guardar todavía).', {'nombre': g.nombre, 'donde': donde}),
+        ),
+      ),
+    );
 }

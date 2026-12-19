@@ -28,6 +28,7 @@ import 'menus.dart';
 import 'menu_columnas.dart';
 import 'borde_columna.dart';
 import 'catalogo_vista.dart' show anchoJusto;
+import '../idioma/idioma.dart';
 
 /// Una fila de la lista: un grupo o, con [copia], una de sus copias.
 class _Fila {
@@ -66,16 +67,20 @@ class _Col {
   final String? orden;
 }
 
-const _columnas = [
-  _Col('nombre', 'Nombre', 320, orden: 'nombre'),
-  _Col('tipo', 'Tipo', 170, orden: 'tipo'),
-  _Col('copias', 'Copias', 70, derecha: true, orden: 'copias'),
-  _Col('tamano', 'Tamaño', 120, derecha: true, orden: 'tamano'),
-  _Col('ahorro', 'Se liberaría', 110, derecha: true, orden: 'ahorro'),
-  _Col('unidad', 'Unidad', 150, orden: 'unidad'),
-  _Col('ubicacion', 'Ubicación', 380, orden: 'ubicacion'),
-  _Col('fecha', 'Fecha', 140, orden: 'fecha'),
-];
+final _columnasPorIdioma = PorIdioma<List<_Col>>(
+  () => [
+    _Col('nombre', tr('Nombre'), 320, orden: 'nombre'),
+    _Col('tipo', tr('Tipo'), 170, orden: 'tipo'),
+    _Col('copias', tr('Copias'), 70, derecha: true, orden: 'copias'),
+    _Col('tamano', tr('Tamaño'), 120, derecha: true, orden: 'tamano'),
+    _Col('ahorro', tr('Se liberaría'), 110, derecha: true, orden: 'ahorro'),
+    _Col('unidad', tr('Unidad'), 150, orden: 'unidad'),
+    _Col('ubicacion', tr('Ubicación'), 380, orden: 'ubicacion'),
+    _Col('fecha', tr('Fecha'), 140, orden: 'fecha'),
+  ],
+);
+
+List<_Col> get _columnas => _columnasPorIdioma.valor;
 const _altoFila = 30.0;
 const _compacto = VisualDensity(vertical: -4);
 
@@ -113,7 +118,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
   /// un número no válido = -1.
   static int? _bytes(String t, String unidad) {
     if (t.trim().isEmpty) return null;
-    final v = double.tryParse(t.trim().replaceAll(',', '.'));
+    final v = double.tryParse(enIngles ? t.trim().replaceAll(',', '') : t.trim().replaceAll(',', '.'));
     if (v == null || v < 0) return -1;
     const f = {'KB': 1000, 'MB': 1000 * 1000, 'GB': 1000 * 1000 * 1000};
     return (v * f[unidad]!).round();
@@ -130,23 +135,25 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
         (b.nombreYTamano ? Catalogo.dupNombreYTamano : 0) |
         (b.soloTamano ? Catalogo.dupSoloTamano : 0) |
         (b.carpetas ? Catalogo.dupCarpetas : 0);
-    if (que == 0) return _aviso('Elige qué duplicados buscar.');
+    if (que == 0) return _aviso(tr('Elige qué duplicados buscar.'));
     b.minimo = _minimo.text;
     b.minimoSoloTamano = _minimoSoloTamano.text;
     b.archivos = _archivos.text.trim();
     final minimo = _bytes(_minimo.text, b.unidadTamano);
     final minimoSoloTamano = _bytes(_minimoSoloTamano.text, 'MB');
-    if (minimo == -1 || minimoSoloTamano == -1) return _aviso('Escribe los tamaños con números (por ejemplo, 1,5).');
+    if (minimo == -1 || minimoSoloTamano == -1) {
+      return _aviso(tr('Escribe los tamaños con números (por ejemplo, 1,5).'));
+    }
     final unidades = b.soloAlgunasUnidades
         ? [
             for (final u in e.unidades)
               if (b.unidades.contains(u.id)) u.id,
           ]
         : <int>[];
-    if (b.soloAlgunasUnidades && unidades.isEmpty) return _aviso('Marca al menos una unidad, o elige «Todas».');
+    if (b.soloAlgunasUnidades && unidades.isEmpty) return _aviso(tr('Marca al menos una unidad, o elige «Todas».'));
     try {
       final r = await e.enTarea(
-        'Buscando duplicados…',
+        tr('Buscando duplicados…'),
         () => c.duplicados(
           que: que,
           tamanoMin: minimo,
@@ -192,7 +199,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     try {
       await irAEntrada(context, e, _entrada(x));
     } catch (err) {
-      if (mounted) await mostrarError(context, 'Esa copia ya no está en el catálogo.\n\n$err');
+      if (mounted) await mostrarError(context, tr('Esa copia ya no está en el catálogo.\n\n{err}', {'err': err}));
     }
   }
 
@@ -227,12 +234,12 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
       context: context,
       position: RelativeRect.fromRect(pos & const Size(1, 1), Offset.zero & caja.size),
       items: [
-        opcion(Icons.open_in_new, 'Mostrar en el catálogo', () => _mostrar(x), 'Intro'),
-        opcion(Icons.content_copy, 'Copiar ruta', () => _conEntrada(x, (en) async => copiarRuta(context, e, en))),
+        opcion(Icons.open_in_new, tr('Mostrar en el catálogo'), () => _mostrar(x), tr('Intro')),
+        opcion(Icons.content_copy, tr('Copiar ruta'), () => _conEntrada(x, (en) async => copiarRuta(context, e, en))),
         const PopupMenuDivider(height: 7),
         opcion(
           Icons.info_outline,
-          'Propiedades',
+          tr('Propiedades'),
           () => _conEntrada(x, (en) => mostrarPropiedadesEntrada(context, e, en)),
           'Alt+Intro',
         ),
@@ -255,7 +262,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
           return AlertDialog(
             scrollable: true,
             icon: const Icono(Icons.summarize_outlined),
-            title: const Text('Informe de duplicados'),
+            title: Text(tr('Informe de duplicados')),
             content: SizedBox(
               width: 560,
               child: Column(
@@ -263,23 +270,31 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Con las mismas opciones de la búsqueda: ${cuenta(r.encontrados, 'grupo', 'grupos')}'
-                    '${r.encontrados > r.grupos.length ? ' (todos, también los que no se ven en la lista)' : ''}.',
+                    tr(
+                      'Con las mismas opciones de la búsqueda: {x}'
+                      '{x2}.',
+                      {
+                        'x': cuenta(r.encontrados, 'grupo', 'grupos'),
+                        'x2': r.encontrados > r.grupos.length
+                            ? tr(' (todos, también los que no se ven en la lista)')
+                            : '',
+                      },
+                    ),
                   ),
                   const SizedBox(height: 16),
-                  Text('Formato', style: t.titleSmall),
+                  Text(tr('Formato'), style: t.titleSmall),
                   const SizedBox(height: 8),
                   FilaFormatos(formato: b.formatoInforme, alCambiar: (k) => ponerEstado(() => b.formatoInforme = k)),
                   const SizedBox(height: 16),
-                  Text('Cómo mostrarlo', style: t.titleSmall),
+                  Text(tr('Cómo mostrarlo'), style: t.titleSmall),
                   const SizedBox(height: 8),
                   SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(value: true, icon: Icono(Icons.account_tree_outlined), label: Text('En árbol')),
+                    segments: [
+                      ButtonSegment(value: true, icon: Icono(Icons.account_tree_outlined), label: Text(tr('En árbol'))),
                       ButtonSegment(
                         value: false,
                         icon: Icono(Icons.view_list_outlined),
-                        label: Text('Una fila por copia'),
+                        label: Text(tr('Una fila por copia')),
                       ),
                     ],
                     selected: {b.arbolInforme},
@@ -288,11 +303,13 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                   const SizedBox(height: 6),
                   Text(
                     b.formatoInforme == 'csv'
-                        ? 'En CSV siempre va una fila por copia, con los datos de su grupo en cada fila.'
+                        ? tr('En CSV siempre va una fila por copia, con los datos de su grupo en cada fila.')
                         : b.arbolInforme
-                        ? 'Cada grupo en negrita (nombre, copias, tamaño y espacio que se liberaría) y, debajo y con '
-                              'sangría, cada copia con su unidad, ruta y fecha.'
-                        : 'Una fila por copia con los datos de su grupo (cómoda para ordenar y filtrar en Excel).',
+                        ? tr(
+                            'Cada grupo en negrita (nombre, copias, tamaño y espacio que se liberaría) y, debajo y con '
+                            'sangría, cada copia con su unidad, ruta y fecha.',
+                          )
+                        : tr('Una fila por copia con los datos de su grupo (cómoda para ordenar y filtrar en Excel).'),
                     style: TextStyle(color: cs.onSurfaceVariant),
                   ),
                   const SizedBox(height: 8),
@@ -304,14 +321,14 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                         ..abrirInforme = v ?? true
                         ..guardar(),
                     ),
-                    title: const Text('Abrir el informe al terminar'),
+                    title: Text(tr('Abrir el informe al terminar')),
                   ),
                 ],
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
-              FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Crear informe…')),
+              TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Cancelar'))),
+              FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('Crear informe…'))),
             ],
           );
         },
@@ -319,11 +336,11 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     );
     if (crear != true || !mounted) return;
     final formato = b.formatoInforme;
-    final ruta = await elegirDestinoInforme(e, '${c.nombre} - Duplicados', formato);
+    final ruta = await elegirDestinoInforme(e, tr('{nombre} - Duplicados', {'nombre': c.nombre}), formato);
     if (ruta == null || !mounted) return;
     try {
       await e.enTarea(
-        'Creando el informe de duplicados…',
+        tr('Creando el informe de duplicados…'),
         () => c.informeDuplicados(
           formato,
           ruta,
@@ -684,12 +701,19 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
       ),
     );
     final ayuda = x != null
-        ? '${x.ruta}\nDoble clic para verlo en el catálogo.'
+        ? tr('{ruta}\nDoble clic para verlo en el catálogo.', {'ruta': x.ruta})
         : [
-            '${cuenta(g.copias.length, 'copia', 'copias')} de ${tamanoLegible(g.tamano)}: '
-                'se liberarían ${tamanoLegible(g.ahorro)} dejando una sola.',
+            tr(
+              '{x} de {tamano}: '
+              'se liberarían {ahorro} dejando una sola.',
+              {
+                'x': cuenta(g.copias.length, 'copia', 'copias'),
+                'tamano': tamanoLegible(g.tamano),
+                'ahorro': tamanoLegible(g.ahorro),
+              },
+            ),
             if (g.tipo == TipoDuplicado.tamano)
-              'Mismo tamaño pero distinto nombre: puede que no sean el mismo archivo; compruébalo.',
+              tr('Mismo tamaño pero distinto nombre: puede que no sean el mismo archivo; compruébalo.'),
           ].join('\n');
     fila = AyudaRaton(mensaje: ayuda, child: fila);
     return fila;
@@ -698,11 +722,13 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
   Widget _resultados(BuildContext context) {
     final r = b.resultado;
     if (r == null) {
-      return const Center(
-        child: Text('Elige qué buscar y pulsa «Buscar duplicados». Doble clic en una copia para verla en el catálogo.'),
+      return Center(
+        child: Text(
+          tr('Elige qué buscar y pulsa «Buscar duplicados». Doble clic en una copia para verla en el catálogo.'),
+        ),
       );
     }
-    if (r.grupos.isEmpty) return const Center(child: Text('No hay duplicados con estas opciones.'));
+    if (r.grupos.isEmpty) return Center(child: Text(tr('No hay duplicados con estas opciones.')));
     final filas = _filas();
     final columnas = _visibles;
     final anchoTotal = columnas.fold<double>(16, (s, c) => s + _ancho(c));
@@ -791,17 +817,17 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
         key: const ValueKey('opciones-duplicados'),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         children: [
-          Text('Qué buscar', style: t.titleSmall),
+          Text(tr('Qué buscar'), style: t.titleSmall),
           // Las explicaciones salen al pasar el ratón (n265: que todo quepa sin barra de desplazamiento).
           _casilla(
-            'Mismo nombre y tamaño',
-            'Sin distinguir mayúsculas ni tildes.',
+            tr('Mismo nombre y tamaño'),
+            tr('Sin distinguir mayúsculas ni tildes.'),
             b.nombreYTamano,
             (v) => b.nombreYTamano = v,
           ),
           _casilla(
-            'Solo mismo tamaño (archivos grandes)',
-            'Aunque se llamen distinto: compruébalos antes de borrar nada.',
+            tr('Solo mismo tamaño (archivos grandes)'),
+            tr('Aunque se llamen distinto: compruébalos antes de borrar nada.'),
             b.soloTamano,
             (v) => b.soloTamano = v,
           ),
@@ -810,7 +836,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
               padding: const EdgeInsets.only(left: 36, bottom: 4),
               child: Row(
                 children: [
-                  const Text('A partir de'),
+                  Text(tr('A partir de')),
                   const SizedBox(width: 8),
                   SizedBox(
                     width: 70,
@@ -827,16 +853,17 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
               ),
             ),
           _casilla(
-            'Carpetas duplicadas',
-            'Mismo nombre, número de archivos y tamaño total. Sus archivos no se repiten uno a uno.',
+            tr('Carpetas duplicadas'),
+            tr('Mismo nombre, número de archivos y tamaño total. Sus archivos no se repiten uno a uno.'),
             b.carpetas,
             (v) => b.carpetas = v,
           ),
           const SizedBox(height: 8),
           AyudaRaton(
-            mensaje:
-                'Solo se cuentan los archivos de este tamaño o más. Vacío = cualquiera.\n'
-                'Los archivos vacíos (0 bytes) no se cuentan nunca.',
+            mensaje: tr(
+              'Solo se cuentan los archivos de este tamaño o más. Vacío = cualquiera.\n'
+              'Los archivos vacíos (0 bytes) no se cuentan nunca.',
+            ),
             // En una fila si cabe; con el panel estrecho, el título encima.
             child: LayoutBuilder(
               builder: (context, caja) {
@@ -845,7 +872,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                     Expanded(
                       child: TextField(
                         controller: _minimo,
-                        decoration: const InputDecoration(hintText: 'Cualquiera', isDense: true),
+                        decoration: InputDecoration(hintText: tr('Cualquiera'), isDense: true),
                         keyboardType: TextInputType.number,
                         onSubmitted: (_) => _buscar(),
                       ),
@@ -859,7 +886,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                     ),
                   ],
                 );
-                final titulo = Text('Tamaño mínimo', style: t.titleSmall);
+                final titulo = Text(tr('Tamaño mínimo'), style: t.titleSmall);
                 if (caja.maxWidth < 280) {
                   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [titulo, campo]);
                 }
@@ -874,19 +901,24 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
             ),
           ),
           const SizedBox(height: 10),
-          Text('Qué archivos', style: t.titleSmall),
-          CampoArchivos(controlador: _archivos, alPulsarIntro: _buscar, ejemplo: '*.jpg *.png -*.tmp', compacto: true),
+          Text(tr('Qué archivos'), style: t.titleSmall),
+          CampoArchivos(
+            controlador: _archivos,
+            alPulsarIntro: _buscar,
+            ejemplo: tr('*.jpg *.png -*.tmp'),
+            compacto: true,
+          ),
           const SizedBox(height: 10),
-          Text('Dónde buscar', style: t.titleSmall),
+          Text(tr('Dónde buscar'), style: t.titleSmall),
           RadioGroup<bool>(
             groupValue: b.soloAlgunasUnidades,
             onChanged: (v) => setState(() => b.soloAlgunasUnidades = v ?? false),
-            child: const Wrap(
+            child: Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                _Opcion(valor: false, texto: 'En todas'),
+                _Opcion(valor: false, texto: tr('En todas')),
                 SizedBox(width: 12),
-                _Opcion(valor: true, texto: 'Solo en estas:'),
+                _Opcion(valor: true, texto: tr('Solo en estas:')),
               ],
             ),
           ),
@@ -895,9 +927,9 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
               children: [
                 TextButton(
                   onPressed: () => setState(() => b.unidades.addAll(unidades.map((u) => u.id))),
-                  child: const Text('Marcar todas'),
+                  child: Text(tr('Marcar todas')),
                 ),
-                TextButton(onPressed: () => setState(b.unidades.clear), child: const Text('Ninguna')),
+                TextButton(onPressed: () => setState(b.unidades.clear), child: Text(tr('Ninguna'))),
               ],
             ),
             ConstrainedBox(
@@ -909,7 +941,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: unidades.isEmpty
-                    ? const Padding(padding: EdgeInsets.all(12), child: Text('El catálogo no tiene unidades.'))
+                    ? Padding(padding: EdgeInsets.all(12), child: Text(tr('El catálogo no tiene unidades.')))
                     : ListView(
                         shrinkWrap: true,
                         children: [
@@ -932,18 +964,18 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text('Mostrar como máximo'),
+              Text(tr('Mostrar como máximo')),
               const SizedBox(width: 8),
               DropdownButton<int>(
                 value: b.limite,
                 isDense: true,
-                items: const [
+                items: [
                   DropdownMenuItem(value: 1000, child: Text('1.000')),
                   DropdownMenuItem(value: 5000, child: Text('5.000')),
                   DropdownMenuItem(value: 20000, child: Text('20.000')),
                   DropdownMenuItem(value: 100000, child: Text('100.000')),
                   // 0 = sin límite en el núcleo (n265: como en Buscar, verlos todos).
-                  DropdownMenuItem(value: 0, child: Text('Todos')),
+                  DropdownMenuItem(value: 0, child: Text(tr('Todos'))),
                 ],
                 onChanged: (v) => setState(() => b.limite = v ?? 5000),
               ),
@@ -957,7 +989,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(40)),
             onPressed: libre ? _buscar : null,
             icon: const Icono(Icons.find_replace),
-            label: const Text('Buscar duplicados'),
+            label: Text(tr('Buscar duplicados')),
           ),
           const SizedBox(height: 10),
         ],
@@ -969,29 +1001,36 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
             child: BarraAdaptable(
               principal: Text(
                 r == null
-                    ? 'Duplicados de ${e.catalogo?.nombre ?? 'el catálogo'}'
+                    ? tr('Duplicados de {x}', {'x': e.catalogo?.nombre ?? tr('el catálogo')})
                     : r.grupos.isEmpty
-                    ? 'Sin duplicados'
-                    : '${cuenta(r.grupos.length, 'grupo', 'grupos')} · '
-                          '${cuenta(r.copiasDeMas, 'copia de más', 'copias de más')} · '
-                          'se liberarían ${tamanoLegible(r.ahorroTotal)}',
+                    ? tr('Sin duplicados')
+                    : tr(
+                        '{x} · '
+                        '{x2} · '
+                        'se liberarían {ahorroTotal}',
+                        {
+                          'x': cuenta(r.grupos.length, 'grupo', 'grupos'),
+                          'x2': cuenta(r.copiasDeMas, 'copia de más', 'copias de más'),
+                          'ahorroTotal': tamanoLegible(r.ahorroTotal),
+                        },
+                      ),
                 style: t.titleMedium,
                 overflow: TextOverflow.ellipsis,
               ),
               acciones: [
                 if (r != null && r.grupos.isNotEmpty) ...[
-                  const Text('Ordenar por '),
+                  Text(tr('Ordenar por ')),
                   DropdownButton<String>(
                     value: b.orden,
-                    items: const [
-                      DropdownMenuItem(value: 'ahorro', child: Text('Espacio que se liberaría')),
-                      DropdownMenuItem(value: 'tamano', child: Text('Tamaño')),
-                      DropdownMenuItem(value: 'copias', child: Text('Número de copias')),
-                      DropdownMenuItem(value: 'nombre', child: Text('Nombre')),
-                      DropdownMenuItem(value: 'tipo', child: Text('Tipo')),
-                      DropdownMenuItem(value: 'unidad', child: Text('Unidad')),
-                      DropdownMenuItem(value: 'ubicacion', child: Text('Ubicación')),
-                      DropdownMenuItem(value: 'fecha', child: Text('Fecha')),
+                    items: [
+                      DropdownMenuItem(value: 'ahorro', child: Text(tr('Espacio que se liberaría'))),
+                      DropdownMenuItem(value: 'tamano', child: Text(tr('Tamaño'))),
+                      DropdownMenuItem(value: 'copias', child: Text(tr('Número de copias'))),
+                      DropdownMenuItem(value: 'nombre', child: Text(tr('Nombre'))),
+                      DropdownMenuItem(value: 'tipo', child: Text(tr('Tipo'))),
+                      DropdownMenuItem(value: 'unidad', child: Text(tr('Unidad'))),
+                      DropdownMenuItem(value: 'ubicacion', child: Text(tr('Ubicación'))),
+                      DropdownMenuItem(value: 'fecha', child: Text(tr('Fecha'))),
                     ],
                     onChanged: (v) => setState(() {
                       b.orden = v ?? 'ahorro';
@@ -1000,12 +1039,12 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                   ),
                   const SizedBox(width: 8),
                   IconButton(
-                    tooltip: 'Desplegar todo',
+                    tooltip: tr('Desplegar todo'),
                     icon: const Icono(Icons.unfold_more),
                     onPressed: () => setState(b.plegados.clear),
                   ),
                   IconButton(
-                    tooltip: 'Plegar todo',
+                    tooltip: tr('Plegar todo'),
                     icon: const Icono(Icons.unfold_less),
                     onPressed: () => setState(() {
                       b.plegados.addAll(r.grupos);
@@ -1025,11 +1064,14 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
               ocultable: r == null || r.encontrados <= r.grupos.length,
               principal: Text(
                 r == null
-                    ? 'Busca archivos y carpetas repetidos (solo los muestra: no borra nada).'
+                    ? tr('Busca archivos y carpetas repetidos (solo los muestra: no borra nada).')
                     : r.encontrados > r.grupos.length
-                    ? 'Se muestran los ${miles(r.grupos.length)} grupos que más espacio liberan de '
-                          '${miles(r.encontrados)}; el informe los incluye todos.'
-                    : 'Doble clic en una copia para verla en el catálogo.',
+                    ? tr(
+                        'Se muestran los {length} grupos que más espacio liberan de '
+                        '{encontrados}; el informe los incluye todos.',
+                        {'length': miles(r.grupos.length), 'encontrados': miles(r.encontrados)},
+                      )
+                    : tr('Doble clic en una copia para verla en el catálogo.'),
                 style: TextStyle(color: cs.onSurfaceVariant),
               ),
               acciones: [
@@ -1037,28 +1079,28 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                   style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                   onPressed: libre && r != null && r.grupos.isNotEmpty ? _crearInforme : null,
                   icon: const Icono(Icons.summarize_outlined),
-                  label: const Text('Crear informe…'),
+                  label: Text(tr('Crear informe…')),
                 ),
                 const SizedBox(width: 8),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                   onPressed: _limpiar,
                   icon: const Icono(Icons.clear_all),
-                  label: const Text('Limpiar'),
+                  label: Text(tr('Limpiar')),
                 ),
                 const SizedBox(width: 8),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
                   onPressed: e.verCatalogo,
                   icon: const Icono(Icons.close),
-                  label: const Text('Cerrar'),
+                  label: Text(tr('Cerrar')),
                 ),
                 const SizedBox(width: 8),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
                   onPressed: libre ? _buscar : null,
                   icon: const Icono(Icons.find_replace),
-                  label: const Text('Buscar duplicados'),
+                  label: Text(tr('Buscar duplicados')),
                 ),
               ],
             ),

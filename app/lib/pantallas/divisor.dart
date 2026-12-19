@@ -5,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
 import '../util/ayuda_raton.dart';
+import '../idioma/idioma.dart';
 
 /// Ayuda que sale al pasar el ratón por un separador.
-const ayudaDivisor = 'Arrastra para cambiar el tamaño';
+String get ayudaDivisor => tr('Arrastra para cambiar el tamaño');
 
 /// Separador que se arrastra con la flecha de doble punta para cambiar el tamaño de dos
 /// apartados: [horizontal] = entre columnas (↔); si no, entre filas (↕). El doble clic no hace nada
