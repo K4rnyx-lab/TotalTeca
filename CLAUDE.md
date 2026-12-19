@@ -431,4 +431,8 @@ Arreglos de la n265 (18-19/12/2026): barras de desplazamiento a la vista y menú
 exportar a CD Bank; doble clic en «Nombre» del árbol cuenta el margen derecho; rayas de columna y separadores se quedan
 el arrastre (EagerGestureRecognizer: no mueven la ventana); .cda también en pistas sin ext de CD de audio antiguos.
 Pruebas: final de docs/pruebas-portable.md («Portable n266»).
+Arreglos de la n266 (19/12/2026): aviso de reparar con «Deshacer» que se va solo (`persist: false`); Buscar: «Ver todos»
+solo en esa búsqueda (`_limiteUsado`) y «Ver solo los N primeros»; Duplicados ordena por todas las columnas
+(`ordenInverso`, copias ordenadas por Unidad/Ubicación/Fecha); `repair_mojibake` repite mientras quede «Ã»/«Â» + 0x80–0xBF
+(nombres leídos mal dos veces). Pruebas: final de docs/pruebas-portable.md («Portable n267»).
 

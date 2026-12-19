@@ -1364,3 +1364,7 @@ Todo lo de «Pedidos durante las pruebas de la n265» (puntos 1-11) y, además, 
 4. **Reparar nombres de una sola vez**: había nombres leídos mal dos veces y cada «Reparar» solo quitaba una capa (por
    eso salían en tandas). Ahora se reparan del todo en una pasada; los textos buenos que se parecen («Ä»») no se tocan.
    Reparar muchos marcados es también más rápido.
+
+### Portable n267 (19/12/2026): qué probar
+Los puntos 1-4 de «Pedidos durante las pruebas de la n266»: aviso de reparar que se va solo, «Ver solo los N primeros»
+en Buscar, Duplicados ordena por todas las columnas y «Reparar nombres» de una sola vez (p. ej. «DragÃƒÂ³n» → «Dragón»).
