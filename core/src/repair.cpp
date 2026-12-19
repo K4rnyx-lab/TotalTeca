@@ -175,14 +175,27 @@ std::string repair_once(const std::string& text, bool* guessed) {
     return r;
 }
 
-/// Queda la huella típica de otra capa mal leída: «Ã» o «Â» seguida de un carácter que en Windows-1252 es
-/// 0x80–0xBF (así se ven las tildes y la ñ leídas mal). Sin ella no se repite (un «Ä»» de verdad se queda).
+/// Queda la huella de otra capa mal leída: una secuencia que pasaría por UTF-8 y que en un nombre de verdad no
+/// sale nunca: «Ã»/«Â» delante (tildes y eñes), tres o cuatro letras seguidas («â—\u0081» = «◁») o un carácter de
+/// control invisible U+0080–U+009F («Ì\u0081» = tilde suelta de los nombres de Mac). Un «Ä»» de verdad no la tiene,
+/// así que se queda como está (n267: 132 nombres salían en una segunda tanda).
 bool queda_otra_capa(const std::string& text) {
     const auto cps = decodificar(text);
-    for (size_t i = 0; i + 1 < cps.size(); ++i) {
-        if (cps[i] != 0xC3 && cps[i] != 0xC2) continue;
-        const int b = byte_de(cps[i + 1]);
-        if (b == -1 || (b >= 0x80 && b <= 0xBF)) return true;
+    for (size_t i = 0; i < cps.size(); ++i) {
+        const int b = byte_de(cps[i]);
+        size_t n = 0;
+        if (b >= 0xC2 && b <= 0xDF) n = 2;
+        else if (b >= 0xE0 && b <= 0xEF) n = 3;
+        else if (b >= 0xF0 && b <= 0xF4) n = 4;
+        if (n == 0 || i + n > cps.size()) continue;
+        bool vale = true, control = false;
+        for (size_t k = 1; k < n; ++k) {
+            const int c = byte_de(cps[i + k]);
+            if (!continuacion(c)) { vale = false; break; }
+            if (c == -1 || (cps[i + k] >= 0x80 && cps[i + k] <= 0x9F)) control = true;
+        }
+        if (!vale) continue;
+        if (n >= 3 || control || cps[i] == 0xC3 || cps[i] == 0xC2) return true;
     }
     return false;
 }

@@ -1368,3 +1368,8 @@ Todo lo de «Pedidos durante las pruebas de la n265» (puntos 1-11) y, además, 
 ### Portable n267 (19/12/2026): qué probar
 Los puntos 1-4 de «Pedidos durante las pruebas de la n266»: aviso de reparar que se va solo, «Ver solo los N primeros»
 en Buscar, Duplicados ordena por todas las columnas y «Reparar nombres» de una sola vez (p. ej. «DragÃƒÂ³n» → «Dragón»).
+
+## Pedidos durante las pruebas de la n267
+1. **Reparar nombres: sin segunda tanda.** Quedaban 132 nombres leídos mal dos veces que no dejaban «Ã»/«Â» tras la
+   primera pasada: el «◁» (quedaba «â—□») y la «é» con la tilde aparte de los nombres de Mac (quedaba «Ì□»). Ahora se
+   repite la reparación también cuando queda un control invisible o una secuencia de 3-4 letras raras.
