@@ -30,14 +30,17 @@ String haceTiempo(DateTime desde, DateTime ahora) {
   final meses = mesesEntre(desde, ahora);
   if (meses == 0) {
     final dias = ahora.difference(desde).inDays;
-    if (dias <= 0) return 'hoy';
+    if (dias <= 0) return tr('hoy');
     return dias == 1 ? tr('hace 1 día') : tr('hace {dias} días', {'dias': dias});
   }
   if (meses < 12) return meses == 1 ? tr('hace 1 mes') : tr('hace {meses} meses', {'meses': meses});
   final anos = meses ~/ 12, resto = meses % 12;
   final a = anos == 1 ? tr('1 año') : tr('{anos} años', {'anos': anos});
-  if (resto == 0) return 'hace $a';
-  return tr('hace {a} y {x}', {'a': a, 'x': resto == 1 ? tr('1 mes') : '$resto meses'});
+  if (resto == 0) return tr('hace {a}', {'a': a});
+  return tr('hace {a} y {x}', {
+    'a': a,
+    'x': resto == 1 ? tr('1 mes') : tr('{meses} meses', {'meses': resto}),
+  });
 }
 
 /// Texto del aviso si la unidad lleva [meses] o más sin actualizar («Sin actualizar desde hace

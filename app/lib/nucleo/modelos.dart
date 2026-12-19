@@ -262,7 +262,7 @@ class Multimedia {
     2 => tr('Estéreo'),
     6 => '5.1',
     8 => '7.1',
-    _ => '$canales canales',
+    _ => tr('{n} canales', {'n': canales}),
   };
   String get frecuenciaLegible =>
       frecuencia <= 0 ? '' : '${decimal(frecuencia / 1000, frecuencia % 1000 == 0 ? 0 : 1)} kHz';

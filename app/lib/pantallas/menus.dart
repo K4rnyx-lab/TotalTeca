@@ -714,7 +714,7 @@ Future<(int?,)?> _elegirGrupo(
         contentPadding: EdgeInsets.only(left: 16.0 + nivel * 20, right: 16),
         leading: Icono(icono, size: 20),
         title: Text(texto),
-        trailing: id == actual ? Text('(ahora)') : null,
+        trailing: id == actual ? Text(tr('(ahora)')) : null,
         onTap: id == actual ? null : () => Navigator.pop(d, (id,)),
       );
       return AlertDialog(
@@ -984,7 +984,7 @@ Future<void> eliminarNodo(BuildContext context, EstadoApp e, Nodo n) async {
           ),
           const SizedBox(height: 8),
           for (final u in us.take(8)) Text('· ${u.nombre}', maxLines: 1, overflow: TextOverflow.ellipsis),
-          if (us.length > 8) Text('… y ${cuenta(us.length - 8, 'más', 'más')}'),
+          if (us.length > 8) Text(tr('… y {n} más', {'n': miles(us.length - 8)})),
         ],
       );
       if (ok != true || !context.mounted) return;

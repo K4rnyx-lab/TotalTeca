@@ -565,7 +565,8 @@ class _DialogoCambiosState extends State<_DialogoCambios> {
                     child: BotonExportarTabla(
                       estado: widget.estado,
                       titulo: tr('Exportar la lista'),
-                      nombreArchivo: 'Cambios al pasar a CD Bank - ${p.basenameWithoutExtension(widget.archivo)}',
+                      nombreArchivo:
+                          '${tr('Cambios al pasar a CD Bank')} - ${p.basenameWithoutExtension(widget.archivo)}',
                       tabla: _tabla,
                     ),
                   ),

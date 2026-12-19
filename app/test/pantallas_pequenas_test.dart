@@ -43,7 +43,7 @@ const _datosDePrueba = [
 ];
 
 final _palabrasCastellano = RegExp(
-  r'[áéíóúñ¿¡]|\b(de|del|la|las|los|el|en|con|para|que|una|sin|por|y|o|al|se|su|sus|lo|es|está|hay|no hay)\b',
+  r'[áéíóúñ¿¡]|\b(de|del|la|las|los|el|en|con|para|que|una|sin|por|y|o|al|se|su|sus|lo|es|está|hay|no hay|resultados?|grupos?|unidad|unidades|archivos?|carpetas?|copias|canales|meses|hoy|hace|unos|todos|buscar|guardar|cerrar|abrir|aceptar|cancelar|ahora)\b',
   // Solo en minúsculas: «Ctrl+Y», «Ctrl+O» no son palabras en castellano.
 );
 

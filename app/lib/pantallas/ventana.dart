@@ -271,7 +271,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     final l = u.lector!;
     final datos = [
       if (l.tipoDisco.isNotEmpty) l.tipoDisco,
-      if (l.capacidadEnBlanco > 0) 'unos ${tamanoLegible(l.capacidadEnBlanco)}',
+      if (l.capacidadEnBlanco > 0) tr('unos {x}', {'x': tamanoLegible(l.capacidadEnBlanco)}),
     ].join(', ');
     return Material(
       color: cs.tertiaryContainer,
@@ -458,7 +458,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         {
           'nombre': nombre,
           'first': estado.nombreConCatalogo(ya.first),
-          'x': ya.length > 1 ? ' y ${cuenta(ya.length - 1, 'unidad más', 'unidades más')}' : '',
+          'x': ya.length > 1 ? tr(' y {x}', {'x': cuenta(ya.length - 1, 'unidad más', 'unidades más')}) : '',
           'x2': ya.first.u.modificada.isNotEmpty
               ? tr(', leída el {modificada}', {'modificada': fechaIsoLegible(ya.first.u.modificada)})
               : '',

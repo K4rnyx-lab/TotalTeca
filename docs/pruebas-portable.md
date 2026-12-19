@@ -1437,3 +1437,12 @@ unidades, carpetas y archivos no se traducen, claro)
     inglés y el menú Inicio lleva «TotalTeca 2026 Manual» y «Readme».
 26. Desinstalar (botón derecho en TotalTeca 2026 del menú Inicio → Desinstalar): el mensaje del final sale en el idioma
     del instalador.
+
+## Pedidos durante las pruebas de la n269
+1. **Search y Duplicates: «resultados» y «grupos» en castellano** junto a «Show at most», y en Duplicates las cifras con
+   punto («5.000»). Ahora: «Show at most 1,000 results» y «Show at most 5,000 groups» (en castellano, como antes).
+   Buscando más textos sueltos de ese tipo salieron y se arreglaron también: «(ahora)» en la ventana de mover a un grupo
+   («(now)»), la antigüedad de las unidades («hoy», «hace 1 año», «3 meses» → «today», «1 year ago», «3 months»), los
+   canales de audio de más de 8 («10 channels»), «N copias» en Buscar («2 copies»), «unos 700 MB» del disco en blanco
+   («about 700 MB»), «y N unidades más» del aviso de unidad conectada, «… y N más» de la lista de eliminar y el nombre
+   del archivo al exportar la lista de cambios a CD Bank («Changes when exporting to CD Bank - …»).

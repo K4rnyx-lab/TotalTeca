@@ -744,7 +744,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                 ],
                 onChanged: (v) => _ponerLimite(v ?? 1000),
               ),
-              const Text(' resultados'),
+              Text(' ${tr('resultados')}'),
             ],
           ),
           const SizedBox(height: 12),
@@ -988,7 +988,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
             'copias',
             tr('Copias'),
             ancho: 80,
-            texto: (x) => nCopias(x) > 1 ? '${nCopias(x)} copias' : '',
+            texto: (x) => nCopias(x) > 1 ? tr('{n} copias', {'n': nCopias(x)}) : '',
             orden: (x) => nCopias(x),
             celda: (context, x) => nCopias(x) <= 1
                 ? const SizedBox()
@@ -998,7 +998,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(color: cs.tertiaryContainer, borderRadius: BorderRadius.circular(10)),
                       child: Text(
-                        '${nCopias(x)} copias',
+                        tr('{n} copias', {'n': nCopias(x)}),
                         style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer),
                       ),
                     ),
