@@ -256,7 +256,7 @@ std::string entries_json(sqlite3* db, const char* sql, int64_t a, int64_t b, boo
 
 extern "C" {
 
-const char* tt_version(void) { return "TotalTeca 2026 · 1.0.0 (20261207)"; }
+const char* tt_version(void) { return "TotalTeca 2026 · 1.1.0 (20261219)"; }
 
 void tt_set_language(int language) {
     totalteca::set_language(language == 1 ? totalteca::Idioma::Ingles : totalteca::Idioma::Castellano);

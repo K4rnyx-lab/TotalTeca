@@ -4,13 +4,13 @@
 ; seguridad en Documentos\TotalTeca\Copias de seguridad).
 ;
 ; Datos que pasa la compilación con /D:
-;   Version       versión del programa (p. ej. 1.0.0)
+;   Version       versión del programa (p. ej. 1.1.0)
 ;   Origen        carpeta con los archivos del programa
 ;   Salida        carpeta donde se deja el instalador
 ;   NombreSalida  nombre del instalador, sin «.exe»
 
 #ifndef Version
-  #define Version "1.0.0"
+  #define Version "1.1.0"
 #endif
 #ifndef Origen
   #define Origen "..\app\build\windows\x64\runner\Release"

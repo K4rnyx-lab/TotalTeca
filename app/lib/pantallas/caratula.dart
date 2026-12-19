@@ -60,7 +60,7 @@ Future<Uint8List> _descargar(String url) async {
   final cliente = HttpClient()..connectionTimeout = const Duration(seconds: 10);
   try {
     final pet = await cliente.getUrl(Uri.parse(url));
-    pet.headers.set(HttpHeaders.userAgentHeader, 'TotalTeca/1.0.0 (catalogador de discos)');
+    pet.headers.set(HttpHeaders.userAgentHeader, 'TotalTeca/1.1.0 (catalogador de discos)');
     final resp = await pet.close().timeout(const Duration(seconds: 60));
     if (resp.statusCode != 200) {
       throw HttpException(

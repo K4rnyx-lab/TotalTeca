@@ -146,7 +146,7 @@ Future<RespuestaMB> Function(Uri uri) peticionMB = _peticionRed;
 /// Tiempo mínimo entre dos peticiones: MusicBrainz admite una por segundo como mucho.
 Duration pausaMB = const Duration(milliseconds: 1100);
 
-const _agenteMB = 'TotalTeca/1.0.0 (catalogador de discos)';
+const _agenteMB = 'TotalTeca/1.1.0 (catalogador de discos)';
 
 /// Sin conexión, el servidor no se encuentra o tarda demasiado.
 String get sinConexionMB => tr(
