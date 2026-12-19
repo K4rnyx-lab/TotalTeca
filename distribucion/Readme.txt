@@ -88,8 +88,9 @@ from the list.
 - If Windows says "Windows protected your PC", click "More info" and
   then "Run anyway" (the program has no digital signature, which costs
   money).
-- The installer uses the language of Windows: Spanish on a Spanish
-  Windows and English on any other.
+- First the installer asks for its language (Spanish or English),
+  with the Windows language already selected. The program's own
+  language is chosen the first time you open it.
 - It can be installed in any folder or drive, for you only (without
   administrator permission) or for all users of the PC.
 - Boxes: Start menu shortcut (with the manual and the Readme), desktop

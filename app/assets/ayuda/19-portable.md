@@ -6,7 +6,7 @@ TotalTeca 2026 se puede usar de dos maneras, con los mismos programas y funcione
 
 1. Abre **TotalTeca 2026 1.1 - Instalador (Windows 64 bits).exe**.
 2. Si Windows dice **«Windows protegió su PC»**, pulsa **Más información** y luego **Ejecutar de todas formas**. Sale porque el programa no lleva firma digital (es de pago), no porque tenga nada malo.
-3. El instalador usa el idioma de Windows: castellano en un Windows en español y, en cualquier otro, inglés.
+3. Lo primero, el instalador pregunta su idioma (**Español** o **English**), con el de Windows ya marcado. Elige uno y pulsa **Aceptar**: todo el instalador sale en ese idioma y el menú Inicio lleva el manual y el Léeme de ese idioma. El idioma del programa se elige aparte, la primera vez que lo abras.
 4. Elige para quién se instala:
    - **Solo para mí (sin administrador)**: no pide permisos. Propone la carpeta **%LOCALAPPDATA%\Programs\TotalTeca 2026**.
    - **Para todos los usuarios**: Windows pide permiso de administrador. Propone **Archivos de programa\TotalTeca 2026**.

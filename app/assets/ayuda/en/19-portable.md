@@ -6,7 +6,7 @@ TotalTeca 2026 can be used in two ways, with the same programs and features: **i
 
 1. Open the installer, **TotalTeca 2026 1.1 - Instalador (Windows 64 bits).exe** (the file name is in Spanish, but the installer also speaks English).
 2. If Windows says **“Windows protected your PC”**, click **More info** and then **Run anyway**. It appears because the program has no digital signature (signatures cost money), not because anything is wrong with it.
-3. The installer uses the language of Windows: Spanish on a Spanish Windows and English on any other.
+3. First, the installer asks for its language (**Español** or **English**), with the Windows language already selected. Choose one and click **OK**: the whole installer appears in that language and the Start menu gets the manual and the Readme in that language. The program’s language is chosen separately, the first time you open it.
 4. Choose who it is installed for:
    - **Install for me only (no administrator)**: it doesn’t ask for permission. It suggests the folder **%LOCALAPPDATA%\Programs\TotalTeca 2026**.
    - **Install for all users**: Windows asks for administrator permission. It suggests **Program Files\TotalTeca 2026**.

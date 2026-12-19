@@ -68,8 +68,9 @@ SetupIconFile=..\app\windows\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\TotalTeca.exe
 UninstallDisplayName=TotalTeca 2026
 WizardStyle=modern
-; Idioma: el de Windows (castellano en un Windows en español; si no, inglés), sin preguntar.
-ShowLanguageDialog=no
+; Idioma: se pregunta al empezar (decidido por el usuario en la n269), con el de Windows ya marcado
+; (castellano en un Windows en español; si no, inglés).
+ShowLanguageDialog=yes
 LanguageDetectionMethod=uilanguage
 OutputDir={#Salida}
 OutputBaseFilename={#NombreSalida}

@@ -81,6 +81,9 @@ ellos. Eliminar algo del catálogo solo lo quita de la lista.
 - Si Windows dice «Windows protegió su PC», pulsa «Más información» y
   luego «Ejecutar de todas formas» (el programa no lleva firma
   digital, que es de pago).
+- Lo primero, el instalador pregunta su idioma (Español o English),
+  con el de Windows ya marcado. El idioma del programa se elige al
+  abrirlo la primera vez.
 - Se puede instalar en cualquier carpeta o unidad, solo para ti (sin
   permisos de administrador) o para todos los usuarios del PC.
 - Casillas: acceso en el menú Inicio (con el manual y el Léeme),

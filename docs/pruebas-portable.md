@@ -1432,9 +1432,9 @@ unidades, carpetas y archivos no se traducen, claro)
 **F. Instalador** (artefacto «…-Windows-x64-instalador»)
 24. Instálalo como siempre: con tu Windows en castellano sale en castellano, con «Manual de TotalTeca 2026» y «Léeme» en
     el menú Inicio. Si tenías la 1.0 instalada, la actualiza en la misma carpeta y conserva los ajustes (también el idioma).
-25. Instalador en inglés: desinstala, abre una ventana de comandos en la carpeta del instalador y escribe el nombre del
-    .exe seguido de **/LANG=en** (por ejemplo `"TotalTeca … instalador.exe" /LANG=en`). Todo el instalador sale en
-    inglés y el menú Inicio lleva «TotalTeca 2026 Manual» y «Readme».
+25. Instalador en inglés: desinstala y abre otra vez el instalador. Lo primero sale la ventanita del idioma (Español
+    marcado): elige **English** → OK. Todo el instalador sale en inglés y el menú Inicio lleva «TotalTeca 2026 Manual» y
+    «Readme». (En la n269 no preguntaba: había que abrirlo con /LANG=en desde una ventana de comandos.)
 26. Desinstalar (botón derecho en TotalTeca 2026 del menú Inicio → Desinstalar): el mensaje del final sale en el idioma
     del instalador.
 
@@ -1446,3 +1446,6 @@ unidades, carpetas y archivos no se traducen, claro)
    canales de audio de más de 8 («10 channels»), «N copias» en Buscar («2 copies»), «unos 700 MB» del disco en blanco
    («about 700 MB»), «y N unidades más» del aviso de unidad conectada, «… y N más» de la lista de eliminar y el nombre
    del archivo al exportar la lista de cambios a CD Bank («Changes when exporting to CD Bank - …»).
+2. **El instalador pregunta el idioma al empezar** (decidido por el usuario en la n269, en vez de abrirlo con /LANG=en):
+   ventanita con Español / English y el idioma de Windows ya marcado. La ayuda (Portable e instalador), el Léeme, el
+   Readme y las notas de la versión lo explican.

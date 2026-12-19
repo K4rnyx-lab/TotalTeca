@@ -23,7 +23,7 @@ Los dos llevan dentro todo lo que necesitan (también las bibliotecas de Visual 
 ## Novedades de la 1.1
 
 - **En inglés**: todo el programa, la ayuda y el manual. El idioma se elige al abrirlo la primera vez y se cambia en
-  Inicio; las fechas y los números siguen el idioma. El instalador sale en el idioma de Windows.
+  Inicio; las fechas y los números siguen el idioma. El instalador pregunta su idioma al empezar.
 - **Consulta rápida**: mira un catálogo (.tteca o .cba), un disco o un CD sin añadir nada a tus catálogos.
 - **Exportar a CD Bank**: guarda tus catálogos como archivos .cba.
 - **Películas**: datos y póster desde TMDb para DVD, Blu-ray, carpetas y archivos de vídeo.
@@ -67,6 +67,6 @@ TotalTeca.exe. Both include everything they need, the PDF manuals and the Readme
 > PC”. Click **More info** and then **Run anyway**.
 
 **New in 1.1:** English (program, help and manual; chosen on first start and changed on Home; dates and numbers follow
-the language; the installer follows the Windows language), Quick view, Export to CD Bank, movie details and posters from
+the language; the installer asks for its language), Quick view, Export to CD Bank, movie details and posters from
 TMDb, more MusicBrainz features, Windows-style file filters (“*.mp3”, “-*.tmp”), tree columns, “Repair garbled names”
 and natural name order.
