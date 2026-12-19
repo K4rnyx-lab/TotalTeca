@@ -435,4 +435,4 @@ Arreglos de la n266 (19/12/2026): aviso de reparar con «Deshacer» que se va so
 solo en esa búsqueda (`_limiteUsado`) y «Ver solo los N primeros»; Duplicados ordena por todas las columnas
 (`ordenInverso`, copias ordenadas por Unidad/Ubicación/Fecha); `repair_mojibake` repite mientras quede otra capa (`queda_otra_capa`: «Ã»/«Â» delante,
 secuencia de 3-4 bytes o control U+0080–U+009F; n267: «◁» y tildes sueltas de Mac). Pruebas: final de docs/pruebas-portable.md («Portable n267»).
-
+Pruebas de la portable cerradas con la n268 (19/12/2026, todo bien). Siguiente, según el plan: inglés dual (1.1).

@@ -1377,3 +1377,5 @@ en Buscar, Duplicados ordena por todas las columnas y «Reparar nombres» de una
 ### Portable n268 (19/12/2026): qué probar
 Reparar nombres desde el catálogo sin reparar: la primera tanda los repara todos (también «◁» y la «é» de los nombres
 de Mac) y, al abrirlo otra vez, sale «No hay nombres mal leídos» o casi nada.
+Resultado (19/12/2026): bien. Salen 1.854, se reparan 1.854 y no queda segunda tanda (los 132 eran de esos 1.854, que
+antes solo se reparaban a medias). Pruebas de la portable cerradas con la n268.
