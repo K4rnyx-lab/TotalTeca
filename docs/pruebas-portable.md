@@ -1379,3 +1379,61 @@ Reparar nombres desde el catálogo sin reparar: la primera tanda los repara todo
 de Mac) y, al abrirlo otra vez, sale «No hay nombres mal leídos» o casi nada.
 Resultado (19/12/2026): bien. Salen 1.854, se reparan 1.854 y no queda segunda tanda (los 132 eran de esos 1.854, que
 antes solo se reparaban a medias). Pruebas de la portable cerradas con la n268.
+
+## Portable 1.1 con inglés (19/12/2026): qué probar
+Primera portable de la versión 1.1.0, con todo el programa, la ayuda, el manual, el Léeme y el instalador en inglés
+(inglés de Estados Unidos). Los catálogos son los mismos en los dos idiomas: se pueden abrir y guardar en cualquiera.
+
+**A. Primer arranque y elegir el idioma**
+1. Descomprime la portable en una carpeta **nueva, lejos de las portables anteriores** (por ejemplo, el escritorio): si
+   está junto a otra carpeta TotalTeca*, hereda sus ajustes y no sale el primer arranque.
+2. Abre TotalTeca.exe: sale la ventana **«Idioma · Language»** con «Castellano» marcado (el idioma de tu Windows).
+3. Marca **English**: los textos de esa ventana pasan a inglés al momento. Pulsa **OK**: todo el programa sale en inglés
+   y, después, la visita guiada en inglés con el «Sample catalog» (míralo entero o pulsa Skip).
+4. Cierra y vuelve a abrir TotalTeca: sigue en inglés y ya no pregunta el idioma.
+5. En Inicio (Home), pulsa **Language: English** → marca Castellano → Aceptar: todo vuelve a castellano sin cerrar el
+   programa, también el árbol, los avisos de unidades y la barra de abajo. Vuelve a ponerlo en inglés.
+6. El mismo cambio desde el **menú del tema** (paleta de colores, arriba a la derecha) → «Language: English…».
+7. Con el programa en inglés, «Cancel» en esa ventana no cambia nada.
+
+**B. Fechas, números y nombres de archivo**
+8. En inglés, las fechas salen como **12/19/2026 3:20 PM** y los números con coma de miles y punto decimal
+   (**1,234.5 MB**, **12.5%**); en castellano, como siempre (19/12/2026 15:20, 1.234,5 MB, 12,5 %).
+9. Las carpetas que crea el programa siguen en castellano en los dos idiomas: «Copias de seguridad» y «ajustes».
+10. Crea un informe en inglés (Reports → File list → Excel): el nombre propuesto y el contenido (títulos, columnas,
+    «Total») salen en inglés. Repite con Word y HTML.
+
+**C. Recorrido por el programa en inglés** (busca palabras en castellano que se hayan escapado; los nombres de tus
+unidades, carpetas y archivos no se traducen, claro)
+11. Home: tarjetas, Quick view, recientes, unidades conectadas y sus avisos (conecta un pendrive y mete un CD).
+12. Catalog: barra de botones (pasa el ratón para ver la ayuda), árbol con columnas, «Sort», lista, ficha de abajo,
+    botón derecho en un catálogo, un grupo, una unidad, una carpeta y un archivo, Properties (Alt+Enter).
+13. Añadir una unidad (Add drive): todas las opciones de la ventana, la lectura y el resultado.
+14. Search (con filtros, *.mp3, búsquedas guardadas e historial), Duplicates, Statistics (gráficos y apartados) y
+    Loans (las tres pestañas, prestar y devolver).
+15. Quick view: leer un disco, consultar un .cba, «Save to a catalog…» y cerrar la sesión rápida.
+16. CD de audio con MusicBrainz y una carpeta de películas con TMDb (la ficha de TMDb sale en inglés).
+17. Exportar a CD Bank… (Inicio): la ventana, el resultado y «What changes when exporting to CD Bank».
+18. Mensajes de confirmación al eliminar algo, y Deshacer/Rehacer (los avisos de abajo, en inglés).
+19. Ventana pequeña: reduce la ventana a unos 800×600 y repasa Home, Catalog y Statistics: nada fuera de pantalla.
+
+**D. Ayuda, manual y Léeme**
+20. F1 en varias pantallas: abre el tema en inglés de esa pantalla; el índice, el buscador («drive», «loan») y las
+    capturas, en inglés.
+21. En la carpeta de la portable están los dos manuales, **«Manual de TotalTeca 2026.pdf»** y **«TotalTeca 2026
+    Manual.pdf»**, y los dos textos, **Léeme.txt** y **Readme.txt**: abre los de inglés y mira que se lean bien
+    (marcadores del PDF, capturas en inglés).
+
+**E. En castellano sigue todo igual**
+22. Vuelve a castellano y repasa por encima Inicio, Catálogo, Buscar e Informes: nada ha cambiado respecto a la n268.
+23. Un catálogo guardado en inglés se abre bien en castellano y al revés; los préstamos exportados a Excel en inglés se
+    importan también con el programa en castellano.
+
+**F. Instalador** (artefacto «…-Windows-x64-instalador»)
+24. Instálalo como siempre: con tu Windows en castellano sale en castellano, con «Manual de TotalTeca 2026» y «Léeme» en
+    el menú Inicio. Si tenías la 1.0 instalada, la actualiza en la misma carpeta y conserva los ajustes (también el idioma).
+25. Instalador en inglés: desinstala, abre una ventana de comandos en la carpeta del instalador y escribe el nombre del
+    .exe seguido de **/LANG=en** (por ejemplo `"TotalTeca … instalador.exe" /LANG=en`). Todo el instalador sale en
+    inglés y el menú Inicio lleva «TotalTeca 2026 Manual» y «Readme».
+26. Desinstalar (botón derecho en TotalTeca 2026 del menú Inicio → Desinstalar): el mensaje del final sale en el idioma
+    del instalador.
