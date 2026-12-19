@@ -1,5 +1,6 @@
 // TotalTeca 2026 – «Reparar nombres mal leídos»: ver repair.hpp.
 #include "totalteca/repair.hpp"
+#include "totalteca/idioma.hpp"
 
 #include <sqlite3.h>
 
@@ -264,7 +265,7 @@ std::vector<NameRepair> find_name_repairs(Catalog& cat, size_t limit) {
         Consulta q(db, "SELECT id,name,label FROM units ORDER BY name COLLATE TTNATURAL");
         while (q.fila()) {
             mirar("unidad", "Unidad", q.i(0), q.t(1), "");
-            mirar("etiqueta", "Etiqueta del volumen", q.i(0), q.t(2), q.t(1));
+            mirar("etiqueta", tr("Etiqueta del volumen"), q.i(0), q.t(2), q.t(1));
         }
     }
     // Primero se buscan (rápido) y luego se pone dónde está cada uno.
@@ -277,7 +278,7 @@ std::vector<NameRepair> find_name_repairs(Catalog& cat, size_t limit) {
         Consulta q(db, "SELECT a.id,a.alias,a.entry_id FROM aliases a");
         while (q.fila()) {
             const size_t antes = out.size();
-            mirar("alias", "Nombre alternativo", q.i(0), q.t(1), "");
+            mirar("alias", tr("Nombre alternativo"), q.i(0), q.t(1), "");
             if (out.size() > antes) out.back().where = cat.path_of(q.i(2));
         }
     }

@@ -31,14 +31,20 @@ String isoDe(DateTime d) => '${d.year}-${_dos(d.month)}-${_dos(d.day)}';
 /// Hoy, «aaaa-mm-dd» (hora de este equipo).
 String hoyIso() => isoDe(DateTime.now());
 
-/// «aaaa-mm-dd…» → «dd/mm/aaaa» (si no es una fecha, tal cual).
+/// «aaaa-mm-dd…» → «dd/mm/aaaa» («mm/dd/aaaa» en inglés; si no es una fecha, tal cual).
 String fechaCorta(String iso) => iso.length >= 10 && iso[4] == '-' && iso[7] == '-'
-    ? '${iso.substring(8, 10)}/${iso.substring(5, 7)}/${iso.substring(0, 4)}'
+    ? (enIngles
+          ? '${iso.substring(5, 7)}/${iso.substring(8, 10)}/${iso.substring(0, 4)}'
+          : '${iso.substring(8, 10)}/${iso.substring(5, 7)}/${iso.substring(0, 4)}')
     : iso;
+
+/// Cómo se escriben las fechas a mano, según el idioma.
+String get formatoFechaEscrita => enIngles ? 'mm/dd/yyyy' : 'dd/mm/aaaa';
 
 DateTime? _dia(String iso) => iso.length >= 10 ? DateTime.tryParse(iso.substring(0, 10)) : null;
 
-/// Lee «dd/mm/aaaa» (también «d/m/aa», con «-» o «.») o «aaaa-mm-dd». Devuelve «aaaa-mm-dd» o null.
+/// Lee «dd/mm/aaaa» («mm/dd/aaaa» en inglés; también «d/m/aa», con «-» o «.») o «aaaa-mm-dd».
+/// Devuelve «aaaa-mm-dd» o null.
 String? leerFecha(String texto) {
   final t = texto.trim();
   var m = RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})$').firstMatch(t);
@@ -50,8 +56,8 @@ String? leerFecha(String texto) {
   } else {
     m = RegExp(r'^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$').firstMatch(t);
     if (m == null) return null;
-    d = int.parse(m[1]!);
-    me = int.parse(m[2]!);
+    d = int.parse(m[enIngles ? 2 : 1]!);
+    me = int.parse(m[enIngles ? 1 : 2]!);
     a = int.parse(m[3]!);
     if (a < 100) a += 2000;
   }
@@ -302,7 +308,7 @@ class _CampoFecha extends StatelessWidget {
     onChanged: (_) => alCambiar?.call(),
     decoration: InputDecoration(
       labelText: etiqueta,
-      hintText: 'dd/mm/aaaa',
+      hintText: formatoFechaEscrita,
       suffixIcon: IconButton(
         tooltip: tr('Elegir en el calendario'),
         icon: const Icono(Icons.calendar_month_outlined),

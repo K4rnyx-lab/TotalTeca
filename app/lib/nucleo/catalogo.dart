@@ -232,6 +232,9 @@ class Catalogo {
   /// papeleras de Windows, carpetas ocultas de macOS en pendrives). Por defecto, no.
   static set incluirSistema(bool v) => _n.setIncludeSystem(v ? 1 : 0);
 
+  /// Idioma de los informes, avisos y errores que escribe el núcleo (0 = castellano, 1 = inglés).
+  static set idioma(Idioma i) => _n.setLanguage(i == Idioma.en ? 1 : 0);
+
   /// Cancela la lectura en curso: termina con «Lectura cancelada.» y el catálogo no cambia.
   static void cancelarLectura() => _n.cancelScan();
 
@@ -745,8 +748,12 @@ class Catalogo {
     _comprobarLibre();
     _ocupado = true;
     final addr = _ptr.address;
+    final idioma = idiomaActual;
     try {
-      return await Isolate.run(() => f(Nucleo.cargar(), Pointer<TTCatalog>.fromAddress(addr)));
+      return await Isolate.run(() {
+        idiomaActual = idioma; // los textos de la tarea, en el idioma del programa
+        return f(Nucleo.cargar(), Pointer<TTCatalog>.fromAddress(addr));
+      });
     } finally {
       _ocupado = false;
     }

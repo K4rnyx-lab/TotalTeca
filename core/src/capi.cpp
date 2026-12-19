@@ -32,6 +32,10 @@
 #include "totalteca/stats.hpp"
 #include "totalteca/scanner.hpp"
 #include "totalteca/text.hpp"
+#include "totalteca/idioma.hpp"
+
+using totalteca::tr;
+using totalteca::trf;
 #include "totalteca/undo.hpp"
 
 // Recuentos que obligan a recorrer todas las entradas (archivos y carpetas por unidad, totales del catálogo,
@@ -174,7 +178,7 @@ int guard_int(F&& f) {
 
 bool check(TTCatalog* c) {
     if (c && c->cat) return true;
-    g_error = "Catálogo no abierto.";
+    g_error = tr("Catálogo no abierto.");
     return false;
 }
 
@@ -244,7 +248,7 @@ std::string entries_json(sqlite3* db, const char* sql, int64_t a, int64_t b, boo
         out += (out.size() > 1 ? "," : "") + entry_json(e);
     }
     sqlite3_finalize(st);
-    if (single) throw std::runtime_error("No existe ese archivo o carpeta en el catálogo.");
+    if (single) throw std::runtime_error(tr("No existe ese archivo o carpeta en el catálogo."));
     return out + "]";
 }
 
@@ -253,6 +257,10 @@ std::string entries_json(sqlite3* db, const char* sql, int64_t a, int64_t b, boo
 extern "C" {
 
 const char* tt_version(void) { return "TotalTeca 2026 · 1.0.0 (20261207)"; }
+
+void tt_set_language(int language) {
+    totalteca::set_language(language == 1 ? totalteca::Idioma::Ingles : totalteca::Idioma::Castellano);
+}
 const char* tt_last_error(void) { return g_error.c_str(); }
 void tt_free(char* p) { std::free(p); }
 
@@ -319,7 +327,7 @@ int64_t tt_group_add(TTCatalog* c, const char* name, int64_t parent_id) {
     try {
         g_error.clear();
         std::string n = name ? name : "";
-        if (n.empty()) throw std::runtime_error("El grupo necesita un nombre.");
+        if (n.empty()) throw std::runtime_error(tr("El grupo necesita un nombre."));
         totalteca::Group g;
         g.name = n;
         if (parent_id > 0) g.parent_id = parent_id;
@@ -354,7 +362,7 @@ struct Sql {
     sqlite3_stmt* st = nullptr;
     Sql(sqlite3* d, const char* sql) : db(d) {
         if (sqlite3_prepare_v2(db, sql, -1, &st, nullptr) != SQLITE_OK)
-            throw std::runtime_error(std::string("Error de la base de datos: ") + sqlite3_errmsg(db));
+            throw std::runtime_error(std::string(tr("Error de la base de datos: ")) + sqlite3_errmsg(db));
     }
     ~Sql() { sqlite3_finalize(st); }
     Sql& i(int n, int64_t v) { sqlite3_bind_int64(st, n, v); return *this; }
@@ -362,7 +370,7 @@ struct Sql {
     bool row() {
         int r = sqlite3_step(st);
         if (r == SQLITE_ROW) return true;
-        if (r != SQLITE_DONE) throw std::runtime_error(std::string("Error de la base de datos: ") + sqlite3_errmsg(db));
+        if (r != SQLITE_DONE) throw std::runtime_error(std::string(tr("Error de la base de datos: ")) + sqlite3_errmsg(db));
         return false;
     }
     int64_t run() { row(); return sqlite3_changes(db); }
@@ -392,7 +400,7 @@ std::string clean_name(const char* name, const char* what) {
     std::string n = name ? name : "";
     while (!n.empty() && (n.back() == ' ' || n.back() == '\t')) n.pop_back();
     while (!n.empty() && (n.front() == ' ' || n.front() == '\t')) n.erase(n.begin());
-    if (n.empty()) throw std::runtime_error(std::string(what) + " necesita un nombre.");
+    if (n.empty()) throw std::runtime_error(std::string(what) + tr(" necesita un nombre."));
     return n;
 }
 
@@ -415,7 +423,7 @@ void delete_units(sqlite3* db, const std::vector<int64_t>& ids) {
             .i(1, id).run();
         // Las carpetas y archivos se borran en cascada (así deshacer guarda la unidad entera de una vez).
         if (Sql(db, "DELETE FROM units WHERE id=?").i(1, id).run() == 0)
-            throw std::runtime_error("La unidad no existe en el catálogo.");
+            throw std::runtime_error(tr("La unidad no existe en el catálogo."));
     }
 }
 
@@ -474,9 +482,9 @@ int tt_rename(TTCatalog* c, const char* kind, int64_t id, const char* name) {
             } else if (k == "unidad") {
                 n = Sql(db, "UPDATE units SET name=? WHERE id=?").t(1, clean_name(name, "La unidad")).i(2, id).run();
             } else if (k == "entrada") {
-                const std::string nn = clean_name(name, "El archivo o carpeta");
+                const std::string nn = clean_name(name, tr("El archivo o carpeta"));
                 if (nn.find_first_of("\\/") != std::string::npos)
-                    throw std::runtime_error("El nombre no puede llevar «\\» ni «/».");
+                    throw std::runtime_error(tr("El nombre no puede llevar «\\» ni «/»."));
                 Sql(db, "INSERT INTO entries_fts(entries_fts,rowid,name) SELECT 'delete',id,name FROM entries WHERE id=?")
                     .i(1, id).run();
                 // Una pista de CD de audio sigue siéndolo aunque se llame «01 - Título» (sin extensión en el nombre).
@@ -484,9 +492,9 @@ int tt_rename(TTCatalog* c, const char* kind, int64_t id, const char* name) {
                         .t(1, nn).t(2, totalteca::extension_of(nn)).i(3, id).run();
                 Sql(db, "INSERT INTO entries_fts(rowid,name) SELECT id,name FROM entries WHERE id=?").i(1, id).run();
             } else {
-                throw std::runtime_error("Tipo desconocido: " + k);
+                throw std::runtime_error(tr("Tipo desconocido: ") + k);
             }
-            if (n == 0) throw std::runtime_error("Ya no está en el catálogo.");
+            if (n == 0) throw std::runtime_error(tr("Ya no está en el catálogo."));
         });
     });
 }
@@ -519,7 +527,7 @@ int tt_set_comment(TTCatalog* c, int64_t entry_id, const char* comment) {
     return guard_int([&] {
         if (Sql(c->cat->handle(), "UPDATE entries SET comment=? WHERE id=?").t(1, comment ? comment : "").i(2, entry_id)
                 .run() == 0)
-            throw std::runtime_error("Ya no está en el catálogo.");
+            throw std::runtime_error(tr("Ya no está en el catálogo."));
     });
 }
 
@@ -529,7 +537,7 @@ int tt_set_media(TTCatalog* c, int64_t entry_id, const char* media) {
     return guard_int([&] {
         if (Sql(c->cat->handle(), "UPDATE entries SET media=? WHERE id=?").t(1, media ? media : "").i(2, entry_id)
                 .run() == 0)
-            throw std::runtime_error("Ya no está en el catálogo.");
+            throw std::runtime_error(tr("Ya no está en el catálogo."));
     });
 }
 
@@ -539,7 +547,7 @@ int tt_unit_set_barcode(TTCatalog* c, int64_t unit_id, const char* barcode) {
     return guard_int([&] {
         if (Sql(c->cat->handle(), "UPDATE units SET barcode=? WHERE id=?").t(1, barcode ? barcode : "").i(2, unit_id)
                 .run() == 0)
-            throw std::runtime_error("Ya no está en el catálogo.");
+            throw std::runtime_error(tr("Ya no está en el catálogo."));
     });
 }
 
@@ -587,7 +595,7 @@ int tt_delete_group(TTCatalog* c, int64_t group_id, int with_units) {
             if (with_units) delete_units(db, c->cat->units_in_group(group_id));
             // Los subgrupos se borran en cascada; las unidades que quedan pasan a «Sin grupo».
             if (Sql(db, "DELETE FROM groups WHERE id=?").i(1, group_id).run() == 0)
-                throw std::runtime_error("El grupo no existe en el catálogo.");
+                throw std::runtime_error(tr("El grupo no existe en el catálogo."));
         });
     });
 }
@@ -597,7 +605,7 @@ int tt_delete_entry(TTCatalog* c, int64_t entry_id) {
     return guard_int([&] {
         in_transaction(*c->cat, [&](sqlite3* db) {
             Sql q(db, "SELECT 1 FROM entries WHERE id=?");
-            if (!q.i(1, entry_id).row()) throw std::runtime_error("Ya no está en el catálogo.");
+            if (!q.i(1, entry_id).row()) throw std::runtime_error(tr("Ya no está en el catálogo."));
             c->cat->delete_entries(c->cat->subtree_ids(entry_id));
         });
     });
@@ -610,7 +618,7 @@ int64_t tt_copy_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t fo
         g_error.clear();
         using namespace totalteca;
         auto u = src->cat->unit(unit_id);
-        if (!u) throw std::runtime_error("La unidad no existe en el catálogo.");
+        if (!u) throw std::runtime_error(tr("La unidad no existe en el catálogo."));
         // Todo se lee antes de escribir: así también sirve para duplicar dentro del mismo catálogo.
         const auto entries = src->cat->unit_entries(unit_id);
         std::unordered_map<int64_t, const Entry*> by_id;
@@ -629,7 +637,7 @@ int64_t tt_copy_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t fo
         if (folder_id >= 0) {
             auto it = by_id.find(folder_id);
             if (it == by_id.end() || !it->second->is_dir)
-                throw std::runtime_error("La carpeta no está en esa unidad.");
+                throw std::runtime_error(tr("La carpeta no está en esa unidad."));
             top = folder_id;
             // Ruta de la carpeta dentro de la unidad, para «Carpeta leída».
             std::string rel;
@@ -672,7 +680,7 @@ int64_t tt_copy_unit(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t fo
         } else {
             for (auto& e : entries) chosen.push_back(&e);
         }
-        if (name && *name) nu.name = clean_name(name, "La unidad");
+        if (name && *name) nu.name = clean_name(name, tr("La unidad"));
 
         int64_t new_id = -1;
         in_transaction(*dst->cat, [&](sqlite3*) {
@@ -730,10 +738,10 @@ char* tt_merge_into(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t fol
     return guard([&] {
         using namespace totalteca;
         if (src == dst && folder_id < 0 && unit_id == into_unit)
-            throw std::runtime_error("No se puede juntar una unidad consigo misma.");
+            throw std::runtime_error(tr("No se puede juntar una unidad consigo misma."));
         auto into = dst->cat->unit(into_unit);
-        if (!into) throw std::runtime_error("La unidad de destino no existe.");
-        if (!src->cat->unit(unit_id)) throw std::runtime_error("La unidad no existe en el catálogo.");
+        if (!into) throw std::runtime_error(tr("La unidad de destino no existe."));
+        if (!src->cat->unit(unit_id)) throw std::runtime_error(tr("La unidad no existe en el catálogo."));
         // Todo se lee antes de escribir (también sirve dentro del mismo catálogo).
         const auto entries = src->cat->unit_entries(unit_id);
         const auto mine = dst->cat->unit_entries(into_unit);
@@ -744,21 +752,21 @@ char* tt_merge_into(TTCatalog* src, TTCatalog* dst, int64_t unit_id, int64_t fol
             else kids[-1].push_back(&e);
             if (e.id == folder_id && e.is_dir) hay_carpeta = true;
         }
-        if (!hay_carpeta) throw std::runtime_error("La carpeta no está en esa unidad.");
+        if (!hay_carpeta) throw std::runtime_error(tr("La carpeta no está en esa unidad."));
         if (src == dst && unit_id == into_unit && (folder_id < 0 || into_folder < 0))
-            throw std::runtime_error(folder_id < 0 ? "No se puede juntar una unidad dentro de sí misma."
-                                                   : "La carpeta ya está en esa unidad.");
+            throw std::runtime_error(folder_id < 0 ? tr("No se puede juntar una unidad dentro de sí misma.")
+                                                   : tr("La carpeta ya está en esa unidad."));
         if (into_folder >= 0) {
             const Entry* dest = nullptr;
             for (auto& e : mine)
                 if (e.id == into_folder) dest = &e;
-            if (!dest || !dest->is_dir) throw std::runtime_error("La carpeta de destino no está en esa unidad.");
+            if (!dest || !dest->is_dir) throw std::runtime_error(tr("La carpeta de destino no está en esa unidad."));
             // Dentro de la misma unidad, una carpeta no puede ir a parar dentro de sí misma.
             if (src == dst && unit_id == into_unit) {
                 std::unordered_map<int64_t, std::optional<int64_t>> padre;
                 for (auto& e : mine) padre[e.id] = e.parent_id;
                 for (std::optional<int64_t> x = into_folder; x; x = padre[*x])
-                    if (*x == folder_id) throw std::runtime_error("No se puede juntar una carpeta dentro de sí misma.");
+                    if (*x == folder_id) throw std::runtime_error(tr("No se puede juntar una carpeta dentro de sí misma."));
             }
         }
         // Lo que ya hay en el destino, por carpeta y nombre (sin distinguir mayúsculas, como Windows).
@@ -867,12 +875,12 @@ int tt_group_set_parent(TTCatalog* c, int64_t group_id, int64_t parent_id) {
                       "WITH RECURSIVE g(id) AS (SELECT ? UNION ALL SELECT groups.id FROM groups JOIN g ON "
                       "groups.parent_id=g.id) SELECT 1 FROM g WHERE id=?");
                 q.i(1, group_id).i(2, parent_id);
-                if (q.row()) throw std::runtime_error("Un grupo no puede ir dentro de sí mismo ni de sus subgrupos.");
+                if (q.row()) throw std::runtime_error(tr("Un grupo no puede ir dentro de sí mismo ni de sus subgrupos."));
             }
             Sql u(db, "UPDATE groups SET parent_id=?, modified=strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id=?");
             if (parent_id > 0) u.i(1, parent_id);
             else sqlite3_bind_null(u.st, 1);
-            if (u.i(2, group_id).run() == 0) throw std::runtime_error("El grupo no existe en el catálogo.");
+            if (u.i(2, group_id).run() == 0) throw std::runtime_error(tr("El grupo no existe en el catálogo."));
         });
     });
 }
@@ -906,7 +914,7 @@ int tt_set_order(TTCatalog* c, const char* kind, const char* ids) {
     MismasEntradas mismas(c);
     return guard_int([&] {
         const std::string k = kind ? kind : "";
-        if (k != "group" && k != "unit") throw std::runtime_error("Tipo desconocido.");
+        if (k != "group" && k != "unit") throw std::runtime_error(tr("Tipo desconocido."));
         const std::string sql = std::string("UPDATE ") + (k == "group" ? "groups" : "units") + " SET sort_order=? WHERE id=?";
         const std::string t = ids ? ids : "";
         in_transaction(*c->cat, [&](sqlite3* db) {
@@ -1227,7 +1235,7 @@ int64_t tt_add_audio_cd(TTCatalog* c, const char* name, int64_t group_id, const 
             if (linea.empty()) continue;
             char* fin = nullptr;
             const long long ms = std::strtoll(linea.c_str(), &fin, 10);
-            if (fin == linea.c_str() || *fin || ms < 0) throw std::runtime_error("Duración de pista no válida: " + linea);
+            if (fin == linea.c_str() || *fin || ms < 0) throw std::runtime_error(tr("Duración de pista no válida: ") + linea);
             // Como al leer el disco: sectores de 1/75 s, de 2352 bytes cada uno.
             totalteca::AudioTrack a;
             a.number = ++n;
@@ -1241,7 +1249,7 @@ int64_t tt_add_audio_cd(TTCatalog* c, const char* name, int64_t group_id, const 
             se.ext = "cda";
             s.entries.push_back(std::move(se));
         }
-        if (s.entries.empty()) throw std::runtime_error("El disco no tiene pistas.");
+        if (s.entries.empty()) throw std::runtime_error(tr("El disco no tiene pistas."));
         const std::string n_unidad = name && *name ? name : "CD de audio";
         auto id = totalteca::add_scan_as_unit(*c->cat, s, n_unidad,
                                               group_id > 0 ? std::optional<int64_t>(group_id) : std::nullopt);
@@ -1288,7 +1296,7 @@ totalteca::ReportFormat formato_informe(const char* format) {
 
 totalteca::DuplicateOptions opciones_duplicados(int what, int64_t min_size, int64_t size_only_min,
                                                 const char* unit_ids) {
-    if (!(what & 7)) throw std::runtime_error("Elige qué duplicados buscar.");
+    if (!(what & 7)) throw std::runtime_error(tr("Elige qué duplicados buscar."));
     totalteca::DuplicateOptions o;
     o.by_name_and_size = (what & 1) != 0;
     o.by_size_only = (what & 2) != 0;
@@ -1364,7 +1372,7 @@ int tt_report_duplicates(TTCatalog* c, int what, int64_t min_size, int64_t size_
         if (!o.unit_ids.empty()) {
             std::unordered_map<int64_t, std::string> unidades;
             for (auto& u : c->cat->units()) unidades[u.id] = u.name;
-            ro.scope = o.unit_ids.size() == 1 ? "Unidad: " : "Unidades: ";
+            ro.scope = o.unit_ids.size() == 1 ? tr("Unidad: ") : tr("Unidades: ");
             for (size_t i = 0; i < o.unit_ids.size(); ++i) ro.scope += (i ? ", " : "") + unidades[o.unit_ids[i]];
         }
         TextOptions txt;
@@ -1380,7 +1388,7 @@ int tt_report_selection(TTCatalog** cats, const char* names, int ncats, const ch
         std::string ns = names ? names : "";
         size_t pos = 0;
         for (int i = 0; i < ncats; ++i) {
-            if (!cats || !cats[i] || !cats[i]->cat) throw std::runtime_error("Catálogo no válido.");
+            if (!cats || !cats[i] || !cats[i]->cat) throw std::runtime_error(tr("Catálogo no válido."));
             size_t f = ns.find('\n', pos);
             std::string n = ns.substr(pos, f == std::string::npos ? std::string::npos : f - pos);
             pos = f == std::string::npos ? ns.size() : f + 1;
@@ -1393,11 +1401,11 @@ int tt_report_selection(TTCatalog** cats, const char* names, int ncats, const ch
             std::istringstream l(linea);
             SelectionItem it;
             if (l >> it.catalog >> it.kind >> it.id) {
-                if (it.catalog >= cs.size()) throw std::runtime_error("Selección no válida.");
+                if (it.catalog >= cs.size()) throw std::runtime_error(tr("Selección no válida."));
                 sel.push_back(it);
             }
         }
-        if (sel.empty()) throw std::runtime_error("No hay nada seleccionado para el informe.");
+        if (sel.empty()) throw std::runtime_error(tr("No hay nada seleccionado para el informe."));
         SelectionReportOptions o;
         o.tree = layout == 1 && std::string(format ? format : "") != "csv";
         o.filter = cats[0]->filtro;
@@ -1433,7 +1441,7 @@ int tt_report_ex(TTCatalog* c, const char* kind, const char* format, const char*
             if (lo.recursive && layout == 1 && fmt != "csv") lo.tree = true;
             else if (lo.recursive) lo.col_path = true;
             t = report_listing(*c->cat, lo, txt);
-        } else throw std::runtime_error("Tipo de informe desconocido: " + k);
+        } else throw std::runtime_error(tr("Tipo de informe desconocido: ") + k);
         save_report(t, formato_informe(format), out_path);
     });
 }
@@ -1455,10 +1463,10 @@ int tt_report_units(TTCatalog* c, const char* kind, const char* format, const ch
             o.only_units = only;
             t = report_units(*c->cat, o, txt);
         } else if (k == "espacio") t = report_space(*c->cat, txt, only);
-        else throw std::runtime_error("Tipo de informe desconocido: " + k);
+        else throw std::runtime_error(tr("Tipo de informe desconocido: ") + k);
         if (!only.empty()) {
             const auto total = c->cat->units().size();
-            t.subtitle += " · " + std::to_string(t.rows.size()) + " de " + std::to_string(total) + " unidades";
+            t.subtitle += " · " + trf("{0} de {1} unidades", {std::to_string(t.rows.size()), std::to_string(total)});
         }
         save_report(t, formato_informe(format), out_path);
     });
@@ -1480,7 +1488,7 @@ void parse_items(const char* items, std::vector<int64_t>& units, std::vector<int
         if (!(ls >> kind >> id)) continue;
         if (kind == "unit") units.push_back(id);
         else if (kind == "entry" || kind == "folder" || kind == "file") entries.push_back(id);
-        else throw std::runtime_error("Tipo desconocido: " + kind);
+        else throw std::runtime_error(tr("Tipo desconocido: ") + kind);
     }
 }
 }  // namespace
@@ -1568,7 +1576,7 @@ int tt_report_stats(TTCatalog* c, const char* format, const char* out_path) {
     if (!check(c)) return -1;
     return guard_int([&] {
         using namespace totalteca;
-        if (!out_path || !*out_path) throw std::runtime_error("Falta el archivo del informe.");
+        if (!out_path || !*out_path) throw std::runtime_error(tr("Falta el archivo del informe."));
         TextOptions txt;
         save_report(report_stats(detailed_stats(*c->cat, c->filtro), txt), formato_informe(format), out_path);
     });
@@ -1579,8 +1587,8 @@ int tt_report_stats_img(TTCatalog* c, const char* format, const char* out_path, 
     if (!check(c)) return -1;
     return guard_int([&] {
         using namespace totalteca;
-        if (!out_path || !*out_path) throw std::runtime_error("Falta el archivo del informe.");
-        if ((sections & kSecAll) == 0) throw std::runtime_error("No se ha elegido ningún apartado.");
+        if (!out_path || !*out_path) throw std::runtime_error(tr("Falta el archivo del informe."));
+        if ((sections & kSecAll) == 0) throw std::runtime_error(tr("No se ha elegido ningún apartado."));
         TextOptions txt;
         StatsReportOptions o;
         o.sections = sections & kSecAll;
@@ -1608,7 +1616,7 @@ int tt_report_stats_img(TTCatalog* c, const char* format, const char* out_path, 
 int tt_report_table(const char* spec, const char* format, const char* out_path) {
     return guard_int([&] {
         using namespace totalteca;
-        if (!out_path || !*out_path) throw std::runtime_error("Falta el archivo del informe.");
+        if (!out_path || !*out_path) throw std::runtime_error(tr("Falta el archivo del informe."));
         ReportTable t;
         std::istringstream lines(spec ? spec : "");
         std::string line;
@@ -1654,7 +1662,7 @@ int tt_report_table(const char* spec, const char* format, const char* out_path) 
                 t.images.push_back(std::move(im));
             }
         }
-        if (t.headers.empty()) throw std::runtime_error("La tabla no tiene columnas.");
+        if (t.headers.empty()) throw std::runtime_error(tr("La tabla no tiene columnas."));
         t.row_bold.resize(t.rows.size(), false);
         save_report(t, formato_informe(format), out_path);
     });
@@ -1664,8 +1672,8 @@ int tt_report_stats_ex(TTCatalog* c, const char* format, const char* out_path, u
     if (!check(c)) return -1;
     return guard_int([&] {
         using namespace totalteca;
-        if (!out_path || !*out_path) throw std::runtime_error("Falta el archivo del informe.");
-        if ((sections & kSecAll) == 0) throw std::runtime_error("No se ha elegido ningún apartado.");
+        if (!out_path || !*out_path) throw std::runtime_error(tr("Falta el archivo del informe."));
+        if ((sections & kSecAll) == 0) throw std::runtime_error(tr("No se ha elegido ningún apartado."));
         TextOptions txt;
         StatsReportOptions o;
         o.sections = sections & kSecAll;
@@ -1716,7 +1724,7 @@ int64_t tt_location_add(TTCatalog* c, const char* name, const char* description)
     if (!check(c)) return -1;
     try {
         g_error.clear();
-        return totalteca::add_location(*c->cat, {0, clean_name(name, "La ubicación"), opt_text(description)});
+        return totalteca::add_location(*c->cat, {0, clean_name(name, tr("La ubicación")), opt_text(description)});
     } catch (const std::exception& e) {
         g_error = e.what();
         return -1;
@@ -1726,7 +1734,7 @@ int64_t tt_location_add(TTCatalog* c, const char* name, const char* description)
 int tt_location_update(TTCatalog* c, int64_t id, const char* name, const char* description) {
     if (!check(c)) return -1;
     return guard_int([&] {
-        totalteca::update_location(*c->cat, {id, clean_name(name, "La ubicación"), opt_text(description)});
+        totalteca::update_location(*c->cat, {id, clean_name(name, tr("La ubicación")), opt_text(description)});
     });
 }
 
@@ -1766,7 +1774,7 @@ int64_t tt_borrower_add(TTCatalog* c, const char* name, const char* contact, con
     try {
         g_error.clear();
         return totalteca::add_borrower(*c->cat,
-                                       {0, clean_name(name, "La persona"), opt_text(contact), opt_text(notes)});
+                                       {0, clean_name(name, tr("La persona")), opt_text(contact), opt_text(notes)});
     } catch (const std::exception& e) {
         g_error = e.what();
         return -1;
@@ -1776,7 +1784,7 @@ int64_t tt_borrower_add(TTCatalog* c, const char* name, const char* contact, con
 int tt_borrower_update(TTCatalog* c, int64_t id, const char* name, const char* contact, const char* notes) {
     if (!check(c)) return -1;
     return guard_int([&] {
-        totalteca::update_borrower(*c->cat, {id, clean_name(name, "La persona"), opt_text(contact), opt_text(notes)});
+        totalteca::update_borrower(*c->cat, {id, clean_name(name, tr("La persona")), opt_text(contact), opt_text(notes)});
     });
 }
 
@@ -1827,7 +1835,7 @@ char* tt_loans(TTCatalog* c, int which, int64_t unit_id, const char* as_of) {
             case 1: v = overdue_loans(*c->cat, as_of && *as_of ? std::string(as_of) : today); break;
             case 2: v = unit_loan_history(*c->cat, unit_id); break;
             case 3: v = all_loans(*c->cat); break;
-            default: throw std::runtime_error("Consulta de préstamos desconocida.");
+            default: throw std::runtime_error(tr("Consulta de préstamos desconocida."));
         }
         std::string out = "[";
         for (auto& l : v) out += (out.size() > 1 ? "," : "") + loan_json(l, today);
@@ -1859,7 +1867,7 @@ char* tt_compare_unit(TTCatalog* c, const char* path, int64_t unit_id) {
     if (!check(c)) return nullptr;
     return guard([&] {
         auto u = c->cat->unit(unit_id);
-        if (!u) throw std::runtime_error("La unidad no existe en el catálogo.");
+        if (!u) throw std::runtime_error(tr("La unidad no existe en el catálogo."));
         auto s = escanear(path, only_options(u->only_paths.c_str()));
         auto r = totalteca::compare_with_catalog(*c->cat, unit_id, s);
         const size_t kMax = 100000;

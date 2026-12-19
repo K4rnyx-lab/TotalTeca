@@ -1,5 +1,6 @@
 // TotalTeca 2026 – estadísticas detalladas del catálogo.
 #include "totalteca/stats.hpp"
+#include "totalteca/idioma.hpp"
 
 #include <sqlite3.h>
 
@@ -22,13 +23,13 @@ struct Q {
     Q(sqlite3* d, const std::string& sql) : Q(d, sql.c_str()) {}
     Q(sqlite3* d, const char* sql) : db(d) {
         if (sqlite3_prepare_v2(db, sql, -1, &st, nullptr) != SQLITE_OK)
-            throw std::runtime_error(std::string("Error de la base de datos: ") + sqlite3_errmsg(db));
+            throw std::runtime_error(std::string(tr("Error de la base de datos: ")) + sqlite3_errmsg(db));
     }
     ~Q() { sqlite3_finalize(st); }
     bool row() {
         int r = sqlite3_step(st);
         if (r == SQLITE_ROW) return true;
-        if (r != SQLITE_DONE) throw std::runtime_error(std::string("Error de la base de datos: ") + sqlite3_errmsg(db));
+        if (r != SQLITE_DONE) throw std::runtime_error(std::string(tr("Error de la base de datos: ")) + sqlite3_errmsg(db));
         return false;
     }
     int64_t i(int n) { return sqlite3_column_int64(st, n); }
@@ -79,11 +80,11 @@ std::string media_label(int t, bool bluray) {
     switch (t) {
         case 1: return "CD";
         case 2: return "DVD";
-        case 3: return "Extraíble";
-        case 4: return "Disco duro";
-        case 5: return "Audio CD";
-        case 6: return "CD mixto";
-        default: return "Sin indicar";
+        case 3: return tr("Extraíble");
+        case 4: return tr("Disco duro");
+        case 5: return tr("Audio CD");
+        case 6: return tr("CD mixto");
+        default: return tr("Sin indicar");
     }
 }
 
@@ -109,13 +110,13 @@ const char* stats_category_key(StatsCategory c) {
 
 const char* stats_category_label(StatsCategory c) {
     switch (c) {
-        case StatsCategory::Video: return "Vídeo";
-        case StatsCategory::Audio: return "Audio";
-        case StatsCategory::Image: return "Imágenes";
-        case StatsCategory::Document: return "Documentos";
-        case StatsCategory::Archive: return "Comprimidos";
-        case StatsCategory::Program: return "Programas";
-        default: return "Otros";
+        case StatsCategory::Video: return tr("Vídeo");
+        case StatsCategory::Audio: return tr("Audio");
+        case StatsCategory::Image: return tr("Imágenes");
+        case StatsCategory::Document: return tr("Documentos");
+        case StatsCategory::Archive: return tr("Comprimidos");
+        case StatsCategory::Program: return tr("Programas");
+        default: return tr("Otros");
     }
 }
 
@@ -252,7 +253,7 @@ DetailedStats detailed_stats(Catalog& cat, const NameFilter& filtro) {
             s.groups_top.push_back(b);
         }
         StatsBucket sin;
-        sin.key = "Sin grupo";
+        sin.key = tr("Sin grupo");
         Q q(db, "SELECT id FROM units WHERE id NOT IN (SELECT unit_id FROM unit_groups)");
         while (q.row()) {
             auto it = unit_index.find(q.i(0));
@@ -315,12 +316,12 @@ std::string detailed_stats_json(const DetailedStats& s) {
 
 ReportTable report_stats(const DetailedStats& s, const TextOptions& txt, const StatsReportOptions& opt) {
     ReportTable t;
-    t.title = "Estadísticas del catálogo";
-    t.subtitle = "Generado el " + format_date(std::time(nullptr), txt.date_format) + " por TotalTeca 2026";
-    if (!s.filter.empty()) t.subtitle += " · Solo: " + s.filter;
-    t.headers = {"Apartado", "Unidades", "Archivos", "Tamaño", "% del tamaño", "% de archivos"};
+    t.title = tr("Estadísticas del catálogo");
+    t.subtitle = trf("Generado el {0} por TotalTeca 2026", {format_date(std::time(nullptr), txt.date_format)});
+    if (!s.filter.empty()) t.subtitle += tr(" · Solo: ") + s.filter;
+    t.headers = {tr("Apartado"), tr("Unidades"), tr("Archivos"), tr("Tamaño"), tr("% del tamaño"), tr("% de archivos")};
     t.right_align = {false, true, true, true, true, true};
-    t.bar_header = opt.by_files ? "Gráfico (archivos)" : "Gráfico (tamaño)";
+    t.bar_header = opt.by_files ? tr("Gráfico (archivos)") : tr("Gráfico (tamaño)");
     auto num = [&](int64_t n) { return group_thousands(n, txt.numbers); };
     auto size = [&](int64_t b) { return human_size(b, txt.size_base, txt.numbers); };
     auto pct = [&](int64_t part, int64_t total) {
@@ -372,12 +373,12 @@ ReportTable report_stats(const DetailedStats& s, const TextOptions& txt, const S
     };
 
     if (opt.sections & kSecTotals) {
-        t.rows.push_back({"Totales", "", "", "", "", ""});
+        t.rows.push_back({tr("Totales"), "", "", "", "", ""});
         t.row_levels.push_back(0);
         t.row_bold.push_back(true);
         t.row_bar.push_back(-1);
         image(kSecTotals);
-        plain({"Grupos: " + num(s.groups) + " · Carpetas: " + num(s.folders), num(s.units), num(s.files), size(s.bytes),
+        plain({tr("Grupos: ") + num(s.groups) + tr(" · Carpetas: ") + num(s.folders), num(s.units), num(s.files), size(s.bytes),
                "", ""});
     }
     if (opt.sections & kSecCategories) {
@@ -385,35 +386,35 @@ ReportTable report_stats(const DetailedStats& s, const TextOptions& txt, const S
         std::vector<std::pair<std::string, const StatsBucket*>> r;
         for (int k = 0; k < kStatsCategories && k < static_cast<int>(s.categories.size()); ++k)
             r.push_back({stats_category_label(static_cast<StatsCategory>(k)), &s.categories[k]});
-        section("Por tipo de archivo", r, false);
+        section(tr("Por tipo de archivo"), r, false);
     }
     if (opt.sections & kSecExtensions) {
         current = kSecExtensions;
         auto ext = sorted(s.extensions);
         if (ext.size() > 15) ext.resize(15);
         std::vector<std::pair<std::string, const StatsBucket*>> r;
-        for (auto& b : ext) r.push_back({b.key.empty() ? "(sin extensión)" : "." + b.key, &b});
-        section(opt.by_files ? "Extensiones con más archivos" : "Extensiones con más tamaño", r, false);
+        for (auto& b : ext) r.push_back({b.key.empty() ? tr("(sin extensión)") : "." + b.key, &b});
+        section(opt.by_files ? tr("Extensiones con más archivos") : tr("Extensiones con más tamaño"), r, false);
     }
     if (opt.sections & kSecMedia) {
         current = kSecMedia;
         auto v = sorted(s.media);
         std::vector<std::pair<std::string, const StatsBucket*>> r;
         for (auto& b : v) r.push_back({b.key, &b});
-        section("Por soporte", r, true);
+        section(tr("Por soporte"), r, true);
     }
     if (opt.sections & kSecGroups) {
         current = kSecGroups;
         auto v = sorted(s.groups_top);
         std::vector<std::pair<std::string, const StatsBucket*>> r;
         for (auto& b : v) r.push_back({b.key, &b});
-        section("Por grupo", r, true);
+        section(tr("Por grupo"), r, true);
     }
     if (opt.sections & kSecYears) {
         current = kSecYears;
         std::vector<std::pair<std::string, const StatsBucket*>> r;
-        for (auto& b : s.years) r.push_back({b.id == 0 ? "Sin fecha" : b.key, &b});
-        section("Por año de modificación", r, false);
+        for (auto& b : s.years) r.push_back({b.id == 0 ? tr("Sin fecha") : b.key, &b});
+        section(tr("Por año de modificación"), r, false);
     }
     if (opt.sections & kSecLargest) {
         current = kSecLargest;
@@ -422,10 +423,10 @@ ReportTable report_stats(const DetailedStats& s, const TextOptions& txt, const S
         for (auto& b : s.largest_units)
             r.push_back({b.key + " (" + media_label(static_cast<int>(b.units), b.bluray) + ")", &b});
         by_files = false;
-        section("Unidades más grandes", r, false);
+        section(tr("Unidades más grandes"), r, false);
     }
 
-    t.notes.push_back("Tamaños en unidades decimales (1 KB = 1000 bytes).");
+    t.notes.push_back(tr("Tamaños en unidades decimales (1 KB = 1000 bytes)."));
     return t;
 }
 

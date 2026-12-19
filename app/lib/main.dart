@@ -15,6 +15,7 @@ void main(List<String> args) {
   Catalogo.borrarRapidasViejas();
   final ajustes = Ajustes.cargar();
   idiomaActual = ajustes.idioma;
+  Catalogo.idioma = ajustes.idioma;
   final estado = EstadoApp(ajustes);
   runApp(TotalTecaApp(estado: estado, abrirAlEmpezar: args.isNotEmpty ? args.first : null));
 }

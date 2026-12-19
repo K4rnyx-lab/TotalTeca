@@ -89,7 +89,22 @@ Color? colorSoporte(BuildContext context, int t) {
 /// Categorías de la búsqueda (las de CD Bank, más juegos).
 const categorias = <String, List<String>>{
   /*tr*/ 'Música': ['mp3', 'flac', 'ogg', 'opus', 'wav', 'wma', 'm4a', 'aac', 'ape', 'mpc', 'wv', 'aiff', 'dsf', 'mid'],
-  /*tr*/ 'Imágenes': ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tif', 'tiff', 'webp', 'heic', 'psd', 'raw', 'cr2', 'nef', 'svg'],
+  /*tr*/ 'Imágenes': [
+    'jpg',
+    'jpeg',
+    'png',
+    'gif',
+    'bmp',
+    'tif',
+    'tiff',
+    'webp',
+    'heic',
+    'psd',
+    'raw',
+    'cr2',
+    'nef',
+    'svg',
+  ],
   /*tr*/ 'Vídeo': ['avi', 'mkv', 'mp4', 'm4v', 'mov', 'wmv', 'mpg', 'mpeg', 'm2ts', 'ts', 'vob', 'webm', 'flv', '3gp'],
   /*tr*/ 'Comprimidos': ['zip', 'rar', '7z', 'gz', 'tar', 'bz2', 'xz', 'cab', 'iso', 'img'],
   /*tr*/ 'Documentos': ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'rtf', 'epub', 'mobi'],

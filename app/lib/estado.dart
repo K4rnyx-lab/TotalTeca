@@ -1257,6 +1257,7 @@ class EstadoApp extends ChangeNotifier {
       ..idiomaPorElegir = false
       ..guardar();
     idiomaActual = i;
+    Catalogo.idioma = i;
     notifyListeners();
     // Todos los textos se vuelven a escribir, también los de las ventanas abiertas, sin perder nada de lo abierto.
     void marcar(Element e) {

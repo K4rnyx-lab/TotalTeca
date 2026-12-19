@@ -1,5 +1,6 @@
 // TotalTeca 2026 – exportar e importar préstamos y ubicaciones (ver loans_io.hpp).
 #include "totalteca/loans_io.hpp"
+#include "totalteca/idioma.hpp"
 
 #include <sqlite3.h>
 #include <zlib.h>
@@ -25,9 +26,10 @@ namespace fs = std::filesystem;
 
 namespace totalteca {
 
-const std::vector<std::string> kLoanColumns = {"Tipo",        "Unidad",      "Número de serie", "Ubicación",
-                                               "Persona",     "Contacto",    "Prestado el",     "Devolver el",
-                                               "Devuelto el", "Notas"};
+std::vector<std::string> loan_columns() {
+    return {tr("Tipo"),    tr("Unidad"),      tr("Número de serie"), tr("Ubicación"),   tr("Persona"),
+            tr("Contacto"), tr("Prestado el"), tr("Devolver el"),     tr("Devuelto el"), tr("Notas")};
+}
 
 namespace {
 
@@ -43,7 +45,7 @@ fs::path u8(const std::string& s) {
 
 std::string read_all(const std::string& path) {
     std::ifstream f(u8(path), std::ios::binary);
-    if (!f) throw std::runtime_error("No se puede abrir «" + path + "».");
+    if (!f) throw std::runtime_error(trf("No se puede abrir «{0}».", {path}));
     return std::string(std::istreambuf_iterator<char>(f), {});
 }
 
@@ -94,7 +96,7 @@ std::string ymd(int y, int m, int d) {
     return b;
 }
 
-// Acepta "aaaa-mm-dd", "dd/mm/aaaa" (también con «-» o «.» y día o mes de una cifra) y el
+// Acepta "aaaa-mm-dd", "dd/mm/aaaa" ("mm/dd/aaaa" con el programa en inglés; también con «-» o «.» y día o mes de una cifra) y el
 // número de serie de fecha de Excel. Devuelve "aaaa-mm-dd", "" si está vacío o nullopt si no vale.
 std::optional<std::string> parse_any_date(const std::string& raw) {
     std::string s = trim(raw);
@@ -107,6 +109,7 @@ std::optional<std::string> parse_any_date(const std::string& raw) {
     }
     if (std::sscanf(s.c_str(), "%d%c%d%c%d", &a, &x, &b, &z, &c) == 5 && x == z && (x == '/' || x == '-' || x == '.')) {
         if (c < 100) c += 2000;
+        if (in_english()) std::swap(a, b);
         if (valid_ymd(c, b, a)) return ymd(c, b, a);
         return std::nullopt;
     }
@@ -130,26 +133,27 @@ std::optional<std::string> parse_any_date(const std::string& raw) {
     return std::nullopt;
 }
 
-// "2026-12-07..." → "07/12/2026" (si no es una fecha, tal cual).
+// "2026-12-07..." → "07/12/2026" ("12/07/2026" en inglés; si no es una fecha, tal cual).
 std::string dmy(const std::string& iso) {
     if (iso.size() < 10 || iso[4] != '-' || iso[7] != '-') return iso;
+    if (in_english()) return iso.substr(5, 2) + "/" + iso.substr(8, 2) + "/" + iso.substr(0, 4);
     return iso.substr(8, 2) + "/" + iso.substr(5, 2) + "/" + iso.substr(0, 4);
 }
 
 // ---- ZIP (solo lectura, para .xlsx) -------------------------------------------
 
 uint32_t le32(const std::string& s, size_t o) {
-    if (o + 4 > s.size()) throw std::runtime_error("El archivo de Excel está dañado.");
+    if (o + 4 > s.size()) throw std::runtime_error(tr("El archivo de Excel está dañado."));
     return static_cast<unsigned char>(s[o]) | static_cast<unsigned char>(s[o + 1]) << 8 |
            static_cast<unsigned char>(s[o + 2]) << 16 | static_cast<uint32_t>(static_cast<unsigned char>(s[o + 3])) << 24;
 }
 uint16_t le16(const std::string& s, size_t o) {
-    if (o + 2 > s.size()) throw std::runtime_error("El archivo de Excel está dañado.");
+    if (o + 2 > s.size()) throw std::runtime_error(tr("El archivo de Excel está dañado."));
     return static_cast<uint16_t>(static_cast<unsigned char>(s[o]) | static_cast<unsigned char>(s[o + 1]) << 8);
 }
 
 std::map<std::string, std::string> unzip(const std::string& z) {
-    if (z.size() < 22) throw std::runtime_error("El archivo de Excel está dañado.");
+    if (z.size() < 22) throw std::runtime_error(tr("El archivo de Excel está dañado."));
     size_t eocd = std::string::npos;
     for (size_t i = z.size() - 22 + 1; i-- > 0 && z.size() - i < 70000;) {
         if (le32(z, i) == 0x06054b50) {
@@ -157,21 +161,21 @@ std::map<std::string, std::string> unzip(const std::string& z) {
             break;
         }
     }
-    if (eocd == std::string::npos) throw std::runtime_error("El archivo de Excel está dañado.");
+    if (eocd == std::string::npos) throw std::runtime_error(tr("El archivo de Excel está dañado."));
     const uint16_t count = le16(z, eocd + 10);
     size_t p = le32(z, eocd + 16);
     std::map<std::string, std::string> out;
     for (uint16_t k = 0; k < count; ++k) {
-        if (le32(z, p) != 0x02014b50) throw std::runtime_error("El archivo de Excel está dañado.");
+        if (le32(z, p) != 0x02014b50) throw std::runtime_error(tr("El archivo de Excel está dañado."));
         const uint16_t method = le16(z, p + 10);
         const uint32_t csize = le32(z, p + 20), usize = le32(z, p + 24);
         const uint16_t nlen = le16(z, p + 28), elen = le16(z, p + 30), clen = le16(z, p + 32);
         const uint32_t local = le32(z, p + 42);
         std::string name = z.substr(p + 46, nlen);
         p += 46 + nlen + elen + clen;
-        if (le32(z, local) != 0x04034b50) throw std::runtime_error("El archivo de Excel está dañado.");
+        if (le32(z, local) != 0x04034b50) throw std::runtime_error(tr("El archivo de Excel está dañado."));
         const size_t data = local + 30 + le16(z, local + 26) + le16(z, local + 28);
-        if (data + csize > z.size()) throw std::runtime_error("El archivo de Excel está dañado.");
+        if (data + csize > z.size()) throw std::runtime_error(tr("El archivo de Excel está dañado."));
         if (method == 0) {
             out[name] = z.substr(data, csize);
         } else if (method == 8) {
@@ -184,7 +188,7 @@ std::map<std::string, std::string> unzip(const std::string& z) {
             zs.avail_out = usize;
             int r = inflate(&zs, Z_FINISH);
             inflateEnd(&zs);
-            if (r != Z_STREAM_END) throw std::runtime_error("El archivo de Excel está dañado.");
+            if (r != Z_STREAM_END) throw std::runtime_error(tr("El archivo de Excel está dañado."));
             out[name] = res;
         }
     }
@@ -306,7 +310,7 @@ std::vector<std::vector<std::string>> read_xlsx(const std::string& bytes) {
         }
     }
     auto sh = files.find(sheet_path);
-    if (sh == files.end()) throw std::runtime_error("El archivo de Excel no tiene ninguna hoja.");
+    if (sh == files.end()) throw std::runtime_error(tr("El archivo de Excel no tiene ninguna hoja."));
     std::vector<std::string> shared;
     auto ss = files.find("xl/sharedStrings.xml");
     if (ss != files.end()) {
@@ -461,7 +465,7 @@ struct Q {
     sqlite3_stmt* s = nullptr;
     Q(sqlite3* db, const char* sql) {
         if (sqlite3_prepare_v2(db, sql, -1, &s, nullptr) != SQLITE_OK)
-            throw std::runtime_error(std::string("Error de la base de datos: ") + sqlite3_errmsg(db));
+            throw std::runtime_error(std::string(tr("Error de la base de datos: ")) + sqlite3_errmsg(db));
     }
     ~Q() { sqlite3_finalize(s); }
     Q& t(int i, const std::string& v) {
@@ -480,7 +484,7 @@ struct Q {
         int r = sqlite3_step(s);
         if (r == SQLITE_ROW) return true;
         if (r == SQLITE_DONE) return false;
-        throw std::runtime_error(std::string("Error de la base de datos: ") + sqlite3_errmsg(sqlite3_db_handle(s)));
+        throw std::runtime_error(std::string(tr("Error de la base de datos: ")) + sqlite3_errmsg(sqlite3_db_handle(s)));
     }
     std::string text(int i) {
         auto p = sqlite3_column_text(s, i);
@@ -495,7 +499,7 @@ void exec(sqlite3* db, const char* sql) {
     if (sqlite3_exec(db, sql, nullptr, nullptr, &err) != SQLITE_OK) {
         std::string m = err ? err : "error";
         sqlite3_free(err);
-        throw std::runtime_error("Error de la base de datos: " + m);
+        throw std::runtime_error(tr("Error de la base de datos: ") + m);
     }
 }
 
@@ -505,14 +509,14 @@ void exec(sqlite3* db, const char* sql) {
 
 void export_loans(Catalog& cat, const std::string& format, const std::string& path) {
     ReportTable t;
-    t.title = "Préstamos y ubicaciones";
-    t.subtitle = "Generado el " + format_date(std::time(nullptr), "dd/mm/aaaa") + " por TotalTeca 2026";
-    t.headers = kLoanColumns;
-    t.right_align.assign(kLoanColumns.size(), false);
+    t.title = tr("Préstamos y ubicaciones");
+    t.subtitle = trf("Generado el {0} por TotalTeca 2026", {format_date(std::time(nullptr), TextOptions{}.date_format)});
+    t.headers = loan_columns();
+    t.right_align.assign(t.headers.size(), false);
     auto row = [&] { return std::vector<std::string>(cN); };
     for (auto& l : locations(cat)) {
         auto r = row();
-        r[cTipo] = "Ubicación";
+        r[cTipo] = tr("Ubicación");
         r[cUbicacion] = l.name;
         r[cNotas] = l.description;
         t.rows.push_back(r);
@@ -533,7 +537,7 @@ void export_loans(Catalog& cat, const std::string& format, const std::string& pa
     std::sort(placed.begin(), placed.end(), [](const Unit& a, const Unit& b) { return natural_less(fold(a.name), fold(b.name)); });
     for (auto& u : placed) {
         auto r = row();
-        r[cTipo] = "Unidad";
+        r[cTipo] = tr("Unidad");
         r[cUnidad] = u.name;
         r[cSerie] = u.serial;
         r[cUbicacion] = u.location;
@@ -545,7 +549,7 @@ void export_loans(Catalog& cat, const std::string& format, const std::string& pa
     std::reverse(loans.begin(), loans.end());  // del más antiguo al más reciente
     for (auto& l : loans) {
         auto r = row();
-        r[cTipo] = "Préstamo";
+        r[cTipo] = tr("Préstamo");
         r[cUnidad] = l.unit_name;
         r[cSerie] = units.count(l.unit_id) ? units[l.unit_id].serial : "";
         r[cPersona] = l.borrower_name;
@@ -555,18 +559,18 @@ void export_loans(Catalog& cat, const std::string& format, const std::string& pa
         r[cNotas] = l.notes;
         t.rows.push_back(r);
     }
-    t.notes.push_back("Tipo: Ubicación, Persona, Unidad (su ubicación) o Préstamo. Fechas en dd/mm/aaaa. "
-                      "Se puede editar y volver a importar en TotalTeca.");
+    t.notes.push_back(tr("Tipo: Ubicación, Persona, Unidad (su ubicación) o Préstamo. Fechas en dd/mm/aaaa. "
+                         "Se puede editar y volver a importar en TotalTeca."));
     const std::string f = format;
     ReportFormat rf;
     if (f == "xlsx") rf = ReportFormat::Xlsx;
     else if (f == "csv") rf = ReportFormat::Csv;
-    else throw std::runtime_error("Formato no admitido: " + f + " (usa xlsx o csv).");
+    else throw std::runtime_error(trf("Formato no admitido: {0} (usa xlsx o csv).", {f}));
     std::string bytes = render_report(t, rf);
     std::ofstream o(u8(path), std::ios::binary | std::ios::trunc);
-    if (!o) throw std::runtime_error("No se pudo crear «" + path + "».");
+    if (!o) throw std::runtime_error(trf("No se pudo crear «{0}».", {path}));
     o << bytes;
-    if (!o) throw std::runtime_error("No se pudo escribir «" + path + "».");
+    if (!o) throw std::runtime_error(trf("No se pudo escribir «{0}».", {path}));
 }
 
 // ================================================================ Leer hojas
@@ -600,6 +604,22 @@ ImportResult import_loans(Catalog& cat, const std::vector<std::vector<std::strin
         {"devuelto el", cDevuelto},
         {"notas", cNotas},
         {"descripcion", cNotas},
+        // Títulos del archivo exportado con el programa en inglés.
+        {"type", cTipo},
+        {"drive", cUnidad},
+        {"unit", cUnidad},
+        {"serial number", cSerie},
+        {"serial", cSerie},
+        {"location", cUbicacion},
+        {"person", cPersona},
+        {"lent to", cPersona},
+        {"contact", cContacto},
+        {"lent on", cPrestado},
+        {"return on", cDevolver},
+        {"due on", cDevolver},
+        {"returned on", cDevuelto},
+        {"notes", cNotas},
+        {"description", cNotas},
     };
     int header = -1;
     int map[cN];
@@ -618,8 +638,8 @@ ImportResult import_loans(Catalog& cat, const std::vector<std::vector<std::strin
     }
     if (header < 0)
         throw std::runtime_error(
-            "No encuentro la fila de títulos (Tipo, Unidad, Ubicación, Persona…). "
-            "Usa un archivo exportado desde «Préstamos y ubicaciones».");
+            tr("No encuentro la fila de títulos (Tipo, Unidad, Ubicación, Persona…). "
+               "Usa un archivo exportado desde «Préstamos y ubicaciones»."));
 
     ImportResult res;
     auto note = [&](const std::string& kind, const std::string& action, const std::string& name,
@@ -656,18 +676,18 @@ ImportResult import_loans(Catalog& cat, const std::vector<std::vector<std::strin
                 if (apply) id = add_location(cat, Location{0, name, desc});
                 locs.emplace(fold(name), Loc{id, name, desc});
                 note("location", "add", name,
-                     explicit_row ? (desc.empty() ? "Ubicación nueva" : "Ubicación nueva: " + desc)
-                                  : "Ubicación nueva (la usa una unidad del archivo)",
+                     explicit_row ? (desc.empty() ? tr("Ubicación nueva") : tr("Ubicación nueva: ") + desc)
+                                  : tr("Ubicación nueva (la usa una unidad del archivo)"),
                      row);
                 return id;
             }
             if (explicit_row) {
                 if (!desc.empty() && desc != it->second.description) {
-                    note("location", "update", name, "Descripción: «" + it->second.description + "» → «" + desc + "»", row);
+                    note("location", "update", name, trf("Descripción: «{0}» → «{1}»", {it->second.description, desc}), row);
                     it->second.description = desc;
                     if (apply) update_location(cat, Location{it->second.id, it->second.name, desc});
                 } else {
-                    note("location", "same", name, "Ya está igual", row);
+                    note("location", "same", name, tr("Ya está igual"), row);
                 }
             }
             return it->second.id;
@@ -680,19 +700,19 @@ ImportResult import_loans(Catalog& cat, const std::vector<std::vector<std::strin
                 if (apply) id = add_borrower(cat, Borrower{0, name, contact, notes});
                 pers.emplace(fold(name), Per{id, name, contact, notes});
                 note("borrower", "add", name,
-                     explicit_row ? (contact.empty() ? "Persona nueva" : "Persona nueva: " + contact)
-                                  : "Persona nueva (sale en un préstamo del archivo)",
+                     explicit_row ? (contact.empty() ? tr("Persona nueva") : tr("Persona nueva: ") + contact)
+                                  : tr("Persona nueva (sale en un préstamo del archivo)"),
                      row);
                 return id;
             }
             if (explicit_row) {
                 Per& p = it->second;
                 std::string detail;
-                if (!contact.empty() && contact != p.contact) detail += "Contacto: «" + p.contact + "» → «" + contact + "»";
+                if (!contact.empty() && contact != p.contact) detail += trf("Contacto: «{0}» → «{1}»", {p.contact, contact});
                 if (!notes.empty() && notes != p.notes)
-                    detail += (detail.empty() ? "" : "; ") + std::string("Notas: «") + p.notes + "» → «" + notes + "»";
+                    detail += (detail.empty() ? "" : "; ") + trf("Notas: «{0}» → «{1}»", {p.notes, notes});
                 if (detail.empty()) {
-                    note("borrower", "same", name, "Ya está igual", row);
+                    note("borrower", "same", name, tr("Ya está igual"), row);
                 } else {
                     if (!contact.empty()) p.contact = contact;
                     if (!notes.empty()) p.notes = notes;
@@ -715,8 +735,8 @@ ImportResult import_loans(Catalog& cat, const std::vector<std::vector<std::strin
                 if (both.size() == 1) return both.front();
             }
             if (by_name.size() == 1) return by_name.front();
-            why = by_name.empty() ? "No hay ninguna unidad con ese nombre en el catálogo"
-                                  : "Hay varias unidades con ese nombre; pon su número de serie";
+            why = by_name.empty() ? tr("No hay ninguna unidad con ese nombre en el catálogo")
+                                  : tr("Hay varias unidades con ese nombre; pon su número de serie");
             return nullptr;
         };
 
@@ -731,6 +751,10 @@ ImportResult import_loans(Catalog& cat, const std::vector<std::vector<std::strin
                 auto get = [&](int c) { return map[c] >= 0 && static_cast<size_t>(map[c]) < r.size() ? trim(r[map[c]]) : std::string(); };
                 const int row = static_cast<int>(i) + 1;
                 std::string tipo = fold(get(cTipo));
+                if (tipo == "location") tipo = "ubicacion";
+                else if (tipo == "person") tipo = "persona";
+                else if (tipo == "drive" || tipo == "unit") tipo = "unidad";
+                else if (tipo == "loan") tipo = "prestamo";
                 const std::string unidad = get(cUnidad), serie = get(cSerie), ubic = get(cUbicacion),
                                   persona = get(cPersona), contacto = get(cContacto), prestado = get(cPrestado),
                                   devolver = get(cDevolver), devuelto = get(cDevuelto), notas = get(cNotas);
@@ -743,16 +767,16 @@ ImportResult import_loans(Catalog& cat, const std::vector<std::vector<std::strin
                 }
                 if (pass == 0) {
                     if (tipo == "ubicacion") {
-                        if (ubic.empty()) note("location", "skip", "", "Fila sin nombre de ubicación", row);
+                        if (ubic.empty()) note("location", "skip", "", tr("Fila sin nombre de ubicación"), row);
                         else ensure_location(ubic, notas, true, row);
                     } else if (tipo == "persona") {
-                        if (persona.empty()) note("borrower", "skip", "", "Fila sin nombre de persona", row);
+                        if (persona.empty()) note("borrower", "skip", "", tr("Fila sin nombre de persona"), row);
                         else ensure_person(persona, contacto, notas, true, row);
                     } else if (tipo != "unidad" && tipo != "prestamo" &&
                                (unidad + serie + ubic + persona + contacto + prestado + devolver + devuelto + notas).empty()) {
                         // Solo la primera columna (p. ej. la nota del final de la hoja): se ignora.
                     } else if (tipo != "unidad" && tipo != "prestamo") {
-                        note("", "skip", get(cTipo), "Tipo desconocido (usa Ubicación, Persona, Unidad o Préstamo)", row);
+                        note("", "skip", get(cTipo), tr("Tipo desconocido (usa Ubicación, Persona, Unidad o Préstamo)"), row);
                     }
                     continue;
                 }
@@ -760,20 +784,20 @@ ImportResult import_loans(Catalog& cat, const std::vector<std::vector<std::strin
                     std::string why;
                     Unit* u = unidad.empty() ? nullptr : find_unit(unidad, serie, why);
                     if (!u) {
-                        note("unit", "skip", unidad, unidad.empty() ? "Fila sin nombre de unidad" : why, row);
+                        note("unit", "skip", unidad, unidad.empty() ? tr("Fila sin nombre de unidad") : why, row);
                         continue;
                     }
                     if (fold(u->location) == fold(ubic) && (ubic.empty() || u->location_id)) {
-                        note("unit", "same", u->name, ubic.empty() ? "Sin ubicación" : "Ya está en «" + u->location + "»", row);
+                        note("unit", "same", u->name, ubic.empty() ? tr("Sin ubicación") : trf("Ya está en «{0}»", {u->location}), row);
                         continue;
                     }
                     std::optional<int64_t> loc;
                     if (!ubic.empty()) loc = ensure_location(ubic, "", false, 0);
                     note("unit", "update", u->name,
-                         ubic.empty()                          ? "Quitar la ubicación «" + u->location + "»"
-                         : u->location.empty()                 ? "Ubicación: «" + ubic + "»"
-                         : fold(u->location) == fold(ubic)     ? "Asociar a la ubicación «" + ubic + "»"
-                                                               : "Ubicación: «" + u->location + "» → «" + ubic + "»",
+                         ubic.empty()                          ? trf("Quitar la ubicación «{0}»", {u->location})
+                         : u->location.empty()                 ? trf("Ubicación: «{0}»", {ubic})
+                         : fold(u->location) == fold(ubic)     ? trf("Asociar a la ubicación «{0}»", {ubic})
+                                                               : trf("Ubicación: «{0}» → «{1}»", {u->location, ubic}),
                          row);
                     if (apply) set_unit_location(cat, u->id, loc);
                     u->location = ubic;
@@ -783,24 +807,24 @@ ImportResult import_loans(Catalog& cat, const std::vector<std::vector<std::strin
                     Unit* u = unidad.empty() ? nullptr : find_unit(unidad, serie, why);
                     const std::string name = unidad + (persona.empty() ? "" : " → " + persona);
                     if (!u) {
-                        note("loan", "skip", name, unidad.empty() ? "Fila sin nombre de unidad" : why, row);
+                        note("loan", "skip", name, unidad.empty() ? tr("Fila sin nombre de unidad") : why, row);
                         continue;
                     }
                     if (persona.empty()) {
-                        note("loan", "skip", name, "Falta la persona", row);
+                        note("loan", "skip", name, tr("Falta la persona"), row);
                         continue;
                     }
                     auto lent = parse_any_date(prestado), due = parse_any_date(devolver), ret = parse_any_date(devuelto);
                     if (!lent || lent->empty() || !due || !ret) {
                         note("loan", "skip", name,
-                             !lent || lent->empty() ? "Falta la fecha del préstamo o no es válida"
-                                                    : "Fecha no válida (usa dd/mm/aaaa)",
+                             !lent || lent->empty() ? tr("Falta la fecha del préstamo o no es válida")
+                                                    : tr("Fecha no válida (usa dd/mm/aaaa)"),
                              row);
                         continue;
                     }
                     std::string due_s = due->empty() ? add_days(*lent, 30) : *due;
                     if (due_s < *lent || (!ret->empty() && *ret < *lent)) {
-                        note("loan", "skip", name, "Las fechas no cuadran (devolución antes del préstamo)", row);
+                        note("loan", "skip", name, tr("Las fechas no cuadran (devolución antes del préstamo)"), row);
                         continue;
                     }
                     // ¿Ya está ese préstamo (misma unidad, persona y fecha)?
@@ -822,13 +846,13 @@ ImportResult import_loans(Catalog& cat, const std::vector<std::vector<std::strin
                     if (found) {
                         std::string detail;
                         bool ret_now = !ret->empty() && !f_returned;
-                        if (ret_now) detail = "Devuelto el " + dmy(*ret);
+                        if (ret_now) detail = trf("Devuelto el {0}", {dmy(*ret)});
                         bool due_changed = !due->empty() && *due != f_due;
                         bool notes_changed = !notas.empty() && notas != f_notes;
-                        if (due_changed) detail += (detail.empty() ? "" : "; ") + std::string("Devolver el ") + dmy(*due);
-                        if (notes_changed) detail += (detail.empty() ? "" : "; ") + std::string("Notas nuevas");
+                        if (due_changed) detail += (detail.empty() ? "" : "; ") + trf("Devolver el {0}", {dmy(*due)});
+                        if (notes_changed) detail += (detail.empty() ? "" : "; ") + std::string(tr("Notas nuevas"));
                         if (detail.empty()) {
-                            note("loan", "same", who, "Ya está igual", row);
+                            note("loan", "same", who, tr("Ya está igual"), row);
                             continue;
                         }
                         note("loan", "update", who, detail, row);
@@ -841,13 +865,13 @@ ImportResult import_loans(Catalog& cat, const std::vector<std::vector<std::strin
                         continue;
                     }
                     if (ret->empty() && lent_to.count(u->id)) {
-                        note("loan", "skip", who, "La unidad ya está prestada a " + lent_to[u->id], row);
+                        note("loan", "skip", who, trf("La unidad ya está prestada a {0}", {lent_to[u->id]}), row);
                         continue;
                     }
                     int64_t pid = ensure_person(persona, "", "", false, 0);
                     note("loan", "add", who,
-                         "Prestado el " + dmy(*lent) + (ret->empty() ? ", devolver el " + dmy(due_s)
-                                                                     : ", devuelto el " + dmy(*ret)),
+                         ret->empty() ? trf("Prestado el {0}, devolver el {1}", {dmy(*lent), dmy(due_s)})
+                                      : trf("Prestado el {0}, devuelto el {1}", {dmy(*lent), dmy(*ret)}),
                          row);
                     if (ret->empty()) lent_to[u->id] = persona;
                     if (apply) {

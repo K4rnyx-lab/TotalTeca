@@ -1,5 +1,6 @@
 // TotalTeca 2026 – filtro de archivos por nombre o extensión, como en Windows.
 #include "totalteca/patterns.hpp"
+#include "totalteca/idioma.hpp"
 
 #include <sqlite3.h>
 
@@ -152,7 +153,7 @@ std::string NameFilter::describe() const {
     std::string s;
     for (auto& p : include) s += (s.empty() ? "" : ", ") + p;
     if (!exclude.empty()) {
-        s += s.empty() ? "Excepto " : "; excepto ";
+        s += s.empty() ? tr("Excepto ") : tr("; excepto ");
         for (size_t i = 0; i < exclude.size(); ++i) s += (i ? ", " : "") + exclude[i];
     }
     return s;

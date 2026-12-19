@@ -1,5 +1,6 @@
 // TotalTeca 2026 – listados de ROMs (archivos DAT) y verificación de ROMs.
 #include "totalteca/romdat.hpp"
+#include "totalteca/idioma.hpp"
 
 #include <algorithm>
 #include <cstdlib>

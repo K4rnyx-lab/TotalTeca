@@ -5,6 +5,8 @@
 #include <string>
 #include <string_view>
 
+#include "totalteca/idioma.hpp"
+
 namespace totalteca {
 
 // Convierte texto Windows-1252 (el que usa CD Bank) a UTF-8.
@@ -18,8 +20,9 @@ std::string extension_of(const std::string& name);
 enum class SizeBase { Decimal, Binary };  // 1 KB = 1000 B (como el fabricante) o 1024 B (como Windows)
 
 struct NumberFormat {
-    char decimal_sep = ',';
-    char thousands_sep = '.';
+    // Según el idioma: 1.234,5 en castellano y 1,234.5 en inglés.
+    char decimal_sep = in_english() ? '.' : ',';
+    char thousands_sep = in_english() ? ',' : '.';
 };
 
 // "1,09 TB", "57,6 GB", "512 B"...

@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "totalteca/cdbank.hpp"
+#include "totalteca/idioma.hpp"
 #include "totalteca/ruta.hpp"
 #include "totalteca/text.hpp"
 
@@ -110,7 +111,7 @@ public:
     using Lugar = std::function<std::pair<std::string, std::string>()>;
 
     void row(const std::vector<Val>& vals, const Lugar& lugar = {}) {
-        if (vals.size() != fields_.size()) throw std::logic_error("CD Bank: fila con campos de más o de menos.");
+        if (vals.size() != fields_.size()) throw std::logic_error(tr("CD Bank: fila con campos de más o de menos."));
         lugar_ = &lugar;
         for (size_t i = 0; i < fields_.size(); ++i) {
             campo_ = fields_[i].name;
@@ -143,15 +144,20 @@ private:
                 if (lugar_ && *lugar_) std::tie(c.where, c.what) = (*lugar_)();
                 const std::string campo = campo_ ? campo_ : "";
                 if (campo == "Descript" || campo == "Comment")
-                    c.what = c.what == "Unidad"     ? "Notas de la unidad"
-                             : c.what == "Grupo"    ? "Comentario del grupo"
-                             : c.what == "Préstamo" ? "Notas del préstamo"
-                                                    : "Notas";
-                else if (campo == "Volume_Label") c.what = "Etiqueta del volumen";
-                else if (campo == "Value_Str") c.what = "Nombre alternativo";
-                else if (campo == "Specimen_Code") c.what = "Ejemplar";
-                else if (campo == "Barcode") c.what = "Código de barras";
-                else if (campo == "Code") c.what = "Código";
+                    c.what = c.what == "Unidad"     ? tr("Notas de la unidad")
+                             : c.what == "Grupo"    ? tr("Comentario del grupo")
+                             : c.what == "Préstamo" ? tr("Notas del préstamo")
+                                                    : tr("Notas");
+                else if (campo == "Volume_Label") c.what = tr("Etiqueta del volumen");
+                else if (campo == "Value_Str") c.what = tr("Nombre alternativo");
+                else if (campo == "Specimen_Code") c.what = tr("Ejemplar");
+                else if (campo == "Barcode") c.what = tr("Código de barras");
+                else if (campo == "Code") c.what = tr("Código");
+                else {
+                    // «Unidad», «Carpeta», «Archivo»… (vienen sin traducir para poder compararlos arriba).
+                    const std::string que = tr(c.what.c_str());
+                    c.what = que;
+                }
                 c.original = utf8;
                 c.result = cp1252_to_utf8(s) + (cut ? "…" : "");
                 rep_.changes.push_back(std::move(c));
@@ -294,7 +300,7 @@ void write_archive(const std::string& path, const std::vector<std::pair<std::str
     std::string tmp = path + ".tmp";
     {
         std::ofstream out(ruta_utf8(tmp), std::ios::binary | std::ios::trunc);
-        if (!out) throw std::runtime_error("No se puede crear " + path);
+        if (!out) throw std::runtime_error(tr("No se puede crear ") + path);
         z_stream zs{};
         if (deflateInit(&zs, Z_DEFAULT_COMPRESSION) != Z_OK) throw std::runtime_error("zlib");
         unsigned char buf[1 << 16];
@@ -312,7 +318,7 @@ void write_archive(const std::string& path, const std::vector<std::pair<std::str
         feed(raw, parts.empty());
         for (size_t i = 0; i < parts.size(); ++i) feed(parts[i].second, i + 1 == parts.size());
         deflateEnd(&zs);
-        if (!out) throw std::runtime_error("No se pudo escribir " + path);
+        if (!out) throw std::runtime_error(tr("No se pudo escribir ") + path);
     }
     std::error_code ec;
     std::filesystem::remove(ruta_utf8(path), ec);
@@ -320,7 +326,7 @@ void write_archive(const std::string& path, const std::vector<std::pair<std::str
     if (ec) {
         std::error_code ec2;
         std::filesystem::remove(ruta_utf8(tmp), ec2);
-        throw std::runtime_error("No se pudo crear " + path);
+        throw std::runtime_error(tr("No se pudo crear ") + path);
     }
     (void)total;
 }
@@ -383,7 +389,7 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
             location_cb[q.i(0)] = cb;
             if (!q.t(2).empty()) ++rep.lost_location_descriptions;
             loc_t.row({cb, q.t(1), now, std::string()},
-                      [] { return std::pair<std::string, std::string>("Ubicaciones", "Ubicación"); });
+                      [] { return std::pair<std::string, std::string>(tr("Ubicaciones"), "Ubicación"); });
             ++rep.locations;
         }
     }
@@ -448,7 +454,7 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
     for (const auto& u : units)
         if (unit_groups[u.id].empty() && !no_group_cb) {
             GroupRow g;
-            g.name = "Sin grupo";
+            g.name = tr("Sin grupo");
             g.cb = static_cast<int64_t>(groups.size()) + 1;
             no_group_cb = g.cb;
             groups.push_back(g);
@@ -590,7 +596,7 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
             bool has_alias = al != aliases.end() && !al->second.empty();
             TableWriter::Lugar lugar = [&] { return std::pair<std::string, std::string>(carpeta_de(e.parent), "Archivo"); };
             TableWriter::Lugar lugar_alias = [&] {
-                return std::pair<std::string, std::string>(carpeta_de(e.parent) + "\\" + e.name, "Nombre alternativo");
+                return std::pair<std::string, std::string>(carpeta_de(e.parent) + "\\" + e.name, tr("Nombre alternativo"));
             };
             fi_t.row({fid, e.parent ? local[e.parent] : int64_t{0}, e.name, e.size, unix_to_delphi_ms(e.mtime),
                       e.attr ? e.attr : int64_t{32}, has_alias ? Val{int64_t{1}} : kNone, int64_t{0}, int64_t{0},
@@ -671,7 +677,7 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
             int64_t cb = static_cast<int64_t>(borrower_cb.size()) + 1;
             borrower_cb[q.i(0)] = cb;
             bo_t.row({cb, q.t(1), now, std::string()},
-                     [] { return std::pair<std::string, std::string>("Personas", "Persona"); });
+                     [] { return std::pair<std::string, std::string>(tr("Personas"), "Persona"); });
             ++rep.borrowers;
         }
     }
@@ -693,7 +699,7 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
             };
             lo_t.row({++id, unit_cb[q.i(0)], int64_t{q.i(6) == 1 ? 1 : 0}, borrower_cb[q.i(1)], day(2), day(3), day(4),
                       q.t(5), kNone, now, std::string()},
-                     [&] { return std::pair<std::string, std::string>("Préstamos", "Préstamo"); });
+                     [&] { return std::pair<std::string, std::string>(tr("Préstamos"), "Préstamo"); });
             ++rep.loans;
         }
     }

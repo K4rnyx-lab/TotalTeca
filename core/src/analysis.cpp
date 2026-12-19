@@ -1,6 +1,7 @@
 // TotalTeca 2026 – análisis del catálogo: duplicados, comparación de unidades,
 // álbumes incompletos, planificador de copias y espacio libre.
 #include "totalteca/analysis.hpp"
+#include "totalteca/idioma.hpp"
 
 #include <sqlite3.h>
 
@@ -899,7 +900,7 @@ namespace {
 
 int64_t usable_capacity(const BackupPlanOptions& opt, int64_t* capacity) {
     int64_t cap = opt.media == MediaKind::Custom ? opt.custom_capacity : media_capacity(opt.media);
-    if (cap <= 0) throw std::invalid_argument("Capacidad del soporte no válida");
+    if (cap <= 0) throw std::invalid_argument(tr("Capacidad del soporte no válida"));
     double margin = std::min(std::max(opt.safety_margin, 0.0), 0.9);
     if (capacity) *capacity = cap;
     return static_cast<int64_t>(std::floor(static_cast<double>(cap) * (1.0 - margin)));

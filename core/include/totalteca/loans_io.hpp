@@ -15,7 +15,7 @@
 namespace totalteca {
 
 // Columnas del archivo, en este orden al exportar (al importar se buscan por el título).
-extern const std::vector<std::string> kLoanColumns;
+std::vector<std::string> loan_columns();  // títulos de las columnas, en el idioma actual
 
 // Exporta ubicaciones, personas, la ubicación de cada unidad y todos los préstamos
 // (activos y devueltos). format: "xlsx" o "csv".

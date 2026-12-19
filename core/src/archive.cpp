@@ -5,6 +5,7 @@
 // ahorra casi una cuarta parte). Ocupa un 35 % menos que el formato anterior y guarda y abre
 // más deprisa. Los "TTCZ0001" (zlib) se siguen abriendo.
 #include "totalteca/archive.hpp"
+#include "totalteca/idioma.hpp"
 #include "totalteca/ruta.hpp"
 
 #include <sqlite3.h>
@@ -37,7 +38,7 @@ void borrar(const std::string& path) {
 void replace_file(const std::string& tmp, const std::string& dest) {
     std::error_code ec;
     std::filesystem::rename(ruta_utf8(tmp), ruta_utf8(dest), ec);  // sustituye el destino si existe
-    if (ec) throw std::runtime_error("No se pudo escribir " + dest);
+    if (ec) throw std::runtime_error(tr("No se pudo escribir ") + dest);
 }
 
 void vacuum_into(Catalog& cat, const std::string& path) {
@@ -55,7 +56,7 @@ void vacuum_into(Catalog& cat, const std::string& path) {
     sqlite3_bind_text(s, 1, path.c_str(), -1, SQLITE_TRANSIENT);
     int rc = sqlite3_step(s);
     sqlite3_finalize(s);
-    if (rc != SQLITE_DONE) throw std::runtime_error(std::string("No se pudo guardar: ") + sqlite3_errmsg(cat.handle()));
+    if (rc != SQLITE_DONE) throw std::runtime_error(std::string(tr("No se pudo guardar: ")) + sqlite3_errmsg(cat.handle()));
 }
 
 // Quita el índice de búsqueda de una copia (se rehace al abrir). En vez de compactarla (reescribirla
@@ -64,7 +65,7 @@ void quitar_indice(const std::string& path) {
     sqlite3* db = nullptr;
     if (sqlite3_open(path.c_str(), &db) != SQLITE_OK) {
         sqlite3_close(db);
-        throw std::runtime_error("No se pudo preparar la copia para guardar.");
+        throw std::runtime_error(tr("No se pudo preparar la copia para guardar."));
     }
     char* err = nullptr;
     int rc = sqlite3_exec(db, "PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA secure_delete=ON;"
@@ -73,7 +74,7 @@ void quitar_indice(const std::string& path) {
     std::string msg = err ? err : "";
     sqlite3_free(err);
     sqlite3_close(db);
-    if (rc != SQLITE_OK) throw std::runtime_error("No se pudo guardar: " + msg);
+    if (rc != SQLITE_OK) throw std::runtime_error(tr("No se pudo guardar: ") + msg);
 }
 
 // Progreso del guardado en curso (0–1000; -1 = ninguno): hasta 500 la copia compacta (lo calcula la
@@ -86,7 +87,7 @@ void compress_file(const std::string& in_path, const std::string& out_path) {
     in.seekg(0);
     double leidos = 0;
     std::ofstream out(ruta_utf8(out_path), std::ios::binary | std::ios::trunc);
-    if (!in || !out) throw std::runtime_error("No se pudo crear el archivo comprimido.");
+    if (!in || !out) throw std::runtime_error(tr("No se pudo crear el archivo comprimido."));
     out.write(kMagicZstd, sizeof kMagicZstd);
     ZSTD_CCtx* cc = ZSTD_createCCtx();
     ZSTD_CCtx_setParameter(cc, ZSTD_c_compressionLevel, kNivelZstd);
@@ -111,14 +112,14 @@ void compress_file(const std::string& in_path, const std::string& out_path) {
             const size_t queda = ZSTD_compressStream2(cc, &salida, &entrada, modo);
             if (ZSTD_isError(queda)) {
                 ZSTD_freeCCtx(cc);
-                throw std::runtime_error(std::string("Error al comprimir: ") + ZSTD_getErrorName(queda));
+                throw std::runtime_error(std::string(tr("Error al comprimir: ")) + ZSTD_getErrorName(queda));
             }
             out.write(obuf.data(), static_cast<std::streamsize>(salida.pos));
             hecho = fin ? queda == 0 : entrada.pos == entrada.size;
         }
     }
     ZSTD_freeCCtx(cc);
-    if (!out) throw std::runtime_error("Error al escribir el archivo comprimido (¿disco lleno?).");
+    if (!out) throw std::runtime_error(tr("Error al escribir el archivo comprimido (¿disco lleno?)."));
 }
 
 std::atomic<int> g_progreso_descompresion{-1};
@@ -146,7 +147,7 @@ bool inflar_zlib(std::ifstream& in, std::ofstream& out, double total) {
             rc = inflate(&zs, Z_NO_FLUSH);
             if (rc != Z_OK && rc != Z_STREAM_END) {
                 inflateEnd(&zs);
-                throw std::runtime_error("El catálogo comprimido está dañado.");
+                throw std::runtime_error(tr("El catálogo comprimido está dañado."));
             }
             out.write(obuf.data(), static_cast<std::streamsize>(obuf.size() - zs.avail_out));
         } while (zs.avail_out == 0 && rc != Z_STREAM_END);
@@ -170,7 +171,7 @@ bool inflar_zstd(std::ifstream& in, std::ofstream& out, double total) {
             ultimo = ZSTD_decompressStream(dc, &salida, &entrada);
             if (ZSTD_isError(ultimo)) {
                 ZSTD_freeDCtx(dc);
-                throw std::runtime_error("El catálogo comprimido está dañado.");
+                throw std::runtime_error(tr("El catálogo comprimido está dañado."));
             }
             out.write(obuf.data(), static_cast<std::streamsize>(salida.pos));
         }
@@ -235,7 +236,7 @@ void decompress_catalog(const std::string& src, const std::string& work) {
     in.read(head, 8);
     const bool zstd = in.gcount() == 8 && std::equal(head, head + 8, kMagicZstd);
     if (!zstd && !(in.gcount() == 8 && std::equal(head, head + 8, kMagicZlib)))
-        throw std::runtime_error("No es un catálogo comprimido de TotalTeca.");
+        throw std::runtime_error(tr("No es un catálogo comprimido de TotalTeca."));
     g_progreso_descompresion = 0;
     struct Fin {
         ~Fin() { g_progreso_descompresion = -1; }
@@ -246,7 +247,7 @@ void decompress_catalog(const std::string& src, const std::string& work) {
     out.close();
     if (!completo) {
         borrar(tmp);
-        throw std::runtime_error("El catálogo comprimido está incompleto.");
+        throw std::runtime_error(tr("El catálogo comprimido está incompleto."));
     }
     if (zstd) {
         // Se guardó sin índice de búsqueda: al abrir se crean sus tablas y se rellena.

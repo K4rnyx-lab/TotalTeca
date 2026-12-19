@@ -215,6 +215,7 @@ class Nucleo {
       cancelScan = l.lookupFunction<Void Function(), void Function()>('tt_cancel_scan'),
       setReadMedia = l.lookupFunction<Void Function(Int32), void Function(int)>('tt_set_read_media'),
       setIncludeSystem = l.lookupFunction<Void Function(Int32), void Function(int)>('tt_set_include_system'),
+      setLanguage = l.lookupFunction<Void Function(Int32), void Function(int)>('tt_set_language'),
       setNameFilter = l
           .lookupFunction<
             Void Function(Pointer<TTCatalog>, Pointer<Utf8>),
@@ -326,6 +327,7 @@ class Nucleo {
   final void Function() cancelScan;
   final void Function(int) setReadMedia;
   final void Function(int) setIncludeSystem;
+  final void Function(int) setLanguage;
   final void Function(Pointer<TTCatalog>, Pointer<Utf8>) setNameFilter;
   final CloseD close;
   final SaveAsD saveAs;

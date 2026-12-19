@@ -1,5 +1,6 @@
 // TotalTeca 2026 – traducción de la búsqueda del usuario a FTS5.
 #include "totalteca/query.hpp"
+#include "totalteca/idioma.hpp"
 
 #include <cctype>
 #include <vector>
@@ -110,8 +111,8 @@ std::string to_fts5(const std::string& user_query) {
 
     if (groups.empty()) {
         if (!negatives.empty())
-            throw QueryError("La búsqueda necesita al menos una palabra que incluir, no solo palabras excluidas.");
-        throw QueryError("Escribe algo que buscar.");
+            throw QueryError(tr("La búsqueda necesita al menos una palabra que incluir, no solo palabras excluidas."));
+        throw QueryError(tr("Escribe algo que buscar."));
     }
     std::string out;
     for (size_t k = 0; k < groups.size(); ++k) out += (k ? " AND " : "") + groups[k];

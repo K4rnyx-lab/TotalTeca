@@ -1,5 +1,6 @@
 // TotalTeca 2026 – ubicaciones, préstamos, plantillas y nombres alternativos.
 #include "totalteca/collection.hpp"
+#include "totalteca/idioma.hpp"
 
 #include <sqlite3.h>
 
@@ -76,7 +77,7 @@ bool exists(sqlite3* db, const char* sql, int64_t id) {
 
 void require_unit(sqlite3* db, int64_t unit_id) {
     if (!exists(db, "SELECT 1 FROM units WHERE id=?", unit_id))
-        throw std::runtime_error("No existe la unidad " + std::to_string(unit_id) + " en el catálogo.");
+        throw std::runtime_error(tr("No existe la unidad ") + std::to_string(unit_id) + tr(" en el catálogo."));
 }
 
 std::string trim(const std::string& s) {
@@ -131,8 +132,7 @@ bool parse_date(const std::string& s, int& y, int& m, int& d) {
 std::string checked_date(const std::string& s, const char* what) {
     int y, m, d;
     if (!parse_date(s, y, m, d))
-        throw std::runtime_error(std::string("Fecha no válida (") + what + "): «" + s +
-                                 "». Usa el formato aaaa-mm-dd.");
+        throw std::runtime_error(trf("Fecha no válida ({0}): «{1}». Usa el formato aaaa-mm-dd.", {tr(what), s}));
     return s;
 }
 
@@ -180,7 +180,7 @@ std::vector<Loan> query_loans(sqlite3* db, const std::string& where_order,
 // ================================================================ Ubicaciones
 
 int64_t add_location(Catalog& cat, const Location& loc) {
-    if (trim(loc.name).empty()) throw std::runtime_error("La ubicación necesita un nombre.");
+    if (trim(loc.name).empty()) throw std::runtime_error(tr("La ubicación necesita un nombre."));
     Stmt s(cat.handle(), "INSERT INTO locations(name,description) VALUES(?,?)");
     s.text(1, loc.name);
     s.text(2, loc.description);
@@ -189,10 +189,10 @@ int64_t add_location(Catalog& cat, const Location& loc) {
 }
 
 void update_location(Catalog& cat, const Location& loc) {
-    if (trim(loc.name).empty()) throw std::runtime_error("La ubicación necesita un nombre.");
+    if (trim(loc.name).empty()) throw std::runtime_error(tr("La ubicación necesita un nombre."));
     sqlite3* db = cat.handle();
     if (!exists(db, "SELECT 1 FROM locations WHERE id=?", loc.id))
-        throw std::runtime_error("No existe la ubicación " + std::to_string(loc.id) + ".");
+        throw std::runtime_error(tr("No existe la ubicación ") + std::to_string(loc.id) + ".");
     Savepoint sp(db);
     Stmt s(db, "UPDATE locations SET name=?,description=? WHERE id=?");
     s.text(1, loc.name);
@@ -240,7 +240,7 @@ void set_unit_location(Catalog& cat, int64_t unit_id, std::optional<int64_t> loc
     std::string name;
     if (location_id) {
         auto loc = location(cat, *location_id);
-        if (!loc) throw std::runtime_error("No existe la ubicación " + std::to_string(*location_id) + ".");
+        if (!loc) throw std::runtime_error(tr("No existe la ubicación ") + std::to_string(*location_id) + ".");
         name = loc->name;
     }
     Stmt s(db, "UPDATE units SET location_id=?,location=? WHERE id=?");
@@ -276,7 +276,7 @@ std::string today_iso() {
 std::string add_days(const std::string& iso_date, int days) {
     int y, m, d;
     if (!parse_date(iso_date, y, m, d))
-        throw std::runtime_error("Fecha no válida: «" + iso_date + "». Usa el formato aaaa-mm-dd.");
+        throw std::runtime_error(trf("Fecha no válida: «{0}». Usa el formato aaaa-mm-dd.", {iso_date}));
     int64_t z = days_from_civil(y, static_cast<unsigned>(m), static_cast<unsigned>(d)) + days;
     int64_t ny;
     unsigned nm, nd;
@@ -287,7 +287,7 @@ std::string add_days(const std::string& iso_date, int days) {
 }
 
 int64_t add_borrower(Catalog& cat, const Borrower& b) {
-    if (trim(b.name).empty()) throw std::runtime_error("La persona necesita un nombre.");
+    if (trim(b.name).empty()) throw std::runtime_error(tr("La persona necesita un nombre."));
     Stmt s(cat.handle(), "INSERT INTO borrowers(name,contact,notes) VALUES(?,?,?)");
     s.text(1, b.name);
     s.text(2, b.contact);
@@ -297,9 +297,9 @@ int64_t add_borrower(Catalog& cat, const Borrower& b) {
 }
 
 void update_borrower(Catalog& cat, const Borrower& b) {
-    if (trim(b.name).empty()) throw std::runtime_error("La persona necesita un nombre.");
+    if (trim(b.name).empty()) throw std::runtime_error(tr("La persona necesita un nombre."));
     if (!exists(cat.handle(), "SELECT 1 FROM borrowers WHERE id=?", b.id))
-        throw std::runtime_error("No existe la persona " + std::to_string(b.id) + ".");
+        throw std::runtime_error(tr("No existe la persona ") + std::to_string(b.id) + ".");
     Stmt s(cat.handle(), "UPDATE borrowers SET name=?,contact=?,notes=? WHERE id=?");
     s.text(1, b.name);
     s.text(2, b.contact);
@@ -310,7 +310,7 @@ void update_borrower(Catalog& cat, const Borrower& b) {
 
 void delete_borrower(Catalog& cat, int64_t borrower_id) {
     if (exists(cat.handle(), "SELECT 1 FROM loans WHERE borrower_id=?", borrower_id))
-        throw std::runtime_error("No se puede borrar: esta persona tiene préstamos registrados.");
+        throw std::runtime_error(tr("No se puede borrar: esta persona tiene préstamos registrados."));
     Stmt s(cat.handle(), "DELETE FROM borrowers WHERE id=?");
     s.i64(1, borrower_id);
     s.step();
@@ -326,15 +326,15 @@ std::vector<Borrower> borrowers(Catalog& cat) {
 int64_t lend_unit(Catalog& cat, int64_t unit_id, int64_t borrower_id, const std::string& lent_at, int days,
                   const std::string& notes) {
     sqlite3* db = cat.handle();
-    if (days < 0) throw std::runtime_error("El plazo del préstamo no puede ser negativo.");
-    std::string when = lent_at.empty() ? today_iso() : checked_date(lent_at, "préstamo");
+    if (days < 0) throw std::runtime_error(tr("El plazo del préstamo no puede ser negativo."));
+    std::string when = lent_at.empty() ? today_iso() : checked_date(lent_at, tr("préstamo"));
     std::string due = add_days(when, days);
     Savepoint sp(db);
     require_unit(db, unit_id);
     if (!exists(db, "SELECT 1 FROM borrowers WHERE id=?", borrower_id))
-        throw std::runtime_error("No existe la persona " + std::to_string(borrower_id) + ".");
+        throw std::runtime_error(tr("No existe la persona ") + std::to_string(borrower_id) + ".");
     if (exists(db, "SELECT 1 FROM loans WHERE unit_id=? AND returned_at IS NULL", unit_id))
-        throw std::runtime_error("Esta unidad ya está prestada; registra antes su devolución.");
+        throw std::runtime_error(tr("Esta unidad ya está prestada; registra antes su devolución."));
     Stmt s(db, "INSERT INTO loans(unit_id,borrower_id,lent_at,due_at,notes) VALUES(?,?,?,?,?)");
     s.i64(1, unit_id);
     s.i64(2, borrower_id);
@@ -349,13 +349,13 @@ int64_t lend_unit(Catalog& cat, int64_t unit_id, int64_t borrower_id, const std:
 
 void return_loan(Catalog& cat, int64_t loan_id, const std::string& returned_at) {
     sqlite3* db = cat.handle();
-    std::string when = returned_at.empty() ? today_iso() : checked_date(returned_at, "devolución");
+    std::string when = returned_at.empty() ? today_iso() : checked_date(returned_at, tr("devolución"));
     Stmt q(db, "SELECT lent_at, returned_at FROM loans WHERE id=?");
     q.i64(1, loan_id);
-    if (!q.step()) throw std::runtime_error("No existe el préstamo " + std::to_string(loan_id) + ".");
-    if (!q.col_null(1)) throw std::runtime_error("Este préstamo ya estaba devuelto.");
+    if (!q.step()) throw std::runtime_error(tr("No existe el préstamo ") + std::to_string(loan_id) + ".");
+    if (!q.col_null(1)) throw std::runtime_error(tr("Este préstamo ya estaba devuelto."));
     if (when.substr(0, 10) < q.col_text(0).substr(0, 10))
-        throw std::runtime_error("La fecha de devolución es anterior a la del préstamo.");
+        throw std::runtime_error(tr("La fecha de devolución es anterior a la del préstamo."));
     Stmt s(db, "UPDATE loans SET returned_at=? WHERE id=?");
     s.text(1, when);
     s.i64(2, loan_id);
@@ -368,7 +368,7 @@ std::vector<Loan> active_loans(Catalog& cat) {
 }
 
 std::vector<Loan> overdue_loans(Catalog& cat, const std::string& as_of) {
-    std::string day = checked_date(as_of, "consulta").substr(0, 10);
+    std::string day = checked_date(as_of, tr("consulta")).substr(0, 10);
     return query_loans(cat.handle(),
                        "WHERE l.returned_at IS NULL AND substr(l.due_at,1,10) < ?1 ORDER BY l.due_at, l.id", day,
                        std::nullopt);
@@ -391,12 +391,12 @@ std::vector<Loan> all_loans(Catalog& cat) {
 
 void update_loan(Catalog& cat, int64_t loan_id, const std::string& due_at, const std::string& notes) {
     sqlite3* db = cat.handle();
-    std::string due = checked_date(due_at, "devolución prevista");
+    std::string due = checked_date(due_at, tr("devolución prevista"));
     Stmt q(db, "SELECT lent_at FROM loans WHERE id=?");
     q.i64(1, loan_id);
-    if (!q.step()) throw std::runtime_error("No existe el préstamo " + std::to_string(loan_id) + ".");
+    if (!q.step()) throw std::runtime_error(tr("No existe el préstamo ") + std::to_string(loan_id) + ".");
     if (due.substr(0, 10) < q.col_text(0).substr(0, 10))
-        throw std::runtime_error("La fecha de devolución es anterior a la del préstamo.");
+        throw std::runtime_error(tr("La fecha de devolución es anterior a la del préstamo."));
     Stmt s(db, "UPDATE loans SET due_at=?,notes=? WHERE id=?");
     s.text(1, due);
     s.text(2, notes);
@@ -405,13 +405,13 @@ void update_loan(Catalog& cat, int64_t loan_id, const std::string& due_at, const
 }
 
 void set_loan_direction(Catalog& cat, int64_t loan_id, int direction) {
-    if (direction != 0 && direction != 1) throw std::runtime_error("Tipo de préstamo desconocido.");
+    if (direction != 0 && direction != 1) throw std::runtime_error(tr("Tipo de préstamo desconocido."));
     Stmt s(cat.handle(), "UPDATE loans SET direction=? WHERE id=?");
     s.i64(1, direction);
     s.i64(2, loan_id);
     s.step();
     if (sqlite3_changes(cat.handle()) == 0)
-        throw std::runtime_error("No existe el préstamo " + std::to_string(loan_id) + ".");
+        throw std::runtime_error(tr("No existe el préstamo ") + std::to_string(loan_id) + ".");
 }
 
 void delete_loan(Catalog& cat, int64_t loan_id) {
@@ -419,7 +419,7 @@ void delete_loan(Catalog& cat, int64_t loan_id) {
     s.i64(1, loan_id);
     s.step();
     if (sqlite3_changes(cat.handle()) == 0)
-        throw std::runtime_error("No existe el préstamo " + std::to_string(loan_id) + ".");
+        throw std::runtime_error(tr("No existe el préstamo ") + std::to_string(loan_id) + ".");
 }
 
 // ================================================================ Plantillas
@@ -495,7 +495,7 @@ UnitTemplateResult apply_unit_template(Catalog& cat, int64_t unit_id, const Unit
     sqlite3* db = cat.handle();
     Stmt q(db, "SELECT label, cataloged_at, name FROM units WHERE id=?");
     q.i64(1, unit_id);
-    if (!q.step()) throw std::runtime_error("No existe la unidad " + std::to_string(unit_id) + " en el catálogo.");
+    if (!q.step()) throw std::runtime_error(tr("No existe la unidad ") + std::to_string(unit_id) + tr(" en el catálogo."));
     std::map<std::string, std::string> vars;
     vars["etiqueta"] = q.col_text(0).empty() ? q.col_text(2) : q.col_text(0);
     std::string fecha = to_ddmmyyyy(q.col_text(1));
@@ -521,10 +521,10 @@ UnitTemplateResult apply_unit_template(Catalog& cat, int64_t unit_id, const Unit
 
 void add_alias(Catalog& cat, int64_t entry_id, const std::string& alias) {
     std::string a = trim(alias);
-    if (a.empty()) throw std::runtime_error("El nombre alternativo no puede estar vacío.");
+    if (a.empty()) throw std::runtime_error(tr("El nombre alternativo no puede estar vacío."));
     sqlite3* db = cat.handle();
     if (!exists(db, "SELECT 1 FROM entries WHERE id=?", entry_id))
-        throw std::runtime_error("No existe la carpeta o archivo " + std::to_string(entry_id) + ".");
+        throw std::runtime_error(tr("No existe la carpeta o archivo ") + std::to_string(entry_id) + ".");
     // El índice de búsqueda se actualiza con los disparadores de la tabla.
     Stmt s(db, "INSERT OR IGNORE INTO aliases(entry_id,alias) VALUES(?,?)");
     s.i64(1, entry_id);

@@ -26,6 +26,8 @@ extern "C" {
 typedef struct TTCatalog TTCatalog;
 
 TT_API const char* tt_version(void);
+// Idioma de informes, avisos y errores del núcleo: 0 = castellano, 1 = inglés (Estados Unidos).
+TT_API void tt_set_language(int language);
 TT_API const char* tt_last_error(void);
 TT_API void tt_free(char* p);
 

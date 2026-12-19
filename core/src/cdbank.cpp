@@ -1,5 +1,6 @@
 // TotalTeca 2026 – importación de catálogos de CD Bank Cataloguer (.cba).
 #include "totalteca/ruta.hpp"
+#include "totalteca/idioma.hpp"
 #include "totalteca/cdbank.hpp"
 
 #include <sqlite3.h>
@@ -26,7 +27,7 @@ using Bytes = std::vector<unsigned char>;
 
 Bytes read_file(const std::string& path) {
     std::ifstream f(ruta_utf8(path), std::ios::binary);
-    if (!f) throw std::runtime_error("No se puede abrir " + path);
+    if (!f) throw std::runtime_error(tr("No se puede abrir ") + path);
     return Bytes(std::istreambuf_iterator<char>(f), {});
 }
 
@@ -45,7 +46,7 @@ Bytes inflate_all(const Bytes& in) {
         rc = inflate(&zs, Z_NO_FLUSH);
         if (rc != Z_OK && rc != Z_STREAM_END) {
             inflateEnd(&zs);
-            throw std::runtime_error("El archivo de CD Bank está dañado (descompresión).");
+            throw std::runtime_error(tr("El archivo de CD Bank está dañado (descompresión)."));
         }
         out.insert(out.end(), buf, buf + (sizeof buf - zs.avail_out));
     } while (rc != Z_STREAM_END);
@@ -70,7 +71,7 @@ std::map<std::string, Part> split_archive(const Bytes& raw) {
     size_t p = 0;
     size_t hlen = raw.at(0);
     if (hlen != sizeof kMagic - 1 || std::memcmp(raw.data() + 1, kMagic, hlen) != 0)
-        throw std::runtime_error("No es un catálogo de CD Bank (.cba).");
+        throw std::runtime_error(tr("No es un catálogo de CD Bank (.cba)."));
     p = 1 + hlen + 1;
     uint32_t n = rd<uint32_t>(&raw.at(p));
     p += 4;
@@ -84,7 +85,7 @@ std::map<std::string, Part> split_archive(const Bytes& raw) {
     }
     std::map<std::string, Part> parts;
     for (auto& [name, size] : dir) {
-        if (p + size > raw.size()) throw std::runtime_error("El archivo de CD Bank está incompleto.");
+        if (p + size > raw.size()) throw std::runtime_error(tr("El archivo de CD Bank está incompleto."));
         parts[name] = {raw.data() + p, size};
         p += size;
     }
@@ -118,7 +119,7 @@ class Table {
 public:
     explicit Table(Part part) : p_(part.data), end_(part.data + part.size) {
         if (part.size < 15 || std::memcmp(p_, "Ver", 3) != 0)
-            throw std::runtime_error("Tabla de CD Bank con formato desconocido.");
+            throw std::runtime_error(tr("Tabla de CD Bank con formato desconocido."));
         p_ += 3 + 8;
         uint32_t nf = take<uint32_t>();
         for (uint32_t i = 0; i < nf; ++i) {
@@ -178,7 +179,7 @@ private:
         return v;
     }
     void need(size_t n) {
-        if (static_cast<size_t>(end_ - p_) < n) throw std::runtime_error("Tabla de CD Bank truncada.");
+        if (static_cast<size_t>(end_ - p_) < n) throw std::runtime_error(tr("Tabla de CD Bank truncada."));
     }
     const unsigned char* p_;
     const unsigned char* end_;
@@ -243,7 +244,7 @@ ImportReport import_cdbank(const std::string& cba_path, Catalog& cat, const Prog
 
     auto get = [&](const std::string& n) -> Part {
         auto it = parts.find(n);
-        if (it == parts.end()) throw std::runtime_error("Falta " + n + " en el catálogo de CD Bank.");
+        if (it == parts.end()) throw std::runtime_error(tr("Falta ") + n + tr(" en el catálogo de CD Bank."));
         return it->second;
     };
 
@@ -458,7 +459,7 @@ ImportReport import_cdbank(const std::string& cba_path, Catalog& cat, const Prog
             sqlite3_bind_int(st, 7, as_int(r, "Loan_Type", 0) == 1 ? 1 : 0);
             int rc = sqlite3_step(st);
             sqlite3_finalize(st);
-            if (rc != SQLITE_DONE) throw std::runtime_error("No se pudo importar un préstamo de CD Bank.");
+            if (rc != SQLITE_DONE) throw std::runtime_error(tr("No se pudo importar un préstamo de CD Bank."));
             ++rep.loans;
         }
         cat.rebuild_search_index();

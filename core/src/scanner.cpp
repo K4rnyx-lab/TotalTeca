@@ -1,5 +1,6 @@
 // TotalTeca 2026 – lectura de unidades y carpetas (espejo).
 #include "totalteca/scanner.hpp"
+#include "totalteca/idioma.hpp"
 #include "totalteca/media.hpp"
 
 #include <algorithm>
@@ -643,23 +644,22 @@ UpdatePlan plan_update(Catalog& cat, int64_t unit_id, const ScanResult& s) {
     auto u = cat.unit(unit_id);
     if (u && u->source_path != s.source_path) {
         plan.scope_mismatch = true;
-        plan.warning = "La entrada «" + u->name + "» se catalogó desde «" +
-                       (u->source_path.empty() ? std::string("la unidad completa") : u->source_path) +
-                       "», pero ahora se ha leído «" +
-                       (s.source_path.empty() ? std::string("la unidad completa") : s.source_path) + "».";
+        plan.warning = trf("La entrada «{0}» se catalogó desde «{1}», pero ahora se ha leído «{2}».",
+                           {u->name, u->source_path.empty() ? std::string(tr("la unidad completa")) : u->source_path,
+                            s.source_path.empty() ? std::string(tr("la unidad completa")) : s.source_path});
     }
     // Aviso de sustitución desproporcionada (el fallo típico de CD Bank).
     if (plan.before_total > 0 && plan.removed > plan.before_total / 2) {
         if (!plan.warning.empty()) plan.warning += " ";
-        plan.warning += "Vas a sustituir " + group_thousands(plan.before_total) + " elementos por " +
-                        group_thousands(plan.after_total) + ". ¿Seguro?";
+        plan.warning += trf("Vas a sustituir {0} elementos por {1}. ¿Seguro?",
+                            {group_thousands(plan.before_total), group_thousands(plan.after_total)});
     }
     return plan;
 }
 
 UnitComparison compare_with_catalog(Catalog& cat, int64_t unit_id, const ScanResult& s) {
     auto u = cat.unit(unit_id);
-    if (!u) throw std::runtime_error("La unidad no existe en el catálogo.");
+    if (!u) throw std::runtime_error(tr("La unidad no existe en el catálogo."));
     UnitComparison r;
     auto existing = catalog_by_path(cat, unit_id);
     std::unordered_map<std::string, const ScannedEntry*> now;
@@ -711,10 +711,9 @@ UnitComparison compare_with_catalog(Catalog& cat, int64_t unit_id, const ScanRes
     std::sort(r.same.begin(), r.same.end(), by_path);
     if (u->source_path != s.source_path) {
         r.scope_mismatch = true;
-        r.warning = "La unidad «" + u->name + "» se catalogó desde «" +
-                    (u->source_path.empty() ? std::string("la unidad completa") : u->source_path) +
-                    "», pero ahora se ha leído «" +
-                    (s.source_path.empty() ? std::string("la unidad completa") : s.source_path) + "».";
+        r.warning = trf("La unidad «{0}» se catalogó desde «{1}», pero ahora se ha leído «{2}».",
+                        {u->name, u->source_path.empty() ? std::string(tr("la unidad completa")) : u->source_path,
+                         s.source_path.empty() ? std::string(tr("la unidad completa")) : s.source_path});
     }
     return r;
 }

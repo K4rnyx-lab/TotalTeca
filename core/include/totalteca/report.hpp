@@ -28,7 +28,7 @@ struct TextOptions {
     EnyeAs enye = EnyeAs::N;
     SizeBase size_base = SizeBase::Decimal;
     NumberFormat numbers{};
-    std::string date_format = "dd/mm/aaaa";  // también aaaammdd, ddmmaa, aaaa-mm-dd, mm/dd/aaaa...
+    std::string date_format = in_english() ? "mm/dd/aaaa" : "dd/mm/aaaa";  // también aaaammdd, ddmmaa, aaaa-mm-dd, mm/dd/aaaa...
 };
 
 // Transformaciones de texto (UTF-8), también usadas al renombrar archivos.

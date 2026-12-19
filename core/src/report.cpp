@@ -1,6 +1,8 @@
 // TotalTeca 2026 – informes.
 #include "totalteca/ruta.hpp"
 #include "totalteca/report.hpp"
+
+#include "totalteca/idioma.hpp"
 #include "totalteca/zipwriter.hpp"
 #include "totalteca/text.hpp"
 
@@ -124,8 +126,8 @@ std::string pct(int64_t part, int64_t whole, const NumberFormat& nf) {
 
 std::string size_note(const TextOptions& txt) {
     return txt.size_base == SizeBase::Decimal
-               ? "Tamaños en unidades decimales, como las indica el fabricante (1 GB = 1.000.000.000 bytes)."
-               : "Tamaños en unidades binarias, como las muestra Windows (1 GB = 1.073.741.824 bytes).";
+               ? tr("Tamaños en unidades decimales, como las indica el fabricante (1 GB = 1.000.000.000 bytes).")
+               : tr("Tamaños en unidades binarias, como las muestra Windows (1 GB = 1.073.741.824 bytes).");
 }
 
 std::string txtf(const std::string& s, const TextOptions& t) {
@@ -244,19 +246,19 @@ FileCategory category_of(const std::string& ext, bool is_dir) {
 }
 
 std::string type_label(const std::string& ext, bool is_dir) {
-    if (is_dir) return "Carpeta";
+    if (is_dir) return tr("Carpeta");
     std::string up;
     for (char c : ext) up += static_cast<char>(c >= 'a' && c <= 'z' ? c - 32 : c);
     switch (category_of(ext)) {
-        case FileCategory::Music: return "Audio " + up;
-        case FileCategory::Image: return "Imagen " + up;
-        case FileCategory::Video: return "Vídeo " + up;
-        case FileCategory::Archive: return "Comprimido " + up;
-        case FileCategory::Document: return "Documento " + up;
-        case FileCategory::Text: return "Texto " + up;
-        case FileCategory::Source: return "Código " + up;
-        case FileCategory::Executable: return "Aplicación " + up;
-        default: return up.empty() ? "Archivo" : "Archivo " + up;
+        case FileCategory::Music: return tr("Audio ") + up;
+        case FileCategory::Image: return tr("Imagen ") + up;
+        case FileCategory::Video: return tr("Vídeo ") + up;
+        case FileCategory::Archive: return tr("Comprimido ") + up;
+        case FileCategory::Document: return tr("Documento ") + up;
+        case FileCategory::Text: return tr("Texto ") + up;
+        case FileCategory::Source: return tr("Código ") + up;
+        case FileCategory::Executable: return tr("Aplicación ") + up;
+        default: return up.empty() ? tr("Archivo") : tr("Archivo ") + up;
     }
 }
 
@@ -296,7 +298,7 @@ void add_marks_columns(ReportTable& t, const std::vector<std::string>& stars, co
     for (int k = 0; k < 2; ++k) {
         if ((k == 0 && !any_stars) || (k == 1 && !any_tags)) continue;
         const auto& col = k == 0 ? stars : tags;
-        t.headers.push_back(k == 0 ? "Valoración" : "Etiquetas");
+        t.headers.push_back(k == 0 ? tr("Valoración") : tr("Etiquetas"));
         t.right_align.push_back(false);
         for (size_t i = 0; i < t.rows.size() && i < col.size(); ++i) t.rows[i].push_back(txtf(col[i], txt));
         if (!t.totals.empty()) t.totals.push_back("");
@@ -306,10 +308,10 @@ void add_marks_columns(ReportTable& t, const std::vector<std::string>& stars, co
 
 ReportTable report_units(Catalog& cat, const UnitsReportOptions& opt, const TextOptions& txt) {
     ReportTable t;
-    t.title = "Informe por unidades";
-    t.subtitle = "Generado el " + today_label(txt) + " por TotalTeca 2026";
-    t.headers = {"Grupo", "Unidad", "Código", "Ubicación", "Sistema", "Capacidad", "Usado", "Libre", "% usado",
-                 "Carpetas", "Archivos", "Catalogada"};
+    t.title = tr("Informe por unidades");
+    t.subtitle = trf("Generado el {0} por TotalTeca 2026", {today_label(txt)});
+    t.headers = {tr("Grupo"), tr("Unidad"), tr("Código"), tr("Ubicación"), tr("Sistema"), tr("Capacidad"), tr("Usado"), tr("Libre"), tr("% usado"),
+                 tr("Carpetas"), tr("Archivos"), tr("Catalogada")};
     t.right_align = {false, false, false, false, false, true, true, true, true, true, true, false};
 
     std::map<int64_t, std::string> group_name;
@@ -343,7 +345,7 @@ ReportTable report_units(Catalog& cat, const UnitsReportOptions& opt, const Text
         if (!opt.only_units.empty() && !opt.only_units.count(u.id)) continue;
         int64_t folders = counts.count(u.id) ? counts[u.id].first : 0;
         int64_t files = counts.count(u.id) ? counts[u.id].second : 0;
-        std::string g = unit_group.count(u.id) ? unit_group[u.id] : "Sin grupo";
+        std::string g = unit_group.count(u.id) ? unit_group[u.id] : tr("Sin grupo");
         std::string g_cell = (opt.group_name_every_row || g != last_group) ? txtf(g, txt) : "";
         last_group = g;
         int64_t when = 0;
@@ -378,7 +380,7 @@ ReportTable report_units(Catalog& cat, const UnitsReportOptions& opt, const Text
         tfi += files;
         ++n;
     }
-    t.totals = {"Total", std::to_string(n) + (n == 1 ? " unidad" : " unidades"), "", "", "",
+    t.totals = {tr("Total"), std::to_string(n) + (n == 1 ? tr(" unidad") : tr(" unidades")), "", "", "",
                 human_size(tc, txt.size_base, txt.numbers), human_size(tu, txt.size_base, txt.numbers),
                 human_size(tf, txt.size_base, txt.numbers), pct(tu, tc, txt.numbers),
                 group_thousands(tfo, txt.numbers), group_thousands(tfi, txt.numbers), ""};
@@ -390,9 +392,9 @@ ReportTable report_units(Catalog& cat, const UnitsReportOptions& opt, const Text
 ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOptions& txt) {
     ReportTable t;
     auto u = cat.unit(opt.unit_id);
-    if (!u) throw std::runtime_error("La unidad no existe en el catálogo.");
-    t.title = "Lista de archivos";
-    t.subtitle = "Generado el " + today_label(txt) + " por TotalTeca 2026";
+    if (!u) throw std::runtime_error(tr("La unidad no existe en el catálogo."));
+    t.title = tr("Lista de archivos");
+    t.subtitle = trf("Generado el {0} por TotalTeca 2026", {today_label(txt)});
 
     auto entries = cat.unit_entries(opt.unit_id);
     std::unordered_map<int64_t, const Entry*> by_id;
@@ -417,19 +419,19 @@ ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOp
     std::string base_label = u->name + ":\\";
     if (opt.folder_id && by_id.count(*opt.folder_id)) base_label = cat.path_of(*opt.folder_id);
     t.subtitle += " · " + base_label +
-                  (opt.tree ? " (en árbol, con subcarpetas)" : opt.recursive ? " (con subcarpetas)" : "");
+                  (opt.tree ? tr(" (en árbol, con subcarpetas)") : opt.recursive ? tr(" (con subcarpetas)") : "");
 
-    t.headers.push_back("Nombre");
+    t.headers.push_back(tr("Nombre"));
     t.right_align.push_back(false);
-    if (opt.col_path) { t.headers.push_back("Carpeta"); t.right_align.push_back(false); }
-    if (opt.col_size) { t.headers.push_back("Tamaño"); t.right_align.push_back(true); }
-    if (opt.col_type) { t.headers.push_back("Tipo"); t.right_align.push_back(false); }
-    if (opt.col_date) { t.headers.push_back("Fecha"); t.right_align.push_back(false); }
+    if (opt.col_path) { t.headers.push_back(tr("Carpeta")); t.right_align.push_back(false); }
+    if (opt.col_size) { t.headers.push_back(tr("Tamaño")); t.right_align.push_back(true); }
+    if (opt.col_type) { t.headers.push_back(tr("Tipo")); t.right_align.push_back(false); }
+    if (opt.col_date) { t.headers.push_back(tr("Fecha")); t.right_align.push_back(false); }
 
     const bool recursive = opt.recursive || opt.tree;
     // Con filtro (*.mp3…): solo los archivos que lo cumplen y las carpetas que tienen alguno dentro.
     const bool filtrado = !opt.filter.empty();
-    if (filtrado) t.subtitle += " · Solo: " + opt.filter.describe();
+    if (filtrado) t.subtitle += tr(" · Solo: ") + opt.filter.describe();
     // Tamaño de cada carpeta con todo su contenido (para el árbol) y cuántos archivos que pasan el filtro tiene.
     std::unordered_map<int64_t, int64_t> dir_size, dir_hits;
     if (opt.tree || filtrado) {
@@ -490,8 +492,8 @@ ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOp
     else walk(roots, "", 0);
 
     t.totals.assign(t.headers.size(), "");
-    t.totals[0] = "Total: " + group_thousands(nfolders, txt.numbers) + (nfolders == 1 ? " carpeta, " : " carpetas, ") +
-                  group_thousands(nfiles, txt.numbers) + (nfiles == 1 ? " archivo" : " archivos");
+    t.totals[0] = tr("Total: ") + group_thousands(nfolders, txt.numbers) + (nfolders == 1 ? tr(" carpeta, ") : tr(" carpetas, ")) +
+                  group_thousands(nfiles, txt.numbers) + (nfiles == 1 ? tr(" archivo") : tr(" archivos"));
     if (opt.col_size) {
         size_t idx = 1 + (opt.col_path ? 1 : 0);
         t.totals[idx] = human_size(total, txt.size_base, txt.numbers);
@@ -504,15 +506,15 @@ ReportTable report_listing(Catalog& cat, const ListingOptions& opt, const TextOp
 ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const std::vector<SelectionItem>& items,
                              const SelectionReportOptions& opt, const TextOptions& txt) {
     ReportTable t;
-    t.title = "Informe de lo seleccionado";
-    t.subtitle = "Generado el " + today_label(txt) + " por TotalTeca 2026" + (opt.tree ? " · en árbol" : " · en lista");
+    t.title = tr("Informe de lo seleccionado");
+    t.subtitle = trf("Generado el {0} por TotalTeca 2026", {today_label(txt)}) + (opt.tree ? tr(" · en árbol") : tr(" · en lista"));
     // Con filtro (*.mp3…): solo los archivos que lo cumplen; carpetas, unidades y grupos sin ninguno no salen.
     const bool filtrado = !opt.filter.empty();
-    if (filtrado) t.subtitle += " · Solo: " + opt.filter.describe();
-    t.headers.push_back("Nombre");
+    if (filtrado) t.subtitle += tr(" · Solo: ") + opt.filter.describe();
+    t.headers.push_back(tr("Nombre"));
     t.right_align.push_back(false);
-    if (!opt.tree) { t.headers.push_back("Ruta"); t.right_align.push_back(false); }
-    t.headers.insert(t.headers.end(), {"Tamaño", "Tipo", "Fecha"});
+    if (!opt.tree) { t.headers.push_back(tr("Ruta")); t.right_align.push_back(false); }
+    t.headers.insert(t.headers.end(), {tr("Tamaño"), tr("Tipo"), tr("Fecha")});
     t.right_align.insert(t.right_align.end(), {true, false, false});
     const size_t col_size = opt.tree ? 1 : 2;
 
@@ -623,7 +625,7 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
             return a;
         };
 
-        const std::string cat_label = "Catálogo: " + cats[ci].name;
+        const std::string cat_label = tr("Catálogo: ") + cats[ci].name;
         // ¿Hay dentro (o es) algún archivo que cumpla el filtro?
         std::function<bool(Arbol&, const Entry*)> tiene = [&](Arbol& a, const Entry* e) -> bool {
             if (!e->is_dir) return opt.filter.matches(e->name);
@@ -641,7 +643,7 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
                 if (e->is_dir) {
                     const int64_t nf0 = nfiles, nd0 = nfolders;
                     ++nfolders;
-                    size_t r = add("Carpeta: " + txtf(e->name, txt), ruta, level, true, -1, "Carpeta",
+                    size_t r = add(tr("Carpeta: ") + txtf(e->name, txt), ruta, level, true, -1, tr("Carpeta"),
                                    format_date(e->mtime, txt.date_format));
                     auto it = a.children.find(e->id);
                     int64_t sub = it == a.children.end() ? 0 : contenido(a, it->second, ruta + "\\" + e->name, level + 1);
@@ -664,7 +666,7 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
             if (it == unit_by_id.end()) return 0;
             const Unit& u = *it->second;
             const int64_t nf0 = nfiles, nd0 = nfolders;
-            size_t r = add("Unidad: " + txtf(u.name, txt), ruta, level, true, -1, "Unidad",
+            size_t r = add(tr("Unidad: ") + txtf(u.name, txt), ruta, level, true, -1, tr("Unidad"),
                            u.cataloged_at.size() >= 10 ? u.cataloged_at.substr(8, 2) + "/" + u.cataloged_at.substr(5, 2) +
                                                              "/" + u.cataloged_at.substr(0, 4)
                                                        : "");
@@ -677,7 +679,7 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
         std::function<int64_t(const Group&, const std::string&, int)> grupo = [&](const Group& g, const std::string& ruta,
                                                                                   int level) -> int64_t {
             const int64_t nf0 = nfiles, nd0 = nfolders;
-            size_t r = add("Grupo: " + txtf(g.name, txt), ruta, level, true, -1, "Grupo", "");
+            size_t r = add(tr("Grupo: ") + txtf(g.name, txt), ruta, level, true, -1, tr("Grupo"), "");
             const std::string dentro = ruta + " › " + g.name;
             int64_t s = 0;
             if (auto it = subgroups.find(g.id); it != subgroups.end())
@@ -696,7 +698,7 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
             if (us.empty()) return 0;
             sort_units(us);
             const int64_t nf0 = nfiles, nd0 = nfolders;
-            size_t r = add("Grupo: Sin grupo", ruta, level, true, -1, "Grupo", "");
+            size_t r = add(tr("Grupo: Sin grupo"), ruta, level, true, -1, tr("Grupo"), "");
             int64_t s = 0;
             for (int64_t u : us) s += unidad(u, ruta + " › Sin grupo", level + 1);
             if (podar(r, nf0, nd0)) return int64_t{0};
@@ -745,7 +747,7 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
         };
 
         const int64_t nf_cat = nfiles, nd_cat = nfolders;
-        size_t r_cat = add(cat_label, "", 0, true, -1, "Catálogo", "");
+        size_t r_cat = add(cat_label, "", 0, true, -1, tr("Catálogo"), "");
         int64_t s_cat = 0;
         bool hecho_catalogo = false, hecho_sin_grupo = false;
         std::set<int64_t> hechos;
@@ -837,7 +839,7 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
                     unidad_abierta = x.unit;
                     const Unit* u = unit_by_id.count(x.unit) ? unit_by_id[x.unit] : nullptr;
                     std::string nombre = u ? u->name : "";
-                    r_unidad = add("Unidad: " + txtf(nombre, txt), cats[ci].name, 1, true, -1, "Unidad", "");
+                    r_unidad = add(tr("Unidad: ") + txtf(nombre, txt), cats[ci].name, 1, true, -1, tr("Unidad"), "");
                     ruta_unidad = nombre + ":";
                 }
                 // Carpetas desde la raíz de la unidad hasta la que contiene a esta.
@@ -851,8 +853,8 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
                 for (size_t i = 0; i < cadena.size(); ++i) {
                     if (i >= comun) {
                         ++nfolders;
-                        size_t r = add("Carpeta: " + txtf(cadena[i]->name, txt), ruta, static_cast<int>(2 + i), true, -1,
-                                       "Carpeta", format_date(cadena[i]->mtime, txt.date_format));
+                        size_t r = add(tr("Carpeta: ") + txtf(cadena[i]->name, txt), ruta, static_cast<int>(2 + i), true, -1,
+                                       tr("Carpeta"), format_date(cadena[i]->mtime, txt.date_format));
                         pila.push_back(cadena[i]->id);
                         filas.push_back({r, 0});
                     }
@@ -868,8 +870,8 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
     }
 
     t.totals.assign(t.headers.size(), "");
-    t.totals[0] = "Total: " + group_thousands(nfolders, txt.numbers) + (nfolders == 1 ? " carpeta, " : " carpetas, ") +
-                  group_thousands(nfiles, txt.numbers) + (nfiles == 1 ? " archivo" : " archivos");
+    t.totals[0] = tr("Total: ") + group_thousands(nfolders, txt.numbers) + (nfolders == 1 ? tr(" carpeta, ") : tr(" carpetas, ")) +
+                  group_thousands(nfiles, txt.numbers) + (nfiles == 1 ? tr(" archivo") : tr(" archivos"));
     t.totals[col_size] = human_size(total, txt.size_base, txt.numbers);
     t.notes.push_back(size_note(txt));
     return t;
@@ -877,9 +879,9 @@ ReportTable report_selection(const std::vector<SelectionCatalog>& cats, const st
 
 ReportTable report_space(Catalog& cat, const TextOptions& txt, const std::set<int64_t>& only_units) {
     ReportTable t;
-    t.title = "Espacio en las unidades";
-    t.subtitle = "Generado el " + today_label(txt) + " por TotalTeca 2026";
-    t.headers = {"Unidad", "Capacidad", "Usado", "Libre", "% usado"};
+    t.title = tr("Espacio en las unidades");
+    t.subtitle = trf("Generado el {0} por TotalTeca 2026", {today_label(txt)});
+    t.headers = {tr("Unidad"), tr("Capacidad"), tr("Usado"), tr("Libre"), tr("% usado")};
     t.right_align = {false, true, true, true, true};
     int64_t tc = 0, tu = 0, tf = 0;
     for (auto& u : cat.units()) {
@@ -892,33 +894,33 @@ ReportTable report_space(Catalog& cat, const TextOptions& txt, const std::set<in
         tu += u.used;
         tf += u.free_space;
     }
-    t.totals = {"Total", human_size(tc, txt.size_base, txt.numbers), human_size(tu, txt.size_base, txt.numbers),
+    t.totals = {tr("Total"), human_size(tc, txt.size_base, txt.numbers), human_size(tu, txt.size_base, txt.numbers),
                 human_size(tf, txt.size_base, txt.numbers), pct(tu, tc, txt.numbers)};
     t.notes.push_back(size_note(txt));
-    t.notes.push_back("«Usado» es lo que ocupan los archivos en la unidad, no lo que ocupa el catálogo.");
+    t.notes.push_back(tr("«Usado» es lo que ocupan los archivos en la unidad, no lo que ocupa el catálogo."));
     return t;
 }
 
 ReportTable report_duplicates(Catalog& cat, const DuplicateReport& rep, const DuplicatesReportOptions& opt,
                               const TextOptions& txt) {
     ReportTable t;
-    t.title = "Informe de duplicados";
-    t.subtitle = "Generado el " + today_label(txt) + " por TotalTeca 2026" +
-                 (opt.scope.empty() ? " · todo el catálogo" : " · " + opt.scope);
+    t.title = tr("Informe de duplicados");
+    t.subtitle = trf("Generado el {0} por TotalTeca 2026", {today_label(txt)}) +
+                 (opt.scope.empty() ? tr(" · todo el catálogo") : " · " + opt.scope);
     if (opt.tree) {
-        t.headers = {"Nombre", "Tipo", "Copias", "Tamaño", "Se liberaría", "Unidad", "Ruta", "Fecha"};
+        t.headers = {tr("Nombre"), tr("Tipo"), tr("Copias"), tr("Tamaño"), tr("Se liberaría"), tr("Unidad"), tr("Ruta"), tr("Fecha")};
         t.right_align = {false, false, true, true, true, false, false, false};
     } else {
-        t.headers = {"Grupo", "Nombre", "Tipo", "Copias", "Tamaño", "Se liberaría", "Unidad", "Ruta", "Fecha"};
+        t.headers = {tr("Grupo"), tr("Nombre"), tr("Tipo"), tr("Copias"), tr("Tamaño"), tr("Se liberaría"), tr("Unidad"), tr("Ruta"), tr("Fecha")};
         t.right_align = {true, false, false, true, true, true, false, false, false};
     }
     std::map<int64_t, std::string> unit_name;
     for (auto& u : cat.units()) unit_name[u.id] = u.name;
     auto kind_label = [](DuplicateKind k) {
         switch (k) {
-            case DuplicateKind::NameAndSize: return std::string("Mismo nombre y tamaño");
-            case DuplicateKind::SizeOnly: return std::string("Mismo tamaño");
-            default: return std::string("Carpeta duplicada");
+            case DuplicateKind::NameAndSize: return std::string(tr("Mismo nombre y tamaño"));
+            case DuplicateKind::SizeOnly: return std::string(tr("Mismo tamaño"));
+            default: return std::string(tr("Carpeta duplicada"));
         }
     };
     auto size = [&](int64_t b) { return human_size(b, txt.size_base, txt.numbers); };
@@ -938,7 +940,7 @@ ReportTable report_duplicates(Catalog& cat, const DuplicateReport& rep, const Du
         const std::string copies = group_thousands(static_cast<int64_t>(g.items.size()), txt.numbers);
         std::string size_cell = size(g.size);
         if (g.kind == DuplicateKind::Folder)
-            size_cell += " (" + group_thousands(g.files, txt.numbers) + (g.files == 1 ? " archivo)" : " archivos)");
+            size_cell += " (" + group_thousands(g.files, txt.numbers) + (g.files == 1 ? tr(" archivo)") : tr(" archivos)"));
         if (opt.tree) {
             t.rows.push_back({txtf(g.name, txt), kind_label(g.kind), copies, size_cell, size(g.wasted), "", "", ""});
             t.row_levels.push_back(0);
@@ -961,13 +963,13 @@ ReportTable report_duplicates(Catalog& cat, const DuplicateReport& rep, const Du
     }
     t.totals.assign(t.headers.size(), "");
     const int64_t ng = static_cast<int64_t>(rep.groups.size());
-    t.totals[0] = "Total: " + group_thousands(ng, txt.numbers) + (ng == 1 ? " grupo, " : " grupos, ") +
+    t.totals[0] = tr("Total: ") + group_thousands(ng, txt.numbers) + (ng == 1 ? tr(" grupo, ") : tr(" grupos, ")) +
                   group_thousands(rep.duplicate_items, txt.numbers) +
-                  (rep.duplicate_items == 1 ? " copia de más" : " copias de más");
+                  (rep.duplicate_items == 1 ? tr(" copia de más") : tr(" copias de más"));
     t.totals[opt.tree ? 4 : 5] = size(rep.total_wasted);
-    t.notes.push_back("«Se liberaría»: espacio que quedaría libre dejando una sola copia de cada grupo.");
-    t.notes.push_back("«Mismo tamaño»: archivos con distinto nombre e igual tamaño; compruébalos antes de borrar nada.");
-    t.notes.push_back("Este informe no borra nada: los discos y el catálogo quedan como estaban.");
+    t.notes.push_back(tr("«Se liberaría»: espacio que quedaría libre dejando una sola copia de cada grupo."));
+    t.notes.push_back(tr("«Mismo tamaño»: archivos con distinto nombre e igual tamaño; compruébalos antes de borrar nada."));
+    t.notes.push_back(tr("Este informe no borra nada: los discos y el catálogo quedan como estaban."));
     t.notes.push_back(size_note(txt));
     return t;
 }
@@ -1820,7 +1822,7 @@ std::string render_report(const ReportTable& t0, ReportFormat f) {
 
 void save_report(const ReportTable& t, ReportFormat f, const std::string& path) {
     std::ofstream o(ruta_utf8(path), std::ios::binary | std::ios::trunc);
-    if (!o) throw std::runtime_error("No se pudo crear el informe: " + path);
+    if (!o) throw std::runtime_error(tr("No se pudo crear el informe: ") + path);
     o << render_report(t, f);
 }
 

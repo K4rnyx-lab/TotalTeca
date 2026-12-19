@@ -26,8 +26,8 @@ Requisitos aprobados por el usuario el 07/12/2026 en el documento
   disco claro con brillo, «T» ámbar (#F59E0B) con relieve y, abajo a la derecha, círculo rojo teja (#B5574E) con aro claro y
   triángulo de reproducir blanco (se ve también a 16 px). Original: `app/assets/totalteca.svg`; de él salen el .ico, Android,
   `assets/totalteca.png` (portada del manual) y `pantallas/logo.dart` (mismo dibujo en CustomPaint).
-- Extensiones de catálogo (08/12/2026): .tteca (comprimido, el principal) y .ttecadb (sin comprimir);
-  se siguen abriendo .ttecaz, .ttc, .ttcz y los .tteca de antes sin comprimir (se mira el contenido).
+- Extensión de catálogo: solo .tteca, comprimido con zstd (decisión del 09/12/2026, que sustituye a la del 08/12 con
+  .ttecadb sin comprimir); el formato se reconoce por el contenido y se siguen abriendo los .tteca antiguos (zlib).
 - Versión: TotalTeca 2026, versión interna 1.0.0 (20261207).
 - No se incluye descifrado de DVD/Blu-ray protegidos ni se recomiendan programas para ello: solo aviso y alternativas legales.
 - Desarrollo en 6 fases: 1 catálogo · 2 etiquetado · 3 audio · 4 juegos · 5 vídeo · 6 móvil y extras.
@@ -101,8 +101,8 @@ Decisión del usuario (08/12/2026): dos versiones compiladas del mismo código. 
 versión de solo catalogación; la completa (ripeo, conversión, etiquetado, juegos, vídeo) se llamará
 «TotalTeca 2026 Multimedia Suite». Sin macOS. Propuesto, pendiente de confirmar: inglés tras los arreglos del bloque actual,
 Linux como tercer sistema y Android empezando por consultar y buscar.
-Decisiones del 08/12/2026 (pruebas de 13 puntos): .tteca = comprimido (formato principal) y .ttecadb = sin
-comprimir; el formato se reconoce por el contenido. CD de audio: datos de MusicBrainz (título, artista, año,
+Decisiones del 08/12/2026 (pruebas de 13 puntos): .tteca = comprimido (el .ttecadb sin comprimir se quitó el
+09/12/2026); el formato se reconoce por el contenido. CD de audio: datos de MusicBrainz (título, artista, año,
 pistas, código de barras, carátula) automáticos y desactivables; solo los discos que estén en su base. Sin
 aviso al conectar un lector vacío. El bloque 3 (varios catálogos en el árbol) se adelanta tras los arreglos.
 Nombre de la versión completa, elegido por el usuario: «TotalTeca 2026 Multimedia Suite».
@@ -166,7 +166,7 @@ y calidad, 2 también etiquetas; núcleo `read_media(..., level)`, que salta car
 Descartado por el usuario (08/12/2026): miniaturas de imágenes (propuesta 3), porque el catálogo crecería mucho.
 Pantalla de duplicados hecha (08/12/2026): módulo «Duplicados» con informe (núcleo `tt_duplicates`/`tt_report_duplicates`). Decidido 08/12/2026: Buscar y Duplicados usan unidades decimales (1 MB = 1000 KB), como pantalla e informes. El punto de USBDISK queda cerrado (detecta bien las unidades).
 Apuntado (pedido por el usuario el 08/12/2026, sobre todo para Android, pero para todos los sistemas): abrir e importar
-catálogos de TotalTeca (.tteca/.ttecadb) y de CD Bank (.cba) guardados en Google Drive (cuentas de Gmail). En Windows ya
+catálogos de TotalTeca (.tteca) y de CD Bank (.cba) guardados en Google Drive (cuentas de Gmail). En Windows ya
 sirve Google Drive para escritorio (letra de unidad); en Android, selector de archivos del sistema (Drive aparece en él)
 y, si hace falta, acceso directo a Drive con la cuenta de Google. Consultar con el usuario antes de hacerlo.
 Aclarado por el usuario: se trata de abrir/importar ARCHIVOS de catálogo guardados en Drive (botón tipo «Abrir desde
@@ -436,3 +436,12 @@ solo en esa búsqueda (`_limiteUsado`) y «Ver solo los N primeros»; Duplicados
 (`ordenInverso`, copias ordenadas por Unidad/Ubicación/Fecha); `repair_mojibake` repite mientras quede otra capa (`queda_otra_capa`: «Ã»/«Â» delante,
 secuencia de 3-4 bytes o control U+0080–U+009F; n267: «◁» y tildes sueltas de Mac). Pruebas: final de docs/pruebas-portable.md («Portable n267»).
 Pruebas de la portable cerradas con la n268 (19/12/2026, todo bien). Siguiente, según el plan: inglés dual (1.1).
+Inglés dual en la 1.1 (decidido por el usuario el 19/12/2026): inglés de Estados Unidos; fechas y números según el idioma
+(12/19/2026, 1,234.5 MB); las carpetas fijas conservan su nombre en castellano en los dos idiomas («Copias de seguridad»…)
+y los archivos nuevos (informes, manual) se nombran en el idioma elegido; el primer arranque propone el idioma de Windows
+(se elige en una ventana bilingüe y se cambia en Inicio y en el menú del tema). «Reparar nombres» sigue siendo manual (no
+se ofrece al importar). Hecho: ventana entera (`tr('castellano')` con la tabla `lib/idioma/en.dart`, prueba
+test/idioma_test.dart) y núcleo (`tr`/`trf` de core/include/totalteca/idioma.hpp, tabla src/idioma_en.inc, prueba
+core/tests/test_idioma.cpp; `tt_set_language`, `Catalogo.idioma`; préstamos exportados en inglés se importan en los dos
+idiomas). No se traducen los textos que se comparan («Lectura cancelada.», «Pistas de audio», «Pista NN»). Falta: ayuda,
+manual, capturas y tutorial en inglés, segunda pasada de la traducción y, antes de la portable, versión 1.1.0.

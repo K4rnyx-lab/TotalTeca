@@ -1,5 +1,6 @@
 // TotalTeca 2026 – lectores ópticos (ver optical.hpp).
 #include "totalteca/optical.hpp"
+#include "totalteca/idioma.hpp"
 
 #include <cstdio>
 
@@ -228,15 +229,15 @@ std::string quitar_dispositivo(const std::string& root) {
     STORAGE_DEVICE_NUMBER numero{};
     {
         Manejador h(abrir(root, 0));
-        if (!h.ok()) return "No se puede acceder a la unidad.";
+        if (!h.ok()) return tr("No se puede acceder a la unidad.");
         DWORD n = 0;
         if (!DeviceIoControl(h.h, IOCTL_STORAGE_GET_DEVICE_NUMBER, nullptr, 0, &numero, sizeof numero, &n, nullptr))
-            return "Windows no da el número de dispositivo de la unidad.";
+            return tr("Windows no da el número de dispositivo de la unidad.");
     }
     const GUID* clase = &GUID_DEVINTERFACE_DISK;
     HDEVINFO lista = SetupDiGetClassDevsW(clase, nullptr, nullptr, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
-    if (lista == INVALID_HANDLE_VALUE) return "No se pueden listar los discos del equipo.";
-    std::string error = "No se encuentra el dispositivo de la unidad.";
+    if (lista == INVALID_HANDLE_VALUE) return tr("No se pueden listar los discos del equipo.");
+    std::string error = tr("No se encuentra el dispositivo de la unidad.");
     DEVINST encontrado = 0;
     SP_DEVICE_INTERFACE_DATA interfaz{};
     interfaz.cbSize = sizeof interfaz;
@@ -292,27 +293,27 @@ std::string quitar_dispositivo(const std::string& root) {
     }
     switch (veto) {
         case PNP_VetoOutstandingOpen:
-            return "Windows no deja quitarla: hay archivos o carpetas de la unidad abiertos en otro programa" + quien +
-                   ". Ciérralos e inténtalo otra vez.";
+            return tr("Windows no deja quitarla: hay archivos o carpetas de la unidad abiertos en otro programa") + quien +
+                   tr(". Ciérralos e inténtalo otra vez.");
         case PNP_VetoNonDisableable:
         case PNP_VetoIllegalDeviceRequest:
-            return "Windows no permite quitar esta unidad con seguridad (puede que sea un disco del sistema).";
+            return tr("Windows no permite quitar esta unidad con seguridad (puede que sea un disco del sistema).");
         default:
-            return "Windows no deja quitarla ahora" + quien +
-                   ": puede que algún programa esté usando la unidad. Ciérralo e inténtalo otra vez.";
+            return tr("Windows no deja quitarla ahora") + quien +
+                   tr(": puede que algún programa esté usando la unidad. Ciérralo e inténtalo otra vez.");
     }
 }
 
 }  // namespace
 
 std::string eject_drive(const std::string& root) {
-    if (root.size() < 2 || root[1] != ':') return "Unidad no válida.";
+    if (root.size() < 2 || root[1] != ':') return tr("Unidad no válida.");
     SinVentanasDeError sin;
     std::wstring wroot{static_cast<wchar_t>(root[0]), L':', L'\\'};
     const UINT tipo = GetDriveTypeW(wroot.c_str());
     if (tipo == DRIVE_CDROM) {
         Manejador h(abrir(root, GENERIC_READ));
-        if (!h.ok()) return "No se puede acceder al lector.";
+        if (!h.ok()) return tr("No se puede acceder al lector.");
         DWORD n = 0;
         // Si hay disco, se desmonta antes para que Windows no siga usándolo.
         DeviceIoControl(h.h, FSCTL_LOCK_VOLUME, nullptr, 0, nullptr, 0, &n, nullptr);
@@ -320,18 +321,18 @@ std::string eject_drive(const std::string& root) {
         PREVENT_MEDIA_REMOVAL pmr{FALSE};
         DeviceIoControl(h.h, IOCTL_STORAGE_MEDIA_REMOVAL, &pmr, sizeof pmr, nullptr, 0, &n, nullptr);
         if (!DeviceIoControl(h.h, IOCTL_STORAGE_EJECT_MEDIA, nullptr, 0, nullptr, 0, &n, nullptr))
-            return "El lector no se ha abierto: puede que algún programa esté usando el disco.";
+            return tr("El lector no se ha abierto: puede que algún programa esté usando el disco.");
         return "";
     }
     if (tipo == DRIVE_REMOVABLE || tipo == DRIVE_FIXED) return quitar_dispositivo(root);
-    return "Esta unidad no se puede expulsar desde TotalTeca.";
+    return tr("Esta unidad no se puede expulsar desde TotalTeca.");
 }
 
 #else  // Linux: solo entorno de desarrollo
 
 std::vector<TocEntry> read_toc(const std::string&) { return {}; }
 std::vector<OpticalDrive> optical_drives() { return {}; }
-std::string eject_drive(const std::string&) { return "Expulsar unidades solo está disponible en Windows."; }
+std::string eject_drive(const std::string&) { return tr("Expulsar unidades solo está disponible en Windows."); }
 
 #endif
 

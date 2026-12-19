@@ -1,5 +1,6 @@
 // TotalTeca 2026 – núcleo del catálogo sobre SQLite.
 #include "totalteca/catalog.hpp"
+#include "totalteca/idioma.hpp"
 #include "totalteca/patterns.hpp"
 
 #include <sqlite3.h>
@@ -188,10 +189,10 @@ CREATE INDEX IF NOT EXISTS entries_rated ON entries(rating) WHERE rating>0;
 
 Catalog::Catalog(const std::string& path) {
     if (sqlite3_open(path.c_str(), &db_) != SQLITE_OK) {
-        std::string err = db_ ? sqlite3_errmsg(db_) : "sin memoria";
+        std::string err = db_ ? sqlite3_errmsg(db_) : tr("sin memoria");
         sqlite3_close(db_);
         db_ = nullptr;
-        throw std::runtime_error("No se pudo abrir el catálogo: " + err);
+        throw std::runtime_error(tr("No se pudo abrir el catálogo: ") + err);
     }
     // Orden natural por nombre (ORDER BY ... COLLATE TTNATURAL): «2» antes que «10».
     register_natural_collation(db_);
@@ -222,7 +223,7 @@ void Catalog::create_schema() {
     v.step();
     int version = static_cast<int>(v.col_i64(0));
     if (version > kSchemaVersion)
-        throw std::runtime_error("Este catálogo es de una versión más reciente de TotalTeca.");
+        throw std::runtime_error(tr("Este catálogo es de una versión más reciente de TotalTeca."));
     if (version == kSchemaVersion) {
         exec(kSchema);  // no cambia nada; solo por si faltara algo
         exec(kSchemaAfterMigration);
@@ -243,7 +244,7 @@ void Catalog::create_schema() {
         exec("COMMIT");
     } catch (const std::exception& e) {
         exec("ROLLBACK");
-        throw std::runtime_error(std::string("No se pudo actualizar el catálogo a la versión actual: ") + e.what());
+        throw std::runtime_error(std::string(tr("No se pudo actualizar el catálogo a la versión actual: ")) + e.what());
     }
 }
 
@@ -589,7 +590,7 @@ std::string clean_tag_name(const std::string& name) {
     size_t i = 0;
     while (i < n.size() && (n[i] == ' ' || n[i] == '\t')) ++i;
     n.erase(0, i);
-    if (n.empty()) throw std::runtime_error("La etiqueta necesita un nombre.");
+    if (n.empty()) throw std::runtime_error(tr("La etiqueta necesita un nombre."));
     return n;
 }
 }  // namespace
@@ -607,7 +608,7 @@ int64_t Catalog::add_tag(const std::string& name, int64_t color) {
     const std::string n = clean_tag_name(name);
     Stmt q(db_, "SELECT 1 FROM tags WHERE name=?");
     q.text(1, n);
-    if (q.step()) throw std::runtime_error("Ya hay una etiqueta llamada «" + n + "».");
+    if (q.step()) throw std::runtime_error(trf("Ya hay una etiqueta llamada «{0}».", {n}));
     Stmt s(db_, "INSERT INTO tags(name,color) VALUES(?,?)");
     s.text(1, n);
     s.i64(2, color);
@@ -631,14 +632,14 @@ void Catalog::update_tag(int64_t id, const std::string& name, int64_t color) {
         Stmt q(db_, "SELECT 1 FROM tags WHERE name=? AND id<>?");
         q.text(1, n);
         q.i64(2, id);
-        if (q.step()) throw std::runtime_error("Ya hay una etiqueta llamada «" + n + "».");
+        if (q.step()) throw std::runtime_error(trf("Ya hay una etiqueta llamada «{0}».", {n}));
     }
     Stmt s(db_, "UPDATE tags SET name=?,color=? WHERE id=?");
     s.text(1, n);
     s.i64(2, color);
     s.i64(3, id);
     s.step();
-    if (sqlite3_changes(db_) == 0) throw std::runtime_error("La etiqueta ya no existe.");
+    if (sqlite3_changes(db_) == 0) throw std::runtime_error(tr("La etiqueta ya no existe."));
 }
 
 void Catalog::delete_tag(int64_t id) {
@@ -646,7 +647,7 @@ void Catalog::delete_tag(int64_t id) {
     Stmt s(db_, "DELETE FROM tags WHERE id=?");
     s.i64(1, id);
     s.step();
-    if (sqlite3_changes(db_) == 0) throw std::runtime_error("La etiqueta ya no existe.");
+    if (sqlite3_changes(db_) == 0) throw std::runtime_error(tr("La etiqueta ya no existe."));
 }
 
 void Catalog::set_tag(const std::vector<int64_t>& unit_ids, const std::vector<int64_t>& entry_ids, int64_t tag_id,
@@ -654,7 +655,7 @@ void Catalog::set_tag(const std::vector<int64_t>& unit_ids, const std::vector<in
     {
         Stmt q(db_, "SELECT 1 FROM tags WHERE id=?");
         q.i64(1, tag_id);
-        if (!q.step()) throw std::runtime_error("La etiqueta ya no existe.");
+        if (!q.step()) throw std::runtime_error(tr("La etiqueta ya no existe."));
     }
     Stmt su(db_, on ? "INSERT OR IGNORE INTO unit_tags(unit_id,tag_id) SELECT id,?2 FROM units WHERE id=?1"
                     : "DELETE FROM unit_tags WHERE unit_id=?1 AND tag_id=?2");
@@ -675,7 +676,7 @@ void Catalog::set_tag(const std::vector<int64_t>& unit_ids, const std::vector<in
 }
 
 void Catalog::set_rating(const std::vector<int64_t>& unit_ids, const std::vector<int64_t>& entry_ids, int rating) {
-    if (rating < 0 || rating > 5) throw std::runtime_error("La valoración va de 0 a 5 estrellas.");
+    if (rating < 0 || rating > 5) throw std::runtime_error(tr("La valoración va de 0 a 5 estrellas."));
     Stmt su(db_, "UPDATE units SET rating=? WHERE id=?");
     for (int64_t id : unit_ids) {
         su.i64(1, rating);
@@ -697,7 +698,7 @@ void Catalog::set_unit_notes(int64_t unit_id, const std::string& notes) {
     s.text(1, notes);
     s.i64(2, unit_id);
     s.step();
-    if (sqlite3_changes(db_) == 0) throw std::runtime_error("La unidad ya no está en el catálogo.");
+    if (sqlite3_changes(db_) == 0) throw std::runtime_error(tr("La unidad ya no está en el catálogo."));
 }
 
 std::unordered_map<int64_t, std::vector<int64_t>> Catalog::entry_tags_of_unit(int64_t unit_id) {
