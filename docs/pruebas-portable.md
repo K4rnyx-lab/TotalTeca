@@ -1373,3 +1373,7 @@ en Buscar, Duplicados ordena por todas las columnas y «Reparar nombres» de una
 1. **Reparar nombres: sin segunda tanda.** Quedaban 132 nombres leídos mal dos veces que no dejaban «Ã»/«Â» tras la
    primera pasada: el «◁» (quedaba «â—□») y la «é» con la tilde aparte de los nombres de Mac (quedaba «Ì□»). Ahora se
    repite la reparación también cuando queda un control invisible o una secuencia de 3-4 letras raras.
+
+### Portable n268 (19/12/2026): qué probar
+Reparar nombres desde el catálogo sin reparar: la primera tanda los repara todos (también «◁» y la «é» de los nombres
+de Mac) y, al abrirlo otra vez, sale «No hay nombres mal leídos» o casi nada.
