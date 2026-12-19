@@ -35,7 +35,7 @@ It also works with several rows selected.
 
 ## Notes on a drive
 
-1. Open the drive's **Properties** (Alt+Enter).
+1. Open the drive’s **Properties** (Alt+Enter).
 2. In **Notes**, type what you want to remember (where it was, whose it is, what is wrong with it…).
 3. Click **Save notes**.
 

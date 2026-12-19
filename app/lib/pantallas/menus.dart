@@ -1239,7 +1239,7 @@ Future<void> menuHuecoArbol(BuildContext context, EstadoApp e, Offset pos) async
         Icons.content_paste,
         tr('Pegar «{texto}»{x} en «{nombre}»', {
           'texto': pp.que.texto,
-          'x': pp.cortar ? ' (cortado)' : '',
+          'x': pp.cortar ? tr(' (cortado)') : '',
           'nombre': e.catalogo!.nombre,
         }),
         si(true, () => pegar(context, e, en: const NodoRaiz())),

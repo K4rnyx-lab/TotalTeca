@@ -16,7 +16,7 @@ Each part of this screen is explained in [The Home screen](#inicio).
 
 ## The language
 
-The first time you open TotalTeca, before anything else, the window **Idioma · Language** appears: choose **Castellano** or **English** (the language of your Windows comes ticked) and click **OK**. You can change it whenever you want with the **Language** button at the bottom of [Home](#inicio) or in the **Theme and notices** menu ([Options](#opciones)).
+The first time you open TotalTeca, before anything else, the window **Idioma · Language** appears: choose **Castellano** or **English** (the language of your Windows comes checked) and click **OK**. You can change it whenever you want with the **Language** button at the bottom of [Home](#inicio) or in the **Theme and notices** menu ([Options](#opciones)).
 
 ## The tutorial (guided tour)
 

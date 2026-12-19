@@ -57,10 +57,10 @@ It is used to move drives, folders or groups from one catalog to another (or to 
 1. Right-click the drive → **Copy to another catalog or group…** or **Move to another catalog or group…** (on a group: **Copy or move to another catalog or group…**).
 2. Choose the **catalog**: this one, another open one, another saved one or a new one.
 3. Choose the destination **group** (or create a new one).
-4. The box **Remove … from the source (move)** decides whether it is moved (ticked) or copied (unticked).
+4. The box **Remove … from the source (move)** decides whether it is moved (checked) or copied (unchecked).
 5. Click **Copy** or **Move**.
 
-When you copy a **folder** to a group, it becomes a **new drive** with the folder's name. If there is already a drive with the same name in the destination, you choose **Merge with the existing one**, **Rename to “Name (2)”** or **Cancel**.
+When you copy a **folder** to a group, it becomes a **new drive** with the folder’s name. If there is already a drive with the same name in the destination, you choose **Merge with the existing one**, **Rename to “Name (2)”** or **Cancel**.
 
 ## Copy, cut and paste
 
@@ -81,7 +81,7 @@ While you are typing in a text box, Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+Z and Ctrl+Y ac
 
 ## Merging two drives
 
-Useful when you have the same disc cataloged twice, or two parts of something you want to see as a single drive.
+Useful when you have the same disk cataloged twice, or two parts of something you want to see as a single drive.
 
 **Example: merging “Photos 2024 (copy)” with “Photos 2024”.**
 
@@ -138,7 +138,7 @@ Some catalogs brought from CD Bank have names with broken accents, such as “S�
 1. Right-click the **catalog name** (the first row of the tree) and choose **Repair garbled names…**.
 2. TotalTeca searches groups, drives, folders, files and alternative names. If it does not find any, it says so and changes nothing.
 3. If it finds them, a list appears with each name: **Where** it is, **What it is**, how it is **Now** and how it **Will be**. The **Certain** column says **Yes** if the fix is certain or **Likely** (in red) if a letter was missing and TotalTeca has put the most likely one.
-4. They all come ticked. Untick the ones you do not want to change (click the row or its checkbox). You can type in **Filter** to see only some, use **Check all** / **Uncheck all**, or **Uncheck the “Likely” ones** to leave only the certain ones. With **Export** you get the list as a report.
+4. They all come checked. Uncheck the ones you do not want to change (click the row or its checkbox). You can type in **Filter** to see only some, use **Check all** / **Uncheck all**, or **Uncheck the “Likely” ones** to leave only the certain ones. With **Export** you get the list as a report.
 5. Click **Repair N names…** and confirm with **Repair**.
 6. “N names repaired” appears at the bottom with the **Undo** button. **Ctrl+Z** also leaves everything as it was. The catalog does not really change until you **save** it.
 
@@ -166,7 +166,7 @@ So that nothing is moved by accident, dragging is **locked** by default.
 Dragging has two uses: **on its own, it only changes the order**; **with the Shift key held down, it moves or copies** to another place. That way nothing is moved to another group by accident.
 
 1. Click the **padlock** above the tree to open it. Each row shows a **⠿ handle** on the left.
-2. **To change the order**: press on the row's handle and, without releasing, take it to another row **on the same level** (a group among groups, a drive among the drives of its group, a catalog among the open catalogs). A blue line shows where it will land: on the top half of the row, before; on the bottom half, after. Release the button: it stays there, without asking. The tree order changes to **Manual** by itself (**Sort** menu), so that it stays as you left it.
+2. **To change the order**: press on the row’s handle and, without releasing, take it to another row **on the same level** (a group among groups, a drive among the drives of its group, a catalog among the open catalogs). A blue line shows where it will land: on the top half of the row, before; on the bottom half, after. Release the button: it stays there, without asking. The tree order changes to **Manual** by itself (**Sort** menu), so that it stays as you left it.
 3. **To move or copy to another place**: do the same, but **hold down the Shift key** while you drag and when you release. If you pass over a closed branch, it expands after a moment (as in File Explorer). Release:
    - **On another group**, on “Ungrouped” or on the catalog: TotalTeca asks whether you want to move it there (or, with a drive, **Move**, **Copy** or **Cancel**). **Cancel** changes nothing.
    - **On another open catalog**: you choose **Copy**, **Move** or **Cancel**. If there is already a drive (or a group) with that name there, it offers **Merge with the existing one** or renaming it.

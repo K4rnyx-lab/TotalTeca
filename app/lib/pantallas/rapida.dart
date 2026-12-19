@@ -391,7 +391,9 @@ class _DialogoLeerVariasState extends State<_DialogoLeerVarias> {
       final v = u.volumen!;
       final et = v.etiqueta.isNotEmpty
           ? v.etiqueta
-          : (u.esLector ? (u.lector!.tipoDisco.isEmpty ? tr('Disco') : u.lector!.tipoDisco) : tr('Disco local'));
+          : (u.esLector
+                ? (u.lector!.tipoDisco.isEmpty ? (enIngles ? 'Disc' : 'Disco') : u.lector!.tipoDisco)
+                : tr('Disco local'));
       final icono = u.esLector
           ? (v.tipoSoporte == 5 || v.tipoSoporte == 6 ? Icons.album_outlined : Icons.album)
           : (v.externa ? Icons.usb_outlined : Icons.storage_outlined);

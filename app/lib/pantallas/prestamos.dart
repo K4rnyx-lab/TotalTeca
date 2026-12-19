@@ -91,11 +91,11 @@ String textoPrestamo(Prestamo x) => tr(
   '{x} {nombrePersona} desde el {prestadoEl}; devolver el {devolverEl}'
   '{x2}',
   {
-    'x': x.meLoPrestaron ? tr('Me la prestó') : 'A',
+    'x': x.meLoPrestaron ? tr('Me la prestó') : (enIngles ? 'Lent to' : 'A'),
     'nombrePersona': x.nombrePersona,
     'prestadoEl': fechaCorta(x.prestadoEl),
     'devolverEl': fechaCorta(x.devolverEl),
-    'x2': estaVencido(x) ? ' (vencido)' : '',
+    'x2': estaVencido(x) ? tr(' (vencido)') : '',
   },
 );
 
@@ -615,7 +615,7 @@ Future<void> _editarPrestamo(BuildContext context, EstadoApp e, Prestamo x) asyn
           children: [
             Text(
               tr('{x} {nombrePersona} desde el {prestadoEl}.', {
-                'x': x.meLoPrestaron ? tr('Me la prestó') : 'A',
+                'x': x.meLoPrestaron ? tr('Me la prestó') : (enIngles ? 'Lent to' : 'A'),
                 'nombrePersona': x.nombrePersona,
                 'prestadoEl': fechaCorta(x.prestadoEl),
               }),

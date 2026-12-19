@@ -16,7 +16,7 @@ A catalog is a **.tteca** file with the list of your drives. You can have severa
    - **Open it alongside the open ones**: both appear in the tree.
    - **Close the open ones and open only that one**.
    - **Cancel**: nothing is opened.
-   If you tick **Don’t ask again**, next time it will do the same without asking (this is changed in [Options](#opciones)).
+   If you check **Don’t ask again**, next time it will do the same without asking (this is changed in [Options](#opciones)).
 3. While it opens, a bar shows the progress.
 
 **Recent** (the clock button, or the “Recent catalogs” tab on Home): the last catalogs used. From that menu you can remove the ones that no longer exist or empty the list (it asks for confirmation).
@@ -25,7 +25,7 @@ A catalog is a **.tteca** file with the list of your drives. You can have severa
 
 - **Save** (Ctrl+S): writes the changes to the file of the active catalog.
 - **Save as** (Ctrl+Shift+S): saves a copy with another name or in another folder; from then on you work with that copy, as in Word.
-- **Dated copy** (on the toolbar and on the catalog's right-click menu, **Save as a dated copy…**): the same as Save as, but it suggests the same name with today's date, in the same folder.
+- **Dated copy** (on the toolbar and on the catalog’s right-click menu, **Save as a dated copy…**): the same as Save as, but it suggests the same name with today’s date, in the same folder.
 
 While you work, TotalTeca uses a copy in the Windows temporary folder: **the catalog file only changes when you click Save**. In the tree, a catalog with pending changes shows “unsaved”.
 
@@ -50,7 +50,7 @@ If you already made a copy that day, it suggests “Disks (12-12-2026) (2).tteca
 
 The same can be done when closing: in the question “Save the changes to …?”, click **Save as a dated copy…**.
 
-At startup, TotalTeca reminds you of this in the **Keep your original catalogs** window. So that it does not appear again, tick **Don’t show again** and click **Got it**. To make it appear again: **Theme and notices** button (top right) → tick **Remind me at startup how to keep the originals**. CD Bank files (.cba) are never changed.
+At startup, TotalTeca reminds you of this in the **Keep your original catalogs** window. So that it does not appear again, check **Don’t show again** and click **Got it**. To make it appear again: **Theme and notices** button (top right) → check **Remind me at startup how to keep the originals**. CD Bank files (.cba) are never changed.
 
 ## The .tteca format
 
@@ -96,10 +96,10 @@ To open it another day: **Open collection…** on Home (or in the empty space of
 
 **Combine catalogs…** (right-click a catalog or the empty space of the tree) joins several open catalogs into one:
 
-1. Tick **which catalogs** are combined.
+1. Check **which catalogs** are combined.
 2. Choose **where**: in a new catalog or in one of them (the others do not change).
 3. Choose **how**: **Each catalog as a group** (with its name and everything it has inside) or **Merge their groups** (groups with the same name are merged; a repeated drive becomes “Name (2)”).
-4. If you want, tick **Close the source catalogs when finished** (their files are not touched).
+4. If you want, check **Close the source catalogs when finished** (their files are not touched).
 
 The result stays unsaved until you click Save.
 

@@ -11,11 +11,11 @@ The options are:
 - **Language**: the first item of the menu shows the current language (for example, **Language: English…**). Click it, choose **Castellano** or **English** and click **OK**. The whole program changes at once: windows, menus, help and the reports you create from then on. Dates and numbers follow the language (12/19/2026 and 1,234.5 MB in English). You can also change it with the **Language** button at the bottom of Home. The names of the fixed folders (**Copias de seguridad**, **ajustes**) and of the audio CD tracks (“Pista 01”…) don’t change, so everything keeps working the same.
 - **Theme**: **System theme**, **Light theme** or **Dark theme**.
 - **Color icons** or **Classic icons (single color)**: two looks for the whole program.
-- **Checkboxes when hovering over the list**: the checkbox to tick several rows appears by itself on the row under the mouse, as in Windows File Explorer (see [The list](#lista)).
+- **Checkboxes when hovering over the list**: the checkbox to check several rows appears by itself on the row under the mouse, as in Windows File Explorer (see [The list](#lista)).
 - **Notify when a drive is connected**: the notices at the top (see [Connected drives](#conectadas)).
 - **When opening another catalog**: **Ask** (default), **Open it alongside the open ones** or **Close the open ones and open only that one**.
 - **Open the last catalog at startup**: opens again the catalogs that were open.
-- **Remind me at startup how to keep the originals**: shows the window “Keep your original catalogs” when the program opens. It is unticked automatically if you tick **Don’t show again** in that window; tick it here to see the window again (see [Catalogs](#catalogos)).
+- **Remind me at startup how to keep the originals**: shows the window “Keep your original catalogs” when the program opens. It is unchecked automatically if you check **Don’t show again** in that window; check it here to see the window again (see [Catalogs](#catalogos)).
 - **Backups when saving**: **None**, **The last one**, **The last 2** (default) or **The last 3**. See [Catalogs](#catalogos).
 - **Notify about drives not updated for**: never, 1, 3, 6 (default) or 12 months.
 - **Also notify if there is no record of when it was read** (for example, drives imported from CD Bank).

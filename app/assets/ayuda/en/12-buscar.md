@@ -33,7 +33,7 @@ To search for something else, click the **X** inside the bar (it deletes the tex
 
 ## Searching by extension or by name, as in Windows
 
-**Example: finding all of Queen's .flac files.**
+**Example: finding all of Queen’s .flac files.**
 
 1. In **Search**, type “queen *.flac” in the bar.
 2. Press **Enter**.
@@ -47,7 +47,7 @@ How it is written:
 - Capitals and accents do not matter: “*.MP3” is the same as “*.mp3”.
 - Normal words (without “*” or “?” with a dot) are searched as always; extension words filter.
 
-The same can be written in the **Extensions or names** filter on the left. There “mp3” or “.mp3” is enough (it is the same as “*.mp3”), separated by commas, semicolons or spaces; if a name has spaces, put it in quotes: “"my photo*.jpg"”. With a category ticked (for example **Music**) and something written here, you get the files of the category **or** the ones written; the ones with **-** in front are always removed.
+The same can be written in the **Extensions or names** filter on the left. There “mp3” or “.mp3” is enough (it is the same as “*.mp3”), separated by commas, semicolons or spaces; if a name has spaces, put it in quotes: “"my photo*.jpg"”. With a category checked (for example **Music**) and something written here, you get the files of the category **or** the ones written; the ones with **-** in front are always removed.
 
 The same filter is in [Duplicates](#duplicados), [Statistics](#estadisticas) and [Reports](#informes) (**Which files** field).
 

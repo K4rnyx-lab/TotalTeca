@@ -11,12 +11,12 @@ TotalTeca 2026 can be used in two ways, with the same programs and features: **i
    - **Install for me only (no administrator)**: it doesn’t ask for permission. It suggests the folder **%LOCALAPPDATA%\Programs\TotalTeca 2026**.
    - **Install for all users**: Windows asks for administrator permission. It suggests **Program Files\TotalTeca 2026**.
 5. In **Select Destination Location** you can keep the suggestion or click **Browse…** and choose any folder or drive (for example **D:\Programs\TotalTeca 2026**).
-6. Tick or untick the boxes (all four are ticked):
+6. Check or uncheck the boxes (all four are checked):
    - **Create a Start menu shortcut (with the manual and the Readme)**: TotalTeca, the PDF manual and the Readme, in the **TotalTeca 2026** folder of the Start menu.
    - **Create a desktop icon**.
    - **Open TotalTeca catalogs (.tteca) with a double click**. CD Bank .cba files are not touched: they still open with whatever you had.
    - **Open catalog collections (.ttcol) with a double click**: all the catalogs of the collection are opened.
-7. Click **Install** and, at the end, **Finish**. If you leave **Open TotalTeca 2026** ticked, the program opens.
+7. Click **Install** and, at the end, **Finish**. If you leave **Open TotalTeca 2026** checked, the program opens.
 
 **Double-clicking a catalog or a collection with TotalTeca already open:** it opens in the same window, next to the ones you already have open (as in Word), and the window comes to the front.
 

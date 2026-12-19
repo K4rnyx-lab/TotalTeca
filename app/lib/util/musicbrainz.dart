@@ -322,7 +322,7 @@ String formatoMedios(List<Map> medios) {
   final partes = <(String, int)>[];
   for (final m in medios) {
     final f = '${m['format'] ?? ''}'.trim();
-    final nombre = f.isEmpty ? tr('Disco') : f;
+    final nombre = f.isEmpty ? (enIngles ? 'Disc' : 'Disco') : f;
     if (partes.isNotEmpty && partes.last.$1 == nombre) {
       partes.last = (nombre, partes.last.$2 + 1);
     } else {

@@ -33,7 +33,7 @@ It is used to move one or several TotalTeca catalogs to CD Bank. CD Bank works w
 **Example: moving “My disks” to CD Bank.**
 
 1. Go to **Home** and, at the very bottom, click **Export to CD Bank…**.
-2. In the “Export to CD Bank” window tick **My disks**. The open and recent catalogs are listed; if the one you want is not there, click **Choose another catalog…**. You can tick several.
+2. In the “Export to CD Bank” window check **My disks**. The open and recent catalogs are listed; if the one you want is not there, click **Choose another catalog…**. You can check several.
 3. In **Where to save them**, leave **Each one next to its catalog** or choose **In another folder…**.
 4. Click **Export**. If the file already existed, TotalTeca asks: **Replace** (the previous one goes to the Recycle Bin), **Another name…** (“Save as” opens with a free name suggested, for example “My disks (CDBANK) (2).cba”) or **Cancel**.
 5. When it finishes, the window says where “My disks (CDBANK).cba” is, how many groups, drives, folders and files it has and what has not been carried over to CD Bank. **Show in folder** opens File Explorer on that file.

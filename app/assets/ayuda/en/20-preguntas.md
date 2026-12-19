@@ -10,7 +10,7 @@ TotalTeca always asks before closing with unsaved changes. If you saved a versio
 Check that the drive is updated (F5 with the disk connected) and that you are searching in the right catalog (the search uses the active catalog). Try the beginning of the word and an asterisk: “mari*”.
 
 **No notice appears when I connect a disk.**
-Check that “Notify when a drive is connected” is ticked in [Options](#opciones). Cloud drives and empty drives don’t give notices.
+Check that “Notify when a drive is connected” is checked in [Options](#opciones). Cloud drives and empty drives don’t give notices.
 
 **MusicBrainz doesn’t find my CD.**
 Only the discs in the musicbrainz.org database appear, and an Internet connection is needed. Without those details, the CD is saved anyway, with its tracks and durations. If you find it by hand with another search, you can also add it without the drive: see [Adding a CD from MusicBrainz](#anadir).

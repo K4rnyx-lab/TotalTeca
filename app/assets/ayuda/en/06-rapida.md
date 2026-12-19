@@ -31,12 +31,12 @@ You can have your catalogs open at the same time: click a row of any of them to 
 
 ## Viewing catalogs
 
-**Example: seeing what is in “Ann's disks.cba” and in “Movies.tteca”.**
+**Example: seeing what is in “Ann’s disks.cba” and in “Movies.tteca”.**
 
 1. Click **Quick view** and choose **View catalogs…**.
 2. Find the files. You can choose **several at once** with Ctrl+click: TotalTeca catalogs (.tteca), CD Bank catalogs (.cba) or collections (.ttcol, which bring all their catalogs).
 3. Click **View** and wait until it finishes (the progress bar appears).
-4. Two new catalogs with the lightning bolt appear in the tree: “Ann's disks” and “Movies”, each with its groups and drives, just like in the original.
+4. Two new catalogs with the lightning bolt appear in the tree: “Ann’s disks” and “Movies”, each with its groups and drives, just like in the original.
 
 If you view the same one twice, the second appears as “Movies (2)”. The files you chose **are not modified**.
 
@@ -46,10 +46,10 @@ If you view the same one twice, the second appears as “Movies (2)”. The file
 
 1. Connect the USB drive.
 2. Click **Quick view** and choose **Read drives or folders…**.
-3. The connected drives are listed. **Tick the box** of each one you want to read.
-4. To read separate folders, click **Add folders…**, choose them and they appear in the list already ticked.
+3. The connected drives are listed. **Check the box** of each one you want to read.
+4. To read separate folders, click **Add folders…**, choose them and they appear in the list already checked.
 5. Below, you can choose what to read from **audio and video files** (nothing, only length and quality, or the tags too), whether to **include system folders** and whether to **look up audio CD details in MusicBrainz**. These options only apply to this reading.
-6. Click **Read** (or **Read 3**, if you ticked three).
+6. Click **Read** (or **Read 3**, if you checked three).
 7. Each drive or folder is placed in the quick session inside a group according to its type (“Hard disks”, “USB drives and cards”, “Music”, “Movies”, “Data”…).
 
 Then go to **Reports** and make the report you want, as with any catalog. See [Reports](#informes).
@@ -57,13 +57,13 @@ Then go to **Reports** and make the report you want, as with any catalog. See [R
 ## Reading discs in the drive
 
 1. Insert the CD, DVD or Blu-ray.
-2. Click **Quick view** and choose **Read discs in the drive…** (or **Quick view…** in the notice that appears at the top when you insert the disc). The discs in the drives appear **already ticked**.
+2. Click **Quick view** and choose **Read discs in the drive…** (or **Quick view…** in the notice that appears at the top when you insert the disc). The discs in the drives appear **already checked**.
 3. Click **Read**.
 4. If it is an **audio CD** and it is in MusicBrainz:
    1. If there are several releases of the same album, choose yours (or **No MusicBrainz data** to read it without them).
    2. The window with the **disc details** appears: cover, artist, album, year, genre, barcode and the track list with their lengths. **Nothing has been added yet.**
    3. If you only wanted to see them, click **Don’t add it**. To read it with those details, click **Add to the quick session**. If you picked the wrong release, click **Another release**.
-   4. To save or copy those details (with the cover) without adding anything, click **Export**. See [Exporting or copying a disc's details](#anadir).
+   4. To save or copy those details (with the cover) without adding anything, click **Export**. See [Exporting or copying a disc’s details](#anadir).
 5. The added disc is called **“Artist - Album - Year”**, with the first letter of each word in capitals (for example, “Mecano - Descanso Dominical - 1988”).
 
 ## Finding a disc in MusicBrainz
@@ -82,13 +82,13 @@ The steps, in detail, are in [Adding a CD from MusicBrainz](#anadir). In your re
 
 If in the end you want to keep something from the quick session or from a view, save it to a catalog. First click a row of the one you want to save from.
 
-1. If you only want a part, click **Select** and **tick** what you want to save (groups, drives or folders). If you tick nothing, **everything** is saved.
+1. If you only want a part, click **Select** and **check** what you want to save (groups, drives or folders). If you check nothing, **everything** is saved.
 2. Click **Save to a catalog…** on the amber strip (or right-click its name in the tree).
 3. In **Catalog**, choose an **open** one, a **recent** one, **Another catalog…** (one you have saved) or **New catalog…**.
 4. In **Group**, choose where to put it or **＋ New group…**.
 5. Click **Save**.
 
-If the destination catalog was open, it is left with **unsaved** changes (click Save in it). If it was not open, it is saved automatically. What you saved also stays where it was. Ticked loose files are not saved: tick the folder that contains them.
+If the destination catalog was open, it is left with **unsaved** changes (click Save in it). If it was not open, it is saved automatically. What you saved also stays where it was. Checked loose files are not saved: check the folder that contains them.
 
 You can also copy a drive or folder with **Copy** and **Paste**, or by dragging it to another open catalog (with the padlock open and the **Shift** key held down), just like between catalogs. See [Organizing the catalog](#organizar).
 

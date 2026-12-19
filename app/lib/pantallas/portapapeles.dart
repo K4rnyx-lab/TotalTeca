@@ -59,9 +59,9 @@ Future<void> copiarElegido(BuildContext context, EstadoApp e, {bool cortar = fal
     _aviso(
       context,
       marcada != null && !marcada.esCarpeta
-          ? tr('Los archivos sueltos no se pueden {x}: elige su carpeta, su unidad o un grupo.', {
-              'x': cortar ? 'cortar' : 'copiar',
-            })
+          ? cortar
+                ? tr('Los archivos sueltos no se pueden cortar: elige su carpeta, su unidad o un grupo.')
+                : tr('Los archivos sueltos no se pueden copiar: elige su carpeta, su unidad o un grupo.')
           : tr('Elige primero un grupo, una unidad o una carpeta.'),
     );
     return;

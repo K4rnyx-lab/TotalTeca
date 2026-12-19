@@ -25,4 +25,4 @@
 | Ctrl+click / Shift+click | Choose several rows |
 | Ctrl + plus / Ctrl + minus | Text size |
 | F1 | Help for the screen you are on |
-| Esc | Close the open window. With **Select** pressed, turn it off (on any screen); after that it works as usual. Outside the catalog (Reports, Search…): clear the ticks and, pressed again, go back to the catalog. In the catalog: clear all ticks; then each Esc goes up one level and collapses the tree, until only the collapsed catalogs remain; and once more, leave the tree with nothing chosen (the list empty) |
+| Esc | Close the open window. With **Select** pressed, turn it off (on any screen); after that it works as usual. Outside the catalog (Reports, Search…): clear the check marks and, pressed again, go back to the catalog. In the catalog: clear all checks; then each Esc goes up one level and collapses the tree, until only the collapsed catalogs remain; and once more, leave the tree with nothing chosen (the list empty) |

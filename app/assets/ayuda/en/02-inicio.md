@@ -41,7 +41,7 @@ While there are none, the box tells you how to start and stays in place, so the 
 
 ## Connected drives
 
-On the right (or below, if the window is narrow) are the disks, USB drives, cards and CD/DVD readers connected now, with their free space and whether they are already in an open catalog.
+On the right (or below, if the window is narrow) are the disks, USB drives, cards and CD/DVD drives connected now, with their free space and whether they are already in an open catalog.
 
 - **One click** on a drive selects it; **right-click** opens its menu. With no catalog open it offers **Add to a new catalog…**, **Add to a catalog I already have…**, **Open in File Explorer**, **Disc properties** and **Eject** or **Safely remove**.
 - **Double-click**: if it is already in an open catalog, it shows it in the catalog; if not, it adds it.

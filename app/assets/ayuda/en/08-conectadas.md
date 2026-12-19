@@ -1,11 +1,11 @@
 # Connected drives
 
-Under the tree (and on the Home screen) is the **Connected drives** panel, with the disks, USB drives, cards and CD/DVD readers connected right now. For each one you see the letter, the label, the media, the space and whether it is already in an open catalog.
+Under the tree (and on the Home screen) is the **Connected drives** panel, with the disks, USB drives, cards and CD/DVD drives connected right now. For each one you see the letter, the label, the media, the space and whether it is already in an open catalog.
 
 ## What you can do
 
 - **One click** on a drive selects it (it is highlighted), as in Windows File Explorer. **Right-clicking** selects it and opens its menu with everything that can be done with it. **Double-clicking** does nothing: that way a drive is not read by accident.
-- **Disc properties** (in the menu): label, media, file system, serial number and free space.
+- **Disk properties** (in the menu): label, media, file system, serial number and free space.
 - With no catalog open (for example, on Home): **Add to a new catalog…** or **Add to a catalog I already have…** (choose among the recent ones or another file); the catalog opens and the drive is added.
 - **Add to catalog…** if it is not there yet.
 - **See in catalog** or **Update** if it is already there.
@@ -41,7 +41,7 @@ The panel can be collapsed with the arrow in its title.
 
 ## Order
 
-With the panel's sort button you choose:
+With the panel’s sort button you choose:
 
 - **Letter or path**.
 - **Free space** (from most to least).
@@ -54,10 +54,10 @@ When you connect a disk or insert a CD, a notice appears at the top of the windo
 - If it is not in the catalog, with **Add to catalog…**.
 - If it is already there, with **See in catalog**, **Add other folders…** and **Update**. If it has not been updated for a long time, it says so (“Not updated for 7 months”).
 - If no catalog is open, with **Open catalog and add…** and **New catalog and add…**.
-- If it is not in the catalog (or no catalog is open), also with **Quick view…**: it reads it in the [quick session](#rapida), to look at it or make a report without adding it to any catalog. The **Read** window opens with that disc already ticked; click **Read**.
+- If it is not in the catalog (or no catalog is open), also with **Quick view…**: it reads it in the [quick session](#rapida), to look at it or make a report without adding it to any catalog. The **Read** window opens with that disc already checked; click **Read**.
 - With an audio CD, also with **Details in MusicBrainz…**, and with a movie DVD or Blu-ray, with **Details in TMDb…** (as in the panel menu).
 - **Right-clicking** the notice shows the same menu as in the panel.
 
-The notices stay until you close them with the X or remove the disc. Cloud drives (such as Google Drive for desktop) and empty readers do not give notices. You can turn the notices off and choose the “not updated” time in [Options](#opciones).
+The notices stay until you close them with the X or remove the disc. Cloud drives (such as Google Drive for desktop) and empty disc drives do not give notices. You can turn the notices off and choose the “not updated” time in [Options](#opciones).
 
 If a disk is **almost full**, the panel marks it.

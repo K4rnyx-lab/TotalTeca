@@ -399,7 +399,7 @@ class _DialogoResultado extends StatelessWidget {
                 Text(tr('No pasa a CD Bank (no lo tiene):'), style: t.bodyMedium),
                 TablaDatos([
                   for (final e in r.perdidos.entries)
-                    if (e.value > 0) (e.key, miles(e.value)),
+                    if (e.value > 0) (tr(e.key), miles(e.value)),
                 ]),
                 if (r.cambios.isNotEmpty)
                   Align(

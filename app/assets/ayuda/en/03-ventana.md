@@ -30,15 +30,15 @@ Outside the catalog (in Search, Duplicates, Statistics, Loans and Reports), the 
   1. To widen or narrow a column, move the mouse over the line to the right of its title (the cursor changes to ↔), press and drag.
   2. To make a column exactly as wide as the longest thing in it, **double-click** that line.
   3. A click on the **Name** title sorts by name; on **Size**, by size; on **Date**, by date, and on **Media type**, by type.
-  4. **Right-click** the titles to choose with checkboxes which columns are shown: **Size**, **Drives**, **Date** and **Media type**. The menu does not close when you tick, so you can tick several in a row. In that same menu you have **Fit columns to their contents**, **Initial widths** and **Reset columns**.
+  4. **Right-click** the titles to choose with checkboxes which columns are shown: **Size**, **Drives**, **Date** and **Media type**. The menu does not close when you check, so you can check several in a row. In that same menu you have **Fit columns to their contents**, **Initial widths** and **Reset columns**.
 
   TotalTeca remembers the widths. If the columns do not fit in the tree, a **bar to scroll sideways** appears at the bottom.
 - **Connected drives (bottom left)**: the disks connected right now. See [Connected drives](#conectadas).
 - **List (right)**: what is inside whatever you choose in the tree. See [The contents list](#lista).
 - **Details card (bottom right)**: the details of what you have selected. With a drive selected it comes in three sections:
-  - **Disc**: name, media type, label, serial number, file system and your details (location, code, stars, tags, notes).
-  - **What is cataloged**: which part of the disc was read (the whole drive or only some folders), how many files and folders there are, how much space they take, when it was **added** and when it was last **updated**.
-  - **Disc space**: capacity, used and free the last time it was read, with a bar (in red if it is almost full).
+  - **Disk**: name, media type, label, serial number, file system and your details (location, code, stars, tags, notes).
+  - **What is cataloged**: which part of the disk was read (the whole drive or only some folders), how many files and folders there are, how much space they take, when it was **added** and when it was last **updated**.
+  - **Disk space**: capacity, used and free the last time it was read, with a bar (in red if it is almost full).
 
   Hover the mouse over any detail to see what it means.
 - **Status bar (very bottom)**: the active catalog, its totals and what is being done.
@@ -51,7 +51,7 @@ While a drive is being read or a large catalog is being saved, a box appears in 
 
 ## The Esc key and clicks
 
-- **Esc** closes whatever is in front: a menu, a window, the Search history list or a help box. If nothing is open and the **Select** button is pressed, it turns it off. Otherwise: outside the catalog, the first **Esc** removes the ticks (if any) and the next one goes back to the catalog. In the catalog, it removes the ticks; after that, each **Esc** goes up one level and collapses the tree until only the collapsed catalogs are left; and one more leaves the tree with nothing selected and the list blank.
+- **Esc** closes whatever is in front: a menu, a window, the Search history list or a help box. If nothing is open and the **Select** button is pressed, it turns it off. Otherwise: outside the catalog, the first **Esc** removes the check marks (if any) and the next one goes back to the catalog. In the catalog, it removes the check marks; after that, each **Esc** goes up one level and collapses the tree until only the collapsed catalogs are left; and one more leaves the tree with nothing selected and the list blank.
 - What opens with one click (for example, the menu of a connected drive or the Sort menu) closes with another click on the same spot.
 
 ## Moving a window

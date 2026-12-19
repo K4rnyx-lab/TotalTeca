@@ -22,7 +22,7 @@ Finds repeated files and folders on your drives and how much space would be free
   - **Duplicate folders**: same name, number of files and total size.
 - **Minimum size**: so as not to see small files. Empty files are never counted.
 - **Which files**: only the ones you type, as in Windows (for example “*.jpg *.png” for photos, or “-*.tmp” for all except .tmp files). Empty = all. It applies to files, not to **duplicate folders**. It is written just like in [Search](#buscar).
-- **Where to search**: on all drives or only on the ones you tick.
+- **Where to search**: on all drives or only on the ones you check.
 - **Show at most**: how many groups of duplicates are shown: 1,000, 5,000, 20,000, 100,000 or **All** (the report always includes them all).
 
 Click **Find duplicates** (under the options or at the bottom right). When you hover the mouse over each option, its explanation appears.
@@ -32,7 +32,7 @@ Click **Find duplicates** (under the options or at the bottom right). When you h
 1. In **What to search for**, leave **Same name and size**.
 2. In **Which files**, type “*.jpg *.jpeg *.png”.
 3. Click **Find duplicates** (or press **Enter** in the field). Only the repeated photos appear.
-4. To see everything again, click the field's **X** (or **Clear**) and search again.
+4. To see everything again, click the field’s **X** (or **Clear**) and search again.
 
 The report (**Create report…**) comes out with the same filter.
 
