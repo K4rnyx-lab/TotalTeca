@@ -1449,3 +1449,13 @@ unidades, carpetas y archivos no se traducen, claro)
 2. **El instalador pregunta el idioma al empezar** (decidido por el usuario en la n269, en vez de abrirlo con /LANG=en):
    ventanita con Español / English y el idioma de Windows ya marcado. La ayuda (Portable e instalador), el Léeme, el
    Readme y las notas de la versión lo explican.
+Resultado de la n269 (19/12/2026, «Pruebas_Totalteca_Ingles_01»): bien, salvo los textos sueltos de Search y
+Duplicates (punto 1) y el idioma del instalador (punto 2), ya arreglados. El usuario no repasó todos los puntos de C, D y
+E uno a uno, pero lo que vio estaba bien.
+
+### Portable n270: qué probar
+1. Search → «Show at most 1,000 results»; Duplicates → «Show at most 5,000 groups» y la lista con 1,000 / 5,000 /
+   20,000 / 100,000. En castellano, «resultados», «grupos» y 5.000 como antes.
+2. Instalador: al abrirlo sale primero la ventanita del idioma con Español marcado. Elige English → OK: todo en inglés
+   y, en el menú Inicio, «TotalTeca 2026 Manual» y «Readme». Desinstala (mensajes en inglés) y vuelve a instalarlo
+   eligiendo Español: todo en castellano, con «Manual de TotalTeca 2026» y «Léeme».
