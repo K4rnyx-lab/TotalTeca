@@ -8,6 +8,7 @@ Para cambiar una opción:
 
 Las opciones son:
 
+- **Idioma**: la primera opción del menú dice el idioma de ahora (por ejemplo, **Idioma: Castellano…**). Púlsala, elige **Castellano** o **English** y pulsa **Aceptar**. Todo el programa cambia al momento: ventanas, menús, ayuda y los informes que crees desde entonces. Las fechas y los números siguen el idioma (19/12/2026 y 1.234,5 MB en castellano; 12/19/2026 y 1,234.5 MB en inglés). También se cambia con el botón **Idioma** de la parte de abajo de Inicio. Los nombres de las carpetas fijas (**Copias de seguridad**, **ajustes**) y los de las pistas de los CD de audio («Pista 01»…) no cambian, para que todo siga funcionando igual.
 - **Tema**: del sistema, claro u oscuro.
 - **Iconos de colores** o **Iconos clásicos (de un solo color)**: dos aspectos para todo el programa.
 - **Casillas al pasar el ratón por la lista**: la casilla para marcar varias filas sale sola en la fila que tiene el ratón encima, como en el Explorador de Windows (ver [La lista](#lista)).

@@ -49,7 +49,7 @@ bool casiLleno(int libre, int capacidad) =>
 String porcentajeLibre(int libre, int capacidad) {
   if (capacidad <= 0) return '';
   final p = libre * 100 / capacidad;
-  return p >= 1 || p == 0 ? '${p.round()} %' : '${p.toStringAsFixed(1).replaceAll('.', ',')} %';
+  return conPorcentaje(p >= 1 || p == 0 ? '${p.round()}' : decimal(p, 1));
 }
 
 /// De más espacio libre a menos; las que no lo dicen (lectores, discos de solo lectura,

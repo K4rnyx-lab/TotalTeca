@@ -14,9 +14,13 @@ Cada parte de esta pantalla se explica en [La pantalla de Inicio](#inicio).
 4. Pulsa **Guardar** (Ctrl+S). Los cambios no se escriben en el archivo hasta que guardas, como en Word.
 5. Cuando busques algo, usa **Buscar** (Ctrl+F). Ver [Buscar](#buscar).
 
+## El idioma
+
+La primera vez que abres TotalTeca, antes que nada, sale la ventana **Idioma · Language**: elige **Castellano** o **English** (viene marcado el idioma de tu Windows) y pulsa **Aceptar**. Puedes cambiarlo cuando quieras con el botón **Idioma** de la parte de abajo de [Inicio](#inicio) o en el menú **Tema y avisos** ([Opciones](#opciones)).
+
 ## El tutorial (visita guiada)
 
-La primera vez que abres TotalTeca sale sola una **visita guiada** de 10 pasos. Oscurece la ventana y deja a la vista, con un borde naranja luminoso, solo la parte que se explica. El recuadro de cada paso está siempre en el **centro** de la ventana y una **flecha naranja** sale de él y señala esa parte.
+Después de elegir el idioma, la primera vez sale sola una **visita guiada** de 10 pasos. Oscurece la ventana y deja a la vista, con un borde naranja luminoso, solo la parte que se explica. El recuadro de cada paso está siempre en el **centro** de la ventana y una **flecha naranja** sale de él y señala esa parte.
 
 En los pasos 2 y 3 (pantalla de Inicio), el recuadro taparía lo que explica, así que van en dos tiempos: primero sale el recuadro con la explicación; al pulsar **Siguiente** desaparece y se ve la parte resaltada con un mensaje naranja debajo, con los botones **Volver a leer** (vuelve al recuadro) y **Siguiente**.
 

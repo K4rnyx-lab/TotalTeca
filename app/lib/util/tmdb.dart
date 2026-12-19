@@ -2,6 +2,8 @@
 // por el usuario el 15/12/2026. Se busca por título (los DVD no tienen un identificador como los CD de audio),
 // en castellano. La clave va dentro del programa (secreto TMDB_TOKEN de GitHub al compilar); si falta o TMDb la
 // rechaza, el programa pide una y la guarda en los ajustes. Uso no comercial: hay que citar a TMDb.
+import 'formato.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -327,7 +329,7 @@ class FichaTmdb {
     (tr('Dirección'), directores.join(', ')),
     (tr('Guion'), guion.join(', ')),
     (tr('País'), paises.join(', ')),
-    (tr('Valoración en TMDb'), nota > 0 ? tr('{x} de 10', {'x': nota.toStringAsFixed(1).replaceAll('.', ',')}) : ''),
+    (tr('Valoración en TMDb'), nota > 0 ? tr('{x} de 10', {'x': decimal(nota, 1)}) : ''),
     (tr('Lema'), lema),
   ].where((x) => x.$2.isNotEmpty).toList();
 }

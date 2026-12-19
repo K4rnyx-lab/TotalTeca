@@ -1,5 +1,5 @@
 ﻿TotalTeca 2026 – Catalogador Y Gestor Multimedia
-Versión 1.0.0 · Para Windows 10 y 11 de 64 bits
+Versión 1.1.0 · Para Windows 10 y 11 de 64 bits
 Creado por KnX & Claude (Anthropic). Gratuito para uso personal.
 
 ======================================================================
@@ -47,6 +47,8 @@ ellos. Eliminar algo del catálogo solo lo quita de la lista.
 - Casi todo se puede deshacer (Ctrl+Z) y rehacer (Ctrl+Y).
 - Copia de seguridad automática al guardar.
 - Tema claro u oscuro.
+- En castellano o en inglés (se elige al abrirlo la primera vez y se
+  cambia en Inicio).
 
 ======================================================================
  REQUISITOS
@@ -55,7 +57,8 @@ ellos. Eliminar algo del catálogo solo lo quita de la lista.
 - Windows 10 u 11 de 64 bits. En PC con procesador ARM, Windows 11.
 - No necesita instalar nada más: lleva dentro todo lo que usa.
 - Internet solo hace falta para los datos y carátulas de los CD de
-  audio (MusicBrainz). Todo lo demás funciona sin conexión.
+  audio (MusicBrainz) y de las películas (TMDb). Todo lo demás
+  funciona sin conexión.
 
 ======================================================================
  VERSIÓN PORTABLE
@@ -116,13 +119,28 @@ Ayuda: pulsa F1 en cualquier pantalla. El «Manual de TotalTeca
 2026.pdf», junto al programa, lo explica todo paso a paso.
 
 ======================================================================
- NOVEDADES DE LA VERSIÓN 1.0
+ NOVEDADES DE LA VERSIÓN 1.1
 ======================================================================
 
-Primera versión publicada de TotalTeca 2026 (catálogo). Más adelante
-llegarán la versión en inglés, la versión para Android y «TotalTeca
-2026 Multimedia Suite», con ripeo, conversión, etiquetado, vídeo y
-juegos.
+- En inglés: todo el programa, la ayuda y el manual (el «TotalTeca
+  2026 Manual.pdf» y el «Readme.txt» son los de inglés). El idioma se
+  elige al abrirlo la primera vez y se cambia en Inicio. Las fechas y
+  los números siguen el idioma.
+- Consulta rápida: mira un catálogo (.tteca o .cba), un disco o un CD
+  sin añadir nada a tus catálogos. Al cerrarla no queda nada.
+- Exportar a CD Bank: guarda tus catálogos como archivos .cba.
+- Películas: datos y póster desde TMDb para los DVD, Blu-ray,
+  carpetas y archivos de vídeo.
+- MusicBrainz: añadir un CD sin tenerlo en el lector, ver y exportar
+  sus datos y buscar el disco de una carpeta de música.
+- Filtro de archivos como en Windows («*.mp3», «-*.tmp»…) en Buscar,
+  Duplicados, Estadísticas e Informes.
+- Árbol con columnas (tamaño, unidades, fecha, tipo de soporte).
+- «Reparar nombres mal leídos» para nombres raros traídos de CD Bank.
+- Orden natural de los nombres (2 antes que 10) en todo el programa.
+
+Más adelante llegarán la versión para Android y «TotalTeca 2026
+Multimedia Suite», con ripeo, conversión, etiquetado, vídeo y juegos.
 
 ======================================================================
  CRÉDITOS Y AVISO LEGAL
@@ -133,7 +151,9 @@ Es gratuito para uso personal. Se ofrece tal cual, sin garantías de
 ningún tipo: haz copias de seguridad de tus catálogos.
 
 Los datos de los CD de audio vienen de MusicBrainz (musicbrainz.org) y
-las carátulas de Cover Art Archive (coverartarchive.org).
+las carátulas de Cover Art Archive (coverartarchive.org). Los datos de
+las películas vienen de TMDb (themoviedb.org); TotalTeca usa la API de
+TMDb, pero TMDb no lo respalda ni lo certifica.
 
 TotalTeca no está afiliado a CD Bank Cataloguer, Easy CD-DA Extractor
 / EZ CD Audio Converter, Tag&Rename, HandBrake ni Wondershare

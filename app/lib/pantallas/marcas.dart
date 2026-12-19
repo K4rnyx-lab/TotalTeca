@@ -254,7 +254,7 @@ Future<void> menuValoracion(BuildContext context, EstadoApp e, Objetivos o, Offs
   ]);
 }
 
-String cuantasEstrellas(int n) => n == 1 ? tr('1 estrella') : '$n estrellas';
+String cuantasEstrellas(int n) => n == 1 ? tr('1 estrella') : tr('{n} estrellas', {'n': n});
 
 // --- crear, cambiar y eliminar etiquetas -------------------------------------------------
 

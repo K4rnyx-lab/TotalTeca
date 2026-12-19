@@ -525,7 +525,7 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
         datos: {
           ..._resumen(e.unidades),
           'estado': [
-            if (e.esConsulta) 'consulta',
+            if (e.esConsulta) tr('consulta'),
             if (e.catalogo?.cambiosSinGuardar ?? false) tr('sin guardar'),
           ].join(' · '),
         },

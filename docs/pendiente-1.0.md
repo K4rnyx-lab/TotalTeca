@@ -140,6 +140,10 @@ camino «a», por confirmar al empezar); pantallas de móvil y tableta; Drive y 
 guardar en la ubicación de Drive de donde se abrió; código de barras con la cámara o una imagen → MusicBrainz (también
 en Windows con imagen); después, texto de la parte trasera; carátula por imagen, al final o descartada.
 
+Inglés dual (19/12/2026): hechos el selector (primer arranque y en Inicio/menú del tema), todas las pantallas, el
+núcleo, la ayuda y el manual en inglés, las capturas y el catálogo de la visita en inglés, el Readme.txt y el instalador
+bilingüe. Falta: segunda pasada de la traducción, ventana pequeña en inglés, versión 1.1.0 y lista de pruebas.
+
 Acciones rápidas, decidido por el usuario (13/12/2026, segunda sesión): UNA sola «Sesión rápida» (catálogo temporal sin
 archivo) que reúne todo: catálogos .tteca/.cba consultados (sus grupos con el nombre del catálogo delante: «Mis discos ›
 Películas»), unidades o carpetas leídas al momento (varias a la vez) y discos (del lector con MusicBrainz, o buscados a

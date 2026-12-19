@@ -15,17 +15,25 @@ import 'emoji.dart';
 import 'texto_separado.dart';
 import '../idioma/idioma.dart';
 
-List<TemaAyuda>? _temas;
+final _temas = <Idioma, List<TemaAyuda>>{};
 
-/// Carga los temas de la ayuda (una vez).
+/// Carpeta de la ayuda en el idioma del programa (en inglés, assets/ayuda/en).
+String get carpetaAyuda => enIngles ? 'assets/ayuda/en/' : 'assets/ayuda/';
+
+/// Carga los temas de la ayuda en el idioma del programa (una vez por idioma).
 Future<List<TemaAyuda>> cargarTemasAyuda([AssetBundle? bundle]) async {
-  if (_temas != null) return _temas!;
+  final idioma = idiomaActual;
+  if (_temas[idioma] case final t?) return t;
   final b = bundle ?? rootBundle;
   final manifiesto = await AssetManifest.loadFromAssetBundle(b);
-  final rutas = manifiesto.listAssets().where((r) => r.startsWith('assets/ayuda/') && r.endsWith('.md')).toList();
+  final carpeta = carpetaAyuda;
+  final rutas = manifiesto
+      .listAssets()
+      .where((r) => r.startsWith(carpeta) && r.endsWith('.md') && !r.substring(carpeta.length).contains('/'))
+      .toList();
   final temas = [for (final r in rutas) TemaAyuda.desdeArchivo(r, await b.loadString(r))]
     ..sort((a, z) => a.orden.compareTo(z.orden));
-  return _temas = temas;
+  return _temas[idioma] = temas;
 }
 
 /// Tema de la ayuda de cada pantalla (F1).
@@ -438,7 +446,12 @@ class _ContenidoAyudaState extends State<ContenidoAyuda> {
                     constraints: const BoxConstraints(maxWidth: 760),
                     child: DecoratedBox(
                       decoration: BoxDecoration(border: Border.all(color: cs.outlineVariant)),
-                      child: Image.asset('assets/ayuda/$ruta', errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                      child: Image.asset(
+                        '$carpetaAyuda$ruta',
+                        // Si falta la captura en inglés, la de castellano.
+                        errorBuilder: (_, _, _) =>
+                            Image.asset('assets/ayuda/$ruta', errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 4),

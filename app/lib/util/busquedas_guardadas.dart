@@ -127,7 +127,7 @@ class BusquedaGuardada {
     if (valoracionMin > 0)
       tr('Valoración: {valoracionMin} {x} o más', {
         'valoracionMin': valoracionMin,
-        'x': valoracionMin == 1 ? 'estrella' : 'estrellas',
+        'x': valoracionMin == 1 ? tr('estrella') : tr('estrellas'),
       }),
   ].join('\n');
 }

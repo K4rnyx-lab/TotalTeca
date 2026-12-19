@@ -68,13 +68,17 @@ SetupIconFile=..\app\windows\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\TotalTeca.exe
 UninstallDisplayName=TotalTeca 2026
 WizardStyle=modern
+; Idioma: el de Windows (castellano en un Windows en español; si no, inglés), sin preguntar.
 ShowLanguageDialog=no
+LanguageDetectionMethod=uilanguage
 OutputDir={#Salida}
 OutputBaseFilename={#NombreSalida}
 Compression=lzma2/ultra64
 SolidCompression=yes
 
 [Languages]
+; El primero es el que se usa si Windows no está en ninguno de los dos idiomas.
+Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Messages]
@@ -88,12 +92,60 @@ es.PrivilegesRequiredOverrideCurrentUser=Solo para &mí (sin administrador)
 es.PrivilegesRequiredOverrideCurrentUserRecommended=Solo para &mí (sin administrador, recomendado)
 es.SetupAppRunningError=TotalTeca está abierto.%n%nCiérralo (guarda antes los catálogos que tengas sin guardar) y pulsa Aceptar para seguir, o Cancelar para salir.
 es.UninstallAppRunningError=TotalTeca está abierto.%n%nCiérralo (guarda antes los catálogos que tengas sin guardar) y pulsa Aceptar para seguir, o Cancelar para salir.
+en.PrivilegesRequiredOverrideTitle=Who should TotalTeca be installed for?
+en.PrivilegesRequiredOverrideInstruction=Choose who it is installed for
+en.PrivilegesRequiredOverrideText1=TotalTeca 2026 can be installed for all users of this computer (requires administrator permission) or for you only. In both cases you can choose the folder or the drive.
+en.PrivilegesRequiredOverrideText2=TotalTeca 2026 can be installed for you only or for all users of this computer (requires administrator permission). In both cases you can choose the folder or the drive.
+en.PrivilegesRequiredOverrideAllUsers=Install for &all users (requires administrator)
+en.PrivilegesRequiredOverrideAllUsersRecommended=Install for &all users (requires administrator)
+en.PrivilegesRequiredOverrideCurrentUser=Install for &me only (no administrator)
+en.PrivilegesRequiredOverrideCurrentUserRecommended=Install for &me only (no administrator, recommended)
+en.SetupAppRunningError=TotalTeca is open.%n%nClose it (first save any catalogs with unsaved changes) and click OK to continue, or Cancel to exit.
+en.UninstallAppRunningError=TotalTeca is open.%n%nClose it (first save any catalogs with unsaved changes) and click OK to continue, or Cancel to exit.
+
+[CustomMessages]
+es.TareaMenu=Crear un acceso en el menú Inicio (con el manual y el Léeme)
+es.TareaEscritorio=Crear un icono en el escritorio
+es.TareaAsociar=Abrir los catálogos de TotalTeca (.tteca) con doble clic
+es.TareaAsociarCol=Abrir las colecciones de catálogos (.ttcol) con doble clic
+es.GrupoAccesos=Accesos:
+es.GrupoArchivos=Archivos:
+es.Comentario=Catalogador y gestor multimedia
+es.NombreManual=Manual de TotalTeca 2026
+es.NombreLeeme=Léeme
+es.TipoCatalogo=Catálogo de TotalTeca
+es.TipoColeccion=Colección de catálogos de TotalTeca
+es.AbrirPrograma=Abrir TotalTeca 2026
+es.Desinstalado=TotalTeca 2026 se ha desinstalado.
+es.BorrarPregunta=¿Quieres borrar también tus ajustes y las copias de seguridad automáticas?
+es.BorrarAjustes=Ajustes
+es.BorrarCopias=Copias de seguridad
+es.BorrarNunca=Tus catálogos (.tteca) no se borran nunca, estén donde estén.
+es.BorrarNo=Si vas a volver a instalar TotalTeca, pulsa No para conservarlos.
+en.TareaMenu=Create a Start menu shortcut (with the manual and the Readme)
+en.TareaEscritorio=Create a desktop icon
+en.TareaAsociar=Open TotalTeca catalogs (.tteca) with a double click
+en.TareaAsociarCol=Open catalog collections (.ttcol) with a double click
+en.GrupoAccesos=Shortcuts:
+en.GrupoArchivos=Files:
+en.Comentario=Media cataloger and manager
+en.NombreManual=TotalTeca 2026 Manual
+en.NombreLeeme=Readme
+en.TipoCatalogo=TotalTeca catalog
+en.TipoColeccion=TotalTeca catalog collection
+en.AbrirPrograma=Open TotalTeca 2026
+en.Desinstalado=TotalTeca 2026 has been uninstalled.
+en.BorrarPregunta=Do you also want to delete your settings and the automatic backups?
+en.BorrarAjustes=Settings
+en.BorrarCopias=Backups
+en.BorrarNunca=Your catalogs (.tteca) are never deleted, wherever they are.
+en.BorrarNo=If you are going to install TotalTeca again, click No to keep them.
 
 [Tasks]
-Name: "menuinicio"; Description: "Crear un acceso en el menú Inicio (con el manual y el Léeme)"; GroupDescription: "Accesos:"
-Name: "escritorio"; Description: "Crear un icono en el escritorio"; GroupDescription: "Accesos:"
-Name: "asociar"; Description: "Abrir los catálogos de TotalTeca (.tteca) con doble clic"; GroupDescription: "Archivos:"
-Name: "asociarcol"; Description: "Abrir las colecciones de catálogos (.ttcol) con doble clic"; GroupDescription: "Archivos:"
+Name: "menuinicio"; Description: "{cm:TareaMenu}"; GroupDescription: "{cm:GrupoAccesos}"
+Name: "escritorio"; Description: "{cm:TareaEscritorio}"; GroupDescription: "{cm:GrupoAccesos}"
+Name: "asociar"; Description: "{cm:TareaAsociar}"; GroupDescription: "{cm:GrupoArchivos}"
+Name: "asociarcol"; Description: "{cm:TareaAsociarCol}"; GroupDescription: "{cm:GrupoArchivos}"
 
 [Files]
 Source: "{#Origen}\*"; Excludes: "portable.txt"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -101,27 +153,35 @@ Source: "{#Origen}\*"; Excludes: "portable.txt"; DestDir: "{app}"; Flags: ignore
 [InstallDelete]
 ; Si alguien copió aquí una portable, sin este archivo el programa vuelve a comportarse como instalado.
 Type: files; Name: "{app}\portable.txt"
+; Accesos de la versión anterior con otro nombre (al cambiar el idioma del instalador).
+Type: files; Name: "{autoprograms}\TotalTeca 2026\Manual de TotalTeca 2026.lnk"
+Type: files; Name: "{autoprograms}\TotalTeca 2026\TotalTeca 2026 Manual.lnk"
+Type: files; Name: "{autoprograms}\TotalTeca 2026\Léeme.lnk"
+Type: files; Name: "{autoprograms}\TotalTeca 2026\Readme.lnk"
 
 [Icons]
 ; Sin acceso al desinstalador: Windows 10/11 lo oculta en el menú Inicio. Se desinstala con el botón
 ; derecho sobre TotalTeca 2026 en el menú Inicio → Desinstalar, o desde Configuración > Aplicaciones.
-Name: "{autoprograms}\TotalTeca 2026\TotalTeca 2026"; Filename: "{app}\TotalTeca.exe"; Comment: "Catalogador y gestor multimedia"; Tasks: menuinicio
-Name: "{autoprograms}\TotalTeca 2026\Manual de TotalTeca 2026"; Filename: "{app}\Manual de TotalTeca 2026.pdf"; Tasks: menuinicio
-Name: "{autoprograms}\TotalTeca 2026\Léeme"; Filename: "{app}\Léeme.txt"; Tasks: menuinicio
-Name: "{autodesktop}\TotalTeca 2026"; Filename: "{app}\TotalTeca.exe"; Comment: "Catalogador y gestor multimedia"; Tasks: escritorio
+; El manual y el Léeme, en el idioma del instalador (los dos van en la carpeta del programa).
+Name: "{autoprograms}\TotalTeca 2026\TotalTeca 2026"; Filename: "{app}\TotalTeca.exe"; Comment: "{cm:Comentario}"; Tasks: menuinicio
+Name: "{autoprograms}\TotalTeca 2026\{cm:NombreManual}"; Filename: "{app}\Manual de TotalTeca 2026.pdf"; Languages: es; Tasks: menuinicio
+Name: "{autoprograms}\TotalTeca 2026\{cm:NombreManual}"; Filename: "{app}\TotalTeca 2026 Manual.pdf"; Languages: en; Tasks: menuinicio
+Name: "{autoprograms}\TotalTeca 2026\{cm:NombreLeeme}"; Filename: "{app}\Léeme.txt"; Languages: es; Tasks: menuinicio
+Name: "{autoprograms}\TotalTeca 2026\{cm:NombreLeeme}"; Filename: "{app}\Readme.txt"; Languages: en; Tasks: menuinicio
+Name: "{autodesktop}\TotalTeca 2026"; Filename: "{app}\TotalTeca.exe"; Comment: "{cm:Comentario}"; Tasks: escritorio
 
 [Registry]
 ; Asociación de .tteca (solo para este usuario o para todos, según cómo se instale: HKA).
 ; Los .cba de CD Bank no se asocian. Las colecciones (.ttcol), con su propia casilla.
 Root: HKA; Subkey: "Software\Classes\.tteca"; ValueType: string; ValueName: ""; ValueData: "TotalTeca.Catalogo"; Flags: uninsdeletevalue; Tasks: asociar
 Root: HKA; Subkey: "Software\Classes\.tteca\OpenWithProgids"; ValueType: string; ValueName: "TotalTeca.Catalogo"; ValueData: ""; Flags: uninsdeletevalue; Tasks: asociar
-Root: HKA; Subkey: "Software\Classes\TotalTeca.Catalogo"; ValueType: string; ValueName: ""; ValueData: "Catálogo de TotalTeca"; Flags: uninsdeletekey; Tasks: asociar
+Root: HKA; Subkey: "Software\Classes\TotalTeca.Catalogo"; ValueType: string; ValueName: ""; ValueData: "{cm:TipoCatalogo}"; Flags: uninsdeletekey; Tasks: asociar
 Root: HKA; Subkey: "Software\Classes\TotalTeca.Catalogo\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\TotalTeca.exe"",0"; Tasks: asociar
 Root: HKA; Subkey: "Software\Classes\TotalTeca.Catalogo\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\TotalTeca.exe"" ""%1"""; Tasks: asociar
 ; Colecciones (.ttcol): la lista de catálogos que se abren todos de una vez.
 Root: HKA; Subkey: "Software\Classes\.ttcol"; ValueType: string; ValueName: ""; ValueData: "TotalTeca.Coleccion"; Flags: uninsdeletevalue; Tasks: asociarcol
 Root: HKA; Subkey: "Software\Classes\.ttcol\OpenWithProgids"; ValueType: string; ValueName: "TotalTeca.Coleccion"; ValueData: ""; Flags: uninsdeletevalue; Tasks: asociarcol
-Root: HKA; Subkey: "Software\Classes\TotalTeca.Coleccion"; ValueType: string; ValueName: ""; ValueData: "Colección de catálogos de TotalTeca"; Flags: uninsdeletekey; Tasks: asociarcol
+Root: HKA; Subkey: "Software\Classes\TotalTeca.Coleccion"; ValueType: string; ValueName: ""; ValueData: "{cm:TipoColeccion}"; Flags: uninsdeletekey; Tasks: asociarcol
 Root: HKA; Subkey: "Software\Classes\TotalTeca.Coleccion\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\TotalTeca.exe"",0"; Tasks: asociarcol
 Root: HKA; Subkey: "Software\Classes\TotalTeca.Coleccion\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\TotalTeca.exe"" ""%1"""; Tasks: asociarcol
 Root: HKA; Subkey: "Software\Classes\Applications\TotalTeca.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "TotalTeca 2026"; Flags: uninsdeletekey
@@ -129,7 +189,7 @@ Root: HKA; Subkey: "Software\Classes\Applications\TotalTeca.exe\SupportedTypes";
 Root: HKA; Subkey: "Software\Classes\Applications\TotalTeca.exe\SupportedTypes"; ValueType: string; ValueName: ".ttcol"; ValueData: ""
 
 [Run]
-Filename: "{app}\TotalTeca.exe"; Description: "Abrir TotalTeca 2026"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\TotalTeca.exe"; Description: "{cm:AbrirPrograma}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [Code]
 // Al desinstalar: ¿borrar también los ajustes y las copias de seguridad? (No por defecto).
@@ -175,12 +235,12 @@ begin
   if not DirExists(Ajustes) and not DirExists(CarpetaCopias(DocumentosUsuario(0))) and
      not DirExists(CarpetaCopias(DocumentosUsuario(1))) and not DirExists(CarpetaCopias(DocumentosUsuario(2))) then
     Exit;
-  if MsgBox('TotalTeca 2026 se ha desinstalado.' + #13#10#13#10 +
-            '¿Quieres borrar también tus ajustes y las copias de seguridad automáticas?' + #13#10#13#10 +
-            '  • Ajustes: ' + Ajustes + #13#10 +
-            '  • Copias de seguridad: ' + CarpetaCopias(DocumentosUsuario(0)) + #13#10#13#10 +
-            'Tus catálogos (.tteca) no se borran nunca, estén donde estén.' + #13#10 +
-            'Si vas a volver a instalar TotalTeca, pulsa No para conservarlos.',
+  if MsgBox(CustomMessage('Desinstalado') + #13#10#13#10 +
+            CustomMessage('BorrarPregunta') + #13#10#13#10 +
+            '  • ' + CustomMessage('BorrarAjustes') + ': ' + Ajustes + #13#10 +
+            '  • ' + CustomMessage('BorrarCopias') + ': ' + CarpetaCopias(DocumentosUsuario(0)) + #13#10#13#10 +
+            CustomMessage('BorrarNunca') + #13#10 +
+            CustomMessage('BorrarNo'),
             mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
   begin
     DelTree(Ajustes, True, True, True);

@@ -443,5 +443,12 @@ y los archivos nuevos (informes, manual) se nombran en el idioma elegido; el pri
 se ofrece al importar). Hecho: ventana entera (`tr('castellano')` con la tabla `lib/idioma/en.dart`, prueba
 test/idioma_test.dart) y núcleo (`tr`/`trf` de core/include/totalteca/idioma.hpp, tabla src/idioma_en.inc, prueba
 core/tests/test_idioma.cpp; `tt_set_language`, `Catalogo.idioma`; préstamos exportados en inglés se importan en los dos
-idiomas). No se traducen los textos que se comparan («Lectura cancelada.», «Pistas de audio», «Pista NN»). Falta: ayuda,
-manual, capturas y tutorial en inglés, segunda pasada de la traducción y, antes de la portable, versión 1.1.0.
+idiomas). No se traducen los textos que se comparan («Lectura cancelada.», «Pistas de audio», «Pista NN»).
+Ayuda en inglés en `app/assets/ayuda/en/` (mismos archivos, ids, enlaces y capturas; las capturas en `en/capturas`, si
+falta una se usa la de castellano; prueba en test/ayuda_test.dart). Capturas en inglés: añadir
+`--dart-define=CAPTURAS_EN=true`; datos de ejemplo de los dos idiomas en test/datos_ejemplo.dart; visita guiada con
+«Sample catalog.tteca» (`--dart-define=EJEMPLO_EN=true`). Manual: `dart run tool/manual_pdf.dart --en` → «TotalTeca 2026
+Manual.pdf» (la compilación hace los dos). Readme.txt en inglés junto al Léeme. Instalador bilingüe (Inno Setup: idioma de
+Windows, inglés si no es español; accesos al manual y Léeme del idioma). Porcentajes «12.5%» en inglés (`conPorcentaje`).
+Falta: segunda pasada de la traducción, revisión con ventana pequeña en inglés y, antes de la portable, versión 1.1.0
+(pubspec, agente de MusicBrainz, tt_version, notas-version.md).

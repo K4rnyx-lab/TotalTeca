@@ -23,7 +23,8 @@ GlobalKey claveVisita(String zona) => _claves.putIfAbsent(zona, () => GlobalKey(
 Widget zonaVisita(String zona, Widget child) => KeyedSubtree(key: claveVisita(zona), child: child);
 
 /// Nombre del catálogo de ejemplo (también el del archivo, en la carpeta temporal).
-const nombreEjemplo = 'Catálogo de ejemplo';
+/// Nombre (y archivo, en assets/tutorial) del catálogo de ejemplo, en el idioma del programa.
+String get nombreEjemplo => enIngles ? 'Sample catalog' : 'Catálogo de ejemplo';
 
 class _Paso {
   const _Paso(this.zona, this.titulo, this.texto, {this.conCatalogo = false, this.mensaje});
@@ -224,7 +225,10 @@ class _Ejemplo {
     _sesion = estado.sesionDe(f.path);
     // Una unidad elegida y su grupo desplegado, para que la lista y la ficha no salgan vacías.
     final u =
-        estado.unidades.where((u) => u.nombre == 'Fotos y vídeos 2024').firstOrNull ?? estado.unidades.firstOrNull;
+        estado.unidades
+            .where((u) => u.nombre == 'Fotos y vídeos 2024' || u.nombre == 'Photos and videos 2024')
+            .firstOrNull ??
+        estado.unidades.firstOrNull;
     if (u != null) {
       final ruta = estado.rutaUnidad(u.id).split('/');
       for (var i = 1; i <= ruta.length; i++) {

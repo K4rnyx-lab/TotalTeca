@@ -1,4 +1,5 @@
 // TotalTeca 2026 – datos que devuelve el núcleo (JSON de capi.h).
+import '../util/formato.dart';
 import '../idioma/idioma.dart';
 
 int _i(Object? v) => v is int ? v : (v is num ? v.toInt() : 0);
@@ -136,7 +137,7 @@ class Unidad {
   final double? precio;
 
   /// El precio con dos decimales y coma («12,50»), o '' si no tiene.
-  String get precioTexto => precio == null ? '' : precio!.toStringAsFixed(2).replaceAll('.', ',');
+  String get precioTexto => precio == null ? '' : decimal(precio!, 2);
 
   /// Ubicación asignada (0 = ninguna; [ubicacion] es su nombre).
   final int ubicacionId;
@@ -263,9 +264,8 @@ class Multimedia {
     8 => '7.1',
     _ => '$canales canales',
   };
-  String get frecuenciaLegible => frecuencia <= 0
-      ? ''
-      : '${(frecuencia / 1000).toStringAsFixed(frecuencia % 1000 == 0 ? 0 : 1).replaceAll('.', ',')} kHz';
+  String get frecuenciaLegible =>
+      frecuencia <= 0 ? '' : '${decimal(frecuencia / 1000, frecuencia % 1000 == 0 ? 0 : 1)} kHz';
   String get bitrateLegible => bitrate <= 0 ? '' : '$bitrate kbps';
 }
 

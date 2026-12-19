@@ -121,7 +121,7 @@ std::string pct(int64_t part, int64_t whole, const NumberFormat& nf) {
     std::string s = buf;
     for (auto& c : s)
         if (c == '.') c = nf.decimal_sep;
-    return s + " %";
+    return s + (in_english() ? "%" : " %");
 }
 
 std::string size_note(const TextOptions& txt) {

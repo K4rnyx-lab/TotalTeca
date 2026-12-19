@@ -356,7 +356,12 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
   if (n is! NodoCarpeta) {
     items.addAll([
       PopupMenuDivider(height: 7),
-      _opcion(Icons.info_outline, tr('Propiedades'), () => mostrarPropiedadesNodo(context, e, n), atajo: 'Alt+Intro'),
+      _opcion(
+        Icons.info_outline,
+        tr('Propiedades'),
+        () => mostrarPropiedadesNodo(context, e, n),
+        atajo: tr('Alt+Intro'),
+      ),
     ]);
   }
   await _mostrar(context, pos, items);
@@ -466,7 +471,12 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
       peligro: true,
     ),
     PopupMenuDivider(height: 7),
-    _opcion(Icons.info_outline, tr('Propiedades'), () => mostrarPropiedadesEntrada(context, e, x), atajo: 'Alt+Intro'),
+    _opcion(
+      Icons.info_outline,
+      tr('Propiedades'),
+      () => mostrarPropiedadesEntrada(context, e, x),
+      atajo: tr('Alt+Intro'),
+    ),
   ];
 }
 
@@ -514,7 +524,7 @@ List<PopupMenuEntry<VoidCallback>> _opcionesInforme(EstadoApp e, String clave, {
       marcado ? Icons.check_box_outlined : Icons.check_box_outline_blank,
       marcado ? tr('Quitar la marca') : tr('Marcar para informe'),
       () => e.alternarMarca(clave),
-      atajo: 'Ctrl+clic',
+      atajo: tr('Ctrl+clic'),
     ),
     _opcion(
       Icons.summarize_outlined,

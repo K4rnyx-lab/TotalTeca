@@ -1,0 +1,30 @@
+# Options
+
+To change an option:
+
+1. Click the **Theme and notices** button at the top right (the palette; with the classic icons, the sun and moon).
+2. A menu opens: click the option you want to change. The change is applied at once and the program remembers it.
+3. To close the menu without changing anything, press **Esc** or click outside it.
+
+The options are:
+
+- **Language**: the first item of the menu shows the current language (for example, **Language: English…**). Click it, choose **Castellano** or **English** and click **OK**. The whole program changes at once: windows, menus, help and the reports you create from then on. Dates and numbers follow the language (12/19/2026 and 1,234.5 MB in English). You can also change it with the **Language** button at the bottom of Home. The names of the fixed folders (**Copias de seguridad**, **ajustes**) and of the audio CD tracks (“Pista 01”…) don’t change, so everything keeps working the same.
+- **Theme**: **System theme**, **Light theme** or **Dark theme**.
+- **Color icons** or **Classic icons (single color)**: two looks for the whole program.
+- **Checkboxes when hovering over the list**: the checkbox to tick several rows appears by itself on the row under the mouse, as in Windows File Explorer (see [The list](#lista)).
+- **Notify when a drive is connected**: the notices at the top (see [Connected drives](#conectadas)).
+- **When opening another catalog**: **Ask** (default), **Open it alongside the open ones** or **Close the open ones and open only that one**.
+- **Open the last catalog at startup**: opens again the catalogs that were open.
+- **Remind me at startup how to keep the originals**: shows the window “Keep your original catalogs” when the program opens. It is unticked automatically if you tick **Don’t show again** in that window; tick it here to see the window again (see [Catalogs](#catalogos)).
+- **Backups when saving**: **None**, **The last one**, **The last 2** (default) or **The last 3**. See [Catalogs](#catalogos).
+- **Notify about drives not updated for**: never, 1, 3, 6 (default) or 12 months.
+- **Also notify if there is no record of when it was read** (for example, drives imported from CD Bank).
+- **TMDb key (movies)…**: the key used to search movies on TMDb. Usually you don’t need it: TotalTeca has its own. If you enter yours, it is used instead; if you leave it empty, the program’s key is used again. See [Movie details in TMDb](#anadir).
+
+## Text size
+
+**Ctrl + plus** makes the text bigger and **Ctrl + minus** makes it smaller. The screens adapt: if something doesn’t fit, a scroll bar appears or the buttons move to another line.
+
+## When adding drives
+
+The reading window remembers your choice in **Audio and video files** and the boxes **Look up the disc details in MusicBrainz (Internet)** and **Include system folders**. See [Adding and updating drives](#anadir).

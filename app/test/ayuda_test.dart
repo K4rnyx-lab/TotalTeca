@@ -8,8 +8,8 @@ import 'package:path/path.dart' as p;
 import 'package:totalteca/ayuda/texto_ayuda.dart';
 import 'package:totalteca/pantallas/ayuda.dart';
 
-List<TemaAyuda> leerTemas() {
-  final dir = Directory('assets/ayuda');
+List<TemaAyuda> leerTemas([String carpeta = 'assets/ayuda']) {
+  final dir = Directory(carpeta);
   return [
     for (final f in dir.listSync().whereType<File>().where((f) => f.path.endsWith('.md')))
       TemaAyuda.desdeArchivo(p.basename(f.path), f.readAsStringSync()),
@@ -81,6 +81,51 @@ Texto con **negrita** y un [enlace](#otro).
     ]) {
       expect(ids, contains(id));
     }
+  });
+
+  test('ayuda en inglés: los mismos temas, enlaces y capturas que en castellano, y traducida', () {
+    final es = leerTemas();
+    final en = leerTemas('assets/ayuda/en');
+    expect([for (final t in en) t.id], [for (final t in es) t.id], reason: 'mismos temas y en el mismo orden');
+    final ids = {for (final t in en) t.id};
+    List<Trozo> trozos(Bloque b) => switch (b) {
+      Titulo(:final trozos) || Parrafo(:final trozos) => trozos,
+      Lista(:final elementos) => [for (final e in elementos) ...e.trozos],
+      Tabla(:final filas) => [
+        for (final f in filas)
+          for (final c in f) ...c,
+      ],
+      Imagen() => const <Trozo>[],
+    };
+    for (var i = 0; i < en.length; i++) {
+      final te = en[i], ts = es[i];
+      expect(te.titulo, isNot(ts.titulo), reason: '${te.id}: título sin traducir');
+      for (final b in te.bloques) {
+        for (final x in trozos(b).where((x) => x.enlace != null)) {
+          expect(ids, contains(x.enlace), reason: 'enlace roto en en/${te.id}: ${x.enlace}');
+        }
+      }
+      // Las mismas capturas (se usan las de inglés y, si faltan, las de castellano).
+      List<String> imagenes(TemaAyuda t) => [for (final b in t.bloques.whereType<Imagen>()) b.ruta];
+      expect(imagenes(te), imagenes(ts), reason: '${te.id}: capturas distintas');
+      // Mismos enlaces (a los mismos temas), para que la ayuda se recorra igual en los dos idiomas.
+      Set<String> enlaces(TemaAyuda t) => {
+        for (final b in t.bloques)
+          for (final x in trozos(b).where((x) => x.enlace != null)) x.enlace!,
+      };
+      expect(enlaces(te), enlaces(ts), reason: '${te.id}: enlaces distintos');
+      // Nada en castellano, salvo los nombres que se guardan así en los dos idiomas (comillas o negrita).
+      final texto = File('assets/ayuda/en/${te.orden.toString().padLeft(2, '0')}-${te.id}.md')
+          .readAsStringSync()
+          .replaceAll(RegExp(r'“[^”]*”|\*\*[^*]*\*\*'), '');
+      expect(
+        RegExp(r'\b(el|los|las|que|para|una|pulsa|archivo|unidad|catálogo)\b', caseSensitive: false).hasMatch(texto),
+        isFalse,
+        reason: '${te.id}: queda texto en castellano',
+      );
+    }
+    expect(buscarEnAyuda(en, 'duplicates').first.tema.id, 'duplicados');
+    expect(buscarEnAyuda(en, 'musicbrainz cover').take(3).map((x) => x.tema.id), contains('anadir'));
   });
 
   test('buscar en la ayuda: sin tildes, todas las palabras, el título cuenta más', () {

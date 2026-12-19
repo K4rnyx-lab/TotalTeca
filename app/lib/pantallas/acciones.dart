@@ -417,7 +417,10 @@ Future<void> guardarCatalogo(BuildContext context, EstadoApp estado) async {
 /// cambia por la de [hoy]; si ese archivo ya existe, «Nombre (12-12-2026) (2).tteca»…
 String nombreCopiaConFecha(String ruta, DateTime hoy) {
   String dos(int n) => n.toString().padLeft(2, '0');
-  final fecha = '${dos(hoy.day)}-${dos(hoy.month)}-${hoy.year}';
+  // Según el idioma: día-mes-año en castellano y mes-día-año en inglés.
+  final fecha = enIngles
+      ? '${dos(hoy.month)}-${dos(hoy.day)}-${hoy.year}'
+      : '${dos(hoy.day)}-${dos(hoy.month)}-${hoy.year}';
   final base = p.basenameWithoutExtension(ruta).replaceFirst(RegExp(r' \(\d{2}-\d{2}-\d{4}\)( \(\d+\))?$'), '');
   final dir = p.dirname(ruta);
   var destino = p.join(dir, '$base ($fecha)$extCatalogo');

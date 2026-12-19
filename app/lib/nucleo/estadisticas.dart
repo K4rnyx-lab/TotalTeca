@@ -135,11 +135,12 @@ class EstadisticasDetalle {
 
 /// «12,5 %» (con una cifra decimal; «<0,1 %» si es muy poco pero no cero).
 String porcentaje(int parte, int total) {
-  if (total <= 0 || parte <= 0) return '0 %';
+  if (total <= 0 || parte <= 0) return conPorcentaje('0');
   final p = parte * 100 / total;
-  if (p < 0.05) return '<0,1 %';
-  if (p >= 99.95 && parte < total) return '>99,9 %';
-  return '${p.toStringAsFixed(1).replaceAll('.', ',').replaceAll(',0', '')} %';
+  if (p < 0.05) return conPorcentaje('<${decimal(0.1, 1)}');
+  if (p >= 99.95 && parte < total) return conPorcentaje('>${decimal(99.9, 1)}');
+  final s = decimal(p, 1);
+  return conPorcentaje(s.endsWith('0') ? s.substring(0, s.length - 2) : s);
 }
 
 /// Fracción de 0 a 1 (para el largo de las barras).

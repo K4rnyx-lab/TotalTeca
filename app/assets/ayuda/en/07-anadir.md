@@ -1,0 +1,142 @@
+# Adding and updating drives
+
+A **drive** is a disk, USB drive, card, CD, DVD or Blu-ray (or a folder) read and stored in the catalog.
+
+## Adding
+
+1. Connect the disk or insert the CD.
+2. Click **Add drive** (Ctrl+D), or **Add** in the notice that appears when you connect it, or in the [Connected drives](#conectadas) panel.
+3. Choose the drive or folder.
+4. In the reading window, check:
+   - **Name in the catalog**: the one you will see in the tree. If the disc has no label, type a name.
+   - **Catalog** and **group** where it is added (you can create a new group or choose another open catalog). If you did not have a group selected in the tree, TotalTeca **suggests one according to the disc**: if it already exists, it comes selected; if not, it is created when adding. You can change it or choose “Ungrouped”.
+     - A **CD, DVD or Blu-ray** goes according to what it has: **Music** if it is an audio CD (or mixed), **Movies** if it is a video disc (DVD-Video, Blu-ray movie or Video CD) and **Data** otherwise.
+     - A **hard disk**, a **USB drive or card** and the other drives go according to their type: “Hard disks”, “USB drives and cards” or “Other drives” (what they contain is not known until they are read).
+     - In the tree and in the list, video discs have a **movie** icon (in the color of their media) and in Properties and on the details card they say “DVD-Video”, “Blu-ray (movie)” or “Video CD”. The tracks of an audio CD have a **musical note**.
+   - **What to read**: the whole drive or only some folders or files (with checkboxes). The chosen folders can go together, as a single drive that remembers the selection, or each one as a separate drive.
+   - **Include system folders**: Windows and macOS keep their own internal folders at the first level of each drive (System Volume Information, the $RECYCLE.BIN recycle bin, .Trashes…). They are no use for finding anything, so if you do not tick this box, **they are not read**. If you choose one of them by hand in “What to read”, it is read. The program remembers the box, and **Update** and **Compare** do the same.
+   - **Audio and video files**: what is read from each song or video. Only the beginning of each file is read, and never the covers:
+     - **Do not read anything (fastest)**.
+     - **Duration and quality only**: length, codecs, resolution, channels, sample rate and bitrate.
+     - **Duration, quality and tags**: the above plus title, artist, album, year and genre (the default option).
+5. Click **Add**.
+
+![Reading window](capturas/anadir.png)
+
+TotalTeca notes the serial number of the disc: that way it recognizes it the next time you connect it, even if the drive letter changes.
+
+## Updating
+
+If the contents of the disc have changed, choose the drive and click **Update drive** (F5). TotalTeca finds the disc by its serial number, reads it again and tells you what is **new**, **modified** and **removed**. Comments, tags and ratings are kept.
+
+If the drive was added with only some folders, **Update** rereads only those. To **extend it** (or reduce it), click **Choose what is read…** in the Update window: the ones it already had come ticked; tick more folders or files, or untick some, and the drive remembers it for next time. **The whole drive** reads it entirely again. It works for any drive or folder.
+
+To merge two drives that are already in the catalog, use **Merge with another drive…** (see [Organizing the catalog](#organizar)).
+
+When a disc is examined, only what is there is looked at (it is quick); audio and video properties are read afterwards, when adding. While it reads, a box shows how many items have been read, the time and **Cancel**.
+
+## Audio CDs
+
+For an audio CD its tracks are stored with their length. If the box **Look up the disc details in MusicBrainz (Internet)** is ticked (an Internet connection is needed), TotalTeca looks up the disc on musicbrainz.org and sets the title, artist, album, year and genre of each track and the barcode. If there are several releases, it lets you choose from a list: when open, each release is shown in full (on two lines if needed); when closed, the chosen one is shown on one line and, if it does not fit, ends in “…”. The tracks are then called **“01 - Title”** (without Internet data, “Pista 01”, the Spanish word for track, in both languages), and **“Artist - Album - Year”** is suggested as the drive name, with the first letter of each word in capitals (“ (CD 2)” after it if the release has several discs). To see the cover, the details and the tracks before adding it, click **See the disc details…**.
+
+If MusicBrainz is very busy (it happens often), TotalTeca tries again a few times by itself before warning you; if it still warns you, wait a minute and try again.
+
+In the list, an audio CD shows the **Title**, **Artist** and **Duration** columns. In the CD's [Properties](#organizar) there is the **track list** and, if there is a connection, the cover.
+
+## Adding a CD from MusicBrainz (without having it in the drive)
+
+If the CD is not at hand (you lent it, it is stored in another house…), you can add it by looking it up in MusicBrainz: it comes in with its tracks, lengths and details, as if you had read it. An Internet connection is needed.
+
+**Example: adding “Mecano – Descanso dominical” to the “Music” group.**
+
+1. **Right-click** the catalog name in the tree and choose **Add disc from MusicBrainz…**. To put it straight into a group, right-click the group and choose **Add disc from MusicBrainz to this group…**.
+2. At the top you choose how to search:
+   - **Artist and album**: type “Mecano” in **Artist** and “Descanso dominical” in **Album** (one of the two is enough).
+   - **Barcode**: type the number under the bars, on the back of the case (EAN or UPC).
+3. Click **Search** (or press Enter). The list of matching **releases** appears, with the year, country, format and number of tracks. If there are many, the 50 most similar ones are shown: if yours is not there, type something more.
+4. Click yours and click **Next** (or double-click it).
+5. In the second step you see its details (artist, album, year, genre, country, label, barcode) and the **track list** with their lengths. Here you can:
+   - change the **Drive name** (“Artist - Album - Year” is suggested, with the first letter of each word in capitals: “Mecano - Descanso Dominical - 1988”);
+   - choose the **Group**: **Ungrouped**, **Music** (it is created if it does not exist), any of your groups or **New group…**. With **New group…** the **Name of the new group** box appears below: type the name, for example “Soundtracks” (if you already have a group with that name, that one is used);
+   - if the release has **several discs**, tick the ones you want: each one is added as a separate drive, with “ (CD 1)”, “ (CD 2)”… after the name.
+6. Click **Add**. To go back to the list, click **Back**; to add nothing, **Cancel** (or Esc).
+
+The CD appears in the tree with its tracks (“01 - Title”…), just like one read from the drive. As it has not been read, **it has no serial number**: if later you want to update or compare it, insert the CD in the drive and choose it when TotalTeca asks which one it is. To remove it, **Ctrl+Z** or right-click → **Delete…**.
+
+## Exporting or copying a disc's details from MusicBrainz
+
+In the windows with the details of a disc from MusicBrainz (the second step of **Find a disc in MusicBrainz**, the details window that appears when reading a CD in the quick session, **See the disc details…**, **Disc details in MusicBrainz…** in a drive's menu and Properties of an audio CD in the catalog) there is the **Export** button. MusicBrainz only has music; for movie DVDs and Blu-ray discs there is [TMDb](#anadir) (further down).
+
+**Example: saving the cover, the details and the tracks of a CD in Word.**
+
+1. Click **Export** and choose **Export everything (Word, Excel, text…)…**.
+2. Choose the format, for example **Word**. They are the same as for [reports](#informes): Excel, Word, Text, CSV, web page, RTF, LibreOffice Calc and LibreOffice Writer.
+3. Leave **With the cover** ticked so that it goes inside (only in Word, LibreOffice Writer, RTF and web page; it is downloaded from Cover Art Archive and an Internet connection is needed).
+4. Click **Export…**, choose the folder and the name (“Artist - Album - Year” is suggested) and click **Create report**.
+5. The **Report created** notice appears, with **Open folder** and **Open report**.
+
+The report contains, as on screen: the disc details (artist, album, year, genre, country, format, label, barcode and the link to the release in MusicBrainz), the cover and the track list with their number, title, artist (if different) and length, and the total.
+
+**Copying or saving as text:**
+
+- **Export → Copy all**: copies all the details and the tracks. When you paste (Ctrl+V) in Notepad, Word or Excel, each detail goes on its own line and is separated from its value by a tab (in Excel, each thing in its own cell).
+- To copy **only a part**, select it by dragging the mouse over the text and press **Ctrl+C**. The separations on the screen are kept, as in Properties. To save **everything** as text, use **Export everything** with the **Text** format.
+
+## Finding in MusicBrainz the album of a folder of MP3s
+
+If you have albums turned into files (MP3, FLAC, M4A…) in folders with names like **“Artist - Album - Year”**, you can look up that album in MusicBrainz and check whether the files match its tracks or find out what they are called. It is only a lookup: **it changes nothing**, neither the files nor the catalog. An Internet connection is needed.
+
+**Example: checking the folder “Queen - A Night at the Opera - 1975”.**
+
+1. **Right-click** the folder, in the tree, in the list on the right or in the [Search](#buscar) results, and choose **Find the disc in MusicBrainz…**. It only appears on folders that contain audio files (inside them or in their subfolders, such as “CD1” and “CD2”).
+2. The search opens with **Artist** (“Queen”) and **Album** (“A Night at the Opera”) taken from the folder name, and it searches by itself. It understands “Artist - Album - Year”, “Artist - Album (Year)”, “Artist - Album [Year]”, “Year - Artist - Album” and “Artist - Album”. If it gets it wrong, correct the boxes and click **Search**.
+3. The list shows first the releases from the folder's **year** and with **as many tracks as files** it has. Click yours and click **Next**.
+4. You see the cover, the details and the tracks of the album, with **Export**. If the release has several discs, tick the ones that are in the folder.
+5. Click **Compare with the files in the folder**. A table appears with each MusicBrainz track next to its file, paired by the track number in the name (“01 - …”, “1-01 …”) or, if they do not have one, by order:
+   - **✔** it matches: similar name and, if known, a length less than 3 seconds different;
+   - **⚠** something is different: the name or the length (it says by how much);
+   - **✖** the file for that track is missing;
+   - **＋** a file that is not on the album.
+6. The summary appears at the top, for example “15 of 17 tracks match · 1 no file · 1 extra file”. With **Export** you save it in Word, Excel, etc., or copy it all. **Close** goes back to the album details.
+
+**Multi-disc albums.** If the album is in one folder and inside there is a folder per disc (“CD1”, “CD 2”, “Disc 1”, “Album (CD2)”…), you can:
+
+- right-click the **album** folder: all the discs you tick are compared, each one with the files in its folder;
+- or click the folder of **a single disc**: the artist and album come from the outer folder and only that disc is ticked.
+
+The **lengths** of the files are only known if the drive was added (or updated) with **Audio and video files** set to **Duration and quality only** or **Duration, quality and tags**. Otherwise, only the number and name are compared, and the window says so. With **Duration, quality and tags**, the title in the file's tag is compared instead of its name.
+
+## Movie details in TMDb
+
+For DVDs, Blu-ray discs and video files, TotalTeca looks up the movie in **TMDb** (themoviedb.org): poster, title and original title, year, length, genres, director, writers, cast, overview in English and rating. An Internet connection is needed. DVDs are not recognized automatically like audio CDs: the search is always by **title**, which comes from the name.
+
+**Where it is:**
+
+- Right-click a **movie DVD or Blu-ray** in the catalog: **Movie details in TMDb…**.
+- With the disc inserted: in the **Connected drives** menu and in the **Details in TMDb…** button of the notice.
+- Right-click a **folder with videos** or a **video file**: **Find the movie in TMDb…**.
+- Without the disc: **Quick view → Find a movie in TMDb…**.
+
+In each place only what applies appears: MusicBrainz for music (audio CDs, folders with audio) and TMDb for video.
+
+**Example: the details of “The Godfather” from a file “The.Godfather.1972.1080p.BluRay.x264.mkv”.**
+
+1. Right-click the file → **Find the movie in TMDb…**.
+2. The search opens with **Title** “The Godfather” and **Year** “1972”: TotalTeca removes from the name what is not part of the title (quality, source, codecs, languages…) and understands the year after or before it (“(1972) - The Godfather”). Correct them if needed and click **Search**. The year helps, but it is not required.
+3. The matching movies appear, with their poster and original title, the ones most similar to what you typed first (even if the words are in another order) and from the same year. Click yours and click **Next** (or double-click).
+
+   If nothing comes up with the title as it is, TotalTeca tries other forms by itself: it separates words that are stuck together (“BLADERUNNER”, “MatrixReloaded”), removes what is typical of labels (“Disc 1”, “Special edition”…), searches only with the words that mean something (without articles or prepositions such as “the”, “of”, “a”…) and tries with fewer words. Those words do not count either when deciding which movie is most similar. If it still does not come up, type just one or two words of the title, or the original title.
+4. You see all its details. You can select text and copy it with Ctrl+C, and you have:
+   - **Export**: all the details in Word, Excel, etc. (with the poster inside in Word, LibreOffice Writer, RTF and web page) or **Copy all**;
+   - **Save the poster…**: in its original size, as JPG.
+
+   It is only a lookup: it changes nothing in the catalog.
+5. **Back** returns to the results; **Close** (or Esc) closes the window.
+
+**The TMDb key.** TMDb only answers programs that have a key. TotalTeca includes one, so normally you do not have to do anything. If it does not include one or TMDb rejects it, TotalTeca asks you for one with the steps to get it for free and saves it for next time. It is changed or removed in the options menu (the theme one, top right) → **TMDb key (movies)…**; if you leave it empty, the program's key is used again.
+
+The data and images come from TMDb. This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+## Blank discs
+
+If you insert an empty writable disc, TotalTeca tells you: there is nothing to read.

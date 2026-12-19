@@ -691,7 +691,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                     child: LinearProgressIndicator(value: v, minHeight: 16),
                   ),
                   const SizedBox(height: 12),
-                  Text('${(v * 100).floor()} %', style: t.headlineMedium?.copyWith(color: cs.primary)),
+                  Text(conPorcentaje('${(v * 100).floor()}'), style: t.headlineMedium?.copyWith(color: cs.primary)),
                 ],
               ),
             ),

@@ -70,6 +70,8 @@ flutter:
   assets:
     - assets/ayuda/
     - assets/ayuda/capturas/
+    - assets/ayuda/en/
+    - assets/ayuda/en/capturas/
     - assets/emoji/
     - assets/logos/
     - assets/tutorial/

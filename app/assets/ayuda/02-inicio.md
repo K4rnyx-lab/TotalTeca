@@ -53,4 +53,5 @@ Más detalles (orden, candado, avisos al conectar) en [Unidades conectadas](#con
 
 - Arriba a la derecha: el botón **Tema y avisos** (la paleta) y el de **ayuda** (?). Ver [Opciones](#opciones).
 - **F1** abre esta ayuda en cualquier pantalla, con el tema de esa pantalla.
+- Abajo del todo, junto a **Creado por KnX & Claude (Anthropic).**, están **Ver el tutorial**, **Idioma: Castellano** (cambia el idioma de todo el programa: ver [Opciones](#opciones)) y **Exportar a CD Bank…** (ver [CD Bank](#cdbank)).
 - La barra de abajo dice qué catálogo está abierto y cuántas unidades, carpetas y archivos tiene.

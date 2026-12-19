@@ -4,18 +4,19 @@ TotalTeca 2026 se puede usar de dos maneras, con los mismos programas y funcione
 
 ## Instalar TotalTeca
 
-1. Abre **TotalTeca 2026 1.0 - Instalador (Windows 64 bits).exe**.
+1. Abre **TotalTeca 2026 1.1 - Instalador (Windows 64 bits).exe**.
 2. Si Windows dice **«Windows protegió su PC»**, pulsa **Más información** y luego **Ejecutar de todas formas**. Sale porque el programa no lleva firma digital (es de pago), no porque tenga nada malo.
-3. Elige para quién se instala:
+3. El instalador usa el idioma de Windows: castellano en un Windows en español y, en cualquier otro, inglés.
+4. Elige para quién se instala:
    - **Solo para mí (sin administrador)**: no pide permisos. Propone la carpeta **%LOCALAPPDATA%\Programs\TotalTeca 2026**.
    - **Para todos los usuarios**: Windows pide permiso de administrador. Propone **Archivos de programa\TotalTeca 2026**.
-4. En **Seleccione la carpeta de destino** puedes dejar la propuesta o pulsar **Examinar…** y elegir cualquier carpeta o unidad (por ejemplo **D:\Programas\TotalTeca 2026**).
-5. Marca o desmarca las casillas (las cuatro vienen marcadas):
-   - **Crear un acceso en el menú Inicio**: TotalTeca, el manual en PDF y el Léeme, en la carpeta **TotalTeca 2026** del menú Inicio.
+5. En **Seleccione la carpeta de destino** puedes dejar la propuesta o pulsar **Examinar…** y elegir cualquier carpeta o unidad (por ejemplo **D:\Programas\TotalTeca 2026**).
+6. Marca o desmarca las casillas (las cuatro vienen marcadas):
+   - **Crear un acceso en el menú Inicio (con el manual y el Léeme)**: TotalTeca, el manual en PDF y el Léeme, en la carpeta **TotalTeca 2026** del menú Inicio.
    - **Crear un icono en el escritorio**.
    - **Abrir los catálogos de TotalTeca (.tteca) con doble clic**. Los archivos .cba de CD Bank no se tocan: siguen abriéndose con lo que tuvieras.
    - **Abrir las colecciones de catálogos (.ttcol) con doble clic**: se abren todos los catálogos de la colección.
-6. Pulsa **Instalar** y, al final, **Finalizar**. Si dejas marcada **Abrir TotalTeca 2026**, el programa se abre.
+7. Pulsa **Instalar** y, al final, **Finalizar**. Si dejas marcada **Abrir TotalTeca 2026**, el programa se abre.
 
 **Doble clic en un catálogo o una colección con TotalTeca ya abierto:** se abre en la misma ventana, junto a los que ya tienes abiertos (como en Word), y la ventana pasa al frente.
 
@@ -40,6 +41,8 @@ Mientras el archivo **portable.txt** esté junto al programa:
 - Los ajustes se guardan en la carpeta **ajustes**, junto al programa, y no en el PC.
 - Los catálogos recientes que estén en el mismo pendrive se recuerdan con rutas relativas, así siguen funcionando aunque el pendrive cambie de letra.
 - Las copias de seguridad se guardan en la carpeta **Copias de seguridad**, junto al programa.
+
+Estas dos carpetas conservan su nombre en castellano en los dos idiomas, para que el programa las encuentre elijas el idioma que elijas.
 
 Si descomprimes una versión portable nueva al lado de otra carpeta TotalTeca, la nueva hereda sus ajustes.
 

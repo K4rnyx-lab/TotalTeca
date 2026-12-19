@@ -241,7 +241,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
           Icons.info_outline,
           tr('Propiedades'),
           () => _conEntrada(x, (en) => mostrarPropiedadesEntrada(context, e, en)),
-          'Alt+Intro',
+          tr('Alt+Intro'),
         ),
       ],
     );

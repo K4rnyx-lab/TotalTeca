@@ -139,7 +139,7 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
           if (g.unidadesDirectas.contains(u.id)) _rutaGrupos(e, g.id),
       ];
       final conectada = Catalogo.rutaConectadaAsync(u).then((r) => r ?? tr('No (no se encuentra su número de serie)'));
-      String pct(int a) => u.capacidad > 0 ? ' (${(a * 100 / u.capacidad).toStringAsFixed(0)} %)' : '';
+      String pct(int a) => u.capacidad > 0 ? ' (${conPorcentaje((a * 100 / u.capacidad).toStringAsFixed(0))})' : '';
       final pistas = _pistasCd(e, u);
       final album = pistas?.map((x) => x.multimedia).where((m) => m.album.isNotEmpty).firstOrNull;
       return _dialogo(

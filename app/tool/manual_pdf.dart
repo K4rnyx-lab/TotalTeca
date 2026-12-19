@@ -1,6 +1,7 @@
 // TotalTeca 2026 – crea el manual en PDF con el mismo texto y las mismas capturas que la ayuda
-// del programa (assets/ayuda). Desde la carpeta app:
+// del programa (assets/ayuda; en inglés, assets/ayuda/en). Desde la carpeta app:
 //   dart run tool/manual_pdf.dart ["Manual de TotalTeca 2026.pdf"]
+//   dart run tool/manual_pdf.dart --en ["TotalTeca 2026 Manual.pdf"]
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -14,9 +15,18 @@ const ambar = PdfColor.fromInt(0xFFF59E0B);
 const gris = PdfColor.fromInt(0xFF5F6B6A);
 const fondoTabla = PdfColor.fromInt(0xFFE6F2F1);
 
-Future<void> main(List<String> args) async {
-  final salida = args.isNotEmpty ? args.first : 'Manual de $programa.pdf';
-  final carpeta = Directory('assets/ayuda');
+/// Textos propios del manual en el idioma elegido.
+late final bool _en;
+late final String _base;
+String _t(String es, String en) => _en ? en : es;
+
+Future<void> main(List<String> argumentos) async {
+  _en = argumentos.contains('--en');
+  final args = argumentos.where((a) => a != '--en').toList();
+  final salida = args.isNotEmpty ? args.first : _t('Manual de $programa.pdf', '$programa Manual.pdf');
+  final base = _en ? p.join('assets', 'ayuda', 'en') : p.join('assets', 'ayuda');
+  _base = base;
+  final carpeta = Directory(base);
   if (!carpeta.existsSync()) {
     stderr.writeln('Ejecútalo desde la carpeta app (no encuentro assets/ayuda).');
     exit(1);
@@ -53,10 +63,10 @@ Future<void> main(List<String> args) async {
 
   // pageMode: el lector abre el panel de marcadores (índice lateral) al abrir el manual.
   final doc = pw.Document(
-    title: 'Manual de $programa',
+    title: _t('Manual de $programa', '$programa Manual'),
     author: 'KnX',
     creator: programa,
-    subject: 'Manual de uso',
+    subject: _t('Manual de uso', 'User manual'),
     pageMode: PdfPageMode.outlines,
   );
 
@@ -75,15 +85,21 @@ Future<void> main(List<String> args) async {
             style: pw.TextStyle(fontSize: 34, fontWeight: pw.FontWeight.bold, color: verde),
           ),
           pw.SizedBox(height: 6),
-          pw.Text('Catalogador Y Gestor Multimedia', style: const pw.TextStyle(fontSize: 15, color: gris)),
+          pw.Text(
+            _t('Catalogador Y Gestor Multimedia', 'Cataloger And Multimedia Manager'),
+            style: const pw.TextStyle(fontSize: 15, color: gris),
+          ),
           pw.SizedBox(height: 40),
-          pw.Text('Manual de uso', style: const pw.TextStyle(fontSize: 22)),
+          pw.Text(_t('Manual de uso', 'User manual'), style: const pw.TextStyle(fontSize: 22)),
           pw.SizedBox(height: 8),
-          pw.Text('Versión $version', style: const pw.TextStyle(fontSize: 12, color: gris)),
+          pw.Text(_t('Versión $version', 'Version $version'), style: const pw.TextStyle(fontSize: 12, color: gris)),
           pw.Spacer(),
-          pw.Text('Creado por KnX & Claude (Anthropic)', style: const pw.TextStyle(color: gris)),
+          pw.Text(
+            _t('Creado por KnX & Claude (Anthropic)', 'Created by KnX & Claude (Anthropic)'),
+            style: const pw.TextStyle(color: gris),
+          ),
           pw.SizedBox(height: 4),
-          pw.Text('Programa gratuito', style: const pw.TextStyle(color: gris)),
+          pw.Text(_t('Programa gratuito', 'Free software'), style: const pw.TextStyle(color: gris)),
         ],
       ),
     ),
@@ -99,9 +115,9 @@ Future<void> main(List<String> args) async {
       build: (c) => [
         _marcador(
           0,
-          'Índice',
+          _t('Índice', 'Contents'),
           pw.Text(
-            'Índice',
+            _t('Índice', 'Contents'),
             style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: verde),
           ),
         ),
@@ -150,7 +166,10 @@ Future<void> main(List<String> args) async {
 pw.Widget _pie(pw.Context c) => pw.Container(
   alignment: pw.Alignment.center,
   margin: const pw.EdgeInsets.only(top: 12),
-  child: pw.Text('$programa · página ${c.pageNumber}', style: const pw.TextStyle(fontSize: 9, color: gris)),
+  child: pw.Text(
+    '$programa · ${_t('página', 'page')} ${c.pageNumber}',
+    style: const pw.TextStyle(fontSize: 9, color: gris),
+  ),
 );
 
 /// El icono del programa (el mismo que el del .exe: assets/totalteca.png, hecho de assets/totalteca.svg).
@@ -270,7 +289,7 @@ List<pw.Widget> _bloque(Bloque b, int capitulo, Map<String, String> titulos) {
         pw.SizedBox(height: 10),
       ];
     case Imagen(:final ruta, :final pie):
-      final f = File(p.join('assets', 'ayuda', ruta));
+      final f = File(p.join(_base, ruta));
       if (!f.existsSync()) return [];
       return [
         pw.Center(

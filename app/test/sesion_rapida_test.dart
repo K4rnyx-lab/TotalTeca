@@ -139,7 +139,8 @@ void main() {
     });
     expect(error, isNotNull);
     expect(e.sesiones, isEmpty);
-    expect(rapidas(), antes);
+    // Solo las nuevas: otras pruebas en paralelo crean y borran las suyas en la misma carpeta.
+    expect(rapidas().difference(antes), isEmpty);
   });
 
   test('al arrancar se borran las sesiones rápidas que quedaron atrás', () {

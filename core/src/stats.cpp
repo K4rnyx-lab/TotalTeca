@@ -325,9 +325,10 @@ ReportTable report_stats(const DetailedStats& s, const TextOptions& txt, const S
     auto num = [&](int64_t n) { return group_thousands(n, txt.numbers); };
     auto size = [&](int64_t b) { return human_size(b, txt.size_base, txt.numbers); };
     auto pct = [&](int64_t part, int64_t total) {
-        if (total <= 0) return std::string("0") + txt.numbers.decimal_sep + "0 %";
+        const char* signo = in_english() ? "%" : " %";
+        if (total <= 0) return std::string("0") + txt.numbers.decimal_sep + "0" + signo;
         char b[32];
-        std::snprintf(b, sizeof b, "%.1f %%", 100.0 * static_cast<double>(part) / static_cast<double>(total));
+        std::snprintf(b, sizeof b, "%.1f%s", 100.0 * static_cast<double>(part) / static_cast<double>(total), signo);
         std::string o = b;
         for (auto& c : o)
             if (c == '.') c = txt.numbers.decimal_sep;
