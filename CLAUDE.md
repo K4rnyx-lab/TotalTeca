@@ -451,3 +451,4 @@ falta una se usa la de castellano; prueba en test/ayuda_test.dart). Capturas en 
 Manual.pdf» (la compilación hace los dos). Readme.txt en inglés junto al Léeme. Instalador bilingüe (Inno Setup: pregunta el idioma al empezar,
 con el de Windows marcado (decidido en la n269); deja idioma.ini junto al programa y el primer arranque trae marcado ese idioma (n270); accesos al manual y Léeme del idioma). Porcentajes «12.5%» en inglés (`conPorcentaje`).
 Hecho (19/12/2026): segunda pasada de la traducción y versión 1.1.0 (pubspec 1.1.0+2, agente de MusicBrainz, tt_version, instalador, notas-version.md bilingüe). Falta: revisión con ventana pequeña en inglés, lista de pruebas y, antes de la portable, ayuda, capturas y manuales rehechos.
+1.1 publicada en Releases (20/12/2026, etiqueta v1.1.0, compilación n271). Siguiente, según el plan: 2.0 bloque Android.
