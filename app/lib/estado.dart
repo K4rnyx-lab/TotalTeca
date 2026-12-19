@@ -240,7 +240,7 @@ class Ajustes {
     if (a._archivo != null && !a._archivo.existsSync()) {
       a.tutorialVisto = false;
       a.idiomaPorElegir = true;
-      a.idioma = idiomaDelSistema();
+      a.idioma = idiomaDelInstalador(prog) ?? idiomaDelSistema();
     }
     try {
       final j = jsonDecode(a._archivo!.readAsStringSync()) as Map<String, dynamic>;

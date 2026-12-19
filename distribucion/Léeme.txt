@@ -83,7 +83,7 @@ ellos. Eliminar algo del catálogo solo lo quita de la lista.
   digital, que es de pago).
 - Lo primero, el instalador pregunta su idioma (Español o English),
   con el de Windows ya marcado. El idioma del programa se elige al
-  abrirlo la primera vez.
+  abrirlo la primera vez (sale marcado el del instalador).
 - Se puede instalar en cualquier carpeta o unidad, solo para ti (sin
   permisos de administrador) o para todos los usuarios del PC.
 - Casillas: acceso en el menú Inicio (con el manual y el Léeme),

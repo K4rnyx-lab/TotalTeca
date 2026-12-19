@@ -4,12 +4,27 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:totalteca/estado.dart';
+import 'package:totalteca/idioma/idioma.dart';
 import 'package:totalteca/nucleo/modelos.dart';
 import 'package:totalteca/pantallas/iconos.dart';
 import 'package:totalteca/pantallas/panel_unidades.dart';
 import 'package:totalteca/util/conectadas.dart';
 
 void main() {
+  test('primer arranque: sale marcado el idioma elegido en el instalador (idioma.ini)', () {
+    final dir = Directory.systemTemp.createTempSync('tt_idioma_ini_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File(p.join(dir.path, 'portable.txt')).writeAsStringSync('');
+    File(p.join(dir.path, 'idioma.ini')).writeAsStringSync('[TotalTeca]\r\nidioma=en\r\n');
+    final a = Ajustes.cargar(carpetaPrograma: dir.path);
+    expect(a.idiomaPorElegir, isTrue);
+    expect(a.idioma, Idioma.en);
+    File(p.join(dir.path, 'idioma.ini')).writeAsStringSync('[TotalTeca]\nidioma=es\n');
+    expect(idiomaDelInstalador(dir.path), Idioma.es);
+    File(p.join(dir.path, 'idioma.ini')).deleteSync();
+    expect(idiomaDelInstalador(dir.path), isNull);
+  });
+
   test('modo portable: ajustes junto al programa y recientes relativos', () {
     final pendrive = Directory.systemTemp.createTempSync('tt_pendrive_');
     addTearDown(() => pendrive.deleteSync(recursive: true));

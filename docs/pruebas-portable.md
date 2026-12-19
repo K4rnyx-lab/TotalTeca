@@ -1459,3 +1459,12 @@ E uno a uno, pero lo que vio estaba bien.
 2. Instalador: al abrirlo sale primero la ventanita del idioma con Español marcado. Elige English → OK: todo en inglés
    y, en el menú Inicio, «TotalTeca 2026 Manual» y «Readme». Desinstala (mensajes en inglés) y vuelve a instalarlo
    eligiendo Español: todo en castellano, con «Manual de TotalTeca 2026» y «Léeme».
+Resultado de la n270 (20/12/2026): bien (Search, Duplicates e instalador en inglés y en castellano, como administrador).
+
+## Pedidos durante las pruebas de la n270
+1. **Primer arranque de la versión instalada con el idioma del instalador ya marcado** (antes, el de Windows): el
+   instalador deja «idioma.ini» junto al programa (se borra al desinstalar). La portable sigue con el de Windows.
+
+### Portable n271: qué probar
+1. Instala eligiendo **English**, sin ajustes anteriores de la versión instalada (al desinstalar antes, contesta Sí a
+   borrar los ajustes): al abrirlo, la ventana del idioma sale con **English** marcado.

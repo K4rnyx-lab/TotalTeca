@@ -63,6 +63,18 @@ Idioma idiomaDelSistema() {
   return l.startsWith('en') ? Idioma.en : Idioma.es;
 }
 
+/// Idioma elegido en el instalador («idioma=en» en idioma.ini, junto al .exe), o null si no lo hay (portable).
+Idioma? idiomaDelInstalador(String carpetaPrograma) {
+  try {
+    final f = File('$carpetaPrograma${Platform.pathSeparator}idioma.ini');
+    if (!f.existsSync()) return null;
+    final m = RegExp(r'^\s*idioma\s*=\s*(\w+)', multiLine: true, caseSensitive: false).firstMatch(f.readAsStringSync());
+    return Idioma.values.asNameMap()[m?.group(1)?.toLowerCase()];
+  } catch (_) {
+    return null;
+  }
+}
+
 /// Valor que depende del idioma (listas de columnas, tipos de archivo…): se crea una vez por idioma y se
 /// rehace al cambiarlo.
 class PorIdioma<T> {

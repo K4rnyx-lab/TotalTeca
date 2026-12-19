@@ -189,6 +189,14 @@ Root: HKA; Subkey: "Software\Classes\Applications\TotalTeca.exe"; ValueType: str
 Root: HKA; Subkey: "Software\Classes\Applications\TotalTeca.exe\SupportedTypes"; ValueType: string; ValueName: ".tteca"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\Applications\TotalTeca.exe\SupportedTypes"; ValueType: string; ValueName: ".ttcol"; ValueData: ""
 
+[INI]
+; Idioma elegido en el instalador: el programa lo trae marcado en la ventana del idioma de su primer arranque
+; (pedido por el usuario en la n270).
+Filename: "{app}\idioma.ini"; Section: "TotalTeca"; Key: "idioma"; String: "{language}"; Flags: uninsdeletesection
+
+[UninstallDelete]
+Type: files; Name: "{app}\idioma.ini"
+
 [Run]
 Filename: "{app}\TotalTeca.exe"; Description: "{cm:AbrirPrograma}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 

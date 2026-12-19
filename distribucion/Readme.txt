@@ -90,7 +90,8 @@ from the list.
   money).
 - First the installer asks for its language (Spanish or English),
   with the Windows language already selected. The program's own
-  language is chosen the first time you open it.
+  language is chosen the first time you open it (the installer's
+  language comes selected).
 - It can be installed in any folder or drive, for you only (without
   administrator permission) or for all users of the PC.
 - Boxes: Start menu shortcut (with the manual and the Readme), desktop

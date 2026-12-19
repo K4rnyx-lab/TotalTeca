@@ -449,5 +449,5 @@ falta una se usa la de castellano; prueba en test/ayuda_test.dart). Capturas en 
 `--dart-define=CAPTURAS_EN=true`; datos de ejemplo de los dos idiomas en test/datos_ejemplo.dart; visita guiada con
 «Sample catalog.tteca» (`--dart-define=EJEMPLO_EN=true`). Manual: `dart run tool/manual_pdf.dart --en` → «TotalTeca 2026
 Manual.pdf» (la compilación hace los dos). Readme.txt en inglés junto al Léeme. Instalador bilingüe (Inno Setup: pregunta el idioma al empezar,
-con el de Windows marcado (decidido en la n269); accesos al manual y Léeme del idioma). Porcentajes «12.5%» en inglés (`conPorcentaje`).
+con el de Windows marcado (decidido en la n269); deja idioma.ini junto al programa y el primer arranque trae marcado ese idioma (n270); accesos al manual y Léeme del idioma). Porcentajes «12.5%» en inglés (`conPorcentaje`).
 Hecho (19/12/2026): segunda pasada de la traducción y versión 1.1.0 (pubspec 1.1.0+2, agente de MusicBrainz, tt_version, instalador, notas-version.md bilingüe). Falta: revisión con ventana pequeña en inglés, lista de pruebas y, antes de la portable, ayuda, capturas y manuales rehechos.
