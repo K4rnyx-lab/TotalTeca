@@ -504,3 +504,10 @@ opciones y ayuda), menú del tema en `opcionesDelTema`/`alElegirOpcion`. Prueba:
 Falta: 3b catálogo del móvil en un panel, 3c Buscar con tarjetas, 3d Propiedades a pantalla completa, menús como hoja
 desde abajo, y el tutorial en el móvil (sus zonas «buscar»/«ayuda» no existen en la barra de abajo).
 Compilar la APK aquí: con LC_ALL=C.UTF-8 (si no, Gradle no encuentra «Catálogo de ejemplo.tteca»).
+Pruebas de la APK 3 en el A55 (20/12/2026, grabaciones), apuntado para la APK 4: Consulta rápida en vertical no cabe
+(hay que desplazar); Ayuda en vertical apretada (índice y texto lado a lado; pie cortado): en móvil, índice y luego el tema
+a pantalla completa; tutorial en el móvil: textos de PC («conectados al PC», Ctrl+D, Esc, F1, «arriba… a la derecha»),
+paso 3 marca el panel de unidades medio fuera de la pantalla, pasos 7 y 9 (barra de herramientas desplazable) el botón
+marcado sale en blanco, pasos 8 y 10 sin zona (Buscar abajo, Ayuda en «Más»); panel «Unidades conectadas» del catálogo
+en vertical tan estrecho que parte las palabras letra a letra (lo resuelve 3b). Al terminar el tutorial el catálogo de
+ejemplo se cierra (es lo previsto): para probar el catálogo, el usuario pasa al móvil una copia de un catálogo de prueba.
