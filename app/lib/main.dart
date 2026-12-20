@@ -1,5 +1,6 @@
 // TotalTeca 2026 – Catalogador Y Gestor Multimedia.
 // Creado por KnX & Claude (Anthropic).
+import 'util/tactil.dart';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -14,6 +15,7 @@ import 'pantallas/emoji.dart';
 
 void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
+  vigilarToques();
   // Si una sesión rápida se quedó atrás (p. ej. se fue la luz), se borra: no deja rastro.
   Catalogo.borrarRapidasViejas();
   final ajustes = Ajustes.cargar();

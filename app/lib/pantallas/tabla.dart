@@ -1,6 +1,7 @@
 // TotalTeca 2026 – tabla con columnas al estilo de Windows: clic en el título para ordenar (otra vez,
 // al revés), arrastrar la separación para cambiar el ancho y doble clic en ella para ajustarlo al
 // contenido. Los anchos se guardan en los ajustes con un prefijo propio de cada pantalla.
+import '../util/tactil.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
@@ -286,6 +287,9 @@ class _TablaState<T> extends State<Tabla<T>> {
                         onSecondaryTapDown: widget.alBotonDerecho == null
                             ? null
                             : (d) => widget.alBotonDerecho!(x, d.globalPosition),
+                        onLongPress: widget.alBotonDerecho == null
+                            ? null
+                            : pulsacionLarga(context, (d) => widget.alBotonDerecho!(x, d.globalPosition)),
                         child: Row(
                           children: [
                             const SizedBox(width: 8),

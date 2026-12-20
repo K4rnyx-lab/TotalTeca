@@ -1,5 +1,6 @@
 // TotalTeca 2026 – ventana principal, al estilo de Easy CD-DA: barra de módulos
 // arriba, barra de herramientas, módulo en el centro y barra de estado abajo.
+import '../util/tactil.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show AppExitResponse;
@@ -662,10 +663,12 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         },
         child: Focus(
           autofocus: true,
-          child: Scaffold(
-            body: Column(
-              children: [
-                _BarraModulos(estado: estado),
+          child: Builder(
+            builder: (context) {
+              // Pantallas táctiles (Android, diseño aprobado el 20/12/2026): en el móvil en vertical, los módulos
+              // abajo; en horizontal y en la tableta, en una columna a la izquierda. En Windows, la barra de arriba.
+              final forma = formaPantalla(context);
+              final resto = <Widget>[
                 if (_hayCatalogo && !estado.enInicio) _barraHerramientas(context),
                 const Divider(),
                 _zonaAvisos(context),
@@ -681,8 +684,34 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                   ),
                 ),
                 _BarraEstado(estado: estado),
-              ],
-            ),
+              ];
+              if (forma == Forma.escritorio) {
+                return Scaffold(
+                  body: Column(
+                    children: [
+                      _BarraModulos(estado: estado),
+                      ...resto,
+                    ],
+                  ),
+                );
+              }
+              final t = MediaQuery.sizeOf(context);
+              if (forma == Forma.movil && t.height >= t.width) {
+                return Scaffold(
+                  body: Column(children: resto),
+                  bottomNavigationBar: zonaVisita('modulos', BarraModulosTactil(estado: estado, abajo: true)),
+                );
+              }
+              return Scaffold(
+                body: Row(
+                  children: [
+                    zonaVisita('modulos', BarraModulosTactil(estado: estado, completa: forma == Forma.tableta)),
+                    const VerticalDivider(width: 1),
+                    Expanded(child: Column(children: resto)),
+                  ],
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -1064,6 +1093,156 @@ Widget _conRaya(bool si, Widget hijo) => !si
 /// Rayita ámbar bajo el módulo activo (elegida por el usuario el 18/12/2026).
 bool rayaAmbarModulos = true;
 
+/// Lo elegido en el menú del tema y avisos (la paleta): en la barra de módulos, en la columna de la tableta y en
+/// «Más» del móvil.
+void alElegirOpcion(BuildContext context, EstadoApp estado, Object v) {
+  if (v is ThemeMode) estado.cambiarTema(v);
+  if (v == 'idioma') elegirIdioma(context, estado);
+  if (v == 'avisar') estado.cambiarAvisarUnidades(!estado.ajustes.avisarUnidades);
+  if (v is int) {
+    estado.ajustes.copiasSeguridad = v;
+    Catalogo.copiasDeSeguridad = v;
+    estado.ajustes.guardar();
+    estado.avisar();
+  }
+  if (v is (int,)) estado.cambiarMesesSinActualizar(v.$1);
+  if (v == 'sinfecha') estado.cambiarAvisarSinFecha(!estado.ajustes.avisarSinFecha);
+  if (v == 'tmdb') {
+    pedirClaveTmdb(
+      context,
+      estado,
+      motivo: estado.ajustes.tmdbToken.isNotEmpty
+          ? tr('Ahora se usa la clave que pusiste. Para volver a la que lleva el programa, déjala vacía.')
+          : tmdbTokenCompilado.isNotEmpty
+          ? tr('Ahora se usa la clave que lleva el programa: no hace falta poner ninguna.')
+          : tr('Este TotalTeca no lleva clave de TMDb: pon la tuya para buscar películas.'),
+    );
+  }
+  if (v is String && v.startsWith('otro:')) {
+    estado.ajustes.alAbrirOtro = v.substring(5);
+    estado.ajustes.guardar();
+    estado.avisar();
+  }
+  if (v == 'iconos:color' || v == 'iconos:clasicos') {
+    estado.ajustes.iconosColores = v == 'iconos:color';
+    estado.ajustes.guardar();
+    estado.avisar();
+  }
+  if (v == 'ultimo') {
+    estado.ajustes.abrirUltimos = !estado.ajustes.abrirUltimos;
+    estado.ajustes.guardar();
+    estado.avisar();
+  }
+  if (v == 'casillas') {
+    estado.ajustes.casillasRaton = !estado.ajustes.casillasRaton;
+    estado.ajustes.guardar();
+    estado.avisar();
+  }
+  if (v == 'pantalla_completa') {
+    estado.ajustes.pantallaCompleta = !estado.ajustes.pantallaCompleta;
+    estado.ajustes.guardar();
+    estado.avisar();
+  }
+  if (v == 'originales') {
+    estado.ajustes.avisoOriginales = !estado.ajustes.avisoOriginales;
+    estado.ajustes.guardar();
+    estado.avisar();
+  }
+}
+
+/// Las opciones del menú del tema y avisos.
+List<PopupMenuEntry<Object>> opcionesDelTema(EstadoApp estado) => [
+  PopupMenuItem(
+    value: 'idioma',
+    height: 32,
+    child: Row(
+      children: [
+        const Icono(Icons.language, size: 18),
+        const SizedBox(width: 10),
+        Text('${tr('Idioma')}: ${idiomaActual.nombre}…'),
+      ],
+    ),
+  ),
+  const PopupMenuDivider(height: 7),
+  CheckedPopupMenuItem(
+    value: ThemeMode.system,
+    checked: estado.ajustes.tema == ThemeMode.system,
+    child: Text(tr('Tema del sistema')),
+  ),
+  CheckedPopupMenuItem(
+    value: ThemeMode.light,
+    checked: estado.ajustes.tema == ThemeMode.light,
+    child: Text(tr('Tema claro')),
+  ),
+  CheckedPopupMenuItem(
+    value: ThemeMode.dark,
+    checked: estado.ajustes.tema == ThemeMode.dark,
+    child: Text(tr('Tema oscuro')),
+  ),
+  const PopupMenuDivider(height: 7),
+  CheckedPopupMenuItem(
+    value: 'iconos:color',
+    checked: estado.ajustes.iconosColores,
+    child: Text(tr('Iconos de colores')),
+  ),
+  CheckedPopupMenuItem(
+    value: 'iconos:clasicos',
+    checked: !estado.ajustes.iconosColores,
+    child: Text(tr('Iconos clásicos (de un solo color)')),
+  ),
+  CheckedPopupMenuItem(
+    value: 'casillas',
+    checked: estado.ajustes.casillasRaton,
+    child: Text(tr('Casillas al pasar el ratón por la lista')),
+  ),
+  if (Platform.isAndroid)
+    CheckedPopupMenuItem(
+      value: 'pantalla_completa',
+      checked: estado.ajustes.pantallaCompleta,
+      child: Text(tr('Pantalla completa (desliza desde el borde para ver las barras)')),
+    ),
+  const PopupMenuDivider(height: 7),
+  CheckedPopupMenuItem(
+    value: 'avisar',
+    checked: estado.ajustes.avisarUnidades,
+    child: Text(tr('Avisar al conectar una unidad')),
+  ),
+  PopupMenuItem(enabled: false, height: 28, child: Text(tr('Al abrir otro catálogo:'))),
+  for (final (v, t) in [
+    ('preguntar', tr('Preguntar')),
+    ('anadir', tr('Abrirlo junto a los abiertos')),
+    ('solo', tr('Cerrar los abiertos y abrir solo ese')),
+  ])
+    CheckedPopupMenuItem(value: 'otro:$v', checked: estado.ajustes.alAbrirOtro == v, child: Text(t)),
+  const PopupMenuDivider(height: 7),
+  CheckedPopupMenuItem(
+    value: 'ultimo',
+    checked: estado.ajustes.abrirUltimos,
+    child: Text(tr('Abrir el último catálogo al arrancar')),
+  ),
+  CheckedPopupMenuItem(
+    value: 'originales',
+    checked: estado.ajustes.avisoOriginales,
+    child: Text(tr('Recordar al arrancar cómo conservar los originales')),
+  ),
+  const PopupMenuDivider(height: 7),
+  PopupMenuItem(enabled: false, height: 32, child: Text(tr('Copias de seguridad al guardar'))),
+  for (final (n, t) in [(0, tr('Ninguna')), (1, tr('La última')), (2, tr('Las 2 últimas')), (3, tr('Las 3 últimas'))])
+    CheckedPopupMenuItem(value: n, checked: estado.ajustes.copiasSeguridad == n, child: Text(t)),
+  const PopupMenuDivider(height: 7),
+  PopupMenuItem(enabled: false, height: 32, child: Text(tr('Avisar de unidades sin actualizar desde hace'))),
+  for (final (n, t) in opcionesSinActualizar)
+    CheckedPopupMenuItem<Object>(value: (n,), checked: estado.ajustes.mesesSinActualizar == n, child: Text(t)),
+  CheckedPopupMenuItem(
+    value: 'sinfecha',
+    enabled: estado.ajustes.mesesSinActualizar > 0,
+    checked: estado.ajustes.avisarSinFecha,
+    child: Text(tr('Avisar también si no consta cuándo se leyó')),
+  ),
+  const PopupMenuDivider(height: 7),
+  PopupMenuItem(value: 'tmdb', child: Text(tr('Clave de TMDb (películas)…'))),
+];
+
 class _BarraModulos extends StatelessWidget {
   const _BarraModulos({required this.estado});
   final EstadoApp estado;
@@ -1228,164 +1407,8 @@ class _BarraModulos extends StatelessWidget {
             PopupMenuButton<Object>(
               tooltip: tr('Tema y avisos'),
               icon: Icono(Icons.brightness_6_outlined, color: frente),
-              onSelected: (v) {
-                if (v is ThemeMode) estado.cambiarTema(v);
-                if (v == 'idioma') elegirIdioma(context, estado);
-                if (v == 'avisar') estado.cambiarAvisarUnidades(!estado.ajustes.avisarUnidades);
-                if (v is int) {
-                  estado.ajustes.copiasSeguridad = v;
-                  Catalogo.copiasDeSeguridad = v;
-                  estado.ajustes.guardar();
-                  estado.avisar();
-                }
-                if (v is (int,)) estado.cambiarMesesSinActualizar(v.$1);
-                if (v == 'sinfecha') estado.cambiarAvisarSinFecha(!estado.ajustes.avisarSinFecha);
-                if (v == 'tmdb') {
-                  pedirClaveTmdb(
-                    context,
-                    estado,
-                    motivo: estado.ajustes.tmdbToken.isNotEmpty
-                        ? tr('Ahora se usa la clave que pusiste. Para volver a la que lleva el programa, déjala vacía.')
-                        : tmdbTokenCompilado.isNotEmpty
-                        ? tr('Ahora se usa la clave que lleva el programa: no hace falta poner ninguna.')
-                        : tr('Este TotalTeca no lleva clave de TMDb: pon la tuya para buscar películas.'),
-                  );
-                }
-                if (v is String && v.startsWith('otro:')) {
-                  estado.ajustes.alAbrirOtro = v.substring(5);
-                  estado.ajustes.guardar();
-                  estado.avisar();
-                }
-                if (v == 'iconos:color' || v == 'iconos:clasicos') {
-                  estado.ajustes.iconosColores = v == 'iconos:color';
-                  estado.ajustes.guardar();
-                  estado.avisar();
-                }
-                if (v == 'ultimo') {
-                  estado.ajustes.abrirUltimos = !estado.ajustes.abrirUltimos;
-                  estado.ajustes.guardar();
-                  estado.avisar();
-                }
-                if (v == 'casillas') {
-                  estado.ajustes.casillasRaton = !estado.ajustes.casillasRaton;
-                  estado.ajustes.guardar();
-                  estado.avisar();
-                }
-                if (v == 'pantalla_completa') {
-                  estado.ajustes.pantallaCompleta = !estado.ajustes.pantallaCompleta;
-                  estado.ajustes.guardar();
-                  estado.avisar();
-                }
-                if (v == 'originales') {
-                  estado.ajustes.avisoOriginales = !estado.ajustes.avisoOriginales;
-                  estado.ajustes.guardar();
-                  estado.avisar();
-                }
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'idioma',
-                  height: 32,
-                  child: Row(
-                    children: [
-                      const Icono(Icons.language, size: 18),
-                      const SizedBox(width: 10),
-                      Text('${tr('Idioma')}: ${idiomaActual.nombre}…'),
-                    ],
-                  ),
-                ),
-                const PopupMenuDivider(height: 7),
-                CheckedPopupMenuItem(
-                  value: ThemeMode.system,
-                  checked: estado.ajustes.tema == ThemeMode.system,
-                  child: Text(tr('Tema del sistema')),
-                ),
-                CheckedPopupMenuItem(
-                  value: ThemeMode.light,
-                  checked: estado.ajustes.tema == ThemeMode.light,
-                  child: Text(tr('Tema claro')),
-                ),
-                CheckedPopupMenuItem(
-                  value: ThemeMode.dark,
-                  checked: estado.ajustes.tema == ThemeMode.dark,
-                  child: Text(tr('Tema oscuro')),
-                ),
-                const PopupMenuDivider(height: 7),
-                CheckedPopupMenuItem(
-                  value: 'iconos:color',
-                  checked: estado.ajustes.iconosColores,
-                  child: Text(tr('Iconos de colores')),
-                ),
-                CheckedPopupMenuItem(
-                  value: 'iconos:clasicos',
-                  checked: !estado.ajustes.iconosColores,
-                  child: Text(tr('Iconos clásicos (de un solo color)')),
-                ),
-                CheckedPopupMenuItem(
-                  value: 'casillas',
-                  checked: estado.ajustes.casillasRaton,
-                  child: Text(tr('Casillas al pasar el ratón por la lista')),
-                ),
-                if (Platform.isAndroid)
-                  CheckedPopupMenuItem(
-                    value: 'pantalla_completa',
-                    checked: estado.ajustes.pantallaCompleta,
-                    child: Text(tr('Pantalla completa (desliza desde el borde para ver las barras)')),
-                  ),
-                const PopupMenuDivider(height: 7),
-                CheckedPopupMenuItem(
-                  value: 'avisar',
-                  checked: estado.ajustes.avisarUnidades,
-                  child: Text(tr('Avisar al conectar una unidad')),
-                ),
-                PopupMenuItem(enabled: false, height: 28, child: Text(tr('Al abrir otro catálogo:'))),
-                for (final (v, t) in [
-                  ('preguntar', tr('Preguntar')),
-                  ('anadir', tr('Abrirlo junto a los abiertos')),
-                  ('solo', tr('Cerrar los abiertos y abrir solo ese')),
-                ])
-                  CheckedPopupMenuItem(value: 'otro:$v', checked: estado.ajustes.alAbrirOtro == v, child: Text(t)),
-                const PopupMenuDivider(height: 7),
-                CheckedPopupMenuItem(
-                  value: 'ultimo',
-                  checked: estado.ajustes.abrirUltimos,
-                  child: Text(tr('Abrir el último catálogo al arrancar')),
-                ),
-                CheckedPopupMenuItem(
-                  value: 'originales',
-                  checked: estado.ajustes.avisoOriginales,
-                  child: Text(tr('Recordar al arrancar cómo conservar los originales')),
-                ),
-                const PopupMenuDivider(height: 7),
-                PopupMenuItem(enabled: false, height: 32, child: Text(tr('Copias de seguridad al guardar'))),
-                for (final (n, t) in [
-                  (0, tr('Ninguna')),
-                  (1, tr('La última')),
-                  (2, tr('Las 2 últimas')),
-                  (3, tr('Las 3 últimas')),
-                ])
-                  CheckedPopupMenuItem(value: n, checked: estado.ajustes.copiasSeguridad == n, child: Text(t)),
-                const PopupMenuDivider(height: 7),
-                PopupMenuItem(
-                  enabled: false,
-                  height: 32,
-                  child: Text(tr('Avisar de unidades sin actualizar desde hace')),
-                ),
-                for (final (n, t) in opcionesSinActualizar)
-                  CheckedPopupMenuItem<Object>(
-                    value: (n,),
-                    checked: estado.ajustes.mesesSinActualizar == n,
-                    child: Text(t),
-                  ),
-                CheckedPopupMenuItem(
-                  value: 'sinfecha',
-                  enabled: estado.ajustes.mesesSinActualizar > 0,
-                  checked: estado.ajustes.avisarSinFecha,
-                  child: Text(tr('Avisar también si no consta cuándo se leyó')),
-                ),
-                const PopupMenuDivider(height: 7),
-                PopupMenuItem(value: 'tmdb', child: Text(tr('Clave de TMDb (películas)…'))),
-              ],
+              onSelected: (v) => alElegirOpcion(context, estado, v),
+              itemBuilder: (_) => opcionesDelTema(estado),
             ),
             zonaVisita(
               'ayuda',
@@ -1568,5 +1591,165 @@ class _LecturaGrandeState extends State<_LecturaGrande> {
         ),
       ),
     );
+  }
+}
+
+/// Módulos en pantallas táctiles: abajo (móvil en vertical) o en una columna a la izquierda. La tableta
+/// ([completa]) los lleva todos, con las opciones y la ayuda al pie; el móvil, Inicio, Catálogo, Buscar,
+/// Informes y «Más» (Duplicados, Estadísticas, Préstamos, opciones y ayuda).
+class BarraModulosTactil extends StatelessWidget {
+  const BarraModulosTactil({super.key, required this.estado, this.abajo = false, this.completa = false});
+  final EstadoApp estado;
+  final bool abajo, completa;
+
+  @override
+  Widget build(BuildContext context) {
+    final hay = estado.catalogo != null;
+    // (icono, nombre, módulo; null = Inicio; «mas» = el menú Más)
+    final destinos = <(IconData, String, Object?)>[
+      (Icons.home_outlined, tr('Inicio'), null),
+      (Icons.library_books_outlined, tr('Catálogo'), Modulo.catalogo),
+      (Icons.search, tr('Buscar'), Modulo.buscar),
+      if (completa) (Icons.file_copy_outlined, tr('Duplicados'), Modulo.duplicados),
+      (Icons.summarize_outlined, tr('Informes'), Modulo.informes),
+      if (completa) ...[
+        (Icons.bar_chart, tr('Estadísticas'), Modulo.estadisticas),
+        (Icons.handshake_outlined, tr('Préstamos'), Modulo.prestamos),
+      ] else
+        (Icons.more_horiz, tr('Más'), 'mas'),
+    ];
+    var elegido = 0;
+    if (hay && !estado.enInicio) {
+      final i = destinos.indexWhere((d) => d.$3 == estado.modulo);
+      elegido = i >= 0 ? i : destinos.length - 1;
+    }
+    bool activo(Object? m) => m == null || m == 'mas' || hay;
+    void ir(int i) {
+      final m = destinos[i].$3;
+      if (m == null) {
+        estado.verInicio();
+      } else if (m == 'mas') {
+        _menuMas(context);
+      } else if (hay) {
+        estado.cambiarModulo(m as Modulo);
+      }
+    }
+
+    if (abajo) {
+      return NavigationBar(
+        height: 68,
+        selectedIndex: elegido,
+        onDestinationSelected: ir,
+        destinations: [
+          for (final d in destinos) NavigationDestination(icon: Icono(d.$1), label: d.$2, enabled: activo(d.$3)),
+        ],
+      );
+    }
+    final cs = Theme.of(context).colorScheme;
+    final pie = completa
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PopupMenuButton<Object>(
+                tooltip: tr('Tema y avisos'),
+                icon: const Icono(Icons.brightness_6_outlined),
+                onSelected: (v) => alElegirOpcion(context, estado, v),
+                itemBuilder: (_) => opcionesDelTema(estado),
+              ),
+              zonaVisita(
+                'ayuda',
+                IconButton(
+                  tooltip: tr('Ayuda'),
+                  icon: const Icono(Icons.help_outline),
+                  onPressed: () => _ayuda(context),
+                ),
+              ),
+            ],
+          )
+        : null;
+    // Si no cabe a lo alto (móvil en horizontal), la columna se desplaza.
+    return LayoutBuilder(
+      builder: (context, c) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: c.maxHeight),
+          child: IntrinsicHeight(
+            child: NavigationRail(
+              backgroundColor: cs.surface,
+              labelType: NavigationRailLabelType.all,
+              minWidth: 76,
+              groupAlignment: -1,
+              selectedIndex: elegido,
+              onDestinationSelected: ir,
+              trailing: pie,
+              destinations: [
+                for (final d in destinos)
+                  NavigationRailDestination(icon: Icono(d.$1), label: Text(d.$2), disabled: !activo(d.$3)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _ayuda(BuildContext context) => mostrarAyudaCompleta(
+    context,
+    tema: temaDePantalla(estado),
+    ajustes: estado.ajustes,
+    verTutorial: () => verVisitaGuiada(context, estado),
+  );
+
+  /// «Más» del móvil: los módulos que no caben abajo, las opciones y la ayuda.
+  Future<void> _menuMas(BuildContext context) async {
+    final hay = estado.catalogo != null;
+    final v = await showModalBottomSheet<Object>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (h) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (i, t, m) in [
+                (Icons.file_copy_outlined, tr('Duplicados'), Modulo.duplicados),
+                (Icons.bar_chart, tr('Estadísticas'), Modulo.estadisticas),
+                (Icons.handshake_outlined, tr('Préstamos'), Modulo.prestamos),
+              ])
+                ListTile(
+                  leading: Icono(i),
+                  title: Text(t),
+                  enabled: hay,
+                  selected: hay && !estado.enInicio && estado.modulo == m,
+                  onTap: () => Navigator.pop(h, m),
+                ),
+              const Divider(),
+              ListTile(
+                leading: const Icono(Icons.brightness_6_outlined),
+                title: Text(tr('Tema y avisos')),
+                onTap: () => Navigator.pop(h, 'opciones'),
+              ),
+              ListTile(
+                leading: const Icono(Icons.help_outline),
+                title: Text(tr('Ayuda')),
+                onTap: () => Navigator.pop(h, 'ayuda'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!context.mounted || v == null) return;
+    if (v is Modulo) estado.cambiarModulo(v);
+    if (v == 'ayuda') _ayuda(context);
+    if (v == 'opciones') {
+      final t = MediaQuery.sizeOf(context);
+      final o = await showMenu<Object>(
+        context: context,
+        position: RelativeRect.fromLTRB(t.width, t.height, 0, 0),
+        items: opcionesDelTema(estado),
+      );
+      if (o != null && context.mounted) alElegirOpcion(context, estado, o);
+    }
   }
 }

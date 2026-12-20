@@ -493,3 +493,14 @@ puesto en idioma, «Conserva tus catálogos originales», Consulta rápida, conf
 (test/avisos_encajados_test.dart). Botón Atrás de Android (decidido por el usuario el 20/12/2026): hace lo que Esc
 (`_hacerEsc` en ventana.dart); cuando ya no hace nada, vuelve a Inicio, y en Inicio sale preguntando por los cambios sin
 guardar (`_atras`, PopScope; prueba test/boton_atras_test.dart).
+Paso 3 de Android, diseño de pantallas táctiles aprobado por el usuario el 20/12/2026 (lienzo «TotalTeca Android – diseño de
+pantallas táctiles» en sus artefactos): móvil = un panel cada vez con Atrás, módulos abajo (Inicio, Catálogo, Buscar,
+Informes, Más) y en horizontal a la izquierda; pulsación larga = menú (hoja desde abajo); Buscar con tarjetas y filtros
+en botones; Propiedades a pantalla completa; tableta = columna de módulos a la izquierda, árbol y lista con filas altas.
+Hecho 3a (APK 3): `util/tactil.dart` (`formaPantalla`: escritorio/tableta (lado corto ≥ 600)/móvil; `pulsacionLarga`
+en las filas del árbol, lista, tablas, Duplicados e Informes; en táctil, tocar lo ya elegido no cambia el nombre),
+`BarraModulosTactil` en ventana.dart (NavigationBar/NavigationRail, «Más» con Duplicados, Estadísticas, Préstamos,
+opciones y ayuda), menú del tema en `opcionesDelTema`/`alElegirOpcion`. Prueba: test/modulos_tactil_test.dart.
+Falta: 3b catálogo del móvil en un panel, 3c Buscar con tarjetas, 3d Propiedades a pantalla completa, menús como hoja
+desde abajo, y el tutorial en el móvil (sus zonas «buscar»/«ayuda» no existen en la barra de abajo).
+Compilar la APK aquí: con LC_ALL=C.UTF-8 (si no, Gradle no encuentra «Catálogo de ejemplo.tteca»).

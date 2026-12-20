@@ -4,6 +4,7 @@
 //
 // Solo muestra lo repetido: no borra nada ni del catálogo ni de los discos.
 
+import '../util/tactil.dart';
 import 'dart:math' as math;
 
 import 'divisor.dart';
@@ -692,6 +693,12 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                 setState(() => _elegida = f);
                 _menu(x, d.globalPosition);
               },
+        onLongPress: x == null
+            ? null
+            : pulsacionLarga(context, (d) {
+                setState(() => _elegida = f);
+                _menu(x, d.globalPosition);
+              }),
         child: Row(
           children: [
             const SizedBox(width: 8),

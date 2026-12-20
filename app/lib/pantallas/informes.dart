@@ -1,6 +1,7 @@
 // TotalTeca 2026 – módulo Informes: las tres pestañas del cuadro «Informes» de
 // CD Bank como plantillas, en 8 formatos.
 
+import '../util/tactil.dart';
 import 'divisor.dart';
 
 import 'dart:io';
@@ -1326,6 +1327,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onSecondaryTapUp: (d) => _menu(d.globalPosition, filas),
+            onLongPressStart: esTactil(context) ? (d) => _menu(d.globalPosition, filas) : null,
             child: ListView.builder(
               padding: const EdgeInsets.symmetric(vertical: 2),
               itemExtent: _alto,

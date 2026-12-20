@@ -618,14 +618,18 @@ class _VistaBuscarState extends State<VistaBuscar> {
           const SizedBox(height: 12),
           Text(tr('Qué buscar'), style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 6),
-          SegmentedButton<int>(
-            segments: [
-              ButtonSegment(value: 0, label: Text(tr('Todo'))),
-              ButtonSegment(value: 1, label: Text(tr('Archivos'))),
-              ButtonSegment(value: 2, label: Text(tr('Carpetas'))),
-            ],
-            selected: {_que},
-            onSelectionChanged: (s) => setState(() => _que = s.first),
+          // En un panel estrecho (móvil), se desplaza de lado en lugar de salirse.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SegmentedButton<int>(
+              segments: [
+                ButtonSegment(value: 0, label: Text(tr('Todo'))),
+                ButtonSegment(value: 1, label: Text(tr('Archivos'))),
+                ButtonSegment(value: 2, label: Text(tr('Carpetas'))),
+              ],
+              selected: {_que},
+              onSelectionChanged: (s) => setState(() => _que = s.first),
+            ),
           ),
           const SizedBox(height: 16),
           Text(tr('Categorías'), style: Theme.of(context).textTheme.titleSmall),

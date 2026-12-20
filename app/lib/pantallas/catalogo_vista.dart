@@ -1,5 +1,6 @@
 // TotalTeca 2026 – módulo Catálogo: árbol de grupos, unidades y carpetas a la
 // izquierda; contenido a la derecha; ficha rápida abajo.
+import '../util/tactil.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -897,7 +898,8 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                           final yaElegido = elegido;
                           _foco.requestFocus();
                           _elegir(f);
-                          if (yaElegido) _editar(f);
+                          // Con el dedo no: tocar dos veces es lo normal y cambiaría el nombre sin querer.
+                          if (yaElegido && !esTactil(context)) _editar(f);
                         },
                         // Siempre con doble clic, para que el clic no se confunda con el primero de un doble clic.
                         onDoubleTap: () {
@@ -908,6 +910,11 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                           _elegir(f);
                           menuNodo(context, e, f.nodo, d.globalPosition);
                         },
+                        onLongPress: pulsacionLarga(context, (d) {
+                          _foco.requestFocus();
+                          _elegir(f);
+                          menuNodo(context, e, f.nodo, d.globalPosition);
+                        }),
                         child: Row(
                           children: [
                             SizedBox(
@@ -1975,7 +1982,7 @@ class _ListaContenidoState extends State<ListaContenido> {
                                 final yaElegida = i == iMarcada;
                                 _foco.requestFocus();
                                 e.marcar(x);
-                                if (yaElegida) setState(() => _editando = x.id);
+                                if (yaElegida && !esTactil(context)) setState(() => _editando = x.id);
                               },
                               onDoubleTap: () => _abrir(x),
                               onSecondaryTapDown: (d) {
@@ -2481,6 +2488,7 @@ class _FilaState extends State<_Fila> {
           onTap: w.onTap,
           onDoubleTap: w.onDoubleTap,
           onSecondaryTapDown: w.onSecondaryTapDown,
+          onLongPress: pulsacionLarga(context, w.onSecondaryTapDown),
           onHover: w.casillaRaton ? (v) => setState(() => _encima = v) : null,
           child: DefaultTextStyle.merge(
             style: TextStyle(color: w.color),
