@@ -454,3 +454,11 @@ Hecho (19/12/2026): segunda pasada de la traducción y versión 1.1.0 (pubspec 1
 1.1 publicada en Releases (20/12/2026, etiqueta v1.1.0, compilación n271). Siguiente, según el plan: 2.0 bloque Android.
 Apuntado para Android (20/12/2026, pregunta del usuario): lectores USB de CD/DVD por OTG (con hub alimentado). Android no los monta; la app puede hablarles por USB host (órdenes MMC/SCSI). Fase posterior: 1) consultar y buscar; 2) pendrives/microSD; 3) prueba de CD de audio por OTG (tabla de pistas → disc id de MusicBrainz) en las tabletas del usuario; 4) si funciona, discos de datos (leer ISO 9660/UDF nosotros).
 Decisión del usuario (20/12/2026): primera versión de Android = consultar y buscar en los catálogos + añadir/actualizar pendrives, microSD y discos duros portátiles; lectores de CD/DVD por OTG en espera (standby). Ojo: Android lee FAT32/exFAT; NTFS no en muchos aparatos (probar en las tabletas del usuario); discos giratorios pueden necesitar hub alimentado.
+Requisito del usuario (20/12/2026): TotalTeca para Android debe llevar el máximo de opciones de la de Windows, también
+trabajar con catálogos y archivos de CD Bank y TotalTeca en Google Drive, OneDrive y las nubes más habituales, más lo
+que vaya surgiendo o propongamos. Aparatos de prueba: Galaxy Note 10.1 2014 SM-P600 y SM-P605 (Android 5.1.1, API 22,
+32 bits) y Galaxy A55 5G (actual, 64 bits): la APK lleva armeabi-v7a y arm64-v8a. APK instalada a mano (sin Google
+Play), firmada con una clave propia guardada como secreto de GitHub. Compilación mixta: aquí para probar (entorno
+«totalteca» con dl.google.com) y GitHub para la APK oficial en Releases.
+Comprobado (20/12/2026) en el código de cada Flutter: 3.32.8 (Dart 3.8.1) es la ÚLTIMA con minSdk 21; 3.35 y 3.38 ya
+exigen 24. `material_ui` necesita Flutter ≥ 3.35 (todas sus versiones), así que en Android se usa `flutter/material.dart`.
