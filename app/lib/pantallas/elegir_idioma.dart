@@ -12,6 +12,7 @@ Future<void> elegirIdioma(BuildContext context, EstadoApp estado, {bool primeraV
   var elegido = estado.ajustes.idioma;
   final ok = await mostrarDialogo<bool>(
     context: context,
+    encajar: true,
     builder: (d) => StatefulBuilder(
       builder: (d, ponerEstado) {
         final en = elegido == Idioma.en;

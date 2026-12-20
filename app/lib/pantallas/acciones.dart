@@ -34,6 +34,7 @@ XTypeGroup get tipoCba => XTypeGroup(label: tr('Catálogos de CD Bank (*.cba)'),
 
 Future<void> mostrarError(BuildContext context, Object e) => mostrarDialogo<void>(
   context: context,
+  encajar: true,
   builder: (c) => AlertDialog(
     scrollable: true,
     icon: Icono(Icons.error_outline, color: Colors.red),
@@ -46,6 +47,7 @@ Future<void> mostrarError(BuildContext context, Object e) => mostrarDialogo<void
 Future<bool> confirmar(BuildContext context, String titulo, String texto, {String? si, String? no}) async =>
     await mostrarDialogo<bool>(
       context: context,
+      encajar: true,
       builder: (c) => AlertDialog(
         scrollable: true,
         title: Text(titulo),
@@ -505,13 +507,14 @@ Future<void> avisoConservarOriginales(BuildContext context, EstadoApp estado) as
   var noMostrar = false;
   await mostrarDialogo<void>(
     context: context,
+    encajar: true,
     builder: (d) => StatefulBuilder(
       builder: (d, ponerEstado) => AlertDialog(
         scrollable: true,
         icon: Icono(Icons.inventory_outlined),
         title: Text(tr('Conserva tus catálogos originales')),
         content: SizedBox(
-          width: 520,
+          width: anchoAviso(d, 520),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

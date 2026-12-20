@@ -83,12 +83,13 @@ Future<void> buscarDiscoMusicBrainzRapido(BuildContext context, EstadoApp estado
 Future<void> consultaRapida(BuildContext context, EstadoApp estado) async {
   final a = await mostrarDialogo<AccionRapida>(
     context: context,
+    encajar: true,
     builder: (d) => AlertDialog(
       scrollable: true,
       icon: Icono(iconoRapida, color: colorRapida),
       title: Text(tr('Consulta rápida')),
       content: SizedBox(
-        width: 520,
+        width: anchoAviso(d, 520),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

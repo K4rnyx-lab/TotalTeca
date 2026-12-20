@@ -484,3 +484,10 @@ ajuste `pantalla_completa`, casilla en el menú de la paleta solo en Android) y 
 cámara de la pantalla). OJO: la APK 1 no llevaba «Catálogo de ejemplo.tteca» (mi copia se saltó los archivos con tildes;
 copiar con `git -c core.quotepath=off ls-files -z`). Con eso, en 3.32 el tutorial pasa; quedan 28 fallos de pruebas
 por diferencias del propio marco de pruebas. Pendiente: resultados en la P600/P605 antes de la APK 2.
+Resultados de la APK 2 (20/12/2026): A55 y P600 bien (pantalla completa, barras al deslizar, menú, ayuda, tutorial); P605
+instala y va fluida (sin carga para probar la 2). Arreglado: ventana del idioma descentrada (DialogoMovible vuelve al
+centro si cambia el tamaño de la zona), bocadillo del tutorial con los botones debajo si es estrecho, y regla del usuario:
+avisos y mensajes completos sin barra siempre que se pueda: `mostrarDialogo(encajar: true)` (`Encajar`, reduce la ventana
+entera hasta 0,7 mirando su alto intrínseco; solo para ventanas sin listas) y `anchoAviso` (más ancho en móvil apaisado);
+puesto en idioma, «Conserva tus catálogos originales», Consulta rápida, confirmar y mostrarError
+(test/avisos_encajados_test.dart). Pendiente de decidir: botón Atrás de Android (ahora cierra el programa desde Inicio).

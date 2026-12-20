@@ -494,32 +494,52 @@ class _VisitaState extends State<_Visita> {
       borderRadius: BorderRadius.circular(24),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icono(Icons.touch_app_outlined, size: 22, color: Colors.black),
-            const SizedBox(width: 10),
-            Flexible(
-              child: Text(
-                paso.mensaje!,
-                style: t.titleSmall?.copyWith(color: Colors.black, fontWeight: FontWeight.w600),
+        // Si el texto y los botones no caben en una fila (móvil en vertical), los botones van debajo.
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final texto = Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icono(Icons.touch_app_outlined, size: 22, color: Colors.black),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    paso.mensaje!,
+                    style: t.titleSmall?.copyWith(color: Colors.black, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            );
+            final botones = [
+              TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: Colors.black),
+                onPressed: () => _ir(_paso - 1),
+                icon: const Icono(Icons.arrow_back, size: 18, color: Colors.black),
+                label: Text(tr('Volver a leer')),
               ),
-            ),
-            const SizedBox(width: 12),
-            TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: Colors.black),
-              onPressed: () => _ir(_paso - 1),
-              icon: const Icono(Icons.arrow_back, size: 18, color: Colors.black),
-              label: Text(tr('Volver a leer')),
-            ),
-            const SizedBox(width: 4),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: Colors.black, foregroundColor: ambar),
-              onPressed: () => _ir(_paso + 1),
-              icon: const Icono(Icons.arrow_forward, size: 18, color: ambar),
-              label: Text(tr('Siguiente')),
-            ),
-          ],
+              const SizedBox(width: 4),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: Colors.black, foregroundColor: ambar),
+                onPressed: () => _ir(_paso + 1),
+                icon: const Icono(Icons.arrow_forward, size: 18, color: ambar),
+                label: Text(tr('Siguiente')),
+              ),
+            ];
+            if (c.maxWidth >= 620) {
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [Flexible(child: texto), const SizedBox(width: 12), ...botones],
+              );
+            }
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Padding(padding: const EdgeInsets.fromLTRB(0, 6, 12, 4), child: texto),
+                Row(mainAxisSize: MainAxisSize.min, children: botones),
+              ],
+            );
+          },
         ),
       ),
     );

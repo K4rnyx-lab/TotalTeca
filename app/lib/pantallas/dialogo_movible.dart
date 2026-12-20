@@ -10,11 +10,103 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Como showDialog, pero la ventana se puede mover arrastrándola.
-Future<T?> mostrarDialogo<T>({required BuildContext context, required WidgetBuilder builder}) => showDialog<T>(
-  context: context,
-  builder: (c) => DialogoMovible(child: builder(c)),
-);
+/// Como showDialog, pero la ventana se puede mover arrastrándola. Con [encajar] (avisos y ventanas de solo texto
+/// y opciones), si no cabe en el alto se reduce un poco entera antes de recurrir a la barra de desplazamiento
+/// (regla del usuario, 20/12/2026: que estos avisos se vean completos siempre que se pueda).
+Future<T?> mostrarDialogo<T>({required BuildContext context, required WidgetBuilder builder, bool encajar = false}) =>
+    showDialog<T>(
+      context: context,
+      builder: (c) => DialogoMovible(child: encajar ? Encajar(child: builder(c)) : builder(c)),
+    );
+
+/// Ancho para el contenido de un aviso: [normal] o, con la pantalla apaisada y poco alta (móvil en horizontal),
+/// más ancho, para que el texto ocupe menos líneas y quepa sin barra.
+double anchoAviso(BuildContext context, double normal) {
+  final t = MediaQuery.sizeOf(context);
+  if (t.width <= t.height || t.height >= 600) return normal;
+  return (t.width - 160).clamp(normal, 860.0);
+}
+
+/// Reduce su hijo (una ventana entera) con la misma escala, hasta [minima], si a tamaño normal no cabe en el alto
+/// disponible. Si ni así cabe, lo deja a tamaño normal (con su barra). Usa las medidas «intrínsecas» del hijo, así
+/// que solo sirve para ventanas sin listas largas (ListView, tablas…).
+class Encajar extends SingleChildRenderObjectWidget {
+  const Encajar({super.key, required Widget super.child, this.minima = 0.7});
+  final double minima;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderEncajar(minima);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderEncajar).minima = minima;
+}
+
+class _RenderEncajar extends RenderProxyBox {
+  _RenderEncajar(this.minima);
+  double minima;
+  double _escala = 1;
+
+  /// La escala con que se dibujó la última vez (para las pruebas).
+  double get escala => _escala;
+
+  Matrix4 get _matriz => Matrix4.diagonal3Values(_escala, _escala, 1);
+
+  @override
+  void performLayout() {
+    final c = constraints;
+    final hijo = child!;
+    _escala = 1;
+    if (c.hasBoundedWidth && c.hasBoundedHeight) {
+      // Con un pequeño margen: la medida intrínseca se queda a veces unos píxeles corta.
+      bool cabe(double s) => (hijo.getMaxIntrinsicHeight(c.maxWidth / s) + 28) * s <= c.maxHeight;
+      if (!cabe(1)) {
+        for (var s = 0.95; s >= minima - 0.001; s -= 0.05) {
+          if (cabe(s)) {
+            _escala = s;
+            break;
+          }
+        }
+      }
+    }
+    final s = _escala;
+    hijo.layout(
+      BoxConstraints(
+        minWidth: c.minWidth / s,
+        maxWidth: c.maxWidth / s,
+        minHeight: c.minHeight / s,
+        maxHeight: c.maxHeight / s,
+      ),
+      parentUsesSize: true,
+    );
+    size = c.constrain(hijo.size * s);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_escala == 1) {
+      layer = null;
+      return super.paint(context, offset);
+    }
+    layer = context.pushTransform(
+      needsCompositing,
+      offset,
+      _matriz,
+      (ctx, o) => ctx.paintChild(child!, o),
+      oldLayer: layer is TransformLayer ? layer as TransformLayer : null,
+    );
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => result.addWithPaintTransform(
+    transform: _matriz,
+    position: position,
+    hitTest: (r, p) => child!.hitTest(r, position: p),
+  );
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) => transform.multiply(_matriz);
+}
 
 class DialogoMovible extends StatefulWidget {
   const DialogoMovible({super.key, required this.child});
@@ -35,6 +127,10 @@ class _DialogoMovibleState extends State<DialogoMovible> {
 
   /// Dónde está la ventana sin mover, dentro de esta zona (null = aún no se sabe).
   Rect? _ventana;
+
+  /// Tamaño de la zona la última vez: si cambia (girar el aparato, la barra del sistema que se esconde al
+  /// arrancar…), la ventana vuelve al centro, porque lo movido se midió con el tamaño de antes.
+  Size? _zona;
 
   /// La primera superficie con sombra o forma (el Material de la ventana) bajo [r].
   static RenderBox? _superficie(RenderObject r) {
@@ -61,10 +157,12 @@ class _DialogoMovibleState extends State<DialogoMovible> {
     // Sin lo movido: el sitio de siempre.
     final arriba = s.localToGlobal(Offset.zero, ancestor: zona) - _desplazamiento;
     final r = arriba & s.size;
-    if (r != _ventana) {
+    final otraZona = _zona != null && _zona != zona.size;
+    _zona = zona.size;
+    if (r != _ventana || otraZona) {
       setState(() {
         _ventana = r;
-        _desplazamiento = _limitar(_desplazamiento, zona.size);
+        _desplazamiento = otraZona ? Offset.zero : _limitar(_desplazamiento, zona.size);
       });
     }
   }
@@ -73,7 +171,8 @@ class _DialogoMovibleState extends State<DialogoMovible> {
   Offset _limitar(Offset d, Size zona) {
     final v = _ventana;
     if (v == null) return d;
-    double entre(double x, double min, double max) => min > max ? (min + max) / 2 : x.clamp(min, max);
+    // Si no cabe, en su sitio de siempre (el centro).
+    double entre(double x, double min, double max) => min > max ? 0 : x.clamp(min, max);
     return Offset(entre(d.dx, -v.left, zona.width - v.right), entre(d.dy, -v.top, zona.height - v.bottom));
   }
 
