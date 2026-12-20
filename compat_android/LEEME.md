@@ -16,3 +16,8 @@ Reglas para que siga compilando en los dos:
 - `app/pubspec.yaml` pide `sdk: ^3.8.0`: no se pueden usar novedades del lenguaje posteriores a Dart 3.8.
 - Si una pantalla usa algo de Flutter posterior a la 3.32, añadirlo al sustituto (o evitarlo) y comprobar con
   `flutter analyze` en las dos versiones.
+
+Compilar la APK (Flutter 3.32.8, SDK de Android con NDK 28.2.13676358 y CMake 3.31.6):
+
+    compat_android/preparar.sh
+    cd app && flutter build apk --release

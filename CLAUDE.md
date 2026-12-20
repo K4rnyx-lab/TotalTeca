@@ -470,3 +470,10 @@ pide `sdk: ^3.8.0`: nada del lenguaje posterior a Dart 3.8. Comprobado: `flutter
 3.32.8; pruebas con 3.50.3: 247 bien; con 3.32.8: 214 bien y 33 fallan por diferencias de las propias pruebas
 (variable de depuración que la 3.32 vigila antes del tearDown, FilledButton.icon que en 3.32 es otra clase) y el
 catálogo de ejemplo del tutorial, que no se abre (mirar al hacer las pantallas de Android).
+Paso 2 de Android (20/12/2026): app/android rehecho con la plantilla de Flutter 3.32.8 (AGP 8.7.3, Gradle 8.12, Kotlin 2.1);
+minSdk 21, armeabi-v7a + arm64-v8a, NDK r28.2 (bibliotecas alineadas a 16 KB, comprobado), núcleo con
+externalNativeBuild (core/CMakeLists.txt, CMake 3.31.6 del SDK: la 3.22 no entiende DOWNLOAD_EXTRACT_TIMESTAMP),
+libtotalteca.so + libc++_shared.so. Ajustes en Android: carpeta privada de la app (`_carpetaAjustes`). Compilar aquí:
+SDK/NDK en el scratchpad (sdkmanager desde dl.google.com; entorno «totalteca» con www.sqlite.org permitido),
+`compat_android/preparar.sh` y `flutter build apk --release` con Flutter 3.32.8. APK de prueba 1 (firma de depuración):
+26,3 MB, mandada al usuario para ver si se instala y abre en la P600/P605 y el A55.

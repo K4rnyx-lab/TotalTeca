@@ -487,6 +487,8 @@ class Ajustes {
       final appData = env['APPDATA'];
       return appData == null ? null : p.join(appData, 'TotalTeca');
     }
+    // Android: la carpeta privada de la app (systemTemp es su «cache»; los ajustes van a su lado).
+    if (Platform.isAndroid) return p.join(Directory.systemTemp.parent.path, 'ajustes');
     final xdg = env['XDG_CONFIG_HOME'];
     final home = env['HOME'];
     if (xdg != null && xdg.isNotEmpty) return p.join(xdg, 'totalteca');

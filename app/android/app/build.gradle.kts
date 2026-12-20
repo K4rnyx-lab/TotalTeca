@@ -1,5 +1,8 @@
+// Android de TotalTeca: se compila con Flutter 3.32.8 (ver compat_android/LEEME.md), la última versión que admite
+// Android 5.0 (API 21), para las tabletas Galaxy Note 10.1 2014 con Android 5.1.1.
 plugins {
     id("com.android.application")
+    id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -7,40 +10,49 @@ plugins {
 android {
     namespace = "es.k4rnyx.totalteca"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // NDK r28: alinea las bibliotecas a 16 KB (móviles nuevos con Android 15+) y sigue admitiendo Android 5.0.
+    ndkVersion = "28.2.13676358"
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+
+    kotlinOptions {
+        jvmTarget = JavaVersion.VERSION_11.toString()
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "es.k4rnyx.totalteca"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        minSdk = 21
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // 32 bits (Galaxy Note 10.1 2014) y 64 bits (móviles y tabletas actuales).
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+        }
+        // Núcleo de TotalTeca (core/): libtotalteca.so, que la app abre con dart:ffi.
+        externalNativeBuild {
+            cmake {
+                arguments += listOf("-DTT_SOLO_BIBLIOTECA=ON", "-DANDROID_STL=c++_shared")
+                targets += listOf("totalteca")
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("../../../core/CMakeLists.txt")
+            version = "3.31.6"
+        }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // De momento, firma de prueba; la clave propia irá en un secreto de GitHub.
             signingConfig = signingConfigs.getByName("debug")
         }
-    }
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
