@@ -511,3 +511,9 @@ paso 3 marca el panel de unidades medio fuera de la pantalla, pasos 7 y 9 (barra
 marcado sale en blanco, pasos 8 y 10 sin zona (Buscar abajo, Ayuda en «Más»); panel «Unidades conectadas» del catálogo
 en vertical tan estrecho que parte las palabras letra a letra (lo resuelve 3b). Al terminar el tutorial el catálogo de
 ejemplo se cierra (es lo previsto): para probar el catálogo, el usuario pasa al móvil una copia de un catálogo de prueba.
+Pruebas en el A55 con el catálogo grande del usuario (20/12/2026, 2,6 M de archivos, llegado por Telegram como .bin):
+abre bien (copia en la caché de la app), árbol, lista, pulsación larga (menús de Windows), Buscar, Informes, Estadísticas,
+Duplicados y Préstamos funcionan. Fallos: «Añadir carpetas…» de la Consulta rápida no hace nada (`getDirectoryPaths` no
+existe en file_selector_android; además Android da un content:// y no una ruta: es el paso del almacenamiento);
+la ficha muestra la ruta de la caché (/data/user/0/…/cache/…): en Android mostrar el nombre del archivo de origen;
+en vertical, Buscar/Duplicados con el panel de opciones al lado parten las palabras (van a 3c: opciones en botones u hoja).
