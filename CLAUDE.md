@@ -491,8 +491,8 @@ avisos y mensajes completos sin barra siempre que se pueda: `mostrarDialogo(enca
 entera hasta 0,7 mirando su alto intrínseco; solo para ventanas sin listas) y `anchoAviso` (más ancho en móvil apaisado);
 puesto en idioma, «Conserva tus catálogos originales», Consulta rápida, confirmar y mostrarError
 (test/avisos_encajados_test.dart). Botón Atrás de Android (decidido por el usuario el 20/12/2026): hace lo que Esc
-(`_hacerEsc` en ventana.dart); cuando ya no hace nada, vuelve a Inicio, y en Inicio sale preguntando por los cambios sin
-guardar (`_atras`, PopScope; prueba test/boton_atras_test.dart).
+(`_hacerEsc` en ventana.dart); cuando ya no hace nada, vuelve a Inicio, y en Inicio el primer Atrás avisa «Pulsa Atrás otra vez para salir» y el segundo (antes de 2 s) sale
+preguntando por los cambios sin guardar (`_atras`, PopScope; prueba test/boton_atras_test.dart).
 Paso 3 de Android, diseño de pantallas táctiles aprobado por el usuario el 20/12/2026 (lienzo «TotalTeca Android – diseño de
 pantallas táctiles» en sus artefactos): móvil = un panel cada vez con Atrás, módulos abajo (Inicio, Catálogo, Buscar,
 Informes, Más) y en horizontal a la izquierda; pulsación larga = menú (hoja desde abajo); Buscar con tarjetas y filtros

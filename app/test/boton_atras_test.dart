@@ -46,7 +46,18 @@ void main() {
     expect(e.enInicio, isTrue);
     expect(salidas, 0);
 
-    // En Inicio: pregunta por la sesión rápida; con «Cancelar» no sale.
+    // En Inicio, el primer Atrás solo avisa.
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.text('Pulsa Atrás otra vez para salir'), findsOneWidget);
+    expect(find.text('¿Cerrar la sesión rápida?'), findsNothing);
+    // Pasados 2 s vuelve a avisar en lugar de salir.
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 2100)));
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.text('¿Cerrar la sesión rápida?'), findsNothing);
+    // El segundo seguido pregunta por la sesión rápida; con «Cancelar» no sale.
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('¿Cerrar la sesión rápida?'), findsOneWidget);
@@ -58,7 +69,10 @@ void main() {
     e.verInicio();
     await tester.pumpAndSettle();
 
-    // Sin nada pendiente: sale.
+    // Sin nada pendiente: dos Atrás seguidos salen sin preguntar.
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(salidas, 0);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(salidas, 1);

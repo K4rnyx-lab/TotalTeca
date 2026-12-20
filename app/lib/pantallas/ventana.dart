@@ -198,15 +198,31 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   }
 
   /// Botón Atrás de Android (pedido por el usuario el 20/12/2026): lo mismo que Esc; cuando Esc ya no hace nada,
-  /// vuelve a Inicio y, en Inicio, sale del programa preguntando por los catálogos con cambios sin guardar.
+  /// vuelve a Inicio y, en Inicio, con dos pulsaciones seguidas sale del programa preguntando por los catálogos con cambios sin guardar.
   Future<void> _atras() async {
     if (_hacerEsc()) return;
     if (!estado.enInicio && estado.catalogo != null) {
       estado.verInicio();
       return;
     }
+    // Como en muchas apps de Android (pedido por el usuario el 20/12/2026): el primer Atrás en Inicio solo avisa;
+    // el segundo, antes de 2 s, sale (preguntando antes por los cambios sin guardar).
+    final ahora = DateTime.now();
+    final antes = _ultimoAtras;
+    if (antes == null || ahora.difference(antes) > const Duration(seconds: 2)) {
+      _ultimoAtras = ahora;
+      final avisos = ScaffoldMessenger.maybeOf(context);
+      avisos?.hideCurrentSnackBar();
+      avisos?.showSnackBar(SnackBar(
+          content: Text(tr('Pulsa Atrás otra vez para salir')), duration: const Duration(seconds: 2)));
+      return;
+    }
+    _ultimoAtras = null;
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
     if (await _puedeSalir()) await SystemNavigator.pop();
   }
+
+  DateTime? _ultimoAtras;
 
   bool _teclaGlobal(KeyEvent ev) {
     if (ev is! KeyDownEvent || !mounted) return false;
