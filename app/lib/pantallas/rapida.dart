@@ -12,6 +12,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import '../util/elegir_archivo.dart';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -133,7 +134,7 @@ Future<void> hacerAccionRapida(BuildContext context, EstadoApp estado, AccionRap
 /// un catálogo más con el rayo, que no se guarda. Los archivos elegidos no cambian.
 Future<void> consultarCatalogos(BuildContext context, EstadoApp estado, [List<String>? rutas]) async {
   rutas ??= [
-    for (final f in await openFiles(
+    for (final f in await abrirVariosArchivos(
       acceptedTypeGroups: [
         XTypeGroup(
           label: tr('Catálogos de TotalTeca, de CD Bank y colecciones (*.tteca; *.cba; *.ttcol)'),

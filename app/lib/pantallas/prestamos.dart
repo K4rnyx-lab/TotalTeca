@@ -7,6 +7,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import '../util/elegir_archivo.dart';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -732,7 +733,7 @@ Future<void> exportarPrestamos(BuildContext context, EstadoApp e, String formato
 Future<void> importarPrestamos(BuildContext context, EstadoApp e, [String? archivo]) async {
   final c = e.catalogo;
   if (c == null) return;
-  archivo ??= (await openFile(acceptedTypeGroups: [_tiposHoja, tipoTodos]))?.path;
+  archivo ??= (await abrirUnArchivo(acceptedTypeGroups: [_tiposHoja, tipoTodos]))?.path;
   if (archivo == null || !context.mounted) return;
   final f = archivo;
   ResultadoImportacionPrestamos plan;

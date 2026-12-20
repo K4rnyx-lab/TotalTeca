@@ -518,3 +518,9 @@ Duplicados y Préstamos funcionan. Fallos: «Añadir carpetas…» de la Consult
 existe en file_selector_android; además Android da un content:// y no una ruta: es el paso del almacenamiento);
 la ficha muestra la ruta de la caché (/data/user/0/…/cache/…): en Android mostrar el nombre del archivo de origen;
 en vertical, Buscar/Duplicados con el panel de opciones al lado parten las palabras (van a 3c: opciones en botones u hoja).
+P600 se cerraba al abrir el catálogo de 50 MB (20/12/2026): file_selector_android lee el archivo entero en un byte[]
+y lo manda por el canal. Hecho: selector propio (MainActivity.kt, canal «totalteca/archivos», ACTION_OPEN_DOCUMENT) que
+copia a trozos a cache/abiertos/<n>/<nombre real> (arregla también el «.bin»); `util/elegir_archivo.dart`
+(`abrirUnArchivo`/`abrirVariosArchivos`) en lugar de openFile/openFiles en todo. APK de prueba 4 = solo este arreglo
+y el doble Atrás. Pendiente: limpiar cache/abiertos (ojo: los catálogos abiertos se reabren desde ahí) y guardar de vuelta
+en el original (paso del almacenamiento).

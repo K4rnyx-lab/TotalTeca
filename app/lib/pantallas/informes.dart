@@ -7,6 +7,7 @@ import 'divisor.dart';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import '../util/elegir_archivo.dart';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -271,7 +272,7 @@ class _VistaInformesState extends State<VistaInformes> {
   }
 
   Future<void> _anadirOtro() async {
-    final f = await openFile(
+    final f = await abrirUnArchivo(
       acceptedTypeGroups: [
         XTypeGroup(label: tr('Catálogos de TotalTeca (*.tteca)'), extensions: extensionesCatalogo),
         tipoTodos,
@@ -290,7 +291,7 @@ class _VistaInformesState extends State<VistaInformes> {
   /// Un catálogo de CD Bank se convierte a TotalTeca (se guarda junto al .cba, o donde elijas)
   /// y se añade entero al informe.
   Future<void> _anadirCba() async {
-    final cba = await openFile(
+    final cba = await abrirUnArchivo(
       acceptedTypeGroups: [
         XTypeGroup(label: tr('Catálogos de CD Bank (*.cba)'), extensions: ['cba']),
         tipoTodos,

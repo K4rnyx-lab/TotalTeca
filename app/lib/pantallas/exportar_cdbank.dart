@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
+import '../util/elegir_archivo.dart';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -210,7 +211,7 @@ class _DialogoElegirState extends State<_DialogoElegir> {
   String? _carpeta;
 
   Future<void> _otro() async {
-    final fs = await openFiles(acceptedTypeGroups: [tipoComprimido, tipoTodos], confirmButtonText: tr('Elegir'));
+    final fs = await abrirVariosArchivos(acceptedTypeGroups: [tipoComprimido, tipoTodos], confirmButtonText: tr('Elegir'));
     if (!mounted) return;
     setState(() {
       for (final f in fs) {

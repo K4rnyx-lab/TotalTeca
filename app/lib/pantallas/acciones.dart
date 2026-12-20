@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import '../util/elegir_archivo.dart';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -362,7 +363,7 @@ Future<void> nuevoCatalogo(BuildContext context, EstadoApp estado) async {
 /// Abre un catálogo junto a los que ya están abiertos (salen todos en el árbol).
 /// [alArrancar]: se están volviendo a abrir los catálogos de la última vez; no se pregunta nada.
 Future<void> abrirCatalogo(BuildContext context, EstadoApp estado, [String? ruta, bool alArrancar = false]) async {
-  ruta ??= (await openFile(acceptedTypeGroups: _tiposCatalogo))?.path;
+  ruta ??= (await abrirUnArchivo(acceptedTypeGroups: _tiposCatalogo))?.path;
   if (ruta == null || !context.mounted) return;
   if (!File(ruta).existsSync()) {
     await mostrarError(context, tr('No se encuentra «{ruta}».', {'ruta': ruta}));
@@ -608,7 +609,7 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
 }
 
 Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
-  final cba = await openFile(acceptedTypeGroups: [tipoCba, tipoTodos], confirmButtonText: 'Importar');
+  final cba = await abrirUnArchivo(acceptedTypeGroups: [tipoCba, tipoTodos], confirmButtonText: 'Importar');
   if (cba == null || !context.mounted) return;
   // Lo normal es convertirlo en un catálogo nuevo de TotalTeca; también se puede añadir al abierto.
   var nuevo = true;

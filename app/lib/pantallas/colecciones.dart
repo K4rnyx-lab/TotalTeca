@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import '../util/elegir_archivo.dart';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -166,7 +167,7 @@ Future<void> guardarColeccion(BuildContext context, EstadoApp estado) async {
 
 /// «Abrir colección…»: abre todos los catálogos de la colección (los que ya estén abiertos se quedan).
 Future<void> abrirColeccion(BuildContext context, EstadoApp estado, [String? ruta]) async {
-  ruta ??= (await openFile(acceptedTypeGroups: _tiposColeccion))?.path;
+  ruta ??= (await abrirUnArchivo(acceptedTypeGroups: _tiposColeccion))?.path;
   if (ruta == null || !context.mounted) return;
   if (!File(ruta).existsSync()) {
     final quitar = await confirmar(
