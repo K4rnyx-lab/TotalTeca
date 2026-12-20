@@ -490,4 +490,6 @@ centro si cambia el tamaño de la zona), bocadillo del tutorial con los botones 
 avisos y mensajes completos sin barra siempre que se pueda: `mostrarDialogo(encajar: true)` (`Encajar`, reduce la ventana
 entera hasta 0,7 mirando su alto intrínseco; solo para ventanas sin listas) y `anchoAviso` (más ancho en móvil apaisado);
 puesto en idioma, «Conserva tus catálogos originales», Consulta rápida, confirmar y mostrarError
-(test/avisos_encajados_test.dart). Pendiente de decidir: botón Atrás de Android (ahora cierra el programa desde Inicio).
+(test/avisos_encajados_test.dart). Botón Atrás de Android (decidido por el usuario el 20/12/2026): hace lo que Esc
+(`_hacerEsc` en ventana.dart); cuando ya no hace nada, vuelve a Inicio, y en Inicio sale preguntando por los cambios sin
+guardar (`_atras`, PopScope; prueba test/boton_atras_test.dart).

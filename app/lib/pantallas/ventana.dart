@@ -155,6 +155,58 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     return true;
   }
 
+  /// Lo que hace Esc (y en Android, el botón Atrás antes de salir). Devuelve si ha hecho algo.
+  bool _hacerEsc() {
+    // El mensaje de abajo (si lo hay) también se quita con Esc.
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+    if (antesDeEsc?.call() ?? false) return true;
+    // Con «Seleccionar» pulsado, Esc lo apaga antes que nada, en cualquier momento (pedido por el usuario),
+    // salvo cambiando un nombre en el catálogo, donde Esc cancela el cambio.
+    if (estado.modoSeleccion &&
+        (estado.modulo != Modulo.catalogo ||
+            FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() == null)) {
+      estado.alternarModoSeleccion();
+      return true;
+    }
+    if (!estado.enInicio && estado.modulo != Modulo.catalogo && estado.catalogo != null) {
+      // Como en el catálogo (pedido por el usuario): si hay algo marcado (p. ej. en «Lo que elijas»
+      // de Informes), el primer Esc lo desmarca ahí mismo; el siguiente vuelve al catálogo.
+      if (estado.hayMarcas) {
+        estado.quitarMarcas();
+        return true;
+      }
+      estado.verCatalogo();
+      return true;
+    }
+    // En el catálogo (pedido por el usuario): Esc quita las marcas de todos los niveles y catálogos; después,
+    // cada Esc sube un nivel plegando el árbol hasta dejar solo los catálogos plegados; y otra vez, nada
+    // elegido (la lista y la ficha en blanco). La flecha «Subir un nivel» no pliega nada. Cambiando un
+    // nombre, Esc es de él.
+    if (!estado.enInicio && estado.modulo == Modulo.catalogo && estado.catalogo != null) {
+      if (FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null) {
+        return false;
+      }
+      if (estado.hayMarcas) {
+        estado.quitarMarcas();
+        return true;
+      }
+      // Sin marcas: sube un nivel y pliega el árbol; en el catálogo, lo pliega todo; luego, nada elegido.
+      if (estado.recogerUnNivel()) return true;
+    }
+    return false;
+  }
+
+  /// Botón Atrás de Android (pedido por el usuario el 20/12/2026): lo mismo que Esc; cuando Esc ya no hace nada,
+  /// vuelve a Inicio y, en Inicio, sale del programa preguntando por los catálogos con cambios sin guardar.
+  Future<void> _atras() async {
+    if (_hacerEsc()) return;
+    if (!estado.enInicio && estado.catalogo != null) {
+      estado.verInicio();
+      return;
+    }
+    if (await _puedeSalir()) await SystemNavigator.pop();
+  }
+
   bool _teclaGlobal(KeyEvent ev) {
     if (ev is! KeyDownEvent || !mounted) return false;
     // Con un cuadro de diálogo abierto, los atajos de la ventana no actúan.
@@ -162,45 +214,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     // Esc: primero cierra lo que haya encima (p. ej. el historial de Buscar); si no, desde Buscar,
     // Duplicados, Estadísticas, Préstamos o Informes quita las marcas y, otra vez, vuelve al catálogo; en el catálogo quita las marcas y
     // después la selección del árbol (salvo cambiando un nombre en la fila: ahí lo cancela).
-    if (ev.logicalKey == LogicalKeyboardKey.escape) {
-      // El mensaje de abajo (si lo hay) también se quita con Esc.
-      ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
-      if (antesDeEsc?.call() ?? false) return true;
-      // Con «Seleccionar» pulsado, Esc lo apaga antes que nada, en cualquier momento (pedido por el usuario),
-      // salvo cambiando un nombre en el catálogo, donde Esc cancela el cambio.
-      if (estado.modoSeleccion &&
-          (estado.modulo != Modulo.catalogo ||
-              FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() == null)) {
-        estado.alternarModoSeleccion();
-        return true;
-      }
-      if (!estado.enInicio && estado.modulo != Modulo.catalogo && estado.catalogo != null) {
-        // Como en el catálogo (pedido por el usuario): si hay algo marcado (p. ej. en «Lo que elijas»
-        // de Informes), el primer Esc lo desmarca ahí mismo; el siguiente vuelve al catálogo.
-        if (estado.hayMarcas) {
-          estado.quitarMarcas();
-          return true;
-        }
-        estado.verCatalogo();
-        return true;
-      }
-      // En el catálogo (pedido por el usuario): Esc quita las marcas de todos los niveles y catálogos; después,
-      // cada Esc sube un nivel plegando el árbol hasta dejar solo los catálogos plegados; y otra vez, nada
-      // elegido (la lista y la ficha en blanco). La flecha «Subir un nivel» no pliega nada. Cambiando un
-      // nombre, Esc es de él.
-      if (!estado.enInicio && estado.modulo == Modulo.catalogo && estado.catalogo != null) {
-        if (FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null) {
-          return false;
-        }
-        if (estado.hayMarcas) {
-          estado.quitarMarcas();
-          return true;
-        }
-        // Sin marcas: sube un nivel y pliega el árbol; en el catálogo, lo pliega todo; luego, nada elegido.
-        if (estado.recogerUnNivel()) return true;
-      }
-      return false;
-    }
+    if (ev.logicalKey == LogicalKeyboardKey.escape) return _hacerEsc();
     // Escribiendo en una casilla de texto, Ctrl+Z/Y/C/X/V son de ese texto, no del catálogo.
     final deTexto = {
       LogicalKeyboardKey.keyZ,
@@ -640,28 +654,35 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge([estado, estado.conectadas]),
-      builder: (context, _) => Focus(
-        autofocus: true,
-        child: Scaffold(
-          body: Column(
-            children: [
-              _BarraModulos(estado: estado),
-              if (_hayCatalogo && !estado.enInicio) _barraHerramientas(context),
-              const Divider(),
-              _zonaAvisos(context),
-              Expanded(
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: _cuerpo()),
-                    if (estado.progreso case final v?) Positioned.fill(child: _progresoGrande(context, v)),
-                    // Leyendo o examinando una unidad: cuántos elementos van y un botón para cancelar, bien a la vista.
-                    if (estado.tareaDeLectura && estado.progreso == null)
-                      Positioned.fill(child: _LecturaGrande(estado: estado)),
-                  ],
+      builder: (context, _) => PopScope(
+        // En Android, Atrás no cierra el programa de golpe: ver [_atras].
+        canPop: Theme.of(context).platform != TargetPlatform.android,
+        onPopInvokedWithResult: (hecho, _) {
+          if (!hecho) _atras();
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            body: Column(
+              children: [
+                _BarraModulos(estado: estado),
+                if (_hayCatalogo && !estado.enInicio) _barraHerramientas(context),
+                const Divider(),
+                _zonaAvisos(context),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(child: _cuerpo()),
+                      if (estado.progreso case final v?) Positioned.fill(child: _progresoGrande(context, v)),
+                      // Leyendo o examinando una unidad: cuántos elementos van y un botón para cancelar, bien a la vista.
+                      if (estado.tareaDeLectura && estado.progreso == null)
+                        Positioned.fill(child: _LecturaGrande(estado: estado)),
+                    ],
+                  ),
                 ),
-              ),
-              _BarraEstado(estado: estado),
-            ],
+                _BarraEstado(estado: estado),
+              ],
+            ),
           ),
         ),
       ),
