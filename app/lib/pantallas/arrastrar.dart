@@ -167,35 +167,40 @@ Future<void> soltar(
           ? tr('\n\nEstá en varios grupos: al moverla quedará solo en este.')
           : '';
       // Lo cortado (Ctrl+X) solo se mueve.
-      final mover = cortado
-          ? (await confirmar(
-                  context,
-                  tr('Mover unidad'),
-                  tr('¿Mover «{texto}» {donde}?{otros}', {'texto': o.texto, 'donde': alDestino(donde), 'otros': otros}),
-                  si: tr('Mover'),
-                )
-                ? true
-                : null)
-          : await mostrarDialogo<bool>(
-              context: context,
-              builder: (d) => AlertDialog(
-                scrollable: true,
-                title: Text(tr('Mover o copiar unidad')),
-                content: Text(
-                  tr(
-                    '¿Qué quieres hacer con «{texto}» en {donde}?\n\n'
-                    'Mover: la unidad pasa a ese grupo.\nCopiar: se crea una copia de la unidad en ese grupo '
-                    'y la original se queda donde está.{otros}\n\nLos archivos de tus discos no se tocan.',
-                    {'texto': o.texto, 'donde': donde, 'otros': otros},
-                  ),
-                ),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
-                  TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Copiar'))),
-                  FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('Mover'))),
-                ],
+      // Con if/else y no con «? :»: el análisis de Flutter 3.32 (Android 5) ve mal dos await en una expresión.
+      final bool? mover;
+      if (cortado) {
+        mover =
+            await confirmar(
+              context,
+              tr('Mover unidad'),
+              tr('¿Mover «{texto}» {donde}?{otros}', {'texto': o.texto, 'donde': alDestino(donde), 'otros': otros}),
+              si: tr('Mover'),
+            )
+            ? true
+            : null;
+      } else {
+        mover = await mostrarDialogo<bool>(
+          context: context,
+          builder: (d) => AlertDialog(
+            scrollable: true,
+            title: Text(tr('Mover o copiar unidad')),
+            content: Text(
+              tr(
+                '¿Qué quieres hacer con «{texto}» en {donde}?\n\n'
+                'Mover: la unidad pasa a ese grupo.\nCopiar: se crea una copia de la unidad en ese grupo '
+                'y la original se queda donde está.{otros}\n\nLos archivos de tus discos no se tocan.',
+                {'texto': o.texto, 'donde': donde, 'otros': otros},
               ),
-            );
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar'))),
+              TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Copiar'))),
+              FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('Mover'))),
+            ],
+          ),
+        );
+      }
       if (mover == null || !context.mounted) return;
       if (!mover) {
         await _copiarOMover(context, e, o, s, destino, decidido: false);

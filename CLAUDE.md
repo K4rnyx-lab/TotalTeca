@@ -462,3 +462,11 @@ Play), firmada con una clave propia guardada como secreto de GitHub. Compilació
 «totalteca» con dl.google.com) y GitHub para la APK oficial en Releases.
 Comprobado (20/12/2026) en el código de cada Flutter: 3.32.8 (Dart 3.8.1) es la ÚLTIMA con minSdk 21; 3.35 y 3.38 ya
 exigen 24. `material_ui` necesita Flutter ≥ 3.35 (todas sus versiones), así que en Android se usa `flutter/material.dart`.
+Código único Windows/Android (20/12/2026, opción A elegida): `compat_android/` (LEEME.md) con un sustituto de
+`material_ui` para Flutter 3.32 (RadioGroup, Radio/RadioListTile, DropdownButtonFormField(initialValue:),
+SnackBar(persist:), ReorderableListView(onReorderItem:), GlobalMaterialLocalizations) y `pubspec_overrides.yaml`
+(versiones de paquetes para 3.32) que copia `compat_android/preparar.sh` a app/ (ignorado en git). app/pubspec.yaml
+pide `sdk: ^3.8.0`: nada del lenguaje posterior a Dart 3.8. Comprobado: `flutter analyze` sin avisos con 3.50.3 y
+3.32.8; pruebas con 3.50.3: 247 bien; con 3.32.8: 214 bien y 33 fallan por diferencias de las propias pruebas
+(variable de depuración que la 3.32 vigila antes del tearDown, FilledButton.icon que en 3.32 es otra clase) y el
+catálogo de ejemplo del tutorial, que no se abre (mirar al hacer las pantallas de Android).

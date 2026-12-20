@@ -1,0 +1,10 @@
+# Solo para compilar para Android con Flutter 3.32.8 (lo copia preparar.sh a app/; no se sube allí).
+# Cambia material_ui por el sustituto y fija versiones de paquetes que aún admiten Flutter 3.32.
+dependency_overrides:
+  material_ui:
+    path: ../compat_android/material_ui
+  file_selector: 1.0.4
+  flutter_svg: 2.2.3
+  image: 4.5.4
+  pdf: 3.11.3
+  flutter_lints: 5.0.0

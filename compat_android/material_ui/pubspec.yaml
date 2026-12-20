@@ -1,0 +1,16 @@
+# Sustituto de package:material_ui para compilar TotalTeca para Android con Flutter 3.32.8, la última versión
+# que admite Android 5.0 (API 21). material_ui solo existe para Flutter 3.35 o posterior. Ver ../LEEME.md.
+name: material_ui
+description: "Compatibilidad de TotalTeca con Flutter 3.32 (Android 5)."
+publish_to: 'none'
+version: 1.12.0
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.32.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
