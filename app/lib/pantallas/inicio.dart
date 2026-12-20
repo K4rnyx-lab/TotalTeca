@@ -47,71 +47,78 @@ class Inicio extends StatelessWidget {
     // Texto de las tarjetas algo menor que en la 1.0, para que quepa la «Consulta rápida» a su derecha con el
     // mismo alto. Con [como10], la tarjeta exactamente como en la 1.0 (solo para la copia invisible que fija el alto).
     final estiloTexto = t.bodySmall?.copyWith(fontSize: (t.bodySmall?.fontSize ?? 12) - 0.5);
-    Widget grande(IconData i, String titulo, String texto, VoidCallback? f, {Color? color, bool como10 = false}) =>
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: f,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: como10 ? 14 : 12, vertical: como10 ? 10 : 6),
-              // Icono al lado del texto: la tarjeta es más baja y cabe todo Inicio sin desplazar.
-              child: Row(
-                children: [
-                  Icono(i, size: como10 ? 30 : 28, color: color ?? Theme.of(context).colorScheme.primary),
-                  SizedBox(width: como10 ? 12 : 10),
-                  Expanded(
-                    child: como10
-                        ? Column(
+    Widget grande(
+      IconData i,
+      String titulo,
+      String texto,
+      VoidCallback? f, {
+      Color? color,
+      bool como10 = false,
+    }) => Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: f,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: como10 ? 14 : 12, vertical: como10 ? 10 : 6),
+          // Icono al lado del texto: la tarjeta es más baja y cabe todo Inicio sin desplazar.
+          child: Row(
+            children: [
+              Icono(i, size: como10 ? 30 : 28, color: color ?? Theme.of(context).colorScheme.primary),
+              SizedBox(width: como10 ? 12 : 10),
+              Expanded(
+                child: como10
+                    ? Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(titulo, style: t.titleMedium),
+                          const SizedBox(height: 2),
+                          Text(texto, style: t.bodySmall),
+                        ],
+                      )
+                    // El alto lo fija la 1.0: la descripción usa las líneas que quepan (y acaba en «…»).
+                    : LayoutBuilder(
+                        builder: (context, c) {
+                          final escala = MediaQuery.textScalerOf(context);
+                          TextPainter medir(String s, TextStyle? st, int? lineas) => TextPainter(
+                            text: TextSpan(text: s, style: st),
+                            textDirection: TextDirection.ltr,
+                            textScaler: escala,
+                            maxLines: lineas,
+                            ellipsis: '…',
+                          )..layout(maxWidth: c.maxWidth);
+                          final alto = medir(titulo, t.titleSmall, 2).height;
+                          final hueco = c.maxHeight.isFinite ? c.maxHeight - alto - 2 : double.infinity;
+                          // Si la descripción no cabe entera, la letra baja un poco (hasta 10 puntos);
+                          // si ni así, se corta con «…».
+                          var estilo = estiloTexto;
+                          var caben = 3;
+                          for (var tam = estiloTexto?.fontSize ?? 11.5; tam >= 10; tam -= 0.5) {
+                            estilo = estiloTexto?.copyWith(fontSize: tam);
+                            final linea = medir('Ag', estilo, 1).height;
+                            // Sin alto fijo (ventana estrecha y alta, p. ej. un móvil en vertical) caben las 3 líneas.
+                            caben = hueco.isFinite ? (hueco / linea).floor().clamp(0, 3) : 3;
+                            if (medir(texto, estilo, null).height <= hueco) break;
+                          }
+                          return Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(titulo, style: t.titleMedium),
-                              const SizedBox(height: 2),
-                              Text(texto, style: t.bodySmall),
+                              Text(titulo, style: t.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                              if (caben > 0) ...[
+                                const SizedBox(height: 2),
+                                Text(texto, style: estilo, maxLines: caben, overflow: TextOverflow.ellipsis),
+                              ],
                             ],
-                          )
-                        // El alto lo fija la 1.0: la descripción usa las líneas que quepan (y acaba en «…»).
-                        : LayoutBuilder(
-                            builder: (context, c) {
-                              final escala = MediaQuery.textScalerOf(context);
-                              TextPainter medir(String s, TextStyle? st, int? lineas) => TextPainter(
-                                text: TextSpan(text: s, style: st),
-                                textDirection: TextDirection.ltr,
-                                textScaler: escala,
-                                maxLines: lineas,
-                                ellipsis: '…',
-                              )..layout(maxWidth: c.maxWidth);
-                              final alto = medir(titulo, t.titleSmall, 2).height;
-                              final hueco = c.maxHeight.isFinite ? c.maxHeight - alto - 2 : double.infinity;
-                              // Si la descripción no cabe entera, la letra baja un poco (hasta 10 puntos);
-                              // si ni así, se corta con «…».
-                              var estilo = estiloTexto;
-                              var caben = 3;
-                              for (var tam = estiloTexto?.fontSize ?? 11.5; tam >= 10; tam -= 0.5) {
-                                estilo = estiloTexto?.copyWith(fontSize: tam);
-                                final linea = medir('Ag', estilo, 1).height;
-                                caben = (hueco / linea).floor().clamp(0, 3);
-                                if (medir(texto, estilo, null).height <= hueco) break;
-                              }
-                              return Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(titulo, style: t.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-                                  if (caben > 0) ...[
-                                    const SizedBox(height: 2),
-                                    Text(texto, style: estilo, maxLines: caben, overflow: TextOverflow.ellipsis),
-                                  ],
-                                ],
-                              );
-                            },
-                          ),
-                  ),
-                ],
+                          );
+                        },
+                      ),
               ),
-            ),
+            ],
           ),
-        );
+        ),
+      ),
+    );
     // El desplazamiento ocupa toda la ventana (la barra sale en el borde derecho y solo si hace
     // falta) y el contenido va centrado dentro.
     return LayoutBuilder(

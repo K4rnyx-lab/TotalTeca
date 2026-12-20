@@ -1250,6 +1250,11 @@ class _BarraModulos extends StatelessWidget {
                   estado.ajustes.guardar();
                   estado.avisar();
                 }
+                if (v == 'pantalla_completa') {
+                  estado.ajustes.pantallaCompleta = !estado.ajustes.pantallaCompleta;
+                  estado.ajustes.guardar();
+                  estado.avisar();
+                }
                 if (v == 'originales') {
                   estado.ajustes.avisoOriginales = !estado.ajustes.avisoOriginales;
                   estado.ajustes.guardar();
@@ -1300,6 +1305,12 @@ class _BarraModulos extends StatelessWidget {
                   checked: estado.ajustes.casillasRaton,
                   child: Text(tr('Casillas al pasar el ratón por la lista')),
                 ),
+                if (Platform.isAndroid)
+                  CheckedPopupMenuItem(
+                    value: 'pantalla_completa',
+                    checked: estado.ajustes.pantallaCompleta,
+                    child: Text(tr('Pantalla completa (desliza desde el borde para ver las barras)')),
+                  ),
                 const PopupMenuDivider(height: 7),
                 CheckedPopupMenuItem(
                   value: 'avisar',

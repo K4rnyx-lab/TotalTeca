@@ -1,5 +1,8 @@
 // TotalTeca 2026 – Catalogador Y Gestor Multimedia.
 // Creado por KnX & Claude (Anthropic).
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'estado.dart';
@@ -69,11 +72,29 @@ class TotalTecaApp extends StatelessWidget {
       locale: Locale(estado.ajustes.idioma.codigo, estado.ajustes.idioma.pais),
       supportedLocales: [for (final i in Idioma.values) Locale(i.codigo, i.pais)],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(estado.ajustes.escalaTexto)),
-        child: EstiloIconos(colores: estado.ajustes.iconosColores, child: child!),
-      ),
+      builder: (context, child) {
+        Widget c = EstiloIconos(colores: estado.ajustes.iconosColores, child: child!);
+        if (Platform.isAndroid) {
+          aplicarPantallaCompleta(estado.ajustes.pantallaCompleta);
+          // Nada debajo de las barras del sistema ni de la cámara de la pantalla (con pantalla completa, solo la
+          // cámara: las barras escondidas no ocupan sitio y, al deslizar, salen un momento por encima).
+          c = SafeArea(child: c);
+        }
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(estado.ajustes.escalaTexto)),
+          child: c,
+        );
+      },
       home: VentanaPrincipal(estado: estado, abrirAlEmpezar: abrirAlEmpezar),
     ),
   );
+}
+
+bool? _pantallaCompletaPuesta;
+
+/// Android: esconde las barras del sistema (salen un momento al deslizar desde el borde) o las deja a la vista.
+void aplicarPantallaCompleta(bool completa) {
+  if (_pantallaCompletaPuesta == completa) return;
+  _pantallaCompletaPuesta = completa;
+  SystemChrome.setEnabledSystemUIMode(completa ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
 }

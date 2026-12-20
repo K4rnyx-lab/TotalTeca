@@ -907,6 +907,7 @@ const textosIngles = <String, String>{
   'Iconos de colores': 'Color icons',
   'Iconos clásicos (de un solo color)': 'Classic icons (single color)',
   'Casillas al pasar el ratón por la lista': 'Checkboxes when hovering over the list',
+  'Pantalla completa (desliza desde el borde para ver las barras)': 'Full screen (swipe from the edge to show the bars)',
   'Avisar al conectar una unidad': 'Notify when a drive is connected',
   'Al abrir otro catálogo:': 'When opening another catalog:',
   'Preguntar': 'Ask',

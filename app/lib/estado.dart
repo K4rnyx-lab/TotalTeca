@@ -126,6 +126,10 @@ class Ajustes {
   /// la casilla sale en la fila bajo el ratón y en las marcadas (sin pulsar «Seleccionar»).
   bool casillasRaton = false;
 
+  /// Android: pantalla completa (barras del sistema escondidas; salen deslizando desde el borde).
+  /// Decidido por el usuario el 20/12/2026: activada por defecto, con casilla para quitarla.
+  bool pantallaCompleta = true;
+
   /// «Guardar carátula…»: tamaño ('500', '1200' o '' = original) y formato ('jpg' o 'png') de la última vez.
   String caratulaTamano = '1200', caratulaFormato = 'jpg';
 
@@ -256,6 +260,7 @@ class Ajustes {
       a.avisoOriginales = j['aviso_originales'] as bool? ?? true;
       a.tutorialVisto = j['tutorial_visto'] as bool? ?? true;
       a.casillasRaton = j['casillas_raton'] as bool? ?? false;
+      a.pantallaCompleta = j['pantalla_completa'] as bool? ?? true;
       a.caratulaTamano = j['caratula_tamano'] as String? ?? '1200';
       a.caratulaFormato = j['caratula_formato'] as String? ?? 'jpg';
       final ap = (j['apartados_estadisticas'] as num?)?.toInt() ?? 0x7f;
@@ -402,6 +407,7 @@ class Ajustes {
           'aviso_originales': avisoOriginales,
           'tutorial_visto': tutorialVisto,
           'casillas_raton': casillasRaton,
+          'pantalla_completa': pantallaCompleta,
           'caratula_tamano': caratulaTamano,
           'caratula_formato': caratulaFormato,
           'apartados_estadisticas': apartadosEstadisticas,

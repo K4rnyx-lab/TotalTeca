@@ -477,3 +477,10 @@ libtotalteca.so + libc++_shared.so. Ajustes en Android: carpeta privada de la ap
 SDK/NDK en el scratchpad (sdkmanager desde dl.google.com; entorno «totalteca» con www.sqlite.org permitido),
 `compat_android/preparar.sh` y `flutter build apk --release` con Flutter 3.32.8. APK de prueba 1 (firma de depuración):
 26,3 MB, mandada al usuario para ver si se instala y abre en la P600/P605 y el A55.
+Resultado de la APK de prueba 1 en el A55 (20/12/2026): se instala (Play Protect: «Instalar sin analizar») y arranca.
+Arreglado: recuadro gris en Inicio en vertical (tarjeta «Consulta rápida» sin límite de alto: floor(∞); prueba
+test/inicio_vertical_test.dart). Pedido por el usuario: pantalla completa en Android activada por defecto (immersiveSticky;
+ajuste `pantalla_completa`, casilla en el menú de la paleta solo en Android) y SafeArea siempre en Android (barras y
+cámara de la pantalla). OJO: la APK 1 no llevaba «Catálogo de ejemplo.tteca» (mi copia se saltó los archivos con tildes;
+copiar con `git -c core.quotepath=off ls-files -z`). Con eso, en 3.32 el tutorial pasa; quedan 28 fallos de pruebas
+por diferencias del propio marco de pruebas. Pendiente: resultados en la P600/P605 antes de la APK 2.
