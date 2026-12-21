@@ -528,3 +528,6 @@ Apuntado (pedido por el usuario el 21/12/2026): opción para ver siempre la barr
 ventana del programa subida para dejarle sitio, como otras apps. Propuesta: la casilla «Pantalla completa» pasa a tres
 opciones: Pantalla completa (como ahora) / Solo la barra de navegación (SystemUiMode.manual con
 overlays [SystemUiOverlay.bottom]; SafeArea ya deja el hueco) / Ninguna oculta (barras de estado y navegación).
+Apuntado (pedido por el usuario el 21/12/2026), para Android: en toda zona con desplazamiento, barra visible mientras se
+desliza y el contenido siguiendo al dedo (ahora en algunas no se desplaza y en otras va al revés: pedir grabación de dónde);
+y los separadores/rayas de ajuste (↕ ↔ de paneles y columnas) donde los hay en Windows, con asa grande para el dedo.
