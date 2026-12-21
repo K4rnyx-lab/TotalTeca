@@ -521,7 +521,7 @@ en vertical, Buscar/Duplicados con el panel de opciones al lado parten las palab
 P600 se cerraba al abrir el catálogo de 50 MB (20/12/2026): file_selector_android lee el archivo entero en un byte[]
 y lo manda por el canal. Hecho: selector propio (MainActivity.kt, canal «totalteca/archivos», ACTION_OPEN_DOCUMENT) que
 copia a trozos a cache/abiertos/<n>/<nombre real> (arregla también el «.bin»); `util/elegir_archivo.dart`
-(`abrirUnArchivo`/`abrirVariosArchivos`) en lugar de openFile/openFiles en todo. APK de prueba 4 = solo este arreglo
+(`abrirUnArchivo`/`abrirVariosArchivos`) en lugar de openFile/openFiles en todo. APK de prueba 4 = solo este arreglo (A55, 21/12/2026: nombre con .tteca y doble Atrás bien; falta la P600)
 y el doble Atrás. Pendiente: limpiar cache/abiertos (ojo: los catálogos abiertos se reabren desde ahí) y guardar de vuelta
 en el original (paso del almacenamiento).
 Apuntado (pedido por el usuario el 21/12/2026): opción para ver siempre la barra de navegación de Android (▢ ○ ‹) con la
