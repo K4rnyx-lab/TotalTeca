@@ -1015,7 +1015,7 @@ class _Boton extends StatelessWidget {
   Widget build(BuildContext context) {
     final icono = soloIconoEn(_BotonesCompactos.de(context));
     return Tooltip(
-      message: icono && !soloIcono ? '$texto: $ayuda' : ayuda,
+      message: sinAtajos(context, icono && !soloIcono ? '$texto: $ayuda' : ayuda),
       child: icono
           ? IconButton(onPressed: accion, icon: Icono(this.icono, size: 20))
           : TextButton.icon(

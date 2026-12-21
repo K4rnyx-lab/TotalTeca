@@ -33,3 +33,8 @@ VoidCallback? pulsacionLarga(BuildContext context, GestureTapDownCallback? boton
   if (botonDerecho == null || !esTactil(context)) return null;
   return () => botonDerecho(TapDownDetails(globalPosition: _ultimoToque, kind: PointerDeviceKind.touch));
 }
+
+/// En táctil no hay teclado: quita de un texto de ayuda los atajos «(Ctrl+Z)», «(F5)», «(Supr)»…
+String sinAtajos(BuildContext context, String texto) => esTactil(context)
+    ? texto.replaceAll(RegExp(r' ?\((?:Ctrl|Mayús|Alt|Shift|F\d|Supr|Del|Esc|Intro|Enter)[^)]*\)'), '')
+    : texto;

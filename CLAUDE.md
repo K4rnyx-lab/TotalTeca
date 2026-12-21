@@ -555,3 +555,4 @@ Aviso de subida (pedido por el usuario el 21/12/2026, para la APK 6): tras guard
 `devolverAlOriginal` muestra «Guardado. {nube} lo está subiendo a la nube: con poca conexión puede tardar unos minutos»
 (`nubeDeOrigen`, `avisosGlobales` = scaffoldMessengerKey). Guardar en Drive: TotalTeca escribe bien; Drive se quedaba en
 «Subiendo» por el wifi del usuario (las capturas tampoco subían por wifi).
+Deshacer en Android (21/12/2026): botones ↶ ↷ de la barra de arriba (mantener pulsado = qué deshace); en táctil las ayudas de los botones van sin atajos de teclado (`sinAtajos` en util/tactil.dart).
