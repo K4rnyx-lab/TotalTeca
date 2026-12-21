@@ -401,6 +401,12 @@ Future<void> _dialogo(
 );
 
 /// Como showDialog, sin hacerla movible (la ventana ocupa toda la pantalla).
+/// Móvil en horizontal (poco alto): los datos van antes en dos columnas, para desplazar menos.
+bool _movilApaisado(BuildContext context) {
+  final t = MediaQuery.sizeOf(context);
+  return formaPantalla(context) == Forma.movil && t.width > t.height;
+}
+
 Future<T?> _pantallaCompleta<T>({required BuildContext context, required WidgetBuilder builder}) =>
     showDialog<T>(context: context, builder: builder);
 
@@ -423,7 +429,8 @@ class ContenidoPropiedades extends StatelessWidget {
     if (portada == null) {
       // Con muchos datos y sitio a los lados, en dos columnas (cada una se copia entera).
       final ancho = MediaQuery.sizeOf(context).width - 96;
-      final dos = filas.length > 12 && ancho >= 900;
+      final apaisado = _movilApaisado(context);
+      final dos = apaisado ? filas.length > 6 && ancho >= 560 : filas.length > 12 && ancho >= 900;
       Widget columna(Iterable<(String, Object)> fs) => TextoSeparado(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -433,7 +440,7 @@ class ContenidoPropiedades extends StatelessWidget {
       );
       final mitad = (filas.length / 2).ceil();
       return SizedBox(
-        width: dos ? ancho.clamp(900.0, 1040.0) : 540,
+        width: dos ? (apaisado ? ancho : ancho.clamp(900.0, 1040.0)) : 540,
         child: DesplazableArrastrando(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -491,7 +498,11 @@ class ContenidoPropiedades extends StatelessWidget {
 
                 // Los datos en dos columnas cuando caben (con una lista larga, ésta en una tercera); si no, en una.
                 final columnas = <List<(String, Object)>>[
-                  if (anchoDatos >= (largas.isEmpty ? 760 : 1000)) ...enDos(cortas) else cortas,
+                  if (anchoDatos >=
+                      (_movilApaisado(context) ? (largas.isEmpty ? 520 : 780) : (largas.isEmpty ? 760 : 1000)))
+                    ...enDos(cortas)
+                  else
+                    cortas,
                   ...largas.isEmpty ? const <List<(String, Object)>>[] : [largas],
                 ];
                 return Row(

@@ -238,11 +238,15 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                           color: cs.onPrimary,
                           disabledColor: cs.onPrimary.withValues(alpha: 0.35),
                           icon: const Icono(Icons.arrow_back),
+                          // En el móvil, si ya no hay adónde volver, cierra la ayuda (como el Atrás del aparato);
+                          // antes se quedaba apagada y parecía no hacer nada.
                           onPressed: atrasDentro
                               ? atras
-                              : _historial.isEmpty
-                              ? null
-                              : () => _ir(_historial.removeLast(), guardar: false),
+                              : _historial.isNotEmpty
+                              ? () => _ir(_historial.removeLast(), guardar: false)
+                              : movil
+                              ? () => Navigator.of(context).pop()
+                              : null,
                         ),
                         const SizedBox(width: 4),
                         Icono(Icons.help_outline, color: cs.onPrimary),

@@ -1,0 +1,55 @@
+// Propiedades a pantalla completa en el móvil en horizontal (pruebas de la APK 5 en el A55, 21/12/2026): los
+// datos van en dos columnas para desplazar lo menos posible.
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:totalteca/estado.dart';
+import 'package:totalteca/main.dart';
+import 'package:totalteca/pantallas/propiedades.dart';
+
+import 'fuentes_prueba.dart';
+
+void main() {
+  setUpAll(cargarFuentesReales);
+
+  testWidgets('Propiedades de una unidad en el móvil en horizontal', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    tester.view.physicalSize = const Size(891, 411);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_prop_movil_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final datos = Directory(p.join(dir.path, 'datos'))..createSync();
+    File(p.join(datos.path, 'a.txt')).writeAsStringSync('a');
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.pumpWidget(TotalTecaApp(estado: e));
+    await tester.runAsync(() async {
+      await e.abrir(p.join(dir.path, 'Uno.tteca'));
+      await e.sesion.catalogo!.anadirUnidad(datos.path, nombre: 'UNIDAD1');
+    });
+    e.conectadas.parar();
+    e.recargarSesion(e.sesion);
+    e.verCatalogo();
+    await tester.pumpAndSettle();
+
+    mostrarPropiedadesNodo(tester.element(find.byType(Scaffold).first), e, NodoUnidad(e.sesion.unidades.first.id));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final zona = find.ancestor(of: find.text('Usado'), matching: find.byType(Scrollable)).first;
+    final sobra = tester.state<ScrollableState>(zona).position.maxScrollExtent;
+    // En una columna sobraban unos 200 px; en dos, solo un poco del recuadro de notas.
+    expect(sobra, lessThan(60), reason: 'hay que desplazar $sobra px');
+    if (const bool.fromEnvironment('CAPTURAS')) {
+      await expectLater(find.byType(TotalTecaApp), matchesGoldenFile('capturas/movil_propiedades_horizontal.png'));
+    }
+    await tester.tap(find.text('Cerrar'));
+    await tester.pumpAndSettle();
+    e.cerrarTodos();
+    debugDefaultTargetPlatformOverride = null;
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 16));
+  });
+}
