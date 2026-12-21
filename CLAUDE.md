@@ -524,3 +524,7 @@ copia a trozos a cache/abiertos/<n>/<nombre real> (arregla también el «.bin»)
 (`abrirUnArchivo`/`abrirVariosArchivos`) en lugar de openFile/openFiles en todo. APK de prueba 4 = solo este arreglo
 y el doble Atrás. Pendiente: limpiar cache/abiertos (ojo: los catálogos abiertos se reabren desde ahí) y guardar de vuelta
 en el original (paso del almacenamiento).
+Apuntado (pedido por el usuario el 21/12/2026): opción para ver siempre la barra de navegación de Android (▢ ○ ‹) con la
+ventana del programa subida para dejarle sitio, como otras apps. Propuesta: la casilla «Pantalla completa» pasa a tres
+opciones: Pantalla completa (como ahora) / Solo la barra de navegación (SystemUiMode.manual con
+overlays [SystemUiOverlay.bottom]; SafeArea ya deja el hueco) / Ninguna oculta (barras de estado y navegación).
