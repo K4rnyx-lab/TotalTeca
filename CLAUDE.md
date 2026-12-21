@@ -548,3 +548,6 @@ título y botones en dos líneas y Ubicaciones con la lista arriba y sus unidade
 SafeArea (el pie quedaba bajo la barra de navegación), pestaña «Abiertos» de Inicio con el origen y no /data/user/0/…,
 textos «Toca…» en vez de «Doble clic…» en Buscar y Duplicados (prueba test/movil_vertical_test.dart). Pendiente de
 mirar: botones de formato de Informes muy pequeños para el dedo.
+APK 5 en el A55 (21/12/2026, 2.ª grabación): abrir desde Google Drive un .tteca de 49,7 MB (2,6 M de archivos) junto a
+otro ya abierto tarda unos 6-9 s hasta ver el árbol; Recientes muestra «Google Drive» / «En este aparato». Falta probar
+guardar de vuelta en Drive.
