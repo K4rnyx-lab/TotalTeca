@@ -53,6 +53,9 @@ class VentanaPrincipal extends StatefulWidget {
 }
 
 class _VentanaPrincipalState extends State<VentanaPrincipal> {
+  /// Todo lo que va bajo la barra de módulos: con la misma clave, girar el aparato (barra abajo ↔ a la izquierda)
+  /// no rehace las pantallas y se conserva lo elegido (tipo de informe, resultados de Buscar…).
+  final _claveResto = GlobalKey();
   EstadoApp get estado => widget.estado;
   late final AppLifecycleListener _ciclo;
 
@@ -740,7 +743,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
               final t = MediaQuery.sizeOf(context);
               if (forma == Forma.movil && t.height >= t.width) {
                 return Scaffold(
-                  body: Column(children: resto),
+                  body: Column(key: _claveResto, children: resto),
                   bottomNavigationBar: zonaVisita('modulos', BarraModulosTactil(estado: estado, abajo: true)),
                 );
               }
@@ -749,7 +752,9 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                   children: [
                     zonaVisita('modulos', BarraModulosTactil(estado: estado, completa: forma == Forma.tableta)),
                     const VerticalDivider(width: 1),
-                    Expanded(child: Column(children: resto)),
+                    Expanded(
+                      child: Column(key: _claveResto, children: resto),
+                    ),
                   ],
                 ),
               );

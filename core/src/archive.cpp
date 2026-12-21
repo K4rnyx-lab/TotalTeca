@@ -124,6 +124,48 @@ void compress_file(const std::string& in_path, const std::string& out_path) {
 
 std::atomic<int> g_progreso_descompresion{-1};
 
+// Escribe la copia descomprimida saltándose los bloques de ceros (las páginas libres que dejó quitar el índice de
+// búsqueda: con millones de archivos, cientos de MB): el archivo queda igual, pero esos bloques no se escriben
+// (en Android/Linux quedan como huecos). En una tableta de 2013, escribirlos eran unos 17 s de la apertura.
+class SalidaDispersa {
+public:
+    explicit SalidaDispersa(std::ofstream& out) : out_(out) {}
+    void write(const char* p, size_t n) {
+        constexpr size_t kBloque = 4096;
+        while (n > 0) {
+            const size_t k = std::min(n, kBloque);
+            if (k == kBloque && ceros(p, k)) {
+                hueco_ += static_cast<std::streamoff>(k);
+            } else {
+                saltar();
+                out_.write(p, static_cast<std::streamsize>(k));
+            }
+            p += k;
+            n -= k;
+        }
+    }
+    // Al terminar: si acaba en ceros, el último byte se escribe para que el archivo tenga su tamaño.
+    void terminar() {
+        if (hueco_ == 0) return;
+        hueco_ -= 1;
+        saltar();
+        out_.put('\0');
+    }
+
+private:
+    static bool ceros(const char* p, size_t n) {
+        static const char cero[4096] = {};
+        return std::memcmp(p, cero, n) == 0;
+    }
+    void saltar() {
+        if (hueco_ == 0) return;
+        out_.seekp(hueco_, std::ios::cur);
+        hueco_ = 0;
+    }
+    std::ofstream& out_;
+    std::streamoff hueco_ = 0;
+};
+
 void progreso(std::ifstream& in, double total) {
     if (total > 0 && in.good())
         g_progreso_descompresion = static_cast<int>(1000.0 * static_cast<double>(in.tellg()) / total);
@@ -156,7 +198,8 @@ bool inflar_zlib(std::ifstream& in, std::ofstream& out, double total) {
     return rc == Z_STREAM_END;
 }
 
-bool inflar_zstd(std::ifstream& in, std::ofstream& out, double total) {
+bool inflar_zstd(std::ifstream& in, std::ofstream& archivo, double total) {
+    SalidaDispersa out(archivo);
     ZSTD_DCtx* dc = ZSTD_createDCtx();
     std::vector<char> ibuf(ZSTD_DStreamInSize() * 8), obuf(ZSTD_DStreamOutSize() * 8);
     size_t ultimo = 1;  // 0 = el marco se ha terminado
@@ -173,7 +216,7 @@ bool inflar_zstd(std::ifstream& in, std::ofstream& out, double total) {
                 ZSTD_freeDCtx(dc);
                 throw std::runtime_error(tr("El catálogo comprimido está dañado."));
             }
-            out.write(obuf.data(), static_cast<std::streamsize>(salida.pos));
+            out.write(obuf.data(), salida.pos);
         }
     }
     // Lo que quede dentro del descompresor.
@@ -182,8 +225,9 @@ bool inflar_zstd(std::ifstream& in, std::ofstream& out, double total) {
         ZSTD_outBuffer salida{obuf.data(), obuf.size(), 0};
         ultimo = ZSTD_decompressStream(dc, &salida, &vacia);
         if (ZSTD_isError(ultimo) || salida.pos == 0) break;
-        out.write(obuf.data(), static_cast<std::streamsize>(salida.pos));
+        out.write(obuf.data(), salida.pos);
     }
+    out.terminar();
     ZSTD_freeDCtx(dc);
     return ultimo == 0;
 }

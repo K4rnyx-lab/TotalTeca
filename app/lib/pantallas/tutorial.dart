@@ -22,6 +22,10 @@ final _claves = <String, GlobalKey>{};
 GlobalKey claveVisita(String zona) => _claves.putIfAbsent(zona, () => GlobalKey(debugLabel: 'visita:$zona'));
 
 /// Marca [child] como la zona [zona] de la visita guiada.
+/// Lo que señala la visita, en coordenadas de la pantalla (para las pruebas).
+@visibleForTesting
+Rect? zonaSenaladaVisita;
+
 Widget zonaVisita(String zona, Widget child) => KeyedSubtree(key: claveVisita(zona), child: child);
 
 /// Nombre del catálogo de ejemplo (también el del archivo, en la carpeta temporal).
@@ -360,23 +364,29 @@ class _VisitaState extends State<_Visita> {
   void _medir() {
     if (!mounted) return;
     final zona = _pasos[_paso].zona;
+    // Todo en las coordenadas de la visita, que puede no empezar en la esquina de la pantalla: en Android va
+    // dentro del SafeArea, y con la barra de estado a la vista (tabletas) lo señalado salía más abajo.
+    final mia = context.findRenderObject();
+    final yo = mia is RenderBox && mia.hasSize ? mia : null;
+    Rect caja(RenderBox o) => o.localToGlobal(Offset.zero, ancestor: yo) & o.size;
     Rect? r;
     final ro = zona == null ? null : claveVisita(zona).currentContext?.findRenderObject();
     if (ro is RenderBox && ro.attached && ro.hasSize) {
-      r = ro.localToGlobal(Offset.zero) & ro.size;
+      r = caja(ro);
       // Dentro de algo que se desplaza (la barra de herramientas en el móvil), solo la parte que se ve.
       final RenderObject? vista = RenderAbstractViewport.maybeOf(ro);
-      if (vista is RenderBox && vista.hasSize) r = r.intersect(vista.localToGlobal(Offset.zero) & vista.size);
+      if (vista is RenderBox && vista.hasSize) r = r.intersect(caja(vista));
       // Lo que queda fuera de la ventana no se señala.
-      final pantalla = Offset.zero & MediaQuery.sizeOf(context);
+      final pantalla = Offset.zero & (yo?.size ?? MediaQuery.sizeOf(context));
       r = r.intersect(pantalla);
       if (r.width <= 0 || r.height <= 0) r = null;
     }
     Rect? medir(GlobalKey k) {
       final o = k.currentContext?.findRenderObject();
-      return o is RenderBox && o.attached && o.hasSize ? o.localToGlobal(Offset.zero) & o.size : null;
+      return o is RenderBox && o.attached && o.hasSize ? caja(o) : null;
     }
 
+    zonaSenaladaVisita = r == null || yo == null ? null : r.shift(yo.localToGlobal(Offset.zero));
     final rg = medir(_claveGlobo);
     final ventana = MediaQuery.sizeOf(context);
     var mayor = 0.0;

@@ -55,4 +55,44 @@ void main() {
     e.cerrarTodos();
     debugDefaultTargetPlatformOverride = null;
   });
+
+  testWidgets('Informes en el móvil en horizontal: girar conserva el tipo y se llega a «Incluir subcarpetas»', (
+    t,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    t.view.physicalSize = const Size(891, 411);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_movil_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await t.pumpWidget(TotalTecaApp(estado: e));
+    await t.runAsync(() => e.abrir(p.join(dir.path, 'Prueba.tteca')));
+    e.catalogo!.crearGrupo('Discos duros');
+    e.recargar();
+    await esperar(t);
+    e.cambiarModulo(Modulo.informes);
+    await esperar(t);
+    await t.tap(find.text('Lista de archivos').first);
+    await esperar(t);
+    final casilla = find.text('Incluir subcarpetas');
+    await t.dragUntilVisible(casilla, find.byType(ListView).last, const Offset(0, -80));
+    await esperar(t);
+    final r = t.getRect(casilla);
+    expect(r.bottom <= 411, isTrue, reason: '«Incluir subcarpetas» no se alcanza: $r');
+    await t.tap(casilla);
+    await esperar(t);
+    expect(t.takeException(), isNull);
+
+    // Girar a vertical y volver: sigue «Lista de archivos».
+    t.view.physicalSize = const Size(411, 891);
+    await esperar(t);
+    expect(find.textContaining('Tipo de informe: Lista de archivos'), findsOneWidget);
+    t.view.physicalSize = const Size(891, 411);
+    await esperar(t);
+    expect(find.text('Qué listar', skipOffstage: false), findsOneWidget);
+    expect(t.takeException(), isNull);
+    e.cerrarTodos();
+    debugDefaultTargetPlatformOverride = null;
+  });
 }

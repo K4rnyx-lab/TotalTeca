@@ -84,7 +84,12 @@ class _VistaCatalogoState extends State<VistaCatalogo> {
                   setState(() => _altoUnidades = ((_altoUnidades ?? altoUnidades) - d).clamp(0.0, maxUnidades)),
               alSoltar: () => _guardarPanel('catalogo_unidades', _altoUnidades),
             ),
-            PanelUnidades(estado: widget.estado, altoMaximo: altoUnidades, claveLista: _claveListaUnidades),
+            PanelUnidades(
+              estado: widget.estado,
+              altoMaximo: altoUnidades,
+              claveLista: _claveListaUnidades,
+              altoElegido: _altoUnidades != null || _ajustes.paneles['catalogo_unidades'] != null,
+            ),
           ],
         );
         final lista = zonaVisita(

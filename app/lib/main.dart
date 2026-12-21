@@ -3,6 +3,7 @@
 import 'util/tactil.dart';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -97,7 +98,8 @@ class TotalTecaApp extends StatelessWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       builder: (context, child) {
         Widget c = EstiloIconos(colores: estado.ajustes.iconosColores, child: child!);
-        if (Platform.isAndroid) {
+        // defaultTargetPlatform y no Platform: así las pruebas que hacen de Android también llevan el SafeArea.
+        if (defaultTargetPlatform == TargetPlatform.android) {
           aplicarBarrasSistema(estado.ajustes.barrasSistema);
           // Nada debajo de las barras del sistema ni de la cámara de la pantalla (con pantalla completa, solo la
           // cámara: las barras escondidas no ocupan sitio y, al deslizar, salen un momento por encima).

@@ -465,6 +465,78 @@ class _VistaInformesState extends State<VistaInformes> {
               ],
             ),
           );
+    // Móvil o tableta en horizontal (poco alto): el pie va al final del panel y todo se desplaza junto; si no, la
+    // lista de unidades lo ocupaba todo, el dedo siempre caía en ella y no se llegaba a «Incluir subcarpetas».
+    final corto = esTactil(context) && MediaQuery.sizeOf(context).height < 500;
+    final pie = Padding(
+      padding: const EdgeInsets.all(12),
+      child: BarraAdaptable(
+        ocultable: true,
+        // Con la casilla y los botones, todo en una línea solo con sitio de sobra; si no, los botones
+        // bajan de línea (y el texto de explicación no se muestra).
+        anchoMinimo: 1050,
+        principal: Text(
+          tr('Tamaños legibles y caracteres originales (tildes, ñ…) en todos los formatos.'),
+          style: TextStyle(color: cs.onSurfaceVariant),
+        ),
+        acciones: [
+          // Siempre a la vista, junto a «Crear informe» (antes había que bajar hasta el final del panel).
+          InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: () => setState(
+              () => e.ajustes
+                ..abrirInforme = !e.ajustes.abrirInforme
+                ..guardar(),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Checkbox(
+                    value: e.ajustes.abrirInforme,
+                    onChanged: (v) => setState(
+                      () => e.ajustes
+                        ..abrirInforme = v ?? true
+                        ..guardar(),
+                    ),
+                  ),
+                  Flexible(child: Text(tr('Abrir el informe al terminar'))),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (_tipo == 'seleccion') ...[
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
+              onPressed: !e.hayMarcas && _otros.isEmpty
+                  ? null
+                  : () => setState(() {
+                      e.quitarMarcas();
+                      _otros.clear();
+                    }),
+              icon: const Icono(Icons.clear_all),
+              label: Text(tr('Limpiar')),
+            ),
+            const SizedBox(width: 8),
+          ],
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
+            onPressed: e.verCatalogo,
+            icon: const Icono(Icons.close),
+            label: Text(tr('Cerrar')),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size(200, 48)),
+            onPressed: e.tarea == null && !faltaUnidad ? _crear : null,
+            icon: const Icono(Icons.summarize_outlined),
+            label: Text(tr('Crear informe')),
+          ),
+        ],
+      ),
+    );
     return DosPaneles(
       ajustes: e.ajustes,
       clave: 'informes_tipos',
@@ -519,7 +591,9 @@ class _VistaInformesState extends State<VistaInformes> {
                   'seleccion' => 345.0 + 76.0 + 56.0 * _otros.length,
                   _ => 232.0,
                 };
-                final altoLista = (caja.maxHeight - resto).clamp(130.0, 360.0);
+                final altoLista = corto
+                    ? (caja.maxHeight * 0.55).clamp(90.0, 360.0)
+                    : (caja.maxHeight - resto).clamp(130.0, 360.0);
                 return ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
@@ -752,81 +826,13 @@ class _VistaInformesState extends State<VistaInformes> {
                       ],
                     ],
                     const SizedBox(height: 24),
+                    if (corto) ...[const Divider(), pie],
                   ],
                 );
               },
             ),
           ),
-          const Divider(),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: BarraAdaptable(
-              ocultable: true,
-              // Con la casilla y los botones, todo en una línea solo con sitio de sobra; si no, los botones
-              // bajan de línea (y el texto de explicación no se muestra).
-              anchoMinimo: 1050,
-              principal: Text(
-                tr('Tamaños legibles y caracteres originales (tildes, ñ…) en todos los formatos.'),
-                style: TextStyle(color: cs.onSurfaceVariant),
-              ),
-              acciones: [
-                // Siempre a la vista, junto a «Crear informe» (antes había que bajar hasta el final del panel).
-                InkWell(
-                  borderRadius: BorderRadius.circular(6),
-                  onTap: () => setState(
-                    () => e.ajustes
-                      ..abrirInforme = !e.ajustes.abrirInforme
-                      ..guardar(),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Checkbox(
-                          value: e.ajustes.abrirInforme,
-                          onChanged: (v) => setState(
-                            () => e.ajustes
-                              ..abrirInforme = v ?? true
-                              ..guardar(),
-                          ),
-                        ),
-                        Flexible(child: Text(tr('Abrir el informe al terminar'))),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (_tipo == 'seleccion') ...[
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
-                    onPressed: !e.hayMarcas && _otros.isEmpty
-                        ? null
-                        : () => setState(() {
-                            e.quitarMarcas();
-                            _otros.clear();
-                          }),
-                    icon: const Icono(Icons.clear_all),
-                    label: Text(tr('Limpiar')),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
-                  onPressed: e.verCatalogo,
-                  icon: const Icono(Icons.close),
-                  label: Text(tr('Cerrar')),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(minimumSize: const Size(200, 48)),
-                  onPressed: e.tarea == null && !faltaUnidad ? _crear : null,
-                  icon: const Icono(Icons.summarize_outlined),
-                  label: Text(tr('Crear informe')),
-                ),
-              ],
-            ),
-          ),
+          if (!corto) ...[const Divider(), pie],
         ],
       ),
     );

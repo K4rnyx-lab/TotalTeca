@@ -556,3 +556,14 @@ Aviso de subida (pedido por el usuario el 21/12/2026, para la APK 6): tras guard
 (`nubeDeOrigen`, `avisosGlobales` = scaffoldMessengerKey). Guardar en Drive: TotalTeca escribe bien; Drive se quedaba en
 «Subiendo» por el wifi del usuario (las capturas tampoco subían por wifi).
 Deshacer en Android (21/12/2026): botones ↶ ↷ de la barra de arriba (mantener pulsado = qué deshace); en táctil las ayudas de los botones van sin atajos de teclado (`sinAtajos` en util/tactil.dart).
+Pruebas de la APK 5 (21/12/2026, noche): «Guardar como» y «Exportar a CD Bank» en Drive bien desde el A55; Crear informe
+bien. Arreglado para la APK 6: sin rutas internas (/data/user/0/…) en avisos de Guardar como, Exportar a CD Bank,
+Informe creado y Préstamos (`lugarVisible`: «Google Drive (Nombre.tteca)»), sin «Mostrar en la carpeta»/«Abrir carpeta»
+en Android (`hayCarpetas`) y «Abrir informe» abre el original con otra app (canal «ver», ACTION_VIEW); girar el aparato
+ya no rehace las pantallas (`_claveResto`, GlobalKey en ventana.dart: antes Informes volvía a «Informe por unidades»);
+Informes en horizontal con poco alto: el pie va al final del panel y todo se desplaza junto (`corto`), para llegar a
+«Incluir subcarpetas»; separador ↕ de Unidades conectadas: con unidades, el panel ocupa el alto elegido (`altoElegido`);
+tutorial: lo señalado bajaba lo que mide la barra de estado en las tabletas (coordenadas relativas a la visita; prueba
+con `FakeViewPadding`; el SafeArea mira `defaultTargetPlatform`). P600: abrir el catálogo de 2,6 M desde Drive ~30 s, de
+ellos ~17 s parado en 98 % = escribir las páginas de ceros que deja quitar el índice; ahora se saltan (`SalidaDispersa`
+en archive.cpp; con 1,5 M de prueba, 137 → 103 MB escritos).

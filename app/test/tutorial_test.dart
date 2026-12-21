@@ -213,11 +213,19 @@ void main() {
 const zonasTactil = <String?>[null, 'inicio_tarjetas', 'modulos', 'arbol', 'lista', 'buscar', 'guardar', 'ayuda'];
 
 void tactil() {
-  for (final tam in const [Size(411, 891), Size(891, 411), Size(1280, 800)]) {
-    testWidgets('visita en Android, ${tam.width.toInt()}×${tam.height.toInt()}', (t) async {
+  for (final (tam, barra) in const [
+    (Size(411, 891), 0.0),
+    (Size(891, 411), 0.0),
+    (Size(1280, 800), 0.0),
+    (Size(1280, 800), 25.0),
+    (Size(800, 1280), 25.0),
+  ]) {
+    testWidgets('visita en Android, ${tam.width.toInt()}×${tam.height.toInt()}, barra de estado $barra', (t) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       t.view.physicalSize = tam;
       t.view.devicePixelRatio = 1;
+      // Tabletas con la barra de estado a la vista: la visita va dentro del SafeArea.
+      t.view.padding = FakeViewPadding(top: barra);
       addTearDown(t.view.reset);
       final ajustes = Ajustes.enMemoria()
         ..abrirUltimos = false
@@ -241,6 +249,13 @@ void tactil() {
           final r = ctx!.findRenderObject() as RenderBox;
           final z = r.localToGlobal(Offset.zero) & r.size;
           expect(z.overlaps(ventana), isTrue, reason: 'la zona «$zona» está fuera de la pantalla: $z');
+          final senalada = zonaSenaladaVisita;
+          expect(senalada, isNotNull, reason: 'no se señala la zona «$zona»');
+          expect(
+            (senalada!.top - z.top).abs() < 1 && (senalada.left - z.left).abs() < 1,
+            isTrue,
+            reason: 'la zona «$zona» se señala descentrada: $senalada en vez de $z',
+          );
         }
         if (const bool.fromEnvironment('CAPTURAS')) {
           await expectLater(
