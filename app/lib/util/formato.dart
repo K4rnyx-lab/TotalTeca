@@ -167,6 +167,13 @@ String carpetaVisible(String ruta) {
   }
 }
 
+/// Dónde está un archivo, para decirlo en un aviso: la ruta entera; en Android, para las copias de [rutaVisible],
+/// «Google Drive (Nombre.tteca)».
+String lugarVisible(String ruta) {
+  if (!(Platform.isAndroid && ruta.contains('/abiertos/'))) return ruta;
+  return '${carpetaVisible(ruta)} (${p.basename(ruta)})';
+}
+
 /// Nombre de la nube de un documento de Android, o null si está en el propio aparato.
 String? nubeDeOrigen(String uri) {
   final n = nombreDeOrigen(uri);

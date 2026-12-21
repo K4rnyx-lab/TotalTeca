@@ -299,7 +299,7 @@ class _DialogoElegirState extends State<_DialogoElegir> {
                                       (o.sesion!.catalogo!.cambiosSinGuardar
                                           ? tr('Abierto, con cambios sin guardar: se exporta tal como lo ves')
                                           : tr('Abierto')),
-                                    o.ruta,
+                                    lugarVisible(o.ruta),
                                   ].join(' · '),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -404,7 +404,7 @@ class _DialogoResultado extends StatelessWidget {
               Text(p.basename(ruta), style: t.titleSmall),
               const SizedBox(height: 4),
               TablaDatos([
-                (tr('Guardado en'), ruta),
+                (tr('Guardado en'), lugarVisible(ruta)),
                 (tr('Grupos'), miles(r.grupos)),
                 (tr('Unidades'), miles(r.unidades)),
                 (tr('Carpetas'), miles(r.carpetas)),
@@ -437,14 +437,15 @@ class _DialogoResultado extends StatelessWidget {
                     ),
                   ),
               ],
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => mostrarEnCarpeta(ruta),
-                  icon: const Icono(Icons.folder_open_outlined),
-                  label: Text(tr('Mostrar en la carpeta')),
+              if (hayCarpetas)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => mostrarEnCarpeta(ruta),
+                    icon: const Icono(Icons.folder_open_outlined),
+                    label: Text(tr('Mostrar en la carpeta')),
+                  ),
                 ),
-              ),
               const Divider(),
             ],
             if (cancelado) Text(tr('Exportación cancelada: los catálogos que faltaban no se han exportado.')),

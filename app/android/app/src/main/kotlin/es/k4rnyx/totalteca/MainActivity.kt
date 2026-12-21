@@ -19,6 +19,7 @@ import java.io.File
  *   P600 se cerraba con 50 MB) a files/abiertos/<n>/<nombre de verdad>, y junto a él, en «.uri», de dónde vino.
  * - «crear»: «Guardar como» en cualquier sitio: crea el documento y devuelve una ruta local igual que «elegir».
  * - «devolver»: escribe la copia local en su original (lo que dice «.uri»): así se guarda en la nube.
+ * - «ver»: abre el original con la app que lo entienda (un informe con Word, Excel, el navegador…).
  *
  * Las copias van a files/ y no a cache/: Android puede vaciar la caché, y los catálogos abiertos se reabren de ahí.
  */
@@ -47,6 +48,7 @@ class MainActivity : FlutterActivity() {
                     val ruta = llamada.argument<String>("ruta") ?: ""
                     enSegundoPlano(resultado) { devolver(File(ruta)) }
                 }
+                "ver" -> resultado.success(ver(File(llamada.argument<String>("ruta") ?: "")))
                 "origen" -> resultado.success(origenDe(File(llamada.argument<String>("ruta") ?: "")))
                 else -> resultado.notImplemented()
             }
@@ -143,6 +145,21 @@ class MainActivity : FlutterActivity() {
     private fun origenDe(local: File): String? {
         val f = File(local.parentFile, ".uri")
         return if (f.exists()) f.readText() else null
+    }
+
+    /** Abre el original de [local] con otra app. false = no tiene original o no hay app que lo abra. */
+    private fun ver(local: File): Boolean {
+        val uri = Uri.parse(origenDe(local) ?: return false)
+        val intento = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, contentResolver.getType(uri) ?: "*/*")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        return try {
+            startActivity(Intent.createChooser(intento, null))
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     /** Escribe [local] en su original. true = hecho; false = no tiene original. */

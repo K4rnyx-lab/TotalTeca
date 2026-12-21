@@ -702,7 +702,7 @@ Future<void> exportarPrestamos(BuildContext context, EstadoApp e, String formato
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SelectableText(ruta),
+            SelectableText(lugarVisible(ruta)),
             const SizedBox(height: 12),
             Text(
               tr(
@@ -714,11 +714,12 @@ Future<void> exportarPrestamos(BuildContext context, EstadoApp e, String formato
         ),
       ),
       actions: [
-        TextButton.icon(
-          icon: const Icono(Icons.folder_open_outlined),
-          onPressed: () => mostrarEnCarpeta(ruta),
-          label: Text(tr('Abrir carpeta')),
-        ),
+        if (hayCarpetas)
+          TextButton.icon(
+            icon: const Icono(Icons.folder_open_outlined),
+            onPressed: () => mostrarEnCarpeta(ruta),
+            label: Text(tr('Abrir carpeta')),
+          ),
         TextButton.icon(
           icon: const Icono(Icons.open_in_new),
           onPressed: () => abrirConElSistema(ruta),

@@ -106,6 +106,12 @@ Future<bool> devolverAlOriginal(String ruta) async {
 /// Para avisos que no dependen de una pantalla (p. ej. al guardar en la nube).
 final avisosGlobales = GlobalKey<ScaffoldMessengerState>();
 
+/// Android: abre el original de [ruta] (en la memoria, la microSD o una nube) con la app que lo entienda.
+Future<bool> verOriginal(String ruta) async {
+  if (!Platform.isAndroid) return false;
+  return await _canal.invokeMethod<bool>('ver', {'ruta': ruta}) ?? false;
+}
+
 /// Android: de dónde vino [ruta] (content://…), o null.
 Future<String?> origenDe(String ruta) async {
   if (!Platform.isAndroid) return null;

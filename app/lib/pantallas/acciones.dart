@@ -227,7 +227,9 @@ Future<void> vaciarRecientes(BuildContext context, EstadoApp estado) async {
 
 /// Abre un archivo con el programa que tenga asociado el sistema.
 Future<void> abrirConElSistema(String ruta) async {
-  if (Platform.isWindows) {
+  if (Platform.isAndroid) {
+    await verOriginal(ruta);
+  } else if (Platform.isWindows) {
     await Process.start('explorer', [ruta]);
   } else if (Platform.isMacOS) {
     await Process.start('open', [ruta]);
@@ -236,7 +238,10 @@ Future<void> abrirConElSistema(String ruta) async {
   }
 }
 
-/// Abre el Explorador en la carpeta de [ruta], con el archivo seleccionado.
+/// Abre el Explorador en la carpeta de [ruta], con el archivo seleccionado. En Android no hay nada parecido: los
+/// botones que lo usan se ocultan con [hayCarpetas].
+bool get hayCarpetas => !Platform.isAndroid;
+
 Future<void> mostrarEnCarpeta(String ruta) async {
   if (Platform.isWindows) {
     await Process.start('explorer', ['/select,', ruta]);
@@ -603,11 +608,7 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            tr('Guardado en {destino}. A partir de ahora trabajas en ese archivo.', {
-              'destino': Platform.isAndroid && destino.contains('/abiertos/')
-                  ? '${carpetaVisible(destino)} (${p.basename(destino)})'
-                  : destino,
-            }),
+            tr('Guardado en {destino}. A partir de ahora trabajas en ese archivo.', {'destino': lugarVisible(destino)}),
           ),
         ),
       );

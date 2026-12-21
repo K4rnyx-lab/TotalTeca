@@ -175,13 +175,14 @@ Future<void> avisarInformeCreado(BuildContext context, EstadoApp e, String ruta,
       scrollable: true,
       icon: const Icono(Icons.check_circle_outline, color: Colors.green),
       title: Text(tr('Informe creado')),
-      content: SelectableText(ruta),
+      content: SelectableText(lugarVisible(ruta)),
       actions: [
-        TextButton.icon(
-          icon: const Icono(Icons.folder_open_outlined),
-          onPressed: () => mostrarEnCarpeta(ruta),
-          label: Text(tr('Abrir carpeta')),
-        ),
+        if (hayCarpetas)
+          TextButton.icon(
+            icon: const Icono(Icons.folder_open_outlined),
+            onPressed: () => mostrarEnCarpeta(ruta),
+            label: Text(tr('Abrir carpeta')),
+          ),
         TextButton.icon(
           icon: const Icono(Icons.open_in_new),
           onPressed: () => abrirConElSistema(ruta),
