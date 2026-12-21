@@ -602,7 +602,13 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(tr('Guardado en {destino}. A partir de ahora trabajas en ese archivo.', {'destino': destino})),
+          content: Text(
+            tr('Guardado en {destino}. A partir de ahora trabajas en ese archivo.', {
+              'destino': Platform.isAndroid && destino.contains('/abiertos/')
+                  ? '${carpetaVisible(destino)} (${p.basename(destino)})'
+                  : destino,
+            }),
+          ),
         ),
       );
   }
