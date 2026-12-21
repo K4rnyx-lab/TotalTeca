@@ -37,7 +37,9 @@ String? _documentosWindows() {
   const csidlPersonal = 0x0005; // «Mis documentos», con su ubicación real si se ha movido.
   const maxPath = 260;
   try {
-    final f = DynamicLibrary.open('shell32.dll').lookupFunction<_SHGetFolderPathC, _SHGetFolderPathD>('SHGetFolderPathW');
+    final f = DynamicLibrary.open(
+      'shell32.dll',
+    ).lookupFunction<_SHGetFolderPathC, _SHGetFolderPathD>('SHGetFolderPathW');
     final buf = calloc<Uint16>(maxPath + 1);
     try {
       if (f(0, csidlPersonal, 0, 0, buf.cast<Utf16>()) != 0) return null;

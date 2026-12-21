@@ -21,8 +21,9 @@ Future<void> compararUnidad(BuildContext context, EstadoApp e, {Unidad? unidad, 
   if (c == null) return;
   final u = unidad ?? (e.ubicacion == null ? null : e.unidad(e.ubicacion!.unidad));
   if (u == null) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(tr('Selecciona primero en el árbol la unidad que quieres comparar.'))));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(tr('Selecciona primero en el árbol la unidad que quieres comparar.'))));
     return;
   }
   final ruta = await localizarUnidad(context, e, u, rutaDada: rutaDada, boton: tr('Comparar con esta carpeta'));

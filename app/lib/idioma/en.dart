@@ -1912,6 +1912,11 @@ const textosIngles = <String, String>{
       'Important: changes are not saved by themselves. You work on a copy and the catalog only changes when you tap “Save”.\n\nIt is saved in the same place you opened it from: the device storage, the card or your cloud (Google Drive, OneDrive, Dropbox…). If you leave with unsaved changes, TotalTeca asks you first.',
   'La ayuda está en «Más» › «Ayuda» (en la tableta, el botón ? de la columna de la izquierda): se abre la del tema donde estás, con índice y buscador, explicada paso a paso.\n\n¡Ya está! Toca «Terminar» para empezar{x}.':
       'The help is in “More” › “Help” (on tablets, the ? button in the left column): it opens the help for the topic you are on, with a table of contents and a search box, explained step by step.\n\nThat’s it! Tap “Finish” to start{x}.',
+  'Los resultados aparecerán aquí. Toca uno para verlo en el catálogo.':
+      'Results will appear here. Tap one to see it in the catalog.',
+  'Elige qué buscar y pulsa «Buscar duplicados». Toca una copia para verla en el catálogo.':
+      'Choose what to search for and tap “Find duplicates”. Tap a copy to see it in the catalog.',
+  'Toca una copia para verla en el catálogo.': 'Tap a copy to see it in the catalog.',
   'La ayuda': 'The help',
   'Pulsa este botón (o F1) en cualquier pantalla: se abre la ayuda del tema donde estás, con índice y buscador, explicada paso a paso. Junto al programa tienes también el manual en PDF.\n\n¡Ya está! Pulsa «Terminar» para empezar{x}.':
       'Click this button (or F1) on any screen: the help for the topic you are on opens, with a table of contents and a search box, explained step by step. Next to the program you also have the PDF manual.\n\nThat’s it! Click “Finish” to start{x}.',

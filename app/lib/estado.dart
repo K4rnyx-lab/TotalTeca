@@ -261,7 +261,8 @@ class Ajustes {
       a.avisoOriginales = j['aviso_originales'] as bool? ?? true;
       a.tutorialVisto = j['tutorial_visto'] as bool? ?? true;
       a.casillasRaton = j['casillas_raton'] as bool? ?? false;
-      a.barrasSistema = (j['barras_sistema'] as num?)?.toInt().clamp(0, 2) ??
+      a.barrasSistema =
+          (j['barras_sistema'] as num?)?.toInt().clamp(0, 2) ??
           ((j['pantalla_completa'] as bool? ?? true) ? 0 : 2); // ajuste de antes de las tres opciones
       a.caratulaTamano = j['caratula_tamano'] as String? ?? '1200';
       a.caratulaFormato = j['caratula_formato'] as String? ?? 'jpg';

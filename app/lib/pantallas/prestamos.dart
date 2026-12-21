@@ -944,30 +944,42 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Row(
+          // Con poco ancho (móvil en vertical) los botones pasan debajo del título en vez de salirse.
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Icono(Icons.handshake_outlined, color: Theme.of(context).colorScheme.primary),
-              const SizedBox(width: 8),
-              Text(tr('Préstamos y ubicaciones'), style: Theme.of(context).textTheme.titleMedium),
-              const Spacer(),
-              PopupMenuButton<String>(
-                tooltip: tr('Exportar a Excel o CSV'),
-                enabled: libre,
-                onSelected: (f) => exportarPrestamos(context, e, f),
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: 'xlsx', child: Text(tr('Excel (.xlsx)'))),
-                  PopupMenuItem(value: 'csv', child: Text(tr('CSV (.csv)'))),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icono(Icons.handshake_outlined, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Text(tr('Préstamos y ubicaciones'), style: Theme.of(context).textTheme.titleMedium),
                 ],
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: Row(children: [Icono(Icons.download_outlined), SizedBox(width: 6), Text(tr('Exportar…'))]),
-                ),
               ),
-              const SizedBox(width: 4),
-              TextButton.icon(
-                onPressed: libre ? () => _tras(importarPrestamos(context, e)) : null,
-                icon: const Icono(Icons.upload_outlined),
-                label: Text(tr('Importar…')),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PopupMenuButton<String>(
+                    tooltip: tr('Exportar a Excel o CSV'),
+                    enabled: libre,
+                    onSelected: (f) => exportarPrestamos(context, e, f),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: 'xlsx', child: Text(tr('Excel (.xlsx)'))),
+                      PopupMenuItem(value: 'csv', child: Text(tr('CSV (.csv)'))),
+                    ],
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      child: Row(children: [Icono(Icons.download_outlined), SizedBox(width: 6), Text(tr('Exportar…'))]),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  TextButton.icon(
+                    onPressed: libre ? () => _tras(importarPrestamos(context, e)) : null,
+                    icon: const Icono(Icons.upload_outlined),
+                    label: Text(tr('Importar…')),
+                  ),
+                ],
               ),
             ],
           ),
@@ -1326,7 +1338,9 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
           ),
         ]),
         Expanded(
-          child: Row(
+          // En el móvil en vertical, la lista de ubicaciones arriba y sus unidades debajo.
+          child: Flex(
+            direction: MediaQuery.sizeOf(context).width < 600 ? Axis.vertical : Axis.horizontal,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
@@ -1367,7 +1381,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
                   ],
                 ),
               ),
-              const VerticalDivider(width: 1),
+              if (MediaQuery.sizeOf(context).width < 600) const Divider(height: 1) else const VerticalDivider(width: 1),
               Expanded(
                 flex: 2,
                 child: elegida == null

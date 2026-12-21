@@ -489,8 +489,9 @@ const _ruido = {
   var anio = '';
   // El año delante: «(2012) - Los Vengadores», «[2012] Los Vengadores», «2012 - Los Vengadores» (n257). Sin
   // paréntesis ni guion no se toma, porque puede ser parte del título («2001 Una odisea del espacio»).
-  final delante = RegExp(r'^(?:[\(\[]((?:19|20)\d\d)[\)\]]\s*[-–—:]?|((?:19|20)\d\d)\s*[-–—:])\s*(.*\S.*)$')
-      .firstMatch(t);
+  final delante = RegExp(
+    r'^(?:[\(\[]((?:19|20)\d\d)[\)\]]\s*[-–—:]?|((?:19|20)\d\d)\s*[-–—:])\s*(.*\S.*)$',
+  ).firstMatch(t);
   if (delante != null) {
     anio = delante.group(1) ?? delante.group(2)!;
     t = delante.group(3)!.trim();

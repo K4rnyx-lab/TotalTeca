@@ -731,7 +731,9 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     if (r == null) {
       return Center(
         child: Text(
-          tr('Elige qué buscar y pulsa «Buscar duplicados». Doble clic en una copia para verla en el catálogo.'),
+          esTactil(context)
+              ? tr('Elige qué buscar y pulsa «Buscar duplicados». Toca una copia para verla en el catálogo.')
+              : tr('Elige qué buscar y pulsa «Buscar duplicados». Doble clic en una copia para verla en el catálogo.'),
         ),
       );
     }
@@ -1080,6 +1082,8 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                         '{encontrados}; el informe los incluye todos.',
                         {'length': miles(r.grupos.length), 'encontrados': miles(r.encontrados)},
                       )
+                    : esTactil(context)
+                    ? tr('Toca una copia para verla en el catálogo.')
                     : tr('Doble clic en una copia para verla en el catálogo.'),
                 style: TextStyle(color: cs.onSurfaceVariant),
               ),

@@ -959,8 +959,9 @@ Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? u
   if (c == null) return false;
   final u = unidad ?? (estado.ubicacion == null ? null : estado.unidad(estado.ubicacion!.unidad));
   if (u == null) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(tr('Selecciona primero en el árbol la unidad que quieres actualizar.'))));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(tr('Selecciona primero en el árbol la unidad que quieres actualizar.'))));
     return false;
   }
   final ruta = await localizarUnidad(context, estado, u, rutaDada: rutaDada);
@@ -1151,9 +1152,9 @@ String grupoPorContenido(String ruta, int soporte) {
 bool esDiscoVideo(String ruta) {
   const video = {'VIDEO_TS', 'BDMV', 'MPEGAV', 'MPEG2', 'SVCD', 'VCD'};
   try {
-    return Directory(ruta)
-        .listSync(followLinks: false)
-        .any((x) => x is Directory && video.contains(p.basename(x.path).toUpperCase()));
+    return Directory(
+      ruta,
+    ).listSync(followLinks: false).any((x) => x is Directory && video.contains(p.basename(x.path).toUpperCase()));
   } catch (_) {
     return false; // sin disco o sin permiso: no se sabe
   }

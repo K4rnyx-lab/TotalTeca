@@ -43,54 +43,38 @@ typedef RenameComC = Int32 Function(Pointer<TTCatalog>, Int64, Pointer<Utf8>);
 typedef RenameComD = int Function(Pointer<TTCatalog>, int, Pointer<Utf8>);
 typedef PathOfC = Pointer<Utf8> Function(Pointer<TTCatalog>, Int64);
 typedef PathOfD = Pointer<Utf8> Function(Pointer<TTCatalog>, int);
-typedef SearchExC = Pointer<Utf8> Function(
-  Pointer<TTCatalog>,
-  Pointer<Utf8>,
-  Int64,
-  Int64,
-  Pointer<Utf8>,
-  Int32,
-  Int32,
-  Int64,
-  Int64,
-);
-typedef SearchExD = Pointer<Utf8> Function(
-  Pointer<TTCatalog>,
-  Pointer<Utf8>,
-  int,
-  int,
-  Pointer<Utf8>,
-  int,
-  int,
-  int,
-  int,
-);
-typedef SearchMarksC = Pointer<Utf8> Function(
-  Pointer<TTCatalog>,
-  Pointer<Utf8>,
-  Int64,
-  Int64,
-  Pointer<Utf8>,
-  Int32,
-  Int32,
-  Int64,
-  Int64,
-  Pointer<Utf8>,
-  Int32,
-);
-typedef SearchMarksD = Pointer<Utf8> Function(
-  Pointer<TTCatalog>,
-  Pointer<Utf8>,
-  int,
-  int,
-  Pointer<Utf8>,
-  int,
-  int,
-  int,
-  int,
-  Pointer<Utf8>,
-  int,
-);
+typedef SearchExC =
+    Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64, Int64, Pointer<Utf8>, Int32, Int32, Int64, Int64);
+typedef SearchExD =
+    Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, int, int, Pointer<Utf8>, int, int, int, int);
+typedef SearchMarksC =
+    Pointer<Utf8> Function(
+      Pointer<TTCatalog>,
+      Pointer<Utf8>,
+      Int64,
+      Int64,
+      Pointer<Utf8>,
+      Int32,
+      Int32,
+      Int64,
+      Int64,
+      Pointer<Utf8>,
+      Int32,
+    );
+typedef SearchMarksD =
+    Pointer<Utf8> Function(
+      Pointer<TTCatalog>,
+      Pointer<Utf8>,
+      int,
+      int,
+      Pointer<Utf8>,
+      int,
+      int,
+      int,
+      int,
+      Pointer<Utf8>,
+      int,
+    );
 typedef TagAddC = Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64);
 typedef TagAddD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int);
 typedef TagUpdC = Int32 Function(Pointer<TTCatalog>, Int64, Pointer<Utf8>, Int64);
@@ -112,62 +96,34 @@ typedef ScanUpdC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64);
 typedef ScanUpdD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int);
 typedef ScanUpdExC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64, Pointer<Utf8>);
 typedef ScanUpdExD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int, Pointer<Utf8>);
-typedef ReportC = Int32 Function(
-  Pointer<TTCatalog>,
-  Pointer<Utf8>,
-  Pointer<Utf8>,
-  Pointer<Utf8>,
-  Int64,
-  Int64,
-  Int32,
-  Int32,
-);
-typedef ReportSelC = Int32 Function(
-  Pointer<Pointer<TTCatalog>>,
-  Pointer<Utf8>,
-  Int32,
-  Pointer<Utf8>,
-  Pointer<Utf8>,
-  Pointer<Utf8>,
-  Int32,
-);
-typedef ReportSelD = int Function(
-  Pointer<Pointer<TTCatalog>>,
-  Pointer<Utf8>,
-  int,
-  Pointer<Utf8>,
-  Pointer<Utf8>,
-  Pointer<Utf8>,
-  int,
-);
+typedef ReportC =
+    Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Int64, Int64, Int32, Int32);
+typedef ReportSelC =
+    Int32 Function(
+      Pointer<Pointer<TTCatalog>>,
+      Pointer<Utf8>,
+      Int32,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Int32,
+    );
+typedef ReportSelD =
+    int Function(Pointer<Pointer<TTCatalog>>, Pointer<Utf8>, int, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, int);
 typedef ReportD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, int, int, int, int);
 
 typedef DupC = Pointer<Utf8> Function(Pointer<TTCatalog>, Int32, Int64, Int64, Pointer<Utf8>, Int32);
 typedef DupD = Pointer<Utf8> Function(Pointer<TTCatalog>, int, int, int, Pointer<Utf8>, int);
-typedef ReportDupC = Int32 Function(
-  Pointer<TTCatalog>,
-  Int32,
-  Int64,
-  Int64,
-  Pointer<Utf8>,
-  Pointer<Utf8>,
-  Pointer<Utf8>,
-  Int32,
-);
+typedef ReportDupC =
+    Int32 Function(Pointer<TTCatalog>, Int32, Int64, Int64, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Int32);
 typedef ReportStatsC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>);
 typedef ReportUnitsC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>);
 typedef ReportUnitsD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>);
 typedef ReportStatsD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>);
 typedef ReportStatsExC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Uint32, Int32);
 typedef ReportStatsExD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, int, int);
-typedef ReportStatsImgC = Int32 Function(
-  Pointer<TTCatalog>,
-  Pointer<Utf8>,
-  Pointer<Utf8>,
-  Uint32,
-  Int32,
-  Pointer<Utf8>,
-);
+typedef ReportStatsImgC =
+    Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Uint32, Int32, Pointer<Utf8>);
 typedef ReportStatsImgD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, int, int, Pointer<Utf8>);
 typedef ReportTableC = Int32 Function(Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>);
 typedef ReportTableD = int Function(Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>);

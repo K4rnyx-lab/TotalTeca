@@ -361,8 +361,7 @@ Future<void> _dialogo(
                         alignment: WrapAlignment.end,
                         spacing: 8,
                         children: [
-                          if (exportar != null)
-                            BotonExportarDisco(estado: exportar.e, discos: () => [exportar.disco]),
+                          if (exportar != null) BotonExportarDisco(estado: exportar.e, discos: () => [exportar.disco]),
                           FilledButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cerrar'))),
                         ],
                       ),

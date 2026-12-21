@@ -219,124 +219,131 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
         child: SizedBox(
           width: ancho,
           height: alto,
-          child: Column(
-            children: [
-              Material(
-                color: cs.primary,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
-                  child: Row(
+          // A pantalla completa en el móvil: que el pie no quede bajo la barra de navegación de Android.
+          child: SafeArea(
+            top: movil,
+            bottom: movil,
+            left: movil,
+            right: movil,
+            child: Column(
+              children: [
+                Material(
+                  color: cs.primary,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          tooltip: tr('Atrás'),
+                          color: cs.onPrimary,
+                          disabledColor: cs.onPrimary.withValues(alpha: 0.35),
+                          icon: const Icono(Icons.arrow_back),
+                          onPressed: atrasDentro
+                              ? atras
+                              : _historial.isEmpty
+                              ? null
+                              : () => _ir(_historial.removeLast(), guardar: false),
+                        ),
+                        const SizedBox(width: 4),
+                        Icono(Icons.help_outline, color: cs.onPrimary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            tr('Ayuda de {nombrePrograma}', {'nombrePrograma': nombrePrograma}),
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: cs.onPrimary, fontSize: 16, fontWeight: FontWeight.w500),
+                          ),
+                        ),
+                        if (widget.verTutorial case final ver?)
+                          if (unPanel)
+                            IconButton(
+                              tooltip: tr('Ver el tutorial'),
+                              color: cs.onPrimary,
+                              icon: const Icono(Icons.tour_outlined),
+                              onPressed: () {
+                                Navigator.pop(context);
+                                ver();
+                              },
+                            )
+                          else
+                            TextButton.icon(
+                              style: TextButton.styleFrom(foregroundColor: cs.onPrimary),
+                              onPressed: () {
+                                Navigator.pop(context);
+                                ver();
+                              },
+                              icon: const Icono(Icons.tour_outlined, size: 18),
+                              label: Text(tr('Ver el tutorial')),
+                            ),
+                        IconButton(
+                          tooltip: tr('Cerrar (Esc)'),
+                          color: cs.onPrimary,
+                          icon: const Icono(Icons.close),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: unPanel
+                      ? (_verIndice ? indice : tema)
+                      : DosPaneles(
+                          ajustes: widget.ajustes,
+                          clave: 'ayuda_indice',
+                          tamano: estrecha ? 190 : 250,
+                          minimo: 150,
+                          minimoResto: 200,
+                          primero: indice,
+                          segundo: tema,
+                        ),
+                ),
+                const Divider(),
+                // Estrecha: la versión y el crédito uno debajo del otro, enteros.
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  child: Flex(
+                    direction: unPanel ? Axis.vertical : Axis.horizontal,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      IconButton(
-                        tooltip: tr('Atrás'),
-                        color: cs.onPrimary,
-                        disabledColor: cs.onPrimary.withValues(alpha: 0.35),
-                        icon: const Icono(Icons.arrow_back),
-                        onPressed: atrasDentro
-                            ? atras
-                            : _historial.isEmpty
-                            ? null
-                            : () => _ir(_historial.removeLast(), guardar: false),
-                      ),
-                      const SizedBox(width: 4),
-                      Icono(Icons.help_outline, color: cs.onPrimary),
-                      const SizedBox(width: 8),
-                      Expanded(
+                      Flexible(
+                        fit: unPanel ? FlexFit.loose : FlexFit.tight,
                         child: Text(
-                          tr('Ayuda de {nombrePrograma}', {'nombrePrograma': nombrePrograma}),
+                          _versionSegura(),
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: cs.onPrimary, fontSize: 16, fontWeight: FontWeight.w500),
+                          style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                         ),
                       ),
-                      if (widget.verTutorial case final ver?)
-                        if (unPanel)
-                          IconButton(
-                            tooltip: tr('Ver el tutorial'),
-                            color: cs.onPrimary,
-                            icon: const Icono(Icons.tour_outlined),
-                            onPressed: () {
-                              Navigator.pop(context);
-                              ver();
-                            },
-                          )
-                        else
-                          TextButton.icon(
-                            style: TextButton.styleFrom(foregroundColor: cs.onPrimary),
-                            onPressed: () {
-                              Navigator.pop(context);
-                              ver();
-                            },
-                            icon: const Icono(Icons.tour_outlined, size: 18),
-                            label: Text(tr('Ver el tutorial')),
-                          ),
-                      IconButton(
-                        tooltip: tr('Cerrar (Esc)'),
-                        color: cs.onPrimary,
-                        icon: const Icono(Icons.close),
-                        onPressed: () => Navigator.pop(context),
+                      Text(
+                        tr('Creado por KnX & Claude (Anthropic)'),
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                       ),
                     ],
                   ),
                 ),
-              ),
-              Expanded(
-                child: unPanel
-                    ? (_verIndice ? indice : tema)
-                    : DosPaneles(
-                        ajustes: widget.ajustes,
-                        clave: 'ayuda_indice',
-                        tamano: estrecha ? 190 : 250,
-                        minimo: 150,
-                        minimoResto: 200,
-                        primero: indice,
-                        segundo: tema,
+                // Mención de las fuentes de datos (TMDb la pide en sus condiciones, con su logotipo).
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                  child: Row(
+                    children: [
+                      const LogoTmdb(alto: 12),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          tr('Datos de discos: MusicBrainz. Datos de películas: TMDb. {avisoTmdb}', {
+                            'avisoTmdb': avisoTmdb,
+                          }),
+                          maxLines: unPanel ? 4 : 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                        ),
                       ),
-              ),
-              const Divider(),
-              // Estrecha: la versión y el crédito uno debajo del otro, enteros.
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                child: Flex(
-                  direction: unPanel ? Axis.vertical : Axis.horizontal,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Flexible(
-                      fit: unPanel ? FlexFit.loose : FlexFit.tight,
-                      child: Text(
-                        _versionSegura(),
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                      ),
-                    ),
-                    Text(
-                      tr('Creado por KnX & Claude (Anthropic)'),
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              // Mención de las fuentes de datos (TMDb la pide en sus condiciones, con su logotipo).
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                child: Row(
-                  children: [
-                    const LogoTmdb(alto: 12),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        tr('Datos de discos: MusicBrainz. Datos de películas: TMDb. {avisoTmdb}', {
-                          'avisoTmdb': avisoTmdb,
-                        }),
-                        maxLines: unPanel ? 4 : 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

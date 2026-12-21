@@ -542,3 +542,9 @@ pantalla completa, Consulta rápida compacta; filas de 40 px; barra de desplazam
 no arrastrable: hay listas que comparten controlador); separadores con asa ↕↔ grande (`_AsaTactil`); visita guiada táctil
 de 8 pasos (sin unidades conectadas ni Añadir unidad; zonas en la barra de abajo; prueba en test/tutorial_test.dart);
 «Aún no en Android» al añadir unidades (falta el paso del almacenamiento).
+Grabación de la APK 5 en el A55 (21/12/2026, vertical y horizontal): todo fluido. Arreglado para la APK 6 (sin compilar):
+Informes en vertical con la lista de tipos plegable («Tipo de informe: …»; antes partía las palabras), Préstamos con
+título y botones en dos líneas y Ubicaciones con la lista arriba y sus unidades debajo, Ayuda a pantalla completa con
+SafeArea (el pie quedaba bajo la barra de navegación), pestaña «Abiertos» de Inicio con el origen y no /data/user/0/…,
+textos «Toca…» en vez de «Doble clic…» en Buscar y Duplicados (prueba test/movil_vertical_test.dart). Pendiente de
+mirar: botones de formato de Informes muy pequeños para el dedo.

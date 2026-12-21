@@ -467,6 +467,7 @@ class _VistaInformesState extends State<VistaInformes> {
     return DosPaneles(
       ajustes: e.ajustes,
       clave: 'informes_tipos',
+      plegableEnMovil: '${tr('Tipo de informe')}: ${_tipos.firstWhere((t) => t.clave == _tipo).titulo}',
       tamano: 330,
       minimo: 220,
       minimoResto: 300,

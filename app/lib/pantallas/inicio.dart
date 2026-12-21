@@ -355,7 +355,7 @@ class Inicio extends StatelessWidget {
                 })
               : ses.rapida
               ? tr('No se guarda: al cerrarla no queda nada')
-              : '${ses.catalogo!.cambiosSinGuardar ? tr('Cambios sin guardar · ') : ''}${ses.catalogo!.ruta}',
+              : '${ses.catalogo!.cambiosSinGuardar ? tr('Cambios sin guardar · ') : ''}${carpetaVisible(ses.catalogo!.ruta)}',
           overflow: TextOverflow.ellipsis,
         ),
         onTap: () => _continuar(ses),

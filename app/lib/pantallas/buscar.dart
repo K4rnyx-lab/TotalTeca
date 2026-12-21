@@ -12,6 +12,7 @@ import '../nucleo/modelos.dart';
 import '../util/ayuda_raton.dart';
 import '../util/busquedas_guardadas.dart';
 import '../util/formato.dart';
+import '../util/tactil.dart';
 import 'acciones.dart';
 import 'adaptable.dart';
 import 'ayuda.dart';
@@ -902,7 +903,13 @@ class _VistaBuscarState extends State<VistaBuscar> {
   Widget _resultados(BuildContext context) {
     final r = e.resultados;
     if (r == null) {
-      return Center(child: Text(tr('Los resultados aparecerán aquí. Doble clic en uno para verlo en el catálogo.')));
+      return Center(
+        child: Text(
+          esTactil(context)
+              ? tr('Los resultados aparecerán aquí. Toca uno para verlo en el catálogo.')
+              : tr('Los resultados aparecerán aquí. Doble clic en uno para verlo en el catálogo.'),
+        ),
+      );
     }
     if (r.isEmpty) return Center(child: Text(tr('No se ha encontrado nada.')));
     if (!identical(_vistaDe, r)) {

@@ -211,7 +211,10 @@ Future<void> verFichaMovil(BuildContext context, EstadoApp estado) => showModalB
   showDragHandle: true,
   builder: (context) => SizedBox(
     height: MediaQuery.sizeOf(context).height * 0.6,
-    child: ListenableBuilder(listenable: estado, builder: (context, _) => FichaRapida(estado: estado)),
+    child: ListenableBuilder(
+      listenable: estado,
+      builder: (context, _) => FichaRapida(estado: estado),
+    ),
   ),
 );
 

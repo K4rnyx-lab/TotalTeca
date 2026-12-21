@@ -41,8 +41,9 @@ void escribirColeccion(String ruta, List<String> catalogos) {
       },
   ];
   File(ruta).writeAsStringSync(
-    const JsonEncoder.withIndent('  ')
-        .convert({'programa': tr('TotalTeca 2026'), 'tipo': 'coleccion', 'version': 1, 'catalogos': lista}),
+    const JsonEncoder.withIndent(
+      '  ',
+    ).convert({'programa': tr('TotalTeca 2026'), 'tipo': 'coleccion', 'version': 1, 'catalogos': lista}),
   );
 }
 

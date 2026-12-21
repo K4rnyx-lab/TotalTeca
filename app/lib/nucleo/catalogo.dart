@@ -275,13 +275,14 @@ class Catalogo {
     final trabajo = p.join(dir.path, '$prefijoRapida${DateTime.now().microsecondsSinceEpoch}$extTrabajo');
     final comprimido = esCatalogoComprimido(ruta);
     final addr = await _prepararConProgreso(ruta, trabajo, progreso);
-    final c = Catalogo._(
-        Pointer.fromAddress(addr),
-        ruta: p.join(dir.path, '${nombre ?? p.basenameWithoutExtension(ruta)}$extCatalogo'),
-        rutaTrabajo: trabajo,
-      )
-      ..esTemporal = true
-      ..consultaDe = ruta;
+    final c =
+        Catalogo._(
+            Pointer.fromAddress(addr),
+            ruta: p.join(dir.path, '${nombre ?? p.basenameWithoutExtension(ruta)}$extCatalogo'),
+            rutaTrabajo: trabajo,
+          )
+          ..esTemporal = true
+          ..consultaDe = ruta;
     if (comprimido) c._rehacerIndice();
     return c;
   }
@@ -492,7 +493,6 @@ class Catalogo {
     // Si el índice aún se está rehaciendo, la copia sigue abierta allí (Windows no deja borrarla): otra vez al terminar.
     if (!_indiceListo) _indice?.whenComplete(borrar).catchError((_) {});
   }
-
 
   // --- consultas rápidas ---------------------------------------------------
 
@@ -1350,11 +1350,9 @@ class Catalogo {
     try {
       final base = '${p.basenameWithoutExtension(destino)} (';
       final copias =
-          Directory(carpetaCopias(destino))
-              .listSync()
-              .whereType<File>()
-              .where((f) => p.basename(f.path).startsWith(base))
-              .toList()
+          Directory(
+              carpetaCopias(destino),
+            ).listSync().whereType<File>().where((f) => p.basename(f.path).startsWith(base)).toList()
             ..sort((a, b) => p.basename(b.path).compareTo(p.basename(a.path)));
       for (final f in copias.skip(copiasDeSeguridad)) {
         f.deleteSync();
