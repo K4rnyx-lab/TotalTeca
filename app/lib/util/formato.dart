@@ -1,5 +1,9 @@
 // TotalTeca 2026 – números, tamaños y fechas legibles, según el idioma: en castellano «1.234,5» y
 // «31/12/2026 18:05»; en inglés (Estados Unidos) «1,234.5» y «12/31/2026 6:05 PM».
+import 'dart:io' show File, Platform;
+
+import 'package:path/path.dart' as p;
+
 import '../idioma/idioma.dart';
 
 /// Número con [dec] decimales y la coma o el punto del idioma: 2,5 / 2.5.
@@ -141,4 +145,48 @@ int compararNombres(String a, String b) {
   if (i < x.length) return 1;
   if (j < y.length) return -1;
   return a.compareTo(b);
+}
+
+/// La ruta de un archivo tal como se enseña. En Android, los archivos abiertos con el selector del sistema son
+/// copias en la carpeta privada del programa (files/abiertos/…; antes cache/abiertos/…), que no dicen nada al
+/// usuario: se enseña solo su nombre (al guardar, van a su sitio original).
+String rutaVisible(String ruta) {
+  if (Platform.isAndroid && ruta.contains('/abiertos/')) return p.basename(ruta);
+  return ruta;
+}
+
+/// La carpeta de un archivo tal como se enseña. En Android, para las copias de [rutaVisible], de dónde vino el
+/// original (lo que dice el «.uri» que deja el selector junto a la copia): «Google Drive», «Dropbox»…
+String carpetaVisible(String ruta) {
+  if (!(Platform.isAndroid && ruta.contains('/abiertos/'))) return p.dirname(ruta);
+  try {
+    final uri = File(p.join(p.dirname(ruta), '.uri')).readAsStringSync();
+    return nombreDeOrigen(uri);
+  } catch (_) {
+    return tr('En este aparato');
+  }
+}
+
+/// Nombre del sitio de un documento de Android (content://autoridad/…).
+String nombreDeOrigen(String uri) {
+  final autoridad = Uri.tryParse(uri)?.authority ?? '';
+  final ruta = Uri.decodeComponent(Uri.tryParse(uri)?.path ?? '');
+  if (autoridad.contains('google.android.apps.docs')) return 'Google Drive';
+  if (autoridad.contains('skydrive') || autoridad.contains('onedrive')) return 'OneDrive';
+  if (autoridad.contains('dropbox')) return 'Dropbox';
+  if (autoridad.contains('mega')) return 'MEGA';
+  if (autoridad.contains('box.android')) return 'Box';
+  if (autoridad.contains('pcloud')) return 'pCloud';
+  if (autoridad.contains('nextcloud') || autoridad.contains('owncloud')) return 'Nextcloud';
+  if (autoridad.contains('downloads')) return tr('Descargas');
+  if (autoridad == 'com.android.externalstorage.documents') {
+    // …/document/primary:Download/Telegram/x.tteca o …/document/1234-ABCD:Carpeta/x.tteca (microSD).
+    final doc = ruta.split('/document/').last;
+    final i = doc.indexOf(':');
+    if (i < 0) return tr('En este aparato');
+    final carpeta = p.dirname(doc.substring(i + 1));
+    final donde = doc.startsWith('primary') ? tr('Memoria interna') : tr('Tarjeta o disco externo');
+    return carpeta == '.' ? donde : '$donde › $carpeta';
+  }
+  return autoridad.isEmpty ? tr('En este aparato') : autoridad;
 }

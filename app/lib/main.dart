@@ -11,7 +11,9 @@ import 'idioma/idioma.dart';
 import 'nucleo/catalogo.dart';
 import 'pantallas/logo.dart';
 import 'pantallas/ventana.dart';
+import 'nucleo/ffi.dart' show ErrorNucleo;
 import 'pantallas/emoji.dart';
+import 'util/elegir_archivo.dart';
 
 void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,6 +23,23 @@ void main(List<String> args) {
   final ajustes = Ajustes.cargar();
   idiomaActual = ajustes.idioma;
   Catalogo.idioma = ajustes.idioma;
+  if (Platform.isAndroid) {
+    // Guardar = también en su original (memoria, microSD o nube: Drive, OneDrive, Dropbox…).
+    Catalogo.despuesDeEscribir = (ruta) async {
+      try {
+        await devolverAlOriginal(ruta);
+      } on PlatformException catch (e) {
+        throw ErrorNucleo(
+          tr(
+            'Se guardó en el aparato, pero no se pudo escribir en su sitio original ({motivo}). '
+            'Prueba «Guardar como…» y elige otro sitio.',
+            {'motivo': e.message ?? e.code},
+          ),
+        );
+      }
+    };
+    limpiarCopiasLocales(ajustes);
+  }
   final estado = EstadoApp(ajustes);
   runApp(TotalTecaApp(estado: estado, abrirAlEmpezar: args.isNotEmpty ? args.first : null));
 }
@@ -77,7 +96,7 @@ class TotalTecaApp extends StatelessWidget {
       builder: (context, child) {
         Widget c = EstiloIconos(colores: estado.ajustes.iconosColores, child: child!);
         if (Platform.isAndroid) {
-          aplicarPantallaCompleta(estado.ajustes.pantallaCompleta);
+          aplicarBarrasSistema(estado.ajustes.barrasSistema);
           // Nada debajo de las barras del sistema ni de la cámara de la pantalla (con pantalla completa, solo la
           // cámara: las barras escondidas no ocupan sitio y, al deslizar, salen un momento por encima).
           c = SafeArea(child: c);
@@ -92,11 +111,37 @@ class TotalTecaApp extends StatelessWidget {
   );
 }
 
-bool? _pantallaCompletaPuesta;
+int? _barrasPuestas;
 
-/// Android: esconde las barras del sistema (salen un momento al deslizar desde el borde) o las deja a la vista.
-void aplicarPantallaCompleta(bool completa) {
-  if (_pantallaCompletaPuesta == completa) return;
-  _pantallaCompletaPuesta = completa;
-  SystemChrome.setEnabledSystemUIMode(completa ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
+/// Android: esconde las barras del sistema (salen un momento al deslizar desde el borde), deja solo la de
+/// navegación o las dos a la vista ([Ajustes.barrasSistema]). Las que se ven no tapan nada: el SafeArea del
+/// programa le deja su sitio.
+void aplicarBarrasSistema(int modo) {
+  if (_barrasPuestas == modo) return;
+  _barrasPuestas = modo;
+  switch (modo) {
+    case 1:
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: [SystemUiOverlay.bottom]);
+    case 2:
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    default:
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  }
+}
+
+/// Android: borra las copias locales de archivos abiertos (files/abiertos y, de la APK 4, cache/abiertos) que
+/// ya no están entre los recientes ni los abiertos. Las de hoy se dejan.
+void limpiarCopiasLocales(Ajustes ajustes) {
+  final usadas = [...ajustes.recientes, ...ajustes.abiertos, ...ajustes.coleccionesRecientes];
+  final ayer = DateTime.now().subtract(const Duration(days: 1));
+  final app = Directory.systemTemp.parent.path;
+  for (final base in ['$app/files/abiertos', '${Directory.systemTemp.path}/abiertos']) {
+    try {
+      for (final d in Directory(base).listSync().whereType<Directory>()) {
+        if (usadas.any((r) => r.startsWith('${d.path}/'))) continue;
+        if (d.statSync().modified.isAfter(ayer)) continue;
+        d.deleteSync(recursive: true);
+      }
+    } catch (_) {}
+  }
 }

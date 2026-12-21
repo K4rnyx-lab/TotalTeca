@@ -816,6 +816,8 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     return DosPaneles(
       ajustes: e.ajustes,
       clave: 'duplicados_opciones',
+      plegableEnMovil: tr('Opciones'),
+      abiertoEnMovil: b.resultado == null,
       tamano: 330,
       minimo: 220,
       minimoResto: 300,

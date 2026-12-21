@@ -195,6 +195,9 @@ Catalog::Catalog(const std::string& path) {
         throw std::runtime_error(tr("No se pudo abrir el catálogo: ") + err);
     }
     // Orden natural por nombre (ORDER BY ... COLLATE TTNATURAL): «2» antes que «10».
+    // Si otra conexión escribe a la vez (el índice de búsqueda que se rehace en otro hilo al abrir), se
+    // espera a que termine en vez de fallar.
+    sqlite3_busy_timeout(db_, 10 * 60 * 1000);
     register_natural_collation(db_);
     // tt_fold(nombre): para los filtros de archivos como en Windows (*.mp3), sin mayúsculas ni tildes.
     register_fold_function(db_);

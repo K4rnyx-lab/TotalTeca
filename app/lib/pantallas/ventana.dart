@@ -197,9 +197,34 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     return false;
   }
 
+  /// Móvil, en el catálogo (un panel cada vez): Atrás sube de carpeta en el contenido y, arriba del todo, vuelve
+  /// al árbol; desde «Unidades», también al árbol. Las marcas y «Seleccionar» van antes (como Esc).
+  bool _atrasMovil() {
+    if (formaPantalla(context) != Forma.movil) return false;
+    if (estado.enInicio || estado.modulo != Modulo.catalogo || estado.catalogo == null) return false;
+    if (estado.hayMarcas || estado.modoSeleccion) return false;
+    final panel = estado.panelMovil;
+    switch (panel.value) {
+      case PanelMovil.arbol:
+        return false;
+      case PanelMovil.unidades:
+        panel.value = PanelMovil.arbol;
+        return true;
+      case PanelMovil.contenido:
+        final s = estado.seleccion;
+        if (s is NodoCarpeta || (s is NodoUnidad && estado.ubicacion?.carpeta != null)) {
+          subirNivel(estado);
+        } else {
+          panel.value = PanelMovil.arbol;
+        }
+        return true;
+    }
+  }
+
   /// Botón Atrás de Android (pedido por el usuario el 20/12/2026): lo mismo que Esc; cuando Esc ya no hace nada,
   /// vuelve a Inicio y, en Inicio, con dos pulsaciones seguidas sale del programa preguntando por los catálogos con cambios sin guardar.
   Future<void> _atras() async {
+    if (_atrasMovil()) return;
     if (_hacerEsc()) return;
     if (!estado.enInicio && estado.catalogo != null) {
       estado.verInicio();
@@ -1154,8 +1179,8 @@ void alElegirOpcion(BuildContext context, EstadoApp estado, Object v) {
     estado.ajustes.guardar();
     estado.avisar();
   }
-  if (v == 'pantalla_completa') {
-    estado.ajustes.pantallaCompleta = !estado.ajustes.pantallaCompleta;
+  if (v is String && v.startsWith('barras:')) {
+    estado.ajustes.barrasSistema = int.parse(v.substring(7));
     estado.ajustes.guardar();
     estado.avisar();
   }
@@ -1211,12 +1236,15 @@ List<PopupMenuEntry<Object>> opcionesDelTema(EstadoApp estado) => [
     checked: estado.ajustes.casillasRaton,
     child: Text(tr('Casillas al pasar el ratón por la lista')),
   ),
-  if (Platform.isAndroid)
-    CheckedPopupMenuItem(
-      value: 'pantalla_completa',
-      checked: estado.ajustes.pantallaCompleta,
-      child: Text(tr('Pantalla completa (desliza desde el borde para ver las barras)')),
-    ),
+  if (Platform.isAndroid) ...[
+    PopupMenuItem(enabled: false, height: 28, child: Text(tr('Barras del sistema:'))),
+    for (final (n, t) in [
+      (0, tr('Pantalla completa (desliza desde el borde para ver las barras)')),
+      (1, tr('Solo la barra de navegación a la vista')),
+      (2, tr('Barra de estado y de navegación a la vista')),
+    ])
+      CheckedPopupMenuItem(value: 'barras:$n', checked: estado.ajustes.barrasSistema == n, child: Text(t)),
+  ],
   const PopupMenuDivider(height: 7),
   CheckedPopupMenuItem(
     value: 'avisar',

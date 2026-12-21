@@ -117,7 +117,7 @@ Future<void> guardarColeccion(BuildContext context, EstadoApp estado) async {
     estado.avisar();
   }
   final primero = estado.ajustes.coleccionesRecientes.isEmpty ? null : estado.ajustes.coleccionesRecientes.first;
-  final r = await getSaveLocation(
+  final r = await dondeGuardar(
     acceptedTypeGroups: _tiposColeccion,
     initialDirectory: primero == null ? p.dirname(sesiones.first.catalogo!.ruta) : p.dirname(primero),
     suggestedName: tr('Mi colección{extColeccion}', {'extColeccion': extColeccion}),
@@ -141,6 +141,7 @@ Future<void> guardarColeccion(BuildContext context, EstadoApp estado) async {
   }
   try {
     escribirColeccion(destino, [for (final s in sesiones) s.catalogo!.ruta]);
+    await devolverAlOriginal(destino);
   } catch (e) {
     if (context.mounted) await mostrarError(context, tr('No se ha podido guardar la colección: {e}', {'e': e}));
     return;

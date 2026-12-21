@@ -52,6 +52,7 @@ class _VistaCatalogoState extends State<VistaCatalogo> {
 
   @override
   Widget build(BuildContext context) {
+    if (formaPantalla(context) == Forma.movil) return _VistaMovil(estado: widget.estado);
     return LayoutBuilder(
       builder: (context, caja) {
         // Con poco alto (ventana pequeña o muchos avisos), el panel de unidades y la ficha
@@ -121,6 +122,98 @@ class _VistaCatalogoState extends State<VistaCatalogo> {
     );
   }
 }
+
+/// El catálogo en el móvil: un panel cada vez (árbol, contenido o unidades conectadas), elegido con las pestañas
+/// de arriba. Tocar una fila del árbol pasa al contenido; Atrás sube de carpeta y, arriba del todo, vuelve al
+/// árbol. La ficha rápida sale desde abajo con «Ficha».
+class _VistaMovil extends StatelessWidget {
+  const _VistaMovil({required this.estado});
+  final EstadoApp estado;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<PanelMovil>(
+      valueListenable: estado.panelMovil,
+      builder: (context, panel, _) {
+        final n = estado.conectadas.lista.length;
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+              child: SegmentedButton<PanelMovil>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                    value: PanelMovil.arbol,
+                    icon: const Icono(Icons.account_tree_outlined, size: 18),
+                    label: Text(tr('Árbol')),
+                  ),
+                  ButtonSegment(
+                    value: PanelMovil.contenido,
+                    icon: const Icono(Icons.list_alt, size: 18),
+                    label: Text(tr('Contenido')),
+                  ),
+                  ButtonSegment(
+                    value: PanelMovil.unidades,
+                    icon: const Icono(Icons.usb, size: 18),
+                    label: Text(n == 0 ? tr('Unidades') : '${tr('Unidades')} ($n)'),
+                  ),
+                ],
+                selected: {panel},
+                onSelectionChanged: (v) => estado.panelMovil.value = v.first,
+              ),
+            ),
+            Expanded(
+              child: switch (panel) {
+                PanelMovil.arbol => Column(
+                  children: [
+                    _BarraArbol(estado: estado),
+                    Expanded(child: zonaVisita('arbol', ArbolCatalogo(estado: estado))),
+                  ],
+                ),
+                PanelMovil.contenido => zonaVisita(
+                  'lista',
+                  Column(
+                    children: [
+                      _Cabecera(estado: estado),
+                      const Divider(),
+                      Expanded(child: ListaContenido(estado: estado)),
+                      const Divider(),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          icon: const Icono(Icons.info_outline, size: 18),
+                          label: Text(tr('Ficha')),
+                          onPressed: () => verFichaMovil(context, estado),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                PanelMovil.unidades => LayoutBuilder(
+                  builder: (context, caja) => SingleChildScrollView(
+                    child: PanelUnidades(estado: estado, altoMaximo: math.max(120.0, caja.maxHeight - 60)),
+                  ),
+                ),
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// La ficha rápida de lo elegido, desde abajo (móvil).
+Future<void> verFichaMovil(BuildContext context, EstadoApp estado) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (context) => SizedBox(
+    height: MediaQuery.sizeOf(context).height * 0.6,
+    child: ListenableBuilder(listenable: estado, builder: (context, _) => FichaRapida(estado: estado)),
+  ),
+);
 
 /// Encima del árbol: cómo se ordenan grupos y unidades.
 class _BarraArbol extends StatelessWidget {
@@ -398,7 +491,9 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     if (nombre != null) aplicarNombreNodo(context, e, n, nombre);
   }
 
-  static const _alto = 28.0;
+  /// Alto de cada fila: más alto con el dedo (Android), para acertar sin esfuerzo.
+  double get _alto => _tactil ? 40.0 : 28.0;
+  bool _tactil = false;
   final _scroll = ScrollController();
   final _scrollLados = ScrollController();
   final _foco = FocusNode(debugLabel: 'árbol');
@@ -786,7 +881,10 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
   }
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (context, caja) => _arbol(context, caja.maxWidth));
+  Widget build(BuildContext context) {
+    _tactil = esTactil(context);
+    return LayoutBuilder(builder: (context, caja) => _arbol(context, caja.maxWidth));
+  }
 
   Widget _arbol(BuildContext context, double anchoPanel) {
     final cs = Theme.of(context).colorScheme;
@@ -898,13 +996,18 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                           final yaElegido = elegido;
                           _foco.requestFocus();
                           _elegir(f);
+                          // En el móvil (un panel cada vez), tocar una fila del árbol enseña su contenido.
+                          if (formaPantalla(context) == Forma.movil) e.panelMovil.value = PanelMovil.contenido;
                           // Con el dedo no: tocar dos veces es lo normal y cambiaría el nombre sin querer.
                           if (yaElegido && !esTactil(context)) _editar(f);
                         },
                         // Siempre con doble clic, para que el clic no se confunda con el primero de un doble clic.
-                        onDoubleTap: () {
-                          if (f.tieneHijos) e.alternar(f.ruta, f.sesion);
-                        },
+                        // Con el dedo no hay doble toque (el toque responde al momento; se pliega con la flecha).
+                        onDoubleTap: _tactil
+                            ? null
+                            : () {
+                                if (f.tieneHijos) e.alternar(f.ruta, f.sesion);
+                              },
                         onSecondaryTapDown: (d) {
                           _foco.requestFocus();
                           _elegir(f);
@@ -1449,7 +1552,9 @@ class _ListaContenidoState extends State<ListaContenido> {
     if (nombre != null) aplicarNombreEntrada(context, e, x, nombre);
   }
 
-  static const _alto = 26.0;
+  /// Alto de cada fila: más alto con el dedo (Android), para acertar sin esfuerzo.
+  double get _alto => _tactil ? 40.0 : 26.0;
+  bool _tactil = false;
 
   /// Columna por la que se ordena la lista de un grupo (id de [columnasUnidadesDisponibles]).
   String _orden = 'nombre';
@@ -1846,6 +1951,7 @@ class _ListaContenidoState extends State<ListaContenido> {
 
   @override
   Widget build(BuildContext context) {
+    _tactil = esTactil(context);
     // Esc varias veces: nada elegido en el árbol, la lista en blanco.
     if (e.sinSeleccion) return const SizedBox.expand();
     final ubic = e.ubicacion;
@@ -1978,13 +2084,15 @@ class _ListaContenidoState extends State<ListaContenido> {
                                 )) {
                                   return;
                                 }
+                                // Con el dedo, tocar una carpeta entra en ella (como en los móviles).
+                                if (_tactil && x.esCarpeta && !e.modoSeleccion) return _abrir(x);
                                 // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
                                 final yaElegida = i == iMarcada;
                                 _foco.requestFocus();
                                 e.marcar(x);
-                                if (yaElegida && !esTactil(context)) setState(() => _editando = x.id);
+                                if (yaElegida && !_tactil) setState(() => _editando = x.id);
                               },
-                              onDoubleTap: () => _abrir(x),
+                              onDoubleTap: _tactil ? null : () => _abrir(x),
                               onSecondaryTapDown: (d) {
                                 _foco.requestFocus();
                                 _derechoSobre(claves[i]);
@@ -2138,9 +2246,11 @@ class _ListaContenidoState extends State<ListaContenido> {
                           )) {
                             return;
                           }
+                          // Con el dedo, tocar un grupo o una unidad entra (como en los móviles).
+                          if (_tactil && !e.modoSeleccion) return _entrar(u);
                           setState(() => _unidadMarcada = u.nodo.clave);
                         },
-                        onDoubleTap: () => _entrar(u),
+                        onDoubleTap: _tactil ? null : () => _entrar(u),
                         onSecondaryTapDown: (d) {
                           _derechoSobre(claves[i]);
                           setState(() => _unidadMarcada = u.nodo.clave);
@@ -2450,7 +2560,8 @@ class _Fila extends StatefulWidget {
   /// Color del texto de toda la fila (el del tipo de archivo); null = el normal.
   final Color? color;
   final String semantica;
-  final VoidCallback onTap, onDoubleTap;
+  final VoidCallback onTap;
+  final VoidCallback? onDoubleTap;
   final List<Widget> celdas;
   final List<_Col> columnas;
 
@@ -2539,7 +2650,7 @@ String ayudaNodo(SesionCatalogo e, Nodo n) {
       } catch (_) {}
       return [
         tr('Catálogo: {x}', {'x': c?.nombre ?? ''}),
-        c?.ruta ?? '',
+        rutaVisible(c?.ruta ?? ''),
         '${cuenta(e.gruposHijos(null).length, 'grupo', 'grupos')} · ${cuenta(e.unidades.length, 'unidad', 'unidades')}',
         '${carpetas(e.unidades)} · ${archivos(e.unidades)} · ${tam(e.unidades)}',
         if (enDisco.isNotEmpty) tr('Ocupa en disco: {enDisco}', {'enDisco': enDisco}),
@@ -3093,7 +3204,7 @@ class FichaRapida extends StatelessWidget {
       default:
         final s = estado.estadisticas;
         return [
-          (tr('Catálogo'), c.ruta),
+          (tr('Catálogo'), rutaVisible(c.ruta)),
           (tr('Grupos'), miles(s.grupos)),
           (tr('Unidades'), miles(s.unidades)),
           (tr('Carpetas'), miles(s.carpetas)),

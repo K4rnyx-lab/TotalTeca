@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter/services.dart';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
+import '../util/tactil.dart';
 
 import '../ayuda/texto_ayuda.dart';
 import '../estado.dart';
@@ -84,6 +85,9 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
   final _scroll = ScrollController();
   List<ResultadoAyuda>? _resultados;
 
+  /// Móvil en vertical: un panel cada vez, el índice o el tema (a pantalla completa).
+  late bool _verIndice = widget.inicial == null;
+
   TemaAyuda? _porId(String? id) => widget.temas.where((t) => t.id == id).firstOrNull;
 
   @override
@@ -94,8 +98,12 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
   }
 
   void _ir(TemaAyuda t, {bool guardar = true}) {
-    if (identical(t, _tema)) return;
+    if (identical(t, _tema)) {
+      if (_verIndice) setState(() => _verIndice = false);
+      return;
+    }
     setState(() {
+      _verIndice = false;
       if (guardar) _historial.add(_tema);
       _tema = t;
     });
@@ -111,8 +119,11 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
   Widget build(BuildContext context) {
     final tam = MediaQuery.sizeOf(context);
     final cs = Theme.of(context).colorScheme;
-    final ancho = (tam.width - 48).clamp(320.0, 1100.0);
-    final alto = (tam.height - 48).clamp(300.0, 900.0);
+    // Móvil: a pantalla completa; en vertical, el índice y el tema por separado.
+    final movil = formaPantalla(context) == Forma.movil;
+    final unPanel = movil && tam.width < 600;
+    final ancho = movil ? tam.width : (tam.width - 48).clamp(320.0, 1100.0);
+    final alto = movil ? tam.height : (tam.height - 48).clamp(300.0, 900.0);
     final estrecha = ancho < 700;
     final indice = SizedBox(
       child: Column(
@@ -174,126 +185,159 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
         ],
       ),
     );
-    return Dialog(
-      insetPadding: const EdgeInsets.all(24),
-      clipBehavior: Clip.antiAlias,
-      child: SizedBox(
-        width: ancho,
-        height: alto,
-        child: Column(
-          children: [
-            Material(
-              color: cs.primary,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
-                child: Row(
+    final tema = Scrollbar(
+      controller: _scroll,
+      thumbVisibility: true,
+      child: SingleChildScrollView(
+        controller: _scroll,
+        padding: EdgeInsets.fromLTRB(unPanel ? 16 : 24, 16, unPanel ? 16 : 24, 32),
+        // Todo el texto del tema se puede seleccionar arrastrando y copiar (Ctrl+C);
+        // Ctrl+A selecciona el tema entero. Los enlaces siguen funcionando con un clic.
+        child: SelectionArea(
+          // Otro tema empieza sin nada seleccionado (antes se quedaba la selección del anterior).
+          key: ValueKey(_tema.id),
+          // Al copiar, cada párrafo en su línea (y las celdas de una tabla, con tabuladores).
+          child: TextoSeparado(
+            child: ContenidoAyuda(tema: _tema, irA: _irA),
+          ),
+        ),
+      ),
+    );
+    // En el móvil, Atrás desde un tema vuelve al tema anterior y luego al índice.
+    final atrasDentro = unPanel && !_verIndice;
+    void atras() =>
+        _historial.isNotEmpty ? _ir(_historial.removeLast(), guardar: false) : setState(() => _verIndice = true);
+    return PopScope(
+      canPop: !atrasDentro,
+      onPopInvokedWithResult: (hecho, _) {
+        if (!hecho && atrasDentro) atras();
+      },
+      child: Dialog(
+        insetPadding: movil ? EdgeInsets.zero : const EdgeInsets.all(24),
+        shape: movil ? const RoundedRectangleBorder() : null,
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(
+          width: ancho,
+          height: alto,
+          child: Column(
+            children: [
+              Material(
+                color: cs.primary,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: tr('Atrás'),
+                        color: cs.onPrimary,
+                        disabledColor: cs.onPrimary.withValues(alpha: 0.35),
+                        icon: const Icono(Icons.arrow_back),
+                        onPressed: atrasDentro
+                            ? atras
+                            : _historial.isEmpty
+                            ? null
+                            : () => _ir(_historial.removeLast(), guardar: false),
+                      ),
+                      const SizedBox(width: 4),
+                      Icono(Icons.help_outline, color: cs.onPrimary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          tr('Ayuda de {nombrePrograma}', {'nombrePrograma': nombrePrograma}),
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: cs.onPrimary, fontSize: 16, fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                      if (widget.verTutorial case final ver?)
+                        if (unPanel)
+                          IconButton(
+                            tooltip: tr('Ver el tutorial'),
+                            color: cs.onPrimary,
+                            icon: const Icono(Icons.tour_outlined),
+                            onPressed: () {
+                              Navigator.pop(context);
+                              ver();
+                            },
+                          )
+                        else
+                          TextButton.icon(
+                            style: TextButton.styleFrom(foregroundColor: cs.onPrimary),
+                            onPressed: () {
+                              Navigator.pop(context);
+                              ver();
+                            },
+                            icon: const Icono(Icons.tour_outlined, size: 18),
+                            label: Text(tr('Ver el tutorial')),
+                          ),
+                      IconButton(
+                        tooltip: tr('Cerrar (Esc)'),
+                        color: cs.onPrimary,
+                        icon: const Icono(Icons.close),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Expanded(
+                child: unPanel
+                    ? (_verIndice ? indice : tema)
+                    : DosPaneles(
+                        ajustes: widget.ajustes,
+                        clave: 'ayuda_indice',
+                        tamano: estrecha ? 190 : 250,
+                        minimo: 150,
+                        minimoResto: 200,
+                        primero: indice,
+                        segundo: tema,
+                      ),
+              ),
+              const Divider(),
+              // Estrecha: la versión y el crédito uno debajo del otro, enteros.
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                child: Flex(
+                  direction: unPanel ? Axis.vertical : Axis.horizontal,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    IconButton(
-                      tooltip: tr('Atrás'),
-                      color: cs.onPrimary,
-                      disabledColor: cs.onPrimary.withValues(alpha: 0.35),
-                      icon: const Icono(Icons.arrow_back),
-                      onPressed: _historial.isEmpty ? null : () => _ir(_historial.removeLast(), guardar: false),
-                    ),
-                    const SizedBox(width: 4),
-                    Icono(Icons.help_outline, color: cs.onPrimary),
-                    const SizedBox(width: 8),
-                    Expanded(
+                    Flexible(
+                      fit: unPanel ? FlexFit.loose : FlexFit.tight,
                       child: Text(
-                        tr('Ayuda de {nombrePrograma}', {'nombrePrograma': nombrePrograma}),
+                        _versionSegura(),
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: cs.onPrimary, fontSize: 16, fontWeight: FontWeight.w500),
+                        style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                       ),
                     ),
-                    if (widget.verTutorial case final ver?)
-                      TextButton.icon(
-                        style: TextButton.styleFrom(foregroundColor: cs.onPrimary),
-                        onPressed: () {
-                          Navigator.pop(context);
-                          ver();
-                        },
-                        icon: const Icono(Icons.tour_outlined, size: 18),
-                        label: Text(tr('Ver el tutorial')),
-                      ),
-                    IconButton(
-                      tooltip: tr('Cerrar (Esc)'),
-                      color: cs.onPrimary,
-                      icon: const Icono(Icons.close),
-                      onPressed: () => Navigator.pop(context),
+                    Text(
+                      tr('Creado por KnX & Claude (Anthropic)'),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                     ),
                   ],
                 ),
               ),
-            ),
-            Expanded(
-              child: DosPaneles(
-                ajustes: widget.ajustes,
-                clave: 'ayuda_indice',
-                tamano: estrecha ? 190 : 250,
-                minimo: 150,
-                minimoResto: 200,
-                primero: indice,
-                segundo: Scrollbar(
-                  controller: _scroll,
-                  thumbVisibility: true,
-                  child: SingleChildScrollView(
-                    controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-                    // Todo el texto del tema se puede seleccionar arrastrando y copiar (Ctrl+C);
-                    // Ctrl+A selecciona el tema entero. Los enlaces siguen funcionando con un clic.
-                    child: SelectionArea(
-                      // Otro tema empieza sin nada seleccionado (antes se quedaba la selección del anterior).
-                      key: ValueKey(_tema.id),
-                      // Al copiar, cada párrafo en su línea (y las celdas de una tabla, con tabuladores).
-                      child: TextoSeparado(
-                        child: ContenidoAyuda(tema: _tema, irA: _irA),
+              // Mención de las fuentes de datos (TMDb la pide en sus condiciones, con su logotipo).
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                child: Row(
+                  children: [
+                    const LogoTmdb(alto: 12),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        tr('Datos de discos: MusicBrainz. Datos de películas: TMDb. {avisoTmdb}', {
+                          'avisoTmdb': avisoTmdb,
+                        }),
+                        maxLines: unPanel ? 4 : 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
-            ),
-            const Divider(),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _versionSegura(),
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                    ),
-                  ),
-                  Text(
-                    tr('Creado por KnX & Claude (Anthropic)'),
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-            // Mención de las fuentes de datos (TMDb la pide en sus condiciones, con su logotipo).
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-              child: Row(
-                children: [
-                  const LogoTmdb(alto: 12),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      tr('Datos de discos: MusicBrainz. Datos de películas: TMDb. {avisoTmdb}', {
-                        'avisoTmdb': avisoTmdb,
-                      }),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

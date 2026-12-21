@@ -48,7 +48,7 @@ String nombreLibre(String ruta) {
 /// «Guardar como» de Windows para otro nombre del .cba, con uno libre propuesto. null = cancelado. Si se elige
 /// uno que ya existe, Windows pregunta si se reemplaza.
 Future<String?> elegirOtroNombreCba(String ruta) async {
-  final r = await getSaveLocation(
+  final r = await dondeGuardar(
     initialDirectory: p.dirname(ruta),
     suggestedName: p.basename(nombreLibre(ruta)),
     acceptedTypeGroups: [
@@ -86,13 +86,26 @@ Future<void> exportarACdBank(BuildContext context, EstadoApp estado) async {
 
   final destinos = {for (final o in elegidos) o: p.join(eleccion.carpeta ?? p.dirname(o.ruta), nombreCdBank(o.ruta))};
   String destinoDe(_Origen o) => destinos[o]!;
+  // Android: el sitio de cada .cba se elige con el selector del sistema (memoria, microSD o nube).
+  if (Platform.isAndroid) {
+    for (final o in elegidos) {
+      final r = await dondeGuardar(
+        suggestedName: nombreCdBank(o.ruta),
+        acceptedTypeGroups: [
+          XTypeGroup(label: tr('Catálogos de CD Bank (*.cba)'), extensions: ['cba']),
+        ],
+      );
+      if (r == null || !context.mounted) return;
+      destinos[o] = r.path;
+    }
+  }
   // Reemplazar un archivo que ya existe es quitar algo: se pregunta siempre. También se puede guardar con otro
   // nombre (pedido por el usuario en la n265).
   final yaEstan = [
     for (final o in elegidos)
       if (File(destinoDe(o)).existsSync()) o,
   ];
-  if (yaEstan.isNotEmpty) {
+  if (yaEstan.isNotEmpty && !Platform.isAndroid) {
     final uno = yaEstan.length == 1;
     final r = await mostrarDialogo<String>(
       context: context,
@@ -161,6 +174,7 @@ Future<void> exportarACdBank(BuildContext context, EstadoApp estado) async {
       );
       if (File(destino).existsSync()) await enviarAPapelera(destino);
       File(tmp).renameSync(destino);
+      await devolverAlOriginal(destino);
       hechos.add((destino, r));
     } catch (e) {
       final msg = e is ErrorNucleo ? e.mensaje : '$e';
@@ -211,7 +225,10 @@ class _DialogoElegirState extends State<_DialogoElegir> {
   String? _carpeta;
 
   Future<void> _otro() async {
-    final fs = await abrirVariosArchivos(acceptedTypeGroups: [tipoComprimido, tipoTodos], confirmButtonText: tr('Elegir'));
+    final fs = await abrirVariosArchivos(
+      acceptedTypeGroups: [tipoComprimido, tipoTodos],
+      confirmButtonText: tr('Elegir'),
+    );
     if (!mounted) return;
     setState(() {
       for (final f in fs) {
@@ -300,25 +317,28 @@ class _DialogoElegirState extends State<_DialogoElegir> {
                   label: Text(tr('Elegir otro catálogo…')),
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(tr('Dónde guardarlos'), style: t.titleSmall),
-              RadioGroup<bool>(
-                groupValue: _carpeta == null,
-                onChanged: (v) {
-                  if (v == true) setState(() => _carpeta = null);
-                  if (v == false) _elegirCarpeta();
-                },
-                child: Column(
-                  children: [
-                    RadioListTile<bool>(dense: true, value: true, title: Text(tr('Cada uno junto a su catálogo'))),
-                    RadioListTile<bool>(
-                      dense: true,
-                      value: false,
-                      title: Text(_carpeta == null ? tr('En otra carpeta…') : tr('En {x}', {'x': _carpeta})),
-                    ),
-                  ],
+              // Android: el sitio de cada uno se elige después, con el selector del sistema.
+              if (!Platform.isAndroid) ...[
+                const SizedBox(height: 8),
+                Text(tr('Dónde guardarlos'), style: t.titleSmall),
+                RadioGroup<bool>(
+                  groupValue: _carpeta == null,
+                  onChanged: (v) {
+                    if (v == true) setState(() => _carpeta = null);
+                    if (v == false) _elegirCarpeta();
+                  },
+                  child: Column(
+                    children: [
+                      RadioListTile<bool>(dense: true, value: true, title: Text(tr('Cada uno junto a su catálogo'))),
+                      RadioListTile<bool>(
+                        dense: true,
+                        value: false,
+                        title: Text(_carpeta == null ? tr('En otra carpeta…') : tr('En {x}', {'x': _carpeta})),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.all(10),

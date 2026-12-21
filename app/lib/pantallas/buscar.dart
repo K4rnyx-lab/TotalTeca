@@ -516,6 +516,8 @@ class _VistaBuscarState extends State<VistaBuscar> {
     }
     final ubic = e.ubicacion;
     try {
+      // Recién abierto un catálogo, su índice de búsqueda se prepara aparte: se espera aquí, avisando.
+      if (c.preparandoBusqueda) await e.enTarea(tr('Preparando la búsqueda…'), c.esperarIndice);
       final r = await e.enTarea(
         tr('Buscando…'),
         () => c.buscar(
@@ -569,6 +571,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
     return DosPaneles(
       ajustes: e.ajustes,
       clave: 'buscar_filtros',
+      plegableEnMovil: tr('Opciones de búsqueda'),
       tamano: 330,
       minimo: 220,
       minimoResto: 300,

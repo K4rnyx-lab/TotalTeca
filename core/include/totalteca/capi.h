@@ -34,6 +34,11 @@ TT_API void tt_free(char* p);
 /* Abrir y cerrar. Abre .ttc directamente; un .ttcz se descomprime a work_path. */
 TT_API TTCatalog* tt_open(const char* path);
 TT_API TTCatalog* tt_open_compressed(const char* ttcz_path, const char* work_path);
+/* Como tt_open_compressed, pero con defer_index != 0 deja el índice de búsqueda vacío: hay que llamar
+   después a tt_rebuild_index_at(work_path) (en otro hilo; abre su propia conexión) antes de buscar. */
+TT_API TTCatalog* tt_open_compressed_ex(const char* ttcz_path, const char* work_path, int defer_index);
+/* Rehace el índice de búsqueda de la copia de trabajo work_path. 0 = bien; -1 = error (tt_last_error). */
+TT_API int tt_rebuild_index_at(const char* work_path);
 /* Progreso de la descompresión en curso (0–1000) o -1 si no hay ninguna; se puede llamar desde otro hilo. */
 TT_API int tt_open_progress(void);
 /* Progreso del guardado en curso (0–1000; de 0 a 500 es la copia compacta, que se puede medir por el

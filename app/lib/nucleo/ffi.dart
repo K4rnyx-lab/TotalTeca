@@ -209,6 +209,14 @@ class Nucleo {
       free = l.lookupFunction<FreeC, FreeD>('tt_free'),
       open = l.lookupFunction<OpenC, OpenC>('tt_open'),
       openCompressed = l.lookupFunction<OpenCompC, OpenCompC>('tt_open_compressed'),
+      openCompressedEx = l
+          .lookupFunction<
+            Pointer<TTCatalog> Function(Pointer<Utf8>, Pointer<Utf8>, Int32),
+            Pointer<TTCatalog> Function(Pointer<Utf8>, Pointer<Utf8>, int)
+          >('tt_open_compressed_ex'),
+      rebuildIndexAt = l.lookupFunction<Int32 Function(Pointer<Utf8>), int Function(Pointer<Utf8>)>(
+        'tt_rebuild_index_at',
+      ),
       openProgress = l.lookupFunction<Int32 Function(), int Function()>('tt_open_progress'),
       saveProgress = l.lookupFunction<Int32 Function(), int Function()>('tt_save_progress'),
       scanProgress = l.lookupFunction<Int64 Function(), int Function()>('tt_scan_progress'),
@@ -323,6 +331,8 @@ class Nucleo {
   final FreeD free;
   final Pointer<TTCatalog> Function(Pointer<Utf8>) open;
   final Pointer<TTCatalog> Function(Pointer<Utf8>, Pointer<Utf8>) openCompressed;
+  final Pointer<TTCatalog> Function(Pointer<Utf8>, Pointer<Utf8>, int) openCompressedEx;
+  final int Function(Pointer<Utf8>) rebuildIndexAt;
   final int Function() openProgress, scanProgress, saveProgress;
   final void Function() cancelScan;
   final void Function(int) setReadMedia;

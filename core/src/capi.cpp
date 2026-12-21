@@ -277,9 +277,13 @@ TTCatalog* tt_open(const char* path) {
 }
 
 TTCatalog* tt_open_compressed(const char* ttcz_path, const char* work_path) {
+    return tt_open_compressed_ex(ttcz_path, work_path, 0);
+}
+
+TTCatalog* tt_open_compressed_ex(const char* ttcz_path, const char* work_path, int defer_index) {
     try {
         g_error.clear();
-        totalteca::decompress_catalog(ttcz_path, work_path);
+        totalteca::decompress_catalog(ttcz_path, work_path, defer_index == 0);
     } catch (const std::exception& e) {
         g_error = e.what();
         return nullptr;
@@ -288,6 +292,17 @@ TTCatalog* tt_open_compressed(const char* ttcz_path, const char* work_path) {
 }
 
 void tt_close(TTCatalog* c) { delete c; }
+
+int tt_rebuild_index_at(const char* work_path) {
+    try {
+        g_error.clear();
+        totalteca::rebuild_search_index_at(work_path ? work_path : "");
+        return 0;
+    } catch (const std::exception& e) {
+        g_error = e.what();
+        return -1;
+    }
+}
 
 int tt_open_progress(void) { return totalteca::decompress_progress(); }
 int tt_save_progress(void) { return totalteca::save_progress(); }

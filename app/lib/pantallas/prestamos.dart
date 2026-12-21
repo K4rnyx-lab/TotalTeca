@@ -665,7 +665,7 @@ Future<void> exportarPrestamos(BuildContext context, EstadoApp e, String formato
   final c = e.catalogo;
   if (c == null) return;
   final ultima = e.ajustes.carpetaInformes;
-  final destino = await getSaveLocation(
+  final destino = await dondeGuardar(
     initialDirectory: ultima != null && Directory(ultima).existsSync() ? ultima : carpetaDocumentos(),
     suggestedName: '${tr('Préstamos y ubicaciones de {x}', {'x': c.nombre})}.$formato'.replaceAll(
       RegExp(r'[\\/:*?"<>|]'),
@@ -682,6 +682,7 @@ Future<void> exportarPrestamos(BuildContext context, EstadoApp e, String formato
   if (p.extension(ruta).toLowerCase() != '.$formato') ruta = '$ruta.$formato';
   try {
     await e.enTarea(tr('Exportando préstamos y ubicaciones…'), () => c.exportarPrestamos(formato, ruta));
+    await devolverAlOriginal(ruta);
   } catch (err) {
     if (context.mounted) await mostrarError(context, err);
     return;

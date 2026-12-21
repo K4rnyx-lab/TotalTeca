@@ -7,6 +7,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:image/image.dart' as img;
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
+import '../util/elegir_archivo.dart';
 import 'package:path/path.dart' as p;
 
 import '../estado.dart';
@@ -151,7 +152,7 @@ Future<void> guardarCaratula(BuildContext context, EstadoApp e, String idEdicion
     ..guardar();
   final nombreTam = tamanosCaratula.firstWhere((x) => x.$1 == tamano).$2;
   final carpeta = e.ajustes.carpetaInformes;
-  final destino = await getSaveLocation(
+  final destino = await dondeGuardar(
     suggestedName: '${_nombreArchivo(nombre.isEmpty ? tr('Carátula') : nombre)} ($nombreTam).$formato',
     initialDirectory: carpeta != null && Directory(carpeta).existsSync() ? carpeta : null,
     acceptedTypeGroups: [
@@ -172,6 +173,7 @@ Future<void> guardarCaratula(BuildContext context, EstadoApp e, String idEdicion
     final listo = convertirCaratula(datos, formato);
     if (listo == null) throw FormatException(tr('La imagen descargada no se puede leer.'));
     await File(ruta).writeAsBytes(listo);
+    await devolverAlOriginal(ruta);
     e.ajustes
       ..carpetaInformes = p.dirname(ruta)
       ..guardar();

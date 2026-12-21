@@ -30,6 +30,10 @@ int decompress_progress();
 // Progreso del guardado en curso (0–1000; hasta 500, la copia compacta) o -1 si no hay ninguno.
 int save_progress();
 
-void decompress_catalog(const std::string& ttcz_path, const std::string& work_ttc_path);
+// Con rebuild_index = false no se rehace el índice de búsqueda (tablas vacías): se rehace después con
+// rebuild_search_index_at, en otro hilo, mientras ya se trabaja con el catálogo.
+void decompress_catalog(const std::string& ttcz_path, const std::string& work_ttc_path, bool rebuild_index = true);
+// Rehace el índice de búsqueda de la copia de trabajo [work_ttc_path] con una conexión propia.
+void rebuild_search_index_at(const std::string& work_ttc_path);
 
 }  // namespace totalteca

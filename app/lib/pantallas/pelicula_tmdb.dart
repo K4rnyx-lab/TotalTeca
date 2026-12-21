@@ -10,6 +10,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
+import '../util/elegir_archivo.dart';
 import 'package:path/path.dart' as p;
 
 import '../estado.dart';
@@ -256,7 +257,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
     final f = _ficha;
     if (f == null || f.pelicula.poster.isEmpty) return;
     final carpeta = e.ajustes.carpetaInformes;
-    final destino = await getSaveLocation(
+    final destino = await dondeGuardar(
       suggestedName: '${f.pelicula.nombre.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), '_')}.jpg',
       initialDirectory: carpeta != null && Directory(carpeta).existsSync() ? carpeta : null,
       acceptedTypeGroups: [
@@ -273,6 +274,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
         () => descargarImagen(imagenTmdb(f.pelicula.poster, tam: 'original')),
       );
       await File(ruta).writeAsBytes(datos);
+      await devolverAlOriginal(ruta);
       e.ajustes
         ..carpetaInformes = p.dirname(ruta)
         ..guardar();

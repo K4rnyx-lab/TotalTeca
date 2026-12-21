@@ -5,6 +5,7 @@
 #include <iostream>
 #include <iterator>
 #include <string>
+#include <thread>
 
 #include "totalteca/capi.h"
 
@@ -375,7 +376,22 @@ int main() {
     TTCatalog* c2 = tt_open_compressed("tt_capi.ttcz", "tt_capi_abierto.ttc");
     CHECK(c2 != nullptr);
     CHECK(take(tt_stats(c2)).find("\"files\":2") != std::string::npos);
+    CHECK(take(tt_search(c2, "cancion", -1, -1, nullptr, 0, 10)).find("01 Canci") != std::string::npos);
     tt_close(c2);
+    {
+        // Índice de búsqueda rehecho después, en otro hilo y con otra conexión, mientras se usa el catálogo.
+        TTCatalog* c3 = tt_open_compressed_ex("tt_capi.ttcz", "tt_capi_luego.ttc", 1);
+        CHECK(c3 != nullptr);
+        CHECK(take(tt_search(c3, "cancion", -1, -1, nullptr, 0, 10)).find("01 Canci") == std::string::npos);
+        int rc = -2;
+        std::thread hilo([&] { rc = tt_rebuild_index_at("tt_capi_luego.ttc"); });
+        CHECK(take(tt_stats(c3)).find("\"files\":2") != std::string::npos);  // se puede leer mientras tanto
+        hilo.join();
+        CHECK(rc == 0);
+        CHECK(take(tt_search(c3, "cancion", -1, -1, nullptr, 0, 10)).find("01 Canci") != std::string::npos);
+        tt_close(c3);
+        for (const char* f : {"tt_capi_luego.ttc", "tt_capi_luego.ttc-wal", "tt_capi_luego.ttc-shm"}) std::remove(f);
+    }
 
     CHECK(tt_stats(nullptr) == nullptr);  // sin catálogo: error, no cierre del programa
 

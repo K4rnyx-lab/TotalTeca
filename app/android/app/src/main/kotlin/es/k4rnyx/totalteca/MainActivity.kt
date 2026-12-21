@@ -12,42 +12,74 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 /**
- * Selector de archivos propio (20/12/2026): el de file_selector carga el archivo entero en memoria y la P600
- * (Android 5, 32 bits) se cerraba con un catálogo de 50 MB. Aquí el archivo elegido se copia a trozos a la caché
- * de la app, con su nombre de verdad (el otro lo llamaba «….bin»), y se devuelve la ruta de esa copia.
+ * Archivos en Android (canal «totalteca/archivos»), con el selector del sistema: sirve igual para la memoria del
+ * aparato, la microSD y las nubes que tengan su app instalada (Google Drive, OneDrive, Dropbox, MEGA, Box…).
+ *
+ * - «elegir»: el archivo elegido se copia a trozos (el selector de file_selector lo cargaba entero en memoria y la
+ *   P600 se cerraba con 50 MB) a files/abiertos/<n>/<nombre de verdad>, y junto a él, en «.uri», de dónde vino.
+ * - «crear»: «Guardar como» en cualquier sitio: crea el documento y devuelve una ruta local igual que «elegir».
+ * - «devolver»: escribe la copia local en su original (lo que dice «.uri»): así se guarda en la nube.
+ *
+ * Las copias van a files/ y no a cache/: Android puede vaciar la caché, y los catálogos abiertos se reabren de ahí.
  */
 class MainActivity : FlutterActivity() {
     private val pedirArchivo = 4711
+    private val pedirCrear = 4712
     private var pendiente: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "totalteca/archivos").setMethodCallHandler { llamada, resultado ->
             when (llamada.method) {
-                "elegir" -> {
-                    pendiente?.success(null)
-                    pendiente = resultado
-                    val intento = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "*/*"
-                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, llamada.argument<Boolean>("varios") == true)
-                    }
-                    try {
-                        startActivityForResult(intento, pedirArchivo)
-                    } catch (e: Exception) {
-                        pendiente = null
-                        resultado.error("sin_selector", e.message, null)
-                    }
+                "elegir" -> lanzar(resultado, pedirArchivo, Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, llamada.argument<Boolean>("varios") == true)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                })
+                "crear" -> lanzar(resultado, pedirCrear, Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = llamada.argument<String>("tipo") ?: "application/octet-stream"
+                    putExtra(Intent.EXTRA_TITLE, llamada.argument<String>("nombre") ?: "archivo")
+                })
+                "devolver" -> {
+                    val ruta = llamada.argument<String>("ruta") ?: ""
+                    enSegundoPlano(resultado) { devolver(File(ruta)) }
                 }
+                "origen" -> resultado.success(origenDe(File(llamada.argument<String>("ruta") ?: "")))
                 else -> resultado.notImplemented()
             }
         }
     }
 
+    private fun lanzar(resultado: MethodChannel.Result, codigo: Int, intento: Intent) {
+        pendiente?.success(null)
+        pendiente = resultado
+        try {
+            startActivityForResult(intento, codigo)
+        } catch (e: Exception) {
+            pendiente = null
+            resultado.error("sin_selector", e.message, null)
+        }
+    }
+
+    private fun enSegundoPlano(resultado: MethodChannel.Result, tarea: () -> Any?) {
+        val principal = Handler(Looper.getMainLooper())
+        Thread {
+            try {
+                val r = tarea()
+                principal.post { resultado.success(r) }
+            } catch (e: Exception) {
+                principal.post { resultado.error("no_se_copia", e.message, null) }
+            }
+        }.start()
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != pedirArchivo) return
+        if (requestCode != pedirArchivo && requestCode != pedirCrear) return
         val resultado = pendiente ?: return
         pendiente = null
         if (resultCode != Activity.RESULT_OK || data == null) {
@@ -61,31 +93,68 @@ class MainActivity : FlutterActivity() {
         } else {
             data.data?.let { uris.add(it) }
         }
-        val principal = Handler(Looper.getMainLooper())
-        Thread {
-            try {
-                val lista = uris.map { copiar(it) }
-                principal.post { resultado.success(lista) }
-            } catch (e: Exception) {
-                principal.post { resultado.error("no_se_copia", e.message, null) }
-            }
-        }.start()
+        for (u in uris) conservarPermiso(u, data.flags)
+        val crear = requestCode == pedirCrear
+        enSegundoPlano(resultado) {
+            if (crear) uris.firstOrNull()?.let { copiaLocal(it, leer = false) } else uris.map { copiaLocal(it, leer = true) }
+        }
     }
 
-    /** Copia el documento a la caché en trozos de 1 MB; cada uno en su carpeta para conservar el nombre. */
-    private fun copiar(uri: Uri): Map<String, String> {
-        var nombre = "archivo"
-        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-            if (c.moveToFirst() && !c.isNull(0)) nombre = c.getString(0)
+    /** Que el permiso dure aunque se cierre la app: así se puede guardar de vuelta otro día. */
+    private fun conservarPermiso(uri: Uri, flags: Int) {
+        val modo = flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        try {
+            contentResolver.takePersistableUriPermission(uri, modo)
+        } catch (_: Exception) {
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+            }
         }
-        nombre = nombre.replace('/', '_')
-        val carpeta = File(File(cacheDir, "abiertos"), System.nanoTime().toString())
+    }
+
+    private fun nombreDe(uri: Uri): String {
+        var nombre = "archivo"
+        try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst() && !c.isNull(0)) nombre = c.getString(0)
+            }
+        } catch (_: Exception) {
+        }
+        return nombre.replace('/', '_')
+    }
+
+    /** Copia local de [uri] (en trozos de 1 MB; con [leer] = false, vacía), cada una en su carpeta para conservar el nombre. */
+    private fun copiaLocal(uri: Uri, leer: Boolean): Map<String, String> {
+        val nombre = nombreDe(uri)
+        val carpeta = File(File(filesDir, "abiertos"), System.nanoTime().toString())
         carpeta.mkdirs()
         val destino = File(carpeta, nombre)
-        contentResolver.openInputStream(uri).use { entrada ->
-            if (entrada == null) throw IllegalStateException("No se puede leer $nombre")
-            destino.outputStream().use { salida -> entrada.copyTo(salida, 1 shl 20) }
+        if (leer) {
+            contentResolver.openInputStream(uri).use { entrada ->
+                if (entrada == null) throw IllegalStateException("No se puede leer $nombre")
+                destino.outputStream().use { salida -> entrada.copyTo(salida, 1 shl 20) }
+            }
         }
+        File(carpeta, ".uri").writeText(uri.toString())
         return mapOf("ruta" to destino.path, "nombre" to nombre, "uri" to uri.toString())
+    }
+
+    private fun origenDe(local: File): String? {
+        val f = File(local.parentFile, ".uri")
+        return if (f.exists()) f.readText() else null
+    }
+
+    /** Escribe [local] en su original. true = hecho; false = no tiene original. */
+    private fun devolver(local: File): Boolean {
+        val uri = Uri.parse(origenDe(local) ?: return false)
+        // «wt» vacía el original antes de escribir; hay nubes que solo entienden «w» (y lo sustituyen entero).
+        val salida = (try {
+            contentResolver.openOutputStream(uri, "wt")
+        } catch (_: Exception) {
+            contentResolver.openOutputStream(uri, "w")
+        }) ?: throw IllegalStateException("No se puede escribir")
+        salida.use { s -> local.inputStream().use { it.copyTo(s, 1 shl 20) } }
+        return true
     }
 }

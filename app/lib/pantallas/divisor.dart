@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../estado.dart';
 import '../util/ayuda_raton.dart';
 import '../idioma/idioma.dart';
+import '../util/tactil.dart';
+import 'emoji.dart';
 
 /// Ayuda que sale al pasar el ratón por un separador.
 String get ayudaDivisor => tr('Arrastra para cambiar el tamaño');
@@ -138,7 +140,16 @@ class DosPaneles extends StatefulWidget {
     this.fijoElSegundo = false,
     this.minimo = 150,
     this.minimoResto = 200,
+    this.plegableEnMovil,
+    this.abiertoEnMovil = false,
   });
+
+  /// En un móvil estrecho (vertical) no caben los dos lado a lado: [primero] (las opciones) va encima, plegable,
+  /// con este título; [segundo] ocupa el resto. null = siempre lado a lado.
+  final String? plegableEnMovil;
+
+  /// Si las opciones empiezan desplegadas en el móvil.
+  final bool abiertoEnMovil;
 
   /// Sin ajustes (pruebas), el tamaño elegido no se guarda.
   final Ajustes? ajustes;
@@ -159,12 +170,45 @@ class DosPaneles extends StatefulWidget {
 class _DosPanelesState extends State<DosPaneles> {
   static const _grosor = 7.0;
   double? _arrastrando;
+  late bool _abierto = widget.abiertoEnMovil;
+
+  Widget _plegable(BoxConstraints caja) {
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Material(
+          color: cs.surfaceContainerHigh,
+          child: InkWell(
+            onTap: () => setState(() => _abierto = !_abierto),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                children: [
+                  const Icono(Icons.tune, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(widget.plegableEnMovil!, style: Theme.of(context).textTheme.titleSmall)),
+                  Icono(_abierto ? Icons.expand_less : Icons.expand_more),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (_abierto) SizedBox(height: caja.maxHeight * 0.6, child: widget.primero),
+        const Divider(),
+        Expanded(child: widget.segundo),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final w = widget;
     return LayoutBuilder(
       builder: (context, caja) {
+        if (w.plegableEnMovil != null && formaPantalla(context) == Forma.movil && caja.maxWidth < 600) {
+          return _plegable(caja);
+        }
         final total = (w.horizontal ? caja.maxWidth : caja.maxHeight) - _grosor;
         final t = limitarPanel(_arrastrando ?? w.ajustes?.paneles[w.clave] ?? w.tamano, total, w.minimo, w.minimoResto);
         Widget fijo(Widget c) => SizedBox(width: w.horizontal ? t : null, height: w.horizontal ? null : t, child: c);

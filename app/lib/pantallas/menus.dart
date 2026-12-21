@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import '../estado.dart';
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
+import '../util/tactil.dart';
 import '../util/papelera.dart';
 import 'acciones.dart';
 import 'comparar.dart';
@@ -43,7 +44,8 @@ PopupMenuItem<VoidCallback> _opcion(
 }) => PopupMenuItem<VoidCallback>(
   value: f,
   enabled: f != null,
-  height: 30,
+  // Con el dedo (Android), filas más altas.
+  height: Platform.isAndroid ? 44 : 30,
   child: Builder(
     builder: (context) {
       final cs = Theme.of(context).colorScheme;
@@ -55,7 +57,8 @@ PopupMenuItem<VoidCallback> _opcion(
           Expanded(
             child: Text(texto, style: TextStyle(color: color)),
           ),
-          if (atajo != null) ...[
+          // Los atajos de teclado no sirven con el dedo.
+          if (atajo != null && !Platform.isAndroid) ...[
             SizedBox(width: 24),
             Text(atajo, style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
           ],
@@ -79,6 +82,8 @@ Future<T?> menuUnico<T>({
   if (_hayMenuAbierto) return null;
   _hayMenuAbierto = true;
   try {
+    // En el móvil, el menú sale desde abajo, con filas para el dedo (diseño aprobado el 20/12/2026).
+    if (formaPantalla(context) == Forma.movil) return await menuDesdeAbajo<T>(context, items);
     // Más ancho que el de siempre (280) para que «Eliminar unidad del catálogo…» quepa en una línea; si no
     // cabe en alto, el menú se desplaza.
     return await showMenu<T>(
@@ -91,6 +96,21 @@ Future<T?> menuUnico<T>({
     _hayMenuAbierto = false;
   }
 }
+
+/// Un menú (las mismas opciones que el del botón derecho) como hoja desde abajo, con desplazamiento si no cabe.
+Future<T?> menuDesdeAbajo<T>(BuildContext context, List<PopupMenuEntry<T>> items) => showModalBottomSheet<T>(
+  context: context,
+  isScrollControlled: true,
+  showDragHandle: true,
+  useSafeArea: true,
+  builder: (context) => ConstrainedBox(
+    constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: items),
+    ),
+  ),
+);
 
 Future<void> _mostrar(BuildContext context, Offset pos, List<PopupMenuEntry<VoidCallback>> items) async {
   final caja = Overlay.of(context).context.findRenderObject() as RenderBox;

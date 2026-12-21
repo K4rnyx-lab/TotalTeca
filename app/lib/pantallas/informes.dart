@@ -131,7 +131,7 @@ class FilaFormatos extends StatelessWidget {
 /// de [formato]. Devuelve la ruta (con la extensión puesta) o null si se cancela.
 Future<String?> elegirDestinoInforme(EstadoApp e, String base, String formato) async {
   final ultima = e.ajustes.carpetaInformes;
-  final destino = await getSaveLocation(
+  final destino = await dondeGuardar(
     initialDirectory: ultima != null && Directory(ultima).existsSync() ? ultima : carpetaDocumentos(),
     suggestedName: '${base.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')}.$formato',
     acceptedTypeGroups: [
@@ -152,6 +152,13 @@ Future<String?> elegirDestinoInforme(EstadoApp e, String base, String formato) a
 
 /// Tras crear un informe: recuerda la carpeta, lo abre (si [abrir]) y muestra «Informe creado».
 Future<void> avisarInformeCreado(BuildContext context, EstadoApp e, String ruta, {required bool abrir}) async {
+  // Android: el informe se escribió en una copia local; ahora va a su sitio (memoria, microSD o nube).
+  try {
+    await devolverAlOriginal(ruta);
+  } catch (err) {
+    if (context.mounted) await mostrarError(context, err);
+    return;
+  }
   e.ajustes.carpetaInformes = p.dirname(ruta);
   e.ajustes.guardar();
   if (!context.mounted) return;

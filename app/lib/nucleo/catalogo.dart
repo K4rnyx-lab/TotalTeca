@@ -259,8 +259,11 @@ class Catalogo {
       dir.path,
       '${p.basenameWithoutExtension(ruta)}-${DateTime.now().millisecondsSinceEpoch}$extTrabajo',
     );
+    final comprimido = esCatalogoComprimido(ruta);
     final addr = await _prepararConProgreso(ruta, trabajo, progreso);
-    return Catalogo._(Pointer.fromAddress(addr), ruta: ruta, rutaTrabajo: trabajo);
+    final c = Catalogo._(Pointer.fromAddress(addr), ruta: ruta, rutaTrabajo: trabajo);
+    if (comprimido) c._rehacerIndice();
+    return c;
   }
 
   /// Consulta rápida de un catálogo de TotalTeca: se abre en una copia de trabajo temporal (como la sesión
@@ -270,14 +273,49 @@ class Catalogo {
     if (!File(ruta).existsSync()) throw ErrorNucleo(tr('No se encuentra «{ruta}».', {'ruta': ruta}));
     final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
     final trabajo = p.join(dir.path, '$prefijoRapida${DateTime.now().microsecondsSinceEpoch}$extTrabajo');
+    final comprimido = esCatalogoComprimido(ruta);
     final addr = await _prepararConProgreso(ruta, trabajo, progreso);
-    return Catalogo._(
+    final c = Catalogo._(
         Pointer.fromAddress(addr),
         ruta: p.join(dir.path, '${nombre ?? p.basenameWithoutExtension(ruta)}$extCatalogo'),
         rutaTrabajo: trabajo,
       )
       ..esTemporal = true
       ..consultaDe = ruta;
+    if (comprimido) c._rehacerIndice();
+    return c;
+  }
+
+  /// Índice de búsqueda que se está rehaciendo en otro hilo tras abrir un .tteca (se guarda sin él).
+  /// Así el catálogo se ve enseguida; solo Buscar espera, si se usa antes de que termine. Con 2,6 M de
+  /// archivos, en una tableta de 2013, eran unos 45 s de los 60 que tardaba en abrir (APK 4, 21/12/2026).
+  Future<void>? _indice;
+  bool _indiceListo = true;
+
+  /// Si el índice de búsqueda aún se está preparando (Buscar tendrá que esperar).
+  bool get preparandoBusqueda => !_indiceListo;
+
+  void _rehacerIndice() {
+    _indiceListo = false;
+    final trabajo = rutaTrabajo;
+    _indice =
+        Isolate.run(
+              () => conCadenas([trabajo], (s) {
+                final n = Nucleo.cargar();
+                return n.rebuildIndexAt(s[0]) == 0 ? null : n.ultimoError();
+              }),
+            )
+            .then((error) {
+              if (error != null) throw ErrorNucleo(error);
+            })
+            .whenComplete(() => _indiceListo = true);
+    // Un error se ve al buscar ([esperarIndice]); aquí no se pierde sin más.
+    _indice!.catchError((_) {});
+  }
+
+  /// Espera a que el índice de búsqueda esté listo (al instante si ya lo está).
+  Future<void> esperarIndice() async {
+    if (_indice != null) await _indice;
   }
 
   /// Prepara la copia de trabajo [trabajo] de [ruta], avisando del avance con [progreso].
@@ -325,7 +363,8 @@ class Catalogo {
           return c.address;
         }
         if (comprimido) {
-          final c = n.openCompressed(s[0], s[1]);
+          // Sin el índice de búsqueda: se rehace después, en otro hilo ([_rehacerIndice]).
+          final c = n.openCompressedEx(s[0], s[1], 1);
           if (c == nullptr) throw ErrorNucleo(n.ultimoError());
           return c.address;
         }
@@ -441,12 +480,19 @@ class Catalogo {
     if (_ptr == nullptr) return;
     _n.close(_ptr);
     _ptr = nullptr;
-    for (final f in [rutaTrabajo, '$rutaTrabajo-wal', '$rutaTrabajo-shm', '$rutaTrabajo$extDeshacer']) {
-      try {
-        File(f).deleteSync();
-      } catch (_) {}
+    void borrar() {
+      for (final f in [rutaTrabajo, '$rutaTrabajo-wal', '$rutaTrabajo-shm', '$rutaTrabajo$extDeshacer']) {
+        try {
+          File(f).deleteSync();
+        } catch (_) {}
+      }
     }
+
+    borrar();
+    // Si el índice aún se está rehaciendo, la copia sigue abierta allí (Windows no deja borrarla): otra vez al terminar.
+    if (!_indiceListo) _indice?.whenComplete(borrar).catchError((_) {});
   }
+
 
   // --- consultas rápidas ---------------------------------------------------
 
@@ -773,6 +819,7 @@ class Catalogo {
     List<int> etiquetas = const [],
     int valoracionMin = 0,
   }) async {
+    await esperarIndice();
     // El texto se lee en el mismo proceso aparte que busca: con cientos de miles de resultados («Todos»), la
     // ventana no se queda parada mientras tanto (la lista ya hecha pasa sin copiarse).
     return _tarea((n, c) {
@@ -1254,7 +1301,13 @@ class Catalogo {
       reloj?.cancel();
     }
     if (copia != null) _limpiarCopias(destino);
+    // Android: la copia local se escribe en su original (memoria, microSD o una nube).
+    await despuesDeEscribir?.call(destino);
   }
+
+  /// Lo que se hace con el archivo recién guardado (en Android, llevarlo a su original: lo pone main.dart).
+  /// Si falla, el guardado cuenta como no hecho (el catálogo sigue con cambios sin guardar).
+  static Future<void> Function(String ruta)? despuesDeEscribir;
 
   /// La tarea de guardar va aparte de [_escribir] para que no arrastre nada que no se pueda
   /// enviar a otro hilo (el reloj y la función del progreso, que llevan a toda la ventana).

@@ -29,3 +29,60 @@ Future<List<XFile>> abrirVariosArchivos({List<XTypeGroup> acceptedTypeGroups = c
   if (Platform.isAndroid) return _elegirEnAndroid(true);
   return openFiles(acceptedTypeGroups: acceptedTypeGroups, confirmButtonText: confirmButtonText);
 }
+
+/// Como [getSaveLocation] de file_selector. En Android, el selector del sistema («Guardar como» en la memoria, la
+/// microSD o cualquier nube con su app: Google Drive, OneDrive, Dropbox…): devuelve una ruta local donde escribir y,
+/// después de escribir, hay que llamar a [devolverAlOriginal] con esa ruta para que llegue a su sitio.
+Future<FileSaveLocation?> dondeGuardar({
+  List<XTypeGroup> acceptedTypeGroups = const [],
+  String? initialDirectory,
+  String? suggestedName,
+  String? confirmButtonText,
+}) async {
+  if (!Platform.isAndroid) {
+    return getSaveLocation(
+      acceptedTypeGroups: acceptedTypeGroups,
+      initialDirectory: initialDirectory,
+      suggestedName: suggestedName,
+      confirmButtonText: confirmButtonText,
+    );
+  }
+  // Con la extensión del primer tipo (Android no la añade sola).
+  var nombre = suggestedName ?? 'archivo';
+  final ext = acceptedTypeGroups.expand((g) => g.extensions ?? const <String>[]).firstOrNull;
+  if (ext != null && ext != '*' && !nombre.toLowerCase().endsWith('.${ext.toLowerCase()}')) nombre = '$nombre.$ext';
+  final r = await _canal.invokeMapMethod<String, Object?>('crear', {'nombre': nombre, 'tipo': _tipoMime(nombre)});
+  if (r == null) return null;
+  return FileSaveLocation(r['ruta']! as String);
+}
+
+String _tipoMime(String nombre) {
+  final ext = nombre.contains('.') ? nombre.substring(nombre.lastIndexOf('.') + 1).toLowerCase() : '';
+  return switch (ext) {
+    'txt' => 'text/plain',
+    'csv' => 'text/csv',
+    'html' || 'htm' => 'text/html',
+    'rtf' => 'application/rtf',
+    'pdf' => 'application/pdf',
+    'jpg' || 'jpeg' => 'image/jpeg',
+    'png' => 'image/png',
+    'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'ods' => 'application/vnd.oasis.opendocument.spreadsheet',
+    'odt' => 'application/vnd.oasis.opendocument.text',
+    _ => 'application/octet-stream',
+  };
+}
+
+/// Android: escribe [ruta] (una copia local de [abrirUnArchivo] o [dondeGuardar]) en su original, esté en la
+/// memoria, la microSD o una nube. true = hecho; false = no tiene original (o no es Android).
+Future<bool> devolverAlOriginal(String ruta) async {
+  if (!Platform.isAndroid) return false;
+  return await _canal.invokeMethod<bool>('devolver', {'ruta': ruta}) ?? false;
+}
+
+/// Android: de dónde vino [ruta] (content://…), o null.
+Future<String?> origenDe(String ruta) async {
+  if (!Platform.isAndroid) return null;
+  return _canal.invokeMethod<String>('origen', {'ruta': ruta});
+}

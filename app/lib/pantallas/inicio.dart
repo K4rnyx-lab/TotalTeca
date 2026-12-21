@@ -514,7 +514,7 @@ class Inicio extends StatelessWidget {
               try {
                 final st = File(r).statSync();
                 info = [
-                  r,
+                  rutaVisible(r),
                   tr('Tamaño: {size}', {'size': tamanoLegible(st.size)}),
                   tr('Guardado: {x}', {'x': fechaLegible(st.modified.millisecondsSinceEpoch ~/ 1000)}),
                 ].join('\n');
@@ -528,7 +528,9 @@ class Inicio extends StatelessWidget {
                 leading: Icono(existe ? Icons.history : Icons.link_off, color: existe ? null : cs.error),
                 title: Text(esElAbierto ? '${p.basename(r)}  (abierto)' : p.basename(r)),
                 subtitle: Text(
-                  existe ? p.dirname(r) : tr('{r} · no se encuentra (¿disco desconectado?)', {'r': p.dirname(r)}),
+                  existe
+                      ? carpetaVisible(r)
+                      : tr('{r} · no se encuentra (¿disco desconectado?)', {'r': carpetaVisible(r)}),
                   overflow: TextOverflow.ellipsis,
                   style: existe ? null : TextStyle(color: cs.error),
                 ),

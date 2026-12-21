@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
+import '../util/tactil.dart';
 import 'package:path/path.dart' as p;
 
 import '../estado.dart';
@@ -310,13 +311,70 @@ Future<void> _dialogo(
   Widget? extra,
   ({String id, String nombre, EstadoApp e})? caratula,
   ({DiscoMB disco, EstadoApp e})? exportar,
-}) => mostrarDialogo<void>(
+}) => (formaPantalla(context) == Forma.movil ? _pantallaCompleta<void> : mostrarDialogo<void>)(
   context: context,
   builder: (d) {
     final cs = Theme.of(d).colorScheme;
     final t = Theme.of(d).textTheme;
     // Todo el texto de la ventana (título, nombres de los datos y valores) se selecciona de una vez, como en
     // una página web: arrastrando desde cualquier sitio, o Ctrl+A; Ctrl+C lo copia.
+    final cabecera = Row(
+      children: [
+        Icono(icono, size: 30, color: colorIcono ?? cs.primary),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(titulo, style: t.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+              Text(subtitulo, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+            ],
+          ),
+        ),
+      ],
+    );
+    final contenido = ContenidoPropiedades(
+      filas: filas,
+      portada: caratula == null ? null : DiscoMB.caratula(caratula.id),
+      alGuardarCaratula: caratula == null
+          ? null
+          : () => guardarCaratula(context, caratula.e, caratula.id, caratula.nombre),
+      extra: extra,
+    );
+    // Móvil: a pantalla completa (diseño aprobado el 20/12/2026), con los botones abajo.
+    if (formaPantalla(d) == Forma.movil) {
+      return SelectionArea(
+        child: TextoSeparado(
+          child: Dialog.fullscreen(
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    cabecera,
+                    const SizedBox(height: 8),
+                    Expanded(child: contenido),
+                    const SizedBox(height: 8),
+                    SelectionContainer.disabled(
+                      child: Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: 8,
+                        children: [
+                          if (exportar != null)
+                            BotonExportarDisco(estado: exportar.e, discos: () => [exportar.disco]),
+                          FilledButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cerrar'))),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return SelectionArea(
       // Al copiar, cada dato en su línea y su nombre separado del valor por un tabulador.
       child: TextoSeparado(
@@ -325,29 +383,8 @@ Future<void> _dialogo(
           titlePadding: const EdgeInsets.fromLTRB(22, 16, 22, 6),
           contentPadding: const EdgeInsets.fromLTRB(22, 0, 22, 4),
           actionsPadding: const EdgeInsets.fromLTRB(22, 4, 22, 14),
-          title: Row(
-            children: [
-              Icono(icono, size: 30, color: colorIcono ?? cs.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(titulo, style: t.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
-                    Text(subtitulo, style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          content: ContenidoPropiedades(
-            filas: filas,
-            portada: caratula == null ? null : DiscoMB.caratula(caratula.id),
-            alGuardarCaratula: caratula == null
-                ? null
-                : () => guardarCaratula(context, caratula.e, caratula.id, caratula.nombre),
-            extra: extra,
-          ),
+          title: cabecera,
+          content: contenido,
           actions: [
             // CD de audio: exportar sus datos y pistas (con la carátula) o copiarlos.
             if (exportar != null)
@@ -363,6 +400,10 @@ Future<void> _dialogo(
     );
   },
 );
+
+/// Como showDialog, sin hacerla movible (la ventana ocupa toda la pantalla).
+Future<T?> _pantallaCompleta<T>({required BuildContext context, required WidgetBuilder builder}) =>
+    showDialog<T>(context: context, builder: builder);
 
 /// Datos de Propiedades. Con carátula (audio, vídeo, CD de audio): la carátula fija a la izquierda y los datos
 /// a su derecha, en columnas, para que se vea todo sin desplazarse; una lista larga (las pistas) va en su propia

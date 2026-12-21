@@ -252,7 +252,7 @@ XTypeGroup get tipoComprimido => XTypeGroup(label: tr('Catálogo de TotalTeca (*
 
 /// Dónde crear un catálogo nuevo (siempre .tteca, aunque se elija «Todos los archivos»).
 Future<String?> elegirDestinoCatalogo(String nombreSugerido, {String? carpeta, String? boton}) async {
-  final r = await getSaveLocation(
+  final r = await dondeGuardar(
     acceptedTypeGroups: [tipoComprimido, tipoTodos],
     initialDirectory: carpeta,
     suggestedName: p.basenameWithoutExtension(nombreSugerido),
@@ -412,7 +412,7 @@ Future<void> guardarCatalogo(BuildContext context, EstadoApp estado) async {
   if (ok && context.mounted) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(tr('Guardado en {ruta}', {'ruta': c.ruta}))));
+      ..showSnackBar(SnackBar(content: Text(tr('Guardado en {ruta}', {'ruta': rutaVisible(c.ruta)}))));
   }
 }
 
@@ -445,7 +445,7 @@ Future<bool> guardarCopiaConFecha(BuildContext context, EstadoApp estado, [Sesio
     return false;
   }
   final propuesto = nombreCopiaConFecha(c.ruta, DateTime.now());
-  final r = await getSaveLocation(
+  final r = await dondeGuardar(
     acceptedTypeGroups: [tipoComprimido, tipoTodos],
     initialDirectory: Directory(p.dirname(propuesto)).existsSync() ? p.dirname(propuesto) : null,
     suggestedName: p.basename(propuesto),
@@ -558,7 +558,7 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
   final c = estado.catalogo;
   if (c == null) return;
   if (c.esTemporal) return guardarCatalogo(context, estado);
-  final r = await getSaveLocation(
+  final r = await dondeGuardar(
     acceptedTypeGroups: [tipoComprimido, tipoTodos],
     suggestedName: c.nombre,
     confirmButtonText: tr('Guardar'),
@@ -766,7 +766,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
         if (res.alias > 0) (tr('Nombres alternativos'), miles(res.alias)),
         if (res.personas > 0) (tr('Personas (préstamos)'), miles(res.personas)),
         if (res.prestamos > 0) (tr('Préstamos'), miles(res.prestamos)),
-        (tr('Guardado en'), estado.catalogo?.ruta ?? c.ruta),
+        (tr('Guardado en'), rutaVisible(estado.catalogo?.ruta ?? c.ruta)),
         if (res.conDiferencias > 0)
           (
             tr('Aviso'),

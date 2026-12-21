@@ -228,7 +228,7 @@ int decompress_progress() { return g_progreso_descompresion.load(); }
 
 int save_progress() { return g_progreso_guardado.load(); }
 
-void decompress_catalog(const std::string& src, const std::string& work) {
+void decompress_catalog(const std::string& src, const std::string& work, bool rebuild_index) {
     std::ifstream in(ruta_utf8(src), std::ios::binary | std::ios::ate);
     const double total = static_cast<double>(in.tellg());
     in.seekg(0);
@@ -249,8 +249,9 @@ void decompress_catalog(const std::string& src, const std::string& work) {
         borrar(tmp);
         throw std::runtime_error(tr("El catálogo comprimido está incompleto."));
     }
-    if (zstd) {
-        // Se guardó sin índice de búsqueda: al abrir se crean sus tablas y se rellena.
+    if (zstd && rebuild_index) {
+        // Se guardó sin índice de búsqueda: al abrir se crean sus tablas y se rellena (o después, en otro
+        // hilo: ver rebuild_search_index_at).
         try {
             Catalog cat(tmp);
             cat.rebuild_search_index();
@@ -260,6 +261,11 @@ void decompress_catalog(const std::string& src, const std::string& work) {
         }
     }
     replace_file(tmp, work);
+}
+
+void rebuild_search_index_at(const std::string& work) {
+    Catalog cat(work);
+    cat.rebuild_search_index();
 }
 
 }  // namespace totalteca

@@ -126,9 +126,10 @@ class Ajustes {
   /// la casilla sale en la fila bajo el ratón y en las marcadas (sin pulsar «Seleccionar»).
   bool casillasRaton = false;
 
-  /// Android: pantalla completa (barras del sistema escondidas; salen deslizando desde el borde).
-  /// Decidido por el usuario el 20/12/2026: activada por defecto, con casilla para quitarla.
-  bool pantallaCompleta = true;
+  /// Android: barras del sistema. 0 = pantalla completa (escondidas; salen deslizando desde el borde),
+  /// 1 = solo la barra de navegación a la vista (▢ ○ ‹; el programa sube para dejarle sitio), 2 = las dos.
+  /// Decidido por el usuario: pantalla completa por defecto (20/12/2026) y las tres opciones (21/12/2026).
+  int barrasSistema = 0;
 
   /// «Guardar carátula…»: tamaño ('500', '1200' o '' = original) y formato ('jpg' o 'png') de la última vez.
   String caratulaTamano = '1200', caratulaFormato = 'jpg';
@@ -260,7 +261,8 @@ class Ajustes {
       a.avisoOriginales = j['aviso_originales'] as bool? ?? true;
       a.tutorialVisto = j['tutorial_visto'] as bool? ?? true;
       a.casillasRaton = j['casillas_raton'] as bool? ?? false;
-      a.pantallaCompleta = j['pantalla_completa'] as bool? ?? true;
+      a.barrasSistema = (j['barras_sistema'] as num?)?.toInt().clamp(0, 2) ??
+          ((j['pantalla_completa'] as bool? ?? true) ? 0 : 2); // ajuste de antes de las tres opciones
       a.caratulaTamano = j['caratula_tamano'] as String? ?? '1200';
       a.caratulaFormato = j['caratula_formato'] as String? ?? 'jpg';
       final ap = (j['apartados_estadisticas'] as num?)?.toInt() ?? 0x7f;
@@ -407,7 +409,7 @@ class Ajustes {
           'aviso_originales': avisoOriginales,
           'tutorial_visto': tutorialVisto,
           'casillas_raton': casillasRaton,
-          'pantalla_completa': pantallaCompleta,
+          'barras_sistema': barrasSistema,
           'caratula_tamano': caratulaTamano,
           'caratula_formato': caratulaFormato,
           'apartados_estadisticas': apartadosEstadisticas,
@@ -739,6 +741,8 @@ class SesionCatalogo {
   }
 }
 
+enum PanelMovil { arbol, contenido, unidades }
+
 class EstadoApp extends ChangeNotifier {
   EstadoApp(this.ajustes) {
     Catalogo.copiasDeSeguridad = ajustes.copiasSeguridad;
@@ -748,6 +752,10 @@ class EstadoApp extends ChangeNotifier {
   }
 
   final Ajustes ajustes;
+
+  /// En el móvil, el catálogo enseña un panel cada vez (diseño aprobado el 20/12/2026): árbol, contenido o
+  /// unidades conectadas. Tocar una fila del árbol pasa al contenido; Atrás vuelve al árbol.
+  final panelMovil = ValueNotifier<PanelMovil>(PanelMovil.arbol);
 
   /// Catálogos abiertos, en el orden en que salen en el árbol.
   final List<SesionCatalogo> sesiones = [];

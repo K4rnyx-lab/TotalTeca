@@ -187,7 +187,7 @@ class _SelectorDestinoState extends State<SelectorDestino> {
       if (f == null) return setState(() {});
       ruta = f.path;
     } else if (v == _nuevo) {
-      final f = await getSaveLocation(
+      final f = await dondeGuardar(
         acceptedTypeGroups: [
           XTypeGroup(label: tr('Catálogo de TotalTeca (*.tteca)'), extensions: ['tteca']),
           tipoTodos,
