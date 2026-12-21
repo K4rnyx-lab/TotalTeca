@@ -86,6 +86,7 @@ class TotalTecaApp extends StatelessWidget {
     listenable: estado,
     builder: (context, _) => MaterialApp(
       title: nombrePrograma,
+      scaffoldMessengerKey: avisosGlobales,
       debugShowCheckedModeBanner: false,
       scrollBehavior: const ComportamientoDesplazamiento(),
       theme: tema(Brightness.light),

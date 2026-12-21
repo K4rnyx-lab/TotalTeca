@@ -5,6 +5,10 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../idioma/idioma.dart';
+import 'formato.dart';
 
 const _canal = MethodChannel('totalteca/archivos');
 
@@ -78,8 +82,29 @@ String _tipoMime(String nombre) {
 /// memoria, la microSD o una nube. true = hecho; false = no tiene original (o no es Android).
 Future<bool> devolverAlOriginal(String ruta) async {
   if (!Platform.isAndroid) return false;
-  return await _canal.invokeMethod<bool>('devolver', {'ruta': ruta}) ?? false;
+  final hecho = await _canal.invokeMethod<bool>('devolver', {'ruta': ruta}) ?? false;
+  if (hecho) {
+    // Si el original está en una nube, su app lo sube después y por su cuenta: con poca conexión tarda.
+    final uri = await origenDe(ruta);
+    final nube = uri == null ? null : nubeDeOrigen(uri);
+    if (nube != null) {
+      avisosGlobales.currentState?.showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 8),
+          content: Text(
+            tr('Guardado. {nube} lo está subiendo a la nube: con poca conexión puede tardar unos minutos.', {
+              'nube': nube,
+            }),
+          ),
+        ),
+      );
+    }
+  }
+  return hecho;
 }
+
+/// Para avisos que no dependen de una pantalla (p. ej. al guardar en la nube).
+final avisosGlobales = GlobalKey<ScaffoldMessengerState>();
 
 /// Android: de dónde vino [ruta] (content://…), o null.
 Future<String?> origenDe(String ruta) async {

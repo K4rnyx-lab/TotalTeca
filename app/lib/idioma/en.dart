@@ -1917,6 +1917,8 @@ const textosIngles = <String, String>{
   'Elige qué buscar y pulsa «Buscar duplicados». Toca una copia para verla en el catálogo.':
       'Choose what to search for and tap “Find duplicates”. Tap a copy to see it in the catalog.',
   'Toca una copia para verla en el catálogo.': 'Tap a copy to see it in the catalog.',
+  'Guardado. {nube} lo está subiendo a la nube: con poca conexión puede tardar unos minutos.':
+      'Saved. {nube} is uploading it to the cloud: with a poor connection it may take a few minutes.',
   'La ayuda': 'The help',
   'Pulsa este botón (o F1) en cualquier pantalla: se abre la ayuda del tema donde estás, con índice y buscador, explicada paso a paso. Junto al programa tienes también el manual en PDF.\n\n¡Ya está! Pulsa «Terminar» para empezar{x}.':
       'Click this button (or F1) on any screen: the help for the topic you are on opens, with a table of contents and a search box, explained step by step. Next to the program you also have the PDF manual.\n\nThat’s it! Click “Finish” to start{x}.',

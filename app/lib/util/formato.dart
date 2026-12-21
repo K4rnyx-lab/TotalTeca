@@ -167,6 +167,12 @@ String carpetaVisible(String ruta) {
   }
 }
 
+/// Nombre de la nube de un documento de Android, o null si está en el propio aparato.
+String? nubeDeOrigen(String uri) {
+  final n = nombreDeOrigen(uri);
+  return const {'Google Drive', 'OneDrive', 'Dropbox', 'MEGA', 'Box', 'pCloud', 'Nextcloud'}.contains(n) ? n : null;
+}
+
 /// Nombre del sitio de un documento de Android (content://autoridad/…).
 String nombreDeOrigen(String uri) {
   final autoridad = Uri.tryParse(uri)?.authority ?? '';

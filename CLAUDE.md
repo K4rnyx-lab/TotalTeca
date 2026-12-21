@@ -551,3 +551,7 @@ mirar: botones de formato de Informes muy pequeños para el dedo.
 APK 5 en el A55 (21/12/2026, 2.ª grabación): abrir desde Google Drive un .tteca de 49,7 MB (2,6 M de archivos) junto a
 otro ya abierto tarda unos 6-9 s hasta ver el árbol; Recientes muestra «Google Drive» / «En este aparato». Falta probar
 guardar de vuelta en Drive.
+Aviso de subida (pedido por el usuario el 21/12/2026, para la APK 6): tras guardar en un original que está en una nube,
+`devolverAlOriginal` muestra «Guardado. {nube} lo está subiendo a la nube: con poca conexión puede tardar unos minutos»
+(`nubeDeOrigen`, `avisosGlobales` = scaffoldMessengerKey). Guardar en Drive: TotalTeca escribe bien; Drive se quedaba en
+«Subiendo» por el wifi del usuario (las capturas tampoco subían por wifi).
