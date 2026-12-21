@@ -28,7 +28,7 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    expect(find.textContaining('Paso 1 de 10'), findsOneWidget);
+    expect(find.textContaining('Paso 1 de 8'), findsOneWidget);
     debugDefaultTargetPlatformOverride = null;
   });
 }

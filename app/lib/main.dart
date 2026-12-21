@@ -87,6 +87,7 @@ class TotalTecaApp extends StatelessWidget {
     builder: (context, _) => MaterialApp(
       title: nombrePrograma,
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const ComportamientoDesplazamiento(),
       theme: tema(Brightness.light),
       darkTheme: tema(Brightness.dark),
       themeMode: estado.ajustes.tema,
@@ -143,5 +144,19 @@ void limpiarCopiasLocales(Ajustes ajustes) {
         d.deleteSync(recursive: true);
       }
     } catch (_) {}
+  }
+}
+
+/// Desplazamiento: en Android, toda zona que se desplaza enseña su barra mientras se desliza con el dedo (y se puede
+/// arrastrar), como en Windows (pedido por el usuario el 21/12/2026). El contenido sigue al dedo (lo normal).
+class ComportamientoDesplazamiento extends MaterialScrollBehavior {
+  const ComportamientoDesplazamiento();
+
+  @override
+  Widget buildScrollbar(BuildContext context, Widget child, ScrollableDetails details) {
+    if (Theme.of(context).platform != TargetPlatform.android) return super.buildScrollbar(context, child, details);
+    // Sin arrastrar la barra: algunas listas comparten el controlador (columnas que se desplazan juntas) y la
+    // barra que se arrastra solo admite uno. Se ve mientras se desliza y el contenido sigue al dedo.
+    return Scrollbar(controller: details.controller, interactive: false, thickness: 6, child: child);
   }
 }

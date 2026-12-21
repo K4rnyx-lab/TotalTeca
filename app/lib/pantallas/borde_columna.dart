@@ -8,6 +8,8 @@
 // Cada separación tiene dos zonas: la derecha de su columna (con la raya) y el principio de la columna
 // siguiente (sin raya), para que el clic acierte aunque caiga un poco a un lado de la raya. El doble clic se
 // reconoce aunque cada clic caiga en una zona distinta (pedido por el usuario el 18/12/2026: a veces fallaba).
+import 'dart:io' show Platform;
+
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,7 +24,9 @@ class BordeColumna extends StatefulWidget {
   });
 
   /// Ancho de la zona de la derecha de la columna (con la raya) y de la del principio de la siguiente.
-  static const double zonaDerecha = 10, zonaIzquierda = 7;
+  /// Con el dedo (Android), zonas más anchas para poder cogerla.
+  static double get zonaDerecha => Platform.isAndroid ? 18 : 10;
+  static double get zonaIzquierda => Platform.isAndroid ? 12 : 7;
 
   /// false = la zona del principio de la columna siguiente (la raya ya la pinta la otra).
   final bool conRaya;

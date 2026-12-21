@@ -95,7 +95,8 @@ const textosIngles = <String, String>{
   'MusicBrainz está muy ocupado; reintento {x} de {n} en {s} s…':
       'MusicBrainz is very busy; retry {x} of {n} in {s} s…',
   'MusicBrainz estaba muy ocupado; reintento {x} de {n}…': 'MusicBrainz was very busy; retry {x} of {n}…',
-  'MusicBrainz está muy ocupado ahora mismo: TotalTeca lo ha intentado varias veces sin suerte. Espera un minuto y vuelve a intentarlo (no es un fallo de TotalTeca ni de tu conexión).': 'MusicBrainz is very busy right now: TotalTeca tried several times without luck. Wait a minute and try again (it is not a fault of TotalTeca or of your connection).',
+  'MusicBrainz está muy ocupado ahora mismo: TotalTeca lo ha intentado varias veces sin suerte. Espera un minuto y vuelve a intentarlo (no es un fallo de TotalTeca ni de tu conexión).':
+      'MusicBrainz is very busy right now: TotalTeca tried several times without luck. Wait a minute and try again (it is not a fault of TotalTeca or of your connection).',
   'MusicBrainz no respondió bien (código {codigo}). Vuelve a intentarlo dentro de un rato.':
       'MusicBrainz did not respond properly (code {codigo}). Try again in a while.',
   'No se pudo leer la tabla de contenidos del disco.': 'Could not read the disc’s table of contents.',
@@ -231,10 +232,12 @@ const textosIngles = <String, String>{
   'Archivo': 'File',
   'Diferencia': 'Difference',
   'Resumen': 'Summary',
-  'Las duraciones de los archivos no se leyeron al añadir la unidad: se compara solo por número y nombre. Para tenerlas, actualiza la unidad con «Archivos de audio y vídeo» en «Duración y calidad» o «También etiquetas».': 'The durations of the files were not read when the drive was added: only the number and name are compared. To get them, update the drive with “Audio and video files” set to “Duration and quality” or “Tags too”.',
+  'Las duraciones de los archivos no se leyeron al añadir la unidad: se compara solo por número y nombre. Para tenerlas, actualiza la unidad con «Archivos de audio y vídeo» en «Duración y calidad» o «También etiquetas».':
+      'The durations of the files were not read when the drive was added: only the number and name are compared. To get them, update the drive with “Audio and video files” set to “Duration and quality” or “Tags too”.',
   'Comparar «{nombre}» con la carpeta': 'Compare “{nombre}” with the folder',
   'Carpeta: {nombre}': 'Folder: {nombre}',
-  '✔ coincide (nombre parecido y, si se sabe, duración con menos de 3 s de diferencia) · ⚠ algo distinto · ✖ falta el archivo de esa pista · ＋ archivo que no está en el disco': '✔ matches (similar name and, if known, duration less than 3 s apart) · ⚠ something different · ✖ the file of that track is missing · ＋ file that is not on the disc',
+  '✔ coincide (nombre parecido y, si se sabe, duración con menos de 3 s de diferencia) · ⚠ algo distinto · ✖ falta el archivo de esa pista · ＋ archivo que no está en el disco':
+      '✔ matches (similar name and, if known, duration less than 3 s apart) · ⚠ something different · ✖ the file of that track is missing · ＋ file that is not on the disc',
   'Solo es una consulta: no se cambia nada, ni los archivos ni el catálogo.':
       'This is only a view: nothing is changed, neither the files nor the catalog.',
   'Exportar la comparación (Word, Excel, texto…) o copiarla toda':
@@ -244,6 +247,7 @@ const textosIngles = <String, String>{
   'Con la carátula': 'With the cover',
   'Volver a los datos del disco (Esc)': 'Back to the disc details (Esc)',
   'Cerrar': 'Close',
+  'Saltar': 'Skip',
   'Los archivos sueltos no se pueden cortar: elige su carpeta, su unidad o un grupo.':
       'Loose files cannot be cut: choose their folder, their drive or a group.',
   'Los archivos sueltos no se pueden copiar: elige su carpeta, su unidad o un grupo.':
@@ -263,7 +267,8 @@ const textosIngles = <String, String>{
   'Elige primero un grupo, una unidad o una carpeta.': 'First choose a group, a drive or a folder.',
   'el grupo «{texto}»': 'the group “{texto}”',
   'la carpeta «{texto}»': 'the folder “{texto}”',
-  '{x}: {que}. Elige el catálogo, un grupo o «Sin grupo» (también de otro catálogo abierto) y pulsa Ctrl+V para pegarlo.': '{x}: {que}. Choose the catalog, a group or “Ungrouped” (also in another open catalog) and press Ctrl+V to paste it.',
+  '{x}: {que}. Elige el catálogo, un grupo o «Sin grupo» (también de otro catálogo abierto) y pulsa Ctrl+V para pegarlo.':
+      '{x}: {que}. Choose the catalog, a group or “Ungrouped” (also in another open catalog) and press Ctrl+V to paste it.',
   'Cortado': 'Cut',
   'Copiado': 'Copied',
   'Elige primero en el árbol dónde pegar: un grupo, una unidad o una carpeta.':
@@ -304,7 +309,8 @@ const textosIngles = <String, String>{
   'unidades exportadas': 'drives exported',
   'Elegir': 'Choose',
   'Exportar a CD Bank': 'Export to CD Bank',
-  'Marca los catálogos que quieres pasar a CD Bank. Cada uno se guarda en su propio archivo, «Nombre (CDBANK).cba», porque CD Bank trabaja con un catálogo a la vez. Tus catálogos de TotalTeca no cambian.': 'Check the catalogs you want to export to CD Bank. Each one is saved in its own file, “Name (CDBANK).cba”, because CD Bank works with one catalog at a time. Your TotalTeca catalogs do not change.',
+  'Marca los catálogos que quieres pasar a CD Bank. Cada uno se guarda en su propio archivo, «Nombre (CDBANK).cba», porque CD Bank trabaja con un catálogo a la vez. Tus catálogos de TotalTeca no cambian.':
+      'Check the catalogs you want to export to CD Bank. Each one is saved in its own file, “Name (CDBANK).cba”, because CD Bank works with one catalog at a time. Your TotalTeca catalogs do not change.',
   'No hay catálogos abiertos ni recientes: usa «Elegir otro catálogo…».':
       'There are no open or recent catalogs: use “Choose another catalog…”.',
   'Abierto, con cambios sin guardar: se exporta tal como lo ves':
@@ -315,7 +321,8 @@ const textosIngles = <String, String>{
   'Cada uno junto a su catálogo': 'Each one next to its catalog',
   'En otra carpeta…': 'In another folder…',
   'En {x}': 'In {x}',
-  'Para verlo en CD Bank: File → Archives → Open from archive. CD Bank sustituye entonces lo que tenga cargado, así que guarda antes lo tuyo con File → Archives → Guardar a archivo.\nCD Bank no tiene etiquetas, valoraciones, datos de audio y vídeo ni comentarios de carpetas y archivos: al terminar se dice qué no ha pasado.': 'To see it in CD Bank: File → Archives → Open from archive. CD Bank then replaces whatever it has loaded, so first save yours with File → Archives → Save to archive.\nCD Bank has no tags, ratings, audio and video data or comments on folders and files: at the end you are told what did not go across.',
+  'Para verlo en CD Bank: File → Archives → Open from archive. CD Bank sustituye entonces lo que tenga cargado, así que guarda antes lo tuyo con File → Archives → Guardar a archivo.\nCD Bank no tiene etiquetas, valoraciones, datos de audio y vídeo ni comentarios de carpetas y archivos: al terminar se dice qué no ha pasado.':
+      'To see it in CD Bank: File → Archives → Open from archive. CD Bank then replaces whatever it has loaded, so first save yours with File → Archives → Save to archive.\nCD Bank has no tags, ratings, audio and video data or comments on folders and files: at the end you are told what did not go across.',
   'Exportar ({n})': 'Export ({n})',
   'No se ha exportado nada': 'Nothing has been exported',
   'Catálogo exportado a CD Bank': 'Catalog exported to CD Bank',
@@ -339,7 +346,8 @@ const textosIngles = <String, String>{
   'En TotalTeca': 'In TotalTeca',
   'En CD Bank': 'In CD Bank',
   'Lo que cambia al pasar a CD Bank': 'What changes when exporting to CD Bank',
-  'CD Bank solo tiene las letras de Europa occidental: las demás (otros alfabetos, emojis, algunos símbolos) salen como «?». Y algunos textos tienen un largo máximo. Si quieres, cambia estos nombres en TotalTeca y vuelve a exportar.{x}': 'CD Bank only has Western European letters: the others (other alphabets, emojis, some symbols) show up as “?”. And some texts have a maximum length. If you want, change these names in TotalTeca and export again.{x}',
+  'CD Bank solo tiene las letras de Europa occidental: las demás (otros alfabetos, emojis, algunos símbolos) salen como «?». Y algunos textos tienen un largo máximo. Si quieres, cambia estos nombres en TotalTeca y vuelve a exportar.{x}':
+      'CD Bank only has Western European letters: the others (other alphabets, emojis, some symbols) show up as “?”. And some texts have a maximum length. If you want, change these names in TotalTeca and export again.{x}',
   ' Se ven los {length} primeros de {textosCambiados}.': ' Showing the first {length} of {textosCambiados}.',
   'Filtrar': 'Filter',
   'Nada con este filtro.': 'Nothing with this filter.',
@@ -448,21 +456,25 @@ const textosIngles = <String, String>{
   'marcados': 'checked',
   'Tipo de informe': 'Report type',
   'Duplicados': 'Duplicates',
-  'Archivos y carpetas repetidos y el espacio que ocupan de más. Se abre la pantalla Duplicados: busca y crea el informe desde allí.': 'Repeated files and folders and the extra space they take up. The Duplicates screen opens: search and create the report from there.',
+  'Archivos y carpetas repetidos y el espacio que ocupan de más. Se abre la pantalla Duplicados: busca y crea el informe desde allí.':
+      'Repeated files and folders and the extra space they take up. The Duplicates screen opens: search and create the report from there.',
   'Formato': 'Format',
   'Qué archivos': 'Which files',
   '*.mkv *.mp4': '*.mkv *.mp4',
   'Qué incluir': 'What to include',
-  'Marca lo que quieras. También puedes marcar en el catálogo con el botón «Seleccionar», con Ctrl+clic o con el botón derecho.': 'Check whatever you want. You can also check items in the catalog with the “Select” button, with Ctrl+click or with the right mouse button.',
+  'Marca lo que quieras. También puedes marcar en el catálogo con el botón «Seleccionar», con Ctrl+clic o con el botón derecho.':
+      'Check whatever you want. You can also check items in the catalog with the “Select” button, with Ctrl+click or with the right mouse button.',
   'Quitar del informe': 'Remove from report',
   'Añadir otro catálogo…': 'Add another catalog…',
   'Desmarcar todo': 'Uncheck all',
   'Cómo mostrarlo': 'How to show it',
   'En árbol': 'As a tree',
   'Lista con columna «Ruta»': 'List with a “Path” column',
-  'Cada catálogo, grupo, unidad y carpeta sale en negrita, con su tipo delante («Catálogo:», «Grupo:», «Unidad:», «Carpeta:») y, en árbol, con sangría por niveles.': 'Each catalog, group, drive and folder appears in bold, with its type in front (“Catalog:”, “Group:”, “Drive:”, “Folder:”) and, in the tree, indented by level.',
+  'Cada catálogo, grupo, unidad y carpeta sale en negrita, con su tipo delante («Catálogo:», «Grupo:», «Unidad:», «Carpeta:») y, en árbol, con sangría por niveles.':
+      'Each catalog, group, drive and folder appears in bold, with its type in front (“Catalog:”, “Group:”, “Drive:”, “Folder:”) and, in the tree, indented by level.',
   'Qué unidades': 'Which drives',
-  'Marca el catálogo, grupos o unidades. Si no marcas nada, entran todas las unidades del catálogo. Lo marcado es lo mismo que en el catálogo (botón «Seleccionar»).': 'Check the catalog, groups or drives. If you check nothing, all the drives in the catalog are included. What is checked is the same as in the catalog (“Select” button).',
+  'Marca el catálogo, grupos o unidades. Si no marcas nada, entran todas las unidades del catálogo. Lo marcado es lo mismo que en el catálogo (botón «Seleccionar»).':
+      'Check the catalog, groups or drives. If you check nothing, all the drives in the catalog are included. What is checked is the same as in the catalog (“Select” button).',
   'Entran todas las unidades de «{x}» ({length}).': 'All the drives of “{x}” are included ({length}).',
   'Lo marcado no tiene unidades: marca una unidad, un grupo o el catálogo.':
       'What is checked has no drives: check a drive, a group or the catalog.',
@@ -480,7 +492,8 @@ const textosIngles = <String, String>{
   'Lista con columna «Carpeta»': 'List with a “Folder” column',
   'En CSV siempre va como lista, con la carpeta de cada archivo en su columna.':
       'In CSV it is always a list, with each file’s folder in its own column.',
-  'Cada carpeta en negrita con el tamaño de todo su contenido y, debajo y con sangría, sus archivos y subcarpetas, por niveles.': 'Each folder in bold with the size of all its contents and, below and indented, its files and subfolders, by level.',
+  'Cada carpeta en negrita con el tamaño de todo su contenido y, debajo y con sangría, sus archivos y subcarpetas, por niveles.':
+      'Each folder in bold with the size of all its contents and, below and indented, its files and subfolders, by level.',
   'Una fila por archivo, con la carpeta a la que pertenece en su propia columna (cómoda para ordenar y filtrar en Excel).':
       'One row per file, with the folder it belongs to in its own column (handy for sorting and filtering in Excel).',
   'Tamaños legibles y caracteres originales (tildes, ñ…) en todos los formatos.':
@@ -515,7 +528,8 @@ const textosIngles = <String, String>{
   'Mover unidad': 'Move drive',
   '¿Mover «{texto}» {donde}?{otros}': 'Move “{texto}” {donde}?{otros}',
   'Mover o copiar unidad': 'Move or copy drive',
-  '¿Qué quieres hacer con «{texto}» en {donde}?\n\nMover: la unidad pasa a ese grupo.\nCopiar: se crea una copia de la unidad en ese grupo y la original se queda donde está.{otros}\n\nLos archivos de tus discos no se tocan.': 'What do you want to do with “{texto}” in {donde}?\n\nMove: the drive goes to that group.\nCopy: a copy of the drive is created in that group and the original stays where it is.{otros}\n\nThe files on your disks are not touched.',
+  '¿Qué quieres hacer con «{texto}» en {donde}?\n\nMover: la unidad pasa a ese grupo.\nCopiar: se crea una copia de la unidad en ese grupo y la original se queda donde está.{otros}\n\nLos archivos de tus discos no se tocan.':
+      'What do you want to do with “{texto}” in {donde}?\n\nMove: the drive goes to that group.\nCopy: a copy of the drive is created in that group and the original stays where it is.{otros}\n\nThe files on your disks are not touched.',
   'Mover «{texto}»': 'Move “{texto}”',
   '«{texto}» está ahora en {donde} (sin guardar todavía).': '“{texto}” is now in {donde} (not saved yet).',
   '{x} del catálogo «{nombre}»': '{x} of the catalog “{nombre}”',
@@ -539,9 +553,11 @@ const textosIngles = <String, String>{
   '\n\nJuntar con la existente: {explicacionJuntar}': '\n\nMerge with the existing one: {explicacionJuntar}',
   'Cambiar el nombre a «{libre}»': 'Rename to “{libre}”',
   'Juntar con la existente': 'Merge with the existing one',
-  '¿Qué quieres hacer con el grupo «{nombre}» (con sus subgrupos y {x}) en {donde}?\n\nLos archivos de tus discos no se tocan.': 'What do you want to do with the group “{nombre}” (with its subgroups and {x}) in {donde}?\n\nThe files on your disks are not touched.',
+  '¿Qué quieres hacer con el grupo «{nombre}» (con sus subgrupos y {x}) en {donde}?\n\nLos archivos de tus discos no se tocan.':
+      'What do you want to do with the group “{nombre}” (with its subgroups and {x}) in {donde}?\n\nThe files on your disks are not touched.',
   'Ya hay un grupo con ese nombre': 'There is already a group with that name',
-  'En {donde} ya hay un grupo llamado «{nombre}».\n\nJuntar: lo de este grupo se añade al que ya existe (los subgrupos con el mismo nombre también se juntan, y una unidad con un nombre que ya esté pasa a llamarse «Nombre (2)»).': 'In {donde} there is already a group called “{nombre}”.\n\nMerge: the contents of this group are added to the existing one (subgroups with the same name are also merged, and a drive whose name already exists is renamed “Name (2)”).',
+  'En {donde} ya hay un grupo llamado «{nombre}».\n\nJuntar: lo de este grupo se añade al que ya existe (los subgrupos con el mismo nombre también se juntan, y una unidad con un nombre que ya esté pasa a llamarse «Nombre (2)»).':
+      'In {donde} there is already a group called “{nombre}”.\n\nMerge: the contents of this group are added to the existing one (subgroups with the same name are also merged, and a drive whose name already exists is renamed “Name (2)”).',
   'Cambiar el nombre a «{otro}»': 'Rename to “{otro}”',
   'Juntar con el existente': 'Merge with the existing one',
   '{x} el grupo «{nombre}»…': '{x} the group “{nombre}”…',
@@ -577,7 +593,8 @@ const textosIngles = <String, String>{
   'Una fila por copia': 'One row per copy',
   'En CSV siempre va una fila por copia, con los datos de su grupo en cada fila.':
       'In CSV there is always one row per copy, with its group’s data in each row.',
-  'Cada grupo en negrita (nombre, copias, tamaño y espacio que se liberaría) y, debajo y con sangría, cada copia con su unidad, ruta y fecha.': 'Each group in bold (name, copies, size and space that would be freed) and, below and indented, each copy with its drive, path and date.',
+  'Cada grupo en negrita (nombre, copias, tamaño y espacio que se liberaría) y, debajo y con sangría, cada copia con su unidad, ruta y fecha.':
+      'Each group in bold (name, copies, size and space that would be freed) and, below and indented, each copy with its drive, path and date.',
   'Una fila por copia con los datos de su grupo (cómoda para ordenar y filtrar en Excel).':
       'One row per copy with its group’s data (handy for sorting and filtering in Excel).',
   'Crear informe…': 'Create report…',
@@ -631,7 +648,8 @@ const textosIngles = <String, String>{
   'Doble clic en una copia para verla en el catálogo.': 'Double-click a copy to see it in the catalog.',
   'No hay nada.': 'There is nothing.',
   'Consultar catálogos…': 'View catalogs…',
-  'Uno o varios catálogos de TotalTeca (.tteca), de CD Bank (.cba) o una colección (.ttcol), sin convertirlos ni guardarlos.': 'One or more TotalTeca catalogs (.tteca), CD Bank catalogs (.cba) or a collection (.ttcol), without converting or saving them.',
+  'Uno o varios catálogos de TotalTeca (.tteca), de CD Bank (.cba) o una colección (.ttcol), sin convertirlos ni guardarlos.':
+      'One or more TotalTeca catalogs (.tteca), CD Bank catalogs (.cba) or a collection (.ttcol), without converting or saving them.',
   'Leer unidades o carpetas…': 'Read drives or folders…',
   'Lee al momento una o varias unidades conectadas o carpetas, para buscar en ellas o sacar informes.':
       'Reads one or more connected drives or folders right away, to search in them or create reports.',
@@ -645,7 +663,8 @@ const textosIngles = <String, String>{
   'Busca una película por su título y mira sus datos (póster, reparto, sinopsis…) sin tener el DVD o Blu-ray.':
       'Finds a movie by its title and shows its details (poster, cast, synopsis…) without having the DVD or Blu-ray.',
   'Consulta rápida': 'Quick view',
-  'Los catálogos que consultes se abren aparte, cada uno con su nombre; lo que leas al momento va a la «Sesión rápida». En todos puedes buscar, sacar informes, ver estadísticas o duplicados como en cualquier catálogo, y al cerrarlos no queda nada guardado.': 'The catalogs you view open separately, each with its own name; what you read right away goes to the “Quick session”. In all of them you can search, create reports, see statistics or duplicates as in any catalog, and when you close them nothing is saved.',
+  'Los catálogos que consultes se abren aparte, cada uno con su nombre; lo que leas al momento va a la «Sesión rápida». En todos puedes buscar, sacar informes, ver estadísticas o duplicados como en cualquier catálogo, y al cerrarlos no queda nada guardado.':
+      'The catalogs you view open separately, each with its own name; what you read right away goes to the “Quick session”. In all of them you can search, create reports, see statistics or duplicates as in any catalog, and when you close them nothing is saved.',
   'Catálogos de TotalTeca, de CD Bank y colecciones (*.tteca; *.cba; *.ttcol)':
       'TotalTeca catalogs, CD Bank catalogs and collections (*.tteca; *.cba; *.ttcol)',
   'Consultar': 'View',
@@ -707,7 +726,8 @@ const textosIngles = <String, String>{
   ' (sin guardar todavía)': ' (not saved yet)',
   'Espera a que termine «{tarea}».': 'Wait for “{tarea}” to finish.',
   '¿Cerrar la sesión rápida?': 'Close the quick session?',
-  'Tiene {x}. No se guarda nada: al cerrarla se borra todo sin dejar rastro. Si quieres conservar algo, pásalo antes a un catálogo.': 'It has {x}. Nothing is saved: when you close it everything is deleted without a trace. If you want to keep something, save it to a catalog first.',
+  'Tiene {x}. No se guarda nada: al cerrarla se borra todo sin dejar rastro. Si quieres conservar algo, pásalo antes a un catálogo.':
+      'It has {x}. Nothing is saved: when you close it everything is deleted without a trace. If you want to keep something, save it to a catalog first.',
   'Pasar a un catálogo…': 'Save to a catalog…',
   'Cerrar sin guardar': 'Close without saving',
   'Consulta: no se guarda y el archivo original no cambia':
@@ -729,7 +749,8 @@ const textosIngles = <String, String>{
       '{problema}\n\nYou can search for it by hand by artist and album or by the barcode on the case.',
   'Buscar a mano…': 'Search by hand…',
   'Leerlo en la sesión rápida': 'Read it in the quick session',
-  '«{nombre}» se añadió sin datos de MusicBrainz y no está en el lector. Mete el CD y vuelve a intentarlo, o actualiza la unidad con la casilla «Buscar los datos del disco en MusicBrainz».': '“{nombre}” was added without MusicBrainz data and is not in the drive. Insert the CD and try again, or update the drive with the box “Look up the disc details in MusicBrainz”.',
+  '«{nombre}» se añadió sin datos de MusicBrainz y no está en el lector. Mete el CD y vuelve a intentarlo, o actualiza la unidad con la casilla «Buscar los datos del disco en MusicBrainz».':
+      '“{nombre}” was added without MusicBrainz data and is not in the drive. Insert the CD and try again, or update the drive with the box “Look up the disc details in MusicBrainz”.',
   'Pidiendo los datos a MusicBrainz…': 'Asking MusicBrainz for the details…',
   'Todos  (p. ej. {ejemplo})': 'All  (e.g. {ejemplo})',
   'Todos los archivos': 'All files',
@@ -817,7 +838,8 @@ const textosIngles = <String, String>{
   'No se ha podido guardar la carátula': 'Could not save the cover',
   'No hay conexión con Cover Art Archive. Comprueba la conexión a Internet y vuelve a intentarlo.':
       'No connection to the Cover Art Archive. Check your Internet connection and try again.',
-  'Hay un disco en blanco en {letra}{x}. No tiene nada que catalogar; cuando esté el módulo «Grabar» podrás grabarlo desde aquí.': 'There is a blank disc in {letra}{x}. It has nothing to catalog; when the “Burn” module is ready you will be able to burn it from here.',
+  'Hay un disco en blanco en {letra}{x}. No tiene nada que catalogar; cuando esté el módulo «Grabar» podrás grabarlo desde aquí.':
+      'There is a blank disc in {letra}{x}. It has nothing to catalog; when the “Burn” module is ready you will be able to burn it from here.',
   'Expulsar': 'Eject',
   'Cerrar este aviso': 'Close this notice',
   '{total} avisos de unidades conectadas': '{total} notices of connected drives',
@@ -907,12 +929,16 @@ const textosIngles = <String, String>{
   'Iconos de colores': 'Color icons',
   'Iconos clásicos (de un solo color)': 'Classic icons (single color)',
   'Casillas al pasar el ratón por la lista': 'Checkboxes when hovering over the list',
-  'Pantalla completa (desliza desde el borde para ver las barras)': 'Full screen (swipe from the edge to show the bars)',
+  'Pantalla completa (desliza desde el borde para ver las barras)':
+      'Full screen (swipe from the edge to show the bars)',
   'Pulsa Atrás otra vez para salir': 'Press Back again to exit',
   'Preparando la búsqueda…': 'Preparing search…',
   'Barras del sistema:': 'System bars:',
   'En este aparato': 'On this device',
   'Árbol': 'Tree',
+  'Aún no en Android': 'Not on Android yet',
+  'Leer unidades y carpetas (pendrives, tarjetas microSD y discos portátiles) llegará en una próxima versión para Android. Mientras tanto puedes consultar, buscar, sacar informes y guardar tus catálogos.':
+      'Reading drives and folders (USB sticks, microSD cards and portable drives) will come in a future Android version. Meanwhile you can browse, search, create reports and save your catalogs.',
   'Opciones de búsqueda': 'Search options',
   'Opciones': 'Options',
   'Ficha': 'Details',
@@ -974,7 +1000,8 @@ const textosIngles = <String, String>{
   'Se quitan de la lista (si están en un disco desconectado, conéctalo antes y cancela):\n\n{x}':
       'They are removed from the list (if they are on a disconnected disk, connect it first and cancel):\n\n{x}',
   'Vaciar la lista de recientes': 'Clear the recent list',
-  'Se quitan de la lista todos los catálogos recientes. Los archivos no se borran: puedes volver a abrirlos con «Abrir».': 'All the recent catalogs are removed from the list. The files are not deleted: you can open them again with “Open”.',
+  'Se quitan de la lista todos los catálogos recientes. Los archivos no se borran: puedes volver a abrirlos con «Abrir».':
+      'All the recent catalogs are removed from the list. The files are not deleted: you can open them again with “Open”.',
   'Vaciar': 'Clear',
   'Catálogo de TotalTeca (*.tteca)': 'TotalTeca catalog (*.tteca)',
   'Crear': 'Create',
@@ -1003,12 +1030,14 @@ const textosIngles = <String, String>{
   'Elige otro nombre: así el catálogo original queda como estaba.':
       'Choose another name: that way the original catalog stays as it was.',
   'Reemplazar archivo': 'Replace file',
-  'Ya existe «{destino}» en esa carpeta. ¿Quieres reemplazarlo por este catálogo? Se perderá lo que contenga ahora.': '“{destino}” already exists in that folder. Do you want to replace it with this catalog? What it contains now will be lost.',
+  'Ya existe «{destino}» en esa carpeta. ¿Quieres reemplazarlo por este catálogo? Se perderá lo que contenga ahora.':
+      '“{destino}” already exists in that folder. Do you want to replace it with this catalog? What it contains now will be lost.',
   'Guardando {destino}…': 'Saving {destino}…',
   'Copia guardada en {destino}. «{original}» queda como estaba; a partir de ahora trabajas en la copia.':
       'Copy saved in {destino}. “{original}” stays as it was; from now on you are working on the copy.',
   'Conserva tus catálogos originales': 'Keep your original catalogs',
-  'TotalTeca trabaja en una copia y el catálogo solo cambia cuando pulsas «Guardar». Si quieres conservar un catálogo tal como está (por ejemplo, antes de hacer muchos cambios), guarda los cambios en otro archivo:\n\n• «Copia con fecha» (en la barra de herramientas, en el botón derecho del catálogo y al cerrar): guarda los cambios en «Nombre (día-mes-año).tteca» y el original queda como estaba.\n• «Guardar como»: con el nombre y en la carpeta que elijas.\n\nAdemás, al guardar se aparta una copia de seguridad de la versión anterior (menú del tema: «Copias de seguridad al guardar»). Los archivos de CD Bank (.cba) nunca se cambian.': 'TotalTeca works on a copy and the catalog only changes when you click “Save”. If you want to keep a catalog exactly as it is (for example, before making many changes), save the changes to another file:\n\n• “Dated copy” (on the toolbar, in the catalog’s right-click menu and when closing): saves the changes to “Name (day-month-year).tteca” and the original stays as it was.\n• “Save as”: with the name and in the folder you choose.\n\nAlso, when saving, a backup of the previous version is set aside (theme menu: “Backups when saving”). CD Bank files (.cba) are never changed.',
+  'TotalTeca trabaja en una copia y el catálogo solo cambia cuando pulsas «Guardar». Si quieres conservar un catálogo tal como está (por ejemplo, antes de hacer muchos cambios), guarda los cambios en otro archivo:\n\n• «Copia con fecha» (en la barra de herramientas, en el botón derecho del catálogo y al cerrar): guarda los cambios en «Nombre (día-mes-año).tteca» y el original queda como estaba.\n• «Guardar como»: con el nombre y en la carpeta que elijas.\n\nAdemás, al guardar se aparta una copia de seguridad de la versión anterior (menú del tema: «Copias de seguridad al guardar»). Los archivos de CD Bank (.cba) nunca se cambian.':
+      'TotalTeca works on a copy and the catalog only changes when you click “Save”. If you want to keep a catalog exactly as it is (for example, before making many changes), save the changes to another file:\n\n• “Dated copy” (on the toolbar, in the catalog’s right-click menu and when closing): saves the changes to “Name (day-month-year).tteca” and the original stays as it was.\n• “Save as”: with the name and in the folder you choose.\n\nAlso, when saving, a backup of the previous version is set aside (theme menu: “Backups when saving”). CD Bank files (.cba) are never changed.',
   'No volver a mostrar': 'Don’t show again',
   'Entendido': 'Got it',
   'Elige otro archivo.': 'Choose another file.',
@@ -1020,11 +1049,13 @@ const textosIngles = <String, String>{
   'Añadirlos a «{nombre}»': 'Add them to “{nombre}”',
   'En un catálogo nuevo': 'In a new catalog',
   'Ese catálogo ya existe': 'That catalog already exists',
-  '«{destino}» ya existe. Si ya importaste antes «{name}» en él, importarlo otra vez duplicaría todos sus grupos y unidades.\n\n¿Qué quieres hacer?': '“{destino}” already exists. If you already imported “{name}” into it before, importing it again would duplicate all its groups and drives.\n\nWhat do you want to do?',
+  '«{destino}» ya existe. Si ya importaste antes «{name}» en él, importarlo otra vez duplicaría todos sus grupos y unidades.\n\n¿Qué quieres hacer?':
+      '“{destino}” already exists. If you already imported “{name}” into it before, importing it again would duplicate all its groups and drives.\n\nWhat do you want to do?',
   'Añadir los datos igualmente': 'Add the data anyway',
   'Reemplazarlo (el antiguo va a la papelera)': 'Replace it (the old one goes to the Recycle Bin)',
   'Añadir al catálogo abierto': 'Add to the open catalog',
-  'Los grupos y unidades de «{name}» se añadirán a «{nombre}». Si ya lo importaste antes en este catálogo, quedarán repetidos. ¿Seguir?': 'The groups and drives of “{name}” will be added to “{nombre}”. If you already imported it into this catalog before, they will be repeated. Continue?',
+  'Los grupos y unidades de «{name}» se añadirán a «{nombre}». Si ya lo importaste antes en este catálogo, quedarán repetidos. ¿Seguir?':
+      'The groups and drives of “{name}” will be added to “{nombre}”. If you already imported it into this catalog before, they will be repeated. Continue?',
   'Importando {name}…': 'Importing {name}…',
   'Abriendo {destino}…': 'Opening {destino}…',
   'Catálogo de CD Bank importado': 'CD Bank catalog imported',
@@ -1039,12 +1070,14 @@ const textosIngles = <String, String>{
   'Examinando {ruta}…': 'Examining {ruta}…',
   'Actualizar con esta carpeta': 'Update with this folder',
   'Elige dónde está la unidad': 'Choose where the drive is',
-  '«{nombre}» se añadió sin leer el disco (por ejemplo, desde MusicBrainz), así que TotalTeca no puede encontrarlo solo. Mete el CD en el lector y elige su unidad.': '“{nombre}” was added without reading the disc (for example, from MusicBrainz), so TotalTeca cannot find it by itself. Insert the CD in the drive and choose its drive letter.',
+  '«{nombre}» se añadió sin leer el disco (por ejemplo, desde MusicBrainz), así que TotalTeca no puede encontrarlo solo. Mete el CD en el lector y elige su unidad.':
+      '“{nombre}” was added without reading the disc (for example, from MusicBrainz), so TotalTeca cannot find it by itself. Insert the CD in the drive and choose its drive letter.',
   'No encuentro «{nombre}» conectada{x}. Conéctala y elige su carpeta{x2}.':
       'I cannot find “{nombre}” connected{x}. Connect it and choose its folder{x2}.',
   ' (número de serie {serie})': ' (serial number {serie})',
   'Elegir carpeta': 'Choose folder',
-  'En «{base}» no están las carpetas de esta unidad ({x}). Elige la carpeta que las contiene (normalmente, la raíz de la unidad{x2}).': 'The folders of this drive are not in “{base}” ({x}). Choose the folder that contains them (usually the root of the drive{x2}).',
+  'En «{base}» no están las carpetas de esta unidad ({x}). Elige la carpeta que las contiene (normalmente, la raíz de la unidad{x2}).':
+      'The folders of this drive are not in “{base}” ({x}). Choose the folder that contains them (usually the root of the drive{x2}).',
   ' y luego «{rutaOrigen}»': ' and then “{rutaOrigen}”',
   'Selecciona primero en el árbol la unidad que quieres actualizar.':
       'First select in the tree the drive you want to update.',
@@ -1093,13 +1126,15 @@ const textosIngles = <String, String>{
   'Elegir qué se lee…': 'Choose what is read…',
   'Se añadirán {x}, una por carpeta, cada una con el nombre de su carpeta y todo su contenido.':
       '{x} will be added, one per folder, each with the name of its folder and all its contents.',
-  'Del mismo volumen ya hay en el catálogo: {x}. Se añadirá como entrada aparte, sin tocar las demás.': 'From the same volume, the catalog already has: {x}. It will be added as a separate entry, without touching the others.',
+  'Del mismo volumen ya hay en el catálogo: {x}. Se añadirá como entrada aparte, sin tocar las demás.':
+      'From the same volume, the catalog already has: {x}. It will be added as a separate entry, without touching the others.',
   'unidad completa': 'whole drive',
   'Esta ruta ya está catalogada como «{nombre}».': 'This path is already cataloged as “{nombre}”.',
   'Quitados': 'Removed',
   'Modificados': 'Modified',
   'Sin cambios': 'Unchanged',
-  'La ruta no es la misma que se catalogó. Si actualizas, el contenido de «{nombre}» se sustituirá por el de esta ruta.': 'The path is not the same one that was cataloged. If you update, the contents of “{nombre}” will be replaced by those of this path.',
+  'La ruta no es la misma que se catalogó. Si actualizas, el contenido de «{nombre}» se sustituirá por el de esta ruta.':
+      'The path is not the same one that was cataloged. If you update, the contents of “{nombre}” will be replaced by those of this path.',
   'Actualizar la unidad existente': 'Update the existing drive',
   'Añadir como unidad nueva': 'Add as a new drive',
   'Nombre en el catálogo': 'Name in the catalog',
@@ -1111,7 +1146,8 @@ const textosIngles = <String, String>{
   'No leer nada (lo más rápido)': 'Do not read anything (fastest)',
   'Solo duración y calidad (códecs, resolución, bitrate…)': 'Duration and quality only (codecs, resolution, bitrate…)',
   'Duración, calidad y etiquetas (título, artista, álbum…)': 'Duration, quality and tags (title, artist, album…)',
-  'Windows y macOS guardan en el primer nivel de cada unidad carpetas internas suyas: System Volume Information, la papelera (\$RECYCLE.BIN), .Trashes… No sirven para buscar nada y por eso no se leen. Márcala solo si quieres que salgan en el catálogo.': 'Windows and macOS keep internal folders of their own on the top level of each drive: System Volume Information, the Recycle Bin (\$RECYCLE.BIN), .Trashes… They are no use for searching, so they are not read. Check this only if you want them to appear in the catalog.',
+  'Windows y macOS guardan en el primer nivel de cada unidad carpetas internas suyas: System Volume Information, la papelera (\$RECYCLE.BIN), .Trashes… No sirven para buscar nada y por eso no se leen. Márcala solo si quieres que salgan en el catálogo.':
+      'Windows and macOS keep internal folders of their own on the top level of each drive: System Volume Information, the Recycle Bin (\$RECYCLE.BIN), .Trashes… They are no use for searching, so they are not read. Check this only if you want them to appear in the catalog.',
   'Incluir las carpetas del sistema (System Volume Information, papelera…)':
       'Include system folders (System Volume Information, Recycle Bin…)',
   'Actualizar': 'Update',
@@ -1122,10 +1158,12 @@ const textosIngles = <String, String>{
       'Check the sections you want to see. The same ones appear in the report. At least one always stays.',
   'Apartados:': 'Sections:',
   'Informe de estadísticas': 'Statistics report',
-  'Salen los apartados marcados en la pantalla ({x}), con sus cifras y porcentajes, ordenados por {x2} como en la pantalla.': 'The sections checked on the screen ({x}) are included, with their figures and percentages, sorted by {x2} as on the screen.',
+  'Salen los apartados marcados en la pantalla ({x}), con sus cifras y porcentajes, ordenados por {x2} como en la pantalla.':
+      'The sections checked on the screen ({x}) are included, with their figures and percentages, sorted by {x2} as on the screen.',
   'número de archivos': 'number of files',
   'tamaño': 'size',
-  'Gráficos: Word, LibreOffice Writer, RTF y Página web llevan los mismos gráficos de la pantalla (el anillo, las barras y las columnas de los años) debajo del título de cada apartado. Texto lleva una barra hecha con caracteres en cada fila. Excel, LibreOffice Calc y CSV llevan solo las cifras, para poder trabajar con ellas.': 'Charts: Word, LibreOffice Writer, RTF and Web page include the same charts as the screen (the ring, the bars and the year columns) below the title of each section. Text includes a bar made of characters on each row. Excel, LibreOffice Calc and CSV include only the figures, so you can work with them.',
+  'Gráficos: Word, LibreOffice Writer, RTF y Página web llevan los mismos gráficos de la pantalla (el anillo, las barras y las columnas de los años) debajo del título de cada apartado. Texto lleva una barra hecha con caracteres en cada fila. Excel, LibreOffice Calc y CSV llevan solo las cifras, para poder trabajar con ellas.':
+      'Charts: Word, LibreOffice Writer, RTF and Web page include the same charts as the screen (the ring, the bars and the year columns) below the title of each section. Text includes a bar made of characters on each row. Excel, LibreOffice Calc and CSV include only the figures, so you can work with them.',
   '{nombre} - Estadísticas': '{nombre} - Statistics',
   'Creando el informe de estadísticas…': 'Creating the statistics report…',
   'Estadísticas de «{nombre}»': 'Statistics of “{nombre}”',
@@ -1137,7 +1175,8 @@ const textosIngles = <String, String>{
       'What you see is only for “{archivosCalculados}”: click “Recalculate” to apply what you typed.',
   'El catálogo ha cambiado desde que se calcularon: pulsa «Volver a calcular» para ponerlas al día.':
       'The catalog has changed since they were calculated: click “Recalculate” to bring them up to date.',
-  'Pulsa «Calcular» para ver las estadísticas de «{nombre}»: totales, tipos de archivo, extensiones, soportes, grupos, años y las unidades más grandes.': 'Click “Calculate” to see the statistics of “{nombre}”: totals, file types, extensions, media types, groups, years and the largest drives.',
+  'Pulsa «Calcular» para ver las estadísticas de «{nombre}»: totales, tipos de archivo, extensiones, soportes, grupos, años y las unidades más grandes.':
+      'Click “Calculate” to see the statistics of “{nombre}”: totals, file types, extensions, media types, groups, years and the largest drives.',
   'Calcular': 'Calculate',
   'Volver a calcular': 'Recalculate',
   'El catálogo está vacío: añade unidades para ver sus estadísticas.':
@@ -1168,7 +1207,8 @@ const textosIngles = <String, String>{
   'sustituidos': 'replaced',
   'que ya estaba': 'already there',
   'que ya estaban': 'already there',
-  'Las carpetas con el mismo nombre se juntan en una; si un archivo está en las dos, se queda el más reciente; lo demás se añade. Los archivos de tus discos no se tocan.': 'Folders with the same name are merged into one; if a file is in both, the newest one stays; everything else is added. The files on your disks are not touched.',
+  'Las carpetas con el mismo nombre se juntan en una; si un archivo está en las dos, se queda el más reciente; lo demás se añade. Los archivos de tus discos no se tocan.':
+      'Folders with the same name are merged into one; if a file is in both, the newest one stays; everything else is added. The files on your disks are not touched.',
   'No hay otra unidad en los catálogos abiertos con la que juntarla.':
       'There is no other drive in the open catalogs to merge it with.',
   'Juntar «{nombre}» con {donde}': 'Merge “{nombre}” with {donde}',
@@ -1177,7 +1217,8 @@ const textosIngles = <String, String>{
       'Merged “{nombre}” into {donde}{x}: {x2}{x3} (not saved yet).',
   '; «{nombre}» se ha quitado': '; “{nombre}” has been removed',
   'Juntar «{nombre}» con otra unidad': 'Merge “{nombre}” with another drive',
-  'El contenido de «{nombre}» pasa a la unidad o carpeta que elijas (despliega con ▸; puede ser de otro catálogo abierto). {explicacionJuntar}': 'The contents of “{nombre}” go to the drive or folder you choose (expand with ▸; it can be in another open catalog). {explicacionJuntar}',
+  'El contenido de «{nombre}» pasa a la unidad o carpeta que elijas (despliega con ▸; puede ser de otro catálogo abierto). {explicacionJuntar}':
+      'The contents of “{nombre}” go to the drive or folder you choose (expand with ▸; it can be in another open catalog). {explicacionJuntar}',
   'De:': 'From:',
   'elige abajo una unidad o una carpeta': 'choose a drive or a folder below',
   'Buscar unidad por nombre': 'Find drive by name',
@@ -1290,7 +1331,8 @@ const textosIngles = <String, String>{
   'Cambiar el nombre del catálogo': 'Rename the catalog',
   'Ya hay un archivo «{destino}» en esa carpeta.': 'There is already a file “{destino}” in that folder.',
   'Eliminar el catálogo «{nombre}»': 'Delete the catalog “{nombre}”',
-  'El archivo del catálogo se enviará a la papelera de Windows, con todos sus grupos y unidades. Los discos y sus archivos no se tocan. Podrás recuperarlo desde la papelera.': 'The catalog file will be sent to the Windows Recycle Bin, with all its groups and drives. The disks and their files are not touched. You will be able to recover it from the Recycle Bin.',
+  'El archivo del catálogo se enviará a la papelera de Windows, con todos sus grupos y unidades. Los discos y sus archivos no se tocan. Podrás recuperarlo desde la papelera.':
+      'The catalog file will be sent to the Windows Recycle Bin, with all its groups and drives. The disks and their files are not touched. You will be able to recover it from the Recycle Bin.',
   'Este catálogo aún no se ha guardado: se cerrará sin guardar y se perderá.':
       'This catalog has not been saved yet: it will be closed without saving and will be lost.',
   'Eliminar…': 'Delete…',
@@ -1403,7 +1445,8 @@ const textosIngles = <String, String>{
   'CSV (*.csv)': 'CSV (*.csv)',
   'Exportando préstamos y ubicaciones…': 'Exporting loans and locations…',
   'Exportado': 'Exported',
-  'Puedes cambiarlo en Excel o LibreOffice (una fila por ubicación, persona, unidad o préstamo) y volver a importarlo aquí, en este catálogo o en otro.': 'You can change it in Excel or LibreOffice (one row per location, person, drive or loan) and import it here again, into this catalog or another one.',
+  'Puedes cambiarlo en Excel o LibreOffice (una fila por ubicación, persona, unidad o préstamo) y volver a importarlo aquí, en este catálogo o en otro.':
+      'You can change it in Excel or LibreOffice (one row per location, person, drive or loan) and import it here again, into this catalog or another one.',
   'Leyendo {f}…': 'Reading {f}…',
   'Importando préstamos y ubicaciones…': 'Importing loans and locations…',
   'Importado: {x}, {x2}{x3}.': 'Imported: {x}, {x2}{x3}.',
@@ -1418,7 +1461,8 @@ const textosIngles = <String, String>{
   'se actualizan {actualizar}': '{actualizar} will be updated',
   '{iguales} ya están igual': '{iguales} are already the same',
   '{omitir} no se pueden importar': '{omitir} cannot be imported',
-  'Las unidades se buscan por su nombre (y por su número de serie si hay varias con el mismo nombre). No se borra nada del catálogo.': 'Drives are looked up by name (and by serial number if several have the same name). Nothing is deleted from the catalog.',
+  'Las unidades se buscan por su nombre (y por su número de serie si hay varias con el mismo nombre). No se borra nada del catálogo.':
+      'Drives are looked up by name (and by serial number if several have the same name). Nothing is deleted from the catalog.',
   'Ver también lo que ya está igual': 'Also show what is already the same',
   'El archivo no trae nada que importar.': 'The file has nothing to import.',
   'Todo está ya igual.': 'Everything is already the same.',
@@ -1468,7 +1512,8 @@ const textosIngles = <String, String>{
   'Elegir unidades…': 'Choose drives…',
   'Quitar de esta ubicación': 'Remove from this location',
   '¿Quitar «{nombre}» de «{nombre2}»?': 'Remove “{nombre}” from “{nombre2}”?',
-  '{nombre} tiene {x} en el historial. Para eliminarla, elimina antes sus préstamos en la pestaña Préstamos («Todos (historial)»).': '{nombre} has {x} in the history. To delete this person, first delete their loans in the Loans tab (“All (history)”).',
+  '{nombre} tiene {x} en el historial. Para eliminarla, elimina antes sus préstamos en la pestaña Préstamos («Todos (historial)»).':
+      '{nombre} has {x} in the history. To delete this person, first delete their loans in the Loans tab (“All (history)”).',
   'préstamo': 'loan',
   'préstamos': 'loans',
   'Eliminar la persona': 'Delete the person',
@@ -1495,7 +1540,8 @@ const textosIngles = <String, String>{
   '¿Reparar {x}?': 'Repair {x}?',
   'nombre': 'name',
   'nombres': 'names',
-  'Se cambian en el catálogo tal como se ve en la columna «Quedará». Los discos no se tocan.\n\nSi algo no te gusta, Deshacer (Ctrl+Z) lo deja todo como estaba. El catálogo no cambia de verdad hasta que lo guardes.': 'They are changed in the catalog as shown in the “Will be” column. The disks are not touched.\n\nIf you do not like something, Undo (Ctrl+Z) puts everything back as it was. The catalog does not really change until you save it.',
+  'Se cambian en el catálogo tal como se ve en la columna «Quedará». Los discos no se tocan.\n\nSi algo no te gusta, Deshacer (Ctrl+Z) lo deja todo como estaba. El catálogo no cambia de verdad hasta que lo guardes.':
+      'They are changed in the catalog as shown in the “Will be” column. The disks are not touched.\n\nIf you do not like something, Undo (Ctrl+Z) puts everything back as it was. The catalog does not really change until you save it.',
   'Reparar': 'Repair',
   'Reparando nombres…': 'Repairing names…',
   '{x}. Ctrl+Z lo deshace.': '{x}. Ctrl+Z undoes it.',
@@ -1506,10 +1552,12 @@ const textosIngles = <String, String>{
   'Quedará': 'Will be',
   'Seguro': 'Certain',
   'Probable': 'Likely',
-  'Estos {x} con las letras cambiadas (por ejemplo «SÃ©nÃ©gal» en vez de «Sénégal»), casi siempre al importarlos de CD Bank. Se arreglan sin tener el disco conectado. Quita la marca de los que no quieras cambiar.{x2}': 'These {x} with the letters mixed up (for example “SÃ©nÃ©gal” instead of “Sénégal”), almost always when importing them from CD Bank. They are fixed without having the disc connected. Uncheck the ones you do not want to change.{x2}',
+  'Estos {x} con las letras cambiadas (por ejemplo «SÃ©nÃ©gal» en vez de «Sénégal»), casi siempre al importarlos de CD Bank. Se arreglan sin tener el disco conectado. Quita la marca de los que no quieras cambiar.{x2}':
+      'These {x} with the letters mixed up (for example “SÃ©nÃ©gal” instead of “Sénégal”), almost always when importing them from CD Bank. They are fixed without having the disc connected. Uncheck the ones you do not want to change.{x2}',
   'nombre se leyó': 'name was read',
   'nombres se leyeron': 'names were read',
-  ' En {x} se perdió alguna letra al importarlo y se pone la más probable («Probable» en la columna «Seguro»): revísalos.': ' In {x} a letter was lost when importing and the most likely one is used (“Likely” in the “Certain” column): check them.',
+  ' En {x} se perdió alguna letra al importarlo y se pone la más probable («Probable» en la columna «Seguro»): revísalos.':
+      ' In {x} a letter was lost when importing and the most likely one is used (“Likely” in the “Certain” column): check them.',
   'Quitar todas las marcas': 'Uncheck all',
   'Marcar todos': 'Check all',
   'Quitar los «Probable»': 'Uncheck the “Likely” ones',
@@ -1610,11 +1658,14 @@ const textosIngles = <String, String>{
   'Hay {x} copias de este archivo en los resultados.': 'There are {x} copies of this file in the results.',
   'Este TotalTeca no lleva clave de TMDb.': 'This copy of TotalTeca has no TMDb key.',
   'Clave de TMDb': 'TMDb key',
-  'Para buscar películas, TMDb (themoviedb.org) pide una clave. Es gratis para uso personal y se consigue una sola vez:': 'To search for movies, TMDb (themoviedb.org) asks for a key. It is free for personal use and you only need to get it once:',
-  '1. Entra en themoviedb.org, pulsa «Únete a TMDB» y crea una cuenta (actívala con el correo que te mandan).\n2. Pulsa tu icono de perfil → Ajustes → API → Crear.\n3. Contesta que es para uso personal (Yes), marca la casilla y acepta las condiciones.\n4. Tipo: Desktop Application. Nombre: TotalTeca. Rellena el resto y envíalo.\n5. En Ajustes → API copia el «API Read Access Token» (el largo, empieza por eyJ) y pégalo aquí.': '1. Go to themoviedb.org, click “Join TMDB” and create an account (activate it with the email they send you).\n2. Click your profile icon → Settings → API → Create.\n3. Answer that it is for personal use (Yes), check the box and accept the terms.\n4. Type: Desktop Application. Name: TotalTeca. Fill in the rest and submit it.\n5. In Settings → API copy the “API Read Access Token” (the long one, it starts with eyJ) and paste it here.',
+  'Para buscar películas, TMDb (themoviedb.org) pide una clave. Es gratis para uso personal y se consigue una sola vez:':
+      'To search for movies, TMDb (themoviedb.org) asks for a key. It is free for personal use and you only need to get it once:',
+  '1. Entra en themoviedb.org, pulsa «Únete a TMDB» y crea una cuenta (actívala con el correo que te mandan).\n2. Pulsa tu icono de perfil → Ajustes → API → Crear.\n3. Contesta que es para uso personal (Yes), marca la casilla y acepta las condiciones.\n4. Tipo: Desktop Application. Nombre: TotalTeca. Rellena el resto y envíalo.\n5. En Ajustes → API copia el «API Read Access Token» (el largo, empieza por eyJ) y pégalo aquí.':
+      '1. Go to themoviedb.org, click “Join TMDB” and create an account (activate it with the email they send you).\n2. Click your profile icon → Settings → API → Create.\n3. Answer that it is for personal use (Yes), check the box and accept the terms.\n4. Type: Desktop Application. Name: TotalTeca. Fill in the rest and submit it.\n5. In Settings → API copy the “API Read Access Token” (the long one, it starts with eyJ) and paste it here.',
   'API Read Access Token': 'API Read Access Token',
   'eyJ…': 'eyJ…',
-  'Se guarda en los ajustes de TotalTeca de este ordenador. Si la dejas vacía, se usa la que lleva el programa (si lleva).': 'It is saved in the TotalTeca settings on this computer. If you leave it empty, the one included with the program is used (if there is one).',
+  'Se guarda en los ajustes de TotalTeca de este ordenador. Si la dejas vacía, se usa la que lleva el programa (si lleva).':
+      'It is saved in the TotalTeca settings on this computer. If you leave it empty, the one included with the program is used (if there is one).',
   'Datos de TMDb · generado el {fecha} por TotalTeca 2026': 'TMDb data · created on {fecha} by TotalTeca 2026',
   'Dato': 'Item',
   'Valor': 'Value',
@@ -1638,9 +1689,11 @@ const textosIngles = <String, String>{
   'Ver los datos de la película elegida (o doble clic en ella)':
       'See the details of the chosen movie (or double-click it)',
   'Siguiente': 'Next',
-  'El título sale del nombre o de la etiqueta del disco: cámbialo si hace falta y pulsa Buscar. El año ayuda a encontrarla, pero no hace falta.': 'The title comes from the name or label of the disc: change it if needed and click Search. The year helps to find it, but it is not required.',
+  'El título sale del nombre o de la etiqueta del disco: cámbialo si hace falta y pulsa Buscar. El año ayuda a encontrarla, pero no hace falta.':
+      'The title comes from the name or label of the disc: change it if needed and click Search. The year helps to find it, but it is not required.',
   'Buscar en TMDb las películas con este título (Intro)': 'Search TMDb for movies with this title (Enter)',
-  'TMDb tiene {total} películas que coinciden; aquí van las {length} primeras. Si no está la tuya, añade el año o afina el título.': 'TMDb has {total} matching movies; here are the first {length}. If yours is not here, add the year or refine the title.',
+  'TMDb tiene {total} películas que coinciden; aquí van las {length} primeras. Si no está la tuya, añade el año o afina el título.':
+      'TMDb has {total} matching movies; here are the first {length}. If yours is not here, add the year or refine the title.',
   '{x}. Elige la tuya.': '{x}. Choose yours.',
   'película encontrada': 'movie found',
   'películas encontradas': 'movies found',
@@ -1659,12 +1712,14 @@ const textosIngles = <String, String>{
   'Guardarlos y seguir': 'Save them and continue',
   'Mi colección{extColeccion}': 'My collection{extColeccion}',
   'Reemplazar colección': 'Replace collection',
-  'Ya existe «{destino}» en esa carpeta. ¿Quieres reemplazarla por esta? Los catálogos no se tocan: solo cambia la lista.': '“{destino}” already exists in that folder. Do you want to replace it with this one? The catalogs are not touched: only the list changes.',
+  'Ya existe «{destino}» en esa carpeta. ¿Quieres reemplazarla por esta? Los catálogos no se tocan: solo cambia la lista.':
+      '“{destino}” already exists in that folder. Do you want to replace it with this one? The catalogs are not touched: only the list changes.',
   'No se ha podido guardar la colección: {e}': 'Could not save the collection: {e}',
   'Colección «{destino}» guardada con {n} {x}.': 'Collection “{destino}” saved with {n} {x}.',
   'catálogos': 'catalogs',
   'No se encuentra la colección': 'The collection cannot be found',
-  'No se encuentra «{ruta}» (¿se ha movido o está en un disco desconectado?). ¿Quieres quitarla de la lista de colecciones recientes? El archivo no se borra.': '“{ruta}” cannot be found (has it been moved or is it on a disconnected disk?). Do you want to remove it from the list of recent collections? The file is not deleted.',
+  'No se encuentra «{ruta}» (¿se ha movido o está en un disco desconectado?). ¿Quieres quitarla de la lista de colecciones recientes? El archivo no se borra.':
+      '“{ruta}” cannot be found (has it been moved or is it on a disconnected disk?). Do you want to remove it from the list of recent collections? The file is not deleted.',
   'Quitarla de la lista': 'Remove it from the list',
   'Dejarla': 'Keep it',
   'Falta un catálogo de la colección': 'A catalog of the collection is missing',
@@ -1673,8 +1728,10 @@ const textosIngles = <String, String>{
       'It was not found (has it been moved, deleted or is it on a disconnected disk?):',
   'No se han encontrado (¿se han movido, borrado o están en un disco desconectado?):':
       'They were not found (have they been moved, deleted or are they on a disconnected disk?):',
-  'Puedes dejar la colección como está (se abrirá cuando vuelva a estar) o quitarlo de ella. Quitarlo no borra ningún archivo.': 'You can leave the collection as it is (it will open when it is available again) or remove it from the collection. Removing it does not delete any file.',
-  'Puedes dejar la colección como está (se abrirán cuando vuelvan a estar) o quitarlos de ella. Quitarlos no borra ningún archivo.': 'You can leave the collection as it is (they will open when they are available again) or remove them from the collection. Removing them does not delete any file.',
+  'Puedes dejar la colección como está (se abrirá cuando vuelva a estar) o quitarlo de ella. Quitarlo no borra ningún archivo.':
+      'You can leave the collection as it is (it will open when it is available again) or remove it from the collection. Removing it does not delete any file.',
+  'Puedes dejar la colección como está (se abrirán cuando vuelvan a estar) o quitarlos de ella. Quitarlos no borra ningún archivo.':
+      'You can leave the collection as it is (they will open when they are available again) or remove them from the collection. Removing them does not delete any file.',
   'Dejarla como está': 'Leave it as it is',
   'Quitarlo de la colección': 'Remove it from the collection',
   'Quitarlos de la colección': 'Remove them from the collection',
@@ -1698,12 +1755,14 @@ const textosIngles = <String, String>{
   'Comparar con los archivos de la carpeta': 'Compare with the files in the folder',
   'Añadir al catálogo el disco con sus pistas y sus datos, sin leerlo del lector':
       'Add the disc to the catalog with its tracks and details, without reading it from the drive',
-  'Artista y álbum salen del nombre de la carpeta (cámbialos si hace falta y pulsa Buscar){x}. Elige la edición y compara sus pistas con {x2} de audio de la carpeta. No se cambia nada.': 'Artist and album come from the folder name (change them if needed and click Search){x}. Choose the release and compare its tracks with {x2} of audio in the folder. Nothing is changed.',
+  'Artista y álbum salen del nombre de la carpeta (cámbialos si hace falta y pulsa Buscar){x}. Elige la edición y compara sus pistas con {x2} de audio de la carpeta. No se cambia nada.':
+      'Artist and album come from the folder name (change them if needed and click Search){x}. Choose the release and compare its tracks with {x2} of audio in the folder. Nothing is changed.',
   '; las ediciones de {x}, el año de la carpeta, van primero':
       '; releases from {x}, the year of the folder, come first',
   'el archivo': 'the file',
   'los {x} archivos': 'the {x} files',
-  'Para añadir un CD de audio sin tenerlo en el lector: búscalo, elige la edición y se añade con sus pistas, duraciones y datos, como si lo hubieras leído.': 'To add an audio CD without having it in the drive: search for it, choose the release and it is added with its tracks, durations and details, as if you had read it.',
+  'Para añadir un CD de audio sin tenerlo en el lector: búscalo, elige la edición y se añade con sus pistas, duraciones y datos, como si lo hubieras leído.':
+      'To add an audio CD without having it in the drive: search for it, choose the release and it is added with its tracks, durations and details, as if you had read it.',
   'Artista y álbum': 'Artist and album',
   'Código de barras (EAN o UPC)': 'Barcode (EAN or UPC)',
   'El número que hay bajo las barras, en la parte de atrás': 'The number below the bars, on the back',
@@ -1711,7 +1770,8 @@ const textosIngles = <String, String>{
       'Search MusicBrainz for releases with this barcode (Enter)',
   'Buscar en MusicBrainz los discos de este artista y con este título (basta con uno de los dos) (Intro)':
       'Search MusicBrainz for discs by this artist and with this title (one of the two is enough) (Enter)',
-  'MusicBrainz tiene {total} ediciones que coinciden; aquí van las {length} que más se parecen. Si no está la tuya, afina la búsqueda.': 'MusicBrainz has {total} matching releases; here are the {length} most similar ones. If yours is not here, refine the search.',
+  'MusicBrainz tiene {total} ediciones que coinciden; aquí van las {length} que más se parecen. Si no está la tuya, afina la búsqueda.':
+      'MusicBrainz has {total} matching releases; here are the {length} most similar ones. If yours is not here, refine the search.',
   '{x}. Elige la tuya (fíjate en el año, el país y el número de pistas).':
       '{x}. Choose yours (look at the year, the country and the number of tracks).',
   'edición encontrada': 'release found',
@@ -1736,9 +1796,11 @@ const textosIngles = <String, String>{
   'Marca al menos un disco.': 'Check at least one disc.',
   'Algunas pistas no tienen duración en MusicBrainz: se añaden con duración 0.':
       'Some tracks have no duration in MusicBrainz: they are added with duration 0.',
-  'Se añade sin leer el disco, así que no tiene número de serie: para actualizarlo o compararlo más adelante, mete el CD en el lector y elígelo cuando TotalTeca lo pida.': 'It is added without reading the disc, so it has no serial number: to update or compare it later, insert the CD in the drive and choose it when TotalTeca asks.',
+  'Se añade sin leer el disco, así que no tiene número de serie: para actualizarlo o compararlo más adelante, mete el CD en el lector y elígelo cuando TotalTeca lo pida.':
+      'It is added without reading the disc, so it has no serial number: to update or compare it later, insert the CD in the drive and choose it when TotalTeca asks.',
   'Datos de MusicBrainz: todavía no se ha añadido nada.': 'MusicBrainz data: nothing has been added yet.',
-  'Datos de MusicBrainz: todavía no se ha añadido nada. Si lo añades, TotalTeca lee el disco y pone estos datos en sus pistas.': 'MusicBrainz data: nothing has been added yet. If you add it, TotalTeca reads the disc and puts these details on its tracks.',
+  'Datos de MusicBrainz: todavía no se ha añadido nada. Si lo añades, TotalTeca lee el disco y pone estos datos en sus pistas.':
+      'MusicBrainz data: nothing has been added yet. If you add it, TotalTeca reads the disc and puts these details on its tracks.',
   'Volver a la lista de ediciones de este disco': 'Back to the list of releases of this disc',
   'Otra edición': 'Another release',
   'No añadirlo': 'Don’t add it',
@@ -1772,7 +1834,8 @@ const textosIngles = <String, String>{
   'Ese catálogo se guardará al terminar; el que tienes abierto no cambia.':
       'That catalog will be saved when finished; the one you have open does not change.',
   '＋ Grupo nuevo…': '＋ New group…',
-  'Propuesto por el tipo de disco y lo que tiene (se crea al añadir). Puedes cambiarle el nombre o elegir otro grupo.': 'Suggested from the type of disk and what it contains (it is created when adding). You can rename it or choose another group.',
+  'Propuesto por el tipo de disco y lo que tiene (se crea al añadir). Puedes cambiarle el nombre o elegir otro grupo.':
+      'Suggested from the type of disk and what it contains (it is created when adding). You can rename it or choose another group.',
   'Propuesto por el tipo de disco y lo que tiene. Puedes elegir otro grupo.':
       'Suggested from the type of disk and what it contains. You can choose another group.',
   'Primer nivel': 'Top level',
@@ -1787,7 +1850,8 @@ const textosIngles = <String, String>{
       'Unchecked, it is copied and also kept here. The files on your disks are not touched.',
   'en este catálogo': 'in this catalog',
   'Quitar de aquí': 'Remove from here',
-  'Ya se ha copiado {dondeTexto}. ¿Quitar ahora {que} de este catálogo?\n\nSolo se quita del catálogo: los archivos de tus discos no se tocan.': 'It has already been copied {dondeTexto}. Remove {que} from this catalog now?\n\nIt is only removed from the catalog: the files on your disks are not touched.',
+  'Ya se ha copiado {dondeTexto}. ¿Quitar ahora {que} de este catálogo?\n\nSolo se quita del catálogo: los archivos de tus discos no se tocan.':
+      'It has already been copied {dondeTexto}. Remove {que} from this catalog now?\n\nIt is only removed from the catalog: the files on your disks are not touched.',
   'Dejarla también aquí': 'Keep it here too',
   'Quitar {que}': 'Remove {que}',
   'Hecho: {que} está ahora {dondeTexto}{x}.': 'Done: {que} is now {dondeTexto}{x}.',
@@ -1798,33 +1862,59 @@ const textosIngles = <String, String>{
   'Sin marcar, se copian y se mantienen también aquí. Los archivos de tus discos no se tocan.':
       'Unchecked, they are copied and also kept here. The files on your disks are not touched.',
   'No se puede poner el grupo «{nombre}» dentro de sí mismo.': 'The group “{nombre}” cannot be put inside itself.',
-  'Ya se han copiado {dondeTexto}. ¿Quitar ahora {que} de este catálogo?\n\nSolo se quitan del catálogo: los archivos de tus discos no se tocan.': 'They have already been copied {dondeTexto}. Remove {que} from this catalog now?\n\nThey are only removed from the catalog: the files on your disks are not touched.',
+  'Ya se han copiado {dondeTexto}. ¿Quitar ahora {que} de este catálogo?\n\nSolo se quitan del catálogo: los archivos de tus discos no se tocan.':
+      'They have already been copied {dondeTexto}. Remove {que} from this catalog now?\n\nThey are only removed from the catalog: the files on your disks are not touched.',
   'Dejarlas también aquí': 'Keep them here too',
   'Hecho: {x} {dondeTexto}{x2}.': 'Done: {x} {dondeTexto}{x2}.',
   'Copiar el grupo «{x}»': 'Copy the group “{x}”',
   'Bienvenido a {nombrePrograma}': 'Welcome to {nombrePrograma}',
-  'Esta visita te enseña en 10 pasos lo básico para empezar.\n\n• «Siguiente» (o la flecha →) avanza y «Anterior» (←) vuelve.\n• «Saltar» o Esc la cierra en cualquier momento.\n\nPuedes volver a verla cuando quieras con «Ver el tutorial», en Inicio o en la Ayuda.': 'This tour shows you the basics to get started in 10 steps.\n\n• “Next” (or the → arrow) goes forward and “Previous” (←) goes back.\n• “Skip” or Esc closes it at any time.\n\nYou can watch it again whenever you want with “Watch the tutorial”, on Home or in the Help.',
+  'Esta visita te enseña en 10 pasos lo básico para empezar.\n\n• «Siguiente» (o la flecha →) avanza y «Anterior» (←) vuelve.\n• «Saltar» o Esc la cierra en cualquier momento.\n\nPuedes volver a verla cuando quieras con «Ver el tutorial», en Inicio o en la Ayuda.':
+      'This tour shows you the basics to get started in 10 steps.\n\n• “Next” (or the → arrow) goes forward and “Previous” (←) goes back.\n• “Skip” or Esc closes it at any time.\n\nYou can watch it again whenever you want with “Watch the tutorial”, on Home or in the Help.',
   'Empieza aquí': 'Start here',
-  'Para empezar, elige una de estas opciones:\n\n• Nuevo catálogo: uno vacío, al que luego añades tus discos.\n• Abrir catálogo: uno de TotalTeca ya guardado (.tteca).\n• Importar de CD Bank: trae tu catálogo .cba con sus grupos, unidades y archivos.\n• Abrir colección: varios catálogos guardados juntos, de una vez.': 'To get started, choose one of these options:\n\n• New catalog: an empty one, to which you then add your disks.\n• Open catalog: a TotalTeca catalog already saved (.tteca).\n• Import from CD Bank: brings your .cba catalog with its groups, drives and files.\n• Open collection: several catalogs saved together, all at once.',
+  'Para empezar, elige una de estas opciones:\n\n• Nuevo catálogo: uno vacío, al que luego añades tus discos.\n• Abrir catálogo: uno de TotalTeca ya guardado (.tteca).\n• Importar de CD Bank: trae tu catálogo .cba con sus grupos, unidades y archivos.\n• Abrir colección: varios catálogos guardados juntos, de una vez.':
+      'To get started, choose one of these options:\n\n• New catalog: an empty one, to which you then add your disks.\n• Open catalog: a TotalTeca catalog already saved (.tteca).\n• Import from CD Bank: brings your .cba catalog with its groups, drives and files.\n• Open collection: several catalogs saved together, all at once.',
   'Aquí empiezas: elige una de estas cuatro opciones.': 'You start here: choose one of these four options.',
   'Unidades conectadas': 'Connected drives',
-  'Aquí salen los discos duros, pendrives y lectores de CD/DVD conectados al PC.\n\nCon un catálogo abierto, desde aquí mismo puedes añadir una unidad, actualizarla, verla en el catálogo o expulsarla con seguridad.': 'This shows the hard disks, USB drives and CD/DVD drives connected to the PC.\n\nWith a catalog open, right from here you can add a drive, update it, see it in the catalog or safely eject it.',
+  'Aquí salen los discos duros, pendrives y lectores de CD/DVD conectados al PC.\n\nCon un catálogo abierto, desde aquí mismo puedes añadir una unidad, actualizarla, verla en el catálogo o expulsarla con seguridad.':
+      'This shows the hard disks, USB drives and CD/DVD drives connected to the PC.\n\nWith a catalog open, right from here you can add a drive, update it, see it in the catalog or safely eject it.',
   'Aquí verás los discos, pendrives y lectores conectados al PC.':
       'Here you will see the disks, USB drives and disc drives connected to the PC.',
   'La barra de módulos': 'The module bar',
-  '{x}\n\nArriba cambias de pantalla: Inicio, Catálogo, Buscar, Duplicados e Informes; a la derecha, Estadísticas y Préstamos. Desde cualquiera de ellas, Esc te devuelve al catálogo.': '{x}\n\nAt the top you switch screens: Home, Catalog, Search, Duplicates and Reports; on the right, Statistics and Loans. From any of them, Esc takes you back to the catalog.',
-  'Para enseñarte el resto se ha abierto un «{nombreEjemplo}» con datos inventados. Se cerrará solo al terminar la visita, sin guardar nada.': 'To show you the rest, a “{nombreEjemplo}” with made-up data has been opened. It will close by itself at the end of the tour, without saving anything.',
+  '{x}\n\nArriba cambias de pantalla: Inicio, Catálogo, Buscar, Duplicados e Informes; a la derecha, Estadísticas y Préstamos. Desde cualquiera de ellas, Esc te devuelve al catálogo.':
+      '{x}\n\nAt the top you switch screens: Home, Catalog, Search, Duplicates and Reports; on the right, Statistics and Loans. From any of them, Esc takes you back to the catalog.',
+  'Para enseñarte el resto se ha abierto un «{nombreEjemplo}» con datos inventados. Se cerrará solo al terminar la visita, sin guardar nada.':
+      'To show you the rest, a “{nombreEjemplo}” with made-up data has been opened. It will close by itself at the end of the tour, without saving anything.',
   'Seguimos sobre tu catálogo «{nombreCatalogo}»: la visita solo lo enseña, no cambia nada.':
       'We continue on your catalog “{nombreCatalogo}”: the tour only shows it, it does not change anything.',
   'El árbol': 'The tree',
-  'A la izquierda está todo lo catalogado: el catálogo, sus grupos (por ejemplo «Discos duros»), las unidades de cada grupo y sus carpetas.\n\n• Un clic en una fila la abre; la flecha ▸ la despliega.\n• Con el botón derecho tienes todo lo que se puede hacer con ella: cambiar el nombre, mover, eliminar del catálogo, Propiedades…': 'On the left is everything cataloged: the catalog, its groups (for example “Hard disks”), the drives in each group and their folders.\n\n• One click on a row opens it; the ▸ arrow expands it.\n• With the right mouse button you have everything that can be done with it: rename, move, delete from the catalog, Properties…',
+  'A la izquierda está todo lo catalogado: el catálogo, sus grupos (por ejemplo «Discos duros»), las unidades de cada grupo y sus carpetas.\n\n• Un clic en una fila la abre; la flecha ▸ la despliega.\n• Con el botón derecho tienes todo lo que se puede hacer con ella: cambiar el nombre, mover, eliminar del catálogo, Propiedades…':
+      'On the left is everything cataloged: the catalog, its groups (for example “Hard disks”), the drives in each group and their folders.\n\n• One click on a row opens it; the ▸ arrow expands it.\n• With the right mouse button you have everything that can be done with it: rename, move, delete from the catalog, Properties…',
   'La lista y la ficha': 'The list and the summary',
-  'A la derecha, el contenido de lo elegido en el árbol.\n\n• Doble clic en una carpeta entra en ella.\n• Un clic en el título de una columna ordena por ella; con el botón derecho eliges qué columnas ver.\n\nDebajo, la ficha rápida resume lo elegido: datos del disco, lo catalogado y el espacio libre.': 'On the right, the contents of what is chosen in the tree.\n\n• Double-click a folder to go into it.\n• One click on a column title sorts by it; with the right mouse button you choose which columns to see.\n\nBelow, the quick summary sums up what is chosen: disc details, what is cataloged and the free space.',
-  'Para catalogar un disco:\n\n1. Conéctalo al PC (o mete el CD/DVD).\n2. Pulsa «Añadir unidad» (Ctrl+D).\n3. Elige la unidad (o solo algunas carpetas) y el grupo.\n4. Pulsa «Añadir».\n\nSi el disco cambia, «Actualizar unidad» (F5) lo vuelve a leer.': 'To catalog a disk:\n\n1. Connect it to the PC (or insert the CD/DVD).\n2. Click “Add drive” (Ctrl+D).\n3. Choose the drive (or only some folders) and the group.\n4. Click “Add”.\n\nIf the disc changes, “Update drive” (F5) reads it again.',
-  'Pulsa «Buscar», escribe parte de un nombre y pulsa Intro: salen todos los archivos y carpetas que coinciden y en qué unidad están, aunque ese disco no esté conectado.\n\nTambién puedes filtrar por tipo, tamaño, fecha, etiquetas o valoración.': 'Click “Search”, type part of a name and press Enter: you get all the files and folders that match and the drive they are on, even if that disk is not connected.\n\nYou can also filter by type, size, date, tags or rating.',
-  'Importante: los cambios no se guardan solos. Trabajas sobre una copia y el catálogo solo cambia al pulsar «Guardar» (Ctrl+S).\n\nSi cierras el programa con cambios sin guardar, TotalTeca te lo pregunta antes.': 'Important: changes are not saved by themselves. You work on a copy and the catalog only changes when you click “Save” (Ctrl+S).\n\nIf you close the program with unsaved changes, TotalTeca asks you first.',
+  'A la derecha, el contenido de lo elegido en el árbol.\n\n• Doble clic en una carpeta entra en ella.\n• Un clic en el título de una columna ordena por ella; con el botón derecho eliges qué columnas ver.\n\nDebajo, la ficha rápida resume lo elegido: datos del disco, lo catalogado y el espacio libre.':
+      'On the right, the contents of what is chosen in the tree.\n\n• Double-click a folder to go into it.\n• One click on a column title sorts by it; with the right mouse button you choose which columns to see.\n\nBelow, the quick summary sums up what is chosen: disc details, what is cataloged and the free space.',
+  'Para catalogar un disco:\n\n1. Conéctalo al PC (o mete el CD/DVD).\n2. Pulsa «Añadir unidad» (Ctrl+D).\n3. Elige la unidad (o solo algunas carpetas) y el grupo.\n4. Pulsa «Añadir».\n\nSi el disco cambia, «Actualizar unidad» (F5) lo vuelve a leer.':
+      'To catalog a disk:\n\n1. Connect it to the PC (or insert the CD/DVD).\n2. Click “Add drive” (Ctrl+D).\n3. Choose the drive (or only some folders) and the group.\n4. Click “Add”.\n\nIf the disc changes, “Update drive” (F5) reads it again.',
+  'Pulsa «Buscar», escribe parte de un nombre y pulsa Intro: salen todos los archivos y carpetas que coinciden y en qué unidad están, aunque ese disco no esté conectado.\n\nTambién puedes filtrar por tipo, tamaño, fecha, etiquetas o valoración.':
+      'Click “Search”, type part of a name and press Enter: you get all the files and folders that match and the drive they are on, even if that disk is not connected.\n\nYou can also filter by type, size, date, tags or rating.',
+  'Importante: los cambios no se guardan solos. Trabajas sobre una copia y el catálogo solo cambia al pulsar «Guardar» (Ctrl+S).\n\nSi cierras el programa con cambios sin guardar, TotalTeca te lo pregunta antes.':
+      'Important: changes are not saved by themselves. You work on a copy and the catalog only changes when you click “Save” (Ctrl+S).\n\nIf you close the program with unsaved changes, TotalTeca asks you first.',
+  'Esta visita te enseña en {n} pasos lo básico para empezar.\n\n• «Siguiente» avanza y «Anterior» vuelve.\n• «Saltar» la cierra en cualquier momento.\n\nPuedes volver a verla cuando quieras con «Ver el tutorial», en Inicio o en la Ayuda.':
+      'This tour shows you the basics to get started in {n} steps.\n\n• “Next” goes forward and “Previous” goes back.\n• “Skip” closes it at any time.\n\nYou can watch it again whenever you want with “Watch the tutorial”, on Home or in the Help.',
+  '{x}\n\nEn la barra de módulos (abajo, o a la izquierda en horizontal y en la tableta) cambias de pantalla: Inicio, Catálogo, Buscar, Informes y los demás (en el móvil, dentro de «Más»). El botón Atrás del aparato te devuelve al catálogo.':
+      '{x}\n\nIn the module bar (at the bottom, or on the left in landscape and on tablets) you switch screens: Home, Catalog, Search, Reports and the others (on phones, inside “More”). The device’s Back button takes you back to the catalog.',
+  'En el árbol está todo lo catalogado: el catálogo, sus grupos (por ejemplo «Discos duros»), las unidades de cada grupo y sus carpetas.\n\n• Toca una fila para ver su contenido; la flecha ▸ la despliega.\n• Mantén pulsada una fila para ver todo lo que se puede hacer con ella: cambiar el nombre, mover, eliminar del catálogo, Propiedades…\n• En el móvil, las pestañas de arriba cambian entre Árbol, Contenido y Unidades.':
+      'The tree holds everything cataloged: the catalog, its groups (for example “Hard disks”), the drives in each group and their folders.\n\n• Tap a row to see its contents; the ▸ arrow expands it.\n• Touch and hold a row to see everything that can be done with it: rename, move, delete from the catalog, Properties…\n• On phones, the tabs at the top switch between Tree, Contents and Drives.',
+  'Aquí está el contenido de lo elegido en el árbol.\n\n• Toca una carpeta para entrar en ella; Atrás sube un nivel.\n• Toca el título de una columna para ordenar por ella; manteniéndolo pulsado eliges qué columnas ver.\n\nLa ficha rápida resume lo elegido: datos del disco, lo catalogado y el espacio libre (en el móvil, con el botón «Ficha»).':
+      'Here are the contents of what is chosen in the tree.\n\n• Tap a folder to go into it; Back goes up one level.\n• Tap a column title to sort by it; touch and hold it to choose which columns to see.\n\nThe quick summary sums up what is chosen: disc details, what is cataloged and the free space (on phones, with the “Details” button).',
+  'Toca «Buscar», escribe parte de un nombre y pulsa la lupa del teclado: salen todos los archivos y carpetas que coinciden y en qué unidad están, aunque ese disco no esté conectado.\n\nEn «Opciones de búsqueda» puedes filtrar por tipo, tamaño, fecha, etiquetas o valoración.':
+      'Tap “Search”, type part of a name and tap the keyboard’s search key: you get all the files and folders that match and the drive they are on, even if that disk is not connected.\n\nIn “Search options” you can filter by type, size, date, tags or rating.',
+  'Importante: los cambios no se guardan solos. Trabajas sobre una copia y el catálogo solo cambia al tocar «Guardar».\n\nSe guarda en el mismo sitio de donde lo abriste: la memoria del aparato, la tarjeta o tu nube (Google Drive, OneDrive, Dropbox…). Si sales con cambios sin guardar, TotalTeca te lo pregunta antes.':
+      'Important: changes are not saved by themselves. You work on a copy and the catalog only changes when you tap “Save”.\n\nIt is saved in the same place you opened it from: the device storage, the card or your cloud (Google Drive, OneDrive, Dropbox…). If you leave with unsaved changes, TotalTeca asks you first.',
+  'La ayuda está en «Más» › «Ayuda» (en la tableta, el botón ? de la columna de la izquierda): se abre la del tema donde estás, con índice y buscador, explicada paso a paso.\n\n¡Ya está! Toca «Terminar» para empezar{x}.':
+      'The help is in “More” › “Help” (on tablets, the ? button in the left column): it opens the help for the topic you are on, with a table of contents and a search box, explained step by step.\n\nThat’s it! Tap “Finish” to start{x}.',
   'La ayuda': 'The help',
-  'Pulsa este botón (o F1) en cualquier pantalla: se abre la ayuda del tema donde estás, con índice y buscador, explicada paso a paso. Junto al programa tienes también el manual en PDF.\n\n¡Ya está! Pulsa «Terminar» para empezar{x}.': 'Click this button (or F1) on any screen: the help for the topic you are on opens, with a table of contents and a search box, explained step by step. Next to the program you also have the PDF manual.\n\nThat’s it! Click “Finish” to start{x}.',
+  'Pulsa este botón (o F1) en cualquier pantalla: se abre la ayuda del tema donde estás, con índice y buscador, explicada paso a paso. Junto al programa tienes también el manual en PDF.\n\n¡Ya está! Pulsa «Terminar» para empezar{x}.':
+      'Click this button (or F1) on any screen: the help for the topic you are on opens, with a table of contents and a search box, explained step by step. Next to the program you also have the PDF manual.\n\nThat’s it! Click “Finish” to start{x}.',
   ' (el catálogo de ejemplo se cerrará)': ' (the sample catalog will close)',
   'Volver a leer': 'Read again',
   'Paso {x} de {length}': 'Step {x} of {length}',
@@ -1832,7 +1922,8 @@ const textosIngles = <String, String>{
   'Anterior': 'Previous',
   'Terminar': 'Finish',
   'Elegir carpetas y archivos': 'Choose folders and files',
-  'Marca lo que quieres añadir de {raiz}: carpetas (cada una con todo su contenido) o archivos sueltos. Con el botón de la derecha de una carpeta marcas de golpe todos sus archivos.': 'Check what you want to add from {raiz}: folders (each with all its contents) or loose files. With the button on the right of a folder you check all its files at once.',
+  'Marca lo que quieres añadir de {raiz}: carpetas (cada una con todo su contenido) o archivos sueltos. Con el botón de la derecha de una carpeta marcas de golpe todos sus archivos.':
+      'Check what you want to add from {raiz}: folders (each with all its contents) or loose files. With the button on the right of a folder you check all its files at once.',
   'No se puede leer: {error}': 'Cannot be read: {error}',
   'No hay nada en esta ruta.': 'There is nothing in this path.',
   'No hay nada marcado.': 'Nothing is checked.',
@@ -1851,20 +1942,24 @@ const textosIngles = <String, String>{
   'Catálogos abiertos': 'Open catalogs',
   'Desbloqueado: arrastra por el asa ⠿ para cambiar el orden; con Mayús, para mover o copiar a otro sitio. Pulsa para fijar.':
       'Unlocked: drag by the ⠿ handle to change the order; with Shift, to move or copy elsewhere. Click to lock.',
-  'Fijado: pulsa para poder arrastrar (ordenar catálogos, grupos y unidades; con Mayús, mover o copiar a otro grupo o catálogo).': 'Locked: click to be able to drag (sort catalogs, groups and drives; with Shift, move or copy to another group or catalog).',
+  'Fijado: pulsa para poder arrastrar (ordenar catálogos, grupos y unidades; con Mayús, mover o copiar a otro grupo o catálogo).':
+      'Locked: click to be able to drag (sort catalogs, groups and drives; with Shift, move or copy to another group or catalog).',
   'Ordenar grupos y unidades': 'Sort groups and drives',
-  'Para ordenar a mano, abre el candado y arrastra grupos\ny unidades al borde de otra fila: el orden pasa a «Manual».': 'To sort by hand, open the padlock and drag groups\nand drives to the edge of another row: the order becomes “Manual”.',
+  'Para ordenar a mano, abre el candado y arrastra grupos\ny unidades al borde de otra fila: el orden pasa a «Manual».':
+      'To sort by hand, open the padlock and drag groups\nand drives to the edge of another row: the order becomes “Manual”.',
   'Ordenar': 'Sort',
   'Subir un nivel (Retroceso)': 'Up one level (Backspace)',
   'Crear informe de lo marcado ({length})': 'Create a report of what is checked ({length})',
-  'Muestra casillas para marcar varios elementos con el ratón (también Ctrl+clic y, en la lista, Mayús+clic). Para que la casilla salga solo al pasar el ratón por la lista: menú del tema, «Casillas al pasar el ratón por la lista».': 'Shows checkboxes to check several items with the mouse (also Ctrl+click and, in the list, Shift+click). To make the checkbox appear only when hovering over the list: theme menu, “Checkboxes when hovering over the list”.',
+  'Muestra casillas para marcar varios elementos con el ratón (también Ctrl+clic y, en la lista, Mayús+clic). Para que la casilla salga solo al pasar el ratón por la lista: menú del tema, «Casillas al pasar el ratón por la lista».':
+      'Shows checkboxes to check several items with the mouse (also Ctrl+click and, in the list, Shift+click). To make the checkbox appear only when hovering over the list: theme menu, “Checkboxes when hovering over the list”.',
   'Seleccionar': 'Select',
   'unid.': 'drv.',
   'sin guardar': 'unsaved',
   'Árbol del catálogo': 'Catalog tree',
   'Suéltalo encima o debajo de otro catálogo': 'Drop it above or below another catalog',
   'Borde de otra fila: colocarlo · Mayús: mover a otro sitio': 'Edge of another row: place it · Shift: move elsewhere',
-  'Arrastra «{texto}» al borde de otra fila del mismo nivel para colocarlo ahí.\nCon Mayús pulsada al soltar, se mueve a otro grupo o se copia a otro catálogo.': 'Drag “{texto}” to the edge of another row of the same level to place it there.\nWith Shift held when dropping, it is moved to another group or copied to another catalog.',
+  'Arrastra «{texto}» al borde de otra fila del mismo nivel para colocarlo ahí.\nCon Mayús pulsada al soltar, se mueve a otro grupo o se copia a otro catálogo.':
+      'Drag “{texto}” to the edge of another row of the same level to place it there.\nWith Shift held when dropping, it is moved to another group or copied to another catalog.',
   'Columnas del árbol': 'Tree columns',
   'Restablecer columnas': 'Reset columns',
   '{titulo}: arrastra el borde para cambiar el ancho; doble clic en el borde lo ajusta':
@@ -1976,7 +2071,8 @@ const textosIngles = <String, String>{
   'Quitar de la lista de colecciones': 'Remove from the list of collections',
   '¿Quitar «{r}» de la lista?\n\nEl archivo no se borra: puedes volver a abrirla con «Abrir colección».':
       'Remove “{r}” from the list?\n\nThe file is not deleted: you can open it again with “Open collection”.',
-  'Aún no hay catálogos recientes. Crea uno con «Nuevo catálogo», abre uno que ya tengas o trae el tuyo con «Importar de CD Bank»: aquí aparecerán los últimos que uses.': 'No recent catalogs yet. Create one with “New catalog”, open one you already have or bring yours with “Import from CD Bank”: the last ones you use will appear here.',
+  'Aún no hay catálogos recientes. Crea uno con «Nuevo catálogo», abre uno que ya tengas o trae el tuyo con «Importar de CD Bank»: aquí aparecerán los últimos que uses.':
+      'No recent catalogs yet. Create one with “New catalog”, open one you already have or bring yours with “Import from CD Bank”: the last ones you use will appear here.',
   'Limpiar la lista de recientes': 'Clear the recent list',
   'Tamaño: {size}': 'Size: {size}',
   'Guardado: {x}': 'Saved: {x}',
@@ -2026,7 +2122,8 @@ const textosIngles = <String, String>{
   'Catálogo: {x} (entero)': 'Catalog: {x} (whole)',
   'Solo se cuentan los archivos de este tamaño o más. Vacío = cualquiera.\nLos archivos vacíos (0 bytes) no se cuentan nunca.':
       'Only files of this size or larger are counted. Empty = any.\nEmpty files (0 bytes) are never counted.',
-  'Como en Windows: * = cualquier texto, ? = una letra, - delante = excepto (mp3 vale por *.mp3). Solo se aplica a los archivos; vacío = todos.': 'As in Windows: * = any text, ? = one letter, - in front = except (mp3 means *.mp3). It only applies to files; empty = all.',
+  'Como en Windows: * = cualquier texto, ? = una letra, - delante = excepto (mp3 vale por *.mp3). Solo se aplica a los archivos; vacío = todos.':
+      'As in Windows: * = any text, ? = one letter, - in front = except (mp3 means *.mp3). It only applies to files; empty = all.',
   'Pasa el ratón por una barra para ver su valor exacto. Tamaños en unidades decimales (1 GB = 1000 MB).':
       'Hover over a bar to see its exact value. Sizes in decimal units (1 GB = 1000 MB).',
   'Préstamos y ubicaciones de {x}': 'Loans and locations of {x}',

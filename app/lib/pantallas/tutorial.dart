@@ -6,6 +6,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -42,16 +44,36 @@ class _Paso {
   final bool conCatalogo;
 }
 
-final _pasos = <_Paso>[
+/// Con el dedo (Android): textos para tocar en vez de clics y teclas.
+bool get _tactil => defaultTargetPlatform == TargetPlatform.android;
+
+/// Los pasos de la visita. En Android no van los de leer unidades (aún no se puede: paso del almacenamiento).
+List<_Paso> get _pasos => _tactil
+    ? (_pasosTactil ??= [
+        for (final x in _todos)
+          if (x.zona != 'inicio_unidades' && x.zona != 'anadir') x,
+      ])
+    : _todos;
+List<_Paso>? _pasosTactil;
+
+final _todos = <_Paso>[
   _Paso(
     null,
     tr('Bienvenido a {nombrePrograma}', {'nombrePrograma': nombrePrograma}),
-    (_) => tr(
-      'Esta visita te enseña en 10 pasos lo básico para empezar.\n\n'
-      '• «Siguiente» (o la flecha →) avanza y «Anterior» (←) vuelve.\n'
-      '• «Saltar» o Esc la cierra en cualquier momento.\n\n'
-      'Puedes volver a verla cuando quieras con «Ver el tutorial», en Inicio o en la Ayuda.',
-    ),
+    (_) => _tactil
+        ? tr(
+            'Esta visita te enseña en {n} pasos lo básico para empezar.\n\n'
+            '• «Siguiente» avanza y «Anterior» vuelve.\n'
+            '• «Saltar» la cierra en cualquier momento.\n\n'
+            'Puedes volver a verla cuando quieras con «Ver el tutorial», en Inicio o en la Ayuda.',
+            {'n': _pasos.length},
+          )
+        : tr(
+            'Esta visita te enseña en 10 pasos lo básico para empezar.\n\n'
+            '• «Siguiente» (o la flecha →) avanza y «Anterior» (←) vuelve.\n'
+            '• «Saltar» o Esc la cierra en cualquier momento.\n\n'
+            'Puedes volver a verla cuando quieras con «Ver el tutorial», en Inicio o en la Ayuda.',
+          ),
   ),
   _Paso(
     'inicio_tarjetas',
@@ -75,48 +97,69 @@ final _pasos = <_Paso>[
     ),
     mensaje: tr('Aquí verás los discos, pendrives y lectores conectados al PC.'),
   ),
-  _Paso(
-    'modulos',
-    tr('La barra de módulos'),
-    (v) => tr(
-      '{x}\n\n'
-      'Arriba cambias de pantalla: Inicio, Catálogo, Buscar, Duplicados e Informes; a la derecha, Estadísticas y Préstamos. '
-      'Desde cualquiera de ellas, Esc te devuelve al catálogo.',
-      {
-        'x': v.conEjemplo
-            ? tr(
-                'Para enseñarte el resto se ha abierto un «{nombreEjemplo}» con datos inventados. '
-                'Se cerrará solo al terminar la visita, sin guardar nada.',
-                {'nombreEjemplo': nombreEjemplo},
-              )
-            : tr('Seguimos sobre tu catálogo «{nombreCatalogo}»: la visita solo lo enseña, no cambia nada.', {
-                'nombreCatalogo': v.nombreCatalogo,
-              }),
-      },
-    ),
-    conCatalogo: true,
-  ),
+  _Paso('modulos', tr('La barra de módulos'), (v) {
+    final x = v.conEjemplo
+        ? tr(
+            'Para enseñarte el resto se ha abierto un «{nombreEjemplo}» con datos inventados. '
+            'Se cerrará solo al terminar la visita, sin guardar nada.',
+            {'nombreEjemplo': nombreEjemplo},
+          )
+        : tr('Seguimos sobre tu catálogo «{nombreCatalogo}»: la visita solo lo enseña, no cambia nada.', {
+            'nombreCatalogo': v.nombreCatalogo,
+          });
+    return _tactil
+        ? tr(
+            '{x}\n\n'
+            'En la barra de módulos (abajo, o a la izquierda en horizontal y en la tableta) cambias de pantalla: '
+            'Inicio, Catálogo, Buscar, Informes y los demás (en el móvil, dentro de «Más»). '
+            'El botón Atrás del aparato te devuelve al catálogo.',
+            {'x': x},
+          )
+        : tr(
+            '{x}\n\n'
+            'Arriba cambias de pantalla: Inicio, Catálogo, Buscar, Duplicados e Informes; a la derecha, Estadísticas y Préstamos. '
+            'Desde cualquiera de ellas, Esc te devuelve al catálogo.',
+            {'x': x},
+          );
+  }, conCatalogo: true),
   _Paso(
     'arbol',
     tr('El árbol'),
-    (_) => tr(
-      'A la izquierda está todo lo catalogado: el catálogo, sus grupos (por ejemplo «Discos duros»), las '
-      'unidades de cada grupo y sus carpetas.\n\n'
-      '• Un clic en una fila la abre; la flecha ▸ la despliega.\n'
-      '• Con el botón derecho tienes todo lo que se puede hacer con ella: cambiar el nombre, mover, '
-      'eliminar del catálogo, Propiedades…',
-    ),
+    (_) => _tactil
+        ? tr(
+            'En el árbol está todo lo catalogado: el catálogo, sus grupos (por ejemplo «Discos duros»), las '
+            'unidades de cada grupo y sus carpetas.\n\n'
+            '• Toca una fila para ver su contenido; la flecha ▸ la despliega.\n'
+            '• Mantén pulsada una fila para ver todo lo que se puede hacer con ella: cambiar el nombre, mover, '
+            'eliminar del catálogo, Propiedades…\n'
+            '• En el móvil, las pestañas de arriba cambian entre Árbol, Contenido y Unidades.',
+          )
+        : tr(
+            'A la izquierda está todo lo catalogado: el catálogo, sus grupos (por ejemplo «Discos duros»), las '
+            'unidades de cada grupo y sus carpetas.\n\n'
+            '• Un clic en una fila la abre; la flecha ▸ la despliega.\n'
+            '• Con el botón derecho tienes todo lo que se puede hacer con ella: cambiar el nombre, mover, '
+            'eliminar del catálogo, Propiedades…',
+          ),
     conCatalogo: true,
   ),
   _Paso(
     'lista',
     tr('La lista y la ficha'),
-    (_) => tr(
-      'A la derecha, el contenido de lo elegido en el árbol.\n\n'
-      '• Doble clic en una carpeta entra en ella.\n'
-      '• Un clic en el título de una columna ordena por ella; con el botón derecho eliges qué columnas ver.\n\n'
-      'Debajo, la ficha rápida resume lo elegido: datos del disco, lo catalogado y el espacio libre.',
-    ),
+    (_) => _tactil
+        ? tr(
+            'Aquí está el contenido de lo elegido en el árbol.\n\n'
+            '• Toca una carpeta para entrar en ella; Atrás sube un nivel.\n'
+            '• Toca el título de una columna para ordenar por ella; manteniéndolo pulsado eliges qué columnas ver.\n\n'
+            'La ficha rápida resume lo elegido: datos del disco, lo catalogado y el espacio libre (en el móvil, con '
+            'el botón «Ficha»).',
+          )
+        : tr(
+            'A la derecha, el contenido de lo elegido en el árbol.\n\n'
+            '• Doble clic en una carpeta entra en ella.\n'
+            '• Un clic en el título de una columna ordena por ella; con el botón derecho eliges qué columnas ver.\n\n'
+            'Debajo, la ficha rápida resume lo elegido: datos del disco, lo catalogado y el espacio libre.',
+          ),
     conCatalogo: true,
   ),
   _Paso(
@@ -135,32 +178,52 @@ final _pasos = <_Paso>[
   _Paso(
     'buscar',
     tr('Buscar'),
-    (_) => tr(
-      'Pulsa «Buscar», escribe parte de un nombre y pulsa Intro: salen todos los archivos y carpetas que '
-      'coinciden y en qué unidad están, aunque ese disco no esté conectado.\n\n'
-      'También puedes filtrar por tipo, tamaño, fecha, etiquetas o valoración.',
-    ),
+    (_) => _tactil
+        ? tr(
+            'Toca «Buscar», escribe parte de un nombre y pulsa la lupa del teclado: salen todos los archivos y '
+            'carpetas que coinciden y en qué unidad están, aunque ese disco no esté conectado.\n\n'
+            'En «Opciones de búsqueda» puedes filtrar por tipo, tamaño, fecha, etiquetas o valoración.',
+          )
+        : tr(
+            'Pulsa «Buscar», escribe parte de un nombre y pulsa Intro: salen todos los archivos y carpetas que '
+            'coinciden y en qué unidad están, aunque ese disco no esté conectado.\n\n'
+            'También puedes filtrar por tipo, tamaño, fecha, etiquetas o valoración.',
+          ),
     conCatalogo: true,
   ),
   _Paso(
     'guardar',
     tr('Guardar'),
-    (_) => tr(
-      'Importante: los cambios no se guardan solos. Trabajas sobre una copia y el catálogo solo cambia al '
-      'pulsar «Guardar» (Ctrl+S).\n\n'
-      'Si cierras el programa con cambios sin guardar, TotalTeca te lo pregunta antes.',
-    ),
+    (_) => _tactil
+        ? tr(
+            'Importante: los cambios no se guardan solos. Trabajas sobre una copia y el catálogo solo cambia al '
+            'tocar «Guardar».\n\n'
+            'Se guarda en el mismo sitio de donde lo abriste: la memoria del aparato, la tarjeta o tu nube (Google '
+            'Drive, OneDrive, Dropbox…). Si sales con cambios sin guardar, TotalTeca te lo pregunta antes.',
+          )
+        : tr(
+            'Importante: los cambios no se guardan solos. Trabajas sobre una copia y el catálogo solo cambia al '
+            'pulsar «Guardar» (Ctrl+S).\n\n'
+            'Si cierras el programa con cambios sin guardar, TotalTeca te lo pregunta antes.',
+          ),
     conCatalogo: true,
   ),
   _Paso(
     'ayuda',
     tr('La ayuda'),
-    (v) => tr(
-      'Pulsa este botón (o F1) en cualquier pantalla: se abre la ayuda del tema donde estás, con índice y '
-      'buscador, explicada paso a paso. Junto al programa tienes también el manual en PDF.\n\n'
-      '¡Ya está! Pulsa «Terminar» para empezar{x}.',
-      {'x': v.conEjemplo ? tr(' (el catálogo de ejemplo se cerrará)') : ''},
-    ),
+    (v) => _tactil
+        ? tr(
+            'La ayuda está en «Más» › «Ayuda» (en la tableta, el botón ? de la columna de la izquierda): se abre la '
+            'del tema donde estás, con índice y buscador, explicada paso a paso.\n\n'
+            '¡Ya está! Toca «Terminar» para empezar{x}.',
+            {'x': v.conEjemplo ? tr(' (el catálogo de ejemplo se cerrará)') : ''},
+          )
+        : tr(
+            'Pulsa este botón (o F1) en cualquier pantalla: se abre la ayuda del tema donde estás, con índice y '
+            'buscador, explicada paso a paso. Junto al programa tienes también el manual en PDF.\n\n'
+            '¡Ya está! Pulsa «Terminar» para empezar{x}.',
+            {'x': v.conEjemplo ? tr(' (el catálogo de ejemplo se cerrará)') : ''},
+          ),
     conCatalogo: true,
   ),
 ];
@@ -301,6 +364,9 @@ class _VisitaState extends State<_Visita> {
     final ro = zona == null ? null : claveVisita(zona).currentContext?.findRenderObject();
     if (ro is RenderBox && ro.attached && ro.hasSize) {
       r = ro.localToGlobal(Offset.zero) & ro.size;
+      // Dentro de algo que se desplaza (la barra de herramientas en el móvil), solo la parte que se ve.
+      final RenderObject? vista = RenderAbstractViewport.maybeOf(ro);
+      if (vista is RenderBox && vista.hasSize) r = r.intersect(vista.localToGlobal(Offset.zero) & vista.size);
       // Lo que queda fuera de la ventana no se señala.
       final pantalla = Offset.zero & MediaQuery.sizeOf(context);
       r = r.intersect(pantalla);
@@ -367,6 +433,8 @@ class _VisitaState extends State<_Visita> {
           }
         }
         if (estado.catalogo != null) estado.verCatalogo();
+        // Móvil (un panel cada vez): el árbol o el contenido, según el paso.
+        estado.panelMovil.value = paso.zona == 'lista' ? PanelMovil.contenido : PanelMovil.arbol;
       } else {
         // Vuelta a la primera parte: Inicio, sin el catálogo de ejemplo.
         widget.ejemplo.cerrar();
@@ -439,7 +507,7 @@ class _VisitaState extends State<_Visita> {
                     children: [
                       for (var i = 0; i < _pasos.length; i++)
                         SizedBox(
-                          width: _SitioGlobo.ancho(MediaQuery.sizeOf(context).width),
+                          width: _SitioGlobo.ancho(MediaQuery.sizeOf(context).width, MediaQuery.sizeOf(context).height),
                           child: KeyedSubtree(key: _medidas[i], child: _globo(context, i, medida: true)),
                         ),
                     ],
@@ -528,7 +596,11 @@ class _VisitaState extends State<_Visita> {
             if (c.maxWidth >= 620) {
               return Row(
                 mainAxisSize: MainAxisSize.min,
-                children: [Flexible(child: texto), const SizedBox(width: 12), ...botones],
+                children: [
+                  Flexible(child: texto),
+                  const SizedBox(width: 12),
+                  ...botones,
+                ],
               );
             }
             return Column(
@@ -576,7 +648,11 @@ class _VisitaState extends State<_Visita> {
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: cs.onPrimary),
                   onPressed: _cerrar,
-                  child: Text(ultimo ? tr('Cerrar (Esc)') : tr('Saltar (Esc)')),
+                  child: Text(
+                    _tactil
+                        ? (ultimo ? tr('Cerrar') : tr('Saltar'))
+                        : (ultimo ? tr('Cerrar (Esc)') : tr('Saltar (Esc)')),
+                  ),
                 ),
               ],
             ),
@@ -719,16 +795,21 @@ class _Flecha extends CustomPainter {
 class _SitioGlobo extends SingleChildLayoutDelegate {
   static const _margen = 12.0, _barras = 135.0;
 
-  static double ancho(double ventana) => math.max(0, math.min(420.0, ventana - 2 * _margen));
+  /// En ventanas bajas y anchas (móvil en horizontal) el recuadro se ensancha para no tener que encogerse.
+  static double ancho(double ventana, [double altoVentana = double.infinity]) =>
+      math.max(0, math.min(altoVentana < 520 && ventana > altoVentana ? 640.0 : 420.0, ventana - 2 * _margen));
 
   /// Alto máximo: centrado, no llega a las barras de arriba (módulos y herramientas, unos 130 px), así nunca
   /// tapa un botón que se esté señalando. Si un recuadro no cabe, todos se reducen igual (ver [_escala]).
   static double alto(double ventana) =>
-      math.max(0, math.min(ventana - 2 * _margen, math.max(220.0, ventana - 2 * _barras)));
+      math.max(0, math.min(ventana - 2 * _margen, math.max(220.0, ventana - 2 * (_tactil ? _barrasTactil : _barras))));
+
+  /// En Android arriba solo está la barra de herramientas (los módulos van abajo o a la izquierda).
+  static const _barrasTactil = 64.0;
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints c) =>
-      BoxConstraints(maxWidth: ancho(c.maxWidth), maxHeight: alto(c.maxHeight));
+      BoxConstraints(maxWidth: ancho(c.maxWidth, c.maxHeight), maxHeight: alto(c.maxHeight));
 
   @override
   Offset getPositionForChild(Size s, Size g) => Offset((s.width - g.width) / 2, (s.height - g.height) / 2);

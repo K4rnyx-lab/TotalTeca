@@ -15,6 +15,7 @@ import 'package:file_selector/file_selector.dart';
 import '../util/elegir_archivo.dart';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
+import '../util/tactil.dart';
 import 'package:path/path.dart' as p;
 
 import '../estado.dart';
@@ -82,13 +83,30 @@ Future<void> buscarDiscoMusicBrainzRapido(BuildContext context, EstadoApp estado
 
 /// La ventana «Consulta rápida»: elegir qué consultar. Desde la tarjeta de Inicio y el botón «Rápido».
 Future<void> consultaRapida(BuildContext context, EstadoApp estado) async {
+  // Móvil: más compacta, para que quepa entera sin desplazar (APK 3, en vertical no cabía).
+  final movil = formaPantalla(context) == Forma.movil;
+  // En Android aún no se leen unidades, carpetas ni discos (paso del almacenamiento; lectores de CD/DVD en espera).
+  final acciones = [
+    for (final x in AccionRapida.values)
+      if (!Platform.isAndroid || (x != AccionRapida.unidades && x != AccionRapida.discos)) x,
+  ];
   final a = await mostrarDialogo<AccionRapida>(
     context: context,
     encajar: true,
     builder: (d) => AlertDialog(
       scrollable: true,
-      icon: Icono(iconoRapida, color: colorRapida),
-      title: Text(tr('Consulta rápida')),
+      insetPadding: movil ? const EdgeInsets.symmetric(horizontal: 12, vertical: 16) : null,
+      contentPadding: movil ? const EdgeInsets.fromLTRB(16, 8, 16, 0) : null,
+      icon: movil ? null : Icono(iconoRapida, color: colorRapida),
+      title: movil
+          ? Row(
+              children: [
+                Icono(iconoRapida, color: colorRapida),
+                const SizedBox(width: 8),
+                Expanded(child: Text(tr('Consulta rápida'))),
+              ],
+            )
+          : Text(tr('Consulta rápida')),
       content: SizedBox(
         width: anchoAviso(d, 520),
         child: Column(
@@ -101,11 +119,14 @@ Future<void> consultaRapida(BuildContext context, EstadoApp estado) async {
                 '«Sesión rápida». En todos puedes buscar, sacar informes, ver estadísticas o duplicados como en '
                 'cualquier catálogo, y al cerrarlos no queda nada guardado.',
               ),
+              style: movil ? Theme.of(d).textTheme.bodySmall : null,
             ),
-            const SizedBox(height: 8),
-            for (final x in AccionRapida.values)
+            SizedBox(height: movil ? 4 : 8),
+            for (final x in acciones)
               ListTile(
-                leading: Icono(x.icono, size: 28),
+                dense: movil,
+                contentPadding: movil ? EdgeInsets.zero : null,
+                leading: Icono(x.icono, size: movil ? 24 : 28),
                 title: Text(x.titulo),
                 subtitle: Text(x.descripcion),
                 onTap: () => Navigator.pop(d, x),

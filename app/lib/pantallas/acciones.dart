@@ -812,6 +812,25 @@ Future<void> nuevoGrupo(BuildContext context, EstadoApp estado) async {
   });
 }
 
+/// Android: leer unidades y carpetas llega con el paso del almacenamiento (pendrives, microSD, discos portátiles).
+Future<void> avisoAunNoEnAndroid(BuildContext context) => mostrarDialogo<void>(
+  context: context,
+  encajar: true,
+  builder: (d) => AlertDialog(
+    title: Text(tr('Aún no en Android')),
+    content: SizedBox(
+      width: anchoAviso(d, 420),
+      child: Text(
+        tr(
+          'Leer unidades y carpetas (pendrives, tarjetas microSD y discos portátiles) llegará en una próxima versión '
+          'para Android. Mientras tanto puedes consultar, buscar, sacar informes y guardar tus catálogos.',
+        ),
+      ),
+    ),
+    actions: [FilledButton(onPressed: () => Navigator.pop(d), child: Text(tr('Aceptar')))],
+  ),
+);
+
 /// Añadir una unidad o carpeta (o actualizarla, si ya estaba catalogada).
 /// Con [rutaDada] (una unidad recién conectada) no se pregunta la carpeta.
 /// Devuelve true si se llegó a leer (false si se canceló o falló).
@@ -819,6 +838,10 @@ Future<bool> anadirUnidad(BuildContext context, EstadoApp estado, [String? rutaD
   Catalogo.incluirSistema = estado.ajustes.incluirSistema; // también lo usa el plan de lectura
   final c = estado.catalogo;
   if (c == null) return false;
+  if (rutaDada == null && Platform.isAndroid) {
+    await avisoAunNoEnAndroid(context);
+    return false;
+  }
   final ruta = rutaDada ?? await getDirectoryPath(confirmButtonText: tr('Leer esta unidad o carpeta'));
   if (ruta == null || !context.mounted) return false;
   PlanLectura? plan;
@@ -889,6 +912,10 @@ Future<String?> localizarUnidad(
       si: tr('Elegir carpeta'),
     );
     if (!ok || !context.mounted) return null;
+    if (Platform.isAndroid) {
+      await avisoAunNoEnAndroid(context);
+      return null;
+    }
     final nueva = await getDirectoryPath(confirmButtonText: boton);
     if (nueva == null || !context.mounted) return null;
     ruta = nueva;

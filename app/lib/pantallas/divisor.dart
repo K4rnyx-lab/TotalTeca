@@ -54,7 +54,9 @@ class Divisor extends StatelessWidget {
             alEmpezar: alEmpezar,
             alArrastrar: alArrastrar,
             alSoltar: alSoltar,
-            child: horizontal
+            child: esTactil(context)
+                ? _AsaTactil(horizontal: horizontal)
+                : horizontal
                 ? SizedBox(
                     width: grosor,
                     child: VerticalDivider(width: grosor),
@@ -65,6 +67,43 @@ class Divisor extends StatelessWidget {
                   ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Con el dedo (Android): el separador es más ancho y lleva en medio un asa con flechas (↔ o ↕), para
+/// encontrarlo y cogerlo sin esfuerzo (pedido por el usuario el 21/12/2026).
+class _AsaTactil extends StatelessWidget {
+  const _AsaTactil({required this.horizontal});
+  final bool horizontal;
+
+  static const grosor = 18.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: horizontal ? grosor : null,
+      height: horizontal ? null : grosor,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (horizontal) VerticalDivider(width: grosor) else Divider(height: grosor),
+          Container(
+            width: horizontal ? 16 : 40,
+            height: horizontal ? 40 : 16,
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerHighest,
+              border: Border.all(color: cs.outlineVariant),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: RotatedBox(
+              quarterTurns: horizontal ? 1 : 0,
+              child: Icono(Icons.unfold_more, size: 14, color: cs.onSurfaceVariant),
+            ),
+          ),
+        ],
       ),
     );
   }

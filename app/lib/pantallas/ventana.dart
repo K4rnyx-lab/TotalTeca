@@ -238,8 +238,9 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
       _ultimoAtras = ahora;
       final avisos = ScaffoldMessenger.maybeOf(context);
       avisos?.hideCurrentSnackBar();
-      avisos?.showSnackBar(SnackBar(
-          content: Text(tr('Pulsa Atrás otra vez para salir')), duration: const Duration(seconds: 2)));
+      avisos?.showSnackBar(
+        SnackBar(content: Text(tr('Pulsa Atrás otra vez para salir')), duration: const Duration(seconds: 2)),
+      );
       return;
     }
     _ultimoAtras = null;
@@ -910,7 +911,10 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         MenuAnchor(
           menuChildren: [
             for (final r in recientes)
-              MenuItemButton(onPressed: _libre ? () => abrirCatalogo(context, estado, r) : null, child: Text(r)),
+              MenuItemButton(
+                onPressed: _libre ? () => abrirCatalogo(context, estado, r) : null,
+                child: Text(rutaVisible(r)),
+              ),
             const Divider(),
             MenuItemButton(
               leadingIcon: const Icono(Icons.cleaning_services_outlined),
@@ -1685,7 +1689,8 @@ class BarraModulosTactil extends StatelessWidget {
         selectedIndex: elegido,
         onDestinationSelected: ir,
         destinations: [
-          for (final d in destinos) NavigationDestination(icon: Icono(d.$1), label: d.$2, enabled: activo(d.$3)),
+          for (final d in destinos)
+            _zonaDestino(d.$3, NavigationDestination(icon: Icono(d.$1), label: d.$2, enabled: activo(d.$3))),
         ],
       );
     }
@@ -1727,7 +1732,11 @@ class BarraModulosTactil extends StatelessWidget {
               trailing: pie,
               destinations: [
                 for (final d in destinos)
-                  NavigationRailDestination(icon: Icono(d.$1), label: Text(d.$2), disabled: !activo(d.$3)),
+                  NavigationRailDestination(
+                    icon: _zonaDestino(d.$3, Icono(d.$1)),
+                    label: Text(d.$2),
+                    disabled: !activo(d.$3),
+                  ),
               ],
             ),
           ),
@@ -1735,6 +1744,13 @@ class BarraModulosTactil extends StatelessWidget {
       ),
     );
   }
+
+  /// Zonas de la visita guiada: «Buscar» y, en el móvil, «Más» (donde está la ayuda; la tableta la tiene al pie).
+  Widget _zonaDestino(Object? m, Widget w) => m == Modulo.buscar
+      ? zonaVisita('buscar', w)
+      : m == 'mas'
+      ? zonaVisita('ayuda', w)
+      : w;
 
   void _ayuda(BuildContext context) => mostrarAyudaCompleta(
     context,

@@ -90,6 +90,7 @@ void comprobarPaso(WidgetTester t, int n) {
 
 void main() {
   setUpAll(cargarFuentesReales);
+  tactil();
 
   for (final (tam, escala) in const [(Size(800, 600), 1.0), (Size(800, 600), 1.3), (Size(1024, 600), 1.0)]) {
     testWidgets('visita entera sin catálogo, ${tam.width.toInt()}×${tam.height.toInt()} texto $escala', (t) async {
@@ -206,4 +207,62 @@ void main() {
     e.cerrarTodos();
     debugDefaultTargetPlatformOverride = null;
   });
+}
+
+/// En Android (táctil) la visita no enseña las unidades conectadas ni «Añadir unidad»: 8 pasos.
+const zonasTactil = <String?>[null, 'inicio_tarjetas', 'modulos', 'arbol', 'lista', 'buscar', 'guardar', 'ayuda'];
+
+void tactil() {
+  for (final tam in const [Size(411, 891), Size(891, 411), Size(1280, 800)]) {
+    testWidgets('visita en Android, ${tam.width.toInt()}×${tam.height.toInt()}', (t) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      t.view.physicalSize = tam;
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final ajustes = Ajustes.enMemoria()
+        ..abrirUltimos = false
+        ..tutorialVisto = false;
+      final e = EstadoApp(ajustes);
+      await t.pumpWidget(TotalTecaApp(estado: e));
+      await esperar(t);
+      final ventana = Offset.zero & tam;
+      for (var n = 0; n < zonasTactil.length; n++) {
+        expect(find.text('Paso ${n + 1} de ${zonasTactil.length}'), findsOneWidget, reason: 'paso ${n + 1}');
+        final globo = t.getRect(find.byKey(const ValueKey('globo_visita')));
+        expect(
+          ventana.contains(globo.topLeft) && ventana.contains(globo.bottomRight - const Offset(0.1, 0.1)),
+          isTrue,
+          reason: 'el globo del paso ${n + 1} se sale: $globo',
+        );
+        final zona = zonasTactil[n];
+        if (zona != null) {
+          final ctx = claveVisita(zona).currentContext;
+          expect(ctx, isNotNull, reason: 'no se encuentra la zona «$zona»');
+          final r = ctx!.findRenderObject() as RenderBox;
+          final z = r.localToGlobal(Offset.zero) & r.size;
+          expect(z.overlaps(ventana), isTrue, reason: 'la zona «$zona» está fuera de la pantalla: $z');
+        }
+        if (const bool.fromEnvironment('CAPTURAS')) {
+          await expectLater(
+            find.byType(TotalTecaApp),
+            matchesGoldenFile('capturas/visita_android_${tam.width.toInt()}_${n + 1}.png'),
+          );
+        }
+        if (n == 1) {
+          await t.tap(find.text('Siguiente'));
+          await esperar(t);
+        }
+        await t.tap(find.text(n == zonasTactil.length - 1 ? 'Terminar' : 'Siguiente'));
+        await esperar(t);
+        final siguiente = find.text('Paso ${n + 2} de ${zonasTactil.length}');
+        for (var i = 0; i < 150 && n < zonasTactil.length - 1 && siguiente.evaluate().isEmpty; i++) {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+          await t.pump(const Duration(milliseconds: 100));
+        }
+      }
+      expect(find.byKey(const ValueKey('globo_visita')), findsNothing);
+      expect(e.sesiones, isEmpty);
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
 }

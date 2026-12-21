@@ -531,3 +531,14 @@ overlays [SystemUiOverlay.bottom]; SafeArea ya deja el hueco) / Ninguna oculta (
 Apuntado (pedido por el usuario el 21/12/2026), para Android: en toda zona con desplazamiento, barra visible mientras se
 desliza y el contenido siguiendo al dedo (ahora en algunas no se desplaza y en otras va al revés: pedir grabación de dónde);
 y los separadores/rayas de ajuste (↕ ↔ de paneles y columnas) donde los hay en Windows, con asa grande para el dedo.
+APK de prueba 5 (21/12/2026): índice de búsqueda en segundo plano al abrir (`tt_open_compressed_ex(...,1)` +
+`tt_rebuild_index_at` en un Isolate; Buscar espera con «Preparando la búsqueda…»; busy_timeout 10 min); nubes por el
+selector del sistema (Drive, OneDrive, Dropbox, MEGA, Box, pCloud, Nextcloud…): copia en files/abiertos/<n>/ con `.uri`,
+Guardar la devuelve a su sitio (`Catalogo.despuesDeEscribir` → canal «devolver»), «Guardar como»/informes/exportar con
+`dondeGuardar` (CREATE_DOCUMENT), recientes con el origen (`carpetaVisible`/`rutaVisible`), limpieza de copias sin uso;
+barras del sistema en 3 opciones (`barras_sistema`); móvil: catálogo en un panel (pestañas Árbol/Contenido/Unidades,
+`PanelMovil`, Atrás vuelve), menús como hoja desde abajo, Buscar/Duplicados con opciones plegables, Propiedades y Ayuda a
+pantalla completa, Consulta rápida compacta; filas de 40 px; barra de desplazamiento al deslizar (`ComportamientoDesplazamiento`,
+no arrastrable: hay listas que comparten controlador); separadores con asa ↕↔ grande (`_AsaTactil`); visita guiada táctil
+de 8 pasos (sin unidades conectadas ni Añadir unidad; zonas en la barra de abajo; prueba en test/tutorial_test.dart);
+«Aún no en Android» al añadir unidades (falta el paso del almacenamiento).
