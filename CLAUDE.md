@@ -567,3 +567,4 @@ tutorial: lo señalado bajaba lo que mide la barra de estado en las tabletas (co
 con `FakeViewPadding`; el SafeArea mira `defaultTargetPlatform`). P600: abrir el catálogo de 2,6 M desde Drive ~30 s, de
 ellos ~17 s parado en 98 % = escribir las páginas de ceros que deja quitar el índice; ahora se saltan (`SalidaDispersa`
 en archive.cpp; con 1,5 M de prueba, 137 → 103 MB escritos).
+Barras del sistema en la P600 (Android 5): la opción 2 usaba edgeToEdge, que es de Android 10+ y no hacía nada; ahora SystemUiMode.manual con las dos barras. La opción 1 en aparatos con botones físicos no muestra nada (no hay barra de navegación en pantalla).

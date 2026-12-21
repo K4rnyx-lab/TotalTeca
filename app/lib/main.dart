@@ -127,7 +127,9 @@ void aplicarBarrasSistema(int modo) {
     case 1:
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: [SystemUiOverlay.bottom]);
     case 2:
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      // Las dos barras a la vista. No «edgeToEdge»: es de Android 10 en adelante y en las tabletas con Android 5
+      // no hacía nada.
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: SystemUiOverlay.values);
     default:
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
