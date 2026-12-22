@@ -596,3 +596,4 @@ A55 con la APK 7 (22/12/2026): Ayuda, Propiedades bien; «Duplicados» en Inform
 MusicBrainz tampoco conectaba en el A55 (APK 7): la APK de release no tenía el permiso INTERNET (la plantilla de Flutter
 solo lo pone en debug/profile). Añadido en app/android/app/src/main/AndroidManifest.xml para la APK 8. TMDb pide la clave
 en las APK de prueba porque aquí se compilan sin `--dart-define=TMDB_TOKEN` (el secreto solo está en GitHub).
+APK de prueba 8 compilada y mandada (22/12/2026, 26,6 MB; permiso INTERNET comprobado con aapt). Se prueba en los tres aparatos en lugar de la 7.
