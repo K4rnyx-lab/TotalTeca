@@ -593,3 +593,6 @@ Android para que también las imágenes de red los usen); MusicBrainz, TMDb y ca
 Pruebas de la APK 6 cerradas en los tres aparatos. Siguiente: APK 7.
 APK de prueba 7 compilada y mandada (22/12/2026, 26,6 MB).
 A55 con la APK 7 (22/12/2026): Ayuda, Propiedades bien; «Duplicados» en Informes: texto largo en vertical y partido en horizontal: arreglado para la APK 8 (texto corto y sin flecha en la columna estrecha).
+MusicBrainz tampoco conectaba en el A55 (APK 7): la APK de release no tenía el permiso INTERNET (la plantilla de Flutter
+solo lo pone en debug/profile). Añadido en app/android/app/src/main/AndroidManifest.xml para la APK 8. TMDb pide la clave
+en las APK de prueba porque aquí se compilan sin `--dart-define=TMDB_TOKEN` (el secreto solo está en GitHub).

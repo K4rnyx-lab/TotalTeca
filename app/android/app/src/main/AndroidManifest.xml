@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Internet: MusicBrainz, TMDb y carátulas (la plantilla de Flutter solo lo ponía en debug/profile). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="TotalTeca"
         android:name="${applicationName}"
