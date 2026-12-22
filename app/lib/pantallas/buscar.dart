@@ -904,10 +904,14 @@ class _VistaBuscarState extends State<VistaBuscar> {
     final r = e.resultados;
     if (r == null) {
       return Center(
-        child: Text(
-          esTactil(context)
-              ? tr('Los resultados aparecerán aquí. Toca uno para verlo en el catálogo.')
-              : tr('Los resultados aparecerán aquí. Doble clic en uno para verlo en el catálogo.'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Text(
+            esTactil(context)
+                ? tr('Los resultados aparecerán aquí. Toca uno para verlo en el catálogo.')
+                : tr('Los resultados aparecerán aquí. Doble clic en uno para verlo en el catálogo.'),
+            textAlign: TextAlign.center,
+          ),
         ),
       );
     }

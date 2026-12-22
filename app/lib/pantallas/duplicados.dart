@@ -729,15 +729,29 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
   Widget _resultados(BuildContext context) {
     final r = b.resultado;
     if (r == null) {
+      // Con margen y centrado: en el móvil el texto quedaba pegado al borde de la pantalla.
       return Center(
-        child: Text(
-          esTactil(context)
-              ? tr('Elige qué buscar y pulsa «Buscar duplicados». Toca una copia para verla en el catálogo.')
-              : tr('Elige qué buscar y pulsa «Buscar duplicados». Doble clic en una copia para verla en el catálogo.'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Text(
+            esTactil(context)
+                ? tr('Elige qué buscar y pulsa «Buscar duplicados». Toca una copia para verla en el catálogo.')
+                : tr(
+                    'Elige qué buscar y pulsa «Buscar duplicados». Doble clic en una copia para verla en el catálogo.',
+                  ),
+            textAlign: TextAlign.center,
+          ),
         ),
       );
     }
-    if (r.grupos.isEmpty) return Center(child: Text(tr('No hay duplicados con estas opciones.')));
+    if (r.grupos.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Text(tr('No hay duplicados con estas opciones.'), textAlign: TextAlign.center),
+        ),
+      );
+    }
     final filas = _filas();
     final columnas = _visibles;
     final anchoTotal = columnas.fold<double>(16, (s, c) => s + _ancho(c));

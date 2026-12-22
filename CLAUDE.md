@@ -597,3 +597,4 @@ MusicBrainz tampoco conectaba en el A55 (APK 7): la APK de release no tenía el 
 solo lo pone en debug/profile). Añadido en app/android/app/src/main/AndroidManifest.xml para la APK 8. TMDb pide la clave
 en las APK de prueba porque aquí se compilan sin `--dart-define=TMDB_TOKEN` (el secreto solo está en GitHub).
 APK de prueba 8 compilada y mandada (22/12/2026, 26,6 MB; permiso INTERNET comprobado con aapt). Se prueba en los tres aparatos en lugar de la 7.
+A55 con la APK 8: tarjeta de Duplicados bien. Para la APK 9: texto de Duplicados y de Buscar sin resultados con margen y centrado (pegado al borde en el móvil).
