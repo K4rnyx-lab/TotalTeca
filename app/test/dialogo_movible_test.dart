@@ -11,6 +11,8 @@ import 'package:totalteca/pantallas/tabla.dart';
 
 void main() {
   testWidgets('arrastrar el título mueve la ventana sin sacarla de la pantalla', (tester) async {
+    // La franja de arriba es del escritorio (en táctil no la hay: tapaba los botones de la cabecera).
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     tester.view.physicalSize = const Size(1000, 700);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -64,6 +66,7 @@ void main() {
     final otra = tester.getRect(find.descendant(of: find.byType(AlertDialog), matching: find.byType(Material)).first);
     expect(otra.left, greaterThanOrEqualTo(-0.5));
     expect(otra.top, greaterThanOrEqualTo(-0.5));
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('con el ratón se mueve desde cualquier parte, salvo donde se selecciona texto', (tester) async {

@@ -91,10 +91,20 @@ Future<bool> devolverAlOriginal(String ruta) async {
       avisosGlobales.currentState?.showSnackBar(
         SnackBar(
           duration: const Duration(seconds: 8),
-          content: Text(
-            tr('Guardado. {nube} lo está subiendo a la nube: con poca conexión puede tardar unos minutos.', {
-              'nube': nube,
-            }),
+          // Flotante y con icono: detrás de una ventana (p. ej. «Informe creado») pasaba desapercibido.
+          behavior: SnackBarBehavior.floating,
+          content: Row(
+            children: [
+              const Icon(Icons.cloud_upload_outlined, color: Colors.white),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  tr('Guardado. {nube} lo está subiendo a la nube: con poca conexión puede tardar unos minutos.', {
+                    'nube': nube,
+                  }),
+                ),
+              ),
+            ],
           ),
         ),
       );

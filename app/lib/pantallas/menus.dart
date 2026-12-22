@@ -1095,7 +1095,7 @@ Future<void> eliminarArchivoCatalogo(BuildContext context, EstadoApp e) async {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SelectableText(ruta),
+          SelectableText(lugarVisible(ruta)),
           const SizedBox(height: 12),
           Text(
             existe

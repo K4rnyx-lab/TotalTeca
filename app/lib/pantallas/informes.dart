@@ -34,6 +34,15 @@ class _Tipo {
   final IconData icono;
 }
 
+/// Explicación resumida de cada tipo, para el móvil.
+String? _textoCorto(String clave) => switch (clave) {
+  'unidades' => tr('Una fila por unidad, con sus datos.'),
+  'lista' => tr('Lo que hay en una unidad o carpeta.'),
+  'espacio' => tr('Ocupado y libre de cada unidad.'),
+  'seleccion' => tr('Lo que marques con casillas.'),
+  _ => null,
+};
+
 final _tiposPorIdioma = PorIdioma<List<_Tipo>>(
   () => [
     _Tipo(
@@ -468,6 +477,8 @@ class _VistaInformesState extends State<VistaInformes> {
     // Móvil o tableta en horizontal (poco alto): el pie va al final del panel y todo se desplaza junto; si no, la
     // lista de unidades lo ocupaba todo, el dedo siempre caía en ella y no se llegaba a «Incluir subcarpetas».
     final corto = esTactil(context) && MediaQuery.sizeOf(context).height < 500;
+    // En el móvil, explicaciones resumidas (las largas ocupaban demasiadas líneas).
+    final movil = formaPantalla(context) == Forma.movil;
     final pie = Padding(
       padding: const EdgeInsets.all(12),
       child: BarraAdaptable(
@@ -555,8 +566,11 @@ class _VistaInformesState extends State<VistaInformes> {
               child: ListTile(
                 selected: _tipo == x.clave,
                 leading: Icono(x.icono),
+                dense: corto,
                 title: Text(x.titulo),
-                subtitle: Text(x.texto),
+                // En horizontal en el móvil la columna es estrecha y la explicación se partía palabra a palabra:
+                // solo el nombre (la explicación sigue en la ayuda y, en vertical, en la lista plegable).
+                subtitle: corto ? null : Text(movil ? _textoCorto(x.clave) ?? x.texto : x.texto),
                 onTap: () => setState(() => _tipo = x.clave),
               ),
             ),
@@ -564,13 +578,16 @@ class _VistaInformesState extends State<VistaInformes> {
           Card(
             child: ListTile(
               leading: const Icono(Icons.file_copy_outlined),
+              dense: corto,
               title: Text(tr('Duplicados')),
-              subtitle: Text(
-                tr(
-                  'Archivos y carpetas repetidos y el espacio que ocupan de más. '
-                  'Se abre la pantalla Duplicados: busca y crea el informe desde allí.',
-                ),
-              ),
+              subtitle: corto
+                  ? null
+                  : Text(
+                      tr(
+                        'Archivos y carpetas repetidos y el espacio que ocupan de más. '
+                        'Se abre la pantalla Duplicados: busca y crea el informe desde allí.',
+                      ),
+                    ),
               trailing: const Icono(Icons.chevron_right),
               onTap: () => e.verDuplicados(),
             ),

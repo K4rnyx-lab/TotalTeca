@@ -191,7 +191,8 @@ class PanelUnidades extends StatelessWidget {
                 ConstrainedBox(
                   key: claveLista,
                   constraints: BoxConstraints(
-                    minHeight: altoElegido && lista.isNotEmpty ? altoMaximo : 0,
+                    // Con un alto elegido con el separador, lo ocupa aunque no haya unidades (antes, vacío, no subía).
+                    minHeight: altoElegido ? altoMaximo : 0,
                     maxHeight: altoMaximo,
                   ),
                   child: lista.isEmpty

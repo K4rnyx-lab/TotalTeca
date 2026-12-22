@@ -180,7 +180,7 @@ Future<void> guardarCaratula(BuildContext context, EstadoApp e, String idEdicion
     if (!context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(tr('Carátula guardada en «{ruta}».', {'ruta': ruta}))));
+      ..showSnackBar(SnackBar(content: Text(tr('Carátula guardada en «{ruta}».', {'ruta': lugarVisible(ruta)}))));
   } catch (err) {
     if (!context.mounted) return;
     await mostrarDialogo<void>(

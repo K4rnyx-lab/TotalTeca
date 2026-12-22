@@ -10,6 +10,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../util/tactil.dart';
+
 /// Como showDialog, pero la ventana se puede mover arrastrándola. Con [encajar] (avisos y ventanas de solo texto
 /// y opciones), si no cabe en el alto se reduce un poco entera antes de recurrir a la barra de desplazamiento
 /// (regla del usuario, 20/12/2026: que estos avisos se vean completos siempre que se pueda).
@@ -208,7 +210,9 @@ class _DialogoMovibleState extends State<DialogoMovible> {
             ),
           ),
         ),
-        if (v != null && v.width > DialogoMovible.libreDerecha + 40)
+        // En táctil, sin franja: tapaba los botones de la cabecera (la flecha y la X de la Ayuda no respondían) y
+        // las ventanas a pantalla completa no se mueven.
+        if (v != null && v.width > DialogoMovible.libreDerecha + 40 && !esTactil(context))
           Positioned(
             left: v.left + _desplazamiento.dx,
             top: v.top + _desplazamiento.dy,
@@ -218,7 +222,8 @@ class _DialogoMovibleState extends State<DialogoMovible> {
               cursor: SystemMouseCursors.move,
               child: GestureDetector(
                 key: const ValueKey('mover-ventana'),
-                behavior: HitTestBehavior.opaque,
+                // Translúcida: los botones que haya debajo (la flecha de la Ayuda…) siguen recibiendo el clic.
+                behavior: HitTestBehavior.translucent,
                 onPanUpdate: _mover,
               ),
             ),

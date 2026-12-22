@@ -2144,4 +2144,9 @@ const textosIngles = <String, String>{
   'Textos': 'Texts',
   'Ejecutables': 'Executables',
   'Juegos y ROMs': 'Games and ROMs',
+  'Una fila por unidad, con sus datos.': 'One row per unit, with its details.',
+  'Lo que hay en una unidad o carpeta.': 'What a unit or folder contains.',
+  'Ocupado y libre de cada unidad.': 'Used and free space of each unit.',
+  'Lo que marques con casillas.': 'Whatever you tick with checkboxes.',
+  'Archivos repetidos: se abre la pantalla Duplicados.': 'Repeated files: opens the Duplicates screen.',
 };

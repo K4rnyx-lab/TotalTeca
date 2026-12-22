@@ -1,4 +1,5 @@
 // Móvil en vertical (Android, 411×891): Informes y Préstamos sin palabras partidas ni nada fuera de la pantalla.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:totalteca/estado.dart';
 import 'package:totalteca/main.dart';
+import 'package:totalteca/pantallas/ayuda.dart';
 
 import 'fuentes_prueba.dart';
 
@@ -93,6 +95,26 @@ void main() {
     expect(find.text('Qué listar', skipOffstage: false), findsOneWidget);
     expect(t.takeException(), isNull);
     e.cerrarTodos();
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('Ayuda en el móvil: la flecha y la X cierran', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    t.view.physicalSize = const Size(411, 891);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await t.pumpWidget(TotalTecaApp(estado: e));
+    await esperar(t);
+    for (final boton in ['Atrás', 'Cerrar']) {
+      final ctx = t.element(find.byType(Scaffold).first);
+      unawaited(mostrarAyudaCompleta(ctx));
+      await esperar(t);
+      expect(find.byType(VentanaAyuda), findsOneWidget);
+      await t.tap(find.descendant(of: find.byType(VentanaAyuda), matching: find.byTooltip(boton)).first);
+      await esperar(t);
+      expect(find.byType(VentanaAyuda), findsNothing, reason: 'no cierra con «$boton»');
+    }
     debugDefaultTargetPlatformOverride = null;
   });
 }

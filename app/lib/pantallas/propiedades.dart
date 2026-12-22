@@ -72,7 +72,7 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
       final s = c.estadisticas();
       final f = File(c.ruta);
       return _dialogo(context, Icons.library_books_outlined, c.nombre, tr('Catálogo'), [
-        (tr('Archivo'), c.ruta),
+        (tr('Archivo'), lugarVisible(c.ruta)),
         (tr('Cambios'), c.cambiosSinGuardar ? tr('Hay cambios sin guardar') : tr('Todo guardado')),
         if (f.existsSync()) (tr('Tamaño del archivo'), _bytes(f.lengthSync())),
         (
@@ -352,7 +352,20 @@ Future<void> _dialogo(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    cabecera,
+                    // Flecha «Atrás» arriba a la izquierda, como en las demás pantallas completas de Android.
+                    Row(
+                      children: [
+                        SelectionContainer.disabled(
+                          child: IconButton(
+                            tooltip: tr('Atrás'),
+                            icon: const Icono(Icons.arrow_back),
+                            onPressed: () => Navigator.pop(d),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(child: cabecera),
+                      ],
+                    ),
                     const SizedBox(height: 8),
                     Expanded(child: contenido),
                     const SizedBox(height: 8),

@@ -280,7 +280,7 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                               label: Text(tr('Ver el tutorial')),
                             ),
                         IconButton(
-                          tooltip: tr('Cerrar (Esc)'),
+                          tooltip: sinAtajos(context, tr('Cerrar (Esc)')),
                           color: cs.onPrimary,
                           icon: const Icono(Icons.close),
                           onPressed: () => Navigator.pop(context),
@@ -308,6 +308,7 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   child: Flex(
                     direction: unPanel ? Axis.vertical : Axis.horizontal,
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Flexible(

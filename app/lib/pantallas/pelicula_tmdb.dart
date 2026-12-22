@@ -281,7 +281,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
       if (!mounted) return;
       ScaffoldMessenger.maybeOf(context)
         ?..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(tr('Póster guardado en «{ruta}».', {'ruta': ruta}))));
+        ..showSnackBar(SnackBar(content: Text(tr('Póster guardado en «{ruta}».', {'ruta': lugarVisible(ruta)}))));
     } catch (err) {
       if (mounted) await mostrarError(context, err is SocketException ? sinConexionTmdb : err);
     }
