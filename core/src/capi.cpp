@@ -67,9 +67,8 @@ long long cambios_de(TTCatalog* c) { return static_cast<long long>(sqlite3_total
 Recuentos& recuentos(TTCatalog* c) {
     auto& r = c->recuentos;
     if (!r.valido || r.cambios != cambios_de(c)) {
-        r.por_unidad = c->cat->unit_counts();
+        r.por_unidad = c->cat->unit_counts(&r.totales);
         r.video = c->cat->video_discs();
-        r.totales = c->cat->stats();
         r.valido = true;
         r.cambios = cambios_de(c);
     }

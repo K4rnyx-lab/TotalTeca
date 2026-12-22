@@ -577,3 +577,8 @@ completa; Informes en horizontal del móvil solo con el nombre de cada tipo (la 
 aviso de subida a la nube flotante y con icono (salía apagado detrás de «Informe creado»).
 También para la APK 7: textos resumidos de los tipos de informe en el móvil (`_textoCorto`, pedido por el usuario) y panel de
 Unidades conectadas que sube con el separador aunque no haya unidades, como mucho hasta la mitad de la columna («pero no mucho»).
+Pruebas de la APK 6 en la P600 (22/12/2026): tutorial centrado bien; abrir el catálogo de 2,6 M desde Drive ~23 s, aún ~16 s
+quieto en 98 %: eran los recuentos por unidad del árbol (`tt_units`) en el hilo de la pantalla. Arreglado para la APK 7: un
+solo recorrido sin GROUP BY y con los totales a la vez (`Catalog::unit_counts(&totales)`; 1,5 M: 0,70 → 0,25 s) y hechos
+en el hilo de la apertura (`_prepararTrabajo` llama a `units`; el núcleo los guarda en caché). Barras: la P600 tiene
+botones físicos, así que Android no dibuja barra de navegación en ninguna opción; la de estado sale con «Ninguna oculta».

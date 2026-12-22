@@ -142,7 +142,8 @@ public:
     void set_media_type_if_unknown(int64_t unit_id, int media_type);
     std::optional<Unit> unit(int64_t unit_id);
     // Nº de carpetas y archivos de cada entrada: {unit_id: {carpetas, archivos}}.
-    std::map<int64_t, std::pair<int64_t, int64_t>> unit_counts();
+    // Con [totals], rellena también los totales del catálogo (como stats()) en el mismo recorrido.
+    std::map<int64_t, std::pair<int64_t, int64_t>> unit_counts(CatalogStats* totals = nullptr);
     // Discos de vídeo, por las carpetas de primer nivel de la unidad: "dvd" (VIDEO_TS), "bluray"
     // (BDMV) o "vcd" (MPEGAV, MPEG2, SVCD o VCD: Video CD y Super Video CD). Las demás no salen.
     std::map<int64_t, std::string> video_discs();

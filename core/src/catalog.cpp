@@ -457,10 +457,38 @@ std::optional<Unit> Catalog::unit(int64_t unit_id) {
     return std::nullopt;
 }
 
-std::map<int64_t, std::pair<int64_t, int64_t>> Catalog::unit_counts() {
+std::map<int64_t, std::pair<int64_t, int64_t>> Catalog::unit_counts(CatalogStats* totals) {
+    // Un solo recorrido de la tabla, sumando aquí: «GROUP BY unit_id» ordenaba todas las filas en un árbol
+    // temporal, y los totales eran otro recorrido. Con 2,6 M de archivos, en una tableta de 2013, eran unos
+    // 15 s al abrir (APK 6, 22/12/2026).
     std::map<int64_t, std::pair<int64_t, int64_t>> out;
-    Stmt s(db_, "SELECT unit_id, SUM(is_dir), SUM(1-is_dir) FROM entries GROUP BY unit_id");
-    while (s.step()) out[s.col_i64(0)] = {s.col_i64(1), s.col_i64(2)};
+    int64_t unidad = -1, carpetas = 0, archivos = 0, bytes = 0;
+    std::pair<int64_t, int64_t>* actual = nullptr;
+    Stmt s(db_, "SELECT unit_id, is_dir, size FROM entries");
+    while (s.step()) {
+        const int64_t u = s.col_i64(0);
+        if (!actual || u != unidad) {
+            unidad = u;
+            actual = &out[u];  // las filas de una unidad suelen ir seguidas: casi nunca se busca en el mapa
+        }
+        if (s.col_i64(1)) {
+            ++actual->first;
+            ++carpetas;
+        } else {
+            ++actual->second;
+            ++archivos;
+            bytes += s.col_i64(2);
+        }
+    }
+    if (totals) {
+        Stmt a(db_, "SELECT (SELECT COUNT(*) FROM groups),(SELECT COUNT(*) FROM units)");
+        a.step();
+        totals->groups = a.col_i64(0);
+        totals->units = a.col_i64(1);
+        totals->folders = carpetas;
+        totals->files = archivos;
+        totals->bytes = bytes;
+    }
     return out;
 }
 

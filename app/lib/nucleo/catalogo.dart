@@ -367,6 +367,11 @@ class Catalogo {
           // Sin el índice de búsqueda: se rehace después, en otro hilo ([_rehacerIndice]).
           final c = n.openCompressedEx(s[0], s[1], 1);
           if (c == nullptr) throw ErrorNucleo(n.ultimoError());
+          // Los recuentos por unidad (para el árbol) se hacen aquí, en este hilo: el núcleo los guarda y la
+          // pantalla los reutiliza. Hechos en el hilo de la pantalla, la congelaban en el 98 % (unos 15 s con
+          // 2,6 M de archivos en una tableta de 2013).
+          final u = n.units(c);
+          if (u != nullptr) n.free(u);
           return c.address;
         }
         // Copia coherente del catálogo (incluye lo que hubiera pendiente en su diario).
