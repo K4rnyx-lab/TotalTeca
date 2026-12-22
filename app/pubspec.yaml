@@ -69,6 +69,7 @@ flutter:
   # Ayuda (también la usa tool/manual_pdf.dart para el manual en PDF).
   assets:
     - assets/ayuda/
+    - assets/certificados/
     - assets/ayuda/capturas/
     - assets/ayuda/en/
     - assets/ayuda/en/capturas/

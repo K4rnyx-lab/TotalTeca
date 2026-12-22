@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart' show ValueNotifier;
 import '../nucleo/catalogo.dart';
 import 'formato.dart';
 import '../idioma/idioma.dart';
+import 'red.dart';
 
 class PistaMB {
   const PistaMB({required this.numero, required this.titulo, required this.artista, required this.ms});
@@ -154,7 +155,7 @@ String get sinConexionMB => tr(
 );
 
 Future<RespuestaMB> _peticionRed(Uri uri) async {
-  final cliente = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+  final cliente = await clienteHttp();
   try {
     final pet = await cliente.getUrl(uri);
     pet.headers

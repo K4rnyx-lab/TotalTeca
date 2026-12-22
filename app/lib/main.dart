@@ -1,6 +1,7 @@
 // TotalTeca 2026 – Catalogador Y Gestor Multimedia.
 // Creado por KnX & Claude (Anthropic).
 import 'util/tactil.dart';
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -15,6 +16,7 @@ import 'pantallas/ventana.dart';
 import 'nucleo/ffi.dart' show ErrorNucleo;
 import 'pantallas/emoji.dart';
 import 'util/elegir_archivo.dart';
+import 'util/red.dart';
 
 void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,6 +42,8 @@ void main(List<String> args) {
       }
     };
     limpiarCopiasLocales(ajustes);
+    // Certificados raíz propios para MusicBrainz, TMDb y las carátulas (Android 5 no trae los recientes).
+    unawaited(prepararRed());
   }
   final estado = EstadoApp(ajustes);
   runApp(TotalTecaApp(estado: estado, abrirAlEmpezar: args.isNotEmpty ? args.first : null));

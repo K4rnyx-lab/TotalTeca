@@ -13,6 +13,7 @@ import 'package:path/path.dart' as p;
 import '../estado.dart';
 import '../util/formato.dart';
 import '../idioma/idioma.dart';
+import '../util/red.dart';
 
 /// Tamaños que ofrece Cover Art Archive: (sufijo de la dirección, nombre, explicación).
 List<(String, String, String)> get tamanosCaratula => [
@@ -58,7 +59,7 @@ Future<({String ruta, int ancho, int alto})?> imagenPngTemporal(String url) asyn
 }
 
 Future<Uint8List> _descargar(String url) async {
-  final cliente = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+  final cliente = await clienteHttp(espera: const Duration(seconds: 10));
   try {
     final pet = await cliente.getUrl(Uri.parse(url));
     pet.headers.set(HttpHeaders.userAgentHeader, 'TotalTeca/1.1.0 (catalogador de discos)');

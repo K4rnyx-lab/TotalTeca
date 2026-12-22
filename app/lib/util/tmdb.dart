@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../idioma/idioma.dart';
+import 'red.dart';
 
 /// Clave (token de lectura de la API v4) con la que se compila el programa ('' si no se dio).
 const tmdbTokenCompilado = String.fromEnvironment('TMDB_TOKEN');
@@ -22,7 +23,7 @@ typedef RespuestaTmdb = ({int codigo, String cuerpo});
 Future<RespuestaTmdb> Function(Uri uri, String token) peticionTmdb = _peticionRed;
 
 Future<RespuestaTmdb> _peticionRed(Uri uri, String token) async {
-  final cliente = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+  final cliente = await clienteHttp();
   try {
     final pet = await cliente.getUrl(uri);
     pet.headers

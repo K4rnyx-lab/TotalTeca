@@ -585,3 +585,9 @@ botones físicos, así que Android no dibuja barra de navegación en ninguna opc
 Punto 5 en la P600 (APK 6): tras «Guardar» en Drive solo salía «Guardado en…»: ese aviso quitaba el de la subida
 (hideCurrentSnackBar). Arreglado: `avisoGuardado` (acciones.dart, Guardar y Guardar como) une los dos en uno usando
 `tomarNubeAvisada()` de util/elegir_archivo.dart.
+P605 con la APK 6 (22/12/2026): abrir ~25 s (≈18 s en 98 %, como la P600), tutorial, barras (igual que la P600), separadores,
+guardar en Drive y uso normal bien. «No se puede conectar con MusicBrainz» en la sesión rápida: Android 5 no trae los
+certificados raíz recientes (ISRG Root X1 de Let's Encrypt). Arreglado para la APK 7: `assets/certificados/raices.pem`
+(Mozilla, paquete certifi, MPL-2.0) en util/red.dart (`clienteHttp`, y `prepararRed` pone `HttpOverrides.global` en
+Android para que también las imágenes de red los usen); MusicBrainz, TMDb y carátulas. Prueba: test/certificados_test.dart.
+Pruebas de la APK 6 cerradas en los tres aparatos. Siguiente: APK 7.
