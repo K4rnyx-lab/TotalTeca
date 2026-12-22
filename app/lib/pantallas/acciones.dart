@@ -414,11 +414,7 @@ Future<void> guardarCatalogo(BuildContext context, EstadoApp estado) async {
     () => estado.enTarea(tr('Guardando {nombre}…', {'nombre': c.nombre}), () => c.guardar(progreso: estado.avance)),
   );
   estado.avisar();
-  if (ok && context.mounted) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(tr('Guardado en {ruta}', {'ruta': rutaVisible(c.ruta)}))));
-  }
+  if (ok && context.mounted) avisoGuardado(context, tr('Guardado en {ruta}', {'ruta': rutaVisible(c.ruta)}));
 }
 
 /// «Nombre (12-12-2026).tteca» junto a [ruta]; si el nombre ya acaba en una fecha así (otra copia), se
@@ -603,16 +599,39 @@ Future<void> guardarCatalogoComo(BuildContext context, EstadoApp estado) async {
   }
   estado.avisar();
   if (ok && context.mounted) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            tr('Guardado en {destino}. A partir de ahora trabajas en ese archivo.', {'destino': lugarVisible(destino)}),
-          ),
-        ),
-      );
+    avisoGuardado(
+      context,
+      tr('Guardado en {destino}. A partir de ahora trabajas en ese archivo.', {'destino': lugarVisible(destino)}),
+    );
   }
+}
+
+/// Aviso tras guardar: [texto] y, si el original está en una nube, que su app lo está subiendo (un solo aviso:
+/// el de [devolverAlOriginal] quedaba tapado por este).
+void avisoGuardado(BuildContext context, String texto) {
+  final nube = tomarNubeAvisada();
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      nube == null
+          ? SnackBar(content: Text(texto))
+          : SnackBar(
+              duration: const Duration(seconds: 8),
+              behavior: SnackBarBehavior.floating,
+              content: Row(
+                children: [
+                  const Icono(Icons.cloud_upload_outlined, color: Colors.white),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '${texto.endsWith('.') ? texto : '$texto.'} '
+                      '${tr('{nube} lo está subiendo a la nube: con poca conexión puede tardar unos minutos.', {'nube': nube})}',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+    );
 }
 
 Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {

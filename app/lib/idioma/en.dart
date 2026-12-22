@@ -2149,4 +2149,6 @@ const textosIngles = <String, String>{
   'Ocupado y libre de cada unidad.': 'Used and free space of each unit.',
   'Lo que marques con casillas.': 'Whatever you tick with checkboxes.',
   'Archivos repetidos: se abre la pantalla Duplicados.': 'Repeated files: opens the Duplicates screen.',
+  '{nube} lo está subiendo a la nube: con poca conexión puede tardar unos minutos.':
+      '{nube} is uploading it to the cloud: with a poor connection it may take a few minutes.',
 };

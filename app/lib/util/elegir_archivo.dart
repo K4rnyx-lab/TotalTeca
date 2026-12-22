@@ -87,6 +87,7 @@ Future<bool> devolverAlOriginal(String ruta) async {
     // Si el original está en una nube, su app lo sube después y por su cuenta: con poca conexión tarda.
     final uri = await origenDe(ruta);
     final nube = uri == null ? null : nubeDeOrigen(uri);
+    _nubeAvisada = nube;
     if (nube != null) {
       avisosGlobales.currentState?.showSnackBar(
         SnackBar(
@@ -111,6 +112,16 @@ Future<bool> devolverAlOriginal(String ruta) async {
     }
   }
   return hecho;
+}
+
+String? _nubeAvisada;
+
+/// La nube a la que se devolvió el último archivo guardado (null = ninguna), y la olvida. «Guardar» la usa para
+/// decir en su propio aviso que se está subiendo: el suyo sustituye al de [devolverAlOriginal] (antes lo tapaba).
+String? tomarNubeAvisada() {
+  final n = _nubeAvisada;
+  _nubeAvisada = null;
+  return n;
 }
 
 /// Para avisos que no dependen de una pantalla (p. ej. al guardar en la nube).

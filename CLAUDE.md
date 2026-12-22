@@ -582,3 +582,6 @@ quieto en 98 %: eran los recuentos por unidad del árbol (`tt_units`) en el hilo
 solo recorrido sin GROUP BY y con los totales a la vez (`Catalog::unit_counts(&totales)`; 1,5 M: 0,70 → 0,25 s) y hechos
 en el hilo de la apertura (`_prepararTrabajo` llama a `units`; el núcleo los guarda en caché). Barras: la P600 tiene
 botones físicos, así que Android no dibuja barra de navegación en ninguna opción; la de estado sale con «Ninguna oculta».
+Punto 5 en la P600 (APK 6): tras «Guardar» en Drive solo salía «Guardado en…»: ese aviso quitaba el de la subida
+(hideCurrentSnackBar). Arreglado: `avisoGuardado` (acciones.dart, Guardar y Guardar como) une los dos en uno usando
+`tomarNubeAvisada()` de util/elegir_archivo.dart.
