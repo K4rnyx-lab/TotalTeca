@@ -592,3 +592,4 @@ certificados raíz recientes (ISRG Root X1 de Let's Encrypt). Arreglado para la 
 Android para que también las imágenes de red los usen); MusicBrainz, TMDb y carátulas. Prueba: test/certificados_test.dart.
 Pruebas de la APK 6 cerradas en los tres aparatos. Siguiente: APK 7.
 APK de prueba 7 compilada y mandada (22/12/2026, 26,6 MB).
+A55 con la APK 7 (22/12/2026): Ayuda, Propiedades bien; «Duplicados» en Informes: texto largo en vertical y partido en horizontal: arreglado para la APK 8 (texto corto y sin flecha en la columna estrecha).

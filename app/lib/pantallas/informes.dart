@@ -582,13 +582,16 @@ class _VistaInformesState extends State<VistaInformes> {
               title: Text(tr('Duplicados')),
               subtitle: corto
                   ? null
+                  : movil
+                  ? Text(tr('Archivos repetidos: se abre la pantalla Duplicados.'))
                   : Text(
                       tr(
                         'Archivos y carpetas repetidos y el espacio que ocupan de más. '
                         'Se abre la pantalla Duplicados: busca y crea el informe desde allí.',
                       ),
                     ),
-              trailing: const Icono(Icons.chevron_right),
+              // En la columna estrecha (móvil en horizontal) la flecha partía «Duplicados» en dos líneas.
+              trailing: corto ? null : const Icono(Icons.chevron_right),
               onTap: () => e.verDuplicados(),
             ),
           ),
