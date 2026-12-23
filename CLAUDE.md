@@ -682,3 +682,4 @@ una unidad en táctil el campo del nombre ya no coge el foco solo (el teclado ta
 P605 con la APK 14: punto 6 bien (formatos en vertical y horizontal). En táctil los botones de formato van sin la ✓
 (`showCheckmark: false`): al marcar uno se ensanchaba y movía a los demás. Estadísticas del catálogo de 2,6 M en la P605: ~65 s.
 P605 con la APK 14: B4 bien (2 copias en Documents/TotalTeca/Copias de seguridad en Android 5).
+A55 con la APK 14: B1 bien con Dropbox (abrir desde el selector, origen «Dropbox» en Abiertos, Guardar devuelve el archivo y Dropbox lo marca «modificado hace 1 segundos»; aviso de subida correcto).
