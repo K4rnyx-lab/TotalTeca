@@ -202,6 +202,9 @@ class Catalogo {
 
   /// Dónde está conectada ahora una unidad catalogada: busca entre las unidades
   /// montadas la que tiene su número de serie y su ruta de origen.
+  /// En Android, las raíces de las unidades montadas con su número de serie (como en Windows), que da el sistema.
+  static Future<List<(String, String)>> Function()? raicesConSerie;
+
   static String? rutaConectada(Unidad u) {
     if (u.serie.isEmpty) return null;
     final raices = <String>[];
@@ -251,6 +254,19 @@ class Catalogo {
   /// lenta no bloquean la ventana) y con un límite de tiempo.
   static Future<String?> rutaConectadaAsync(Unidad u, {Duration limite = const Duration(seconds: 15)}) async {
     if (u.serie.isEmpty) return null;
+    // En Android las unidades no están en /media ni /mnt: las raíces las da el sistema (canal «totalteca/unidades»).
+    // Sin esto, Propiedades decía «No (no se encuentra su número de serie)» con la tarjeta puesta (A55, APK 14).
+    if (raicesConSerie case final raices?) {
+      try {
+        for (final (raiz, serie) in await raices().timeout(limite)) {
+          if (serie != u.serie) continue;
+          final partes = u.rutaOrigen.split(RegExp(r'[\\/]')).where((x) => x.isNotEmpty);
+          final ruta = partes.isEmpty ? raiz : p.joinAll([raiz, ...partes]);
+          if (Directory(ruta).existsSync()) return ruta;
+        }
+      } catch (_) {}
+      return null;
+    }
     try {
       return await Isolate.run(() => rutaConectada(u)).timeout(limite);
     } catch (_) {

@@ -15,6 +15,7 @@ import 'util/columnas.dart';
 import 'util/conectadas.dart';
 import 'util/documentos.dart';
 import 'util/orden_arbol.dart';
+import 'util/unidades_android.dart' show volumenesAndroid;
 import 'nucleo/modelos.dart';
 
 enum Modulo { catalogo, buscar, duplicados, estadisticas, prestamos, informes }
@@ -756,6 +757,9 @@ class EstadoApp extends ChangeNotifier {
     Catalogo.copiasDeSeguridad = ajustes.copiasSeguridad;
     Catalogo.carpetaCopiasFija = ajustes.carpetaCopias;
     if (Platform.isAndroid && ajustes.carpetaCopias != null) Catalogo.carpetaCopiasDe = carpetaCopiasAndroid;
+    if (Platform.isAndroid) {
+      Catalogo.raicesConSerie = () async => [for (final v in await volumenesAndroid()) (v.ruta, v.serie)];
+    }
     SesionCatalogo.orden = ajustes.ordenArbol;
     SesionCatalogo.inverso = ajustes.ordenArbolInverso;
   }
