@@ -2171,8 +2171,8 @@ const textosIngles = <String, String>{
   'Dar permiso': 'Allow',
   'Sin el permiso no se pueden leer las unidades. Puedes darlo cuando quieras volviendo a intentarlo.':
       'Drives cannot be read without the permission. You can grant it whenever you like by trying again.',
-  'En la notificación «Almacenamiento USB añadido», toca «Expulsar». Luego ya puedes quitarla. Si no la ves, hazlo desde Mis archivos o desde Ajustes › Almacenamiento.':
-      'In the "USB storage added" notification, tap "Eject". Then you can remove it. If you do not see it, use My Files or Settings › Storage.',
+  'Toca la flecha ˅ de la notificación «Almacenamiento USB añadido» y luego «Expulsar». Luego ya puedes quitarla. Si no la ves, hazlo desde Mis archivos o desde Ajustes › Almacenamiento.':
+      'Tap the ˅ arrow on the "USB storage added" notification and then "Eject". Then you can remove it. If you do not see it, use My Files or Settings › Storage.',
   'Para quitarla con seguridad, desliza desde arriba y toca «Expulsar» en la notificación de la unidad, o hazlo desde Mis archivos o desde Ajustes › Almacenamiento.':
       'To remove it safely, swipe down from the top and tap "Eject" in the drive\'s notification, or use My Files or Settings › Storage.',
   'En Almacenamiento, toca la unidad y elige «Expulsar» (o «Desmontar»). Luego ya puedes quitarla.':

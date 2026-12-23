@@ -640,3 +640,5 @@ paleta solo si `puedeVolverAlConectar`, es decir, hasta Android 9). Canal «volv
 de ACTION_MEDIA_MOUNTED mira a los 1,2, 2,5, 4 y 6 s y, si TotalTeca no está a la vista, la pone delante con
 moveTaskToFront (permiso REORDER_TASKS). Desde Android 10 una app no puede ponerse delante sola.
 APK de prueba 11 compilada y mandada (23/12/2026, 26,6 MB).
+A55 con la APK 11 (23/12/2026): puntos 5 (aviso en vertical) y 6 (expulsar por la persiana) bien. En la persiana, la
+notificación sale plegada: el mensaje dice ahora «Toca la flecha ˅ de la notificación… y luego «Expulsar»» (para la APK 12).

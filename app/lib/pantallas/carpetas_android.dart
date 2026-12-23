@@ -85,8 +85,8 @@ Future<void> expulsarEnAndroid(BuildContext context) async {
   final texto = switch (donde) {
     'ajustes' => tr('En Almacenamiento, toca la unidad y elige «Expulsar» (o «Desmontar»). Luego ya puedes quitarla.'),
     'notificaciones' => tr(
-      'En la notificación «Almacenamiento USB añadido», toca «Expulsar». Luego ya puedes quitarla. Si no la ves, '
-      'hazlo desde Mis archivos o desde Ajustes › Almacenamiento.',
+      'Toca la flecha ˅ de la notificación «Almacenamiento USB añadido» y luego «Expulsar». Luego ya puedes '
+      'quitarla. Si no la ves, hazlo desde Mis archivos o desde Ajustes › Almacenamiento.',
     ),
     _ => tr(
       'Para quitarla con seguridad, desliza desde arriba y toca «Expulsar» en la notificación de la unidad, o hazlo '
