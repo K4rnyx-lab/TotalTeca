@@ -66,3 +66,68 @@ class _CasillaMenuState<T> extends State<CasillaMenu<T>> {
     );
   }
 }
+
+/// Opción marcable de un menú que NO lo cierra al tocarla (pedido por el usuario el 23/12/2026 para el menú del
+/// tema: se cambian varias opciones de una vez y se cierra a mano). [marcada] y [activa] se vuelven a mirar cada vez
+/// que [escuchar] avisa, así que en un grupo de opciones excluyentes la marca pasa de una a otra al momento.
+class OpcionMenu<T> extends PopupMenuEntry<T> {
+  const OpcionMenu({
+    super.key,
+    required this.escuchar,
+    required this.marcada,
+    required this.alTocar,
+    required this.child,
+    this.activa,
+  });
+
+  final Listenable escuchar;
+  final bool Function() marcada;
+  final bool Function()? activa;
+  final VoidCallback alTocar;
+  final Widget child;
+
+  @override
+  double get height => kMinInteractiveDimension;
+
+  @override
+  bool represents(T? value) => false;
+
+  @override
+  State<OpcionMenu<T>> createState() => _OpcionMenuState<T>();
+}
+
+class _OpcionMenuState<T> extends State<OpcionMenu<T>> {
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.escuchar,
+    builder: (context, _) {
+      final t = Theme.of(context);
+      final estilo = (PopupMenuTheme.of(context).labelTextStyle?.resolve({}) ?? t.textTheme.labelLarge)!;
+      final activa = widget.activa?.call() ?? true;
+      return InkWell(
+        onTap: activa ? widget.alTocar : null,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 24,
+                  child: widget.marcada() ? Icon(Icons.done, size: 20, color: activa ? null : t.disabledColor) : null,
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: DefaultTextStyle(
+                    style: activa ? estilo : estilo.copyWith(color: t.disabledColor),
+                    child: widget.child,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}

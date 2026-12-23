@@ -16,6 +16,7 @@ import '../nucleo/modelos.dart';
 import '../util/musicbrainz.dart' show esperaMB;
 import '../util/antiguedad.dart';
 import '../util/unidades_android.dart' show hayBarraNavegacion, puedeVolverAlConectar, volverAlConectarAndroid;
+import 'casilla_menu.dart' show OpcionMenu;
 import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import '../util/conectadas.dart';
@@ -1241,114 +1242,87 @@ void alElegirOpcion(BuildContext context, EstadoApp estado, Object v) {
 }
 
 /// Las opciones del menú del tema y avisos.
-List<PopupMenuEntry<Object>> opcionesDelTema(EstadoApp estado) => [
-  PopupMenuItem(
-    value: 'idioma',
-    height: 32,
-    child: Row(
-      children: [
-        const Icono(Icons.language, size: 18),
-        const SizedBox(width: 10),
-        Text('${tr('Idioma')}: ${idiomaActual.nombre}…'),
-      ],
-    ),
-  ),
-  const PopupMenuDivider(height: 7),
-  CheckedPopupMenuItem(
-    value: ThemeMode.system,
-    checked: estado.ajustes.tema == ThemeMode.system,
-    child: Text(tr('Tema del sistema')),
-  ),
-  CheckedPopupMenuItem(
-    value: ThemeMode.light,
-    checked: estado.ajustes.tema == ThemeMode.light,
-    child: Text(tr('Tema claro')),
-  ),
-  CheckedPopupMenuItem(
-    value: ThemeMode.dark,
-    checked: estado.ajustes.tema == ThemeMode.dark,
-    child: Text(tr('Tema oscuro')),
-  ),
-  const PopupMenuDivider(height: 7),
-  CheckedPopupMenuItem(
-    value: 'iconos:color',
-    checked: estado.ajustes.iconosColores,
-    child: Text(tr('Iconos de colores')),
-  ),
-  CheckedPopupMenuItem(
-    value: 'iconos:clasicos',
-    checked: !estado.ajustes.iconosColores,
-    child: Text(tr('Iconos clásicos (de un solo color)')),
-  ),
-  CheckedPopupMenuItem(
-    value: 'casillas',
-    checked: estado.ajustes.casillasRaton,
-    child: Text(tr('Casillas al pasar el ratón por la lista')),
-  ),
-  if (Platform.isAndroid) ...[
-    PopupMenuItem(enabled: false, height: 28, child: Text(tr('Barras del sistema:'))),
-    // Con botones físicos (P605) no hay barra de navegación en la pantalla: solo dos opciones (pedido por el usuario).
-    for (final (n, t) in [
-      (0, tr('Pantalla completa (desliza desde el borde para ver las barras)')),
-      if (hayBarraNavegacion) ...[
-        (1, tr('Solo la barra de navegación a la vista')),
-        (2, tr('Barra de estado y de navegación a la vista')),
-      ] else
-        (2, tr('Barra de estado a la vista')),
-    ])
-      CheckedPopupMenuItem(
-        value: 'barras:$n',
-        checked: hayBarraNavegacion || n == 2 ? estado.ajustes.barrasSistema == n : estado.ajustes.barrasSistema != 2,
-        child: Text(t),
+List<PopupMenuEntry<Object>> opcionesDelTema(BuildContext context, EstadoApp estado) {
+  // Las opciones marcables no cierran el menú: se cambian varias de una vez (pedido por el usuario el 23/12/2026).
+  OpcionMenu<Object> opcion(Object v, bool Function() marcada, Widget child, {bool Function()? activa}) => OpcionMenu(
+    escuchar: estado,
+    marcada: marcada,
+    activa: activa,
+    alTocar: () => alElegirOpcion(context, estado, v),
+    child: child,
+  );
+  return [
+    PopupMenuItem(
+      value: 'idioma',
+      height: 32,
+      child: Row(
+        children: [
+          const Icono(Icons.language, size: 18),
+          const SizedBox(width: 10),
+          Text('${tr('Idioma')}: ${idiomaActual.nombre}…'),
+        ],
       ),
-  ],
-  const PopupMenuDivider(height: 7),
-  CheckedPopupMenuItem(
-    value: 'avisar',
-    checked: estado.ajustes.avisarUnidades,
-    child: Text(tr('Avisar al conectar una unidad')),
-  ),
-  if (Platform.isAndroid && puedeVolverAlConectar)
-    CheckedPopupMenuItem(
-      value: 'volver',
-      checked: estado.ajustes.volverAlConectar,
-      child: Text(tr('Volver a TotalTeca al conectar una unidad')),
     ),
-  PopupMenuItem(enabled: false, height: 28, child: Text(tr('Al abrir otro catálogo:'))),
-  for (final (v, t) in [
-    ('preguntar', tr('Preguntar')),
-    ('anadir', tr('Abrirlo junto a los abiertos')),
-    ('solo', tr('Cerrar los abiertos y abrir solo ese')),
-  ])
-    CheckedPopupMenuItem(value: 'otro:$v', checked: estado.ajustes.alAbrirOtro == v, child: Text(t)),
-  const PopupMenuDivider(height: 7),
-  CheckedPopupMenuItem(
-    value: 'ultimo',
-    checked: estado.ajustes.abrirUltimos,
-    child: Text(tr('Abrir el último catálogo al arrancar')),
-  ),
-  CheckedPopupMenuItem(
-    value: 'originales',
-    checked: estado.ajustes.avisoOriginales,
-    child: Text(tr('Recordar al arrancar cómo conservar los originales')),
-  ),
-  const PopupMenuDivider(height: 7),
-  PopupMenuItem(enabled: false, height: 32, child: Text(tr('Copias de seguridad al guardar'))),
-  for (final (n, t) in [(0, tr('Ninguna')), (1, tr('La última')), (2, tr('Las 2 últimas')), (3, tr('Las 3 últimas'))])
-    CheckedPopupMenuItem(value: n, checked: estado.ajustes.copiasSeguridad == n, child: Text(t)),
-  const PopupMenuDivider(height: 7),
-  PopupMenuItem(enabled: false, height: 32, child: Text(tr('Avisar de unidades sin actualizar desde hace'))),
-  for (final (n, t) in opcionesSinActualizar)
-    CheckedPopupMenuItem<Object>(value: (n,), checked: estado.ajustes.mesesSinActualizar == n, child: Text(t)),
-  CheckedPopupMenuItem(
-    value: 'sinfecha',
-    enabled: estado.ajustes.mesesSinActualizar > 0,
-    checked: estado.ajustes.avisarSinFecha,
-    child: Text(tr('Avisar también si no consta cuándo se leyó')),
-  ),
-  const PopupMenuDivider(height: 7),
-  PopupMenuItem(value: 'tmdb', child: Text(tr('Clave de TMDb (películas)…'))),
-];
+    const PopupMenuDivider(height: 7),
+    opcion(ThemeMode.system, () => estado.ajustes.tema == ThemeMode.system, Text(tr('Tema del sistema'))),
+    opcion(ThemeMode.light, () => estado.ajustes.tema == ThemeMode.light, Text(tr('Tema claro'))),
+    opcion(ThemeMode.dark, () => estado.ajustes.tema == ThemeMode.dark, Text(tr('Tema oscuro'))),
+    const PopupMenuDivider(height: 7),
+    opcion('iconos:color', () => estado.ajustes.iconosColores, Text(tr('Iconos de colores'))),
+    opcion('iconos:clasicos', () => !estado.ajustes.iconosColores, Text(tr('Iconos clásicos (de un solo color)'))),
+    opcion('casillas', () => estado.ajustes.casillasRaton, Text(tr('Casillas al pasar el ratón por la lista'))),
+    if (Platform.isAndroid) ...[
+      PopupMenuItem(enabled: false, height: 28, child: Text(tr('Barras del sistema:'))),
+      // Con botones físicos (P605) no hay barra de navegación en la pantalla: solo dos opciones (pedido por el usuario).
+      for (final (n, t) in [
+        (0, tr('Pantalla completa (desliza desde el borde para ver las barras)')),
+        if (hayBarraNavegacion) ...[
+          (1, tr('Solo la barra de navegación a la vista')),
+          (2, tr('Barra de estado y de navegación a la vista')),
+        ] else
+          (2, tr('Barra de estado a la vista')),
+      ])
+        opcion(
+          'barras:$n',
+          () => hayBarraNavegacion || n == 2 ? estado.ajustes.barrasSistema == n : estado.ajustes.barrasSistema != 2,
+          Text(t),
+        ),
+    ],
+    const PopupMenuDivider(height: 7),
+    opcion('avisar', () => estado.ajustes.avisarUnidades, Text(tr('Avisar al conectar una unidad'))),
+    if (Platform.isAndroid && puedeVolverAlConectar)
+      opcion('volver', () => estado.ajustes.volverAlConectar, Text(tr('Volver a TotalTeca al conectar una unidad'))),
+    PopupMenuItem(enabled: false, height: 28, child: Text(tr('Al abrir otro catálogo:'))),
+    for (final (v, t) in [
+      ('preguntar', tr('Preguntar')),
+      ('anadir', tr('Abrirlo junto a los abiertos')),
+      ('solo', tr('Cerrar los abiertos y abrir solo ese')),
+    ])
+      opcion('otro:$v', () => estado.ajustes.alAbrirOtro == v, Text(t)),
+    const PopupMenuDivider(height: 7),
+    opcion('ultimo', () => estado.ajustes.abrirUltimos, Text(tr('Abrir el último catálogo al arrancar'))),
+    opcion(
+      'originales',
+      () => estado.ajustes.avisoOriginales,
+      Text(tr('Recordar al arrancar cómo conservar los originales')),
+    ),
+    const PopupMenuDivider(height: 7),
+    PopupMenuItem(enabled: false, height: 32, child: Text(tr('Copias de seguridad al guardar'))),
+    for (final (n, t) in [(0, tr('Ninguna')), (1, tr('La última')), (2, tr('Las 2 últimas')), (3, tr('Las 3 últimas'))])
+      opcion(n, () => estado.ajustes.copiasSeguridad == n, Text(t)),
+    const PopupMenuDivider(height: 7),
+    PopupMenuItem(enabled: false, height: 32, child: Text(tr('Avisar de unidades sin actualizar desde hace'))),
+    for (final (n, t) in opcionesSinActualizar) opcion((n,), () => estado.ajustes.mesesSinActualizar == n, Text(t)),
+    opcion(
+      'sinfecha',
+      () => estado.ajustes.avisarSinFecha,
+      Text(tr('Avisar también si no consta cuándo se leyó')),
+      activa: () => estado.ajustes.mesesSinActualizar > 0,
+    ),
+    const PopupMenuDivider(height: 7),
+    PopupMenuItem(value: 'tmdb', child: Text(tr('Clave de TMDb (películas)…'))),
+  ];
+}
 
 class _BarraModulos extends StatelessWidget {
   const _BarraModulos({required this.estado});
@@ -1515,7 +1489,7 @@ class _BarraModulos extends StatelessWidget {
               tooltip: tr('Tema y avisos'),
               icon: Icono(Icons.brightness_6_outlined, color: frente),
               onSelected: (v) => alElegirOpcion(context, estado, v),
-              itemBuilder: (_) => opcionesDelTema(estado),
+              itemBuilder: (_) => opcionesDelTema(context, estado),
             ),
             zonaVisita(
               'ayuda',
@@ -1761,7 +1735,7 @@ class BarraModulosTactil extends StatelessWidget {
                 tooltip: tr('Tema y avisos'),
                 icon: const Icono(Icons.brightness_6_outlined),
                 onSelected: (v) => alElegirOpcion(context, estado, v),
-                itemBuilder: (_) => opcionesDelTema(estado),
+                itemBuilder: (_) => opcionesDelTema(context, estado),
               ),
               zonaVisita(
                 'ayuda',
@@ -1857,7 +1831,7 @@ class BarraModulosTactil extends StatelessWidget {
       final o = await showMenu<Object>(
         context: context,
         position: RelativeRect.fromLTRB(t.width, t.height, 0, 0),
-        items: opcionesDelTema(estado),
+        items: opcionesDelTema(context, estado),
       );
       if (o != null && context.mounted) alElegirOpcion(context, estado, o);
     }

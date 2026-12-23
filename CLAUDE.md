@@ -651,3 +651,7 @@ quedándose la pulsación del asa. Hecho para la APK 12 (idea del usuario): en t
 pulsada la fila entera (asa o nombre) la coge para moverla (`_filaArrastrable`, LongPressDraggable de 300 ms) y no sale
 el menú; con el candado cerrado, mantener pulsado abre el menú (prueba en test/arrastrar_arbol_test.dart).
 APK de prueba 12 compilada y mandada (23/12/2026).
+Pruebas de la APK 12 cerradas (23/12/2026): A55 (tres opciones de barras, mensaje de expulsar) y P605 (mover filas con el
+candado abierto, también al centro de un grupo con su pregunta; menú con el candado cerrado; dos opciones de barras).
+Pedido por el usuario: el menú «Tema y avisos» no se cierra al marcar una opción (`OpcionMenu` en casilla_menu.dart, que
+se redibuja con EstadoApp; prueba test/menu_tema_test.dart). APK de prueba 13 compilada y mandada (23/12/2026).
