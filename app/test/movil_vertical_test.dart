@@ -161,4 +161,33 @@ void main() {
     e.cerrarTodos();
     debugDefaultTargetPlatformOverride = null;
   });
+
+  testWidgets('Árbol en el móvil: la flecha se acierta con el dedo en todo su hueco', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    t.view.physicalSize = const Size(411, 891);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_movil_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await t.pumpWidget(TotalTecaApp(estado: e));
+    await t.runAsync(() => e.abrir(p.join(dir.path, 'Prueba.tteca')));
+    e.catalogo!.crearGrupo('Discos duros');
+    e.recargar();
+    e.verCatalogo();
+    await esperar(t);
+    expect(find.text('Discos duros'), findsOneWidget);
+    final flecha = find.byWidgetPredicate(
+      (w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('flecha '),
+    );
+    expect(flecha, findsOneWidget);
+    final r = t.getRect(flecha);
+    // En el A55 (APK 15) solo respondía el dibujo de 18 px: ahora todo el hueco, a todo el alto de la fila.
+    expect(r.width >= 36 && r.height >= 36, isTrue, reason: 'La flecha es muy pequeña: $r');
+    await t.tapAt(r.bottomLeft + const Offset(2, -2));
+    await esperar(t);
+    expect(find.text('Discos duros'), findsNothing, reason: 'Tocar el borde del hueco no pliega');
+    e.cerrarTodos();
+    debugDefaultTargetPlatformOverride = null;
+  });
 }

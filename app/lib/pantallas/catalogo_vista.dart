@@ -822,8 +822,8 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
   double _sangria(_FilaArbol f) =>
       4.0 +
       f.nivel * 16 +
-      (e.ajustes.arrastrar && f.nodo is! NodoSinGrupo ? 16 : 0) +
-      24 +
+      (e.ajustes.arrastrar && f.nodo is! NodoSinGrupo ? (esTactil(context) ? 28 : 16) : 0) +
+      (esTactil(context) ? 36 : 24) +
       (e.modoSeleccion ? 26 : 0) +
       18 +
       6 +
@@ -1052,15 +1052,21 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
                                   child: Row(
                                     children: [
                                       ?_asa(f),
+                                      // La flecha responde en todo su hueco, a todo el alto de la fila (antes solo
+                                      // el dibujo de 18 px: con el dedo casi no se acertaba, A55 con la APK 15).
                                       SizedBox(
-                                        width: 24,
+                                        width: esTactil(context) ? 36 : 24,
+                                        height: double.infinity,
                                         child: f.tieneHijos
                                             ? InkResponse(
-                                                radius: 14,
+                                                key: ValueKey('flecha ${f.ruta}'),
+                                                radius: esTactil(context) ? 20 : 14,
                                                 onTap: () => e.alternar(f.ruta, f.sesion),
-                                                child: Icono(
-                                                  abierto ? Icons.expand_more : Icons.chevron_right,
-                                                  size: 18,
+                                                child: Center(
+                                                  child: Icono(
+                                                    abierto ? Icons.expand_more : Icons.chevron_right,
+                                                    size: esTactil(context) ? 24 : 18,
+                                                  ),
                                                 ),
                                               )
                                             : null,
