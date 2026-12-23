@@ -879,6 +879,7 @@ const textosIngles = <String, String>{
   'Abrir catálogo (Ctrl+O)': 'Open catalog (Ctrl+O)',
   'Quitar los que ya no se encuentran': 'Remove the ones that can no longer be found',
   'Vaciar la lista…': 'Clear the list…',
+  'Recientes': 'Recent',
   'Catálogos recientes': 'Recent catalogs',
   'Guardar': 'Save',
   'Guardar (Ctrl+S)': 'Save (Ctrl+S)',

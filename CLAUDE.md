@@ -670,3 +670,6 @@ Android/data/es.k4rnyx.totalteca/files; permiso WRITE_EXTERNAL_STORAGE hasta And
 también en Android (test/pantallas_pequenas_test.dart: 411×891, 891×411, 800×1280, 1280×800): `AltoMinimo` (adaptable.dart)
 en Estadísticas, Duplicados y Préstamos y franja de la sesión rápida que parte la frase. El tutorial de instalación limpia
 no necesitaba cambios (sin ajustes → idioma y visita guiada táctil).
+A55 con la APK 14 (23/12/2026): puntos 1 (botones de formato) y 3 (Estadísticas, Duplicados y Préstamos en horizontal) bien.
+Para la APK 15: «Unidades (2)» del catálogo del móvil en una línea (FittedBox), en Inicio «Abiertos» con solo la flecha
+en el móvil (el nombre se partía en cuatro líneas) y pestaña «Recientes» en el móvil (se cortaba «Catálogos recien…»).

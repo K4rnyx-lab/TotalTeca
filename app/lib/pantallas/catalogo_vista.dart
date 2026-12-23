@@ -154,17 +154,20 @@ class _VistaMovil extends StatelessWidget {
                   ButtonSegment(
                     value: PanelMovil.arbol,
                     icon: const Icono(Icons.account_tree_outlined, size: 18),
-                    label: Text(tr('Árbol')),
+                    label: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Árbol'), maxLines: 1, softWrap: false)),
                   ),
                   ButtonSegment(
                     value: PanelMovil.contenido,
                     icon: const Icono(Icons.list_alt, size: 18),
-                    label: Text(tr('Contenido')),
+                    label: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Contenido'), maxLines: 1, softWrap: false)),
                   ),
                   ButtonSegment(
                     value: PanelMovil.unidades,
                     icon: const Icono(Icons.usb, size: 18),
-                    label: Text(n == 0 ? tr('Unidades') : '${tr('Unidades')} ($n)'),
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(n == 0 ? tr('Unidades') : '${tr('Unidades')} ($n)', maxLines: 1, softWrap: false),
+                    ),
                   ),
                 ],
                 selected: {panel},

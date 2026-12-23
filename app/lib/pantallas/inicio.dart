@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import '../idioma/idioma.dart';
 import '../estado.dart';
 import 'rapida.dart' show colorRapida, iconoRapida;
+import '../util/tactil.dart';
 import '../util/formato.dart';
 import '../util/ayuda_raton.dart';
 import 'acciones.dart';
@@ -269,7 +270,8 @@ class Inicio extends StatelessWidget {
                             ),
                           if (recientes.isNotEmpty || vacio)
                             (
-                              tr('Catálogos recientes'),
+                              // En el móvil la pestaña se cortaba («Catálogos recien…»).
+                              formaPantalla(context) == Forma.movil ? tr('Recientes') : tr('Catálogos recientes'),
                               vacio ? [_sinRecientes(context)] : _filasRecientes(context),
                               vacio ? null : _menuRecientes(context),
                             ),
@@ -362,11 +364,19 @@ class Inicio extends StatelessWidget {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            FilledButton.icon(
-              icon: const Icono(Icons.arrow_forward, size: 18),
-              onPressed: () => _continuar(ses),
-              label: Text(tr('Continuar')),
-            ),
+            // En el móvil, solo la flecha: con el texto, el nombre del catálogo quedaba partido en cuatro líneas.
+            if (formaPantalla(context) == Forma.movil)
+              IconButton.filled(
+                tooltip: tr('Continuar'),
+                icon: const Icono(Icons.arrow_forward, size: 20),
+                onPressed: () => _continuar(ses),
+              )
+            else
+              FilledButton.icon(
+                icon: const Icono(Icons.arrow_forward, size: 18),
+                onPressed: () => _continuar(ses),
+                label: Text(tr('Continuar')),
+              ),
             IconButton(
               tooltip: ses.esConsulta
                   ? tr('Cerrar la consulta')
