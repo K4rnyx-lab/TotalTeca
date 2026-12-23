@@ -32,11 +32,14 @@ void main() {
     String hasta, {
     bool abajo = false,
     double desplazar = 8,
+    bool desdeNombre = false,
   }) async {
-    final asa = find.descendant(
-      of: find.ancestor(of: find.text(desde), matching: find.byType(Row)).first,
-      matching: porIcono(Icons.drag_indicator),
-    );
+    final asa = desdeNombre
+        ? find.text(desde).first
+        : find.descendant(
+            of: find.ancestor(of: find.text(desde), matching: find.byType(Row)).first,
+            matching: porIcono(Icons.drag_indicator),
+          );
     final g = await tester.startGesture(tester.getCenter(asa));
     // Con el dedo hay que mantener pulsado el asa (¼ s) antes de moverla.
     await tester.pump(Duration(milliseconds: debugDefaultTargetPlatformOverride == TargetPlatform.android ? 400 : 50));
@@ -185,8 +188,10 @@ void main() {
       e.desplegarHasta(e.rutaUnidad(u.id));
     }
     await tester.pumpAndSettle();
-    // Encima de «Vídeos» (sin Mayús, que con el dedo no hay): pregunta mover o copiar.
-    await arrastrar(tester, 'USBDISK', 'Vídeos');
+    // Encima de «Vídeos» (sin Mayús, que con el dedo no hay): pregunta mover o copiar. Con el candado abierto
+    // se coge la fila entera manteniéndola pulsada (aquí, por el nombre) y no sale el menú (P605, APK 11).
+    await arrastrar(tester, 'USBDISK', 'Vídeos', desdeNombre: true);
+    expect(find.text('Cambiar nombre…'), findsNothing);
     expect(find.text('Mover o copiar unidad'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Mover'));
     await tester.pumpAndSettle();
@@ -198,5 +203,13 @@ void main() {
     await arrastrar(tester, 'Fotos', 'Vídeos', abajo: true, desplazar: 15);
     expect(find.byType(AlertDialog), findsNothing);
     expect([for (final g in uno.gruposHijos(null)) g.nombre], ['Vídeos', 'Fotos']);
+
+    // Con el candado cerrado, mantener pulsado vuelve a abrir el menú.
+    e.ajustes.arrastrar = false;
+    e.avisar();
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('Fotos').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Cambiar nombre…'), findsOneWidget);
   });
 }

@@ -989,122 +989,130 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
               final elegido = i == sel && f.id != _filaSinResaltar;
               return _conArrastre(
                 f,
-                Semantics(
-                  selected: elegido,
-                  expanded: f.tieneHijos ? abierto : null,
-                  label: '${clase(f.nodo, f.sesion)}: ${f.texto}',
-                  child: AyudaRaton(
-                    mensajeDe: () => ayudaNodo(f.sesion, f.nodo),
-                    child: Material(
-                      color: marcada
-                          ? cs.tertiaryContainer
-                          : elegido
-                          ? (_foco.hasFocus ? cs.secondaryContainer : cs.surfaceContainerHighest)
-                          : Colors.transparent,
-                      shape: marcada ? Border(left: BorderSide(color: cs.tertiary, width: 4)) : null,
-                      child: InkWell(
-                        onTap: () {
-                          // Ctrl+clic marca o desmarca (para informes de varios elementos).
-                          if (HardwareKeyboard.instance.isControlPressed) {
-                            e.activar(f.sesion);
-                            e.alternarMarca(f.nodo.clave);
-                            return;
-                          }
-                          // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
-                          final yaElegido = elegido;
-                          _foco.requestFocus();
-                          _elegir(f);
-                          // En el móvil (un panel cada vez), tocar una fila del árbol enseña su contenido.
-                          if (formaPantalla(context) == Forma.movil) e.panelMovil.value = PanelMovil.contenido;
-                          // Con el dedo no: tocar dos veces es lo normal y cambiaría el nombre sin querer.
-                          if (yaElegido && !esTactil(context)) _editar(f);
-                        },
-                        // Siempre con doble clic, para que el clic no se confunda con el primero de un doble clic.
-                        // Con el dedo no hay doble toque (el toque responde al momento; se pliega con la flecha).
-                        onDoubleTap: _tactil
-                            ? null
-                            : () {
-                                if (f.tieneHijos) e.alternar(f.ruta, f.sesion);
-                              },
-                        onSecondaryTapDown: (d) {
-                          _foco.requestFocus();
-                          _elegir(f);
-                          menuNodo(context, e, f.nodo, d.globalPosition);
-                        },
-                        onLongPress: pulsacionLarga(context, (d) {
-                          _foco.requestFocus();
-                          _elegir(f);
-                          menuNodo(context, e, f.nodo, d.globalPosition);
-                        }),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: anchoNombre,
-                              child: Padding(
-                                padding: EdgeInsets.only(left: 4.0 + f.nivel * 16, right: 6),
-                                child: Row(
-                                  children: [
-                                    ?_asa(f),
-                                    SizedBox(
-                                      width: 24,
-                                      child: f.tieneHijos
-                                          ? InkResponse(
-                                              radius: 14,
-                                              onTap: () => e.alternar(f.ruta, f.sesion),
-                                              child: Icono(abierto ? Icons.expand_more : Icons.chevron_right, size: 18),
-                                            )
-                                          : null,
-                                    ),
-                                    if (e.modoSeleccion)
-                                      _Casilla(
-                                        marcada: marcada,
-                                        alCambiar: () {
-                                          e.activar(f.sesion);
-                                          e.alternarMarca(f.nodo.clave);
-                                        },
+                _filaArrastrable(
+                  f,
+                  Semantics(
+                    selected: elegido,
+                    expanded: f.tieneHijos ? abierto : null,
+                    label: '${clase(f.nodo, f.sesion)}: ${f.texto}',
+                    child: AyudaRaton(
+                      mensajeDe: () => ayudaNodo(f.sesion, f.nodo),
+                      child: Material(
+                        color: marcada
+                            ? cs.tertiaryContainer
+                            : elegido
+                            ? (_foco.hasFocus ? cs.secondaryContainer : cs.surfaceContainerHighest)
+                            : Colors.transparent,
+                        shape: marcada ? Border(left: BorderSide(color: cs.tertiary, width: 4)) : null,
+                        child: InkWell(
+                          onTap: () {
+                            // Ctrl+clic marca o desmarca (para informes de varios elementos).
+                            if (HardwareKeyboard.instance.isControlPressed) {
+                              e.activar(f.sesion);
+                              e.alternarMarca(f.nodo.clave);
+                              return;
+                            }
+                            // Un clic sobre lo que ya estaba seleccionado cambia el nombre (como en Windows).
+                            final yaElegido = elegido;
+                            _foco.requestFocus();
+                            _elegir(f);
+                            // En el móvil (un panel cada vez), tocar una fila del árbol enseña su contenido.
+                            if (formaPantalla(context) == Forma.movil) e.panelMovil.value = PanelMovil.contenido;
+                            // Con el dedo no: tocar dos veces es lo normal y cambiaría el nombre sin querer.
+                            if (yaElegido && !esTactil(context)) _editar(f);
+                          },
+                          // Siempre con doble clic, para que el clic no se confunda con el primero de un doble clic.
+                          // Con el dedo no hay doble toque (el toque responde al momento; se pliega con la flecha).
+                          onDoubleTap: _tactil
+                              ? null
+                              : () {
+                                  if (f.tieneHijos) e.alternar(f.ruta, f.sesion);
+                                },
+                          onSecondaryTapDown: (d) {
+                            _foco.requestFocus();
+                            _elegir(f);
+                            menuNodo(context, e, f.nodo, d.globalPosition);
+                          },
+                          onLongPress: _moverConDedo(f)
+                              ? null
+                              : pulsacionLarga(context, (d) {
+                                  _foco.requestFocus();
+                                  _elegir(f);
+                                  menuNodo(context, e, f.nodo, d.globalPosition);
+                                }),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: anchoNombre,
+                                child: Padding(
+                                  padding: EdgeInsets.only(left: 4.0 + f.nivel * 16, right: 6),
+                                  child: Row(
+                                    children: [
+                                      ?_asa(f),
+                                      SizedBox(
+                                        width: 24,
+                                        child: f.tieneHijos
+                                            ? InkResponse(
+                                                radius: 14,
+                                                onTap: () => e.alternar(f.ruta, f.sesion),
+                                                child: Icono(
+                                                  abierto ? Icons.expand_more : Icons.chevron_right,
+                                                  size: 18,
+                                                ),
+                                              )
+                                            : null,
                                       ),
-                                    Icono(
-                                      f.icono == Icons.folder_outlined && abierto
-                                          ? Icons.folder_open_outlined
-                                          : f.icono,
-                                      size: 18,
-                                      color: f.nodo is NodoCarpeta
-                                          ? colorCarpeta
-                                          : f.nodo is NodoRaiz && f.sesion.rapida
-                                          ? colorRapida
-                                          : (colorSoporte(context, f.soporte) ?? cs.primary),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: _editando == f.id
-                                          ? NombreEnLinea(
-                                              inicial: nombreDeNodo(e, f.nodo) ?? f.texto,
-                                              alTerminar: (n) => _finEdicion(f.nodo, n),
-                                            )
-                                          : _nombreFila(f, cs),
-                                    ),
-                                  ],
+                                      if (e.modoSeleccion)
+                                        _Casilla(
+                                          marcada: marcada,
+                                          alCambiar: () {
+                                            e.activar(f.sesion);
+                                            e.alternarMarca(f.nodo.clave);
+                                          },
+                                        ),
+                                      Icono(
+                                        f.icono == Icons.folder_outlined && abierto
+                                            ? Icons.folder_open_outlined
+                                            : f.icono,
+                                        size: 18,
+                                        color: f.nodo is NodoCarpeta
+                                            ? colorCarpeta
+                                            : f.nodo is NodoRaiz && f.sesion.rapida
+                                            ? colorRapida
+                                            : (colorSoporte(context, f.soporte) ?? cs.primary),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: _editando == f.id
+                                            ? NombreEnLinea(
+                                                inicial: nombreDeNodo(e, f.nodo) ?? f.texto,
+                                                alTerminar: (n) => _finEdicion(f.nodo, n),
+                                              )
+                                            : _nombreFila(f, cs),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
-                            // Si no cabe en su columna, el dato se recorta («…»).
-                            for (final c in cols)
-                              SizedBox(
-                                width: anchos[c.id],
-                                child: (f.datos[c.id] ?? '').isEmpty || _editando == f.id
-                                    ? null
-                                    : Padding(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                                        child: Text(
-                                          f.datos[c.id]!,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          textAlign: c.derecha ? TextAlign.right : TextAlign.left,
-                                          style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                              // Si no cabe en su columna, el dato se recorta («…»).
+                              for (final c in cols)
+                                SizedBox(
+                                  width: anchos[c.id],
+                                  child: (f.datos[c.id] ?? '').isEmpty || _editando == f.id
+                                      ? null
+                                      : Padding(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                                          child: Text(
+                                            f.datos[c.id]!,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            textAlign: c.derecha ? TextAlign.right : TextAlign.left,
+                                            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                                          ),
                                         ),
-                                      ),
-                              ),
-                          ],
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -1183,10 +1191,53 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
   }
 
   /// Asa ⠿ para arrastrar (solo con el candado abierto), como en «Unidades conectadas».
+  /// Con el dedo y el candado abierto, mantener pulsada la fila entera (el asa o el nombre) la coge para moverla, y el
+  /// menú no sale (idea del usuario tras la APK 11: en la P605 el menú se quedaba la pulsación del asa).
+  bool _moverConDedo(_FilaArbol f) => _tactil && e.ajustes.arrastrar && f.nodo is! NodoSinGrupo;
+
+  Widget _filaArrastrable(_FilaArbol f, Widget fila) {
+    if (!_moverConDedo(f)) return fila;
+    return LongPressDraggable<Arrastre>(
+      data: Arrastre(f.sesion, f.nodo, f.enGrupo, f.texto),
+      delay: const Duration(milliseconds: 300),
+      hapticFeedbackOnStart: true,
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      onDragStarted: () => _elegir(f),
+      onDragEnd: (_) => _cancelarDespliegue(),
+      feedback: _figuraArrastre(f),
+      child: fila,
+    );
+  }
+
   Widget? _asa(_FilaArbol f) {
     if (!e.ajustes.arrastrar || f.nodo is NodoSinGrupo) return null;
     final cs = Theme.of(context).colorScheme;
-    final feedback = Material(
+    // Con el dedo el asa solo indica que se puede mover: la fila entera es la que se coge.
+    if (_tactil) {
+      return SizedBox(width: 28, child: Icono(Icons.drag_indicator, size: 22, color: cs.outline));
+    }
+    return Draggable<Arrastre>(
+      data: Arrastre(f.sesion, f.nodo, f.enGrupo, f.texto),
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      onDragEnd: (_) => _cancelarDespliegue(),
+      feedback: _figuraArrastre(f),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.grab,
+        child: Tooltip(
+          message: tr(
+            'Arrastra «{texto}» al borde de otra fila del mismo nivel para colocarlo ahí.\n'
+            'Con Mayús pulsada al soltar, se mueve a otro grupo o se copia a otro catálogo.',
+            {'texto': f.texto},
+          ),
+          child: SizedBox(width: 16, child: Icono(Icons.drag_indicator, size: 16, color: cs.outline)),
+        ),
+      ),
+    );
+  }
+
+  Widget _figuraArrastre(_FilaArbol f) {
+    final cs = Theme.of(context).colorScheme;
+    return Material(
       elevation: 4,
       borderRadius: BorderRadius.circular(6),
       color: cs.surfaceContainerHigh,
@@ -1214,41 +1265,6 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
               style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
             ),
           ],
-        ),
-      ),
-    );
-    final datos = Arrastre(f.sesion, f.nodo, f.enGrupo, f.texto);
-    // Con el dedo: mantener pulsado el asa empieza a arrastrar (antes de que salga el menú de la fila, que pide
-    // más tiempo), y el asa es más ancha. Sin el globo de ayuda, que también sale al mantener pulsado (P605, APK 10).
-    if (_tactil) {
-      return LongPressDraggable<Arrastre>(
-        data: datos,
-        delay: const Duration(milliseconds: 250),
-        hapticFeedbackOnStart: true,
-        dragAnchorStrategy: pointerDragAnchorStrategy,
-        onDragEnd: (_) => _cancelarDespliegue(),
-        feedback: feedback,
-        child: SizedBox(
-          width: 32,
-          height: double.infinity,
-          child: Center(child: Icono(Icons.drag_indicator, size: 22, color: cs.outline)),
-        ),
-      );
-    }
-    return Draggable<Arrastre>(
-      data: datos,
-      dragAnchorStrategy: pointerDragAnchorStrategy,
-      onDragEnd: (_) => _cancelarDespliegue(),
-      feedback: feedback,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.grab,
-        child: Tooltip(
-          message: tr(
-            'Arrastra «{texto}» al borde de otra fila del mismo nivel para colocarlo ahí.\n'
-            'Con Mayús pulsada al soltar, se mueve a otro grupo o se copia a otro catálogo.',
-            {'texto': f.texto},
-          ),
-          child: SizedBox(width: 16, child: Icono(Icons.drag_indicator, size: 16, color: cs.outline)),
         ),
       ),
     );

@@ -646,3 +646,8 @@ P605 con la APK 11 (23/12/2026): puntos 1 y 2 bien (con la opción marcada el ex
 «Mis Archivos» se queda delante). Barras del sistema (pedido por el usuario, para la APK 12): en aparatos sin barra de
 navegación en pantalla (botones físicos: P600/P605) el menú ofrece solo «Pantalla completa» y «Barra de estado a la vista»
 (`hayBarraNavegacion`, canal «barraNavegacion»: sin barra si hay teclas físicas BACK y HOME; si no, config_showNavigationBar).
+P605 con la APK 11: punto 4 bien (menú de columnas al mantener pulsado un título del árbol). Punto 3: el menú seguía
+quedándose la pulsación del asa. Hecho para la APK 12 (idea del usuario): en táctil y con el candado abierto, mantener
+pulsada la fila entera (asa o nombre) la coge para moverla (`_filaArrastrable`, LongPressDraggable de 300 ms) y no sale
+el menú; con el candado cerrado, mantener pulsado abre el menú (prueba en test/arrastrar_arbol_test.dart).
+APK de prueba 12 compilada y mandada (23/12/2026).
