@@ -17,6 +17,7 @@ import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import 'acciones.dart';
+import 'adaptable.dart' show AltoMinimo;
 import 'tabla.dart';
 import 'emoji.dart';
 import 'menus.dart';
@@ -940,80 +941,86 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
     if (!identical(_leidasCon, e.unidades)) _leer();
     final libre = e.tarea == null;
     final vencidos = _prestamos.where(estaVencido).length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          // Con poco ancho (móvil en vertical) los botones pasan debajo del título en vez de salirse.
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icono(Icons.handshake_outlined, color: Theme.of(context).colorScheme.primary),
-                  const SizedBox(width: 8),
-                  Text(tr('Préstamos y ubicaciones'), style: Theme.of(context).textTheme.titleMedium),
-                ],
-              ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  PopupMenuButton<String>(
-                    tooltip: tr('Exportar a Excel o CSV'),
-                    enabled: libre,
-                    onSelected: (f) => exportarPrestamos(context, e, f),
-                    itemBuilder: (_) => [
-                      PopupMenuItem(value: 'xlsx', child: Text(tr('Excel (.xlsx)'))),
-                      PopupMenuItem(value: 'csv', child: Text(tr('CSV (.csv)'))),
-                    ],
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      child: Row(children: [Icono(Icons.download_outlined), SizedBox(width: 6), Text(tr('Exportar…'))]),
+    // Móvil en horizontal con texto grande: si no queda sitio para las listas, se desplaza toda la pantalla.
+    return AltoMinimo(
+      minimo: 400,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            // Con poco ancho (móvil en vertical) los botones pasan debajo del título en vez de salirse.
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icono(Icons.handshake_outlined, color: Theme.of(context).colorScheme.primary),
+                    const SizedBox(width: 8),
+                    Text(tr('Préstamos y ubicaciones'), style: Theme.of(context).textTheme.titleMedium),
+                  ],
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PopupMenuButton<String>(
+                      tooltip: tr('Exportar a Excel o CSV'),
+                      enabled: libre,
+                      onSelected: (f) => exportarPrestamos(context, e, f),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(value: 'xlsx', child: Text(tr('Excel (.xlsx)'))),
+                        PopupMenuItem(value: 'csv', child: Text(tr('CSV (.csv)'))),
+                      ],
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: Row(
+                          children: [Icono(Icons.download_outlined), SizedBox(width: 6), Text(tr('Exportar…'))],
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  TextButton.icon(
-                    onPressed: libre ? () => _tras(importarPrestamos(context, e)) : null,
-                    icon: const Icono(Icons.upload_outlined),
-                    label: Text(tr('Importar…')),
-                  ),
-                ],
+                    const SizedBox(width: 4),
+                    TextButton.icon(
+                      onPressed: libre ? () => _tras(importarPrestamos(context, e)) : null,
+                      icon: const Icono(Icons.upload_outlined),
+                      label: Text(tr('Importar…')),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          TabBar(
+            controller: _pestanas,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              Tab(text: tr('Ubicaciones ({length})', {'length': _ubicaciones.length})),
+              Tab(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(tr('Préstamos')),
+                    if (vencidos > 0) ...[
+                      const SizedBox(width: 6),
+                      Badge(label: Text('$vencidos'), backgroundColor: Theme.of(context).colorScheme.error),
+                    ],
+                  ],
+                ),
               ),
+              Tab(text: tr('Personas ({length})', {'length': _personas.length})),
             ],
           ),
-        ),
-        TabBar(
-          controller: _pestanas,
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          tabs: [
-            Tab(text: tr('Ubicaciones ({length})', {'length': _ubicaciones.length})),
-            Tab(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(tr('Préstamos')),
-                  if (vencidos > 0) ...[
-                    const SizedBox(width: 6),
-                    Badge(label: Text('$vencidos'), backgroundColor: Theme.of(context).colorScheme.error),
-                  ],
-                ],
-              ),
+          const Divider(height: 1),
+          Expanded(
+            child: TabBarView(
+              controller: _pestanas,
+              children: [_vistaUbicaciones(libre), _vistaPrestamos(libre), _vistaPersonas(libre)],
             ),
-            Tab(text: tr('Personas ({length})', {'length': _personas.length})),
-          ],
-        ),
-        const Divider(height: 1),
-        Expanded(
-          child: TabBarView(
-            controller: _pestanas,
-            children: [_vistaUbicaciones(libre), _vistaPrestamos(libre), _vistaPersonas(libre)],
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

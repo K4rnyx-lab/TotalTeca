@@ -140,7 +140,10 @@ class Unidades(private val actividad: Activity) {
                     actividad.startActivityForResult(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION), codigoTodos)
                 }
             } else if (Build.VERSION.SDK_INT >= 23) {
-                actividad.requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), codigoPermiso)
+                actividad.requestPermissions(
+                    arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE),
+                    codigoPermiso,
+                )
             }
         } catch (e: Exception) {
             pendiente = null

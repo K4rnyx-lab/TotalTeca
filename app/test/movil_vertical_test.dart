@@ -79,7 +79,11 @@ void main() {
     await t.tap(find.text('Lista de archivos').first);
     await esperar(t);
     final casilla = find.text('Incluir subcarpetas');
-    await t.dragUntilVisible(casilla, find.byType(ListView).last, const Offset(0, -80));
+    // La lista del panel de opciones (la de «Formato»; dentro va otra, la de unidades o carpetas).
+    final panel = find.byWidget(
+      find.ancestor(of: find.text('Formato'), matching: find.byType(ListView)).evaluate().first.widget,
+    );
+    await t.dragUntilVisible(casilla, panel, const Offset(0, -80));
     await esperar(t);
     final r = t.getRect(casilla);
     expect(r.bottom <= 411, isTrue, reason: '«Incluir subcarpetas» no se alcanza: $r');

@@ -276,6 +276,19 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
     final libre = e.tarea == null;
     final m = s.medidaEstadisticas;
     final nombre = e.catalogo?.nombre ?? '';
+    // Móvil en horizontal: si no cabe, toda la pantalla se desplaza (la lista de gráficos guarda unos 200 px).
+    return AltoMinimo(minimo: 560, child: _pantalla(context, d, cs, t, libre, m, nombre));
+  }
+
+  Widget _pantalla(
+    BuildContext context,
+    EstadisticasDetalle? d,
+    ColorScheme cs,
+    TextTheme t,
+    bool libre,
+    Medida m,
+    String nombre,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

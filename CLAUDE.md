@@ -662,3 +662,11 @@ Lista de lo que falta en Android dada al usuario (23/12/2026): A arreglos peque�
 «Almacenamiento USB › Carpeta»), B pruebas pendientes (OneDrive/Dropbox, importar .cba, microSD y disco USB/NTFS, copias de
 seguridad, exportar/importar préstamos, inglés, tutorial en instalación limpia), C revisión «nada fuera de pantalla» en
 móvil y tableta, D ayuda y manual para Android, E publicar la 2.0 (clave de firma propia, APK oficial en Releases).
+APK de prueba 14 (23/12/2026): botones de formato de Informes/Estadísticas/Duplicados/Exportar de tamaño normal en táctil
+(Wrap, en varias filas); rutas legibles en Android («Almacenamiento USB › Carpeta», `rutaLegible` en util/unidades_android.dart)
+en Consulta rápida «Añadir carpetas…» y al añadir/actualizar; copias de seguridad en Android en Documentos/TotalTeca/Copias de
+seguridad de la memoria (se ven con Mis archivos; `carpetaCopiasAndroid`, se mira en cada guardado; sin permiso, en
+Android/data/es.k4rnyx.totalteca/files; permiso WRITE_EXTERNAL_STORAGE hasta Android 10); revisión «nada fuera de pantalla»
+también en Android (test/pantallas_pequenas_test.dart: 411×891, 891×411, 800×1280, 1280×800): `AltoMinimo` (adaptable.dart)
+en Estadísticas, Duplicados y Préstamos y franja de la sesión rápida que parte la frase. El tutorial de instalación limpia
+no necesitaba cambios (sin ajustes → idioma y visita guiada táctil).

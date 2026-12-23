@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import '../util/unidades_android.dart' show rutaLegible;
 import '../util/elegir_archivo.dart';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
@@ -852,8 +853,11 @@ Future<bool> anadirUnidad(BuildContext context, EstadoApp estado, [String? rutaD
   PlanLectura? plan;
   if (!await _intentar(
     context,
-    () async =>
-        plan = await estado.enTarea(tr('Examinando {ruta}…', {'ruta': ruta}), () => c.planLectura(ruta), lectura: true),
+    () async => plan = await estado.enTarea(
+      tr('Examinando {ruta}…', {'ruta': rutaLegible(ruta)}),
+      () => c.planLectura(ruta),
+      lectura: true,
+    ),
   )) {
     return false;
   }
@@ -940,7 +944,7 @@ Future<String?> localizarUnidad(
           'En «{base}» no están las carpetas de esta unidad ({x}). '
           'Elige la carpeta que las contiene (normalmente, la raíz de la unidad{x2}).',
           {
-            'base': base,
+            'base': rutaLegible(base),
             'x': u.soloCarpetas.map((f) => comillas(f)).join(', '),
             'x2': u.rutaOrigen.isEmpty ? '' : tr(' y luego «{rutaOrigen}»', {'rutaOrigen': u.rutaOrigen}),
           },
@@ -1011,7 +1015,7 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
       final grupo = dest.grupoFinal();
       for (final l in lecturas) {
         final id = await estado.enTarea(
-          tr('Leyendo {ruta}…', {'ruta': l.ruta}),
+          tr('Leyendo {ruta}…', {'ruta': rutaLegible(l.ruta)}),
           () => otro.anadirUnidad(l.ruta, nombre: l.nombre, grupo: grupo, solo: l.solo),
           lectura: true,
         );
@@ -1062,7 +1066,7 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
         final grupo = dest?.grupoFinal() ?? e.grupo;
         for (final l in lecturas) {
           nueva = await estado.enTarea(
-            tr('Leyendo {ruta}…', {'ruta': l.ruta}),
+            tr('Leyendo {ruta}…', {'ruta': rutaLegible(l.ruta)}),
             () => c.anadirUnidad(l.ruta, nombre: l.nombre, grupo: grupo, solo: l.solo),
             lectura: true,
           );
@@ -1425,7 +1429,7 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
           final dos = ancho >= 1000;
           final izquierda = <Widget>[
             TablaDatos([
-              (tr('Ruta'), widget.ruta),
+              (tr('Ruta'), rutaLegible(widget.ruta)),
               if (plan.etiqueta.isNotEmpty) (tr('Etiqueta del volumen'), plan.etiqueta),
               if (plan.serie.isNotEmpty) (tr('Número de serie'), plan.serie),
               if (plan.sistemaArchivos.isNotEmpty) (tr('Sistema de archivos'), plan.sistemaArchivos),

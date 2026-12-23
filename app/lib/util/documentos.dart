@@ -13,6 +13,28 @@ String? _documentos;
 bool _mirado = false;
 
 /// Carpeta «Documentos» del usuario (o su carpeta personal si no hay). null si no se sabe.
+/// Android: copias de seguridad en Documentos › TotalTeca › Copias de seguridad de la memoria del aparato, donde se
+/// ven con «Mis archivos». Sin permiso para escribir ahí, en la carpeta de la app en la memoria
+/// (Android/data/es.k4rnyx.totalteca/files), que también se ve con un explorador hasta Android 10. Se mira cada vez:
+/// el permiso puede darse después de arrancar.
+String carpetaCopiasAndroid() {
+  final base = Platform.environment['EXTERNAL_STORAGE'] ?? '/storage/emulated/0';
+  final docs = p.join(base, 'Documents', 'TotalTeca', 'Copias de seguridad');
+  if (_sePuedeEscribir(docs)) return docs;
+  return p.join(base, 'Android', 'data', 'es.k4rnyx.totalteca', 'files', 'Copias de seguridad');
+}
+
+bool _sePuedeEscribir(String carpeta) {
+  try {
+    Directory(carpeta).createSync(recursive: true);
+    final prueba = File(p.join(carpeta, '.prueba'))..writeAsStringSync('');
+    prueba.deleteSync();
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 String? carpetaDocumentosUsuario() {
   if (_mirado) return _documentos;
   _mirado = true;

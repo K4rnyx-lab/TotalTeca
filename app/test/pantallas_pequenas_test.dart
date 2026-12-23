@@ -24,6 +24,10 @@ import 'fuentes_prueba.dart';
 
 const tamanos = [Size(800, 600), Size(1024, 600)];
 
+/// Android (23/12/2026, revisión «nada fuera de pantalla» en el móvil y la tableta): móvil en vertical y en horizontal
+/// (como el A55) y tableta en vertical y en horizontal (como la P605), con las pantallas táctiles.
+const tamanosAndroid = [Size(411, 891), Size(891, 411), Size(800, 1280), Size(1280, 800)];
+
 /// Trozos de los datos de prueba (nombres de unidades, carpetas…): no cuentan como textos sin traducir.
 const _datosDePrueba = [
   'Beyoncé', // ejemplo de búsqueda sin tildes en inglés
@@ -126,12 +130,18 @@ void main() {
     datos.deleteSync(recursive: true);
   });
 
-  Future<EstadoApp> montar(WidgetTester tester, Size tam, {double escala = 1.0, Idioma idioma = Idioma.es}) async {
+  Future<EstadoApp> montar(
+    WidgetTester tester,
+    Size tam, {
+    double escala = 1.0,
+    Idioma idioma = Idioma.es,
+    TargetPlatform plataforma = TargetPlatform.windows,
+  }) async {
     idiomaActual = idioma;
     textosSinTraducir.clear();
     addTearDown(() => idiomaActual = Idioma.es);
     // Como en Windows (en las pruebas, por defecto, Flutter se comporta como en Android).
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    debugDefaultTargetPlatformOverride = plataforma;
     tester.view.physicalSize = tam;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -184,19 +194,25 @@ void main() {
     expect(problemas, isEmpty);
   }
 
-  for (final idioma in Idioma.values) {
-    for (final tam in tamanos) {
+  for (final (idioma, tam, plataforma) in [
+    for (final i in Idioma.values)
+      for (final t in tamanos) (i, t, TargetPlatform.windows),
+    for (final t in tamanosAndroid) (Idioma.es, t, TargetPlatform.android),
+  ]) {
+    {
       for (final escala in [1.0, 1.3]) {
-        final nombre = '${tam.width.toInt()}×${tam.height.toInt()} texto $escala ${idioma.name}';
+        final nombre =
+            '${tam.width.toInt()}×${tam.height.toInt()} texto $escala ${idioma.name}'
+            '${plataforma == TargetPlatform.android ? ' Android' : ''}';
         testWidgets('Inicio sin catálogo, $nombre', (tester) async {
-          final e = await montar(tester, tam, escala: escala, idioma: idioma);
+          final e = await montar(tester, tam, escala: escala, idioma: idioma, plataforma: plataforma);
           await revisar(tester, 'Inicio');
           e.cerrarTodos();
           await terminar(tester);
         });
 
         testWidgets('módulos con catálogo, $nombre', (tester) async {
-          final e = await montar(tester, tam, escala: escala, idioma: idioma);
+          final e = await montar(tester, tam, escala: escala, idioma: idioma, plataforma: plataforma);
           await tester.runAsync(() => e.abrir(catalogo));
           await revisar(tester, 'Catálogo');
           e.verInicio();
@@ -215,7 +231,7 @@ void main() {
         });
 
         testWidgets('sesión rápida, $nombre', (tester) async {
-          final e = await montar(tester, tam, escala: escala, idioma: idioma);
+          final e = await montar(tester, tam, escala: escala, idioma: idioma, plataforma: plataforma);
           BuildContext ctx() => tester.element(find.byType(Scaffold).first);
           await tester.runAsync(() => consultarCatalogos(ctx(), e, [catalogo]));
           await revisar(tester, 'Consulta');
@@ -254,7 +270,7 @@ void main() {
         });
 
         testWidgets('casos con muchos elementos, $nombre', (tester) async {
-          final e = await montar(tester, tam, escala: escala, idioma: idioma);
+          final e = await montar(tester, tam, escala: escala, idioma: idioma, plataforma: plataforma);
           final otros = trabajo.listSync().whereType<File>().map((f) => f.path).where((x) => x != catalogo).toList();
           for (final r in [...otros, catalogo]) {
             await tester.runAsync(() => e.abrir(r));
@@ -312,9 +328,11 @@ void main() {
               await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
               await tester.pump();
             }
-            expect(find.byType(AlertDialog), findsOneWidget, reason: nombre);
+            // En el móvil, Propiedades va a pantalla completa (Dialog.fullscreen).
+            final ventana = find.byWidgetPredicate((w) => w is AlertDialog || w is Dialog).first;
+            expect(ventana, findsOneWidget, reason: nombre);
             await revisar(tester, nombre);
-            Navigator.of(tester.element(find.byType(AlertDialog))).pop();
+            Navigator.of(tester.element(ventana)).pop();
             await tester.pumpAndSettle();
           }
           e.cerrarTodos();

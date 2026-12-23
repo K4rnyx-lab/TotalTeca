@@ -50,3 +50,39 @@ class BarraAdaptable extends StatelessWidget {
     },
   );
 }
+
+/// Si el sitio que le dan es más bajo que [minimo] (móvil en horizontal, texto grande), [child] se dibuja con ese
+/// alto dentro de una zona con desplazamiento, en lugar de salirse por abajo. Con sitio de sobra, no cambia nada.
+class AltoMinimo extends StatefulWidget {
+  const AltoMinimo({super.key, required this.minimo, required this.child});
+  final double minimo;
+  final Widget child;
+
+  @override
+  State<AltoMinimo> createState() => _AltoMinimoState();
+}
+
+class _AltoMinimoState extends State<AltoMinimo> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      if (!c.hasBoundedHeight || c.maxHeight >= widget.minimo) return widget.child;
+      return Scrollbar(
+        controller: _scroll,
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+          controller: _scroll,
+          child: SizedBox(height: widget.minimo, child: widget.child),
+        ),
+      );
+    },
+  );
+}

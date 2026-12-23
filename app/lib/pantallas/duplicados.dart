@@ -1020,120 +1020,123 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
           const SizedBox(height: 10),
         ],
       ),
-      segundo: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-            child: BarraAdaptable(
-              principal: Text(
-                r == null
-                    ? tr('Duplicados de {x}', {'x': e.catalogo?.nombre ?? tr('el catálogo')})
-                    : r.grupos.isEmpty
-                    ? tr('Sin duplicados')
-                    : tr(
-                        '{x} · '
-                        '{x2} · '
-                        'se liberarían {ahorroTotal}',
-                        {
-                          'x': cuenta(r.grupos.length, 'grupo', 'grupos'),
-                          'x2': cuenta(r.copiasDeMas, 'copia de más', 'copias de más'),
-                          'ahorroTotal': tamanoLegible(r.ahorroTotal),
-                        },
-                      ),
-                style: t.titleMedium,
-                overflow: TextOverflow.ellipsis,
+      segundo: AltoMinimo(
+        minimo: 320,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+              child: BarraAdaptable(
+                principal: Text(
+                  r == null
+                      ? tr('Duplicados de {x}', {'x': e.catalogo?.nombre ?? tr('el catálogo')})
+                      : r.grupos.isEmpty
+                      ? tr('Sin duplicados')
+                      : tr(
+                          '{x} · '
+                          '{x2} · '
+                          'se liberarían {ahorroTotal}',
+                          {
+                            'x': cuenta(r.grupos.length, 'grupo', 'grupos'),
+                            'x2': cuenta(r.copiasDeMas, 'copia de más', 'copias de más'),
+                            'ahorroTotal': tamanoLegible(r.ahorroTotal),
+                          },
+                        ),
+                  style: t.titleMedium,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                acciones: [
+                  if (r != null && r.grupos.isNotEmpty) ...[
+                    Text(tr('Ordenar por ')),
+                    DropdownButton<String>(
+                      value: b.orden,
+                      items: [
+                        DropdownMenuItem(value: 'ahorro', child: Text(tr('Espacio que se liberaría'))),
+                        DropdownMenuItem(value: 'tamano', child: Text(tr('Tamaño'))),
+                        DropdownMenuItem(value: 'copias', child: Text(tr('Número de copias'))),
+                        DropdownMenuItem(value: 'nombre', child: Text(tr('Nombre'))),
+                        DropdownMenuItem(value: 'tipo', child: Text(tr('Tipo'))),
+                        DropdownMenuItem(value: 'unidad', child: Text(tr('Unidad'))),
+                        DropdownMenuItem(value: 'ubicacion', child: Text(tr('Ubicación'))),
+                        DropdownMenuItem(value: 'fecha', child: Text(tr('Fecha'))),
+                      ],
+                      onChanged: (v) => setState(() {
+                        b.orden = v ?? 'ahorro';
+                        b.ordenInverso = false;
+                      }),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      tooltip: tr('Desplegar todo'),
+                      icon: const Icono(Icons.unfold_more),
+                      onPressed: () => setState(b.plegados.clear),
+                    ),
+                    IconButton(
+                      tooltip: tr('Plegar todo'),
+                      icon: const Icono(Icons.unfold_less),
+                      onPressed: () => setState(() {
+                        b.plegados.addAll(r.grupos);
+                        if (_elegida != null) _elegida = _Fila(_elegida!.grupo);
+                      }),
+                    ),
+                  ],
+                ],
+                anchoMinimo: 600,
               ),
-              acciones: [
-                if (r != null && r.grupos.isNotEmpty) ...[
-                  Text(tr('Ordenar por ')),
-                  DropdownButton<String>(
-                    value: b.orden,
-                    items: [
-                      DropdownMenuItem(value: 'ahorro', child: Text(tr('Espacio que se liberaría'))),
-                      DropdownMenuItem(value: 'tamano', child: Text(tr('Tamaño'))),
-                      DropdownMenuItem(value: 'copias', child: Text(tr('Número de copias'))),
-                      DropdownMenuItem(value: 'nombre', child: Text(tr('Nombre'))),
-                      DropdownMenuItem(value: 'tipo', child: Text(tr('Tipo'))),
-                      DropdownMenuItem(value: 'unidad', child: Text(tr('Unidad'))),
-                      DropdownMenuItem(value: 'ubicacion', child: Text(tr('Ubicación'))),
-                      DropdownMenuItem(value: 'fecha', child: Text(tr('Fecha'))),
-                    ],
-                    onChanged: (v) => setState(() {
-                      b.orden = v ?? 'ahorro';
-                      b.ordenInverso = false;
-                    }),
+            ),
+            Expanded(child: _resultados(context)),
+            const Divider(),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: BarraAdaptable(
+                ocultable: r == null || r.encontrados <= r.grupos.length,
+                principal: Text(
+                  r == null
+                      ? tr('Busca archivos y carpetas repetidos (solo los muestra: no borra nada).')
+                      : r.encontrados > r.grupos.length
+                      ? tr(
+                          'Se muestran los {length} grupos que más espacio liberan de '
+                          '{encontrados}; el informe los incluye todos.',
+                          {'length': miles(r.grupos.length), 'encontrados': miles(r.encontrados)},
+                        )
+                      : esTactil(context)
+                      ? tr('Toca una copia para verla en el catálogo.')
+                      : tr('Doble clic en una copia para verla en el catálogo.'),
+                  style: TextStyle(color: cs.onSurfaceVariant),
+                ),
+                acciones: [
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
+                    onPressed: libre && r != null && r.grupos.isNotEmpty ? _crearInforme : null,
+                    icon: const Icono(Icons.summarize_outlined),
+                    label: Text(tr('Crear informe…')),
                   ),
                   const SizedBox(width: 8),
-                  IconButton(
-                    tooltip: tr('Desplegar todo'),
-                    icon: const Icono(Icons.unfold_more),
-                    onPressed: () => setState(b.plegados.clear),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
+                    onPressed: _limpiar,
+                    icon: const Icono(Icons.clear_all),
+                    label: Text(tr('Limpiar')),
                   ),
-                  IconButton(
-                    tooltip: tr('Plegar todo'),
-                    icon: const Icono(Icons.unfold_less),
-                    onPressed: () => setState(() {
-                      b.plegados.addAll(r.grupos);
-                      if (_elegida != null) _elegida = _Fila(_elegida!.grupo);
-                    }),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
+                    onPressed: e.verCatalogo,
+                    icon: const Icono(Icons.close),
+                    label: Text(tr('Cerrar')),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
+                    onPressed: libre ? _buscar : null,
+                    icon: const Icono(Icons.find_replace),
+                    label: Text(tr('Buscar duplicados')),
                   ),
                 ],
-              ],
-              anchoMinimo: 600,
-            ),
-          ),
-          Expanded(child: _resultados(context)),
-          const Divider(),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: BarraAdaptable(
-              ocultable: r == null || r.encontrados <= r.grupos.length,
-              principal: Text(
-                r == null
-                    ? tr('Busca archivos y carpetas repetidos (solo los muestra: no borra nada).')
-                    : r.encontrados > r.grupos.length
-                    ? tr(
-                        'Se muestran los {length} grupos que más espacio liberan de '
-                        '{encontrados}; el informe los incluye todos.',
-                        {'length': miles(r.grupos.length), 'encontrados': miles(r.encontrados)},
-                      )
-                    : esTactil(context)
-                    ? tr('Toca una copia para verla en el catálogo.')
-                    : tr('Doble clic en una copia para verla en el catálogo.'),
-                style: TextStyle(color: cs.onSurfaceVariant),
               ),
-              acciones: [
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
-                  onPressed: libre && r != null && r.grupos.isNotEmpty ? _crearInforme : null,
-                  icon: const Icono(Icons.summarize_outlined),
-                  label: Text(tr('Crear informe…')),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
-                  onPressed: _limpiar,
-                  icon: const Icono(Icons.clear_all),
-                  label: Text(tr('Limpiar')),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(120, 48)),
-                  onPressed: e.verCatalogo,
-                  icon: const Icono(Icons.close),
-                  label: Text(tr('Cerrar')),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
-                  onPressed: libre ? _buscar : null,
-                  icon: const Icono(Icons.find_replace),
-                  label: Text(tr('Buscar duplicados')),
-                ),
-              ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

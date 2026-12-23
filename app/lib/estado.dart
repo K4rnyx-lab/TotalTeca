@@ -82,6 +82,7 @@ class Ajustes {
   /// Documentos\TotalTeca (instalada). Null sin ajustes guardados (pruebas): junto al catálogo.
   String? get carpetaCopias {
     if (_archivo == null) return null;
+    if (Platform.isAndroid) return carpetaCopiasAndroid();
     if (carpetaPortable != null) return p.join(carpetaPortable!, 'Copias de seguridad');
     // Documentos de verdad (en Windows se pregunta al sistema: puede estar en otra unidad).
     final docs = carpetaDocumentosUsuario();
@@ -754,6 +755,7 @@ class EstadoApp extends ChangeNotifier {
   EstadoApp(this.ajustes) {
     Catalogo.copiasDeSeguridad = ajustes.copiasSeguridad;
     Catalogo.carpetaCopiasFija = ajustes.carpetaCopias;
+    if (Platform.isAndroid && ajustes.carpetaCopias != null) Catalogo.carpetaCopiasDe = carpetaCopiasAndroid;
     SesionCatalogo.orden = ajustes.ordenArbol;
     SesionCatalogo.inverso = ajustes.ordenArbolInverso;
   }

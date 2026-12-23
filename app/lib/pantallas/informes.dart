@@ -114,7 +114,28 @@ class FilaFormatos extends StatelessWidget {
   final ValueChanged<String> alCambiar;
 
   @override
-  Widget build(BuildContext context) => FittedBox(
+  Widget build(BuildContext context) {
+    // Con el dedo: botones de tamaño normal (con FittedBox encogían mucho en el móvil) en las filas que hagan falta.
+    if (esTactil(context)) {
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final (k, _) in formatosInforme)
+            ChoiceChip(
+              label: Text(nombreCortoFormato(k)),
+              selected: formato == k,
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              labelPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              onSelected: (_) => alCambiar(k),
+            ),
+        ],
+      );
+    }
+    return _filaEscritorio();
+  }
+
+  Widget _filaEscritorio() => FittedBox(
     fit: BoxFit.scaleDown,
     alignment: Alignment.centerLeft,
     child: Row(

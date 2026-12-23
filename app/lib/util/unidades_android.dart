@@ -1,6 +1,8 @@
 // TotalTeca 2026 – unidades en Android (pendrives por OTG, tarjetas microSD, discos USB y la memoria del aparato),
 // por el canal «totalteca/unidades» (Unidades.kt). Con el permiso de leer el almacenamiento se leen con rutas
 // normales (/storage/XXXX-XXXX) y el núcleo las cataloga igual que en Windows.
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 
 import '../nucleo/catalogo.dart';
@@ -39,7 +41,24 @@ Future<List<VolumenAndroid>> volumenesAndroid() async {
   final r = await _canal.invokeListMethod<Map<Object?, Object?>>('volumenes');
   final lista = [for (final m in r ?? const <Map<Object?, Object?>>[]) VolumenAndroid.desdeMapa(m)];
   Catalogo.ponerPistasVolumenes([for (final v in lista) (v.ruta, v.nombre, v.serie, v.extraible ? 3 : 4, v.extraible)]);
+  _ultimos = lista;
   return lista;
+}
+
+List<VolumenAndroid> _ultimos = const [];
+
+/// Una ruta de Android como la vería la persona: «/storage/1A2B-3C4D/Fotos/Viajes» → «Almacenamiento USB › Fotos ›
+/// Viajes». Usa las unidades de la última consulta; fuera de ellas (o fuera de Android) devuelve la ruta tal cual.
+String rutaLegible(String ruta) {
+  if (!Platform.isAndroid) return ruta;
+  for (final v in _ultimos) {
+    if (v.ruta.isEmpty) continue;
+    if (ruta == v.ruta || ruta.startsWith('${v.ruta}/')) {
+      final resto = ruta.substring(v.ruta.length).split('/').where((x) => x.isNotEmpty);
+      return [v.nombre, ...resto].join(' › ');
+    }
+  }
+  return ruta;
 }
 
 /// ¿Se pueden leer las unidades? (en Android 11 o posterior, «Acceso a todos los archivos»).

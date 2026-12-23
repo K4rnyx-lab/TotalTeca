@@ -1337,7 +1337,11 @@ class Catalogo {
   static String? carpetaCopiasFija;
 
   static String carpetaCopias(String catalogo) =>
-      carpetaCopiasFija ?? p.join(p.dirname(catalogo), 'Copias de seguridad de TotalTeca');
+      carpetaCopiasDe?.call() ?? carpetaCopiasFija ?? p.join(p.dirname(catalogo), 'Copias de seguridad de TotalTeca');
+
+  /// Si está puesta, da la carpeta de las copias en cada guardado (Android: depende del permiso, que puede llegar
+  /// después de arrancar).
+  static String Function()? carpetaCopiasDe;
 
   String? _apartarVersionAnterior(String destino) {
     final f = File(destino);

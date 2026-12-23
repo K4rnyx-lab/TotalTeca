@@ -12,6 +12,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import '../util/unidades_android.dart' show rutaLegible;
 import '../util/elegir_archivo.dart';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
@@ -432,7 +433,7 @@ class _DialogoLeerVariasState extends State<_DialogoLeerVarias> {
     if (!mounted) return;
     setState(() {
       for (final r in rutas) {
-        if (!_filas.any((f) => f.$1 == r)) _filas.add((r, r, Icons.folder_outlined));
+        if (!_filas.any((f) => f.$1 == r)) _filas.add((r, rutaLegible(r), Icons.folder_outlined));
         _marcadas.add(r);
       }
     });
@@ -848,11 +849,14 @@ class FranjaRapida extends StatelessWidget {
               children: [
                 Icono(iconoRapida, color: oscuro ? colorRapida : const Color(0xFFB45309), size: 20),
                 const SizedBox(width: 6),
-                Text(
-                  consulta
-                      ? tr('Consulta: no se guarda y el archivo original no cambia')
-                      : tr('Sesión rápida: al cerrarla no se guarda nada'),
-                  style: TextStyle(color: texto, fontWeight: FontWeight.w600),
+                // En el móvil en vertical la frase no cabe en una línea: se parte (Flexible) en lugar de salirse.
+                Flexible(
+                  child: Text(
+                    consulta
+                        ? tr('Consulta: no se guarda y el archivo original no cambia')
+                        : tr('Sesión rápida: al cerrarla no se guarda nada'),
+                    style: TextStyle(color: texto, fontWeight: FontWeight.w600),
+                  ),
                 ),
               ],
             ),
