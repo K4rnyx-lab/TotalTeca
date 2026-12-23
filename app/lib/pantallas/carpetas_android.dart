@@ -77,16 +77,17 @@ Future<List<String>> elegirVariasCarpetas(BuildContext context, {required String
 
 /// Android no deja que una app expulse una unidad: se explica y se abren los ajustes de almacenamiento.
 Future<void> expulsarEnAndroid(BuildContext context) async {
-  final ok = await confirmar(
-    context,
-    tr('Quitar la unidad con seguridad'),
-    tr(
-      'Android no deja que las apps expulsen unidades. Se abrirán los ajustes de Almacenamiento: toca la unidad y '
-      'elige «Expulsar» (o «Desmontar»). Luego ya puedes quitarla.',
+  // Android no deja expulsar a las apps: se abren directamente los ajustes de Almacenamiento (pedido por el
+  // usuario tras la APK 9: sin ventana de aviso) y un mensaje recuerda qué tocar allí.
+  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+    SnackBar(
+      behavior: SnackBarBehavior.floating,
+      content: Text(
+        tr('En Almacenamiento, toca la unidad y elige «Expulsar» (o «Desmontar»). Luego ya puedes quitarla.'),
+      ),
     ),
-    si: tr('Abrir los ajustes'),
   );
-  if (ok) await abrirAjustesAlmacenamiento();
+  await abrirAjustesAlmacenamiento();
 }
 
 class _ExploradorCarpetas extends StatefulWidget {

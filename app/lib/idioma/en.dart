@@ -2162,12 +2162,8 @@ const textosIngles = <String, String>{
   'Dar permiso': 'Allow',
   'Sin el permiso no se pueden leer las unidades. Puedes darlo cuando quieras volviendo a intentarlo.':
       'Drives cannot be read without the permission. You can grant it whenever you like by trying again.',
-  'Quitar la unidad con seguridad': 'Safely remove the drive',
-  'Android no deja que las apps expulsen unidades. Se abrirán los ajustes de Almacenamiento: toca la unidad y '
-          'elige «Expulsar» (o «Desmontar»). Luego ya puedes quitarla.':
-      'Android does not let apps eject drives. Storage settings will open: tap the drive and choose "Eject" (or '
-      '"Unmount"). Then you can remove it.',
-  'Abrir los ajustes': 'Open settings',
+  'En Almacenamiento, toca la unidad y elige «Expulsar» (o «Desmontar»). Luego ya puedes quitarla.':
+      'In Storage, tap the drive and choose "Eject" (or "Unmount"). Then you can remove it.',
   'No se puede leer esta carpeta.': 'This folder cannot be read.',
   '{x} libres de {y}': '{x} free of {y}',
   'No hay carpetas dentro. Puedes elegir esta.': 'There are no folders inside. You can choose this one.',

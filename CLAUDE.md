@@ -617,3 +617,4 @@ pantallas/carpetas_android.dart (`asegurarPermisoUnidades`, `elegirCarpeta`/`ele
 `expulsarEnAndroid`); Añadir, Actualizar, Consulta rápida (unidades y «Añadir carpetas…») ya funcionan; discos (CD/DVD) en espera.
 APK de prueba 9 compilada y mandada (23/12/2026, 26,6 MB).
 A55 con la APK 9: teclado (10), permiso «Acceso a todos los archivos» (11) y textos centrados (12) bien; detecta su microSD («Tarjeta SD») y la memoria. Para la APK 10: sin «Abrir en el Explorador» en el menú de unidad conectada en Android.
+Expulsar en Android (23/12/2026, pedido por el usuario): el botón abre directamente los ajustes de Almacenamiento, sin ventana de aviso, con un mensaje flotante de qué tocar (Android no deja expulsar a las apps). Para la APK 10. El A55 ya detecta pendrives por OTG.
