@@ -875,7 +875,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   /// Deshacer y Rehacer, con el nombre de la acción al pasar el ratón.
   List<Widget> _botonesDeshacer() {
     final h = estado.catalogo?.historial;
-    final deshacer = h?.deshacer ?? '', rehacer = h?.rehacer ?? '';
+    final deshacer = enIdiomaActual(h?.deshacer ?? ''), rehacer = enIdiomaActual(h?.rehacer ?? '');
     return [
       _Boton(
         Icons.undo,

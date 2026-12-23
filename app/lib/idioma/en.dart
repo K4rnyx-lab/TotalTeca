@@ -1181,7 +1181,7 @@ const textosIngles = <String, String>{
   'El catálogo ha cambiado desde que se calcularon: pulsa «Volver a calcular» para ponerlas al día.':
       'The catalog has changed since they were calculated: click “Recalculate” to bring them up to date.',
   'Pulsa «Calcular» para ver las estadísticas de «{nombre}»: totales, tipos de archivo, extensiones, soportes, grupos, años y las unidades más grandes.':
-      'Click “Calculate” to see the statistics of “{nombre}”: totals, file types, extensions, media types, groups, years and the largest drives.',
+      'Press “Calculate” to see the statistics of “{nombre}”: totals, file types, extensions, media types, groups, years and the largest drives.',
   'Calcular': 'Calculate',
   'Volver a calcular': 'Recalculate',
   'El catálogo está vacío: añade unidades para ver sus estadísticas.':
@@ -2042,6 +2042,14 @@ const textosIngles = <String, String>{
   'Otro nombre con el que también se encuentra al buscar.': 'Another name it is also found by when searching.',
   'Estrellas que le has dado (botón derecho → Valoración).': 'Stars you have given it (right mouse button → Rating).',
   'Etiquetas que le has puesto (botón derecho → Etiquetas).': 'Tags you have given it (right mouse button → Tags).',
+  'Nombre con el que ves la unidad en el catálogo (mantener pulsado → Cambiar nombre…).':
+      'Name you see the drive with in the catalog (long press → Rename…).',
+  'Estrellas que le has dado (mantener pulsado → Valoración).': 'Stars you have given it (long press → Rating).',
+  'Etiquetas que le has puesto (mantener pulsado → Etiquetas).': 'Tags you have given it (long press → Tags).',
+  'Aún no hay etiquetas. Ponlas manteniendo pulsadas unidades, carpetas y archivos.':
+      'No tags yet. Add them by long-pressing drives, folders and files.',
+  'Elige una unidad o una carpeta. La flecha despliega lo que tiene dentro.':
+      'Choose a drive or a folder. The arrow expands what it contains.',
   'Tus notas sobre esta unidad (en Propiedades).': 'Your notes about this drive (in Properties).',
   'Lo catalogado': 'What is cataloged',
   'Qué se leyó': 'What was read',

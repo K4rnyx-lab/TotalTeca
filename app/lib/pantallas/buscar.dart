@@ -702,7 +702,9 @@ class _VistaBuscarState extends State<VistaBuscar> {
           const SizedBox(height: 6),
           if (e.sesion.etiquetas.isEmpty)
             Text(
-              tr('Aún no hay etiquetas. Ponlas con el botón derecho en unidades, carpetas y archivos.'),
+              esTactil(context)
+                  ? tr('Aún no hay etiquetas. Ponlas manteniendo pulsadas unidades, carpetas y archivos.')
+                  : tr('Aún no hay etiquetas. Ponlas con el botón derecho en unidades, carpetas y archivos.'),
               style: TextStyle(color: cs.onSurfaceVariant),
             )
           else

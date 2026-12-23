@@ -784,7 +784,11 @@ class _VistaInformesState extends State<VistaInformes> {
                       Text(tr('Qué listar'), style: t.titleSmall),
                       const SizedBox(height: 4),
                       Text(
-                        tr('Elige una unidad o una carpeta. Doble clic, o la flecha, despliega lo que tiene dentro.'),
+                        esTactil(context)
+                            ? tr('Elige una unidad o una carpeta. La flecha despliega lo que tiene dentro.')
+                            : tr(
+                                'Elige una unidad o una carpeta. Doble clic, o la flecha, despliega lo que tiene dentro.',
+                              ),
                         style: TextStyle(color: cs.onSurfaceVariant),
                       ),
                       const SizedBox(height: 8),

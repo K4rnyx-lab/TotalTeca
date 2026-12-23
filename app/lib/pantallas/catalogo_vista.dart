@@ -3048,7 +3048,7 @@ class FichaRapida extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final apartados = _apartados();
+    final apartados = _apartados(context);
     final etiqueta = TextStyle(fontSize: 12, color: cs.onSurfaceVariant);
     Widget dato(_Dato d) => AyudaRaton(
       mensaje: d.ayuda,
@@ -3149,7 +3149,7 @@ class FichaRapida extends StatelessWidget {
 
   /// Datos de la ficha, por apartados. Una unidad lleva tres: «Disco», «Lo catalogado» y «Espacio del
   /// disco» (con barra ocupado/libre); lo demás, uno solo sin título.
-  List<_Apartado> _apartados() {
+  List<_Apartado> _apartados(BuildContext context) {
     final c = estado.catalogo;
     if (c == null || estado.sinSeleccion) return const [];
     final m = estado.entradaMarcada;
@@ -3168,7 +3168,9 @@ class FichaRapida extends StatelessWidget {
           _Dato(
             tr('Unidad'),
             u.nombre,
-            tr('Nombre con el que ves la unidad en el catálogo (lo puedes cambiar con F2).'),
+            esTactil(context)
+                ? tr('Nombre con el que ves la unidad en el catálogo (mantener pulsado → Cambiar nombre…).')
+                : tr('Nombre con el que ves la unidad en el catálogo (lo puedes cambiar con F2).'),
           ),
           _Dato(tr('Soporte'), u.clase, tr('Tipo de disco: disco duro, pendrive, CD, DVD, Blu-ray…')),
           _Dato(tr('Etiqueta'), u.etiqueta, tr('Nombre que tiene el disco en Windows (la etiqueta del volumen).')),
@@ -3184,12 +3186,16 @@ class FichaRapida extends StatelessWidget {
           _Dato(
             tr('Valoración'),
             estrellasTexto(u.valoracion),
-            tr('Estrellas que le has dado (botón derecho → Valoración).'),
+            esTactil(context)
+                ? tr('Estrellas que le has dado (mantener pulsado → Valoración).')
+                : tr('Estrellas que le has dado (botón derecho → Valoración).'),
           ),
           _Dato(
             tr('Etiquetas'),
             nombresEtiquetas(estado.sesion, u.etiquetas),
-            tr('Etiquetas que le has puesto (botón derecho → Etiquetas).'),
+            esTactil(context)
+                ? tr('Etiquetas que le has puesto (mantener pulsado → Etiquetas).')
+                : tr('Etiquetas que le has puesto (botón derecho → Etiquetas).'),
           ),
           _Dato(tr('Notas'), u.notas, tr('Tus notas sobre esta unidad (en Propiedades).')),
         ]),

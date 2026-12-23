@@ -93,7 +93,10 @@ Future<void> deshacerCambio(BuildContext context, EstadoApp estado, {bool rehace
       ..showSnackBar(
         SnackBar(
           content: Text(
-            rehacer ? tr('Rehecho: «{hecho}»', {'hecho': hecho}) : tr('Deshecho: «{hecho}»', {'hecho': hecho}),
+            // El paso se guardó en el idioma de cuando se hizo (A55: «Undone: "Prestar una unidad"»).
+            rehacer
+                ? tr('Rehecho: «{hecho}»', {'hecho': enIdiomaActual(hecho!)})
+                : tr('Deshecho: «{hecho}»', {'hecho': enIdiomaActual(hecho!)}),
           ),
           duration: Duration(seconds: 6),
           persist: false, // con botón se quedaría fijo; así se va solo

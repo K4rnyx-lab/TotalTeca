@@ -47,4 +47,14 @@ void main() {
     expect(miles(1234567), '1,234,567');
     expect(tamanoLegible(1234567), '1.23 MB');
   });
+
+  test('los pasos de deshacer guardados en un idioma se ven en el otro', () {
+    idiomaActual = Idioma.en;
+    expect(enIdiomaActual('Prestar una unidad'), 'Lend a drive');
+    expect(enIdiomaActual('Lend a drive'), 'Lend a drive');
+    expect(enIdiomaActual('Añadir «Tarjeta»'), 'Añadir «Tarjeta»');
+    idiomaActual = Idioma.es;
+    expect(enIdiomaActual('Lend a drive'), 'Prestar una unidad');
+    expect(enIdiomaActual('Prestar una unidad'), 'Prestar una unidad');
+  });
 }

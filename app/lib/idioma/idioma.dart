@@ -31,6 +31,16 @@ Idioma get idiomaActual => _actual;
 /// Cambia el idioma de los textos (la ventana se redibuja aparte: ver EstadoApp.cambiarIdioma).
 set idiomaActual(Idioma i) => _actual = i;
 
+/// Un texto ya traducido (p. ej. el nombre de un paso de deshacer, que se guarda en el idioma de cuando se hizo)
+/// puesto en el idioma actual, si es uno de la tabla sin datos; si no, tal cual.
+String enIdiomaActual(String texto) {
+  if (_actual == Idioma.en) return textosIngles[texto] ?? texto;
+  for (final e in textosIngles.entries) {
+    if (e.value == texto) return e.key;
+  }
+  return texto;
+}
+
 bool get enIngles => _actual == Idioma.en;
 
 /// Textos sin traducción que se han pedido con el programa en inglés (para las pruebas).
