@@ -198,12 +198,28 @@ class _ExploradorCarpetasState extends State<_ExploradorCarpetas> {
             onTap: () => _entrar(_unidad!, h),
           ),
     ];
+    // El botón Atrás de Android sube una carpeta; en la lista de unidades cierra el explorador.
+    return PopScope(
+      canPop: !enUnidad,
+      onPopInvokedWithResult: (hecho, _) {
+        if (!hecho) _subir();
+      },
+      child: _ventana(context, cs, tam, filas, enUnidad),
+    );
+  }
+
+  Widget _ventana(BuildContext context, ColorScheme cs, Size tam, List<Widget> filas, bool enUnidad) {
     return AlertDialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
       titlePadding: const EdgeInsets.fromLTRB(8, 12, 16, 0),
       title: Row(
         children: [
-          IconButton(tooltip: tr('Atrás'), icon: const Icono(Icons.arrow_back), onPressed: enUnidad ? _subir : null),
+          // En la lista de unidades la flecha vuelve a la ventana de antes (estaba apagada: APK 14 en el A55).
+          IconButton(
+            tooltip: tr('Atrás'),
+            icon: const Icono(Icons.arrow_back),
+            onPressed: enUnidad ? _subir : () => Navigator.of(context).pop(),
+          ),
           Expanded(
             child: Text(
               _dondeEstoy,

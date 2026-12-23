@@ -673,3 +673,6 @@ no necesitaba cambios (sin ajustes → idioma y visita guiada táctil).
 A55 con la APK 14 (23/12/2026): puntos 1 (botones de formato) y 3 (Estadísticas, Duplicados y Préstamos en horizontal) bien.
 Para la APK 15: «Unidades (2)» del catálogo del móvil en una línea (FittedBox), en Inicio «Abiertos» con solo la flecha
 en el móvil (el nombre se partía en cuatro líneas) y pestaña «Recientes» en el móvil (se cortaba «Catálogos recien…»).
+A55 con la APK 14 (grabación): puntos 2 (rutas «UNIDAD1 › (1975) - Qu…»; el A55 sí da la etiqueta del pendrive) y 4 (franja
+ámbar en vertical) bien. Para la APK 15: en el explorador de carpetas, la flecha en la lista de unidades vuelve a la ventana
+anterior (estaba apagada) y el botón Atrás de Android sube una carpeta (PopScope en carpetas_android.dart).
