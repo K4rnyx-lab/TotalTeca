@@ -83,7 +83,7 @@ void main() {
     });
   }
 
-  testWidgets('En el móvil, la flecha de «Continuar» se ve sobre el botón verde', (tester) async {
+  testWidgets('En el móvil, la flecha de «Continuar» se ve sobre el botón verde claro', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     tester.view.physicalSize = const Size(411, 891);
     tester.view.devicePixelRatio = 1;
@@ -101,7 +101,7 @@ void main() {
     final icono = tester.widget<Icon>(find.descendant(of: boton, matching: find.byType(Icon)));
     final esquema = Theme.of(tester.element(boton)).colorScheme;
     // En la APK 15 (Flutter 3.32) la flecha salía con el color oscuro de la fila, casi invisible.
-    expect(icono.color, esquema.onPrimary);
+    expect(icono.color, esquema.onSecondaryContainer);
     e.cerrarTodos();
     await tester.pumpWidget(const SizedBox());
     debugDefaultTargetPlatformOverride = null;

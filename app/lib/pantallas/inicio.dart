@@ -366,11 +366,13 @@ class Inicio extends StatelessWidget {
           children: [
             // En el móvil, solo la flecha: con el texto, el nombre del catálogo quedaba partido en cuatro líneas.
             if (formaPantalla(context) == Forma.movil)
-              IconButton.filled(
+              // Del mismo verde claro que lo elegido (pestañas, barra de módulos) y más pequeño: el círculo verde
+              // oscuro desentonaba. El color de la flecha va a mano: con Flutter 3.32 (APK) la fila le daba el
+              // suyo y casi no se veía (A55, APK 15).
+              IconButton.filledTonal(
                 tooltip: tr('Continuar'),
-                // Color puesto a mano: con Flutter 3.32 (APK) la fila de la lista le daba su color oscuro y la
-                // flecha casi no se veía sobre el verde (A55, APK 15).
-                icon: Icono(Icons.arrow_forward, size: 20, color: Theme.of(context).colorScheme.onPrimary),
+                visualDensity: VisualDensity.compact,
+                icon: Icono(Icons.arrow_forward, size: 20, color: Theme.of(context).colorScheme.onSecondaryContainer),
                 onPressed: () => _continuar(ses),
               )
             else
