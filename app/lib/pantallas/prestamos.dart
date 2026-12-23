@@ -22,6 +22,7 @@ import 'tabla.dart';
 import 'emoji.dart';
 import 'menus.dart';
 import '../idioma/idioma.dart';
+import '../util/tactil.dart' show esTactil;
 
 // --- fechas ------------------------------------------------------------------------
 
@@ -1107,10 +1108,19 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
         _barra([
           SegmentedButton<FiltroPrestamos>(
             segments: [
-              ButtonSegment(value: FiltroPrestamos.sinDevolver, label: Text(tr('Sin devolver'))),
-              ButtonSegment(value: FiltroPrestamos.vencidos, label: Text(tr('Vencidos'))),
-              ButtonSegment(value: FiltroPrestamos.todos, label: Text(tr('Todos (historial)'))),
+              // En una sola línea (si no cabe, más pequeño) y sin ✓ en táctil: en el A55 «Sin devolver» se partía
+              // en dos líneas cortadas por arriba y por abajo (APK 14).
+              for (final (valor, texto) in [
+                (FiltroPrestamos.sinDevolver, tr('Sin devolver')),
+                (FiltroPrestamos.vencidos, tr('Vencidos')),
+                (FiltroPrestamos.todos, tr('Todos (historial)')),
+              ])
+                ButtonSegment(
+                  value: valor,
+                  label: FittedBox(fit: BoxFit.scaleDown, child: Text(texto, maxLines: 1, softWrap: false)),
+                ),
             ],
+            showSelectedIcon: !esTactil(context),
             selected: {_filtro},
             onSelectionChanged: (s) => setState(() {
               _filtro = s.first;

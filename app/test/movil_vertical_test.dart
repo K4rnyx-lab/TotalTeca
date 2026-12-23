@@ -55,6 +55,16 @@ void main() {
     if (const bool.fromEnvironment('CAPTURAS')) {
       await expectLater(find.byType(TotalTecaApp), matchesGoldenFile('capturas/movil_prestamos.png'));
     }
+    // Pestaña Préstamos: «Sin devolver» en una sola línea (en el A55 salía en dos, cortada).
+    e.verPrestamos(pestana: 1);
+    await esperar(t);
+    expect(t.takeException(), isNull);
+    final alto = t.getRect(find.text('Vencidos')).height;
+    for (final texto in ['Sin devolver', 'Vencidos', 'Todos (historial)']) {
+      final r = t.getRect(find.text(texto));
+      expect(r.height <= alto * 1.2, isTrue, reason: '«$texto» en más de una línea: $r');
+      expect(r.right <= 411, isTrue, reason: '«$texto» se sale: $r');
+    }
     e.cerrarTodos();
     debugDefaultTargetPlatformOverride = null;
   });
