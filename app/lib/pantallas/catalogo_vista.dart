@@ -61,7 +61,9 @@ class _VistaCatalogoState extends State<VistaCatalogo> {
         final alto = caja.maxHeight;
         final escala = MediaQuery.textScalerOf(context).scale(1);
         // Como mucho la mitad de la columna (pedido por el usuario: que suba, «pero no mucho»): el árbol siempre manda.
-        final maxUnidades = math.max(40.0, math.min(alto * 0.5, alto - 30 - 120 - 40 * escala));
+        // En Android, un tercio (P600, APK 8: subía demasiado).
+        final tope = esTactil(context) ? 1 / 3 : 0.5;
+        final maxUnidades = math.max(40.0, math.min(alto * tope, alto - 30 - 120 - 40 * escala));
         final altoUnidades =
             (_altoUnidades ?? _ajustes.paneles['catalogo_unidades'] ?? (alto * 0.4 - 60 * escala).clamp(40.0, 220.0))
                 .clamp(0.0, maxUnidades);

@@ -606,3 +606,4 @@ para catálogos guardados con esta versión (los antiguos se cuentan como antes)
 entrar en Android (el teclado salía solo); tocar fuera de un campo de texto lo deja (Actions con
 EditableTextTapOutsideIntent en main.dart, solo Android); columna de módulos con zona más alta (padding vertical 6: 64 → 76 px por módulo).
 TMDb: la clave va dentro en las compilaciones de GitHub (Windows y la APK oficial); solo las APK de prueba hechas aquí la piden.
+P600 con la APK 8: el separador de unidades sube bien; para la APK 9 en Android como mucho un tercio de la columna (Windows sigue con la mitad).
