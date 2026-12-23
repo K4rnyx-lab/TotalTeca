@@ -143,6 +143,47 @@ void main() {
     expect(rapidas().difference(antes), isEmpty);
   });
 
+  testWidgets('una lectura que no termina no deja en la sesión rápida el grupo creado para ella', (tester) async {
+    // P605, APK 15: al cancelar la lectura de un pendrive quedaba «Pendrives y tarjetas» vacío.
+    final e = EstadoApp(Ajustes.enMemoria());
+    late BuildContext ctx;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (c) {
+              ctx = c;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    // Muchas carpetas, para que dé tiempo a cancelar la lectura mientras se hace.
+    final mucho = Directory(p.join(trabajo.path, 'Pendrive'))..createSync();
+    for (var i = 0; i < 400; i++) {
+      final d = Directory(p.join(mucho.path, 'c$i'))..createSync();
+      for (var j = 0; j < 10; j++) {
+        File(p.join(d.path, 'f$j.txt')).writeAsStringSync('x');
+      }
+    }
+    await tester.runAsync(() async {
+      var acabada = false;
+      final lectura = leerRutasEnRapida(ctx, e, [mucho.path]).whenComplete(() => acabada = true);
+      while (!acabada) {
+        Catalogo.cancelarLectura();
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      await lectura;
+    });
+    await tester.pump();
+    expect(find.text('Lectura cancelada. El catálogo no ha cambiado.'), findsOneWidget);
+    final c = e.sesionRapida!.catalogo!;
+    expect(c.grupos(), isEmpty);
+    expect(c.unidades(), isEmpty);
+    e.cerrarTodos();
+  });
+
   test('al arrancar se borran las sesiones rápidas que quedaron atrás', () {
     final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
     final vieja = File(p.join(dir.path, '${Catalogo.prefijoRapida}123$extTrabajo'))..writeAsStringSync('x');

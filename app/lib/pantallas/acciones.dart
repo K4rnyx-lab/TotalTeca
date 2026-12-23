@@ -1073,13 +1073,22 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
           lectura: true,
         );
       } else {
+        final creado = dest?.creaGrupo ?? false;
         final grupo = dest?.grupoFinal() ?? e.grupo;
-        for (final l in lecturas) {
-          nueva = await estado.enTarea(
-            tr('Leyendo {ruta}…', {'ruta': rutaLegible(l.ruta)}),
-            () => c.anadirUnidad(l.ruta, nombre: l.nombre, grupo: grupo, solo: l.solo),
-            lectura: true,
-          );
+        var leidas = 0;
+        try {
+          for (final l in lecturas) {
+            nueva = await estado.enTarea(
+              tr('Leyendo {ruta}…', {'ruta': rutaLegible(l.ruta)}),
+              () => c.anadirUnidad(l.ruta, nombre: l.nombre, grupo: grupo, solo: l.solo),
+              lectura: true,
+            );
+            leidas++;
+          }
+        } catch (_) {
+          // Cancelada o fallida antes de leer nada: el grupo nuevo no se queda vacío.
+          if (creado && leidas == 0 && grupo != null) await quitarGrupoVacio(c, grupo);
+          rethrow;
         }
       }
     });
@@ -1173,6 +1182,15 @@ bool esDiscoVideo(String ruta) {
     ).listSync(followLinks: false).any((x) => x is Directory && video.contains(p.basename(x.path).toUpperCase()));
   } catch (_) {
     return false; // sin disco o sin permiso: no se sabe
+  }
+}
+
+/// Quita un grupo recién creado para una lectura que no ha llegado a terminar (sigue vacío).
+Future<void> quitarGrupoVacio(Catalogo c, int grupo) async {
+  try {
+    await c.eliminarGrupo(grupo, conUnidades: false);
+  } catch (_) {
+    // Si no se puede quitar, solo queda un grupo vacío.
   }
 }
 

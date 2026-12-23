@@ -321,12 +321,20 @@ Future<void> _leerEnRapida(BuildContext context, EstadoApp estado, _LecturaRapid
       if (!context.mounted) return;
       final ok = await intentar(context, () async {
         await c.agrupar(tr('Leer «{nombre}»', {'nombre': nombre}), () async {
-          final g = grupoConNombre(c, null, nombreGrupo) ?? c.crearGrupo(nombreGrupo);
-          final id = await estado.enTarea(
-            tr('Leyendo {ruta}…', {'ruta': ruta}),
-            () => c.anadirUnidad(ruta, nombre: nombreLibreUnidad(c, g, nombre), grupo: g),
-            lectura: true,
-          );
+          final previo = grupoConNombre(c, null, nombreGrupo);
+          final g = previo ?? c.crearGrupo(nombreGrupo);
+          final int id;
+          try {
+            id = await estado.enTarea(
+              tr('Leyendo {ruta}…', {'ruta': ruta}),
+              () => c.anadirUnidad(ruta, nombre: nombreLibreUnidad(c, g, nombre), grupo: g),
+              lectura: true,
+            );
+          } catch (_) {
+            // Cancelada o fallida: el grupo creado para ella no se queda vacío (P605, APK 15).
+            if (previo == null) await quitarGrupoVacio(c, g);
+            rethrow;
+          }
           if (mb != null) {
             try {
               aplicarDiscoMB(c, id, mb);
