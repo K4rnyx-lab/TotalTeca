@@ -49,6 +49,18 @@ Future<bool> hayPermisoUnidades() async => await _canal.invokeMethod<bool>('perm
 Future<bool> pedirPermisoUnidades() async => await _canal.invokeMethod<bool>('pedirPermiso') ?? false;
 
 /// Abre los ajustes de almacenamiento de Android (una app no puede expulsar una unidad: se hace allí).
+/// Si el aparato tiene la barra de navegación en la pantalla (▢ ○ ‹). Sin ella (botones físicos, como la P605)
+/// el menú no ofrece «Solo la barra de navegación a la vista». Lo pone [leerBarraNavegacion] al arrancar.
+bool hayBarraNavegacion = true;
+
+Future<void> leerBarraNavegacion() async {
+  try {
+    hayBarraNavegacion = await _canal.invokeMethod<bool>('barraNavegacion') ?? true;
+  } catch (_) {
+    hayBarraNavegacion = true;
+  }
+}
+
 /// Si este aparato puede volver a TotalTeca al conectar una unidad (Android 9 o anterior). Lo pone
 /// [volverAlConectarAndroid] al arrancar; el menú solo enseña la opción si es true.
 bool puedeVolverAlConectar = false;

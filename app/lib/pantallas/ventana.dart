@@ -15,7 +15,7 @@ import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import '../util/musicbrainz.dart' show esperaMB;
 import '../util/antiguedad.dart';
-import '../util/unidades_android.dart' show puedeVolverAlConectar, volverAlConectarAndroid;
+import '../util/unidades_android.dart' show hayBarraNavegacion, puedeVolverAlConectar, volverAlConectarAndroid;
 import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import '../util/conectadas.dart';
@@ -1287,12 +1287,20 @@ List<PopupMenuEntry<Object>> opcionesDelTema(EstadoApp estado) => [
   ),
   if (Platform.isAndroid) ...[
     PopupMenuItem(enabled: false, height: 28, child: Text(tr('Barras del sistema:'))),
+    // Con botones físicos (P605) no hay barra de navegación en la pantalla: solo dos opciones (pedido por el usuario).
     for (final (n, t) in [
       (0, tr('Pantalla completa (desliza desde el borde para ver las barras)')),
-      (1, tr('Solo la barra de navegación a la vista')),
-      (2, tr('Barra de estado y de navegación a la vista')),
+      if (hayBarraNavegacion) ...[
+        (1, tr('Solo la barra de navegación a la vista')),
+        (2, tr('Barra de estado y de navegación a la vista')),
+      ] else
+        (2, tr('Barra de estado a la vista')),
     ])
-      CheckedPopupMenuItem(value: 'barras:$n', checked: estado.ajustes.barrasSistema == n, child: Text(t)),
+      CheckedPopupMenuItem(
+        value: 'barras:$n',
+        checked: hayBarraNavegacion || n == 2 ? estado.ajustes.barrasSistema == n : estado.ajustes.barrasSistema != 2,
+        child: Text(t),
+      ),
   ],
   const PopupMenuDivider(height: 7),
   CheckedPopupMenuItem(

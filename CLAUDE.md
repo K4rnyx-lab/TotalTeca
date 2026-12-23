@@ -642,3 +642,7 @@ moveTaskToFront (permiso REORDER_TASKS). Desde Android 10 una app no puede poner
 APK de prueba 11 compilada y mandada (23/12/2026, 26,6 MB).
 A55 con la APK 11 (23/12/2026): puntos 5 (aviso en vertical) y 6 (expulsar por la persiana) bien. En la persiana, la
 notificación sale plegada: el mensaje dice ahora «Toca la flecha ˅ de la notificación… y luego «Expulsar»» (para la APK 12).
+P605 con la APK 11 (23/12/2026): puntos 1 y 2 bien (con la opción marcada el explorador ni se llega a ver; desmarcada,
+«Mis Archivos» se queda delante). Barras del sistema (pedido por el usuario, para la APK 12): en aparatos sin barra de
+navegación en pantalla (botones físicos: P600/P605) el menú ofrece solo «Pantalla completa» y «Barra de estado a la vista»
+(`hayBarraNavegacion`, canal «barraNavegacion»: sin barra si hay teclas físicas BACK y HOME; si no, config_showNavigationBar).

@@ -16,6 +16,8 @@ import android.os.Looper
 import android.os.StatFs
 import android.os.storage.StorageManager
 import android.provider.Settings
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -45,9 +47,20 @@ class Unidades(private val actividad: Activity) {
             "pedirPermiso" -> pedir(resultado)
             "ajustes" -> resultado.success(abrirAjustes())
             "expulsar" -> resultado.success(expulsar())
+            "barraNavegacion" -> resultado.success(hayBarraNavegacion())
             "volverAlConectar" -> resultado.success(volverAlConectar(llamada.argument<Boolean>("activo") == true))
             else -> resultado.notImplemented()
         }
+    }
+
+    /// Si el aparato dibuja la barra de navegación en la pantalla (▢ ○ ‹). Las tabletas con botones físicos debajo
+    /// de la pantalla (Galaxy Note 10.1 2014) no la tienen: ninguna app puede mostrarla.
+    private fun hayBarraNavegacion(): Boolean {
+        if (KeyCharacterMap.deviceHasKey(KeyEvent.KEYCODE_BACK) && KeyCharacterMap.deviceHasKey(KeyEvent.KEYCODE_HOME)) {
+            return false
+        }
+        val id = actividad.resources.getIdentifier("config_showNavigationBar", "bool", "android")
+        return if (id > 0) actividad.resources.getBoolean(id) else true
     }
 
     /// Si TotalTeca está a la vista (lo dice MainActivity en onResume/onPause).

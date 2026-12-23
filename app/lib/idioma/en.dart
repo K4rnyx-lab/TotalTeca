@@ -948,6 +948,7 @@ const textosIngles = <String, String>{
   'Se guardó en el aparato, pero no se pudo escribir en su sitio original ({motivo}). Prueba «Guardar como…» y elige otro sitio.':
       'It was saved on the device, but could not be written to its original location ({motivo}). Try “Save as…” and choose another place.',
   'Solo la barra de navegación a la vista': 'Show only the navigation bar',
+  'Barra de estado a la vista': 'Status bar visible',
   'Barra de estado y de navegación a la vista': 'Show status and navigation bars',
   'Más': 'More',
   'Ayuda': 'Help',
