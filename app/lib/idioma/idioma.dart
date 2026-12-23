@@ -34,11 +34,29 @@ set idiomaActual(Idioma i) => _actual = i;
 /// Un texto ya traducido (p. ej. el nombre de un paso de deshacer, que se guarda en el idioma de cuando se hizo)
 /// puesto en el idioma actual, si es uno de la tabla sin datos; si no, tal cual.
 String enIdiomaActual(String texto) {
+  if (texto.isEmpty) return texto;
+  // Con datos («Cambiar el nombre a «UNIDAD2P»»): [tr] apuntó con qué plantilla y datos se hizo, y se rehace en el
+  // idioma actual (A55, APK 15: «Redone: "Cambiar el nombre a «UNIDAD2P»"»).
+  if (_hechos[texto] case (final es, final datos)) return tr(es, datos);
   if (_actual == Idioma.en) return textosIngles[texto] ?? texto;
   for (final e in textosIngles.entries) {
     if (e.value == texto) return e.key;
   }
   return texto;
+}
+
+/// Textos con datos hechos por [tr] → (plantilla en castellano, datos), para [enIdiomaActual]. Con tope: al pasar de
+/// [_topeHechos] se olvida la mitad más antigua (los pasos de deshacer son de lo último que se ha hecho).
+final _hechos = <String, (String, Map<String, Object?>)>{};
+const _topeHechos = 20000;
+
+void _apuntar(String hecho, String es, Map<String, Object?> datos) {
+  _hechos.remove(hecho);
+  _hechos[hecho] = (es, datos);
+  if (_hechos.length > _topeHechos) {
+    final viejos = _hechos.keys.take(_topeHechos ~/ 2).toList();
+    viejos.forEach(_hechos.remove);
+  }
 }
 
 bool get enIngles => _actual == Idioma.en;
@@ -59,10 +77,12 @@ String tr(String es, [Map<String, Object?> datos = const {}]) {
     }
   }
   if (datos.isEmpty) return t;
-  return t.replaceAllMapped(_hueco, (m) {
+  final hecho = t.replaceAllMapped(_hueco, (m) {
     final k = m.group(1)!;
     return datos.containsKey(k) ? '${datos[k]}' : m.group(0)!;
   });
+  _apuntar(hecho, es, datos);
+  return hecho;
 }
 
 final _hueco = RegExp(r'\{(\w+)\}');

@@ -52,9 +52,20 @@ void main() {
     idiomaActual = Idioma.en;
     expect(enIdiomaActual('Prestar una unidad'), 'Lend a drive');
     expect(enIdiomaActual('Lend a drive'), 'Lend a drive');
-    expect(enIdiomaActual('Añadir «Tarjeta»'), 'Añadir «Tarjeta»');
+    expect(enIdiomaActual('Texto que no está en la tabla'), 'Texto que no está en la tabla');
     idiomaActual = Idioma.es;
     expect(enIdiomaActual('Lend a drive'), 'Prestar una unidad');
     expect(enIdiomaActual('Prestar una unidad'), 'Prestar una unidad');
+    // Con datos: la plantilla del otro idioma (A55, APK 15).
+    idiomaActual = Idioma.en;
+    // El paso se hizo con el programa en castellano.
+    idiomaActual = Idioma.es;
+    final es = tr('Cambiar el nombre a «{nombre}»', {'nombre': 'UNIDAD2P'});
+    idiomaActual = Idioma.en;
+    final en = enIdiomaActual(es);
+    expect(en, tr('Cambiar el nombre a «{nombre}»', {'nombre': 'UNIDAD2P'}));
+    expect(en, isNot(contains('Cambiar')));
+    idiomaActual = Idioma.es;
+    expect(enIdiomaActual(en), 'Cambiar el nombre a «UNIDAD2P»');
   });
 }
