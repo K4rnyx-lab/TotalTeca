@@ -15,6 +15,7 @@ import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import '../util/musicbrainz.dart' show esperaMB;
 import '../util/antiguedad.dart';
+import '../util/unidades_android.dart' show puedeVolverAlConectar, volverAlConectarAndroid;
 import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import '../util/conectadas.dart';
@@ -1226,6 +1227,12 @@ void alElegirOpcion(BuildContext context, EstadoApp estado, Object v) {
     estado.ajustes.guardar();
     estado.avisar();
   }
+  if (v == 'volver') {
+    estado.ajustes.volverAlConectar = !estado.ajustes.volverAlConectar;
+    estado.ajustes.guardar();
+    unawaited(volverAlConectarAndroid(estado.ajustes.volverAlConectar));
+    estado.avisar();
+  }
   if (v == 'originales') {
     estado.ajustes.avisoOriginales = !estado.ajustes.avisoOriginales;
     estado.ajustes.guardar();
@@ -1293,6 +1300,12 @@ List<PopupMenuEntry<Object>> opcionesDelTema(EstadoApp estado) => [
     checked: estado.ajustes.avisarUnidades,
     child: Text(tr('Avisar al conectar una unidad')),
   ),
+  if (Platform.isAndroid && puedeVolverAlConectar)
+    CheckedPopupMenuItem(
+      value: 'volver',
+      checked: estado.ajustes.volverAlConectar,
+      child: Text(tr('Volver a TotalTeca al conectar una unidad')),
+    ),
   PopupMenuItem(enabled: false, height: 28, child: Text(tr('Al abrir otro catálogo:'))),
   for (final (v, t) in [
     ('preguntar', tr('Preguntar')),

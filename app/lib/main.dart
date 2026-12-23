@@ -17,6 +17,7 @@ import 'nucleo/ffi.dart' show ErrorNucleo;
 import 'pantallas/emoji.dart';
 import 'util/elegir_archivo.dart';
 import 'util/red.dart';
+import 'util/unidades_android.dart' show volverAlConectarAndroid;
 
 void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,6 +43,7 @@ void main(List<String> args) {
       }
     };
     limpiarCopiasLocales(ajustes);
+    unawaited(volverAlConectarAndroid(ajustes.volverAlConectar));
     // Certificados raíz propios para MusicBrainz, TMDb y las carátulas (Android 5 no trae los recientes).
     unawaited(prepararRed());
   }

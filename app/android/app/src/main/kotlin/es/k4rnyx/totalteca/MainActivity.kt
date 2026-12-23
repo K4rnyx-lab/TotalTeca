@@ -59,6 +59,16 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        unidades.aLaVista = true
+    }
+
+    override fun onPause() {
+        super.onPause()
+        unidades.aLaVista = false
+    }
+
     private fun lanzar(resultado: MethodChannel.Result, codigo: Int, intento: Intent) {
         pendiente?.success(null)
         pendiente = resultado

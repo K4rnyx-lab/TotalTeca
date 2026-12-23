@@ -2,12 +2,17 @@ package es.k4rnyx.totalteca
 
 import android.Manifest
 import android.app.Activity
+import android.app.ActivityManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.os.StatFs
 import android.os.storage.StorageManager
 import android.provider.Settings
@@ -24,6 +29,9 @@ import java.io.File
  *   extraíble y si es la memoria del aparato.
  * - «permiso» / «pedirPermiso»: si se pueden leer; pedirlo (ventana del sistema o, en Android 11+, sus ajustes).
  * - «ajustes»: abre los ajustes de almacenamiento (una app no puede expulsar una unidad: se hace allí).
+ * - «volverAlConectar»: hasta Android 9, al montarse una unidad con TotalTeca abierta, vuelve al frente (las
+ *   tabletas Samsung con Android 5 abren su explorador de archivos solas y tapaban TotalTeca). Desde Android 10 una
+ *   app no puede ponerse delante sola: devuelve false y no hace nada.
  */
 class Unidades(private val actividad: Activity) {
     private val codigoPermiso = 4721
@@ -37,7 +45,45 @@ class Unidades(private val actividad: Activity) {
             "pedirPermiso" -> pedir(resultado)
             "ajustes" -> resultado.success(abrirAjustes())
             "expulsar" -> resultado.success(expulsar())
+            "volverAlConectar" -> resultado.success(volverAlConectar(llamada.argument<Boolean>("activo") == true))
             else -> resultado.notImplemented()
+        }
+    }
+
+    /// Si TotalTeca está a la vista (lo dice MainActivity en onResume/onPause).
+    var aLaVista = true
+    private var receptor: BroadcastReceiver? = null
+    private val principal = Handler(Looper.getMainLooper())
+
+    private fun volverAlConectar(activo: Boolean): Boolean {
+        if (Build.VERSION.SDK_INT >= 29) return false
+        receptor?.let {
+            try {
+                actividad.unregisterReceiver(it)
+            } catch (_: Exception) {
+            }
+        }
+        receptor = null
+        if (!activo) return true
+        val r = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, i: Intent?) {
+                // El explorador del sistema se abre un momento después de montar la unidad: se mira varias veces.
+                for (espera in longArrayOf(1200, 2500, 4000, 6000)) {
+                    principal.postDelayed({ alFrente() }, espera)
+                }
+            }
+        }
+        actividad.registerReceiver(r, IntentFilter(Intent.ACTION_MEDIA_MOUNTED).apply { addDataScheme("file") })
+        receptor = r
+        return true
+    }
+
+    private fun alFrente() {
+        if (aLaVista || actividad.isFinishing) return
+        try {
+            val am = actividad.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            am.moveTaskToFront(actividad.taskId, 0)
+        } catch (_: Exception) {
         }
     }
 

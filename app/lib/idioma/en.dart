@@ -951,6 +951,7 @@ const textosIngles = <String, String>{
   'Barra de estado y de navegación a la vista': 'Show status and navigation bars',
   'Más': 'More',
   'Ayuda': 'Help',
+  'Volver a TotalTeca al conectar una unidad': 'Return to TotalTeca when a drive is connected',
   'Avisar al conectar una unidad': 'Notify when a drive is connected',
   'Al abrir otro catálogo:': 'When opening another catalog:',
   'Preguntar': 'Ask',

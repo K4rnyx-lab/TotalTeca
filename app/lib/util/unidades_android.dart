@@ -49,6 +49,20 @@ Future<bool> hayPermisoUnidades() async => await _canal.invokeMethod<bool>('perm
 Future<bool> pedirPermisoUnidades() async => await _canal.invokeMethod<bool>('pedirPermiso') ?? false;
 
 /// Abre los ajustes de almacenamiento de Android (una app no puede expulsar una unidad: se hace allí).
+/// Si este aparato puede volver a TotalTeca al conectar una unidad (Android 9 o anterior). Lo pone
+/// [volverAlConectarAndroid] al arrancar; el menú solo enseña la opción si es true.
+bool puedeVolverAlConectar = false;
+
+/// Activa o quita la vuelta a TotalTeca al montarse una unidad (las tabletas Samsung con Android 5 abren su
+/// explorador de archivos encima). Desde Android 10 no se puede y no hace nada.
+Future<void> volverAlConectarAndroid(bool activo) async {
+  try {
+    puedeVolverAlConectar = await _canal.invokeMethod<bool>('volverAlConectar', {'activo': activo}) ?? false;
+  } catch (_) {
+    puedeVolverAlConectar = false;
+  }
+}
+
 /// Lleva a donde se puede expulsar: «ajustes» (Almacenamiento), «notificaciones» (la persiana) o «nada».
 Future<String> abrirDondeExpulsar() async => await _canal.invokeMethod<String>('expulsar') ?? 'nada';
 

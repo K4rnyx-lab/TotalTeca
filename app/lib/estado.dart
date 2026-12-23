@@ -131,6 +131,10 @@ class Ajustes {
   /// Decidido por el usuario: pantalla completa por defecto (20/12/2026) y las tres opciones (21/12/2026).
   int barrasSistema = 0;
 
+  /// Android 9 o anterior: al conectar una unidad, TotalTeca vuelve al frente (las tabletas Samsung abren su
+  /// explorador de archivos encima). Pedido por el usuario el 23/12/2026; activado por defecto.
+  bool volverAlConectar = true;
+
   /// «Guardar carátula…»: tamaño ('500', '1200' o '' = original) y formato ('jpg' o 'png') de la última vez.
   String caratulaTamano = '1200', caratulaFormato = 'jpg';
 
@@ -264,6 +268,7 @@ class Ajustes {
       a.barrasSistema =
           (j['barras_sistema'] as num?)?.toInt().clamp(0, 2) ??
           ((j['pantalla_completa'] as bool? ?? true) ? 0 : 2); // ajuste de antes de las tres opciones
+      a.volverAlConectar = j['volver_al_conectar'] as bool? ?? true;
       a.caratulaTamano = j['caratula_tamano'] as String? ?? '1200';
       a.caratulaFormato = j['caratula_formato'] as String? ?? 'jpg';
       final ap = (j['apartados_estadisticas'] as num?)?.toInt() ?? 0x7f;
@@ -411,6 +416,7 @@ class Ajustes {
           'tutorial_visto': tutorialVisto,
           'casillas_raton': casillasRaton,
           'barras_sistema': barrasSistema,
+          'volver_al_conectar': volverAlConectar,
           'caratula_tamano': caratulaTamano,
           'caratula_formato': caratulaFormato,
           'apartados_estadisticas': apartadosEstadisticas,

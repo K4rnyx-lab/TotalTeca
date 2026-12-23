@@ -2,6 +2,8 @@
     <!-- Internet: MusicBrainz, TMDb y carátulas (la plantilla de Flutter solo lo ponía en debug/profile). -->
     <!-- Abrir la persiana de notificaciones para expulsar una unidad USB (Android 11 y posteriores). -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- Volver a TotalTeca al conectar una unidad (hasta Android 9: el explorador del sistema se abría encima). -->
+    <uses-permission android:name="android.permission.REORDER_TASKS" />
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Leer pendrives (OTG), tarjetas microSD y discos USB con rutas normales, para catalogarlos: hasta Android 10,
          el permiso de leer el almacenamiento; desde Android 11, «Acceso a todos los archivos» (la APK no va en

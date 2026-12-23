@@ -632,3 +632,11 @@ Almacenamiento; desde Android 11 abre la persiana de notificaciones (permiso EXP
 APK 10: el punto 1 (rectángulos de los módulos) va bien. En el punto 2, mantener pulsado el asa abría el menú de la fila:
 ahora es LongPressDraggable (¼ s, asa de 32 px, sin globo). Punto 3: en los títulos del árbol salía el globo «otro clic…»;
 ahora mantener pulsado abre el menú de columnas (Tooltip manual en táctil; prueba en test/columnas_arbol_test.dart).
+Pruebas de la APK 10 cerradas (23/12/2026): P605, puntos 1 y 4 bien (expulsar abre Almacenamiento); A55, el menú de la
+unidad sale sin «Abrir en el Explorador». Al conectar una unidad, las tabletas Samsung con Android 5 abren solas su
+explorador encima de TotalTeca; el A55 pregunta si se abre CX Explorador. Hecho para la APK 11 (pedido por el usuario):
+opción «Volver a TotalTeca al conectar una unidad» (ajuste `volver_al_conectar`, activada por defecto; en el menú de la
+paleta solo si `puedeVolverAlConectar`, es decir, hasta Android 9). Canal «volverAlConectar» de Unidades.kt: un receptor
+de ACTION_MEDIA_MOUNTED mira a los 1,2, 2,5, 4 y 6 s y, si TotalTeca no está a la vista, la pone delante con
+moveTaskToFront (permiso REORDER_TASKS). Desde Android 10 una app no puede ponerse delante sola.
+APK de prueba 11 compilada y mandada (23/12/2026, 26,6 MB).
