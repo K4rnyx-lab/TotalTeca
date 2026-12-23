@@ -928,6 +928,8 @@ const textosIngles = <String, String>{
   'Tema oscuro': 'Dark theme',
   'Iconos de colores': 'Color icons',
   'Iconos clásicos (de un solo color)': 'Classic icons (single color)',
+  'Casillas al pasar el ratón por la lista (con un ratón conectado)':
+      'Checkboxes when hovering over the list (with a mouse connected)',
   'Casillas al pasar el ratón por la lista': 'Checkboxes when hovering over the list',
   'Pantalla completa (desliza desde el borde para ver las barras)':
       'Full screen (swipe from the edge to show the bars)',

@@ -7,6 +7,7 @@ import 'dart:ui' show AppExitResponse;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
+import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
@@ -1270,7 +1271,17 @@ List<PopupMenuEntry<Object>> opcionesDelTema(BuildContext context, EstadoApp est
     const PopupMenuDivider(height: 7),
     opcion('iconos:color', () => estado.ajustes.iconosColores, Text(tr('Iconos de colores'))),
     opcion('iconos:clasicos', () => !estado.ajustes.iconosColores, Text(tr('Iconos clásicos (de un solo color)'))),
-    opcion('casillas', () => estado.ajustes.casillasRaton, Text(tr('Casillas al pasar el ratón por la lista'))),
+    // En Android solo sirve con un ratón conectado (Bluetooth u OTG): sin él, en gris (decidido por el usuario el
+    // 23/12/2026).
+    if (Platform.isAndroid)
+      opcion(
+        'casillas',
+        () => estado.ajustes.casillasRaton,
+        Text(tr('Casillas al pasar el ratón por la lista (con un ratón conectado)')),
+        activa: () => RendererBinding.instance.mouseTracker.mouseIsConnected,
+      )
+    else
+      opcion('casillas', () => estado.ajustes.casillasRaton, Text(tr('Casillas al pasar el ratón por la lista'))),
     if (Platform.isAndroid) ...[
       PopupMenuItem(enabled: false, height: 28, child: Text(tr('Barras del sistema:'))),
       // Con botones físicos (P605) no hay barra de navegación en la pantalla: solo dos opciones (pedido por el usuario).

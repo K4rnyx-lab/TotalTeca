@@ -655,3 +655,10 @@ Pruebas de la APK 12 cerradas (23/12/2026): A55 (tres opciones de barras, mensaj
 candado abierto, también al centro de un grupo con su pregunta; menú con el candado cerrado; dos opciones de barras).
 Pedido por el usuario: el menú «Tema y avisos» no se cierra al marcar una opción (`OpcionMenu` en casilla_menu.dart, que
 se redibuja con EstadoApp; prueba test/menu_tema_test.dart). APK de prueba 13 compilada y mandada (23/12/2026).
+APK 13 en el A55 bien (23/12/2026: el menú del tema sigue abierto, marcas al momento, cierre tocando fuera o con Atrás).
+Decidido por el usuario: en Android, «Casillas al pasar el ratón por la lista (con un ratón conectado)» sale en gris salvo
+con un ratón conectado (`RendererBinding.instance.mouseTracker.mouseIsConnected`); en Windows, igual que antes.
+Lista de lo que falta en Android dada al usuario (23/12/2026): A arreglos pequeños (botones de formato de Informes, rutas
+«Almacenamiento USB › Carpeta»), B pruebas pendientes (OneDrive/Dropbox, importar .cba, microSD y disco USB/NTFS, copias de
+seguridad, exportar/importar préstamos, inglés, tutorial en instalación limpia), C revisión «nada fuera de pantalla» en
+móvil y tableta, D ayuda y manual para Android, E publicar la 2.0 (clave de firma propia, APK oficial en Releases).
