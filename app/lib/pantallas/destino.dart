@@ -19,6 +19,7 @@ import '../util/formato.dart';
 import 'acciones.dart';
 import 'emoji.dart';
 import '../idioma/idioma.dart';
+import '../util/tactil.dart' show esTactil;
 
 const _otro = '\u0000otro';
 const _nuevo = '\u0000nuevo';
@@ -316,31 +317,37 @@ class _SelectorDestinoState extends State<SelectorDestino> {
               ),
             if (d.creaGrupo) ...[
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _nombreGrupo,
-                      autofocus: !d.grupoSugerido,
-                      decoration: InputDecoration(labelText: tr('Nombre del grupo nuevo')),
-                      onChanged: (v) => d.nombreGrupoNuevo = v,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: DropdownButtonFormField<int?>(
-                      initialValue: d.padreGrupoNuevo,
-                      isExpanded: true,
-                      decoration: InputDecoration(labelText: tr('Dentro de')),
-                      items: [
-                        DropdownMenuItem(value: null, child: Text(tr('Primer nivel'))),
-                        for (final (g, nivel) in grupos)
-                          DropdownMenuItem(value: g.id, child: Text('${'    ' * nivel}${g.nombre}')),
-                      ],
-                      onChanged: (v) => d.padreGrupoNuevo = v,
-                    ),
-                  ),
-                ],
+              // En el móvil en vertical, uno debajo del otro: lado a lado se cortaba «Nombre del grupo nu…» (A55).
+              LayoutBuilder(
+                builder: (context, lim) {
+                  final nombre = TextField(
+                    controller: _nombreGrupo,
+                    autofocus: !d.grupoSugerido && !esTactil(context),
+                    decoration: InputDecoration(labelText: tr('Nombre del grupo nuevo')),
+                    onChanged: (v) => d.nombreGrupoNuevo = v,
+                  );
+                  final dentro = DropdownButtonFormField<int?>(
+                    initialValue: d.padreGrupoNuevo,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: tr('Dentro de')),
+                    items: [
+                      DropdownMenuItem(value: null, child: Text(tr('Primer nivel'))),
+                      for (final (g, nivel) in grupos)
+                        DropdownMenuItem(value: g.id, child: Text('${'    ' * nivel}${g.nombre}')),
+                    ],
+                    onChanged: (v) => d.padreGrupoNuevo = v,
+                  );
+                  if (lim.maxWidth < 420) {
+                    return Column(children: [nombre, const SizedBox(height: 8), dentro]);
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: nombre),
+                      const SizedBox(width: 12),
+                      Expanded(child: dentro),
+                    ],
+                  );
+                },
               ),
             ],
           ],

@@ -1610,6 +1610,7 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
               decoration: InputDecoration(
                 labelText: tr('Archivos de audio y vídeo'),
                 helperText: tr('Solo se lee el principio de cada archivo; las carátulas, nunca.'),
+                helperMaxLines: 3,
               ),
               items: [
                 DropdownMenuItem(value: 0, child: Text(tr('No leer nada (lo más rápido)'))),
