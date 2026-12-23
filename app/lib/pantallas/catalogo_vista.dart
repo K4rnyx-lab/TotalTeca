@@ -247,7 +247,14 @@ class _BarraArbol extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: estado.ajustes.arrastrar
+            tooltip: esTactil(context)
+                ? (estado.ajustes.arrastrar
+                      ? tr(
+                          'Desbloqueado: arrastra por el asa ⠿ al borde de otra fila para cambiar el orden, o '
+                          'encima de un grupo o catálogo para mover o copiar. Toca para fijar.',
+                        )
+                      : tr('Fijado: toca para poder arrastrar (ordenar, o mover o copiar a otro grupo o catálogo).'))
+                : estado.ajustes.arrastrar
                 ? tr(
                     'Desbloqueado: arrastra por el asa ⠿ para cambiar el orden; con Mayús, para mover o copiar '
                     'a otro sitio. Pulsa para fijar.',
@@ -1148,6 +1155,19 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
 
   /// Zona de la fila según la altura del ratón: al ordenar, mitad de arriba o de abajo; al mover (Mayús),
   /// el centro de la fila es «dentro».
+  /// Con el dedo no hay Mayús: el borde de otra fila del mismo nivel coloca (como sin Mayús) y el centro de
+  /// un grupo mueve o copia ahí (como con Mayús), siempre con la confirmación al soltar (pedido por el
+  /// usuario tras la APK 9).
+  Zona? _zonaSoltar(Arrastre o, _FilaArbol f, double y, bool mover) {
+    if (!_tactil) return zonaPermitida(o, f.sesion, f.nodo, f.enGrupo, _zonaDe(y, mover), mover: mover);
+    final z = _zonaDe(y, true);
+    if (z != Zona.dentro) {
+      final colocar = zonaPermitida(o, f.sesion, f.nodo, f.enGrupo, z, mover: false);
+      if (colocar != null) return colocar;
+    }
+    return zonaPermitida(o, f.sesion, f.nodo, f.enGrupo, z);
+  }
+
   Zona _zonaDe(double y, bool mover) => !mover
       ? (y < _alto / 2 ? Zona.antes : Zona.despues)
       : (y < _alto * 0.3 ? Zona.antes : (y > _alto * 0.7 ? Zona.despues : Zona.dentro));
@@ -1192,6 +1212,8 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
               Text(
                 f.nodo is NodoRaiz
                     ? tr('Suéltalo encima o debajo de otro catálogo')
+                    : _tactil
+                    ? tr('Borde de otra fila: colocarlo · Encima de un grupo: moverlo ahí')
                     : tr('Borde de otra fila: colocarlo · Mayús: mover a otro sitio'),
                 style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
               ),
@@ -1202,11 +1224,17 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       child: MouseRegion(
         cursor: SystemMouseCursors.grab,
         child: Tooltip(
-          message: tr(
-            'Arrastra «{texto}» al borde de otra fila del mismo nivel para colocarlo ahí.\n'
-            'Con Mayús pulsada al soltar, se mueve a otro grupo o se copia a otro catálogo.',
-            {'texto': f.texto},
-          ),
+          message: _tactil
+              ? tr(
+                  'Arrastra «{texto}» al borde de otra fila del mismo nivel para colocarlo ahí, o encima de '
+                  'un grupo o catálogo para moverlo o copiarlo ahí.',
+                  {'texto': f.texto},
+                )
+              : tr(
+                  'Arrastra «{texto}» al borde de otra fila del mismo nivel para colocarlo ahí.\n'
+                  'Con Mayús pulsada al soltar, se mueve a otro grupo o se copia a otro catálogo.',
+                  {'texto': f.texto},
+                ),
           child: SizedBox(width: 16, child: Icono(Icons.drag_indicator, size: 16, color: cs.outline)),
         ),
       ),
@@ -1223,8 +1251,8 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
           if (box == null) return;
           final y = box.globalToLocal(d.offset).dy;
           _ultimaY = y;
-          final mover = HardwareKeyboard.instance.isShiftPressed;
-          final ok = zonaPermitida(d.data, f.sesion, f.nodo, f.enGrupo, _zonaDe(y, mover), mover: mover);
+          final mover = _tactil || HardwareKeyboard.instance.isShiftPressed;
+          final ok = _zonaSoltar(d.data, f, y, mover);
           final nuevo = ok == null ? null : (f.id, ok);
           // Solo al mover (Mayús) se despliega la rama cerrada que se pasa por encima.
           if (!mover) {
@@ -1246,11 +1274,9 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
         },
         onAcceptWithDetails: (d) {
           // Mayús se mira al soltar (pudo pulsarse o soltarse sin mover el ratón).
-          final mover = HardwareKeyboard.instance.isShiftPressed;
+          final mover = _tactil || HardwareKeyboard.instance.isShiftPressed;
           final y = _ultimaY;
-          final z = y == null
-              ? null
-              : zonaPermitida(d.data, f.sesion, f.nodo, f.enGrupo, _zonaDe(y, mover), mover: mover);
+          final z = y == null ? null : _zonaSoltar(d.data, f, y, mover);
           _cancelarDespliegue();
           _sobre = null;
           _ultimaY = null;

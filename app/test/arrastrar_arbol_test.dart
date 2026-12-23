@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'por_icono.dart';
 
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,14 +26,20 @@ void main() {
     }
   }
 
-  Future<void> arrastrar(WidgetTester tester, String desde, String hasta, {bool abajo = false}) async {
+  Future<void> arrastrar(
+    WidgetTester tester,
+    String desde,
+    String hasta, {
+    bool abajo = false,
+    double desplazar = 8,
+  }) async {
     final asa = find.descendant(
       of: find.ancestor(of: find.text(desde), matching: find.byType(Row)).first,
       matching: porIcono(Icons.drag_indicator),
     );
     final g = await tester.startGesture(tester.getCenter(asa));
     await tester.pump(const Duration(milliseconds: 50));
-    final fin = tester.getCenter(find.text(hasta).first) + Offset(0, abajo ? 8 : 0);
+    final fin = tester.getCenter(find.text(hasta).first) + Offset(0, abajo ? desplazar : 0);
     for (var i = 1; i <= 10; i++) {
       await g.moveTo(Offset.lerp(tester.getCenter(asa), fin, i / 10)!);
       await tester.pump(const Duration(milliseconds: 30));
@@ -42,6 +49,8 @@ void main() {
   }
 
   testWidgets('Arrastrar con el asa en el árbol', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -142,5 +151,51 @@ void main() {
     expect(y('Vídeos'), lessThan(y('Fotos')));
     e.cerrarTodos();
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Con el dedo (Android): sin Mayús, encima de un grupo mueve y en el borde ordena', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_arrastrar_tactil_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final datos = Directory(p.join(dir.path, 'datos'))..createSync();
+    File(p.join(datos.path, 'a.txt')).writeAsStringSync('hola');
+    final e = EstadoApp(
+      Ajustes.enMemoria()
+        ..abrirUltimos = false
+        ..arrastrar = true,
+    );
+    await tester.pumpWidget(TotalTecaApp(estado: e));
+    late SesionCatalogo uno;
+    await tester.runAsync(() async {
+      await e.abrir(p.join(dir.path, 'Uno.tteca'));
+      uno = e.sesion;
+      final a = uno.catalogo!.crearGrupo('Fotos');
+      uno.catalogo!.crearGrupo('Vídeos');
+      await uno.catalogo!.anadirUnidad(datos.path, nombre: 'USBDISK', grupo: a);
+    });
+    e.conectadas.parar();
+    e.recargarSesion(uno);
+    e.verCatalogo();
+    for (final u in uno.unidades) {
+      e.desplegarHasta(e.rutaUnidad(u.id));
+    }
+    await tester.pumpAndSettle();
+    // Encima de «Vídeos» (sin Mayús, que con el dedo no hay): pregunta mover o copiar.
+    await arrastrar(tester, 'USBDISK', 'Vídeos');
+    expect(find.text('Mover o copiar unidad'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Mover'));
+    await tester.pumpAndSettle();
+    final videos = uno.grupos.firstWhere((g) => g.nombre == 'Vídeos');
+    expect(uno.unidadesDeGrupo(videos.id).map((u) => u.nombre), ['USBDISK']);
+    // En el borde de abajo de otra fila del mismo nivel: lo coloca detrás, sin preguntar.
+    expect([for (final g in uno.gruposHijos(null)) g.nombre], ['Fotos', 'Vídeos']);
+    // Las filas miden 40 px con el dedo: 15 px por debajo del centro ya es el borde (último 30 %).
+    await arrastrar(tester, 'Fotos', 'Vídeos', abajo: true, desplazar: 15);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect([for (final g in uno.gruposHijos(null)) g.nombre], ['Vídeos', 'Fotos']);
   });
 }

@@ -1964,6 +1964,14 @@ const textosIngles = <String, String>{
   'sin guardar': 'unsaved',
   'Árbol del catálogo': 'Catalog tree',
   'Suéltalo encima o debajo de otro catálogo': 'Drop it above or below another catalog',
+  'Borde de otra fila: colocarlo · Encima de un grupo: moverlo ahí':
+      'Edge of another row: place it · Over a group: move it there',
+  'Arrastra «{texto}» al borde de otra fila del mismo nivel para colocarlo ahí, o encima de un grupo o catálogo para moverlo o copiarlo ahí.':
+      'Drag "{texto}" to the edge of another row at the same level to place it there, or over a group or catalog to move or copy it there.',
+  'Desbloqueado: arrastra por el asa ⠿ al borde de otra fila para cambiar el orden, o encima de un grupo o catálogo para mover o copiar. Toca para fijar.':
+      'Unlocked: drag by the ⠿ handle to the edge of another row to change the order, or over a group or catalog to move or copy. Tap to lock.',
+  'Fijado: toca para poder arrastrar (ordenar, o mover o copiar a otro grupo o catálogo).':
+      'Locked: tap to allow dragging (reorder, or move or copy to another group or catalog).',
   'Borde de otra fila: colocarlo · Mayús: mover a otro sitio': 'Edge of another row: place it · Shift: move elsewhere',
   'Arrastra «{texto}» al borde de otra fila del mismo nivel para colocarlo ahí.\nCon Mayús pulsada al soltar, se mueve a otro grupo o se copia a otro catálogo.':
       'Drag “{texto}” to the edge of another row of the same level to place it there.\nWith Shift held when dropping, it is moved to another group or copied to another catalog.',
