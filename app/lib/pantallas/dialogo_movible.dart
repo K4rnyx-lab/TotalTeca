@@ -3,8 +3,9 @@
 //
 // Con el ratón, arrastrar desde cualquier sitio de la ventana la mueve, salvo donde arrastrar ya hace otra cosa
 // (seleccionar texto, mover una barra o la raya de una columna, una carátula que desplaza…): eso gana porque
-// está más dentro. Además, la franja de arriba (la del título) mueve siempre, también con el dedo, y muestra
-// el cursor de mover; su esquina derecha queda libre por si allí hay un botón (p. ej. «X»).
+// está más dentro. Además, en el escritorio la franja de arriba (la del título) mueve siempre y muestra
+// el cursor de mover; su esquina derecha queda libre por si allí hay un botón (p. ej. «X»). En Android y
+// demás táctiles, el dedo mueve la ventana desde cualquier hueco, como el ratón.
 // La ventana nunca sale de la del programa (regla del usuario: nada fuera de la pantalla).
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -188,6 +189,7 @@ class _DialogoMovibleState extends State<DialogoMovible> {
   Widget build(BuildContext context) {
     WidgetsBinding.instance.addPostFrameCallback(_medir);
     final v = _ventana;
+    final tactil = esTactil(context);
     return Stack(
       key: _clave,
       children: [
@@ -200,7 +202,13 @@ class _DialogoMovibleState extends State<DialogoMovible> {
               behavior: HitTestBehavior.deferToChild,
               gestures: {
                 PanGestureRecognizer: GestureRecognizerFactoryWithHandlers<PanGestureRecognizer>(
-                  () => PanGestureRecognizer(supportedDevices: {PointerDeviceKind.mouse}),
+                  // En táctil también con el dedo (pedido por el usuario, 23/12/2026): las listas y barras de
+                  // dentro siguen ganando sus arrastres, porque piden menos recorrido que este para empezar.
+                  () => PanGestureRecognizer(
+                    supportedDevices: tactil
+                        ? {PointerDeviceKind.mouse, PointerDeviceKind.touch, PointerDeviceKind.stylus}
+                        : {PointerDeviceKind.mouse},
+                  ),
                   (g) => g
                     ..dragStartBehavior = DragStartBehavior.down
                     ..onUpdate = _mover,
@@ -212,7 +220,7 @@ class _DialogoMovibleState extends State<DialogoMovible> {
         ),
         // En táctil, sin franja: tapaba los botones de la cabecera (la flecha y la X de la Ayuda no respondían) y
         // las ventanas a pantalla completa no se mueven.
-        if (v != null && v.width > DialogoMovible.libreDerecha + 40 && !esTactil(context))
+        if (v != null && v.width > DialogoMovible.libreDerecha + 40 && !tactil)
           Positioned(
             left: v.left + _desplazamiento.dx,
             top: v.top + _desplazamiento.dy,

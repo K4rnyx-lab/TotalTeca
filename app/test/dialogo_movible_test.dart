@@ -140,6 +140,74 @@ void main() {
     expect(arriba(), antes);
   });
 
+  testWidgets('en táctil se mueve con el dedo desde un hueco, y la lista de dentro se sigue desplazando', (
+    tester,
+  ) async {
+    // Pedido por el usuario (23/12/2026): en Android, como con el ratón en Windows.
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final lista = ScrollController();
+    var pulsado = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => mostrarDialogo<void>(
+                  context: context,
+                  builder: (d) => AlertDialog(
+                    title: const Text('Ventana'),
+                    content: SizedBox(
+                      width: 400,
+                      height: 260,
+                      child: Column(
+                        children: [
+                          const SizedBox(height: 80, child: Center(child: Text('Hueco'))),
+                          Expanded(
+                            child: ListView(
+                              controller: lista,
+                              children: [for (var i = 0; i < 40; i++) SizedBox(height: 30, child: Text('Fila $i'))],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    actions: [TextButton(onPressed: () => pulsado++, child: const Text('Aceptar'))],
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    Offset arriba() => tester.getTopLeft(find.text('Ventana'));
+
+    var antes = arriba();
+    await tester.drag(find.text('Hueco'), const Offset(150, 60), kind: PointerDeviceKind.touch);
+    await tester.pumpAndSettle();
+    expect((arriba() - antes).dx, closeTo(150, 40));
+    expect((arriba() - antes).dy, closeTo(60, 40));
+
+    // Deslizar la lista hacia arriba la desplaza y no mueve la ventana.
+    antes = arriba();
+    await tester.drag(find.text('Fila 2'), const Offset(0, -120), kind: PointerDeviceKind.touch);
+    await tester.pumpAndSettle();
+    expect(lista.offset, greaterThan(50));
+    expect(arriba(), antes);
+
+    // Los botones siguen respondiendo a un toque.
+    await tester.tap(find.text('Aceptar'));
+    expect(pulsado, 1);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   // n265, punto 7: dentro de una ventana, arrastrar la raya de una columna (o la barra de desplazamiento)
   // cambia el ancho (o desplaza) sin mover a la vez la ventana.
   testWidgets('arrastrar la raya de una columna o la barra no mueve la ventana', (tester) async {
