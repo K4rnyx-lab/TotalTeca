@@ -699,3 +699,4 @@ APK de prueba 15 compilada y mandada (23/12/2026, 26,6 MB; 315 pruebas bien con 
 A55 con la APK 15: «Unidades (2)» del catálogo en una línea bien. Para la APK 16: la flecha del botón redondo «Continuar» de Abiertos en el móvil salía oscura sobre el verde (en Flutter 3.32 la fila le pasaba su color): color onPrimary puesto a mano (prueba en test/inicio_completo_test.dart).
 A55 con la APK 15: punto 3 bien (Propiedades de UNIDAD2 muestra «Prestada: A Persona Prueba desde el 17/12/2026; devolver el 16/01/2027»).
 Para la APK 16 (pedido por el usuario, A55 con la APK 15): la flecha de desplegar del árbol solo respondía en el dibujo de 18 px; ahora en táctil el hueco es de 36 px a todo el alto de la fila e icono de 24 (prueba en test/movil_vertical_test.dart).
+A55 con la APK 15: punto 4 bien (Propiedades de la Tarjeta SD: «Conectada ahora» con la ruta). Para la APK 16: en Android dice «Sí (Tarjeta SD)» en lugar de «/storage/6132-6535» (rutaLegible).

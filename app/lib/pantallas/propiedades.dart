@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import '../util/tactil.dart';
+import '../util/unidades_android.dart' show rutaLegible;
 import 'package:path/path.dart' as p;
 
 import '../estado.dart';
@@ -139,7 +140,14 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
         for (final g in e.grupos)
           if (g.unidadesDirectas.contains(u.id)) _rutaGrupos(e, g.id),
       ];
-      final conectada = Catalogo.rutaConectadaAsync(u).then((r) => r ?? tr('No (no se encuentra su número de serie)'));
+      // En Android, «Sí (Tarjeta SD)» en lugar de la ruta interna «/storage/6132-6535» (A55, APK 15).
+      final conectada = Catalogo.rutaConectadaAsync(u).then(
+        (r) => r == null
+            ? tr('No (no se encuentra su número de serie)')
+            : Platform.isAndroid
+            ? tr('Sí ({donde})', {'donde': rutaLegible(r)})
+            : r,
+      );
       String pct(int a) => u.capacidad > 0 ? ' (${conPorcentaje((a * 100 / u.capacidad).toStringAsFixed(0))})' : '';
       final pistas = _pistasCd(e, u);
       final album = pistas?.map((x) => x.multimedia).where((m) => m.album.isNotEmpty).firstOrNull;

@@ -378,6 +378,7 @@ const textosIngles = <String, String>{
   'Último cambio': 'Last change',
   'Unidad añadida más reciente': 'Most recently added drive',
   'Descripción': 'Description',
+  'Sí ({donde})': 'Yes ({donde})',
   'No (no se encuentra su número de serie)': 'No (its serial number is not found)',
   'Unidad · {clase}': 'Drive · {clase}',
   'Pistas': 'Tracks',
