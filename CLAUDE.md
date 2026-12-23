@@ -688,3 +688,4 @@ ubicación, código, código de barras, precio, notas con ejemplares y grupos ex
 Arreglado para la APK 15: Propiedades no enseñaba «Prestada» (en Windows tampoco): «Archivo más reciente» ocupaba el
 catálogo antes de mirar el préstamo; ahora se mira antes (prueba en test/propiedades_movil_test.dart). Al guardar en Drive
 con un nombre que ya existe, Drive crea otro archivo con el mismo nombre (no es de TotalTeca).
+A55 con la APK 14: B3 microSD bien («Tarjeta SD» en Unidades, Añadir con ruta/etiqueta/serie 61326535 y 410 elementos, 388 archivos en 22 carpetas, grupo propuesto «Pendrives y tarjetas», Buscar en esa unidad). Arreglado para la APK 15: Propiedades decía «Conectada ahora: No (no se encuentra su número de serie)» con la tarjeta puesta: en Android `rutaConectadaAsync` usa las raíces del sistema (`Catalogo.raicesConSerie` = `volumenesAndroid`, puesto en estado.dart).
