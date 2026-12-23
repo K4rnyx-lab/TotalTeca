@@ -681,3 +681,4 @@ en la lista de unidades no volvía a «Leer unidades o carpetas»: ya arreglado 
 una unidad en táctil el campo del nombre ya no coge el foco solo (el teclado tapaba media ventana).
 P605 con la APK 14: punto 6 bien (formatos en vertical y horizontal). En táctil los botones de formato van sin la ✓
 (`showCheckmark: false`): al marcar uno se ensanchaba y movía a los demás. Estadísticas del catálogo de 2,6 M en la P605: ~65 s.
+P605 con la APK 14: B4 bien (2 copias en Documents/TotalTeca/Copias de seguridad en Android 5).
