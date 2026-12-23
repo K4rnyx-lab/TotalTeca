@@ -61,7 +61,7 @@ void vacuum_into(Catalog& cat, const std::string& path) {
 
 // Quita el índice de búsqueda de una copia (se rehace al abrir). En vez de compactarla (reescribirla
 // entera), las páginas que deja libres se llenan de ceros, que al comprimir no ocupan casi nada.
-void quitar_indice(const std::string& path) {
+void quitar_indice(const std::string& path, const std::string& extra_sql) {
     sqlite3* db = nullptr;
     if (sqlite3_open(path.c_str(), &db) != SQLITE_OK) {
         sqlite3_close(db);
@@ -71,6 +71,7 @@ void quitar_indice(const std::string& path) {
     int rc = sqlite3_exec(db, "PRAGMA journal_mode=OFF; PRAGMA synchronous=OFF; PRAGMA secure_delete=ON;"
                           "DROP TABLE IF EXISTS entries_fts; DROP TABLE IF EXISTS aliases_fts;", nullptr,
                           nullptr, &err);
+    if (rc == SQLITE_OK && !extra_sql.empty()) rc = sqlite3_exec(db, extra_sql.c_str(), nullptr, nullptr, &err);
     std::string msg = err ? err : "";
     sqlite3_free(err);
     sqlite3_close(db);
@@ -242,7 +243,7 @@ bool is_compressed_catalog(const std::string& path) {
            (std::equal(head, head + 8, kMagicZstd) || std::equal(head, head + 8, kMagicZlib));
 }
 
-void save_catalog_as(Catalog& cat, const std::string& dest, SaveFormat fmt) {
+void save_catalog_as(Catalog& cat, const std::string& dest, SaveFormat fmt, const std::string& extra_sql) {
     const std::string tmp_db = dest + ".tmp-db";
     g_progreso_guardado = 0;
     struct Fin {
@@ -256,7 +257,7 @@ void save_catalog_as(Catalog& cat, const std::string& dest, SaveFormat fmt) {
     }
     const std::string tmp_z = dest + ".tmp-z";
     try {
-        quitar_indice(tmp_db);
+        quitar_indice(tmp_db, extra_sql);
         g_progreso_guardado = 550;
         compress_file(tmp_db, tmp_z);
     } catch (...) {

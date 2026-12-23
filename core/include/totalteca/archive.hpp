@@ -18,7 +18,9 @@ enum class SaveFormat { Uncompressed, Compressed };
 // Guarda una copia del catálogo abierto en el formato elegido.
 // La copia se escribe primero en un archivo temporal y se sustituye al final,
 // para no dejar nunca un catálogo a medias si se corta la luz.
-void save_catalog_as(Catalog& cat, const std::string& dest_path, SaveFormat fmt);
+// extra_sql (solo comprimido): órdenes que se ejecutan en la copia antes de comprimirla (los recuentos
+// guardados, ver tt_save_as).
+void save_catalog_as(Catalog& cat, const std::string& dest_path, SaveFormat fmt, const std::string& extra_sql = "");
 
 // ¿Es un catálogo comprimido? (comprueba el contenido, no la extensión)
 bool is_compressed_catalog(const std::string& path);

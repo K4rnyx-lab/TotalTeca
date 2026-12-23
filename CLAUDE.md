@@ -598,3 +598,11 @@ solo lo pone en debug/profile). Añadido en app/android/app/src/main/AndroidMani
 en las APK de prueba porque aquí se compilan sin `--dart-define=TMDB_TOKEN` (el secreto solo está en GitHub).
 APK de prueba 8 compilada y mandada (22/12/2026, 26,6 MB; permiso INTERNET comprobado con aapt). Se prueba en los tres aparatos en lugar de la 7.
 A55 con la APK 8: tarjeta de Duplicados bien. Para la APK 9: texto de Duplicados y de Buscar sin resultados con margen y centrado (pegado al borde en el móvil).
+Pruebas de la APK 8 (22-23/12/2026): A55 bien (Duplicados, MusicBrainz, TMDb, flechas); P600 MusicBrainz, TMDb y aviso de
+subida bien (los certificados propios funcionan en Android 5). Arreglado para la APK 9: abrir el catálogo grande seguía
+~12 s en 98 % en la P600 (recorrido de recuentos): ahora el .tteca guarda los recuentos (tabla `tt_recuentos`, fila -1 =
+totales; `sql_recuentos` en tt_save_as y `cargar_recuentos` en tt_open_compressed_ex; 1,5 M: 0,175 → 0 s). Solo vale
+para catálogos guardados con esta versión (los antiguos se cuentan como antes). Buscar ya no pone el foco en la barra al
+entrar en Android (el teclado salía solo); tocar fuera de un campo de texto lo deja (Actions con
+EditableTextTapOutsideIntent en main.dart, solo Android); columna de módulos con zona más alta (padding vertical 6: 64 → 76 px por módulo).
+TMDb: la clave va dentro en las compilaciones de GitHub (Windows y la APK oficial); solo las APK de prueba hechas aquí la piden.

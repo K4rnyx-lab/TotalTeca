@@ -357,6 +357,7 @@ int main() {
     }
 
     CHECK(tt_save_as(c, "tt_capi.ttcz", 1) == 0);
+    const std::string unidades_guardadas = take(tt_units(c)), totales_guardados = take(tt_stats(c));
     {
         // Disco de vídeo: una carpeta VIDEO_TS (aunque esté en minúsculas) en el primer nivel.
         const fs::path peli = fs::temp_directory_path() / "tt_capi_peli";
@@ -377,6 +378,22 @@ int main() {
     CHECK(c2 != nullptr);
     CHECK(take(tt_stats(c2)).find("\"files\":2") != std::string::npos);
     CHECK(take(tt_search(c2, "cancion", -1, -1, nullptr, 0, 10)).find("01 Canci") != std::string::npos);
+    // Los recuentos guardados dentro del comprimido (tt_recuentos) dan lo mismo que contarlos...
+    CHECK(take(tt_units(c2)) == unidades_guardadas);
+    CHECK(take(tt_stats(c2)) == totales_guardados);
+    {
+        // ...y dejan de valer en cuanto cambian las entradas.
+        const fs::path otra = fs::temp_directory_path() / "tt_capi_otra";
+        fs::remove_all(otra);
+        fs::create_directories(otra);
+        std::ofstream(otra / "a.txt") << "hola";
+        const int64_t id = tt_scan_add(c2, otra.u8string().c_str(), "Otra", -1);
+        CHECK(id > 0);
+        CHECK(take(tt_stats(c2)).find("\"files\":3") != std::string::npos);
+        CHECK(tt_delete_unit(c2, id) == 0);
+        CHECK(take(tt_stats(c2)).find("\"files\":2") != std::string::npos);
+        fs::remove_all(otra);
+    }
     tt_close(c2);
     {
         // Índice de búsqueda rehecho después, en otro hilo y con otra conexión, mientras se usa el catálogo.

@@ -73,7 +73,10 @@ class _VistaBuscarState extends State<VistaBuscar> {
     antesDeEsc = _cerrarHistorialConEsc;
     final u = e.ubicacion;
     _unidad = u?.unidad;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _focoConsulta.requestFocus());
+    // En Android no: el teclado salía solo cada vez que se entraba en Buscar y tapaba la pantalla (P600, APK 8).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !esTactil(context)) _focoConsulta.requestFocus();
+    });
     // La lista de últimas búsquedas sale al entrar en la barra y se va al salir de ella.
     _focoConsulta.addListener(() {
       if (_focoConsulta.hasFocus) {

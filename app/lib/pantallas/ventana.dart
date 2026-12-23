@@ -1740,6 +1740,8 @@ class BarraModulosTactil extends StatelessWidget {
                   NavigationRailDestination(
                     icon: _zonaDestino(d.$3, Icono(d.$1)),
                     label: Text(d.$2),
+                    // Zona de cada módulo más alta (dibujo y nombre): al dedo se le escapaba (P600, APK 8).
+                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
                     disabled: !activo(d.$3),
                   ),
               ],

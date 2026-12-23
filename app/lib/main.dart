@@ -108,6 +108,19 @@ class TotalTecaApp extends StatelessWidget {
           // Nada debajo de las barras del sistema ni de la cámara de la pantalla (con pantalla completa, solo la
           // cámara: las barras escondidas no ocupan sitio y, al deslizar, salen un momento por encima).
           c = SafeArea(child: c);
+          // Tocar fuera de un campo de texto lo deja y esconde el teclado, como en las demás apps (en Android,
+          // Flutter solo lo hace con el ratón; el teclado se quedaba tapando la pantalla).
+          c = Actions(
+            actions: {
+              EditableTextTapOutsideIntent: CallbackAction<EditableTextTapOutsideIntent>(
+                onInvoke: (i) {
+                  i.focusNode.unfocus();
+                  return null;
+                },
+              ),
+            },
+            child: c,
+          );
         }
         return MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(estado.ajustes.escalaTexto)),

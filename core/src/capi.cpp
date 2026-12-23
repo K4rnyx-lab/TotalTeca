@@ -75,6 +75,60 @@ Recuentos& recuentos(TTCatalog* c) {
     return r;
 }
 
+// Los recuentos van también dentro del catálogo comprimido (tabla tt_recuentos), para no tener que recorrer
+// todas las entradas al abrirlo: con 2,6 M de archivos, en una tableta de 2013, eran unos 12 s parados en el
+// 98 % (APK 8, 23/12/2026). Fila -1: totales del catálogo (carpetas, archivos y bytes).
+const char* const kTablaRecuentos = "tt_recuentos";
+
+std::string sql_recuentos(TTCatalog* c) {
+    const auto& r = recuentos(c);
+    std::string sql = std::string("DROP TABLE IF EXISTS ") + kTablaRecuentos + "; CREATE TABLE " + kTablaRecuentos +
+                      "(unit_id INTEGER PRIMARY KEY, folders INTEGER, files INTEGER, bytes INTEGER);"
+                      "INSERT INTO " + kTablaRecuentos + " VALUES(-1," + std::to_string(r.totales.folders) + "," +
+                      std::to_string(r.totales.files) + "," + std::to_string(r.totales.bytes) + ")";
+    for (const auto& [u, n] : r.por_unidad)
+        sql += ",(" + std::to_string(u) + "," + std::to_string(n.first) + "," + std::to_string(n.second) + ",0)";
+    return sql + ";";
+}
+
+// Al abrir un catálogo comprimido: si trae los recuentos guardados, valen sin recorrer las entradas.
+void cargar_recuentos(TTCatalog* c) {
+    sqlite3* db = c->cat->handle();
+    sqlite3_stmt* s = nullptr;
+    const std::string q = std::string("SELECT unit_id, folders, files, bytes FROM ") + kTablaRecuentos;
+    if (sqlite3_prepare_v2(db, q.c_str(), -1, &s, nullptr) != SQLITE_OK) {
+        sqlite3_finalize(s);
+        return;  // guardado con una versión anterior: se cuentan cuando hagan falta
+    }
+    Recuentos r;
+    bool totales = false;
+    while (sqlite3_step(s) == SQLITE_ROW) {
+        const int64_t u = sqlite3_column_int64(s, 0);
+        if (u == -1) {
+            r.totales.folders = sqlite3_column_int64(s, 1);
+            r.totales.files = sqlite3_column_int64(s, 2);
+            r.totales.bytes = sqlite3_column_int64(s, 3);
+            totales = true;
+        } else {
+            r.por_unidad[u] = {sqlite3_column_int64(s, 1), sqlite3_column_int64(s, 2)};
+        }
+    }
+    sqlite3_finalize(s);
+    if (!totales) return;
+    sqlite3_stmt* a = nullptr;
+    if (sqlite3_prepare_v2(db, "SELECT (SELECT COUNT(*) FROM groups),(SELECT COUNT(*) FROM units)", -1, &a, nullptr) ==
+            SQLITE_OK &&
+        sqlite3_step(a) == SQLITE_ROW) {
+        r.totales.groups = sqlite3_column_int64(a, 0);
+        r.totales.units = sqlite3_column_int64(a, 1);
+    }
+    sqlite3_finalize(a);
+    r.video = c->cat->video_discs();  // por el índice de las carpetas de primer nivel: rápido
+    r.valido = true;
+    r.cambios = cambios_de(c);
+    c->recuentos = std::move(r);
+}
+
 // Para las órdenes que no cambian las entradas: si los recuentos valían antes, siguen valiendo después.
 struct MismasEntradas {
     explicit MismasEntradas(TTCatalog* c, bool tocan = false) : c_(c), tocan_(tocan) {
@@ -287,7 +341,15 @@ TTCatalog* tt_open_compressed_ex(const char* ttcz_path, const char* work_path, i
         g_error = e.what();
         return nullptr;
     }
-    return tt_open(work_path);
+    TTCatalog* c = tt_open(work_path);
+    if (c) {
+        try {
+            cargar_recuentos(c);
+        } catch (...) {
+            c->recuentos = Recuentos{};
+        }
+    }
+    return c;
 }
 
 void tt_close(TTCatalog* c) { delete c; }
@@ -331,7 +393,8 @@ int tt_save_as(TTCatalog* c, const char* dest, int compressed) {
     if (!check(c)) return -1;
     return guard_int([&] {
         totalteca::save_catalog_as(*c->cat, dest,
-                                   compressed ? totalteca::SaveFormat::Compressed : totalteca::SaveFormat::Uncompressed);
+                                   compressed ? totalteca::SaveFormat::Compressed : totalteca::SaveFormat::Uncompressed,
+                                   compressed ? sql_recuentos(c) : std::string());
     });
 }
 

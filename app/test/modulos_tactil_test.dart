@@ -81,4 +81,22 @@ void main() {
       await terminar(tester, e);
     });
   }
+
+  testWidgets('tableta en vertical: el nombre del módulo también responde, no solo el dibujo', (tester) async {
+    final e = await montar(tester, const Size(800, 1280));
+    final riel = find.byType(NavigationRail);
+    for (final (texto, modulo) in const [
+      ('Duplicados', Modulo.duplicados),
+      ('Estadísticas', Modulo.estadisticas),
+      ('Buscar', Modulo.buscar),
+      ('Préstamos', Modulo.prestamos),
+    ]) {
+      final r = tester.getRect(find.descendant(of: riel, matching: find.text(texto)));
+      // Abajo del nombre y a la izquierda: donde suele caer el dedo.
+      await tester.tapAt(Offset(r.left + 2, r.bottom - 1));
+      await tester.pumpAndSettle();
+      expect(e.modulo, modulo, reason: 'tocar el nombre $texto');
+    }
+    await terminar(tester, e);
+  });
 }
