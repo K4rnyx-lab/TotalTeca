@@ -683,3 +683,8 @@ P605 con la APK 14: punto 6 bien (formatos en vertical y horizontal). En táctil
 (`showCheckmark: false`): al marcar uno se ensanchaba y movía a los demás. Estadísticas del catálogo de 2,6 M en la P605: ~65 s.
 P605 con la APK 14: B4 bien (2 copias en Documents/TotalTeca/Copias de seguridad en Android 5).
 A55 con la APK 14: B1 bien con Dropbox (abrir desde el selector, origen «Dropbox» en Abiertos, Guardar devuelve el archivo y Dropbox lo marca «modificado hace 1 segundos»; aviso de subida correcto).
+A55 con la APK 14: B2 bien (importar el .cba de muestra desde Drive: grupos con subgrupo, alias, persona, 2 préstamos,
+ubicación, código, código de barras, precio, notas con ejemplares y grupos extra; Buscar «ñandu» encuentra «ñandú»).
+Arreglado para la APK 15: Propiedades no enseñaba «Prestada» (en Windows tampoco): «Archivo más reciente» ocupaba el
+catálogo antes de mirar el préstamo; ahora se mira antes (prueba en test/propiedades_movil_test.dart). Al guardar en Drive
+con un nombre que ya existe, Drive crea otro archivo con el mismo nombre (no es de TotalTeca).

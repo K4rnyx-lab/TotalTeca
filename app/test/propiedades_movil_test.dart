@@ -52,4 +52,36 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 16));
   });
+
+  // A55, APK 14: el menú decía «Devolver (prestada a…)» pero Propiedades no enseñaba el préstamo, porque «Archivo más
+  // reciente» ocupaba el catálogo justo antes de mirarlo.
+  testWidgets('Propiedades enseña el préstamo de la unidad', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('tt_prop_prestamo_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final datos = Directory(p.join(dir.path, 'datos'))..createSync();
+    File(p.join(datos.path, 'a.txt')).writeAsStringSync('a');
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.pumpWidget(TotalTecaApp(estado: e));
+    await tester.runAsync(() async {
+      await e.abrir(p.join(dir.path, 'Uno.tteca'));
+      await e.sesion.catalogo!.anadirUnidad(datos.path, nombre: 'UNIDAD2');
+    });
+    e.conectadas.parar();
+    e.recargarSesion(e.sesion);
+    final u = e.sesion.unidades.first.id;
+    e.catalogo!.prestar(u, e.catalogo!.crearPersona('Persona Prueba'));
+    e.verCatalogo();
+    await tester.pumpAndSettle();
+
+    mostrarPropiedadesNodo(tester.element(find.byType(Scaffold).first), e, NodoUnidad(u));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pumpAndSettle();
+    expect(find.text('Prestada'), findsOneWidget);
+    expect(find.textContaining('Persona Prueba'), findsWidgets);
+    await tester.tap(find.text('Cerrar'));
+    await tester.pumpAndSettle();
+    e.cerrarTodos();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 16));
+  });
 }

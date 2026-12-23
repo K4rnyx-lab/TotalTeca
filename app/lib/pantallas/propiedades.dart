@@ -143,6 +143,9 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
       String pct(int a) => u.capacidad > 0 ? ' (${conPorcentaje((a * 100 / u.capacidad).toStringAsFixed(0))})' : '';
       final pistas = _pistasCd(e, u);
       final album = pistas?.map((x) => x.multimedia).where((m) => m.album.isNotEmpty).firstOrNull;
+      // Antes de «Archivo más reciente»: esa consulta ocupa el catálogo y la del préstamo fallaba sin decir nada
+      // (no salía «Prestada» en Propiedades; A55, APK 14).
+      final prestamo = e.tarea == null ? _prestamo(c, u.id) : null;
       return _dialogo(
         context,
         u.icono,
@@ -195,8 +198,7 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
               c.archivoMasReciente(u.id).then((t) => t > 0 ? fechaLegible(t) : tr('Sin archivos con fecha')),
             ),
           if (u.ubicacion.isNotEmpty) (tr('Ubicación física'), u.ubicacion),
-          if (e.tarea == null)
-            if (_prestamo(c, u.id) case final x?) (tr('Prestada'), textoPrestamo(x)),
+          if (prestamo != null) (tr('Prestada'), textoPrestamo(prestamo)),
           if (u.codigo.isNotEmpty) (tr('Código'), u.codigo),
           if (u.codigoBarras.isNotEmpty) (tr('Código de barras'), u.codigoBarras),
           if (u.precio != null) (tr('Precio'), u.precioTexto),
