@@ -679,3 +679,5 @@ anterior (estaba apagada) y el botón Atrás de Android sube una carpeta (PopSco
 P605 con la APK 14 (grabaciones): punto 5 bien (ruta y etiqueta «Almacenamiento USB» al añadir). La flecha del explorador
 en la lista de unidades no volvía a «Leer unidades o carpetas»: ya arreglado para la APK 15. También para la 15: al añadir
 una unidad en táctil el campo del nombre ya no coge el foco solo (el teclado tapaba media ventana).
+P605 con la APK 14: punto 6 bien (formatos en vertical y horizontal). En táctil los botones de formato van sin la ✓
+(`showCheckmark: false`): al marcar uno se ensanchaba y movía a los demás. Estadísticas del catálogo de 2,6 M en la P605: ~65 s.

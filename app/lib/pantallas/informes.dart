@@ -125,6 +125,8 @@ class FilaFormatos extends StatelessWidget {
             ChoiceChip(
               label: Text(nombreCortoFormato(k)),
               selected: formato == k,
+              // Sin la ✓: al marcar uno se ensanchaba y movía a los demás (P605, APK 14). Lo marcado se ve por el color.
+              showCheckmark: false,
               materialTapTargetSize: MaterialTapTargetSize.padded,
               labelPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               onSelected: (_) => alCambiar(k),
