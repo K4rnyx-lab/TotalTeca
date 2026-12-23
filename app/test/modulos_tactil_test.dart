@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:totalteca/estado.dart';
 import 'package:totalteca/main.dart';
+import 'package:totalteca/pantallas/ventana.dart';
 
 import 'fuentes_prueba.dart';
 
@@ -44,7 +45,7 @@ void main() {
   testWidgets('móvil en vertical: barra abajo y «Más»', (tester) async {
     final e = await montar(tester, const Size(412, 860));
     expect(find.byType(NavigationBar), findsOneWidget);
-    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.byType(ColumnaModulos), findsNothing);
     await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Buscar')));
     await tester.pumpAndSettle();
     expect(e.modulo, Modulo.buscar);
@@ -62,7 +63,7 @@ void main() {
 
   testWidgets('móvil en horizontal: columna corta a la izquierda', (tester) async {
     final e = await montar(tester, const Size(860, 412));
-    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(ColumnaModulos), findsOneWidget);
     expect(find.text('Más'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await terminar(tester, e);
@@ -71,7 +72,7 @@ void main() {
   for (final tam in const [Size(1280, 800), Size(800, 1280)]) {
     testWidgets('tableta $tam: todos los módulos a la izquierda', (tester) async {
       final e = await montar(tester, tam);
-      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(find.byType(ColumnaModulos), findsOneWidget);
       expect(find.text('Préstamos'), findsOneWidget);
       expect(find.text('Más'), findsNothing);
       await tester.tap(find.text('Duplicados'));
@@ -84,7 +85,7 @@ void main() {
 
   testWidgets('tableta en vertical: el nombre del módulo también responde, no solo el dibujo', (tester) async {
     final e = await montar(tester, const Size(800, 1280));
-    final riel = find.byType(NavigationRail);
+    final riel = find.byType(ColumnaModulos);
     for (final (texto, modulo) in const [
       ('Duplicados', Modulo.duplicados),
       ('Estadísticas', Modulo.estadisticas),
@@ -96,6 +97,22 @@ void main() {
       await tester.tapAt(Offset(r.left + 2, r.bottom - 1));
       await tester.pumpAndSettle();
       expect(e.modulo, modulo, reason: 'tocar el nombre $texto');
+    }
+    await terminar(tester, e);
+  });
+
+  testWidgets('tableta: también responde la esquina del rectángulo de cada módulo', (tester) async {
+    final e = await montar(tester, const Size(800, 1280));
+    final columna = find.byType(ColumnaModulos);
+    for (final (texto, modulo) in const [('Informes', Modulo.informes), ('Duplicados', Modulo.duplicados)]) {
+      final boton = find.ancestor(
+        of: find.descendant(of: columna, matching: find.text(texto)),
+        matching: find.byType(InkWell),
+      );
+      final r = tester.getRect(boton.first);
+      await tester.tapAt(r.topLeft + const Offset(3, 3));
+      await tester.pumpAndSettle();
+      expect(e.modulo, modulo, reason: 'esquina de $texto');
     }
     await terminar(tester, e);
   });

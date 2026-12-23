@@ -1704,7 +1704,6 @@ class BarraModulosTactil extends StatelessWidget {
         ],
       );
     }
-    final cs = Theme.of(context).colorScheme;
     final pie = completa
         ? Column(
             mainAxisSize: MainAxisSize.min,
@@ -1732,23 +1731,13 @@ class BarraModulosTactil extends StatelessWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: c.maxHeight),
           child: IntrinsicHeight(
-            child: NavigationRail(
-              backgroundColor: cs.surface,
-              labelType: NavigationRailLabelType.all,
-              minWidth: 76,
-              groupAlignment: -1,
-              selectedIndex: elegido,
-              onDestinationSelected: ir,
-              trailing: pie,
-              destinations: [
+            child: ColumnaModulos(
+              elegido: elegido,
+              alElegir: ir,
+              pie: pie,
+              modulos: [
                 for (final d in destinos)
-                  NavigationRailDestination(
-                    icon: _zonaDestino(d.$3, Icono(d.$1)),
-                    label: Text(d.$2),
-                    // Zona de cada módulo más alta (dibujo y nombre): al dedo se le escapaba (P600, APK 8).
-                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-                    disabled: !activo(d.$3),
-                  ),
+                  (icono: d.$1, nombre: d.$2, activo: activo(d.$3), envolver: (Widget w) => _zonaDestino(d.$3, w)),
               ],
             ),
           ),
@@ -1823,5 +1812,78 @@ class BarraModulosTactil extends StatelessWidget {
       );
       if (o != null && context.mounted) alElegirOpcion(context, estado, o);
     }
+  }
+}
+
+/// Columna de módulos de la tableta y del móvil en horizontal. Propia y no la NavigationRail de Flutter: en la
+/// Flutter 3.32 de la APK solo respondía el dibujo y no el nombre (P600 y P605). Cada módulo es un rectángulo
+/// entero que responde y se ilumina al tocarlo, como los botones de la barra de Windows (pedido por el usuario).
+class ColumnaModulos extends StatelessWidget {
+  const ColumnaModulos({super.key, required this.modulos, required this.elegido, required this.alElegir, this.pie});
+
+  final List<({IconData icono, String nombre, bool activo, Widget Function(Widget) envolver})> modulos;
+  final int? elegido;
+  final ValueChanged<int> alElegir;
+  final Widget? pie;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Material(
+      color: cs.surface,
+      child: SizedBox(
+        width: 80,
+        child: Column(
+          children: [
+            const SizedBox(height: 4),
+            for (final (i, m) in modulos.indexed)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: Material(
+                  color: i == elegido ? cs.secondaryContainer : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    key: ValueKey('modulo-$i'),
+                    onTap: m.activo ? () => alElegir(i) : null,
+                    child: SizedBox(
+                      height: 64,
+                      width: double.infinity,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          m.envolver(
+                            Icono(
+                              m.icono,
+                              color: !m.activo
+                                  ? cs.onSurface.withValues(alpha: 0.38)
+                                  : i == elegido
+                                  ? cs.onSecondaryContainer
+                                  : cs.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            m.nombre,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: i == elegido ? FontWeight.w600 : FontWeight.w500,
+                              color: m.activo ? cs.onSurface : cs.onSurface.withValues(alpha: 0.38),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            const Spacer(),
+            ?pie,
+          ],
+        ),
+      ),
+    );
   }
 }
