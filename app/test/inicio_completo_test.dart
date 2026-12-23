@@ -82,4 +82,28 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
   }
+
+  testWidgets('En el móvil, la flecha de «Continuar» se ve sobre el botón verde', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    tester.view.physicalSize = const Size(411, 891);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_inicio_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.pumpWidget(TotalTecaApp(estado: e));
+    await tester.runAsync(() => e.abrir(p.join(dir.path, 'Mi catálogo.tteca')));
+    e.verInicio();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final boton = find.byTooltip('Continuar');
+    expect(boton, findsOneWidget);
+    final icono = tester.widget<Icon>(find.descendant(of: boton, matching: find.byType(Icon)));
+    final esquema = Theme.of(tester.element(boton)).colorScheme;
+    // En la APK 15 (Flutter 3.32) la flecha salía con el color oscuro de la fila, casi invisible.
+    expect(icono.color, esquema.onPrimary);
+    e.cerrarTodos();
+    await tester.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
+  });
 }

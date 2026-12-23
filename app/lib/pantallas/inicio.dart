@@ -368,7 +368,9 @@ class Inicio extends StatelessWidget {
             if (formaPantalla(context) == Forma.movil)
               IconButton.filled(
                 tooltip: tr('Continuar'),
-                icon: const Icono(Icons.arrow_forward, size: 20),
+                // Color puesto a mano: con Flutter 3.32 (APK) la fila de la lista le daba su color oscuro y la
+                // flecha casi no se veía sobre el verde (A55, APK 15).
+                icon: Icono(Icons.arrow_forward, size: 20, color: Theme.of(context).colorScheme.onPrimary),
                 onPressed: () => _continuar(ses),
               )
             else
