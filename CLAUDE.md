@@ -624,3 +624,4 @@ P605 con la APK 9 (23/12/2026): puntos 1-4 bien (pendrive por OTG en el panel y 
 P605 APK 9: punto 6 (Consulta rápida «Leer unidades» con el pendrive: sesión rápida con franja ámbar, 1.206 carpetas) y 7 (Quitar con seguridad) bien. Falta «Añadir carpetas…» y el punto 9.
 P605 APK 9: punto 9 bien (separador hasta un tercio; tocar el nombre del módulo cambia de pantalla; el círculo de pulsación solo se dibuja en el icono, es de Flutter). Pendiente solo «Añadir carpetas…» de la Consulta rápida.
 Columna de módulos propia (23/12/2026, P605 con la APK 9: en la NavigationRail de Flutter 3.32 solo respondía el dibujo): `ColumnaModulos` en ventana.dart, rectángulos enteros de 64 px que responden y se iluminan (pedido por el usuario: como los botones de Windows). Prueba en test/modulos_tactil_test.dart. «Añadir carpetas…» de la Consulta rápida bien en la P605. Pruebas de la APK 9 cerradas. Siguiente: APK 10.
+APK de prueba 10 compilada y mandada (23/12/2026, 26,6 MB).
