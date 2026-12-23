@@ -676,3 +676,6 @@ en el móvil (el nombre se partía en cuatro líneas) y pestaña «Recientes» e
 A55 con la APK 14 (grabación): puntos 2 (rutas «UNIDAD1 › (1975) - Qu…»; el A55 sí da la etiqueta del pendrive) y 4 (franja
 ámbar en vertical) bien. Para la APK 15: en el explorador de carpetas, la flecha en la lista de unidades vuelve a la ventana
 anterior (estaba apagada) y el botón Atrás de Android sube una carpeta (PopScope en carpetas_android.dart).
+P605 con la APK 14 (grabaciones): punto 5 bien (ruta y etiqueta «Almacenamiento USB» al añadir). La flecha del explorador
+en la lista de unidades no volvía a «Leer unidades o carpetas»: ya arreglado para la APK 15. También para la 15: al añadir
+una unidad en táctil el campo del nombre ya no coge el foco solo (el teclado tapaba media ventana).

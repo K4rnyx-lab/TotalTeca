@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import '../util/tactil.dart' show esTactil;
 import '../util/unidades_android.dart' show rutaLegible;
 import '../util/elegir_archivo.dart';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
@@ -1578,7 +1579,8 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
               if (!_porSeparado) ...[
                 TextField(
                   controller: _nombre,
-                  autofocus: true,
+                  // Con el dedo no: el teclado salía solo y tapaba media ventana (P605, APK 14).
+                  autofocus: !esTactil(context),
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     labelText: tr('Nombre en el catálogo'),
