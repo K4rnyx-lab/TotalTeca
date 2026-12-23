@@ -1,5 +1,6 @@
 // Avisos que deben verse enteros, sin barra, en un móvil en horizontal (A55: unos 891×411) siempre que se pueda
 // (regla del usuario, 20/12/2026), y la ventana del idioma centrada aunque cambie el tamaño de la pantalla.
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:totalteca/estado.dart';
@@ -60,6 +61,16 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('«Conserva tus catálogos originales» en el móvil no habla del botón derecho', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    final ctx = await _montar(tester, const Size(411, 891));
+    avisoConservarOriginales(ctx, estado);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('mantenlo pulsado'), findsOneWidget);
+    expect(find.textContaining('botón derecho'), findsNothing);
+    debugDefaultTargetPlatformOverride = null;
+  });
 
   testWidgets('«Consulta rápida» se reduce en horizontal sin errores', (tester) async {
     final ctx = await _montar(tester, const Size(891, 411));

@@ -532,11 +532,17 @@ Future<void> avisoConservarOriginales(BuildContext context, EstadoApp estado) as
                   'TotalTeca trabaja en una copia y el catálogo solo cambia cuando pulsas «Guardar». Si quieres '
                   'conservar un catálogo tal como está (por ejemplo, antes de hacer muchos cambios), guarda los '
                   'cambios en otro archivo:\n\n'
-                  '• «Copia con fecha» (en la barra de herramientas, en el botón derecho del catálogo y al cerrar): '
+                  '• «Copia con fecha» (en la barra de herramientas, {menuCatalogo} y al cerrar): '
                   'guarda los cambios en «Nombre (día-mes-año).tteca» y el original queda como estaba.\n'
                   '• «Guardar como»: con el nombre y en la carpeta que elijas.\n\n'
                   'Además, al guardar se aparta una copia de seguridad de la versión anterior (menú del tema: '
                   '«Copias de seguridad al guardar»). Los archivos de CD Bank (.cba) nunca se cambian.',
+                  {
+                    // En el móvil no hay botón derecho (A55, visita guiada de la APK 14).
+                    'menuCatalogo': esTactil(d)
+                        ? tr('en el menú del catálogo (mantenlo pulsado)')
+                        : tr('en el botón derecho del catálogo'),
+                  },
                 ),
               ),
               SizedBox(height: 8),
