@@ -266,7 +266,7 @@ class _TablaState<T> extends State<Tabla<T>> {
         ),
         Expanded(
           child: filas.isEmpty
-              ? Center(child: Text(widget.vacia ?? tr('No hay nada.')))
+              ? const SizedBox() // el mensaje lo pone [_conLados] en la parte que se ve
               // La barra vertical la pone [_conLados], siempre visible (n265): aquí ninguna.
               : ListView.builder(
                   controller: _scroll,
@@ -353,7 +353,24 @@ class _TablaState<T> extends State<Tabla<T>> {
             ),
           );
         }
-        if (!hayFilas) return dentro;
+        // Sin filas, el mensaje va centrado en lo que se ve y no en todo el ancho de las columnas: en el móvil
+        // quedaba fuera de la pantalla («Todo está ya igual.» al importar préstamos; A55, APK 14).
+        if (!hayFilas) {
+          return Stack(
+            children: [
+              Positioned.fill(child: dentro),
+              Positioned.fill(
+                top: 30,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(widget.vacia ?? tr('No hay nada.'), textAlign: TextAlign.center),
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
         return Scrollbar(
           controller: _scroll,
           thumbVisibility: true,

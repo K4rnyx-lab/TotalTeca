@@ -100,4 +100,11 @@ void main() {
     // El menú lista las columnas: «Ubicación» sale también en él.
     expect(find.text('Ubicación'), findsNWidgets(2));
   });
+
+  testWidgets('sin filas, el mensaje se ve aunque las columnas sean más anchas que la ventana', (tester) async {
+    await poner(tester, anchoColumna: 1500, filas: const []);
+    expect(find.text('No hay nada.'), findsOneWidget);
+    final r = tester.getRect(find.text('No hay nada.'));
+    expect(r.left >= 0 && r.right <= 800, isTrue, reason: 'el mensaje queda fuera: $r');
+  });
 }
