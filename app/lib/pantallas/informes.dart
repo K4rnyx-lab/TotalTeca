@@ -1312,6 +1312,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onSecondaryTapUp: (d) => _menuColumnas(d.globalPosition),
+        onLongPressStart: esTactil(context) ? (d) => _menuColumnas(d.globalPosition) : null,
         child: SizedBox(
           height: 28,
           child: Row(

@@ -210,6 +210,7 @@ class _TablaState<T> extends State<Tabla<T>> {
         GestureDetector(
           key: const ValueKey('titulos-tabla'),
           onSecondaryTapDown: (d) => _menuColumnas(d.globalPosition),
+          onLongPressStart: esTactil(context) ? (d) => _menuColumnas(d.globalPosition) : null,
           child: Material(
             color: cs.surfaceContainer,
             child: SizedBox(

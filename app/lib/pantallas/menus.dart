@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
+import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -107,7 +108,12 @@ Future<T?> menuDesdeAbajo<T>(BuildContext context, List<PopupMenuEntry<T>> items
     constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
     child: SingleChildScrollView(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: items),
+      // Las opciones son de menú (PopupMenuItem): para la accesibilidad, la hoja hace de menú.
+      child: Semantics(
+        role: SemanticsRole.menu,
+        explicitChildNodes: true,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: items),
+      ),
     ),
   ),
 );

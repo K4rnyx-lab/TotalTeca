@@ -1444,6 +1444,8 @@ class _EncabezadoArbol extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onSecondaryTapUp: (d) => _menu(context, d.globalPosition),
+        // Con el dedo, mantener pulsado en los títulos del árbol abre el mismo menú de columnas.
+        onLongPressStart: esTactil(context) ? (d) => _menu(context, d.globalPosition) : null,
         child: SizedBox(
           height: 26,
           child: Row(
@@ -2358,6 +2360,7 @@ class _ListaContenidoState extends State<ListaContenido> {
         behavior: HitTestBehavior.opaque,
         // Al soltar: sobre una columna, solo sale el menú de la columna.
         onSecondaryTapUp: alMenu == null ? null : (d) => alMenu(null, d.globalPosition),
+        onLongPressStart: alMenu == null || !esTactil(context) ? null : (d) => alMenu(null, d.globalPosition),
         child: SizedBox(
           height: 30,
           child: Row(
@@ -2373,6 +2376,9 @@ class _ListaContenidoState extends State<ListaContenido> {
                         child: InkWell(
                           onTap: () => alPulsar(c),
                           onSecondaryTapDown: alMenu == null ? null : (d) => alMenu(c, d.globalPosition),
+                          onLongPress: alMenu == null
+                              ? null
+                              : pulsacionLarga(context, (d) => alMenu(c, d.globalPosition)),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 6),
                             child: Row(

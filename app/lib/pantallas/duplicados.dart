@@ -588,6 +588,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     return GestureDetector(
       key: const ValueKey('titulos-duplicados'),
       onSecondaryTapDown: (d) => _menuColumnas(d.globalPosition),
+      onLongPressStart: esTactil(context) ? (d) => _menuColumnas(d.globalPosition) : null,
       child: Material(
         color: Theme.of(context).colorScheme.surfaceContainer,
         child: SizedBox(

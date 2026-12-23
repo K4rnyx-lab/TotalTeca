@@ -9,8 +9,13 @@ import 'package:totalteca/estado.dart';
 import 'package:totalteca/pantallas/tabla.dart';
 
 void main() {
-  Future<void> poner(WidgetTester tester, {required double anchoColumna, List<int>? filas}) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+  Future<void> poner(
+    WidgetTester tester, {
+    required double anchoColumna,
+    List<int>? filas,
+    TargetPlatform plataforma = TargetPlatform.windows,
+  }) async {
+    debugDefaultTargetPlatformOverride = plataforma;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     tester.view.physicalSize = const Size(800, 400);
     tester.view.devicePixelRatio = 1;
@@ -84,5 +89,15 @@ void main() {
     await tester.tap(find.text('Mostrar todas las columnas'));
     await tester.pumpAndSettle();
     expect(find.descendant(of: titulos, matching: find.text('Ubicación')), findsOneWidget);
+  });
+
+  testWidgets('en Android, mantener pulsado en los títulos abre el menú de columnas', (tester) async {
+    await poner(tester, anchoColumna: 300, plataforma: TargetPlatform.android);
+    final titulos = find.byKey(const ValueKey('titulos-tabla'));
+    expect(find.text('Ubicación'), findsOneWidget);
+    await tester.longPress(find.descendant(of: titulos, matching: find.text('Nombre')));
+    await tester.pumpAndSettle();
+    // El menú lista las columnas: «Ubicación» sale también en él.
+    expect(find.text('Ubicación'), findsNWidgets(2));
   });
 }
