@@ -525,7 +525,8 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
           estado.cambiarModulo(Modulo.informes);
         },
       ),
-    if (!u.sinDisco && !u.enBlanco)
+    // En Android no hay Explorador al que mandarla (salía en el menú y no hacía nada útil, APK 9).
+    if (!u.sinDisco && !u.enBlanco && hayCarpetas)
       (Icons.folder_open_outlined, tr('Abrir en el Explorador'), () => abrirConElSistema(u.raiz)),
     if (u.legible && ya.isNotEmpty)
       (

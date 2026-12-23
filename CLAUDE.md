@@ -616,3 +616,4 @@ Windows: «1234-ABCD» → «1234ABCD», NTFS los 8 últimos), VigilanteUnidades
 pantallas/carpetas_android.dart (`asegurarPermisoUnidades`, `elegirCarpeta`/`elegirVariasCarpetas` con explorador propio,
 `expulsarEnAndroid`); Añadir, Actualizar, Consulta rápida (unidades y «Añadir carpetas…») ya funcionan; discos (CD/DVD) en espera.
 APK de prueba 9 compilada y mandada (23/12/2026, 26,6 MB).
+A55 con la APK 9: teclado (10), permiso «Acceso a todos los archivos» (11) y textos centrados (12) bien; detecta su microSD («Tarjeta SD») y la memoria. Para la APK 10: sin «Abrir en el Explorador» en el menú de unidad conectada en Android.
