@@ -77,17 +77,25 @@ Future<List<String>> elegirVariasCarpetas(BuildContext context, {required String
 
 /// Android no deja que una app expulse una unidad: se explica y se abren los ajustes de almacenamiento.
 Future<void> expulsarEnAndroid(BuildContext context) async {
-  // Android no deja expulsar a las apps: se abren directamente los ajustes de Almacenamiento (pedido por el
-  // usuario tras la APK 9: sin ventana de aviso) y un mensaje recuerda qué tocar allí.
-  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-    SnackBar(
-      behavior: SnackBarBehavior.floating,
-      content: Text(
-        tr('En Almacenamiento, toca la unidad y elige «Expulsar» (o «Desmontar»). Luego ya puedes quitarla.'),
-      ),
+  // Android no deja expulsar a las apps: se abre directamente donde se puede (pedido por el usuario tras la APK 9:
+  // sin ventana de aviso). En las tabletas (Android 5) son los ajustes de Almacenamiento; en los móviles recientes
+  // (A55) la unidad no sale ahí, pero su notificación lleva «Expulsar» (APK 10).
+  final mensajero = ScaffoldMessenger.maybeOf(context);
+  final donde = await abrirDondeExpulsar();
+  final texto = switch (donde) {
+    'ajustes' => tr('En Almacenamiento, toca la unidad y elige «Expulsar» (o «Desmontar»). Luego ya puedes quitarla.'),
+    'notificaciones' => tr(
+      'En la notificación «Almacenamiento USB añadido», toca «Expulsar». Luego ya puedes quitarla. Si no la ves, '
+      'hazlo desde Mis archivos o desde Ajustes › Almacenamiento.',
     ),
+    _ => tr(
+      'Para quitarla con seguridad, desliza desde arriba y toca «Expulsar» en la notificación de la unidad, o hazlo '
+      'desde Mis archivos o desde Ajustes › Almacenamiento.',
+    ),
+  };
+  mensajero?.showSnackBar(
+    SnackBar(behavior: SnackBarBehavior.floating, duration: const Duration(seconds: 8), content: Text(texto)),
   );
-  await abrirAjustesAlmacenamiento();
 }
 
 class _ExploradorCarpetas extends StatefulWidget {

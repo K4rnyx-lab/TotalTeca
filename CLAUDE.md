@@ -625,3 +625,10 @@ P605 APK 9: punto 6 (Consulta rápida «Leer unidades» con el pendrive: sesión
 P605 APK 9: punto 9 bien (separador hasta un tercio; tocar el nombre del módulo cambia de pantalla; el círculo de pulsación solo se dibuja en el icono, es de Flutter). Pendiente solo «Añadir carpetas…» de la Consulta rápida.
 Columna de módulos propia (23/12/2026, P605 con la APK 9: en la NavigationRail de Flutter 3.32 solo respondía el dibujo): `ColumnaModulos` en ventana.dart, rectángulos enteros de 64 px que responden y se iluminan (pedido por el usuario: como los botones de Windows). Prueba en test/modulos_tactil_test.dart. «Añadir carpetas…» de la Consulta rápida bien en la P605. Pruebas de la APK 9 cerradas. Siguiente: APK 10.
 APK de prueba 10 compilada y mandada (23/12/2026, 26,6 MB).
+Arreglado para la APK 11 (23/12/2026). A55 en vertical: el aviso de unidad conectada partía el texto letra a letra; ahora,
+si es estrecho, los botones van debajo (prueba en test/movil_vertical_test.dart). Expulsar en el A55: la unidad USB no sale
+en Ajustes › Almacenamiento, pero su notificación lleva «Expulsar». Canal «expulsar» (Unidades.kt): hasta Android 10 abre
+Almacenamiento; desde Android 11 abre la persiana de notificaciones (permiso EXPAND_STATUS_BAR) con su mensaje. P605 con la
+APK 10: el punto 1 (rectángulos de los módulos) va bien. En el punto 2, mantener pulsado el asa abría el menú de la fila:
+ahora es LongPressDraggable (¼ s, asa de 32 px, sin globo). Punto 3: en los títulos del árbol salía el globo «otro clic…»;
+ahora mantener pulsado abre el menú de columnas (Tooltip manual en táctil; prueba en test/columnas_arbol_test.dart).

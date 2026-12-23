@@ -36,7 +36,23 @@ class Unidades(private val actividad: Activity) {
             "permiso" -> resultado.success(hayPermiso())
             "pedirPermiso" -> pedir(resultado)
             "ajustes" -> resultado.success(abrirAjustes())
+            "expulsar" -> resultado.success(expulsar())
             else -> resultado.notImplemented()
+        }
+    }
+
+    /// Ninguna app puede expulsar una unidad: se lleva a la persona a donde puede hacerlo. Hasta Android 10 los
+    /// ajustes de Almacenamiento listan la unidad USB (tabletas del usuario); en los recientes no (Galaxy A55), pero
+    /// la notificación «Almacenamiento USB añadido» lleva «Expulsar»: se abre la persiana de notificaciones.
+    private fun expulsar(): String {
+        if (Build.VERSION.SDK_INT < 30) return if (abrirAjustes()) "ajustes" else "nada"
+        return try {
+            @Suppress("WrongConstant")
+            val barra = actividad.getSystemService("statusbar")
+            barra!!.javaClass.getMethod("expandNotificationsPanel").invoke(barra)
+            "notificaciones"
+        } catch (_: Throwable) {
+            "nada"
         }
     }
 

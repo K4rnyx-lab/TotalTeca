@@ -49,4 +49,7 @@ Future<bool> hayPermisoUnidades() async => await _canal.invokeMethod<bool>('perm
 Future<bool> pedirPermisoUnidades() async => await _canal.invokeMethod<bool>('pedirPermiso') ?? false;
 
 /// Abre los ajustes de almacenamiento de Android (una app no puede expulsar una unidad: se hace allí).
+/// Lleva a donde se puede expulsar: «ajustes» (Almacenamiento), «notificaciones» (la persiana) o «nada».
+Future<String> abrirDondeExpulsar() async => await _canal.invokeMethod<String>('expulsar') ?? 'nada';
+
 Future<bool> abrirAjustesAlmacenamiento() async => await _canal.invokeMethod<bool>('ajustes') ?? false;

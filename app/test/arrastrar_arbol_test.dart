@@ -38,7 +38,8 @@ void main() {
       matching: porIcono(Icons.drag_indicator),
     );
     final g = await tester.startGesture(tester.getCenter(asa));
-    await tester.pump(const Duration(milliseconds: 50));
+    // Con el dedo hay que mantener pulsado el asa (¼ s) antes de moverla.
+    await tester.pump(Duration(milliseconds: debugDefaultTargetPlatformOverride == TargetPlatform.android ? 400 : 50));
     final fin = tester.getCenter(find.text(hasta).first) + Offset(0, abajo ? desplazar : 0);
     for (var i = 1; i <= 10; i++) {
       await g.moveTo(Offset.lerp(tester.getCenter(asa), fin, i / 10)!);

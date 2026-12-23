@@ -590,38 +590,39 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
         color: cs.secondaryContainer,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
-          child: Row(
-            children: [
-              Icono(iconoSoporte(v.soporteMostrado), color: cs.onSecondaryContainer),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(texto, style: TextStyle(color: cs.onSecondaryContainer)),
-                    if (antigua != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Row(
-                          children: [
-                            Icono(Icons.update, size: 18, color: cs.error),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                tr('{antigua}: conviene actualizarla.', {'antigua': antigua}),
-                                style: TextStyle(color: cs.error, fontWeight: FontWeight.w600),
-                              ),
+          // Estrecho (móvil en vertical): los botones van debajo del texto; al lado no le dejaban sitio y el
+          // texto salía letra a letra en columna (A55, APK 10).
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final estrecho = c.maxWidth < 640;
+              final icono = Icono(iconoSoporte(v.soporteMostrado), color: cs.onSecondaryContainer);
+              final textos = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(texto, style: TextStyle(color: cs.onSecondaryContainer)),
+                  if (antigua != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Row(
+                        children: [
+                          Icono(Icons.update, size: 18, color: cs.error),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              tr('{antigua}: conviene actualizarla.', {'antigua': antigua}),
+                              style: TextStyle(color: cs.error, fontWeight: FontWeight.w600),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Wrap(
+                    ),
+                ],
+              );
+              final acciones = Wrap(
                 spacing: 4,
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   ...botones,
                   IconButton(
@@ -630,13 +631,40 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                     onPressed: () => expulsarUnidad(context, estado, raiz),
                   ),
                 ],
-              ),
-              IconButton(
+              );
+              final cerrarAviso = IconButton(
                 tooltip: tr('Cerrar este aviso'),
                 icon: Icono(Icons.close, color: cs.onSecondaryContainer),
                 onPressed: cerrar,
-              ),
-            ],
+              );
+              if (estrecho) {
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        icono,
+                        const SizedBox(width: 12),
+                        Expanded(child: textos),
+                        cerrarAviso,
+                      ],
+                    ),
+                    acciones,
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  icono,
+                  const SizedBox(width: 12),
+                  Expanded(child: textos),
+                  const SizedBox(width: 8),
+                  acciones,
+                  cerrarAviso,
+                ],
+              );
+            },
           ),
         ),
       ),

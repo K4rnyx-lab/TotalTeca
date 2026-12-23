@@ -3,6 +3,7 @@
 // sale abajo una barra para desplazarse a los lados.
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -163,5 +164,29 @@ void main() {
     );
     expect(nombre.didExceedMaxLines, isFalse);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Tableta Android: mantener pulsado un título del árbol abre el menú de columnas', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_columnas_arbol_tactil_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.pumpWidget(TotalTecaApp(estado: e));
+    await tester.runAsync(() => e.abrir(p.join(dir.path, 'Uno.tteca')));
+    e.conectadas.parar();
+    e.verCatalogo();
+    await tester.pumpAndSettle();
+    expect(find.text('Fecha'), findsNothing);
+    // En el título «Unidades» (antes salía el globo «Clic: ordenar…; otro clic: al revés»).
+    await tester.longPress(find.text('Unidades').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Fecha'), findsWidgets, reason: 'no se abrió el menú de columnas');
+    expect(find.textContaining('otro clic'), findsNothing);
+    expect(tester.takeException(), isNull);
+    e.cerrarTodos();
   });
 }

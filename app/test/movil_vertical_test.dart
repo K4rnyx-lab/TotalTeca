@@ -11,6 +11,7 @@ import 'package:totalteca/main.dart';
 import 'package:totalteca/pantallas/ayuda.dart';
 
 import 'fuentes_prueba.dart';
+import 'pantallas_pequenas_test.dart' show conectadasDePrueba;
 
 Future<void> esperar(WidgetTester t) async {
   for (var i = 0; i < 10; i++) {
@@ -115,6 +116,35 @@ void main() {
       await esperar(t);
       expect(find.byType(VentanaAyuda), findsNothing, reason: 'no cierra con «$boton»');
     }
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('Aviso de unidad conectada en el móvil en vertical: el texto a lo ancho y los botones debajo', (t) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    t.view.physicalSize = const Size(411, 891);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_movil_aviso_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await t.pumpWidget(TotalTecaApp(estado: e));
+    await t.runAsync(() => e.abrir(p.join(dir.path, 'Prueba.tteca')));
+    e.conectadas.parar();
+    final una = conectadasDePrueba().first;
+    e.conectadas.lista = [una];
+    e.conectadas.alCambiar!([una], {});
+    await esperar(t);
+    expect(t.takeException(), isNull);
+    // Antes salía letra a letra: el texto era altísimo y estrechísimo.
+    final texto = find.textContaining('Se ha conectado');
+    expect(texto, findsOneWidget);
+    final r = t.getRect(texto);
+    expect(r.width > 200, isTrue, reason: 'texto del aviso demasiado estrecho: $r');
+    expect(r.height < 120, isTrue, reason: 'texto del aviso demasiado alto: $r');
+    final boton = t.getRect(find.text('Añadir al catálogo…').first);
+    expect(boton.top >= r.bottom - 1, isTrue, reason: 'los botones van debajo del texto');
+    expect(boton.right <= 411, isTrue);
+    e.cerrarTodos();
     debugDefaultTargetPlatformOverride = null;
   });
 }

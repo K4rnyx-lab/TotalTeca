@@ -1186,55 +1186,68 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
   Widget? _asa(_FilaArbol f) {
     if (!e.ajustes.arrastrar || f.nodo is NodoSinGrupo) return null;
     final cs = Theme.of(context).colorScheme;
-    return Draggable<Arrastre>(
-      data: Arrastre(f.sesion, f.nodo, f.enGrupo, f.texto),
-      dragAnchorStrategy: pointerDragAnchorStrategy,
-      onDragEnd: (_) => _cancelarDespliegue(),
-      feedback: Material(
-        elevation: 4,
-        borderRadius: BorderRadius.circular(6),
-        color: cs.surfaceContainerHigh,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icono(f.icono, size: 18, color: cs.primary),
-                  const SizedBox(width: 6),
-                  Text(f.texto),
-                ],
-              ),
-              // Recordatorio mientras se arrastra.
-              Text(
-                f.nodo is NodoRaiz
-                    ? tr('Suéltalo encima o debajo de otro catálogo')
-                    : _tactil
-                    ? tr('Borde de otra fila: colocarlo · Encima de un grupo: moverlo ahí')
-                    : tr('Borde de otra fila: colocarlo · Mayús: mover a otro sitio'),
-                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
-              ),
-            ],
-          ),
+    final feedback = Material(
+      elevation: 4,
+      borderRadius: BorderRadius.circular(6),
+      color: cs.surfaceContainerHigh,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icono(f.icono, size: 18, color: cs.primary),
+                const SizedBox(width: 6),
+                Text(f.texto),
+              ],
+            ),
+            // Recordatorio mientras se arrastra.
+            Text(
+              f.nodo is NodoRaiz
+                  ? tr('Suéltalo encima o debajo de otro catálogo')
+                  : _tactil
+                  ? tr('Borde de otra fila: colocarlo · Encima de un grupo: moverlo ahí')
+                  : tr('Borde de otra fila: colocarlo · Mayús: mover a otro sitio'),
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
+          ],
         ),
       ),
+    );
+    final datos = Arrastre(f.sesion, f.nodo, f.enGrupo, f.texto);
+    // Con el dedo: mantener pulsado el asa empieza a arrastrar (antes de que salga el menú de la fila, que pide
+    // más tiempo), y el asa es más ancha. Sin el globo de ayuda, que también sale al mantener pulsado (P605, APK 10).
+    if (_tactil) {
+      return LongPressDraggable<Arrastre>(
+        data: datos,
+        delay: const Duration(milliseconds: 250),
+        hapticFeedbackOnStart: true,
+        dragAnchorStrategy: pointerDragAnchorStrategy,
+        onDragEnd: (_) => _cancelarDespliegue(),
+        feedback: feedback,
+        child: SizedBox(
+          width: 32,
+          height: double.infinity,
+          child: Center(child: Icono(Icons.drag_indicator, size: 22, color: cs.outline)),
+        ),
+      );
+    }
+    return Draggable<Arrastre>(
+      data: datos,
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      onDragEnd: (_) => _cancelarDespliegue(),
+      feedback: feedback,
       child: MouseRegion(
         cursor: SystemMouseCursors.grab,
         child: Tooltip(
-          message: _tactil
-              ? tr(
-                  'Arrastra «{texto}» al borde de otra fila del mismo nivel para colocarlo ahí, o encima de '
-                  'un grupo o catálogo para moverlo o copiarlo ahí.',
-                  {'texto': f.texto},
-                )
-              : tr(
-                  'Arrastra «{texto}» al borde de otra fila del mismo nivel para colocarlo ahí.\n'
-                  'Con Mayús pulsada al soltar, se mueve a otro grupo o se copia a otro catálogo.',
-                  {'texto': f.texto},
-                ),
+          message: tr(
+            'Arrastra «{texto}» al borde de otra fila del mismo nivel para colocarlo ahí.\n'
+            'Con Mayús pulsada al soltar, se mueve a otro grupo o se copia a otro catálogo.',
+            {'texto': f.texto},
+          ),
           child: SizedBox(width: 16, child: Icono(Icons.drag_indicator, size: 16, color: cs.outline)),
         ),
       ),
@@ -1393,6 +1406,8 @@ class _EncabezadoArbol extends StatelessWidget {
         children: [
           Positioned.fill(
             child: Tooltip(
+              // En táctil sin globo: mantener pulsado es para el menú de columnas.
+              triggerMode: esTactil(context) ? TooltipTriggerMode.manual : null,
               message: ordenDe == null
                   ? tr('{titulo}: arrastra el borde para cambiar el ancho; doble clic en el borde lo ajusta', {
                       'titulo': titulo,
@@ -1408,6 +1423,8 @@ class _EncabezadoArbol extends StatelessWidget {
                     ),
               child: InkWell(
                 onTap: ordenDe == null ? null : () => alOrdenar(ordenDe),
+                // Con el dedo, mantener pulsado abre el menú de columnas (el globo de ayuda se lo quedaba: P605, APK 10).
+                onLongPress: pulsacionLarga(context, (d) => _menu(context, d.globalPosition)),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   child: Row(
