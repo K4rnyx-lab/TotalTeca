@@ -192,6 +192,9 @@ TT_API char* tt_scan_plan(TTCatalog* c, const char* path);
  * {"root","label","serial","filesystem","capacity","free"}. Sirve para encontrar
  * dónde está conectada ahora una unidad catalogada (por su número de serie). */
 TT_API char* tt_volume_of(const char* path);
+/* Unidades que conoce el sistema y no se pueden leer desde aquí (Android): una por línea,
+   "raíz\tetiqueta\tnúmero de serie\ttipo de soporte\texterna(0/1)". Sustituye a las anteriores; "" las quita. */
+TT_API int tt_set_volume_hints(const char* lines);
 TT_API int64_t tt_scan_add(TTCatalog* c, const char* path, const char* name, int64_t group_id);
 TT_API int tt_scan_update(TTCatalog* c, const char* path, int64_t unit_id);
 /* Igual, leyendo las carpetas de «only» (una por línea; "" = toda la unidad) y guardándolas como la

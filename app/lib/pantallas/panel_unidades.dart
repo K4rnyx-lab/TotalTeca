@@ -286,7 +286,7 @@ class PanelUnidades extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${u.letra}  $nombre', maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text('${u.letra}  $nombre'.trim(), maxLines: 1, overflow: TextOverflow.ellipsis),
                     Text(
                       detalle,
                       maxLines: 2,
@@ -539,7 +539,7 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
   ];
 
   final ayuda = [
-    '${u.letra}  $nombre',
+    '${u.letra}  $nombre'.trim(),
     if (detalle.isNotEmpty) detalle,
     if (v != null && v.sistemaArchivos.isNotEmpty)
       tr('Sistema de archivos: {sistemaArchivos}', {'sistemaArchivos': v.sistemaArchivos}),
@@ -557,7 +557,7 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
   menu.add((
     Icons.info_outline,
     tr('Propiedades del disco'),
-    () => _propiedades(context, '${u.letra}  $nombre', ayuda.split('\n').skip(1).toList()),
+    () => _propiedades(context, '${u.letra}  $nombre'.trim(), ayuda.split('\n').skip(1).toList()),
   ));
 
   return (

@@ -27,9 +27,13 @@ class MainActivity : FlutterActivity() {
     private val pedirArchivo = 4711
     private val pedirCrear = 4712
     private var pendiente: MethodChannel.Result? = null
+    private val unidades by lazy { Unidades(this) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "totalteca/unidades").setMethodCallHandler { llamada, resultado ->
+            unidades.manejar(llamada, resultado)
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "totalteca/archivos").setMethodCallHandler { llamada, resultado ->
             when (llamada.method) {
                 "elegir" -> lanzar(resultado, pedirArchivo, Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -81,6 +85,7 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (unidades.alResultadoActividad(requestCode)) return
         if (requestCode != pedirArchivo && requestCode != pedirCrear) return
         val resultado = pendiente ?: return
         pendiente = null
@@ -100,6 +105,11 @@ class MainActivity : FlutterActivity() {
         enSegundoPlano(resultado) {
             if (crear) uris.firstOrNull()?.let { copiaLocal(it, leer = false) } else uris.map { copiaLocal(it, leer = true) }
         }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        unidades.alResultadoPermisos(requestCode)
     }
 
     /** Que el permiso dure aunque se cierre la app: así se puede guardar de vuelta otro día. */

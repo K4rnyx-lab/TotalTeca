@@ -26,6 +26,7 @@ import '../util/formato.dart';
 import '../util/musicbrainz.dart';
 import 'acciones.dart';
 import 'colecciones.dart' show extColeccion, leerColeccion;
+import 'carpetas_android.dart';
 import 'destino.dart';
 import 'disco_musicbrainz.dart';
 import 'pelicula_tmdb.dart' show buscarPeliculaTmdb;
@@ -85,10 +86,10 @@ Future<void> buscarDiscoMusicBrainzRapido(BuildContext context, EstadoApp estado
 Future<void> consultaRapida(BuildContext context, EstadoApp estado) async {
   // Móvil: más compacta, para que quepa entera sin desplazar (APK 3, en vertical no cabía).
   final movil = formaPantalla(context) == Forma.movil;
-  // En Android aún no se leen unidades, carpetas ni discos (paso del almacenamiento; lectores de CD/DVD en espera).
+  // En Android, los discos (lectores de CD/DVD por OTG) siguen en espera.
   final acciones = [
     for (final x in AccionRapida.values)
-      if (!Platform.isAndroid || (x != AccionRapida.unidades && x != AccionRapida.discos)) x,
+      if (!Platform.isAndroid || x != AccionRapida.discos) x,
   ];
   final a = await mostrarDialogo<AccionRapida>(
     context: context,
@@ -249,6 +250,7 @@ Future<SesionCatalogo> consultarUno(EstadoApp estado, String ruta) async {
 /// Con [discos], la ventana empieza con los discos del lector marcados; con [marcar], solo esa unidad (desde
 /// el aviso de unidad conectada o disco metido).
 Future<void> leerVariasRapido(BuildContext context, EstadoApp estado, {required bool discos, String? marcar}) async {
+  if (!await asegurarPermisoUnidades(context) || !context.mounted) return;
   final eleccion = await mostrarDialogo<_LecturaRapida>(
     context: context,
     builder: (d) => _DialogoLeerVarias(estado: estado, discos: discos, marcar: marcar),
@@ -420,17 +422,16 @@ class _DialogoLeerVariasState extends State<_DialogoLeerVarias> {
       final icono = u.esLector
           ? (v.tipoSoporte == 5 || v.tipoSoporte == 6 ? Icons.album_outlined : Icons.album)
           : (v.externa ? Icons.usb_outlined : Icons.storage_outlined);
-      _filas.add((u.raiz, '$et (${u.letra})', icono));
+      _filas.add((u.raiz, u.letra.isEmpty ? et : '$et (${u.letra})', icono));
       if (widget.marcar != null ? u.raiz == widget.marcar : widget.discos && u.esLector) _marcadas.add(u.raiz);
     }
   }
 
   Future<void> _anadirCarpetas() async {
-    final rutas = await getDirectoryPaths(confirmButtonText: tr('Leer estas carpetas'));
+    final rutas = await elegirVariasCarpetas(context, boton: tr('Leer estas carpetas'));
     if (!mounted) return;
     setState(() {
       for (final r in rutas) {
-        if (r == null) continue;
         if (!_filas.any((f) => f.$1 == r)) _filas.add((r, r, Icons.folder_outlined));
         _marcadas.add(r);
       }

@@ -1,10 +1,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Internet: MusicBrainz, TMDb y carátulas (la plantilla de Flutter solo lo ponía en debug/profile). -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Leer pendrives (OTG), tarjetas microSD y discos USB con rutas normales, para catalogarlos: hasta Android 10,
+         el permiso de leer el almacenamiento; desde Android 11, «Acceso a todos los archivos» (la APK no va en
+         Google Play). TotalTeca solo lee las unidades: no escribe en ellas. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
     <application
         android:label="TotalTeca"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:requestLegacyExternalStorage="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -430,7 +430,12 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   Widget _aviso(BuildContext context, ({String raiz, Volumen v}) a) {
     final v = a.v, raiz = a.raiz;
     final cs = Theme.of(context).colorScheme;
-    final nombre = v.etiqueta.isEmpty || v.etiqueta == '/' ? raiz : '${comillas(v.etiqueta)} ($raiz)';
+    // En Android, solo el nombre: la ruta (/storage/1234-ABCD) no le dice nada a nadie.
+    final nombre = v.etiqueta.isEmpty || v.etiqueta == '/'
+        ? raiz
+        : Platform.isAndroid
+        ? comillas(v.etiqueta)
+        : '${comillas(v.etiqueta)} ($raiz)';
     final datos = [
       if (v.soporteMostrado != 0) nombreSoporte(v.soporteMostrado),
       if (v.capacidad > 0) tamanoLegible(v.capacidad),

@@ -11,6 +11,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../nucleo/modelos.dart';
+import 'unidades_android.dart';
 
 /// Unidades de la nube que se montan solas al iniciar sesión (Google Drive para escritorio,
 /// etc.): no avisan al conectarse.
@@ -57,7 +58,14 @@ class VigilanteUnidades {
 
   static Future<Set<String>> raicesConectadas() async {
     final out = <String>{};
-    if (Platform.isWindows) {
+    if (Platform.isAndroid) {
+      // Lo que Android tiene montado (pendrives por OTG, microSD, discos USB y la memoria del aparato).
+      try {
+        for (final v in await volumenesAndroid()) {
+          out.add(v.ruta);
+        }
+      } catch (_) {}
+    } else if (Platform.isWindows) {
       for (var l = 'A'.codeUnitAt(0); l <= 'Z'.codeUnitAt(0); l++) {
         final r = '${String.fromCharCode(l)}:\\';
         try {

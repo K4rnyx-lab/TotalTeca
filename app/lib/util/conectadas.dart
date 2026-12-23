@@ -3,6 +3,7 @@
 //
 // Se mira cada pocos segundos en segundo plano. Las que ya estaban al empezar no avisan.
 import 'dart:async';
+import 'dart:io';
 import 'dart:isolate';
 
 import 'package:material_ui/material_ui.dart';
@@ -20,8 +21,13 @@ class UnidadConectada {
   final Volumen? volumen;
   final Lector? lector;
 
-  /// «E:» (o la carpeta de montaje en Linux).
-  String get letra => raiz.length == 3 && raiz[1] == ':' ? raiz.substring(0, 2) : raiz;
+  /// «E:» (o la carpeta de montaje en Linux). En Android, nada: las unidades no tienen letra y su ruta
+  /// (/storage/1234-ABCD) no le dice nada a nadie; se ven por su nombre.
+  String get letra => Platform.isAndroid
+      ? ''
+      : raiz.length == 3 && raiz[1] == ':'
+      ? raiz.substring(0, 2)
+      : raiz;
 
   bool get enLaNube => volumen != null && esUnidadEnLaNube(volumen!);
   bool get esLector => lector != null;

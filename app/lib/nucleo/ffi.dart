@@ -250,6 +250,9 @@ class Nucleo {
       loanSetDirection = l.lookupFunction<DelGroupC, DelGroupD>('tt_loan_set_direction'),
       scanPlan = l.lookupFunction<JsonPath2C, JsonPath2C>('tt_scan_plan_ex'),
       volumeOf = l.lookupFunction<OpenVolC, OpenVolC>('tt_volume_of'),
+      setVolumeHints = l.lookupFunction<Int32 Function(Pointer<Utf8>), int Function(Pointer<Utf8>)>(
+        'tt_set_volume_hints',
+      ),
       scanAdd = l.lookupFunction<ScanAddExC, ScanAddExD>('tt_scan_add_ex'),
       addAudioCd = l.lookupFunction<AddAudioCdC, AddAudioCdD>('tt_add_audio_cd'),
       scanUpdate = l.lookupFunction<ScanUpdC, ScanUpdD>('tt_scan_update'),
@@ -348,6 +351,9 @@ class Nucleo {
   final DelGroupD loanSetDirection;
   final Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>) scanPlan;
   final Pointer<Utf8> Function(Pointer<Utf8>) volumeOf;
+
+  /// Android: nombre y número de serie de las unidades, dados por el sistema (una por línea, con tabuladores).
+  final int Function(Pointer<Utf8>) setVolumeHints;
   final ScanAddExD scanAdd;
   final AddAudioCdD addAudioCd;
   final ScanUpdD scanUpdate;

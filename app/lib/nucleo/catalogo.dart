@@ -149,6 +149,15 @@ class Catalogo {
 
   static String version() => _n.version().toDartString();
 
+  /// Android: lo que sabe el sistema de cada unidad (nombre, número de serie, si es extraíble), que el núcleo no
+  /// puede leer por sí mismo. Vale para todos los hilos: la biblioteca es la misma.
+  static void ponerPistasVolumenes(List<(String raiz, String nombre, String serie, int soporte, bool externa)> v) {
+    final lineas = [
+      for (final x in v) [x.$1, x.$2.replaceAll(RegExp(r'[\t\n]'), ' '), x.$3, '${x.$4}', x.$5 ? '1' : '0'].join('\t'),
+    ].join('\n');
+    conCadenas([lineas], (s) => _n.setVolumeHints(s[0]));
+  }
+
   /// [volumen] en segundo plano. Va en su propia función para que la tarea no arrastre
   /// nada de quien la llama (lo que no se puede enviar a otro hilo da error).
   static Future<Volumen?> volumenAsync(String ruta) => Isolate.run(() => volumen(ruta));

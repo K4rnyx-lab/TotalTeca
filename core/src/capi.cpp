@@ -1268,6 +1268,37 @@ char* tt_scan_plan_ex(TTCatalog* c, const char* path, const char* only) {
     });
 }
 
+int tt_set_volume_hints(const char* lines) {
+    return guard_int([&] {
+        std::vector<totalteca::VolumeInfo> out;
+        std::string todo = lines ? lines : "";
+        size_t i = 0;
+        while (i < todo.size()) {
+            size_t fin = todo.find('\n', i);
+            if (fin == std::string::npos) fin = todo.size();
+            const std::string linea = todo.substr(i, fin - i);
+            i = fin + 1;
+            std::vector<std::string> campos;
+            size_t a = 0;
+            while (true) {
+                const size_t t = linea.find('\t', a);
+                campos.push_back(linea.substr(a, t == std::string::npos ? std::string::npos : t - a));
+                if (t == std::string::npos) break;
+                a = t + 1;
+            }
+            if (campos.size() < 5 || campos[0].empty()) continue;
+            totalteca::VolumeInfo v;
+            v.root = campos[0];
+            v.label = campos[1];
+            v.serial = campos[2];
+            v.media_type = std::atoi(campos[3].c_str());
+            v.external = campos[4] == "1";
+            out.push_back(std::move(v));
+        }
+        totalteca::replace_volume_hints(out);
+    });
+}
+
 char* tt_volume_of(const char* path) {
     return guard([&] {
         auto v = totalteca::volume_of(path ? path : "");

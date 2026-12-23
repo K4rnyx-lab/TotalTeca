@@ -1,0 +1,52 @@
+// TotalTeca 2026 – unidades en Android (pendrives por OTG, tarjetas microSD, discos USB y la memoria del aparato),
+// por el canal «totalteca/unidades» (Unidades.kt). Con el permiso de leer el almacenamiento se leen con rutas
+// normales (/storage/XXXX-XXXX) y el núcleo las cataloga igual que en Windows.
+import 'package:flutter/services.dart';
+
+import '../nucleo/catalogo.dart';
+
+const _canal = MethodChannel('totalteca/unidades');
+
+/// Una unidad montada, como la da Android.
+class VolumenAndroid {
+  VolumenAndroid.desdeMapa(Map<Object?, Object?> m)
+    : ruta = m['ruta']! as String,
+      nombre = (m['nombre'] as String?) ?? '',
+      uuid = (m['uuid'] as String?) ?? '',
+      extraible = m['extraible'] == true,
+      principal = m['principal'] == true,
+      capacidad = (m['capacidad'] as num?)?.toInt() ?? 0,
+      libre = (m['libre'] as num?)?.toInt() ?? 0;
+
+  final String ruta, nombre, uuid;
+  final bool extraible, principal;
+  final int capacidad, libre;
+
+  /// El número de serie como lo da Windows, para reconocer la misma unidad en los dos sistemas: en FAT32 y exFAT
+  /// Android lo escribe «1234-ABCD» y Windows «1234ABCD»; en NTFS Android da los 16 dígitos y Windows los 8 últimos.
+  String get serie => serieComoWindows(uuid);
+}
+
+String serieComoWindows(String uuid) {
+  final s = uuid.replaceAll('-', '').toUpperCase();
+  if (!RegExp(r'^[0-9A-F]+$').hasMatch(s)) return s;
+  return s.length == 16 ? s.substring(8) : s;
+}
+
+/// Las unidades montadas ahora mismo. Deja al núcleo lo que sabe Android de cada una (nombre, número de serie):
+/// el núcleo no lo puede leer por sí mismo.
+Future<List<VolumenAndroid>> volumenesAndroid() async {
+  final r = await _canal.invokeListMethod<Map<Object?, Object?>>('volumenes');
+  final lista = [for (final m in r ?? const <Map<Object?, Object?>>[]) VolumenAndroid.desdeMapa(m)];
+  Catalogo.ponerPistasVolumenes([for (final v in lista) (v.ruta, v.nombre, v.serie, v.extraible ? 3 : 4, v.extraible)]);
+  return lista;
+}
+
+/// ¿Se pueden leer las unidades? (en Android 11 o posterior, «Acceso a todos los archivos»).
+Future<bool> hayPermisoUnidades() async => await _canal.invokeMethod<bool>('permiso') ?? false;
+
+/// Pide el permiso (ventana del sistema o, en Android 11+, sus ajustes). true = concedido.
+Future<bool> pedirPermisoUnidades() async => await _canal.invokeMethod<bool>('pedirPermiso') ?? false;
+
+/// Abre los ajustes de almacenamiento de Android (una app no puede expulsar una unidad: se hace allí).
+Future<bool> abrirAjustesAlmacenamiento() async => await _canal.invokeMethod<bool>('ajustes') ?? false;

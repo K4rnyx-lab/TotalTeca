@@ -2151,4 +2151,24 @@ const textosIngles = <String, String>{
   'Archivos repetidos: se abre la pantalla Duplicados.': 'Repeated files: opens the Duplicates screen.',
   '{nube} lo está subiendo a la nube: con poca conexión puede tardar unos minutos.':
       '{nube} is uploading it to the cloud: with a poor connection it may take a few minutes.',
+  'Permiso para leer las unidades': 'Permission to read drives',
+  'Para catalogar pendrives, tarjetas microSD y discos USB, TotalTeca necesita permiso para leer el '
+          'almacenamiento. Solo lee: no cambia nada en tus unidades.\n\n'
+          'En Android 11 o posterior se abre la pantalla «Acceso a todos los archivos»: activa TotalTeca y vuelve '
+          'con Atrás.':
+      'To catalog USB flash drives, microSD cards and USB disks, TotalTeca needs permission to read storage. It only '
+      'reads: nothing on your drives is changed.\n\n'
+      'On Android 11 or later the "All files access" screen opens: turn TotalTeca on and come back with Back.',
+  'Dar permiso': 'Allow',
+  'Sin el permiso no se pueden leer las unidades. Puedes darlo cuando quieras volviendo a intentarlo.':
+      'Drives cannot be read without the permission. You can grant it whenever you like by trying again.',
+  'Quitar la unidad con seguridad': 'Safely remove the drive',
+  'Android no deja que las apps expulsen unidades. Se abrirán los ajustes de Almacenamiento: toca la unidad y '
+          'elige «Expulsar» (o «Desmontar»). Luego ya puedes quitarla.':
+      'Android does not let apps eject drives. Storage settings will open: tap the drive and choose "Eject" (or '
+      '"Unmount"). Then you can remove it.',
+  'Abrir los ajustes': 'Open settings',
+  'No se puede leer esta carpeta.': 'This folder cannot be read.',
+  '{x} libres de {y}': '{x} free of {y}',
+  'No hay carpetas dentro. Puedes elegir esta.': 'There are no folders inside. You can choose this one.',
 };

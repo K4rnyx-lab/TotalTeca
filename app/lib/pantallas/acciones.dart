@@ -17,6 +17,7 @@ import '../util/formato.dart';
 import '../util/musicbrainz.dart';
 import '../util/papelera.dart';
 import 'disco_musicbrainz.dart' show nombreDiscoMB, verDatosDiscoMB;
+import 'carpetas_android.dart';
 import 'destino.dart';
 import 'elegir_carpetas.dart';
 import 'iconos.dart';
@@ -838,25 +839,6 @@ Future<void> nuevoGrupo(BuildContext context, EstadoApp estado) async {
   });
 }
 
-/// Android: leer unidades y carpetas llega con el paso del almacenamiento (pendrives, microSD, discos portátiles).
-Future<void> avisoAunNoEnAndroid(BuildContext context) => mostrarDialogo<void>(
-  context: context,
-  encajar: true,
-  builder: (d) => AlertDialog(
-    title: Text(tr('Aún no en Android')),
-    content: SizedBox(
-      width: anchoAviso(d, 420),
-      child: Text(
-        tr(
-          'Leer unidades y carpetas (pendrives, tarjetas microSD y discos portátiles) llegará en una próxima versión '
-          'para Android. Mientras tanto puedes consultar, buscar, sacar informes y guardar tus catálogos.',
-        ),
-      ),
-    ),
-    actions: [FilledButton(onPressed: () => Navigator.pop(d), child: Text(tr('Aceptar')))],
-  ),
-);
-
 /// Añadir una unidad o carpeta (o actualizarla, si ya estaba catalogada).
 /// Con [rutaDada] (una unidad recién conectada) no se pregunta la carpeta.
 /// Devuelve true si se llegó a leer (false si se canceló o falló).
@@ -864,11 +846,8 @@ Future<bool> anadirUnidad(BuildContext context, EstadoApp estado, [String? rutaD
   Catalogo.incluirSistema = estado.ajustes.incluirSistema; // también lo usa el plan de lectura
   final c = estado.catalogo;
   if (c == null) return false;
-  if (rutaDada == null && Platform.isAndroid) {
-    await avisoAunNoEnAndroid(context);
-    return false;
-  }
-  final ruta = rutaDada ?? await getDirectoryPath(confirmButtonText: tr('Leer esta unidad o carpeta'));
+  if (!await asegurarPermisoUnidades(context) || !context.mounted) return false;
+  final ruta = rutaDada ?? await elegirCarpeta(context, boton: tr('Leer esta unidad o carpeta'));
   if (ruta == null || !context.mounted) return false;
   PlanLectura? plan;
   if (!await _intentar(
@@ -938,11 +917,7 @@ Future<String?> localizarUnidad(
       si: tr('Elegir carpeta'),
     );
     if (!ok || !context.mounted) return null;
-    if (Platform.isAndroid) {
-      await avisoAunNoEnAndroid(context);
-      return null;
-    }
-    final nueva = await getDirectoryPath(confirmButtonText: boton);
+    final nueva = await elegirCarpeta(context, boton: boton);
     if (nueva == null || !context.mounted) return null;
     ruta = nueva;
     // Si eliges una carpeta de la misma unidad (por número de serie), se usa el sitio desde el que
@@ -983,6 +958,7 @@ Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? u
   Catalogo.incluirSistema = estado.ajustes.incluirSistema; // también lo usa el plan de lectura
   final c = estado.catalogo;
   if (c == null) return false;
+  if (!await asegurarPermisoUnidades(context) || !context.mounted) return false;
   final u = unidad ?? (estado.ubicacion == null ? null : estado.unidad(estado.ubicacion!.unidad));
   if (u == null) {
     ScaffoldMessenger.of(
@@ -1769,6 +1745,7 @@ class TablaDatos extends StatelessWidget {
 
 /// Expulsa un CD/DVD o quita con seguridad un pendrive o disco USB.
 Future<void> expulsarUnidad(BuildContext context, EstadoApp estado, String raiz) async {
+  if (Platform.isAndroid) return expulsarEnAndroid(context);
   final quitar = !(estado.conectadas.lista.where((u) => u.raiz == raiz).firstOrNull?.esLector ?? false);
   final error = await estado.conectadas.enPausa(() => Catalogo.expulsar(raiz));
   await estado.conectadas.refrescar();

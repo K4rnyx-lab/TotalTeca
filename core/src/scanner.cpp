@@ -12,6 +12,7 @@
 #include <ctime>
 #include <filesystem>
 #include <map>
+#include <mutex>
 #include <unordered_map>
 
 #include "totalteca/collection.hpp"
@@ -327,7 +328,45 @@ static bool es_externa(const std::string& raiz) {
 }
 #endif
 
+namespace {
+std::mutex g_pistas_mutex;
+std::vector<VolumeInfo> g_pistas;
+}  // namespace
+
+void replace_volume_hints(const std::vector<VolumeInfo>& hints) {
+    std::lock_guard<std::mutex> lock(g_pistas_mutex);
+    g_pistas = hints;
+}
+
 VolumeInfo volume_of(const std::string& path) {
+#ifndef _WIN32
+    {
+        // Lo que dio el sistema (Android) manda sobre lo que se pueda adivinar aquí.
+        std::lock_guard<std::mutex> lock(g_pistas_mutex);
+        const VolumeInfo* mejor = nullptr;
+        for (const auto& h : g_pistas) {
+            const std::string& r = h.root;
+            if (r.empty() || path.compare(0, r.size(), r) != 0) continue;
+            if (path.size() > r.size() && path[r.size()] != '/' && r.back() != '/') continue;
+            if (!mejor || r.size() > mejor->root.size()) mejor = &h;
+        }
+        if (mejor) {
+            VolumeInfo v = *mejor;
+            struct statvfs sv {};
+            if (::statvfs(v.root.c_str(), &sv) == 0) {
+                if (v.capacity == 0) v.capacity = static_cast<int64_t>(sv.f_blocks) * static_cast<int64_t>(sv.f_frsize);
+                if (v.free_space == 0)
+                    v.free_space = static_cast<int64_t>(sv.f_bavail) * static_cast<int64_t>(sv.f_frsize);
+                if (v.serial.empty()) {
+                    char buf[24];
+                    std::snprintf(buf, sizeof buf, "%016llX", static_cast<unsigned long long>(sv.f_fsid));
+                    v.serial = buf;
+                }
+            }
+            return v;
+        }
+    }
+#endif
     VolumeInfo v;
     fs::path p = from_utf8(path);
     std::error_code ec;

@@ -608,3 +608,11 @@ EditableTextTapOutsideIntent en main.dart, solo Android); columna de módulos co
 TMDb: la clave va dentro en las compilaciones de GitHub (Windows y la APK oficial); solo las APK de prueba hechas aquí la piden.
 P600 con la APK 8: el separador de unidades sube bien; para la APK 9 en Android como mucho un tercio de la columna (Windows sigue con la mitad).
 Indicación del usuario (23/12/2026): las pruebas de tableta, en la P605 salvo que se pida otra (tiene el OTG por micro-USB que funciona, para las unidades conectadas); el móvil, el A55.
+Unidades en Android hechas (23/12/2026, APK 9): canal «totalteca/unidades» (Unidades.kt: volúmenes montados con ruta,
+nombre, uuid, extraíble, capacidad; permiso READ_EXTERNAL_STORAGE hasta Android 10 y MANAGE_EXTERNAL_STORAGE desde 11;
+requestLegacyExternalStorage; «ajustes» abre Almacenamiento para expulsar). Dart: util/unidades_android.dart
+(`volumenesAndroid` pasa al núcleo nombre y serie con `tt_set_volume_hints`, que volume_of usa en esa raíz; serie como
+Windows: «1234-ABCD» → «1234ABCD», NTFS los 8 últimos), VigilanteUnidades/Conectadas los usan (sin letra en Android),
+pantallas/carpetas_android.dart (`asegurarPermisoUnidades`, `elegirCarpeta`/`elegirVariasCarpetas` con explorador propio,
+`expulsarEnAndroid`); Añadir, Actualizar, Consulta rápida (unidades y «Añadir carpetas…») ya funcionan; discos (CD/DVD) en espera.
+APK de prueba 9 compilada y mandada (23/12/2026, 26,6 MB).

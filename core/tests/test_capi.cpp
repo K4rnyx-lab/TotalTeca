@@ -410,6 +410,24 @@ int main() {
         for (const char* f : {"tt_capi_luego.ttc", "tt_capi_luego.ttc-wal", "tt_capi_luego.ttc-shm"}) std::remove(f);
     }
 
+#ifndef _WIN32
+    {
+        // Android: nombre y número de serie de una unidad, dados por el sistema.
+        const fs::path raiz = fs::temp_directory_path() / "tt_capi_pista";
+        fs::remove_all(raiz);
+        fs::create_directories(raiz / "sub");
+        const std::string r = raiz.u8string();
+        CHECK(tt_set_volume_hints((r + "\tPENDRIVE\t1234ABCD\t3\t1\n").c_str()) == 0);
+        const auto v = take(tt_volume_of((r + "/sub").c_str()));
+        CHECK(v.find("\"label\":\"PENDRIVE\"") != std::string::npos);
+        CHECK(v.find("\"serial\":\"1234ABCD\"") != std::string::npos);
+        CHECK(v.find("\"root\":\"" + r + "\"") != std::string::npos);
+        CHECK(take(tt_volume_of((r + "x").c_str())).find("PENDRIVE") == std::string::npos);  // otra carpeta
+        CHECK(tt_set_volume_hints("") == 0);
+        CHECK(take(tt_volume_of(r.c_str())).find("PENDRIVE") == std::string::npos);
+        fs::remove_all(raiz);
+    }
+#endif
     CHECK(tt_stats(nullptr) == nullptr);  // sin catálogo: error, no cierre del programa
 
     for (const char* f : {"tt_capi.ttc", "tt_capi.ttc-wal", "tt_capi.ttc-shm", "tt_capi.xlsx", "tt_capi.html",

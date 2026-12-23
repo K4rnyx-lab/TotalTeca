@@ -32,6 +32,11 @@ struct VolumeInfo {
     bool external = false;
 };
 
+// Datos de una unidad que da el sistema y no se pueden leer desde aquí (Android: nombre, número de serie y si
+// es extraíble, de StorageManager). volume_of los usa para cualquier ruta dentro de esa raíz. Lo pone la
+// ventana antes de mirar o leer las unidades; replace_volume_hints sustituye todos los anteriores.
+void replace_volume_hints(const std::vector<VolumeInfo>& hints);
+
 // Información de la unidad que contiene la ruta.
 VolumeInfo volume_of(const std::string& path);
 
