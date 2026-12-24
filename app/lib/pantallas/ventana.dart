@@ -25,6 +25,7 @@ import 'acciones.dart';
 import 'rapida.dart';
 import 'panel_unidades.dart' show mostrarMenuUnidadConectada, esDiscoVideoConectado;
 import 'pelicula_tmdb.dart' show buscarPeliculaTmdb, pedirClaveTmdb;
+import 'libro.dart' show pedirClaveGoogleBooks;
 import '../util/tmdb.dart' show tmdbTokenCompilado;
 import 'portapapeles.dart';
 import 'ayuda.dart';
@@ -1193,6 +1194,15 @@ void alElegirOpcion(BuildContext context, EstadoApp estado, Object v) {
   }
   if (v is (int,)) estado.cambiarMesesSinActualizar(v.$1);
   if (v == 'sinfecha') estado.cambiarAvisarSinFecha(!estado.ajustes.avisarSinFecha);
+  if (v == 'googlebooks') {
+    pedirClaveGoogleBooks(
+      context,
+      estado,
+      motivo: estado.ajustes.googleBooksClave.isNotEmpty
+          ? tr('Ahora se usa la clave que pusiste. Para volver a la que lleva el programa, déjala vacía.')
+          : '',
+    );
+  }
   if (v == 'tmdb') {
     pedirClaveTmdb(
       context,
@@ -1332,6 +1342,7 @@ List<PopupMenuEntry<Object>> opcionesDelTema(BuildContext context, EstadoApp est
     ),
     const PopupMenuDivider(height: 7),
     PopupMenuItem(value: 'tmdb', child: Text(tr('Clave de TMDb (películas)…'))),
+    PopupMenuItem(value: 'googlebooks', child: Text(tr('Clave de Google Books (libros)…'))),
   ];
 }
 

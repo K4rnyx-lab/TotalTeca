@@ -2,6 +2,7 @@
 // (pedido por el usuario el 16/12/2026): la búsqueda sale del nombre de la carpeta («Artista - Álbum - Año»),
 // se elige la edición y se ponen lado a lado sus pistas y los archivos de la carpeta. Solo consulta: no cambia
 // ni los archivos ni el catálogo (escribir las etiquetas será del módulo de Etiquetado de la Multimedia Suite).
+import 'libro.dart' show esExtensionLibro;
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,6 +44,7 @@ bool _hayArchivos(Catalogo c, Entrada carpeta, bool Function(String ext) es) {
 
 bool carpetaConAudio(Catalogo c, Entrada carpeta) => _hayArchivos(c, carpeta, esExtensionAudio);
 bool carpetaConVideo(Catalogo c, Entrada carpeta) => _hayArchivos(c, carpeta, esExtensionVideo);
+bool carpetaConLibros(Catalogo c, Entrada carpeta) => _hayArchivos(c, carpeta, esExtensionLibro);
 
 /// Los archivos de audio de [carpeta] y de sus subcarpetas (con la ruta de la subcarpeta).
 List<ArchivoAudio> archivosAudioDe(Catalogo c, Entrada carpeta) {

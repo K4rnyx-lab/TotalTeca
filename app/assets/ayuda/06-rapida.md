@@ -21,12 +21,13 @@ Puedes tener tus catálogos abiertos a la vez: haz clic en una fila de cualquier
 ## Empezar una consulta rápida
 
 1. En **Inicio**, pulsa la tarjeta **Consulta rápida**. También está el botón **Rápido** (el rayo) en la barra de herramientas, y **Consultar más…** en la franja ámbar.
-2. Se abre la ventana **Consulta rápida** con cuatro opciones:
+2. Se abre la ventana **Consulta rápida** con estas opciones:
    - **Consultar catálogos…**
    - **Leer unidades o carpetas…**
    - **Leer discos del lector…**
    - **Buscar un disco en MusicBrainz…**
    - **Buscar una película en TMDb…**
+   - **Buscar un libro o una revista…** (ver [Datos de libros y revistas](#anadir))
 3. Elige una. Puedes repetir el paso 1 tantas veces como quieras: lo que leas al momento se va sumando a la misma sesión rápida, y cada catálogo consultado se abre aparte.
 
 ## Consultar catálogos

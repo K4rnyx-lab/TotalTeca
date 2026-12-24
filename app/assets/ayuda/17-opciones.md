@@ -20,6 +20,7 @@ Las opciones son:
 - **Avisar de unidades sin actualizar desde hace**: nunca, 1, 3, 6 (por defecto) o 12 meses.
 - **Avisar también si no consta cuándo se leyó** (por ejemplo, unidades importadas de CD Bank).
 - **Clave de TMDb (películas)…**: la clave para buscar películas en TMDb. Normalmente no hace falta: TotalTeca lleva una. Si pones la tuya, se usa esa; si la dejas vacía, vuelve a usarse la del programa. Ver [Datos de películas en TMDb](#anadir).
+- **Clave de Google Books (libros)…**: una clave para que Google Books no ponga límite a las búsquedas de libros. No hace falta para empezar: sin ella se busca igual, con un límite diario. Si la dejas vacía, se usa la del programa (si lleva) o se busca sin clave. Ver [Datos de libros y revistas](#anadir).
 
 ## Tamaño de la letra
 

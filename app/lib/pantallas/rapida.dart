@@ -31,6 +31,7 @@ import 'carpetas_android.dart';
 import 'destino.dart';
 import 'disco_musicbrainz.dart';
 import 'pelicula_tmdb.dart' show buscarPeliculaTmdb;
+import 'libro.dart' show buscarLibro;
 import 'emoji.dart';
 import '../idioma/idioma.dart';
 
@@ -66,6 +67,11 @@ enum AccionRapida {
     Icons.local_movies_outlined,
     /*tr*/ 'Buscar una película en TMDb…',
     /*tr*/ 'Busca una película por su título y mira sus datos (póster, reparto, sinopsis…) sin tener el DVD o Blu-ray.',
+  ),
+  libro(
+    Icons.menu_book_outlined,
+    /*tr*/ 'Buscar un libro o una revista…',
+    /*tr*/ 'Por su ISBN o ISSN, por título y autor o con una foto: portada, editorial, año, páginas, sinopsis…',
   );
 
   const AccionRapida(this.icono, this._titulo, this._descripcion);
@@ -149,6 +155,7 @@ Future<void> hacerAccionRapida(BuildContext context, EstadoApp estado, AccionRap
   AccionRapida.discos => leerVariasRapido(context, estado, discos: true),
   AccionRapida.musicbrainz => buscarDiscoMusicBrainzRapido(context, estado),
   AccionRapida.tmdb => buscarPeliculaTmdb(context, estado),
+  AccionRapida.libro => buscarLibro(context, estado),
 };
 
 // --- consultar catálogos ---------------------------------------------------------------------------

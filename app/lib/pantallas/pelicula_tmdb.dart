@@ -19,6 +19,9 @@ import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
 import '../util/tabla_informe.dart';
 import '../util/tmdb.dart';
+import '../util/foto_disco.dart' show parecidoConCaratulas;
+import '../util/tactil.dart';
+import 'foto_disco.dart' show reconocerConFotos, MedioFoto;
 import 'acciones.dart' show mostrarError;
 import 'caratula.dart' show descargarImagen, imagenPngTemporal;
 import 'emoji.dart';
@@ -173,6 +176,11 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
   FichaTmdb? _ficha;
   int _peticion = 0;
 
+  /// Fotos de la carátula (de «Desde una foto…») y su parecido con el póster de cada película (por su id).
+  List<String> _portadas = const [];
+  Map<int, double> _parecidos = const {};
+  bool _comparando = false;
+
   EstadoApp get e => widget.estado;
 
   @override
@@ -205,6 +213,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
       _buscando = true;
       _busqueda = null;
       _elegida = null;
+      _parecidos = const {};
     });
     var r = await buscarPeliculas(_titulo.text, _anio.text, claveTmdb(e));
     if (!mounted || n != _peticion) return;
@@ -223,6 +232,48 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
       _buscando = false;
       _busqueda = r;
       _elegida = r.peliculas.isEmpty ? null : 0;
+    });
+    if (_portadas.isNotEmpty && r.peliculas.length > 1) await _compararPosteres(n);
+  }
+
+  /// «Desde una foto…»: lee el título de la carátula y busca; luego pone primero la película cuyo póster se parece
+  /// más a la foto (pedido por el usuario el 24/12/2026).
+  Future<void> _desdeFoto() async {
+    final f = await reconocerConFotos(context, medio: MedioFoto.pelicula);
+    if (f == null || !mounted) return;
+    setState(() {
+      _titulo.text = f.album;
+      _anio.clear();
+      _portadas = f.portadas;
+    });
+    await _buscar();
+  }
+
+  Future<void> _compararPosteres(int n) async {
+    final b = _busqueda;
+    if (b == null) return;
+    setState(() => _comparando = true);
+    final fotos = <Uint8List>[];
+    for (final ruta in _portadas) {
+      try {
+        fotos.add(await File(ruta).readAsBytes());
+      } catch (_) {}
+    }
+    final pelis = b.peliculas.take(20).where((x) => x.poster.isNotEmpty).toList();
+    final par = fotos.isEmpty
+        ? const <String, double>{}
+        : await parecidoConCaratulas(fotos, {for (final x in pelis) '${x.id}': imagenTmdb(x.poster, tam: 'w185')});
+    if (!mounted || n != _peticion) return;
+    final orden = [for (var i = 0; i < b.peliculas.length; i++) (i, b.peliculas[i])];
+    orden.sort((x, y) {
+      final d = (par['${y.$2.id}'] ?? -1).compareTo(par['${x.$2.id}'] ?? -1);
+      return d != 0 ? d : x.$1 - y.$1;
+    });
+    setState(() {
+      _comparando = false;
+      _parecidos = {for (final MapEntry(:key, :value) in par.entries) int.parse(key): value};
+      _busqueda = BusquedaTmdb([for (final x in orden) x.$2], total: b.total, problema: b.problema);
+      _elegida = b.peliculas.isEmpty ? null : 0;
     });
   }
 
@@ -400,7 +451,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
             child: TextField(
               key: const ValueKey('tituloTmdb'),
               controller: _titulo,
-              autofocus: true,
+              autofocus: !esTactil(context),
               decoration: InputDecoration(labelText: tr('Título'), isDense: true),
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _buscar(),
@@ -430,8 +481,30 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
         ],
       ),
       const SizedBox(height: 8),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: AyudaRaton(
+          mensaje: tr('Hacer o elegir una foto de la carátula: TotalTeca lee el título y compara los pósteres'),
+          child: OutlinedButton.icon(
+            key: const ValueKey('tmdb-foto'),
+            onPressed: _buscando ? null : _desdeFoto,
+            icon: const Icono(Icons.photo_camera_outlined),
+            label: Text(tr('Desde una foto…')),
+          ),
+        ),
+      ),
+      const SizedBox(height: 8),
       if (_buscando)
         const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: LinearProgressIndicator())
+      else if (_comparando)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const LinearProgressIndicator(),
+            const SizedBox(height: 4),
+            Text(tr('Comparando tu foto de la carátula con los pósteres…'), style: t.bodySmall),
+          ],
+        )
       else if (b != null && b.problema.isNotEmpty)
         Text(b.problema, style: TextStyle(color: cs.error))
       else if (b != null)
@@ -498,6 +571,13 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (i == 0 && (_parecidos[x.id] ?? 0) >= 0.7)
+                      Text(
+                        tr('El póster que más se parece a tu foto ({x})', {
+                          'x': conPorcentaje('${(_parecidos[x.id]! * 100).round()}'),
+                        }),
+                        style: TextStyle(color: cs.primary, fontWeight: FontWeight.w600),
+                      ),
                     Text(x.nombre, style: const TextStyle(fontWeight: FontWeight.w600)),
                     if (x.tituloOriginal.isNotEmpty && x.tituloOriginal != x.titulo)
                       Text(tr('Título original: {tituloOriginal}', {'tituloOriginal': x.tituloOriginal})),

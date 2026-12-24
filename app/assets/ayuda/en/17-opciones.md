@@ -20,6 +20,7 @@ The options are:
 - **Notify about drives not updated for**: never, 1, 3, 6 (default) or 12 months.
 - **Also notify if there is no record of when it was read** (for example, drives imported from CD Bank).
 - **TMDb key (movies)…**: the key used to search movies on TMDb. Usually you don’t need it: TotalTeca has its own. If you enter yours, it is used instead; if you leave it empty, the program’s key is used again. See [Movie details in TMDb](#anadir).
+- **Google Books key (books)…**: a key so that Google Books does not limit book searches. You don’t need it to start: without it you can still search, with a daily limit. If you leave it empty, the program’s key is used (if any) or it searches without a key. See [Book and magazine details](#anadir).
 
 ## Text size
 

@@ -149,6 +149,51 @@ En cada sitio sale solo lo que toca: MusicBrainz en la música (CD de audio, car
 
 Los datos e imágenes son de TMDb. Este programa usa la API de TMDB, pero TMDB no lo respalda ni lo certifica.
 
+### Buscar la película con una foto de la carátula
+
+En la ventana de búsqueda, pulsa **Desde una foto…**. En Android puedes **Hacer una foto** con la cámara; en los dos sistemas, **Elegir** una imagen.
+
+1. Fotografía la **carátula** de frente, con buena luz.
+2. TotalTeca lee el texto y pone en **Título** el de letras más grandes. Si no es el título, toca (o haz clic en) la línea correcta de **Texto leído** y elige **Usar como título**, o escríbelo.
+3. Pulsa **Buscar**. Salen las películas que coinciden y TotalTeca compara tu foto con sus pósteres: la que más se parece va **primero**, con el aviso «El póster que más se parece a tu foto».
+4. Aunque el título se lea mal o le falten palabras, siempre sale una lista donde elegir (TotalTeca prueba también con menos palabras).
+
+## Datos de libros y revistas
+
+TotalTeca busca **libros y publicaciones** por su **ISBN** (el de los libros), su **ISSN** (el de las revistas) o por **título y autor**, y enseña la portada, el título, el autor, la editorial, la fecha, el ISBN-13 y el ISBN-10, las páginas, el idioma, los temas y la sinopsis. Hace falta conexión a Internet. Es solo una consulta: no cambia nada en el catálogo.
+
+**Dónde está:**
+
+- **Consulta rápida → Buscar un libro o una revista…** (y con el botón derecho sobre **Sesión rápida**).
+- Botón derecho sobre un **libro electrónico o cómic** (EPUB, MOBI, AZW3, FB2, DJVU, CBZ, CBR…) o sobre una **carpeta** que los tenga: **Buscar el libro…**. TotalTeca saca del nombre el ISBN, si lo lleva, o el autor y el título («Autor - Título», como los nombra Calibre).
+
+**Dónde busca.** Primero en **Open Library** (openlibrary.org) y, si hace falta, en **Google Books**. En cuanto una base da el libro **completo** (título, autor, editorial, año y portada), deja de buscar. Si quieres ver lo que tienen las demás, pulsa **Buscar en más bases**: en la lista de resultados añade los de las bases que faltan, y en la ficha de un libro completa sus datos con ellas (por ejemplo, la sinopsis, que muchas veces solo está en Google Books).
+
+**Ejemplo: un libro con su ISBN.**
+
+1. Abre **Buscar un libro o una revista…**.
+2. En **ISBN o ISSN** escribe el número que está en la contracubierta, junto al código de barras, o en la página de créditos. Valen el de 13 cifras («978-84-376-0494-7») y el antiguo de 10 («84-376-0494-X»), con guiones o sin ellos. Si el número está mal escrito, el campo lo avisa: «No es un ISBN ni un ISSN válido».
+3. Pulsa **Buscar**: con el ISBN sale directamente la ficha del libro.
+4. Tienes **Exportar** (Word, Excel, etc., con la portada dentro en Word, LibreOffice Writer, RTF y página web, o **Copiar todo**) y **Guardar la portada…** (en el mayor tamaño que haya, como JPG). **Atrás** vuelve a los resultados.
+
+**Por título y autor.** Escribe el **Título**, el **Autor** o los dos y pulsa **Buscar**. Sale una lista con la portada, el autor, la editorial, el año y el ISBN de cada uno: elige el tuyo y pulsa **Siguiente** (o doble clic; en el móvil, tócalo). Si con los dos juntos no sale nada (por ejemplo, porque uno está mal escrito), TotalTeca prueba solo con todas las palabras sueltas.
+
+**Revistas.** Escribe el **ISSN** (8 cifras, como «0378-5955») o lee con una foto su código de barras, que empieza por **977**. Las revistas se buscan en Google Books.
+
+### Buscar el libro con fotos
+
+1. En la ventana de búsqueda, pulsa **Desde una foto…**.
+2. **Hacer una foto** (en Android) o **Elegir** imágenes. Sirven:
+   - la **contracubierta**, con el **código de barras** (978 o 979 en los libros, 977 en las revistas) o el ISBN escrito;
+   - la **página de créditos**, donde va «ISBN: …»;
+   - la **portada**: se marca sola como **Portada** y de ella salen el **Título** (las letras más grandes) y el **Autor**.
+3. Revisa los datos: si alguno no es correcto, toca (o haz clic en) una línea de **Texto leído** y elige **Usar como título**, **Usar como autor** o **Usar como ISBN o ISSN**, o escríbelo.
+4. Pulsa **Buscar**. Primero se busca por el ISBN o ISSN; si no lo hay, por título y autor, y si así no sale nada, con cada dato por su lado, para que siempre haya una lista donde elegir. Si marcaste la portada, el libro cuya portada se parece más a tu foto va **primero**.
+
+**La clave de Google Books.** Sin clave, Google Books admite pocas búsquedas al día entre todos los que la usan sin clave. Si un día no deja buscar, TotalTeca lo avisa y ofrece **Poner una clave de Google Books…**, con los pasos para conseguirla gratis. Se cambia o se quita en el menú de opciones (el del tema, arriba a la derecha) → **Clave de Google Books (libros)…**.
+
+Datos de Open Library y Google Books.
+
 ## Discos en blanco
 
 Si metes un disco grabable vacío, TotalTeca lo avisa: no hay nada que leer.

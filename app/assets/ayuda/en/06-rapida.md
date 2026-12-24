@@ -27,6 +27,7 @@ You can have your catalogs open at the same time: click a row of any of them to 
    - **Read discs in the drive…**
    - **Find a disc in MusicBrainz…**
    - **Find a movie in TMDb…**
+   - **Find a book or a magazine…** (see [Book and magazine details](#anadir))
 3. Choose one. You can repeat step 1 as many times as you want: what you read on the spot keeps adding up in the same quick session, and each viewed catalog opens separately.
 
 ## Viewing catalogs

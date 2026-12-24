@@ -149,6 +149,51 @@ In each place only what applies appears: MusicBrainz for music (audio CDs, folde
 
 The data and images come from TMDb. This product uses the TMDB API but is not endorsed or certified by TMDB.
 
+### Finding the movie with a photo of the cover
+
+In the search window, click **From a photo…**. On Android you can **Take a photo** with the camera; on both systems, **Choose** an image.
+
+1. Photograph the **cover** from the front, in good light.
+2. TotalTeca reads the text and puts the line with the biggest letters in **Title**. If it is not the title, tap (or click) the right line in **Text read** and choose **Use as the title**, or type it.
+3. Click **Search**. The matching movies appear and TotalTeca compares your photo with their posters: the one most like it comes **first**, with the note “The poster most like your photo”.
+4. Even if the title is misread or missing words, you always get a list to choose from (TotalTeca also tries with fewer words).
+
+## Book and magazine details
+
+TotalTeca finds **books and publications** by their **ISBN** (books), their **ISSN** (magazines) or by **title and author**, and shows the cover, title, author, publisher, date, ISBN-13 and ISBN-10, pages, language, subjects and summary. An Internet connection is needed. It is only a lookup: nothing changes in the catalog.
+
+**Where it is:**
+
+- **Quick view → Find a book or a magazine…** (and right-clicking **Quick session**).
+- Right-click an **e-book or comic** (EPUB, MOBI, AZW3, FB2, DJVU, CBZ, CBR…) or a **folder** that has them: **Find the book…**. TotalTeca takes the ISBN from the name, if it has one, or the author and title (“Author - Title”, as Calibre names them).
+
+**Where it searches.** First in **Open Library** (openlibrary.org) and, if needed, in **Google Books**. As soon as one database gives the **complete** book (title, author, publisher, year and cover), it stops searching. If you want to see what the others have, click **Search more databases**: in the results list it adds those from the databases not consulted yet, and in a book’s details it completes its data with them (for example, the summary, which is often only on Google Books).
+
+**Example: a book with its ISBN.**
+
+1. Open **Find a book or a magazine…**.
+2. In **ISBN or ISSN** type the number on the back cover, next to the barcode, or on the copyright page. Both the 13-digit one (“978-84-376-0494-7”) and the old 10-digit one (“84-376-0494-X”) work, with or without hyphens. If the number is mistyped, the field says so: “Not a valid ISBN or ISSN”.
+3. Click **Search**: with the ISBN, the book’s details appear directly.
+4. You have **Export** (Word, Excel, etc., with the cover inside in Word, LibreOffice Writer, RTF and web page, or **Copy all**) and **Save the cover…** (in the largest size available, as JPG). **Back** returns to the results.
+
+**By title and author.** Type the **Title**, the **Author** or both and click **Search**. A list appears with the cover, author, publisher, year and ISBN of each one: choose yours and click **Next** (or double-click; on the phone, tap it). If both together give nothing (for example, because one is misspelled), TotalTeca tries with all the words loose.
+
+**Magazines.** Type the **ISSN** (8 digits, like “0378-5955”) or read its barcode, which starts with **977**, with a photo. Magazines are searched in Google Books.
+
+### Finding the book with photos
+
+1. In the search window, click **From a photo…**.
+2. **Take a photo** (on Android) or **Choose** images. These work:
+   - the **back cover**, with the **barcode** (978 or 979 for books, 977 for magazines) or the ISBN written;
+   - the **copyright page**, where “ISBN: …” is;
+   - the **front cover**: it is marked as **Front cover** by itself and gives the **Title** (the biggest letters) and the **Author**.
+3. Check the data: if something is wrong, tap (or click) a line in **Text read** and choose **Use as the title**, **Use as the author** or **Use as the ISBN or ISSN**, or type it.
+4. Click **Search**. It searches by the ISBN or ISSN first; if there is none, by title and author, and if that gives nothing, by each piece on its own, so there is always a list to choose from. If you marked the cover, the book whose cover looks most like your photo comes **first**.
+
+**The Google Books key.** Without a key, Google Books allows few searches a day among everyone using it without a key. If one day it does not let you search, TotalTeca says so and offers **Enter a Google Books key…**, with the steps to get one for free. It is changed or removed in the options menu (the theme one, top right) → **Google Books key (books)…**.
+
+Data from Open Library and Google Books.
+
 ## Blank discs
 
 If you insert an empty writable disc, TotalTeca tells you: there is nothing to read.

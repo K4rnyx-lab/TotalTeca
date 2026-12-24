@@ -106,9 +106,11 @@ class DropdownButtonFormField<T> extends StatelessWidget {
     this.hint,
     this.decoration,
     this.isExpanded = false,
+    this.selectedItemBuilder,
   });
 
   final List<DropdownMenuItem<T>>? items;
+  final DropdownButtonBuilder? selectedItemBuilder;
   final ValueChanged<T?>? onChanged;
   final T? initialValue;
   final Widget? hint;
@@ -123,6 +125,7 @@ class DropdownButtonFormField<T> extends StatelessWidget {
     hint: hint,
     decoration: decoration,
     isExpanded: isExpanded,
+    selectedItemBuilder: selectedItemBuilder,
   );
 }
 

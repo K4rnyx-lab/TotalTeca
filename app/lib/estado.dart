@@ -169,6 +169,9 @@ class Ajustes {
   /// Clave de TMDb puesta por el usuario ('' = la que lleva el programa).
   String tmdbToken = '';
 
+  /// Clave de Google Books puesta por el usuario ('' = la que lleva el programa o, sin ella, sin clave).
+  String googleBooksClave = '';
+
   /// Al arrancar, abrir los catálogos que estaban abiertos al cerrar (como CD Bank).
   bool abrirUltimos = true;
 
@@ -286,6 +289,7 @@ class Ajustes {
       a.ordenArbol = OrdenArbol.values.asNameMap()[j['orden_arbol']] ?? OrdenArbol.nombre;
       a.ordenArbolInverso = j['orden_arbol_inverso'] == true;
       a.tmdbToken = j['tmdb_token'] is String ? j['tmdb_token'] as String : '';
+      a.googleBooksClave = j['google_books_clave'] is String ? j['google_books_clave'] as String : '';
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
       a.alAbrirOtro = j['al_abrir_otro'] as String? ?? 'preguntar';
       a.iconosColores = j['iconos_colores'] as bool? ?? true;
@@ -430,6 +434,7 @@ class Ajustes {
           'orden_arbol': ordenArbol.name,
           'orden_arbol_inverso': ordenArbolInverso,
           'tmdb_token': tmdbToken,
+          'google_books_clave': googleBooksClave,
           'abrir_ultimos': abrirUltimos,
           'al_abrir_otro': alAbrirOtro,
           'iconos_colores': iconosColores,

@@ -2239,4 +2239,109 @@ const textosIngles = <String, String>{
   'líneas de texto': 'lines of text',
   '{x} leídas en la parte de atrás: primero irán las ediciones con ese número de pistas.':
       '{x} read on the back: releases with that number of tracks will come first.',
+
+  // Libros y publicaciones; fotos de libros y películas (24/12/2026).
+  'Subtítulo': 'Subtitle',
+  'Autor': 'Author',
+  'Autores': 'Authors',
+  'Editorial': 'Publisher',
+  'Fecha de publicación': 'Publication date',
+  'Páginas': 'Pages',
+  'Temas': 'Subjects',
+  'Datos de': 'Data from',
+  'Castellano': 'Spanish',
+  'Inglés': 'English',
+  'Catalán': 'Catalan',
+  'Gallego': 'Galician',
+  'Euskera': 'Basque',
+  'Francés': 'French',
+  'Italiano': 'Italian',
+  'Portugués': 'Portuguese',
+  'Alemán': 'German',
+  'No se puede conectar con las bases de libros. Comprueba la conexión a Internet y vuelve a intentarlo.':
+      'Cannot connect to the book databases. Check your Internet connection and try again.',
+  '{base} no respondió bien (código {codigo}). Vuelve a intentarlo dentro de un rato.':
+      '{base} did not respond properly (code {codigo}). Try again in a while.',
+  'Datos de Open Library (openlibrary.org) y Google Books.':
+      'Data from Open Library (openlibrary.org) and Google Books.',
+  'Buscar un libro o una revista…': 'Find a book or a magazine…',
+  'Por su ISBN o ISSN, por título y autor o con una foto: portada, editorial, año, páginas, sinopsis…':
+      'By its ISBN or ISSN, by title and author or with a photo: cover, publisher, year, pages, summary…',
+  'Clave de Google Books (libros)…': 'Google Books key (books)…',
+  'Buscar el libro…': 'Find the book…',
+  'Clave de Google Books': 'Google Books key',
+  'Sin clave, Google Books admite pocas búsquedas al día. Con una clave (gratis) no hay ese límite. Se consigue una sola vez:':
+      'Without a key, Google Books allows few searches a day. With a (free) key there is no such limit. You get it only once:',
+  '1. Entra en console.cloud.google.com con tu cuenta de Google y crea un proyecto (por ejemplo, «TotalTeca»).\n2. En «APIs y servicios» → «Biblioteca», busca «Books API» y pulsa «Habilitar».\n3. En «APIs y servicios» → «Credenciales», pulsa «Crear credenciales» → «Clave de API».\n4. Copia la clave (empieza por AIza) y pégala aquí.':
+      '1. Go to console.cloud.google.com with your Google account and create a project (for example, “TotalTeca”).\n2. In “APIs & Services” → “Library”, search for “Books API” and click “Enable”.\n3. In “APIs & Services” → “Credentials”, click “Create credentials” → “API key”.\n4. Copy the key (it starts with AIza) and paste it here.',
+  'Clave de API': 'API key',
+  'AIza…': 'AIza…',
+  'Se guarda en los ajustes de TotalTeca de este aparato. Si la dejas vacía, se usa la que lleva el programa (si lleva) o se busca sin clave.':
+      'It is saved in TotalTeca’s settings on this device. If you leave it empty, the one built into the program is used (if any) or it searches without a key.',
+  'Datos del libro · generado el {fecha} por TotalTeca 2026': 'Book data · generated on {fecha} by TotalTeca 2026',
+  'Datos del libro': 'Book data',
+  'Página en {base}': 'Page on {base}',
+  'Google Books no admite más búsquedas sin clave por ahora.':
+      'Google Books allows no more searches without a key for now.',
+  'Descargando la portada…': 'Downloading the cover…',
+  'Portada guardada en «{ruta}».': 'Cover saved to “{ruta}”.',
+  'Buscar un libro o una publicación': 'Find a book or a publication',
+  'Exportar los datos del libro (Word, Excel, texto…) o copiarlos todos':
+      'Export the book data (Word, Excel, text…) or copy it all',
+  'Exportar los datos del libro': 'Export the book data',
+  'Con la portada': 'With the cover',
+  'Guardar la portada en el mayor tamaño que haya (JPG)': 'Save the cover in the largest size available (JPG)',
+  'Guardar la portada…': 'Save the cover…',
+  'Preguntar por este libro a las bases que aún no lo han dado, por si tienen más datos':
+      'Ask the databases that have not given this book yet, in case they have more data',
+  'Buscar en más bases': 'Search more databases',
+  'Preguntar también a las bases que aún no se han consultado ({x})': 'Also ask the databases not consulted yet ({x})',
+  'Ver los datos del libro elegido': 'See the data of the chosen book',
+  'Ver los datos del libro elegido (o doble clic en él)': 'See the data of the chosen book (or double-click it)',
+  'ISBN o ISSN': 'ISBN or ISSN',
+  'No es un ISBN ni un ISSN válido': 'Not a valid ISBN or ISSN',
+  'Buscar con estos datos (primero el ISBN o ISSN, si lo hay) (Intro)':
+      'Search with this data (the ISBN or ISSN first, if any) (Enter)',
+  'Hacer o elegir fotos del libro: TotalTeca lee el ISBN, el título y el autor':
+      'Take or choose photos of the book: TotalTeca reads the ISBN, the title and the author',
+  'Escribe el ISBN (está en la contracubierta, junto al código de barras, o en la página de créditos) o el ISSN de una revista; o el título y el autor. También puedes hacer una foto.':
+      'Type the ISBN (it is on the back cover, next to the barcode, or on the copyright page) or the ISSN of a magazine; or the title and the author. You can also take a photo.',
+  'Comparando tu foto de la portada con las de los resultados…':
+      'Comparing your photo of the cover with those of the results…',
+  'No se ha encontrado nada con estos datos en {x}. Prueba con menos palabras o solo con el título.':
+      'Nothing was found with this data in {x}. Try fewer words or just the title.',
+  ' ni ': ' or ',
+  '{x}. Elige el tuyo.': '{x}. Choose yours.',
+  'Google Books no ha dejado buscar sin clave por ahora.':
+      'Google Books has not allowed searching without a key for now.',
+  'Poner una clave de Google Books…': 'Enter a Google Books key…',
+  'La portada que más se parece a tu foto ({x})': 'The cover most like your photo ({x})',
+  'Página en {base}: ': 'Page on {base}: ',
+  'Buscando más datos en otras bases…': 'Looking for more data in other databases…',
+  'Hacer o elegir una foto de la carátula: TotalTeca lee el título y compara los pósteres':
+      'Take or choose a photo of the cover: TotalTeca reads the title and compares the posters',
+  'Comparando tu foto de la carátula con los pósteres…': 'Comparing your photo of the cover with the posters…',
+  'El póster que más se parece a tu foto ({x})': 'The poster most like your photo ({x})',
+  'Reconocer el libro con fotos': 'Recognize the book with photos',
+  'Reconocer la película con fotos': 'Recognize the movie with photos',
+  'Buscar el libro con estos datos (primero el ISBN, si lo hay)':
+      'Find the book with this data (the ISBN first, if any)',
+  'Buscar la película en TMDb con este título': 'Find the movie on TMDb with this title',
+  'Haz o elige fotos del libro o de la revista: la contracubierta (con el código de barras o el ISBN), la página de créditos y la portada. TotalTeca lee el código y el texto, propone los datos y los busca. Puedes cambiarlos antes de buscar.':
+      'Take or choose photos of the book or magazine: the back cover (with the barcode or the ISBN), the copyright page and the front cover. TotalTeca reads the code and the text, suggests the data and searches for it. You can change them before searching.',
+  'Haz o elige una foto de la carátula de la película. TotalTeca lee el título, lo busca en TMDb y pone primero la película cuyo póster se parece más a tu foto. Puedes cambiar el título antes de buscar.':
+      'Take or choose a photo of the movie cover. TotalTeca reads the title, searches for it on TMDb and puts first the movie whose poster looks most like your photo. You can change the title before searching.',
+  'Texto leído (toca una línea para usarla como título o autor)':
+      'Text read (tap a line to use it as the title or author)',
+  'Texto leído (haz clic en una línea para usarla como título o autor)':
+      'Text read (click a line to use it as the title or author)',
+  'Texto leído (toca una línea para usarla como título)': 'Text read (tap a line to use it as the title)',
+  'Texto leído (haz clic en una línea para usarla como título)': 'Text read (click a line to use it as the title)',
+  'Es la portada: se compara con las de los resultados para poner primero la que más se parece':
+      'It is the front cover: it is compared with those of the results to put first the one most like it',
+  'Es la carátula: se compara con los pósteres para poner primero la película que más se parece':
+      'It is the cover: it is compared with the posters to put first the movie most like it',
+  'Usar como título': 'Use as the title',
+  'Usar como autor': 'Use as the author',
+  'Usar como ISBN o ISSN': 'Use as the ISBN or ISSN',
 };
