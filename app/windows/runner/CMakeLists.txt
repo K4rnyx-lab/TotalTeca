@@ -9,6 +9,7 @@ project(runner LANGUAGES CXX)
 add_executable(${BINARY_NAME} WIN32
   "flutter_window.cpp"
   "main.cpp"
+  "texto_imagen.cpp"
   "una_copia.cpp"
   "utils.cpp"
   "win32_window.cpp"
@@ -35,6 +36,10 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 # dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
+# Lector de texto de Windows (Windows.Media.Ocr, con C++/WinRT) para las fotos de los discos.
+target_link_libraries(${BINARY_NAME} PRIVATE "windowsapp.lib")
+# Las cabeceras de C++/WinRT necesitan /bigobj y no se compilan con los avisos tratados como errores.
+set_source_files_properties("texto_imagen.cpp" PROPERTIES COMPILE_OPTIONS "/bigobj;/WX-;/W3")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.

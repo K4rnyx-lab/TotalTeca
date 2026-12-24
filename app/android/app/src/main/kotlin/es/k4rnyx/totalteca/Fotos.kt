@@ -1,0 +1,210 @@
+package es.k4rnyx.totalteca
+
+import android.app.Activity
+import android.content.ClipData
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import androidx.core.content.FileProvider
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+
+/**
+ * Fotos de discos (canal «totalteca/fotos»), para reconocer el disco: código de barras, texto de la parte trasera y
+ * portada.
+ *
+ * - «camara»: abre la cámara del aparato (la app de cámara que haya; no hace falta el permiso CAMERA) y devuelve la
+ *   ruta de la foto.
+ * - «galeria»: elige una o varias imágenes (galería, Mis archivos, Drive…) y devuelve sus rutas.
+ * - «texto»: lee el texto de una foto con ML Kit (el modelo va dentro de la APK: sin conexión, sin la tienda de
+ *   Google, desde Android 5) y devuelve cada línea con su recuadro, para saber qué letras son grandes.
+ * - «limpiar»: borra las fotos copiadas.
+ *
+ * Las fotos se guardan reducidas (2000 px como mucho y ya derechas): una de 12 Mpx ocupa 48 MB en memoria y la
+ * Galaxy Note 10.1 2014 se queda corta; a 2000 px se leen igual el código de barras y el texto.
+ */
+class Fotos(private val actividad: Activity) {
+    private val pedirCamara = 4721
+    private val pedirGaleria = 4722
+    private var pendiente: MethodChannel.Result? = null
+    private var fotoCamara: File? = null
+    private val principal = Handler(Looper.getMainLooper())
+
+    private val carpeta: File
+        get() = File(actividad.cacheDir, "fotos").apply { mkdirs() }
+
+    fun manejar(llamada: MethodCall, resultado: MethodChannel.Result) {
+        when (llamada.method) {
+            "hayCamara" -> resultado.success(
+                actividad.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) &&
+                    Intent(MediaStore.ACTION_IMAGE_CAPTURE).resolveActivity(actividad.packageManager) != null
+            )
+            "camara" -> camara(resultado)
+            "galeria" -> lanzar(resultado, pedirGaleria, Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "image/*"
+                addCategory(Intent.CATEGORY_OPENABLE)
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            })
+            "texto" -> texto(llamada.argument<String>("ruta") ?: "", resultado)
+            "limpiar" -> {
+                carpeta.listFiles()?.forEach { it.delete() }
+                resultado.success(true)
+            }
+            else -> resultado.notImplemented()
+        }
+    }
+
+    private fun camara(resultado: MethodChannel.Result) {
+        val f = File(carpeta, "camara-${System.nanoTime()}.jpg")
+        fotoCamara = f
+        val uri = FileProvider.getUriForFile(actividad, "${actividad.packageName}.fotos", f)
+        val intento = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+            putExtra(MediaStore.EXTRA_OUTPUT, uri)
+            // Android 5 necesita el permiso en el ClipData (y, por si acaso, dado a cada app de cámara).
+            clipData = ClipData.newRawUri("", uri)
+            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        for (r in actividad.packageManager.queryIntentActivities(intento, PackageManager.MATCH_DEFAULT_ONLY)) {
+            actividad.grantUriPermission(
+                r.activityInfo.packageName, uri,
+                Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        }
+        lanzar(resultado, pedirCamara, intento)
+    }
+
+    private fun lanzar(resultado: MethodChannel.Result, codigo: Int, intento: Intent) {
+        pendiente?.success(null)
+        pendiente = resultado
+        try {
+            actividad.startActivityForResult(intento, codigo)
+        } catch (e: Exception) {
+            pendiente = null
+            resultado.error("sin_app", e.message, null)
+        }
+    }
+
+    /** true = era suyo (lo ha atendido). */
+    fun alResultadoActividad(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (requestCode != pedirCamara && requestCode != pedirGaleria) return false
+        val resultado = pendiente ?: return true
+        pendiente = null
+        if (resultCode != Activity.RESULT_OK) {
+            resultado.success(null)
+            return true
+        }
+        if (requestCode == pedirCamara) {
+            val f = fotoCamara
+            enSegundoPlano(resultado) {
+                if (f == null || !f.exists() || f.length() == 0L) null
+                else listOf(reducir(f.inputStream().use { BitmapFactory.decodeStream(it, null, opciones(f)) }, f, f))
+            }
+            return true
+        }
+        val uris = mutableListOf<Uri>()
+        val varios = data?.clipData
+        if (varios != null) for (i in 0 until varios.itemCount) uris.add(varios.getItemAt(i).uri)
+        else data?.data?.let { uris.add(it) }
+        enSegundoPlano(resultado) {
+            uris.mapNotNull { u ->
+                // Copia y luego se reduce: así se puede leer su giro (EXIF) con una ruta, también en Android 5.
+                val copia = File(carpeta, "elegida-${System.nanoTime()}")
+                actividad.contentResolver.openInputStream(u)?.use { e -> copia.outputStream().use { e.copyTo(it) } }
+                    ?: return@mapNotNull null
+                val destino = File(carpeta, "foto-${System.nanoTime()}.jpg")
+                val b = BitmapFactory.decodeFile(copia.path, opciones(copia))
+                val r = if (b == null) null else reducir(b, copia, destino)
+                copia.delete()
+                r
+            }
+        }
+        return true
+    }
+
+    /** Opciones para leerla ya a menos de 4000 px (luego se ajusta a 2000). */
+    private fun opciones(f: File): BitmapFactory.Options {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(f.path, o)
+        var escala = 1
+        while (maxOf(o.outWidth, o.outHeight) / (escala * 2) >= 2000) escala *= 2
+        return BitmapFactory.Options().apply { inSampleSize = escala }
+    }
+
+    /** La foto [b] (leída de [origen]) derecha y a 2000 px como mucho, en JPG en [destino]. Devuelve su ruta. */
+    private fun reducir(b: Bitmap?, origen: File, destino: File): String? {
+        if (b == null) return null
+        var bmp: Bitmap = b
+        val giro = try {
+            when (ExifInterface(origen.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1)) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+        } catch (_: Exception) {
+            0f
+        }
+        val lado = maxOf(bmp.width, bmp.height)
+        val escala = if (lado > 2000) 2000f / lado else 1f
+        if (giro != 0f || escala != 1f) {
+            val m = Matrix().apply {
+                postScale(escala, escala)
+                postRotate(giro)
+            }
+            val nueva = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+            if (nueva !== bmp) bmp.recycle()
+            bmp = nueva
+        }
+        destino.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+        bmp.recycle()
+        return destino.path
+    }
+
+    private fun texto(ruta: String, resultado: MethodChannel.Result) {
+        try {
+            val b = BitmapFactory.decodeFile(ruta) ?: return resultado.success(emptyList<Any>())
+            val lector = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            lector.process(InputImage.fromBitmap(b, 0))
+                .addOnSuccessListener { t ->
+                    val lineas = mutableListOf<Map<String, Any>>()
+                    for (bloque in t.textBlocks) {
+                        for (l in bloque.lines) {
+                            val r = l.boundingBox ?: continue
+                            lineas.add(mapOf("texto" to l.text, "x" to r.left, "y" to r.top, "ancho" to r.width(),
+                                "alto" to r.height(), "bloque" to t.textBlocks.indexOf(bloque)))
+                        }
+                    }
+                    resultado.success(mapOf("lineas" to lineas, "ancho" to b.width, "alto" to b.height))
+                    lector.close()
+                }
+                .addOnFailureListener { e ->
+                    resultado.error("sin_texto", e.message, null)
+                    lector.close()
+                }
+        } catch (e: Throwable) {
+            resultado.error("sin_texto", e.message, null)
+        }
+    }
+
+    private fun enSegundoPlano(resultado: MethodChannel.Result, tarea: () -> Any?) {
+        Thread {
+            try {
+                val r = tarea()
+                principal.post { resultado.success(r) }
+            } catch (e: Throwable) {
+                principal.post { resultado.error("sin_foto", e.message, null) }
+            }
+        }.start()
+    }
+}

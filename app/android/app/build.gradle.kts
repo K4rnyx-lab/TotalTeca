@@ -59,3 +59,10 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // FileProvider: la cámara guarda la foto en la caché de TotalTeca.
+    implementation("androidx.core:core:1.13.1")
+    // Leer el texto de las fotos de los discos (parte trasera y portada), con el modelo dentro de la APK.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+}

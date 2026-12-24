@@ -2195,4 +2195,48 @@ const textosIngles = <String, String>{
   'No se puede leer esta carpeta.': 'This folder cannot be read.',
   '{x} libres de {y}': '{x} free of {y}',
   'No hay carpetas dentro. Puedes elegir esta.': 'There are no folders inside. You can choose this one.',
+  // Reconocer el disco con fotos (24/12/2026).
+  'Buscar en MusicBrainz con estos datos (primero el código de barras, si lo hay)':
+      'Search MusicBrainz with this information (the barcode first, if there is one)',
+  'Comparando tu foto de la portada con las carátulas…': 'Comparing your photo of the front cover with the cover art…',
+  'Código de barras: {x}': 'Barcode: {x}',
+  'Datos para buscar': 'Information to search with',
+  'Desde una foto…': 'From a photo…',
+  'Elegir de la galería…': 'Choose from the gallery…',
+  'Elegir imágenes…': 'Choose images…',
+  'Es la portada: se compara con las carátulas para poner primero la edición que más se parece':
+      'This is the front cover: it is compared with the cover art to put the most similar release first',
+  'Hacer o elegir fotos del disco (la parte de atrás y la portada): se leen el código de barras y el texto, y se busca con ellos':
+      'Take or choose photos of the disc (the back and the front cover): the barcode and the text are read, and used to search',
+  'Hacer una foto': 'Take a photo',
+  'Haz o elige fotos del disco: la parte de atrás (con el código de barras y las canciones) y la portada. TotalTeca lee el código de barras y el texto, propone los datos y los busca en MusicBrainz. Puedes cambiarlos antes de buscar.':
+      'Take or choose photos of the disc: the back (with the barcode and the songs) and the front cover. TotalTeca reads the barcode and the text, suggests the information and searches MusicBrainz for it. You can change it before searching.',
+  'La carátula que más se parece a tu foto ({x})': 'The cover art most similar to your photo ({x})',
+  'Leyendo el código de barras y el texto…': 'Reading the barcode and the text…',
+  'No se ha podido abrir la cámara ({x}).': 'Could not open the camera ({x}).',
+  'No se ha podido leer el texto de la foto ({x}).': 'Could not read the text in the photo ({x}).',
+  'No se ha podido leer la imagen ({x}).': 'Could not read the image ({x}).',
+  'No se han podido abrir las imágenes ({x}).': 'Could not open the images ({x}).',
+  'Número de catálogo': 'Catalog number',
+  'Portada': 'Front cover',
+  'Quitar esta foto': 'Remove this photo',
+  'Reconocer el disco con fotos': 'Recognize the disc from photos',
+  'Sin código de barras': 'No barcode',
+  'Sin texto': 'No text',
+  'Texto leído (haz clic en una línea para usarla como artista, título o número de catálogo)':
+      'Text read (click a line to use it as the artist, title or catalog number)',
+  'Texto leído (toca una línea para usarla como artista, título o número de catálogo)':
+      'Text read (tap a line to use it as the artist, title or catalog number)',
+  'Usar como artista': 'Use as the artist',
+  'Usar como número de catálogo': 'Use as the catalog number',
+  'Usar como título del álbum': 'Use as the album title',
+  'Volver sin buscar': 'Go back without searching',
+  'Windows no tiene instalado el lector de texto de ningún idioma (Configuración › Hora e idioma › Idioma: añade «Reconocimiento óptico de caracteres»).':
+      'Windows has no text recognition installed for any language (Settings › Time & language › Language: add “Optical character recognition”).',
+  'canciones': 'songs',
+  'canción': 'song',
+  'línea de texto': 'line of text',
+  'líneas de texto': 'lines of text',
+  '{x} leídas en la parte de atrás: primero irán las ediciones con ese número de pistas.':
+      '{x} read on the back: releases with that number of tracks will come first.',
 };

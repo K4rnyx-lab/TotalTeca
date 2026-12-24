@@ -1,0 +1,199 @@
+// «Desde una foto…» en «Buscar disco en MusicBrainz»: se eligen la foto de la parte trasera (con código de barras y
+// canciones) y la de la portada; se leen (el texto con un lector simulado, porque aquí no hay ML Kit ni el de Windows),
+// se busca por el código de barras y la edición cuya carátula se parece a la foto de la portada va primero.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:totalteca/estado.dart';
+import 'package:totalteca/main.dart';
+import 'package:totalteca/pantallas/disco_musicbrainz.dart';
+import 'package:totalteca/pantallas/foto_disco.dart';
+import 'package:totalteca/util/foto_disco.dart';
+import 'package:totalteca/util/musicbrainz.dart';
+import 'package:zxing_lib/oned.dart' show EAN13Writer;
+import 'package:zxing_lib/zxing.dart' show BarcodeFormat;
+
+import 'fuentes_prueba.dart';
+
+Map<String, dynamic> _edicion(String id, String titulo) => {
+  'id': id,
+  'title': titulo,
+  'date': '2001',
+  'country': 'ES',
+  'track-count': 3,
+  'barcode': '5099750442227',
+  'artist-credit': [
+    {'name': 'Los Ejemplos'},
+  ],
+  'media': [
+    {'format': 'CD', 'track-count': 3},
+  ],
+};
+
+img.Image _portada(int semilla) {
+  final im = img.Image(width: 250, height: 250);
+  img.fill(im, color: img.ColorRgb8(semilla * 40 % 255, 30, 200 - semilla * 30));
+  img.fillCircle(im, x: 60 + semilla * 25, y: 125, radius: 50, color: img.ColorRgb8(250, 220, 40));
+  img.fillRect(im, x1: 0, y1: 200, x2: 250, y2: 250, color: img.ColorRgb8(10, 10, 10));
+  return im;
+}
+
+void main() {
+  setUpAll(cargarFuentesReales);
+
+  testWidgets('desde una foto: código de barras, texto y la carátula que se parece primero', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_foto_disco_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+
+    // La trasera: el código de barras sobre fondo claro. La portada: la de «r-b» sobre una mesa.
+    final codigo = EAN13Writer().encode('5099750442227', BarcodeFormat.ean13, 400, 160);
+    final trasera = img.Image(width: 700, height: 500);
+    img.fill(trasera, color: img.ColorRgb8(245, 245, 240));
+    for (var y = 0; y < codigo.height; y++) {
+      for (var x = 0; x < codigo.width; x++) {
+        if (codigo.get(x, y)) trasera.setPixelRgb(x + 150, y + 300, 15, 15, 15);
+      }
+    }
+    final rutaTrasera = p.join(dir.path, 'trasera.jpg');
+    File(rutaTrasera).writeAsBytesSync(img.encodeJpg(trasera, quality: 85));
+    final foto = img.Image(width: 400, height: 330);
+    img.fill(foto, color: img.ColorRgb8(120, 90, 60));
+    img.compositeImage(foto, img.copyResize(_portada(4), width: 230), dstX: 85, dstY: 50);
+    final rutaPortada = p.join(dir.path, 'portada.jpg');
+    File(rutaPortada).writeAsBytesSync(img.encodeJpg(foto, quality: 80));
+
+    elegirFotosPrueba = () async => [rutaTrasera, rutaPortada];
+    lectorTextoPrueba = (ruta) async => ruta == rutaPortada
+        ? const TextoFoto([
+            LineaTexto('LOS EJEMPLOS', alto: 60),
+            LineaTexto('Canciones de prueba', alto: 40),
+          ], alto: 330)
+        : const TextoFoto([
+            LineaTexto('1. Primera 3:01', alto: 12),
+            LineaTexto('2. Segunda 2:45', alto: 12),
+            LineaTexto('3. Tercera 4:10', alto: 12),
+            LineaTexto('© 2001 Sello Inventado. SI 12345', alto: 8),
+          ], alto: 500);
+    descargaCaratulaPrueba = (url) async => Uint8List.fromList(img.encodeJpg(_portada(url.contains('r-b') ? 4 : 1)));
+    addTearDown(() {
+      elegirFotosPrueba = null;
+      lectorTextoPrueba = null;
+      descargaCaratulaPrueba = null;
+    });
+    final pedidas = <Uri>[];
+    pausaMB = Duration.zero;
+    peticionMB = (uri) async {
+      pedidas.add(uri);
+      return (
+        codigo: 200,
+        cuerpo: jsonEncode({
+          'count': 2,
+          'releases': [_edicion('r-a', 'Canciones de prueba'), _edicion('r-b', 'Canciones de prueba (reedición)')],
+        }),
+      );
+    };
+
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.pumpWidget(TotalTecaApp(estado: e));
+    await tester.runAsync(() => e.abrir(p.join(dir.path, 'Prueba.tteca')));
+    e.verCatalogo();
+    await tester.pump();
+    final ctx = tester.element(find.byType(Scaffold).first);
+    anadirDiscoMusicBrainz(ctx, e);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('desde-foto')));
+    await tester.pumpAndSettle();
+    expect(find.text('Reconocer el disco con fotos'), findsOneWidget);
+    // En Windows no hay «Hacer una foto»: se eligen del PC.
+    expect(find.byKey(const ValueKey('hacer-foto')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('elegir-fotos')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Leyendo el código de barras y el texto…'), findsWidgets);
+    // La lectura del código de barras va en otro Isolate: hay que dejarla correr de verdad.
+    for (var i = 0; i < 100 && find.text('Leyendo el código de barras y el texto…').evaluate().isNotEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Código de barras: 5099750442227 · 4 líneas de texto'), findsOneWidget);
+    String campo(String k) => tester.widget<TextField>(find.byKey(ValueKey(k))).controller!.text;
+    expect(campo('foto-codigo'), '5099750442227');
+    expect(campo('foto-catalogo'), 'SI 12345');
+    expect(campo('foto-artista'), 'LOS EJEMPLOS');
+    expect(campo('foto-album'), 'Canciones de prueba');
+    expect(find.textContaining('3 canciones leídas'), findsOneWidget);
+    // La portada se ha marcado sola (la foto sin código de barras).
+    final chips = tester
+        .widgetList<FilterChip>(find.descendant(of: find.byType(DialogoFotoDisco), matching: find.byType(FilterChip)))
+        .toList();
+    expect(chips.map((c) => c.selected), [false, true]);
+
+    // Una línea leída se puede usar como título.
+    await tester.tap(find.widgetWithText(Chip, 'Canciones de prueba'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Usar como artista'));
+    await tester.pumpAndSettle();
+    expect(campo('foto-artista'), 'Canciones de prueba');
+
+    await tester.tap(find.byKey(const ValueKey('buscar-foto')));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Reconocer el disco con fotos'), findsNothing);
+    expect(pedidas.first.queryParameters['query'], 'barcode:5099750442227');
+    // Comparar las carátulas también va en otros Isolates.
+    for (var i = 0; i < 100 && find.textContaining('Comparando tu foto').evaluate().isNotEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.textContaining('La carátula que más se parece a tu foto'), findsOneWidget);
+    // «r-b» (la reedición, cuya carátula es la de la foto) va primera aunque MusicBrainz la diera segunda.
+    final primera = tester.getTopLeft(find.textContaining('(reedición)')).dy;
+    final segunda = tester.getTopLeft(find.text('Los Ejemplos - Canciones de prueba')).dy;
+    expect(primera, lessThan(segunda));
+    expect(tester.takeException(), isNull);
+    e.cerrarTodos();
+  });
+
+  testWidgets('en el móvil, la ventana de las fotos va a pantalla completa con flecha atrás', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(411, 891);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    ResultadoFotoDisco? r = const ResultadoFotoDisco(codigo: 'x');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (c) => Scaffold(
+            body: Center(
+              child: TextButton(onPressed: () async => r = await reconocerDiscoConFotos(c), child: const Text('abrir')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(tester.getSize(find.byType(Dialog)), const Size(411, 891));
+    expect(find.byKey(const ValueKey('elegir-fotos')), findsOneWidget);
+    await tester.tap(find.byTooltip('Volver sin buscar'));
+    await tester.pumpAndSettle();
+    expect(r, isNull);
+    expect(tester.takeException(), isNull);
+  });
+}

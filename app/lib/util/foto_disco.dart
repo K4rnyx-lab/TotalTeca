@@ -1,0 +1,381 @@
+// TotalTeca 2026 – reconocer un disco con fotos: hacer o elegir la foto, leer su texto (en Android con ML Kit, que va
+// dentro de la APK; en Windows con el lector de texto del propio Windows), sacar de ese texto los datos que sirven
+// para buscarlo en MusicBrainz (código de barras, número de catálogo, artista y título, canciones) y comparar la foto
+// de la portada con las carátulas de las ediciones encontradas, para poner primero la que más se parece.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart';
+import 'package:image/image.dart' as img;
+
+import '../idioma/idioma.dart';
+import 'red.dart';
+
+const _canalFotos = MethodChannel('totalteca/fotos');
+const _canalVentana = MethodChannel('totalteca/ventana');
+
+// --- fotos ---------------------------------------------------------------------------------------------------
+
+/// En Android, si hay cámara (y app de cámara). En Windows no se ofrece: las fotos se eligen del PC.
+Future<bool> hayCamara() async {
+  if (!Platform.isAndroid) return false;
+  try {
+    return await _canalFotos.invokeMethod<bool>('hayCamara') ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Abre la cámara y devuelve la ruta de la foto (ya derecha y a 2000 px como mucho), o null si se cancela.
+Future<String?> hacerFoto() async {
+  final l = await _canalFotos.invokeListMethod<String>('camara');
+  return l == null || l.isEmpty ? null : l.first;
+}
+
+/// Para las pruebas: sustituye al selector de imágenes.
+Future<List<String>> Function()? elegirFotosPrueba;
+
+/// Elige una o varias imágenes: en Android, de la galería, Mis archivos, Drive…; en Windows, del PC.
+Future<List<String>> elegirFotos() async {
+  final prueba = elegirFotosPrueba;
+  if (prueba != null) return prueba();
+  if (Platform.isAndroid) {
+    return await _canalFotos.invokeListMethod<String>('galeria') ?? const [];
+  }
+  final l = await openFiles(
+    acceptedTypeGroups: [
+      XTypeGroup(label: tr('Imágenes'), extensions: const ['jpg', 'jpeg', 'png', 'bmp', 'gif', 'webp', 'tif', 'tiff']),
+      XTypeGroup(label: tr('Todos los archivos (*.*)')),
+    ],
+  );
+  return [for (final f in l) f.path];
+}
+
+/// Borra las fotos que se copiaron para leerlas (en Android; en Windows se leen donde están).
+Future<void> limpiarFotos() async {
+  if (!Platform.isAndroid) return;
+  try {
+    await _canalFotos.invokeMethod('limpiar');
+  } catch (_) {}
+}
+
+// --- texto ---------------------------------------------------------------------------------------------------
+
+/// Una línea de texto de la foto con su recuadro (en píxeles de la foto).
+class LineaTexto {
+  const LineaTexto(this.texto, {this.x = 0, this.y = 0, this.ancho = 0, this.alto = 0, this.bloque = 0});
+  final String texto;
+  final double x, y, ancho, alto;
+  final int bloque;
+
+  factory LineaTexto.desdeMapa(Map m) => LineaTexto(
+    '${m['texto'] ?? ''}'.trim(),
+    x: (m['x'] as num? ?? 0).toDouble(),
+    y: (m['y'] as num? ?? 0).toDouble(),
+    ancho: (m['ancho'] as num? ?? 0).toDouble(),
+    alto: (m['alto'] as num? ?? 0).toDouble(),
+    bloque: (m['bloque'] as num? ?? 0).toInt(),
+  );
+}
+
+/// El texto leído de una foto.
+class TextoFoto {
+  const TextoFoto(this.lineas, {this.ancho = 0, this.alto = 0});
+  final List<LineaTexto> lineas;
+  final double ancho, alto;
+
+  factory TextoFoto.desdeMapa(Map m) => TextoFoto(
+    [
+      for (final l in (m['lineas'] as List? ?? const []).whereType<Map>()) LineaTexto.desdeMapa(l),
+    ].where((l) => l.texto.isNotEmpty).toList(),
+    ancho: (m['ancho'] as num? ?? 0).toDouble(),
+    alto: (m['alto'] as num? ?? 0).toDouble(),
+  );
+}
+
+/// Por qué no se ha podido leer el texto (para decirlo en la ventana).
+class ProblemaTexto implements Exception {
+  const ProblemaTexto(this.mensaje);
+  final String mensaje;
+  @override
+  String toString() => mensaje;
+}
+
+/// Para las pruebas: sustituye al lector de texto del sistema.
+Future<TextoFoto?> Function(String ruta)? lectorTextoPrueba;
+
+/// Lee el texto de la foto [ruta]. null = este sistema no tiene lector de texto (Linux, pruebas).
+/// Lanza [ProblemaTexto] si el lector existe pero falla.
+Future<TextoFoto?> leerTextoFoto(String ruta) async {
+  final prueba = lectorTextoPrueba;
+  if (prueba != null) return prueba(ruta);
+  try {
+    if (Platform.isAndroid) {
+      final m = await _canalFotos.invokeMapMethod<Object?, Object?>('texto', {'ruta': ruta});
+      return m == null ? const TextoFoto([]) : TextoFoto.desdeMapa(m);
+    }
+    if (Platform.isWindows) {
+      final json = await _canalVentana.invokeMethod<String>('texto', ruta);
+      return json == null ? const TextoFoto([]) : TextoFoto.desdeMapa(_jsonMapa(json));
+    }
+  } on PlatformException catch (e) {
+    if ('${e.message}'.contains('sin_idioma')) {
+      throw ProblemaTexto(
+        tr(
+          'Windows no tiene instalado el lector de texto de ningún idioma (Configuración › Hora e idioma › Idioma: '
+          'añade «Reconocimiento óptico de caracteres»).',
+        ),
+      );
+    }
+    throw ProblemaTexto(tr('No se ha podido leer el texto de la foto ({x}).', {'x': e.message ?? e.code}));
+  } on MissingPluginException {
+    return null;
+  }
+  return null;
+}
+
+Map _jsonMapa(String json) => (jsonDecode(json) as Map?) ?? const {};
+
+// --- lo que dice el texto ------------------------------------------------------------------------------------
+
+/// Lo que se ha sacado del texto de las fotos para buscar el disco.
+class DatosTextoDisco {
+  DatosTextoDisco({this.codigo = '', this.catalogo = '', this.artista = '', this.album = '', List<String>? pistas})
+    : pistas = pistas ?? [];
+
+  /// Código de barras escrito bajo las barras (por si no se han podido leer las barras).
+  String codigo;
+
+  /// Número de catálogo del sello («CDP 7 46208 2», «SRCS 9195»…).
+  String catalogo;
+
+  /// Las dos líneas con letras más grandes (en la portada, casi siempre artista y título).
+  String artista, album;
+
+  /// Títulos de canciones («1. Bohemian Rhapsody 5:55» → «Bohemian Rhapsody»).
+  final List<String> pistas;
+}
+
+final _reDuracion = RegExp(r'\(?\b\d{1,2}[:.]\d{2}\b\)?\s*$');
+final _rePista = RegExp(r'^\s*(?:[A-D]?\d{1,2}|[A-D])\s*[.)\-–:]?\s+(.{2,}?)\s*(?:\(?\d{1,2}[:.’\x27]\d{2}\)?)?\s*$');
+final _reLegal = RegExp(
+  r'©|℗|\(c\)|\(p\)|all rights|reserved|unauthori|made in|manufactured|printed|distribu|www\.|http|\.com\b|'
+  r'derechos|reservados|fabricado|hecho en|impreso|copyright|licen[cs]',
+  caseSensitive: false,
+);
+final _reCatalogo = RegExp(r'\b([A-Z]{1,6}[ .\-]?\d[\d .\-]{2,14}\d)\b');
+
+/// Saca de las líneas leídas lo que sirve para buscar el disco. Las de letras más grandes y que no parecen
+/// canciones ni textos legales se proponen como artista y título (se pueden cambiar en la ventana).
+DatosTextoDisco analizarTexto(List<TextoFoto> fotos) {
+  final d = DatosTextoDisco();
+  final grandes = <(double, String)>[];
+  for (final f in fotos) {
+    final altoFoto = f.alto > 0 ? f.alto : 1000.0;
+    for (final l in f.lineas) {
+      final t = l.texto.trim();
+      if (t.isEmpty) continue;
+      // Código de barras escrito con cifras (12 o 13, a veces con espacios: «5 099750 442227»).
+      final cifras = t.replaceAll(RegExp(r'[\s\-]'), '');
+      if (d.codigo.isEmpty && RegExp(r'^\d{12,13}$').hasMatch(cifras) && _digitoControlBien(cifras)) {
+        d.codigo = cifras;
+        continue;
+      }
+      if (_reLegal.hasMatch(t)) {
+        // El número de catálogo suele ir en estas líneas o junto al sello.
+        if (d.catalogo.isEmpty) d.catalogo = _catalogoDe(t);
+        continue;
+      }
+      final p = _rePista.firstMatch(t);
+      if (p != null && (_reDuracion.hasMatch(t) || RegExp(r'^\s*\d{1,2}[.)]').hasMatch(t))) {
+        final titulo = p.group(1)!.replaceAll(_reDuracion, '').trim();
+        if (titulo.length >= 2 && !RegExp(r'^\d+$').hasMatch(titulo)) d.pistas.add(titulo);
+        continue;
+      }
+      if (d.catalogo.isEmpty) {
+        final c = _catalogoDe(t);
+        if (c.isNotEmpty && c.length >= t.replaceAll(' ', '').length - 4) {
+          d.catalogo = c;
+          continue;
+        }
+      }
+      if (t.length < 2 || RegExp(r'^[\d\W]+$').hasMatch(t)) continue;
+      grandes.add((l.alto / altoFoto, t));
+    }
+  }
+  grandes.sort((a, b) => b.$1.compareTo(a.$1));
+  final vistos = <String>{};
+  final mejores = [
+    for (final g in grandes)
+      if (vistos.add(g.$2.toLowerCase())) g.$2,
+  ];
+  if (mejores.isNotEmpty) d.artista = _limpiar(mejores[0]);
+  if (mejores.length > 1) d.album = _limpiar(mejores[1]);
+  return d;
+}
+
+String _limpiar(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+String _catalogoDe(String t) {
+  for (final m in _reCatalogo.allMatches(t)) {
+    final c = m.group(1)!.trim();
+    final soloCifras = c.replaceAll(RegExp(r'\D'), '');
+    // Ni años («1975»), ni duraciones, ni el código de barras.
+    if (soloCifras.length < 3 || soloCifras.length >= 12) continue;
+    if (RegExp(r'^(19|20)\d{2}$').hasMatch(c)) continue;
+    return c;
+  }
+  return '';
+}
+
+/// Comprueba la cifra de control de un EAN-13 o UPC-A: así no se toma por código de barras cualquier número largo.
+bool _digitoControlBien(String c) {
+  final n = c.length == 12 ? '0$c' : c;
+  if (n.length != 13) return false;
+  var suma = 0;
+  for (var i = 0; i < 12; i++) {
+    suma += int.parse(n[i]) * (i.isEven ? 1 : 3);
+  }
+  return (10 - suma % 10) % 10 == int.parse(n[12]);
+}
+
+/// Consulta de MusicBrainz por número de catálogo.
+String consultaCatalogo(String catalogo) {
+  final c = catalogo.replaceAll('"', ' ').trim();
+  return 'catno:"$c"';
+}
+
+// --- parecido de la portada ----------------------------------------------------------------------------------
+
+/// Huella de una imagen para compararla con otras: 64 bits de forma (diferencia de brillo entre vecinos) y una
+/// miniatura de color de 8×8.
+class HuellaImagen {
+  const HuellaImagen(this.forma, this.color);
+  final List<int> forma; // 0/1 × 64
+  final Uint8List color; // 8×8×3
+
+  /// Parecido de 0 (nada) a 1 (igual).
+  double parecido(HuellaImagen o) {
+    var iguales = 0;
+    for (var i = 0; i < 64; i++) {
+      if (forma[i] == o.forma[i]) iguales++;
+    }
+    var dif = 0.0;
+    for (var i = 0; i < color.length; i++) {
+      dif += (color[i] - o.color[i]).abs();
+    }
+    final colorParecido = 1 - dif / (color.length * 255);
+    return 0.5 * (iguales / 64) + 0.5 * colorParecido;
+  }
+}
+
+HuellaImagen _huella(img.Image im) {
+  final g = img.copyResize(img.grayscale(im.clone()), width: 9, height: 8, interpolation: img.Interpolation.average);
+  final forma = <int>[];
+  for (var y = 0; y < 8; y++) {
+    for (var x = 0; x < 8; x++) {
+      forma.add(g.getPixel(x, y).r > g.getPixel(x + 1, y).r ? 1 : 0);
+    }
+  }
+  final c = img.copyResize(im, width: 8, height: 8, interpolation: img.Interpolation.average);
+  final color = Uint8List(8 * 8 * 3);
+  var k = 0;
+  for (final p in c) {
+    color[k++] = p.r.toInt();
+    color[k++] = p.g.toInt();
+    color[k++] = p.b.toInt();
+  }
+  return HuellaImagen(forma, color);
+}
+
+/// Huellas de la foto de una portada: la portada no suele llenar la foto, así que se prueban recortes cuadrados
+/// del centro de varios tamaños (en [parecidoPortada] se queda el que más se parezca).
+List<HuellaImagen> huellasFoto(Uint8List bytes) {
+  var im = img.decodeImage(bytes);
+  if (im == null) return const [];
+  im = img.bakeOrientation(im);
+  if (math.max(im.width, im.height) > 800) {
+    im = im.width >= im.height ? img.copyResize(im, width: 800) : img.copyResize(im, height: 800);
+  }
+  final lado = math.min(im.width, im.height);
+  final r = <HuellaImagen>[];
+  for (final parte in [1.0, 0.85, 0.7, 0.55]) {
+    final l = (lado * parte).round();
+    final x = (im.width - l) ~/ 2, y = (im.height - l) ~/ 2;
+    r.add(_huella(img.copyCrop(im, x: x, y: y, width: l, height: l)));
+  }
+  // Y la foto entera tal cual (si la portada ocupa toda la foto aunque no sea cuadrada).
+  r.add(_huella(im));
+  return r;
+}
+
+/// Huella de una carátula (ya cuadrada) descargada de Cover Art Archive.
+HuellaImagen? huellaCaratula(Uint8List bytes) {
+  final im = img.decodeImage(bytes);
+  return im == null ? null : _huella(im);
+}
+
+/// El mayor parecido entre las huellas de la foto y la de la carátula.
+double parecidoPortada(List<HuellaImagen> foto, HuellaImagen caratula) {
+  var mejor = 0.0;
+  for (final h in foto) {
+    mejor = math.max(mejor, h.parecido(caratula));
+  }
+  return mejor;
+}
+
+/// Para las pruebas: sustituye la descarga de las carátulas.
+Future<Uint8List?> Function(String url)? descargaCaratulaPrueba;
+
+/// Parecido (0-1) de la foto de la portada con la carátula de cada edición de [ids] (las que no tienen carátula
+/// en Cover Art Archive no salen). Se descargan de 4 en 4.
+Future<Map<String, double>> parecidoConCaratulas(
+  List<Uint8List> fotos,
+  Map<String, String> caratulas, // id de la edición → dirección de la carátula
+) async {
+  final huellas = <HuellaImagen>[];
+  for (final f in fotos) {
+    huellas.addAll(await Isolate.run(() => huellasFoto(f)));
+  }
+  if (huellas.isEmpty) return const {};
+  final r = <String, double>{};
+  final ids = caratulas.keys.toList();
+  for (var i = 0; i < ids.length; i += 4) {
+    await Future.wait([
+      for (final id in ids.skip(i).take(4))
+        () async {
+          final b = await _descargar(caratulas[id]!);
+          if (b == null) return;
+          final h = await Isolate.run(() => huellaCaratula(b));
+          if (h != null) r[id] = parecidoPortada(huellas, h);
+        }(),
+    ]);
+  }
+  return r;
+}
+
+Future<Uint8List?> _descargar(String url) async {
+  final prueba = descargaCaratulaPrueba;
+  if (prueba != null) return prueba(url);
+  try {
+    final cliente = await clienteHttp(espera: const Duration(seconds: 10));
+    try {
+      final peticion = await cliente.getUrl(Uri.parse(url));
+      final respuesta = await peticion.close().timeout(const Duration(seconds: 20));
+      if (respuesta.statusCode != 200) return null;
+      final b = BytesBuilder(copy: false);
+      await for (final trozo in respuesta.timeout(const Duration(seconds: 20))) {
+        b.add(trozo);
+      }
+      return b.takeBytes();
+    } finally {
+      cliente.close(force: true);
+    }
+  } catch (_) {
+    return null;
+  }
+}

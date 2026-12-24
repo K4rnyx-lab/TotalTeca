@@ -39,6 +39,10 @@ class FlutterWindow : public Win32Window {
 
   // Hay una pregunta de cierre en curso (no se repite si se pulsa otra vez la X).
   bool preguntando_cierre_ = false;
+
+  // Peticiones que la aplicación hace a la ventana («texto»: leer el texto de una foto en otro hilo).
+  void AtenderPeticion(const flutter::MethodCall<flutter::EncodableValue>& llamada,
+                       std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> resultado);
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

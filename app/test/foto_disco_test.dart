@@ -1,0 +1,71 @@
+// Reconocer un disco con fotos (util/foto_disco.dart): qué se saca del texto leído y el parecido de la portada.
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+import 'package:totalteca/util/foto_disco.dart';
+
+LineaTexto _l(String t, double alto) => LineaTexto(t, alto: alto);
+
+void main() {
+  test('portada: las letras más grandes son artista y título', () {
+    final d = analizarTexto([
+      TextoFoto([_l('Remastered', 20), _l('LOS EJEMPLOS', 90), _l('Canciones de prueba', 60)], alto: 1000),
+    ]);
+    expect(d.artista, 'LOS EJEMPLOS');
+    expect(d.album, 'Canciones de prueba');
+    expect(d.codigo, isEmpty);
+  });
+
+  test('trasera: canciones, código escrito, número de catálogo y textos legales', () {
+    final d = analizarTexto([
+      TextoFoto([
+        _l('1. Primera canción 3:45', 30),
+        _l('2. Segunda canción 4:02', 30),
+        _l('10 La décima (5:01)', 30),
+        _l('© 1999 Sello Inventado. All rights reserved. CDP 7 46208 2', 15),
+        _l('Made in EU', 15),
+        _l('5 099750 442227', 18),
+        _l('Los Ejemplos', 40),
+      ], alto: 1000),
+    ]);
+    expect(d.pistas, ['Primera canción', 'Segunda canción', 'La décima']);
+    expect(d.codigo, '5099750442227');
+    expect(d.catalogo, 'CDP 7 46208 2');
+    expect(d.artista, 'Los Ejemplos');
+  });
+
+  test('un número largo que no es un código de barras (cifra de control mal) no se toma por uno', () {
+    expect(
+      analizarTexto([
+        TextoFoto([_l('5099750442228', 20)]),
+      ]).codigo,
+      isEmpty,
+    );
+  });
+
+  test('consultas de catálogo', () {
+    expect(consultaCatalogo('CDP 7 46208 2'), 'catno:"CDP 7 46208 2"');
+  });
+
+  test('la foto de una portada se parece más a su carátula que a otra', () {
+    img.Image portada(int semilla) {
+      final im = img.Image(width: 250, height: 250);
+      img.fill(im, color: img.ColorRgb8(semilla * 40 % 255, 30, 200 - semilla * 30));
+      img.fillCircle(im, x: 60 + semilla * 25, y: 125, radius: 50, color: img.ColorRgb8(250, 220, 40));
+      img.fillRect(im, x1: 0, y1: 200, x2: 250, y2: 250, color: img.ColorRgb8(10, 10, 10));
+      return im;
+    }
+
+    final buena = portada(1), otra = portada(4);
+    // La foto: la portada un poco más pequeña sobre una mesa, y en JPG.
+    final foto = img.Image(width: 400, height: 330);
+    img.fill(foto, color: img.ColorRgb8(120, 90, 60));
+    img.compositeImage(foto, img.copyResize(buena, width: 230), dstX: 85, dstY: 50);
+    final huellas = huellasFoto(img.encodeJpg(foto, quality: 70));
+    final pBuena = parecidoPortada(huellas, huellaCaratula(Uint8List.fromList(img.encodeJpg(buena)))!);
+    final pOtra = parecidoPortada(huellas, huellaCaratula(Uint8List.fromList(img.encodeJpg(otra)))!);
+    expect(pBuena, greaterThan(pOtra + 0.1));
+    expect(pBuena, greaterThan(0.8));
+  });
+}

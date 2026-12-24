@@ -61,6 +61,18 @@ Si el CD no está a mano (lo tienes prestado, guardado en otra casa…), puedes 
    - si la edición tiene **varios discos**, marcar los que quieres: cada uno se añade como una unidad aparte, con « (CD 1)», « (CD 2)»… detrás del nombre.
 6. Pulsa **Añadir**. Para volver a la lista, pulsa **Atrás**; para no añadir nada, **Cancelar** (o Esc).
 
+### Buscarlo con fotos del disco
+
+En lugar de escribir, puedes pulsar **Desde una foto…** (debajo de «Artista y álbum / Código de barras»). Sale la ventana **Reconocer el disco con fotos**:
+
+1. Pulsa **Hacer una foto** (en el móvil o la tableta, abre la cámara) o **Elegir imágenes…** (en el móvil, **Elegir de la galería…**). Haz o elige una foto de la **parte de atrás** (con el código de barras y las canciones) y, si quieres, otra de la **portada**. Puedes poner varias.
+2. TotalTeca lee cada foto: el **código de barras** de las barras y el **texto** (en Windows, con el lector de texto del propio Windows; en Android, con uno que va dentro del programa; no hace falta conexión). Debajo de cada foto dice lo que ha encontrado.
+3. En **Datos para buscar** propone el **Código de barras**, el **Número de catálogo** del sello, el **Artista** y el **Álbum** (las letras más grandes de la portada). Puedes cambiarlos, o pulsar una línea de **Texto leído** y elegir **Usar como artista**, **Usar como título del álbum** o **Usar como número de catálogo**.
+4. Pulsa **Buscar**. Se busca primero por el código de barras; si no encuentra nada, por el número de catálogo y luego por artista y álbum.
+5. Si has puesto una foto de la portada (la casilla **Portada** de esa foto, que se marca sola en la primera foto sin código de barras), TotalTeca compara tu foto con la carátula de cada edición encontrada y pone primero la que más se parece («La carátula que más se parece a tu foto»). Si leyó las canciones de la parte de atrás, también van antes las ediciones con ese número de pistas.
+
+Consejos: haz la foto de frente, con buena luz y sin reflejos; el código de barras debe verse entero y nítido.
+
 El CD sale en el árbol con sus pistas («01 - Título»…), igual que uno leído del lector. Como no se ha leído, **no tiene número de serie**: si más adelante quieres actualizarlo o compararlo, mete el CD en el lector y elígelo cuando TotalTeca te pregunte cuál es. Para quitarlo, **Ctrl+Z** o botón derecho → **Eliminar…**.
 
 ## Exportar o copiar los datos de un disco de MusicBrainz

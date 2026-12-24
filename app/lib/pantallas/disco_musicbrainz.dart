@@ -3,6 +3,9 @@
 // discos, cuáles) y se añade como unidad de CD de audio con sus pistas, duraciones y datos (título,
 // artista, álbum, año, género, edición de MusicBrainz y código de barras), igual que al leer el CD.
 // La unidad no tiene número de serie: para actualizarla o compararla hay que meter el CD y elegir el lector.
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +14,7 @@ import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import '../util/ayuda_raton.dart';
 import '../util/carpeta_mb.dart';
+import '../util/foto_disco.dart';
 import '../util/formato.dart';
 import '../util/musicbrainz.dart';
 import 'acciones.dart';
@@ -18,6 +22,7 @@ import 'comparar_carpeta_mb.dart';
 import 'destino.dart' show grupoConNombre;
 import 'emoji.dart';
 import 'exportar_disco.dart';
+import 'foto_disco.dart';
 import 'texto_separado.dart';
 import '../idioma/idioma.dart';
 
@@ -199,6 +204,13 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   /// Año sacado del nombre de la carpeta (para poner primero las ediciones de ese año).
   String _anioCarpeta = '';
 
+  /// De «Reconocer el disco con fotos»: canciones leídas en la parte trasera (0 = no se sabe), fotos de la portada
+  /// y, cuando ya se han comparado, el parecido (0-1) de cada edición con ellas.
+  int _pistasFoto = 0;
+  List<String> _portadas = const [];
+  Map<String, double> _parecidos = const {};
+  bool _comparando = false;
+
   @override
   void initState() {
     super.initState();
@@ -226,10 +238,10 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   List<EdicionMB> _ordenar(List<EdicionMB> l) {
     final c = widget.carpeta;
     final anio = _porCodigo ? '' : _anioBuscado;
-    if (c == null && anio.isEmpty) return l;
+    final pistas = c?.archivos.length ?? _pistasFoto;
+    if (pistas == 0 && anio.isEmpty) return l;
     int puntos(EdicionMB e) =>
-        (anio.isNotEmpty && e.fecha.startsWith(anio) ? 2 : 0) +
-        (c != null && e.pistas > 0 && e.pistas == c.archivos.length ? 1 : 0);
+        (anio.isNotEmpty && e.fecha.startsWith(anio) ? 2 : 0) + (pistas > 0 && e.pistas == pistas ? 1 : 0);
     final n = [for (var i = 0; i < l.length; i++) (i, l[i])];
     n.sort((a, b) {
       final d = puntos(b.$2) - puntos(a.$2);
@@ -263,20 +275,85 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   String get _consulta =>
       _porCodigo ? consultaCodigoBarras(_codigo.text) : consultaArtistaAlbum(_artista.text, _album.text);
 
-  Future<void> _buscar() async {
-    if (!_puedeBuscar) return;
+  /// Busca lo escrito o, si se da, [consultas] (de las fotos): una tras otra hasta que alguna encuentre algo.
+  Future<void> _buscar([List<String>? consultas]) async {
+    if (consultas == null && !_puedeBuscar) return;
     final n = ++_peticion;
     setState(() {
       _buscando = true;
       _busqueda = null;
       _elegida = null;
+      _parecidos = const {};
     });
-    final r = await buscarEdiciones(_consulta);
-    if (!mounted || n != _peticion) return;
+    var r = BusquedaMB([]);
+    for (final q in consultas ?? [_consulta]) {
+      r = await buscarEdiciones(q);
+      if (!mounted || n != _peticion) return;
+      // Con algo encontrado o un problema de conexión, no se prueba la siguiente.
+      if (r.ediciones.isNotEmpty || r.problema != sinResultadosMB) break;
+    }
     setState(() {
       _buscando = false;
       _busqueda = BusquedaMB(_ordenar(r.ediciones), total: r.total, problema: r.problema);
       _elegida = r.ediciones.isEmpty ? null : 0;
+    });
+    if (_portadas.isNotEmpty && r.ediciones.isNotEmpty) _compararPortadas(n);
+  }
+
+  /// «Desde una foto…»: lee el código de barras y el texto de las fotos del disco y busca con eso.
+  Future<void> _desdeFoto() async {
+    final f = await reconocerDiscoConFotos(context);
+    if (f == null || !mounted) return;
+    _pistasFoto = f.pistas;
+    _portadas = f.portadas;
+    final consultas = <String>[
+      if (f.codigo.isNotEmpty) consultaCodigoBarras(f.codigo),
+      if (f.catalogo.isNotEmpty) consultaCatalogo(f.catalogo),
+      if (f.artista.isNotEmpty || f.album.isNotEmpty) consultaArtistaAlbum(f.artista, f.album),
+      // Si artista y título salieron al revés (en la portada no se sabe cuál es cuál), también así.
+      if (f.artista.isNotEmpty && f.album.isNotEmpty) consultaArtistaAlbum(f.album, f.artista),
+    ];
+    if (consultas.isEmpty) return;
+    setState(() {
+      _porCodigo = f.codigo.isNotEmpty;
+      if (f.codigo.isNotEmpty) _codigo.text = f.codigo;
+      if (f.artista.isNotEmpty || f.album.isNotEmpty) {
+        _artista.text = f.artista;
+        _album.text = f.album;
+      }
+    });
+    await _buscar(consultas);
+  }
+
+  /// Compara las fotos de la portada con las carátulas de las ediciones encontradas y pone primero las que más se
+  /// parecen (las que no tienen carátula en Cover Art Archive se quedan detrás, en su orden).
+  Future<void> _compararPortadas(int n) async {
+    final b = _busqueda;
+    if (b == null) return;
+    setState(() => _comparando = true);
+    final fotos = <Uint8List>[];
+    for (final p in _portadas) {
+      try {
+        fotos.add(await File(p).readAsBytes());
+      } catch (_) {}
+    }
+    final ediciones = b.ediciones.take(25).toList();
+    final p = fotos.isEmpty
+        ? const <String, double>{}
+        : await parecidoConCaratulas(fotos, {for (final e in ediciones) e.id: e.caratula});
+    if (!mounted || n != _peticion) return;
+    final elegida = _elegida == null ? null : b.ediciones[_elegida!];
+    final orden = [for (var i = 0; i < b.ediciones.length; i++) (i, b.ediciones[i])];
+    orden.sort((x, y) {
+      final d = (p[y.$2.id] ?? -1).compareTo(p[x.$2.id] ?? -1);
+      return d != 0 ? d : x.$1 - y.$1;
+    });
+    final nuevas = [for (final x in orden) x.$2];
+    setState(() {
+      _comparando = false;
+      _parecidos = p;
+      _busqueda = BusquedaMB(nuevas, total: b.total, problema: b.problema);
+      _elegida = p.isNotEmpty ? 0 : (elegida == null ? null : nuevas.indexOf(elegida));
     });
   }
 
@@ -517,6 +594,24 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
           onSelectionChanged: (v) => setState(() => _porCodigo = v.first),
         ),
       ),
+      if (widget.carpeta == null) ...[
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AyudaRaton(
+            mensaje: tr(
+              'Hacer o elegir fotos del disco (la parte de atrás y la portada): se leen el código de barras y el '
+              'texto, y se busca con ellos',
+            ),
+            child: OutlinedButton.icon(
+              key: const ValueKey('desde-foto'),
+              onPressed: _buscando ? null : _desdeFoto,
+              icon: const Icono(Icons.photo_camera_outlined),
+              label: Text(tr('Desde una foto…')),
+            ),
+          ),
+        ),
+      ],
       const SizedBox(height: 10),
       Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -580,7 +675,10 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
         const AvisoEsperaMB(),
       ] else if (b != null && b.problema.isNotEmpty)
         Text(b.problema, style: TextStyle(color: b.ediciones.isEmpty && b.total == 0 ? cs.error : null))
-      else if (b != null)
+      else if (_comparando) ...[
+        const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: LinearProgressIndicator()),
+        Text(tr('Comparando tu foto de la portada con las carátulas…'), style: t.bodySmall),
+      ] else if (b != null)
         Text(
           b.total > b.ediciones.length
               ? tr(
@@ -638,6 +736,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
       if (e.sello.isNotEmpty) e.sello,
       if (e.codigoBarras.isNotEmpty) tr('código {codigoBarras}', {'codigoBarras': e.codigoBarras}),
     ].join(' · ');
+    final parecido = _parecidos[e.id];
     return Material(
       color: elegida ? cs.secondaryContainer : Colors.transparent,
       child: InkWell(
@@ -663,6 +762,13 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     if (detalles.isNotEmpty) Text(detalles, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    if (parecido != null && i == 0 && parecido >= 0.7)
+                      Text(
+                        tr('La carátula que más se parece a tu foto ({x})', {
+                          'x': conPorcentaje('${(parecido * 100).round()}'),
+                        }),
+                        style: TextStyle(color: cs.primary, fontWeight: FontWeight.w600),
+                      ),
                   ],
                 ),
               ),

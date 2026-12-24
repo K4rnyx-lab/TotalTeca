@@ -28,11 +28,15 @@ class MainActivity : FlutterActivity() {
     private val pedirCrear = 4712
     private var pendiente: MethodChannel.Result? = null
     private val unidades by lazy { Unidades(this) }
+    private val fotos by lazy { Fotos(this) }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "totalteca/unidades").setMethodCallHandler { llamada, resultado ->
             unidades.manejar(llamada, resultado)
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "totalteca/fotos").setMethodCallHandler { llamada, resultado ->
+            fotos.manejar(llamada, resultado)
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "totalteca/archivos").setMethodCallHandler { llamada, resultado ->
             when (llamada.method) {
@@ -96,6 +100,7 @@ class MainActivity : FlutterActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (unidades.alResultadoActividad(requestCode)) return
+        if (fotos.alResultadoActividad(requestCode, resultCode, data)) return
         if (requestCode != pedirArchivo && requestCode != pedirCrear) return
         val resultado = pendiente ?: return
         pendiente = null

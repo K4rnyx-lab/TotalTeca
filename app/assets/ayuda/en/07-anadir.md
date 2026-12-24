@@ -61,6 +61,18 @@ If the CD is not at hand (you lent it, it is stored in another house…), you ca
    - if the release has **several discs**, check the ones you want: each one is added as a separate drive, with “ (CD 1)”, “ (CD 2)”… after the name.
 6. Click **Add**. To go back to the list, click **Back**; to add nothing, **Cancel** (or Esc).
 
+### Finding it with photos of the disc
+
+Instead of typing, you can click **From a photo…** (below “Artist and album / Barcode”). The **Recognize the disc from photos** window appears:
+
+1. Click **Take a photo** (on a phone or tablet, it opens the camera) or **Choose images…** (on a phone, **Choose from the gallery…**). Take or choose a photo of the **back** (with the barcode and the songs) and, if you like, another one of the **front cover**. You can add several.
+2. TotalTeca reads each photo: the **barcode** from the bars and the **text** (on Windows, with Windows’ own text recognition; on Android, with one built into the program; no connection is needed). Under each photo it says what it found.
+3. Under **Information to search with** it suggests the **Barcode**, the label’s **Catalog number**, the **Artist** and the **Album** (the largest letters on the front cover). You can change them, or click a line under **Text read** and choose **Use as the artist**, **Use as the album title** or **Use as the catalog number**.
+4. Click **Search**. It searches by the barcode first; if nothing is found, by the catalog number and then by artist and album.
+5. If you added a photo of the front cover (the **Front cover** box of that photo, checked automatically on the first photo without a barcode), TotalTeca compares your photo with the cover art of each release found and puts the most similar one first (“The cover art most similar to your photo”). If it read the songs on the back, releases with that number of tracks also come first.
+
+Tips: take the photo straight on, in good light and without glare; the barcode must be fully visible and sharp.
+
 The CD appears in the tree with its tracks (“01 - Title”…), just like one read from the drive. As it has not been read, **it has no serial number**: if later you want to update or compare it, insert the CD in the drive and choose it when TotalTeca asks which one it is. To remove it, **Ctrl+Z** or right-click → **Delete…**.
 
 ## Exporting or copying a disc’s details from MusicBrainz

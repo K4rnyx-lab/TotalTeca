@@ -389,8 +389,17 @@ String anioEscrito(String t) {
 /// El código de barras solo con sus cifras (sin espacios ni guiones), o '' si no tiene ninguna.
 String limpiarCodigoBarras(String codigo) => codigo.replaceAll(RegExp(r'[^0-9A-Za-z]'), '');
 
-/// Consulta por código de barras.
-String consultaCodigoBarras(String codigo) => 'barcode:${limpiarCodigoBarras(codigo)}';
+/// Consulta por código de barras. Un UPC-A (12 cifras) es el mismo código que el EAN-13 con un 0 delante, y
+/// MusicBrainz lo tiene apuntado de una forma u otra según quién metió el disco: se buscan las dos.
+String consultaCodigoBarras(String codigo) {
+  final c = limpiarCodigoBarras(codigo);
+  if (RegExp(r'^\d{12}$').hasMatch(c)) return 'barcode:($c OR 0$c)';
+  if (RegExp(r'^0\d{12}$').hasMatch(c)) return 'barcode:($c OR ${c.substring(1)})';
+  return 'barcode:$c';
+}
+
+/// Lo que dice una búsqueda que no encuentra nada (para saber si probar otra).
+String get sinResultadosMB => tr('MusicBrainz no tiene ningún disco que coincida con la búsqueda.');
 
 /// Busca ediciones en MusicBrainz con la consulta [consulta] (ver [consultaArtistaAlbum] y
 /// [consultaCodigoBarras]). Nunca lanza: si algo falla, el motivo va en [BusquedaMB.problema].
@@ -409,7 +418,7 @@ Future<BusquedaMB> buscarEdiciones(String consulta) async {
     return BusquedaMB(
       ediciones,
       total: (j['count'] as num?)?.toInt() ?? ediciones.length,
-      problema: ediciones.isEmpty ? tr('MusicBrainz no tiene ningún disco que coincida con la búsqueda.') : '',
+      problema: ediciones.isEmpty ? sinResultadosMB : '',
     );
   } on FormatException {
     return BusquedaMB([], problema: tr('MusicBrainz respondió algo que no se entiende. Vuelve a intentarlo.'));

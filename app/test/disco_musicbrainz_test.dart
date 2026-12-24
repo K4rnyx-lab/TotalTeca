@@ -191,6 +191,9 @@ void main() {
     expect(consultaArtistaAlbum('AC\\DC', ''), r'artist:"AC\\DC"');
     expect(consultaArtistaAlbum(' ', ''), '');
     expect(consultaCodigoBarras('8 435000-000017'), 'barcode:8435000000017');
+    // UPC-A y EAN-13 con 0 delante son el mismo código: se buscan las dos formas.
+    expect(consultaCodigoBarras('724384960650'), 'barcode:(724384960650 OR 0724384960650)');
+    expect(consultaCodigoBarras('0724384960650'), 'barcode:(0724384960650 OR 724384960650)');
     expect(limpiarCodigoBarras(' - '), '');
   });
 

@@ -5,10 +5,25 @@
 
 #include <optional>
 #include <string>
+#include <thread>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "texto_imagen.h"
 #include "una_copia.h"
 #include "utils.h"
+
+namespace {
+
+// Mensaje propio: ha terminado de leerse el texto de una foto (lparam = RespuestaTexto*). La respuesta a la aplicación
+// tiene que darse en el hilo de la ventana.
+constexpr UINT kTextoLeido = WM_APP + 41;
+
+struct RespuestaTexto {
+  std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> resultado;
+  std::string json, error;
+};
+
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -34,6 +49,9 @@ bool FlutterWindow::OnCreate() {
   canal_ventana_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
       flutter_controller_->engine()->messenger(), "totalteca/ventana",
       &flutter::StandardMethodCodec::GetInstance());
+  canal_ventana_->SetMethodCallHandler([this](const auto& llamada, auto resultado) {
+    AtenderPeticion(llamada, std::move(resultado));
+  });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -46,6 +64,31 @@ bool FlutterWindow::OnCreate() {
   flutter_controller_->ForceRedraw();
 
   return true;
+}
+
+void FlutterWindow::AtenderPeticion(const flutter::MethodCall<flutter::EncodableValue>& llamada,
+                                    std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> resultado) {
+  if (llamada.method_name() != "texto") {
+    resultado->NotImplemented();
+    return;
+  }
+  const auto* ruta = std::get_if<std::string>(llamada.arguments());
+  if (ruta == nullptr) {
+    resultado->Error("sin_ruta");
+    return;
+  }
+  std::wstring ancha;
+  const int n = MultiByteToWideChar(CP_UTF8, 0, ruta->c_str(), -1, nullptr, 0);
+  if (n > 0) {
+    ancha.resize(n - 1);
+    MultiByteToWideChar(CP_UTF8, 0, ruta->c_str(), -1, ancha.data(), n);
+  }
+  auto* respuesta = new RespuestaTexto{std::move(resultado), {}, {}};
+  HWND ventana = GetHandle();
+  std::thread([ancha, respuesta, ventana]() {
+    respuesta->json = LeerTextoImagen(ancha, &respuesta->error);
+    if (!PostMessage(ventana, kTextoLeido, 0, reinterpret_cast<LPARAM>(respuesta))) delete respuesta;
+  }).detach();
 }
 
 void FlutterWindow::OnDestroy() {
@@ -92,6 +135,12 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       canal_ventana_->InvokeMethod("abrir", std::make_unique<flutter::EncodableValue>(Utf8FromUtf16(ruta.c_str())));
       return TRUE;
     }
+  }
+  if (message == kTextoLeido) {
+    std::unique_ptr<RespuestaTexto> r(reinterpret_cast<RespuestaTexto*>(lparam));
+    if (r->error.empty()) r->resultado->Success(flutter::EncodableValue(r->json));
+    else r->resultado->Error("sin_texto", r->error);
+    return 0;
   }
   if (message == WM_CLOSE && cerrar_permitido_) {
     // Ya se preguntó: se cierra sin volver a pasar por Flutter.
