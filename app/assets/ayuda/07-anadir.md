@@ -158,6 +158,7 @@ En la ventana de búsqueda, pulsa **Desde una foto…**. En Android puedes **Hac
 2. TotalTeca lee el texto y pone en **Título** el de letras más grandes. Si no es el título, toca (o haz clic en) la línea correcta de **Texto leído** y elige **Usar como título**, o escríbelo.
 3. Pulsa **Buscar**. Salen las películas que coinciden y TotalTeca compara tu foto con sus pósteres: la que más se parece va **primero**, con el aviso «El póster que más se parece a tu foto».
 4. Aunque el título se lea mal o le falten palabras, siempre sale una lista donde elegir (TotalTeca prueba también con menos palabras).
+5. Las películas editadas en España (DVD, Blu-ray, VHS) suelen llevar en la parte de atrás el **Depósito legal** («D.L. M-5576-2003»). Si lo lee (o lo escribes en su campo), TotalTeca lo busca en la **Biblioteca Nacional de España**, que da el título y el año de esa edición: se usan si no se leyó el título o si con el leído no sale nada.
 
 ## Datos de libros y revistas
 
@@ -173,7 +174,7 @@ TotalTeca busca **libros y publicaciones** por su **ISBN** (el de los libros), s
 **Ejemplo: un libro con su ISBN.**
 
 1. Abre **Buscar un libro o una revista…**.
-2. En **ISBN o ISSN** escribe el número que está en la contracubierta, junto al código de barras, o en la página de créditos. Valen el de 13 cifras («978-84-376-0494-7») y el antiguo de 10 («84-376-0494-X»), con guiones o sin ellos. Si el número está mal escrito, el campo lo avisa: «No es un ISBN ni un ISSN válido».
+2. En **ISBN, ISSN o depósito legal** escribe el número que está en la contracubierta, junto al código de barras, o en la página de créditos. Valen el de 13 cifras («978-84-376-0494-7») y el antiguo de 10 («84-376-0494-X»), con guiones o sin ellos. Si el número está mal escrito, el campo lo avisa: «No es un ISBN, un ISSN ni un depósito legal válido». Los libros editados en España sin ISBN (muchos antiguos) llevan en la página de créditos el **Depósito legal** («D.L. M-1234-1975»): escríbelo así y TotalTeca lo busca en la Biblioteca Nacional de España. También se lee en las fotos.
 3. Pulsa **Buscar**: con el ISBN sale directamente la ficha del libro.
 4. Tienes **Exportar** (Word, Excel, etc., con la portada dentro en Word, LibreOffice Writer, RTF y página web, o **Copiar todo**) y **Guardar la portada…** (en el mayor tamaño que haya, como JPG). **Atrás** vuelve a los resultados.
 

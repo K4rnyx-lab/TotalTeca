@@ -128,9 +128,25 @@ class CodigoIssn extends CodigoLibro {
   String toString() => 'ISSN $issn';
 }
 
+/// Depósito Legal de un libro o una revista editados en España («M 24507-1993»): se busca en la BNE.
+class CodigoDepositoLegal extends CodigoLibro {
+  const CodigoDepositoLegal(this.deposito);
+  final String deposito;
+  @override
+  bool operator ==(Object other) => other is CodigoDepositoLegal && other.deposito == deposito;
+  @override
+  int get hashCode => deposito.hashCode;
+  @override
+  String toString() => 'D.L. $deposito';
+}
+
 /// Reconoce un código escrito o leído del código de barras: ISBN-10, ISBN-13 (con guiones o espacios), EAN de
-/// revista (977) o ISSN. null si no es ninguno válido.
+/// revista (977), ISSN o Depósito Legal (escrito: «M-24507-1993», «D.L. B 1234-85»). null si no es ninguno válido.
 CodigoLibro? codigoLibro(String s) {
+  final dl = RegExp(r'[A-Za-z]').hasMatch(s.replaceAll(RegExp(r'[Xx]\s*$'), ''))
+      ? (depositoLegalEnTexto(s).isNotEmpty ? depositoLegalEnTexto(s) : normalizarDepositoLegal(s))
+      : '';
+  if (dl.isNotEmpty) return CodigoDepositoLegal(dl);
   final c = _soloCifras(s);
   if (c.length == 13 && isbn13Valido(c)) return CodigoIsbn(c);
   if (c.length == 10 && isbn10Valido(c)) return CodigoIsbn(isbn13De10(c));
@@ -172,6 +188,9 @@ List<CodigoLibro> codigosEnTexto(String texto) {
     final r = codigoLibro(m.group(1)!);
     if (r != null) vistos.add(r);
   }
+  // El Depósito Legal, el último: solo sirve si no hay ISBN ni ISSN.
+  final dl = depositoLegalEnTexto(t);
+  if (dl.isNotEmpty && vistos.isEmpty) vistos.add(CodigoDepositoLegal(dl));
   return vistos.toList();
 }
 
@@ -561,6 +580,7 @@ Libro? _bneDeFicha(String ficha) {
 }
 
 Future<List<Libro>> _bne({
+  String deposito = '',
   String isbn13 = '',
   String issn = '',
   String titulo = '',
@@ -571,7 +591,9 @@ Future<List<Libro>> _bne({
     for (final w in normalizarTitulo(texto).split(' '))
       if (w.length > 1) '$indice=$w',
   ].join(' AND ');
-  final consulta = isbn13.isNotEmpty
+  final consulta = deposito.isNotEmpty
+      ? 'alma.all_for_ui="$deposito"'
+      : isbn13.isNotEmpty
       ? 'alma.isbn=$isbn13'
       : issn.isNotEmpty
       ? 'alma.issn=$issn'
@@ -654,8 +676,8 @@ String depositoLegalEnTexto(String texto) {
 }
 
 /// Un disco (o casete, o vinilo) en el catálogo de la BNE.
-class DiscoBne {
-  DiscoBne({
+class FichaBne {
+  FichaBne({
     this.titulo = '',
     this.artista = '',
     this.sello = '',
@@ -666,8 +688,15 @@ class DiscoBne {
     this.codigoBarras = '',
     this.interpretes = const [],
     this.contenido = '',
+    this.tipo = '',
   });
   final String titulo, artista, sello, catalogo, anio, formato, depositoLegal, codigoBarras, contenido;
+
+  /// Tipo de la ficha MARC (posición 6 de la cabecera): i/j = grabación sonora, g = vídeo, m = programa o juego,
+  /// a = texto (libro o revista).
+  final String tipo;
+  bool get esSonido => tipo == 'i' || tipo == 'j';
+  bool get esVideo => tipo == 'g';
   final List<String> interpretes;
 
   String get enlace => Uri.https('catalogo.bne.es', '/discovery/search', {
@@ -678,9 +707,9 @@ class DiscoBne {
   /// Los datos para la ficha y los informes, en orden y sin los vacíos.
   List<(String, String)> get datos => [
     (tr('Título'), titulo),
-    if (artista.isNotEmpty) (tr('Artista'), artista),
+    if (artista.isNotEmpty) (esSonido ? tr('Artista') : (esVideo ? tr('Dirección') : tr('Autor')), artista),
     if (interpretes.isNotEmpty) (tr('Intérpretes'), interpretes.join(', ')),
-    if (sello.isNotEmpty) (tr('Sello'), sello),
+    if (sello.isNotEmpty) (esSonido ? tr('Sello') : tr('Editorial'), sello),
     if (catalogo.isNotEmpty) (tr('Número de catálogo'), catalogo),
     if (anio.isNotEmpty) (tr('Año'), anio),
     if (formato.isNotEmpty) (tr('Formato'), formato),
@@ -691,8 +720,9 @@ class DiscoBne {
   ];
 }
 
-DiscoBne? _discoDeFicha(String ficha) {
+FichaBne? _discoDeFicha(String ficha) {
   final campos = _campos(ficha);
+  final cabecera = RegExp(r'<leader>(.*?)</leader>').firstMatch(ficha)?[1] ?? '';
   List<String> todos(String tag, String code) => [
     for (final (t, sub) in campos)
       if (t == tag) ...?sub[code],
@@ -734,7 +764,7 @@ DiscoBne? _discoDeFicha(String ficha) {
     '024',
     'a',
   ).map((x) => x.replaceAll(RegExp(r'\D'), '')).firstWhere((x) => x.length == 12 || x.length == 13, orElse: () => '');
-  return DiscoBne(
+  return FichaBne(
     titulo: titulo,
     artista: artista,
     sello: sello,
@@ -745,19 +775,23 @@ DiscoBne? _discoDeFicha(String ficha) {
     codigoBarras: codigo,
     interpretes: interpretes.where((x) => x != artista).take(8).toList(),
     contenido: _sinPuntuacion(primero('505', 'a')),
+    tipo: cabecera.length > 6 ? cabecera[6] : '',
   );
 }
 
-/// Busca en el catálogo de la BNE el disco con ese Depósito Legal (normalizado con [normalizarDepositoLegal]).
-/// Puede haber más de uno (el mismo número en otro soporte, o una reedición).
-Future<List<DiscoBne>> buscarDiscoPorDepositoLegal(String depositoLegal) async {
+/// Busca en el catálogo de la BNE lo que tiene ese Depósito Legal (normalizado con [normalizarDepositoLegal]):
+/// discos, películas, juegos, libros… Puede haber más de uno (el mismo número en otro soporte, una reedición o una
+/// colección). Con [tipos] (letras de [FichaBne.tipo]), primero los de esos tipos.
+Future<List<FichaBne>> buscarPorDepositoLegal(String depositoLegal, {String tipos = ''}) async {
   final dl = normalizarDepositoLegal(depositoLegal);
   if (dl.isEmpty) return [];
   final fichas = await _fichasBne('alma.all_for_ui="$dl"');
-  return [
+  final l = [
     for (final f in fichas)
       if (_discoDeFicha(f) case final d? when d.depositoLegal == dl) d,
   ];
+  if (tipos.isEmpty) return l;
+  return [...l.where((x) => tipos.contains(x.tipo)), ...l.where((x) => !tipos.contains(x.tipo))];
 }
 
 // Google Books -------------------------------------------------------------------------------------------
@@ -862,6 +896,10 @@ class BusquedaLibros {
 Future<List<Libro>> _preguntar(BaseLibros b, ConsultaLibro c, String claveGoogle, {bool suelta = false}) {
   final isbn = c.codigo is CodigoIsbn ? (c.codigo as CodigoIsbn).isbn13 : '';
   final issn = c.codigo is CodigoIssn ? (c.codigo as CodigoIssn).issn : '';
+  // Con el Depósito Legal solo sabe la BNE (luego se completa por el ISBN que dé).
+  if (c.codigo case CodigoDepositoLegal(:final deposito)) {
+    return b == BaseLibros.bne ? _bne(deposito: deposito) : Future.value([]);
+  }
   final titulo = c.titulo.trim(), autor = c.autor.trim();
   switch (b) {
     case BaseLibros.openLibrary:

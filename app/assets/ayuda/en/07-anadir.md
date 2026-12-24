@@ -158,6 +158,7 @@ In the search window, click **From a photo…**. On Android you can **Take a pho
 2. TotalTeca reads the text and puts the line with the biggest letters in **Title**. If it is not the title, tap (or click) the right line in **Text read** and choose **Use as the title**, or type it.
 3. Click **Search**. The matching movies appear and TotalTeca compares your photo with their posters: the one most like it comes **first**, with the note “The poster most like your photo”.
 4. Even if the title is misread or missing words, you always get a list to choose from (TotalTeca also tries with fewer words).
+5. Movies published in Spain (DVD, Blu-ray, VHS) usually have the **Legal deposit** on the back (“D.L. M-5576-2003”). If it is read (or you type it in its field), TotalTeca looks it up in the **National Library of Spain**, which gives the title and year of that edition: they are used if no title was read or if the one read finds nothing.
 
 ## Book and magazine details
 
@@ -173,7 +174,7 @@ TotalTeca finds **books and publications** by their **ISBN** (books), their **IS
 **Example: a book with its ISBN.**
 
 1. Open **Find a book or a magazine…**.
-2. In **ISBN or ISSN** type the number on the back cover, next to the barcode, or on the copyright page. Both the 13-digit one (“978-84-376-0494-7”) and the old 10-digit one (“84-376-0494-X”) work, with or without hyphens. If the number is mistyped, the field says so: “Not a valid ISBN or ISSN”.
+2. In **ISBN, ISSN or legal deposit** type the number on the back cover, next to the barcode, or on the copyright page. Both the 13-digit one (“978-84-376-0494-7”) and the old 10-digit one (“84-376-0494-X”) work, with or without hyphens. If the number is mistyped, the field says so: “Not a valid ISBN, ISSN or legal deposit”. Books published in Spain without an ISBN (many old ones) have the **Legal deposit** on the copyright page (“D.L. M-1234-1975”): type it like that and TotalTeca looks it up in the National Library of Spain. It is also read from photos.
 3. Click **Search**: with the ISBN, the book’s details appear directly.
 4. You have **Export** (Word, Excel, etc., with the cover inside in Word, LibreOffice Writer, RTF and web page, or **Copy all**) and **Save the cover…** (in the largest size available, as JPG). **Back** returns to the results.
 

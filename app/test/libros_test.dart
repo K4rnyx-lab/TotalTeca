@@ -75,6 +75,14 @@ void main() {
   });
 
   test('Depósito Legal: se reconoce y se escribe como en la BNE', () {
+    // También como código de un libro (campo «ISBN, ISSN o depósito legal» y texto de las fotos); un ISBN-10 con X no
+    // se toma por depósito legal.
+    expect(codigoLibro('M-24.507-93'), const CodigoDepositoLegal('M 24507-1993'));
+    expect(codigoLibro('D.L. B 1234-1985'), const CodigoDepositoLegal('B 1234-1985'));
+    expect(codigoLibro('843760494X'), isA<CodigoIsbn>());
+    expect(codigosEnTexto('Impreso en España. Depósito legal: M. 30.146-1994'), [
+      const CodigoDepositoLegal('M 30146-1994'),
+    ]);
     expect(normalizarDepositoLegal('M-24.507-93'), 'M 24507-1993');
     expect(normalizarDepositoLegal('b 42771-1971'), 'B 42771-1971');
     expect(normalizarDepositoLegal('SE-123-05'), 'SE 123-2005');

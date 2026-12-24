@@ -17,7 +17,7 @@ import '../util/carpeta_mb.dart';
 import '../util/foto_disco.dart';
 import '../util/formato.dart';
 import '../util/libros.dart'
-    show BaseLibros, DiscoBne, buscarDiscoPorDepositoLegal, normalizarDepositoLegal, sinConexionLibros;
+    show BaseLibros, FichaBne, buscarPorDepositoLegal, normalizarDepositoLegal, sinConexionLibros;
 import '../util/tabla_informe.dart';
 import '../util/tactil.dart';
 import '../util/musicbrainz.dart';
@@ -194,7 +194,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   final _deposito = TextEditingController();
 
   /// Lo que la Biblioteca Nacional tiene con el Depósito Legal buscado (y su año, para ordenar las ediciones).
-  List<DiscoBne> _discosBne = const [];
+  List<FichaBne> _discosBne = const [];
   String _anioDeposito = '';
   String _problemaBne = '';
   bool _buscando = false;
@@ -326,9 +326,9 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
 
     if (!await probar(consultas ?? [_consulta])) return;
     if (r.ediciones.isEmpty && (r.problema == sinResultadosMB || r.problema.isEmpty) && deposito.trim().isNotEmpty) {
-      var bne = <DiscoBne>[];
+      var bne = <FichaBne>[];
       try {
-        bne = await buscarDiscoPorDepositoLegal(deposito);
+        bne = await buscarPorDepositoLegal(deposito, tipos: 'ij');
       } catch (e) {
         _problemaBne = e is String ? e : sinConexionLibros;
       }
@@ -840,7 +840,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   }
 
   /// Ficha del disco en la Biblioteca Nacional de España (con su Depósito Legal), con Exportar.
-  Widget _fichaBne(BuildContext context, DiscoBne d, {required bool sinMusicBrainz}) {
+  Widget _fichaBne(BuildContext context, FichaBne d, {required bool sinMusicBrainz}) {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     return Container(
@@ -891,7 +891,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                   estado: estado,
                   titulo: tr('Exportar los datos del disco'),
                   nombreArchivo: [d.artista, d.titulo, d.anio].where((x) => x.isNotEmpty).join(' - '),
-                  tabla: (_) => tablaDiscoBne(d),
+                  tabla: (_) => tablaFichaBne(d),
                 ),
               ),
             ),
@@ -1376,7 +1376,7 @@ class AvisoEsperaMB extends StatelessWidget {
 }
 
 /// Los datos de un disco de la Biblioteca Nacional de España, para exportarlos.
-TablaInforme tablaDiscoBne(DiscoBne d) {
+TablaInforme tablaFichaBne(FichaBne d) {
   final t = TablaInforme(
     titulo: [d.artista, d.titulo].where((x) => x.isNotEmpty).join(' - '),
     subtitulo: tr('Datos del disco · generado el {fecha} por TotalTeca 2026', {'fecha': fechaDia(DateTime.now())}),

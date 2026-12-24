@@ -40,9 +40,9 @@ import java.io.File
  * Galaxy Note 10.1 2014 se queda corta; a 2000 px se leen igual el código de barras y el texto.
  */
 class Fotos(private val actividad: Activity) {
-    private val pedirCamara = 4721
-    private val pedirGaleria = 4722
-    private val pedirPermisoCamara = 4723
+    private val pedirCamara = 4731
+    private val pedirGaleria = 4732
+    private val pedirPermisoCamara = 4733
     private var esperaPermiso: MethodChannel.Result? = null
     private var pendiente: MethodChannel.Result? = null
     private var fotoCamara: File? = null

@@ -522,9 +522,9 @@ class _DialogoLibroState extends State<DialogoLibro> {
     );
     final codigo = campo(
       _codigo,
-      tr('ISBN o ISSN'),
+      tr('ISBN, ISSN o depósito legal'),
       const ValueKey('libro-codigo'),
-      error: _codigoMal ? tr('No es un ISBN ni un ISSN válido') : null,
+      error: _codigoMal ? tr('No es un ISBN, un ISSN ni un depósito legal válido') : null,
     );
     final titulo = campo(_titulo, tr('Título'), const ValueKey('libro-titulo'));
     final autor = campo(_autor, tr('Autor'), const ValueKey('libro-autor'));

@@ -132,6 +132,7 @@ List<Uri> respuestasFalsas({bool sinRed = false, int codigo = 200}) {
   final pedidas = <Uri>[];
   pausaMB = Duration.zero;
   esperasReintentoMB = const [Duration.zero, Duration.zero, Duration.zero];
+  esperasFalloRedMB = const [Duration.zero];
   peticionMB = (uri) async {
     pedidas.add(uri);
     if (sinRed) throw const SocketException('Sin red');
@@ -228,9 +229,12 @@ void main() {
     expect(pedidas.last.path, '/ws/2/release/r-doble');
     expect(pedidas.last.queryParameters['inc'], contains('recordings'));
 
-    respuestasFalsas(sinRed: true);
-    expect((await buscarEdiciones('barcode:1')).problema, sinConexionMB);
-    expect((await pedirEdicion('x')).problema, sinConexionMB);
+    final intentos = respuestasFalsas(sinRed: true);
+    final sinRed = await buscarEdiciones('barcode:1');
+    expect(intentos, hasLength(2), reason: 'un fallo de red se reintenta solo');
+    expect(sinRed.problema, startsWith(sinConexionMB));
+    expect(sinRed.problema, contains('Motivo: sin conexión'));
+    expect((await pedirEdicion('x')).problema, startsWith(sinConexionMB));
     final ocupado = respuestasFalsas(codigo: 503);
     expect((await buscarEdiciones('barcode:1')).problema, contains('ocupado'));
     expect(ocupado, hasLength(4), reason: 'una petición y tres reintentos');
@@ -446,7 +450,7 @@ void main() {
       await tester.pump();
       await tester.tap(enDialogo(find.text('Buscar')));
       await tester.pumpAndSettle();
-      expect(find.text(sinConexionMB), findsOneWidget);
+      expect(find.textContaining(sinConexionMB), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       c.cerrar();
     });

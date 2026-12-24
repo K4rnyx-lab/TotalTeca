@@ -196,8 +196,47 @@ List<Duration> esperasReintentoMB = const [
 /// ventanas lo enseñan bajo su barra de progreso, para que no parezca que el programa se ha quedado colgado.
 final esperaMB = ValueNotifier<String>('');
 
+/// Fallos de red pasajeros (sin cobertura un momento, el servidor no contesta a tiempo): se reintenta dos veces.
+List<Duration> esperasFalloRedMB = const [Duration(seconds: 2), Duration(seconds: 5)];
+
+Future<RespuestaMB> _pedirReintentando(Uri uri) async {
+  for (var i = 0; ; i++) {
+    try {
+      return await _pedirUnaVez(uri);
+    } on Object catch (e) {
+      if (!_esFalloRed(e) || i >= esperasFalloRedMB.length) rethrow;
+      esperaMB.value = tr('No contesta MusicBrainz; reintento {x} de {n}…', {
+        'x': i + 1,
+        'n': esperasFalloRedMB.length,
+      });
+      await Future<void>.delayed(esperasFalloRedMB[i]);
+    }
+  }
+}
+
+/// El motivo de un fallo de conexión, en pocas palabras (para el mensaje: ayuda a saber qué pasa).
+String motivoFalloRed(Object e) => switch (e) {
+  TimeoutException() => tr('tarda demasiado en contestar'),
+  HandshakeException() => tr('fallo de la conexión segura (certificado)'),
+  SocketException(:final osError) when osError != null => tr('sin conexión ({x})', {'x': osError.message}),
+  SocketException() => tr('sin conexión'),
+  HttpException(:final message) => message,
+  _ => '${e.runtimeType}',
+};
+
+bool _esFalloRed(Object e) =>
+    e is SocketException || e is TimeoutException || e is HttpException || e is HandshakeException;
+
+/// El mensaje de un fallo: sin conexión (con su motivo) o una respuesta que el programa no ha sabido leer (antes
+/// las dos decían «No se puede conectar», y así no se sabía qué pasaba; avisado por el usuario el 24/12/2026).
+String _sinConexionCon(Object e) => _esFalloRed(e)
+    ? tr('{x} Motivo: {m}.', {'x': sinConexionMB, 'm': motivoFalloRed(e)})
+    : tr('MusicBrainz ha contestado, pero TotalTeca no ha sabido leer la respuesta ({x}). Vuelve a intentarlo.', {
+        'x': '$e'.split('\n').first,
+      });
+
 Future<RespuestaMB> _pedir(Uri uri) async {
-  var r = await _pedirUnaVez(uri);
+  var r = await _pedirReintentando(uri);
   final n = esperasReintentoMB.length;
   try {
     for (var i = 0; i < n; i++) {
@@ -217,7 +256,7 @@ Future<RespuestaMB> _pedir(Uri uri) async {
         queda -= paso;
       }
       esperaMB.value = tr('MusicBrainz estaba muy ocupado; reintento {x} de {n}…', {'x': i + 1, 'n': n});
-      r = await _pedirUnaVez(uri);
+      r = await _pedirReintentando(uri);
     }
   } finally {
     esperaMB.value = '';
@@ -422,8 +461,8 @@ Future<BusquedaMB> buscarEdiciones(String consulta) async {
     );
   } on FormatException {
     return BusquedaMB([], problema: tr('MusicBrainz respondió algo que no se entiende. Vuelve a intentarlo.'));
-  } catch (_) {
-    return BusquedaMB([], problema: sinConexionMB);
+  } catch (e) {
+    return BusquedaMB([], problema: _sinConexionCon(e));
   }
 }
 
@@ -469,8 +508,8 @@ Future<EdicionCompletaMB> pedirEdicion(String id) async {
     );
   } on FormatException {
     return EdicionCompletaMB([], problema: tr('MusicBrainz respondió algo que no se entiende. Vuelve a intentarlo.'));
-  } catch (_) {
-    return EdicionCompletaMB([], problema: sinConexionMB);
+  } catch (e) {
+    return EdicionCompletaMB([], problema: _sinConexionCon(e));
   }
 }
 

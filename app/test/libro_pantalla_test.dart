@@ -135,7 +135,7 @@ void main() {
 
     await tester.enterText(find.byKey(const ValueKey('libro-codigo')), '978-0-14-032872-2');
     await tester.pump();
-    expect(find.text('No es un ISBN ni un ISSN válido'), findsOneWidget);
+    expect(find.text('No es un ISBN, un ISSN ni un depósito legal válido'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('libro-codigo')), '978-0-14-032872-1');
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('buscar-libro')));

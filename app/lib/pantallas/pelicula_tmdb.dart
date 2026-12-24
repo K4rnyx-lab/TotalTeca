@@ -21,6 +21,7 @@ import '../util/tabla_informe.dart';
 import '../util/tmdb.dart';
 import '../util/foto_disco.dart' show parecidoConCaratulas;
 import '../util/tactil.dart';
+import '../util/libros.dart' show buscarPorDepositoLegal;
 import 'foto_disco.dart' show reconocerConFotos, MedioFoto;
 import 'acciones.dart' show mostrarError;
 import 'caratula.dart' show descargarImagen, imagenPngTemporal;
@@ -246,7 +247,34 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
       _anio.clear();
       _portadas = f.portadas;
     });
+    // Ediciones de España con Depósito Legal: la Biblioteca Nacional da el título y el año de esa edición
+    // (pedido por el usuario el 24/12/2026). Si no se leyó título, se usa el suyo; si se leyó, solo si con
+    // el leído no sale nada.
+    var bneTitulo = '', bneAnio = '';
+    if (f.depositoLegal.isNotEmpty) {
+      setState(() => _buscando = true);
+      try {
+        final l = await buscarPorDepositoLegal(f.depositoLegal, tipos: 'g');
+        if (l.isNotEmpty && l.first.esVideo) (bneTitulo, bneAnio) = (l.first.titulo, l.first.anio);
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() => _buscando = false);
+    }
+    if (f.album.trim().isEmpty && bneTitulo.isNotEmpty) {
+      setState(() {
+        _titulo.text = bneTitulo;
+        _anio.text = bneAnio;
+      });
+    }
     await _buscar();
+    if (!mounted || bneTitulo.isEmpty || _titulo.text == bneTitulo) return;
+    if (_busqueda?.peliculas.isEmpty ?? true) {
+      setState(() {
+        _titulo.text = bneTitulo;
+        _anio.text = bneAnio;
+      });
+      await _buscar();
+    }
   }
 
   Future<void> _compararPosteres(int n) async {

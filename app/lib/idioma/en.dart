@@ -2298,8 +2298,8 @@ const textosIngles = <String, String>{
   'Preguntar también a las bases que aún no se han consultado ({x})': 'Also ask the databases not consulted yet ({x})',
   'Ver los datos del libro elegido': 'See the data of the chosen book',
   'Ver los datos del libro elegido (o doble clic en él)': 'See the data of the chosen book (or double-click it)',
-  'ISBN o ISSN': 'ISBN or ISSN',
-  'No es un ISBN ni un ISSN válido': 'Not a valid ISBN or ISSN',
+  'ISBN, ISSN o depósito legal': 'ISBN, ISSN or legal deposit',
+  'No es un ISBN, un ISSN ni un depósito legal válido': 'Not a valid ISBN, ISSN or legal deposit',
   'Buscar con estos datos (primero el ISBN o ISSN, si lo hay) (Intro)':
       'Search with this data (the ISBN or ISSN first, if any) (Enter)',
   'Hacer o elegir fotos del libro: TotalTeca lee el ISBN, el título y el autor':
@@ -2369,4 +2369,14 @@ const textosIngles = <String, String>{
   'Exportar los datos del disco (Word, Excel, texto…) o copiarlos todos':
       'Export the disc details (Word, Excel, text…) or copy them all',
   'Datos del disco · generado el {fecha} por TotalTeca 2026': 'Disc details · generated on {fecha} by TotalTeca 2026',
+  // Fallos de red de MusicBrainz y Depósito Legal en libros y películas (24/12/2026).
+  'No contesta MusicBrainz; reintento {x} de {n}…': 'MusicBrainz is not answering; retry {x} of {n}…',
+  'tarda demasiado en contestar': 'it takes too long to answer',
+  'fallo de la conexión segura (certificado)': 'secure connection failure (certificate)',
+  'sin conexión ({x})': 'no connection ({x})',
+  'sin conexión': 'no connection',
+  '{x} Motivo: {m}.': '{x} Reason: {m}.',
+  'MusicBrainz ha contestado, pero TotalTeca no ha sabido leer la respuesta ({x}). Vuelve a intentarlo.':
+      'MusicBrainz answered, but TotalTeca could not read the answer ({x}). Try again.',
+  'Depósito legal (ediciones de España)': 'Legal deposit (editions from Spain)',
 };

@@ -13,7 +13,7 @@ import '../util/ayuda_raton.dart';
 import '../util/codigo_barras.dart';
 import '../util/formato.dart';
 import '../util/foto_disco.dart';
-import '../util/libros.dart' show codigoLibro, codigosEnTexto, CodigoIsbn, CodigoIssn;
+import '../util/libros.dart' show codigoLibro, codigosEnTexto, CodigoDepositoLegal, CodigoIsbn, CodigoIssn;
 import '../util/tactil.dart';
 import 'acciones.dart' show confirmar;
 import 'dialogo_movible.dart';
@@ -110,7 +110,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
   List<TextEditingController> get _usados => switch (_medio) {
     MedioFoto.disco => [_codigo, _catalogo, _deposito, _artista, _album],
     MedioFoto.libro => [_codigo, _album, _artista],
-    MedioFoto.pelicula => [_album],
+    MedioFoto.pelicula => [_album, _deposito],
   };
 
   bool get _leyendo => _fotos.any((f) => f.estado == _Estado.leyendo);
@@ -226,6 +226,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         poner(_codigo, switch (leido.firstOrNull) {
           CodigoIsbn(:final isbn13) => isbn13,
           CodigoIssn(:final issn) => issn,
+          CodigoDepositoLegal(:final deposito) => deposito,
           null => '',
         });
         // En la portada de un libro las letras más grandes son casi siempre el título; las siguientes, el autor.
@@ -233,6 +234,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         poner(_artista, d.album);
       case MedioFoto.pelicula:
         poner(_album, d.artista);
+        poner(_deposito, d.depositoLegal);
     }
   }
 
@@ -529,12 +531,15 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         campo(_album, tr('Álbum'), key: const ValueKey('foto-album')),
       ],
       MedioFoto.libro => [
-        campo(_codigo, tr('ISBN o ISSN'), key: const ValueKey('foto-codigo')),
+        campo(_codigo, tr('ISBN, ISSN o depósito legal'), key: const ValueKey('foto-codigo')),
         const SizedBox(),
         campo(_album, tr('Título'), key: const ValueKey('foto-album')),
         campo(_artista, tr('Autor'), key: const ValueKey('foto-artista')),
       ],
-      MedioFoto.pelicula => [campo(_album, tr('Título'), key: const ValueKey('foto-album'))],
+      MedioFoto.pelicula => [
+        campo(_album, tr('Título'), key: const ValueKey('foto-album')),
+        campo(_deposito, tr('Depósito legal (ediciones de España)'), key: const ValueKey('foto-deposito')),
+      ],
     };
     return LayoutBuilder(
       builder: (context, cons) {
@@ -584,7 +589,10 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
           PopupMenuItem(value: _artista, child: Text(tr('Usar como autor'))),
           PopupMenuItem(value: _codigo, child: Text(tr('Usar como ISBN o ISSN'))),
         ],
-        MedioFoto.pelicula => [PopupMenuItem(value: _album, child: Text(tr('Usar como título')))],
+        MedioFoto.pelicula => [
+          PopupMenuItem(value: _album, child: Text(tr('Usar como título'))),
+          PopupMenuItem(value: _deposito, child: Text(tr('Usar como depósito legal'))),
+        ],
       },
       child: Chip(
         label: Text(l, maxLines: 1, overflow: TextOverflow.ellipsis),
