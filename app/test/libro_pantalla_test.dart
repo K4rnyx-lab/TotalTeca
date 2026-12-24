@@ -279,6 +279,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('móvil en vertical (A55): al abrir el teclado el campo del título no pierde el foco', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(411, 891);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await _abrir(tester, DialogoLibro(estado: e));
+    const clave = ValueKey('libro-titulo');
+    await tester.tap(find.byKey(clave));
+    await tester.pump();
+    bool conFoco() => tester
+        .widget<EditableText>(find.descendant(of: find.byKey(clave), matching: find.byType(EditableText)))
+        .focusNode
+        .hasFocus;
+    expect(conFoco(), isTrue);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 360);
+    await tester.pumpAndSettle();
+    expect(conFoco(), isTrue, reason: 'el teclado no se esconde solo');
+    await tester.enterText(find.byKey(clave), 'El principito');
+    expect(conFoco(), isTrue);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('foto de un código de barras que no es de libro (producto): se avisa y el ISBN queda vacío', (
     tester,
   ) async {
