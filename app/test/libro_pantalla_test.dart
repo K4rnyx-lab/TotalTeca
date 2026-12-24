@@ -15,6 +15,8 @@ import 'package:totalteca/pantallas/pelicula_tmdb.dart';
 import 'package:totalteca/util/foto_disco.dart';
 import 'package:totalteca/util/libros.dart';
 import 'package:totalteca/util/tmdb.dart';
+import 'package:zxing_lib/oned.dart' show EAN13Writer;
+import 'package:zxing_lib/zxing.dart' show BarcodeFormat;
 
 import 'fuentes_prueba.dart';
 
@@ -274,6 +276,42 @@ void main() {
     tester.view.resetViewInsets();
     await tester.pumpAndSettle();
     expect(conFoco(), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('foto de un código de barras que no es de libro (producto): se avisa y el ISBN queda vacío', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_foto_producto_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    // El de la P605: una partitura con «Ref. 8765» y el código 3549540087654 (Francia), sin ISBN.
+    final codigo = EAN13Writer().encode('3549540087654', BarcodeFormat.ean13, 400, 160);
+    final trasera = img.Image(width: 700, height: 500);
+    img.fill(trasera, color: img.ColorRgb8(245, 245, 240));
+    for (var y = 0; y < codigo.height; y++) {
+      for (var x = 0; x < codigo.width; x++) {
+        if (codigo.get(x, y)) trasera.setPixelRgb(x + 150, y + 300, 15, 15, 15);
+      }
+    }
+    final ruta = p.join(dir.path, 'trasera.jpg');
+    File(ruta).writeAsBytesSync(img.encodeJpg(trasera, quality: 85));
+    elegirFotosPrueba = () async => [ruta];
+    lectorTextoPrueba = (_) async =>
+        const TextoFoto([LineaTexto('Ref. 8765', alto: 20), LineaTexto('3 549540 087654', alto: 12)], alto: 500);
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await _abrir(tester, DialogoLibro(estado: e));
+    await tester.tap(find.byKey(const ValueKey('libro-foto')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('elegir-fotos')));
+    await _esperar(tester, () => find.byKey(const ValueKey('codigo-no-libro')).evaluate().isNotEmpty);
+    expect(find.textContaining('Código de barras: 3549540087654'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('foto-codigo'))).controller!.text, isEmpty);
+    expect(find.textContaining('no es de un libro'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -74,6 +74,8 @@ class DialogoFotoDisco extends StatefulWidget {
 }
 
 class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
+  /// En un libro: el código de barras leído no es un ISBN ni un ISSN (es de un producto: partituras, cuadernos…).
+  String _codigoNoLibro = '';
   final List<_Foto> _fotos = [];
   final _codigo = TextEditingController(),
       _catalogo = TextEditingController(),
@@ -223,6 +225,11 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
             .map((f) => codigoLibro(f.codigo))
             .nonNulls
             .followedBy(codigosEnTexto([for (final t in textos) t.lineas.map((l) => l.texto).join('\n')].join('\n')));
+        // Si el código de barras se lee pero no es de libro (no empieza por 978, 979 ni 977), se dice: antes el campo
+        // quedaba vacío sin explicación y parecía que no se había leído (P605 con la APK 17, 24/12/2026).
+        _codigoNoLibro = leido.isEmpty
+            ? listas.map((f) => f.codigo).firstWhere((c) => c.isNotEmpty && codigoLibro(c) == null, orElse: () => '')
+            : '';
         poner(_codigo, switch (leido.firstOrNull) {
           CodigoIsbn(:final isbn13) => isbn13,
           CodigoIssn(:final issn) => issn,
@@ -400,6 +407,20 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
           Text(tr('Datos para buscar'), style: t.titleSmall),
           const SizedBox(height: 6),
           _campos(context),
+          if (_medio == MedioFoto.libro && _codigoNoLibro.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                tr(
+                  'El código de barras {x} no es de un libro: los ISBN empiezan por 978 o 979 y las revistas por 977. Es el '
+                  'código de un producto (partituras, cuadernos, material de papelería…), que no sale en las bases de libros. '
+                  'Busca por el título y el autor, o haz una foto de la página de créditos por si trae el ISBN.',
+                  {'x': _codigoNoLibro},
+                ),
+                key: const ValueKey('codigo-no-libro'),
+                style: t.bodySmall?.copyWith(color: cs.error),
+              ),
+            ),
           if (_pistas > 0)
             Padding(
               padding: const EdgeInsets.only(top: 6),

@@ -2385,4 +2385,10 @@ const textosIngles = <String, String>{
   'Quitar todas las marcas para elegir desde cero (la pantalla no cambia hasta que marques uno)':
       'Remove all the checks to choose from scratch (the screen does not change until you check one)',
   'Marca los que quieras ver.': 'Check the ones you want to see.',
+  'El código de barras {x} no es de un libro: los ISBN empiezan por 978 o 979 y las revistas por 977. Es el '
+          'código de un producto (partituras, cuadernos, material de papelería…), que no sale en las bases de libros. '
+          'Busca por el título y el autor, o haz una foto de la página de créditos por si trae el ISBN.':
+      'The barcode {x} is not a book code: ISBNs start with 978 or 979 and magazines with 977. It is a product code '
+      '(sheet music, notebooks, stationery…), which book databases do not list. Search by title and author, or take a '
+      'photo of the copyright page in case it shows the ISBN.',
 };
