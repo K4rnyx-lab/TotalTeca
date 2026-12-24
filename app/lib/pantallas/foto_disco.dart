@@ -314,7 +314,8 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         poner(_album, dl.artista);
         poner(_artista, dl.album);
       case MedioFoto.pelicula:
-        poner(_album, d.artista);
+        // Sin «Ref. 080», números sueltos ni créditos: no son el título (P605 con la APK 18, 24/12/2026).
+        poner(_album, analizarTexto(sinLineasDeCreditos(textos)).artista);
         poner(_deposito, d.depositoLegal);
     }
   }
@@ -367,7 +368,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
       for (final f in _fotos)
         for (final l in f.texto?.lineas ?? const <LineaTexto>[])
           if (l.texto.trim().length > 1 &&
-              !(_medio == MedioFoto.libro && esLineaDeCreditos(l.texto)) &&
+              !(_medio != MedioFoto.disco && esLineaDeCreditos(l.texto)) &&
               vistas.add(l.texto.trim()))
             l.texto.trim(),
     ];

@@ -178,10 +178,19 @@ void main() {
   });
 
   test('página de créditos de un libro: las etiquetas y los números no son título ni autor (A55, APK 17)', () {
-    for (final l in ['SBN:', 'ISBN 84-87333-31-1', '845/35331', 'DL: Z 3080-98', 'D.L.: Z 3080-98', 'Depósito legal']) {
+    for (final l in [
+      'SBN:',
+      'ISBN 84-87333-31-1',
+      '845/35331',
+      'DL: Z 3080-98',
+      'D.L.: Z 3080-98',
+      'Depósito legal',
+      'ReT. 080',
+      'Ref. 8765',
+    ]) {
       expect(esLineaDeCreditos(l), isTrue, reason: l);
     }
-    for (final l in ['La gaita de boto aragonesa', 'Gloria Fuertes', 'Los mejores versos']) {
+    for (final l in ['La gaita de boto aragonesa', 'Gloria Fuertes', 'Los mejores versos', 'Reflejos del alma']) {
       expect(esLineaDeCreditos(l), isFalse, reason: l);
     }
     final textos = sinLineasDeCreditos([

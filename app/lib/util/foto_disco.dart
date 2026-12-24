@@ -128,7 +128,7 @@ bool esLineaDeCreditos(String linea) {
   final t = linea.trim();
   if (t.isEmpty) return true;
   if (RegExp(
-    r'^[\W_]*(i?sbn|issn|d\.?\s*l\b|dep(\.|ó|o)sito|dep\.\s*legal|impreso|printed|copyright|©)',
+    r'^[\W_]*(i?sbn|issn|d\.?\s*l\b|dep(\.|ó|o)sito|dep\.\s*legal|impreso|printed|copyright|©|ref\b|ref\.|re[ft]\.?\s*\d)',
     caseSensitive: false,
   ).hasMatch(t)) {
     return true;

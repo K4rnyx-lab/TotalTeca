@@ -392,7 +392,7 @@ void main() {
         return (codigo: 200, cuerpo: _marcVideo);
       };
       elegirFotosPrueba = () async => [ruta!];
-      lectorTextoPrueba = (_) async => const TextoFoto([LineaTexto('Ref. 1', alto: 20)], alto: 500);
+      lectorTextoPrueba = (_) async => const TextoFoto([LineaTexto('Algo sin pistas', alto: 20)], alto: 500);
       final resultado = await abrir(tester, null);
       await tester.tap(find.text('abrir'));
       await tester.pumpAndSettle();
