@@ -74,16 +74,27 @@ Sirve para buscar un **disco, una película, un libro o una revista** con fotos,
 
 1. Pulsa **Consulta rápida** y elige **Buscar con fotos…** (o, con el botón derecho sobre **Sesión rápida**, **Buscar con fotos…**).
 2. Pulsa **Hacer una foto** (en el móvil o la tableta) o **Elegir imágenes…** (en el móvil, **Elegir de la galería…**). Haz o elige la **parte de atrás** (con el código de barras) y, si quieres, la **portada**.
+   En Android, **Cámara con todos sus modos** abre la cámara normal del aparato (con macro y zoom); haz la foto, vuelve con **Atrás** y toca la foto en la galería.
 3. TotalTeca lee el código de barras y el texto y **reconoce qué es**:
    - código que empieza por **978** o **979** (ISBN) o **977** (ISSN), o el ISBN escrito: **libro o revista**;
    - palabras de película («DVD», «Blu-ray», «No recomendada para menores…», «16:9»…): **película**;
    - palabras de disco («Compact Disc», «℗», «CD», «LP») o una lista de canciones con su duración: **disco**;
-   - otro código de barras sin más pistas (un código de producto): se prueba como **disco**, porque los CD y DVD llevan códigos así.
+   - otro código de barras sin más pistas (un código de producto): TotalTeca pregunta a la **Biblioteca Nacional de España** qué es ese código; si no lo tiene, se prueba como **disco**, porque los CD llevan códigos así.
    Arriba se marca el tipo reconocido (**Disco**, **Película** o **Libro o revista**) y debajo de los datos pone «TotalTeca cree que es: …».
 4. Si se ha equivocado, **toca arriba el tipo correcto**: los datos se vuelven a rellenar para ese tipo con lo ya leído, sin repetir la foto.
 5. Revisa los datos y pulsa **Buscar**. Se abre la búsqueda que corresponde (MusicBrainz, TMDb o la de libros) y busca sola con esos datos.
 
 En las ventanas de un solo tipo («Desde una foto…» en MusicBrainz, TMDb o libros) también están los botones de arriba. Si las fotos parecen de otra cosa, lo dice («Las fotos parecen de: Película.») con un botón para buscarlo así. En la de libros, si el código de barras no es un ISBN (por ejemplo, una partitura o un cuaderno con código de producto), lo avisa y ofrece **Buscarlo como disco** o **Buscarlo como película**.
+
+### Si buscas algo de otro tipo
+
+En las ventanas de búsqueda (MusicBrainz, TMDb y libros), TotalTeca avisa si lo que buscas es de otro tipo y te lleva a su ventana con los datos:
+
+- **Por el código, al momento**: un ISBN o un ISSN en la de discos o películas («Este código es un ISBN: es un libro.», con **Buscarlo en libros**); un código de producto en la de libros («Este código no es de un libro ni de una revista…», con **Buscarlo como disco** y **Buscarlo como película**).
+- **Por la Biblioteca Nacional**: con un código de barras o un depósito legal, mientras busca, pregunta a la BNE qué es. Si es de otro tipo, lo dice («Según la Biblioteca Nacional de España, esto es una película: «…» (2004).») con un botón para buscarlo en su sitio con el título de la BNE.
+- **Sin resultados**: «¿No es un disco?» (o lo que corresponda) con **Buscarlo como…** los otros tipos y **Buscar con fotos…**, para que TotalTeca reconozca qué es.
+
+Al pasar a otra ventana se cierra la de ahora (no se añade nada).
 
 ## Buscar un disco en MusicBrainz
 

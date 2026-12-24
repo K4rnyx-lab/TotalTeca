@@ -24,6 +24,7 @@ import '../util/tactil.dart';
 import '../util/libros.dart' show buscarPorDepositoLegal;
 import 'foto_disco.dart' show reconocerConFotos, MedioFoto, ResultadoFotoDisco;
 import 'buscar_con_fotos.dart' show abrirConFoto;
+import 'otro_tipo.dart';
 import 'acciones.dart' show mostrarError;
 import 'caratula.dart' show descargarImagen, imagenPngTemporal;
 import 'emoji.dart';
@@ -259,8 +260,13 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
     await _conFoto(f);
   }
 
+  /// El código y el Depósito Legal leídos en las fotos (para [AvisoOtroTipo]).
+  String _codigoFoto = '', _depositoFoto = '';
+
   Future<void> _conFoto(ResultadoFotoDisco f) async {
     setState(() {
+      _codigoFoto = f.codigo;
+      _depositoFoto = f.depositoLegal;
       _titulo.text = f.album;
       _anio.clear();
       _portadas = f.portadas;
@@ -565,6 +571,16 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
                   'x': cuenta(b.peliculas.length, 'película encontrada', 'películas encontradas'),
                 }),
           style: t.bodySmall,
+        ),
+      // Es de otro tipo (un disco, un libro…): se dice y se lleva a su ventana (pedido por el usuario el 24/12/2026).
+      if (!_buscando)
+        AvisoOtroTipo(
+          actual: MedioFoto.pelicula,
+          estado: e,
+          codigo: _codigoFoto,
+          deposito: _depositoFoto,
+          titulo: _titulo.text.trim(),
+          sinResultados: b != null && b.peliculas.isEmpty && b.problema == sinResultadosTmdb,
         ),
       const SizedBox(height: 4),
     ];

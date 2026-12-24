@@ -264,12 +264,7 @@ Future<BusquedaTmdb> buscarPeliculas(String titulo, String anio, String token) a
         if (l.any((p) => parecidoTmdb(p, titulo, '') >= 20)) return resultado(j, titulo);
       }
     }
-    return BusquedaTmdb(
-      [],
-      problema: tr(
-        'TMDb no tiene ninguna película con ese título. Prueba con menos palabras o con el título original.',
-      ),
-    );
+    return BusquedaTmdb([], problema: sinResultadosTmdb);
   } on ClaveTmdbNoValida {
     return BusquedaTmdb([], claveNoValida: true, problema: tr('TMDb no acepta la clave.'));
   } on FormatException {
@@ -520,3 +515,7 @@ const _ruido = {
   }
   return (titulo: titulo, anio: anio);
 }
+
+/// Lo que dice una búsqueda que no encuentra nada.
+String get sinResultadosTmdb =>
+    tr('TMDb no tiene ninguna película con ese título. Prueba con menos palabras o con el título original.');

@@ -2412,7 +2412,6 @@ const textosIngles = <String, String>{
   'Las fotos parecen de: {x}.': 'The photos look like: {x}.',
   'No se ha podido mirar en MusicBrainz. Datos de la Biblioteca Nacional de España:':
       'Could not check MusicBrainz. Data from the National Library of Spain:',
-  '¿No es un disco?': 'Not a record?',
   'Mirando el código de barras en la Biblioteca Nacional de España para saber qué es…':
       'Looking up the barcode in the National Library of Spain to find out what it is…',
   'Cámara con todos sus modos': 'Camera with all its modes',
@@ -2420,4 +2419,19 @@ const textosIngles = <String, String>{
       'Take the photo and go back to TotalTeca with Back to choose it.',
   'Abre la cámara del aparato con todos sus modos (macro para el código de barras y la letra pequeña, zoom…). Haz la foto y vuelve a TotalTeca con Atrás: se abre la galería para tocar la foto hecha.':
       'Opens the device camera with all its modes (macro for the barcode and small print, zoom…). Take the photo and go back to TotalTeca with Back: the gallery opens so you can tap the photo you took.',
+  'un disco': 'a record',
+  'una película': 'a movie',
+  'un libro o una revista': 'a book or a magazine',
+  'Buscarlo en libros': 'Search for it in books',
+  'Buscarla en libros y revistas': 'Search for it in books and magazines',
+  'Este código es un ISSN: es una revista.': 'This code is an ISSN: it is a magazine.',
+  'Este código es un ISBN: es un libro.': 'This code is an ISBN: it is a book.',
+  'Según la Biblioteca Nacional de España, esto es {x}{y}.':
+      'According to the National Library of Spain, this is {x}{y}.',
+  'Buscarlo en MusicBrainz': 'Search for it in MusicBrainz',
+  'Buscarla en TMDb': 'Search for it in TMDb',
+  'Mirando en la Biblioteca Nacional de España qué es…': 'Checking in the National Library of Spain what it is…',
+  'Este código no es de un libro ni de una revista (es de un producto: un disco, una película…).':
+      'This code is not from a book or a magazine (it is from a product: a record, a movie…).',
+  '¿No es {x}?': 'Not {x}?',
 };

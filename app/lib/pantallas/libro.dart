@@ -26,6 +26,7 @@ import 'dialogo_movible.dart';
 import 'emoji.dart';
 import 'exportar_disco.dart';
 import 'buscar_con_fotos.dart' show abrirConFoto;
+import 'otro_tipo.dart';
 import 'foto_disco.dart';
 import 'texto_separado.dart';
 
@@ -621,6 +622,17 @@ class _DialogoLibroState extends State<DialogoLibro> {
       ),
       const SizedBox(height: 10),
       _campos(context),
+      // Es de otro tipo (un disco, una película…): se dice y se lleva a su ventana (pedido por el usuario el
+      // 24/12/2026). El código se mira mientras se escribe.
+      if (!_buscando)
+        AvisoOtroTipo(
+          actual: MedioFoto.libro,
+          estado: e,
+          codigo: _codigo.text.trim(),
+          titulo: _titulo.text.trim(),
+          artista: _autor.text.trim(),
+          sinResultados: b != null && b.libros.isEmpty && b.problema.isEmpty,
+        ),
       const SizedBox(height: 8),
       if (_buscando)
         const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: LinearProgressIndicator())

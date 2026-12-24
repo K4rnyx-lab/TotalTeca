@@ -45,19 +45,6 @@ class ResultadoFotoDisco {
 
   /// Fotos de la portada (rutas), para compararlas con las carátulas.
   final List<String> portadas;
-
-  /// Lo mismo, para buscarlo como otra cosa ([m]): en libros y películas el título va con los mismos datos (cada
-  /// ventana usa los suyos).
-  ResultadoFotoDisco como(MedioFoto m) => ResultadoFotoDisco(
-    codigo: codigo,
-    catalogo: catalogo,
-    depositoLegal: depositoLegal,
-    artista: artista,
-    album: album,
-    pistas: pistas,
-    portadas: portadas,
-    medio: m,
-  );
 }
 
 enum _Estado { leyendo, lista }

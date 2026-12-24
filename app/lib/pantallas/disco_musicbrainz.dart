@@ -28,6 +28,7 @@ import 'emoji.dart';
 import 'exportar_disco.dart';
 import 'buscar_con_fotos.dart' show abrirConFoto;
 import 'foto_disco.dart';
+import 'otro_tipo.dart';
 import 'texto_separado.dart';
 import '../idioma/idioma.dart';
 
@@ -321,6 +322,13 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     }
     final n = ++_peticion;
     setState(() {
+      _idBuscado++;
+      _buscado = (
+        codigo: _modo == 1 ? _codigo.text.trim() : '',
+        deposito: _modo == 2 || deposito.trim().isNotEmpty
+            ? (deposito.trim().isNotEmpty ? deposito : _deposito.text)
+            : '',
+      );
       _buscando = true;
       _busqueda = null;
       _elegida = null;
@@ -383,8 +391,9 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   }
 
   /// «Desde una foto…»: lee el código de barras y el texto de las fotos del disco y busca con eso.
-  /// Lo leído en las fotos con lo que se buscó (para «Buscarlo como película» si MusicBrainz no lo tiene).
-  ResultadoFotoDisco? _fotoUsada;
+  /// El código y el Depósito Legal de la última búsqueda (para [AvisoOtroTipo]); [_idBuscado] = 0: aún no se ha buscado.
+  ({String codigo, String deposito}) _buscado = (codigo: '', deposito: '');
+  int _idBuscado = 0;
 
   Future<void> _desdeFoto() async {
     // Sin EstadoApp (no hay a dónde pasar), sin los botones para elegir otro tipo.
@@ -396,7 +405,6 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   }
 
   Future<void> _conFoto(ResultadoFotoDisco f) async {
-    _fotoUsada = f;
     _pistasFoto = f.pistas;
     _portadas = f.portadas;
     final consultas = <String>[
@@ -836,36 +844,17 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
           style: t.bodySmall,
         ),
       if (!_buscando && _problemaBne.isNotEmpty) Text(_problemaBne, style: t.bodySmall),
-      // Buscado con fotos y sin nada en MusicBrainz: quizá no es un disco (un DVD con solo su código de barras;
-      // A55 con la APK 18, 24/12/2026).
-      if (!_buscando &&
-          _fotoUsada != null &&
-          widget.estado != null &&
-          b != null &&
-          b.ediciones.isEmpty &&
-          b.problema == sinResultadosMB &&
-          _discosBne.isEmpty)
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 4,
-          children: [
-            Text(tr('¿No es un disco?'), style: t.bodySmall),
-            for (final (m, icono, texto) in [
-              (MedioFoto.pelicula, Icons.movie_outlined, tr('Buscarlo como película')),
-              (MedioFoto.libro, Icons.menu_book_outlined, tr('Buscarlo como libro o revista')),
-            ])
-              TextButton.icon(
-                key: ValueKey('mb-como-${m.name}'),
-                onPressed: () {
-                  // Se cierra esta ventana (no se añade nada) y se abre la del otro tipo.
-                  final nav = Navigator.of(context), est = widget.estado!, f = _fotoUsada!.como(m);
-                  nav.pop();
-                  abrirConFoto(nav.context, est, f);
-                },
-                icon: Icono(icono, size: 18),
-                label: Text(texto),
-              ),
-          ],
+      // Es de otro tipo (un libro, una película…): se dice y se lleva a su ventana (pedido por el usuario el
+      // 24/12/2026; antes, un DVD con solo su código de barras se buscaba aquí: A55 con la APK 18).
+      if (!_buscando && _idBuscado > 0)
+        AvisoOtroTipo(
+          actual: MedioFoto.disco,
+          estado: widget.estado,
+          codigo: _buscado.codigo,
+          deposito: _buscado.deposito,
+          titulo: _album.text.trim(),
+          artista: _artista.text.trim(),
+          sinResultados: b != null && b.ediciones.isEmpty && b.problema == sinResultadosMB && _discosBne.isEmpty,
         ),
       if (!_buscando)
         for (final d in _discosBne.take(3))
