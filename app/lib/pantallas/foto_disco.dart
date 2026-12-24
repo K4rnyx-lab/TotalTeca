@@ -15,6 +15,7 @@ import '../util/formato.dart';
 import '../util/foto_disco.dart';
 import '../util/libros.dart' show codigoLibro, codigosEnTexto, CodigoIsbn, CodigoIssn;
 import '../util/tactil.dart';
+import 'acciones.dart' show confirmar;
 import 'dialogo_movible.dart';
 import 'emoji.dart';
 
@@ -118,6 +119,26 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
     try {
       final r = await hacerFoto();
       if (r != null) _anadir([r]);
+    } on SinPermisoCamara catch (e) {
+      if (!e.siempre) {
+        _avisar(
+          tr(
+            'Sin permiso para usar la cámara. Puedes elegir una imagen o volver a tocar «Hacer una foto» y permitirlo.',
+          ),
+        );
+      } else if (mounted &&
+          await confirmar(
+            context,
+            tr('Permiso de la cámara'),
+            tr(
+              'Para hacer fotos, TotalTeca necesita el permiso de la cámara, y Android ya no vuelve a preguntarlo. '
+              'Puedes darlo en los ajustes de TotalTeca: Permisos › Cámara › «Permitir solo mientras se usa la app».',
+            ),
+            si: tr('Abrir los ajustes'),
+            no: tr('Cancelar'),
+          )) {
+        await abrirAjustesDeLaApp();
+      }
     } catch (e) {
       _avisar(tr('No se ha podido abrir la cámara ({x}).', {'x': e}));
     }

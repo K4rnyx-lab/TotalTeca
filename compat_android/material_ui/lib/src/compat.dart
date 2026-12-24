@@ -110,7 +110,7 @@ class DropdownButtonFormField<T> extends StatelessWidget {
   });
 
   final List<DropdownMenuItem<T>>? items;
-  final DropdownButtonBuilder? selectedItemBuilder;
+  final m.DropdownButtonBuilder? selectedItemBuilder;
   final ValueChanged<T?>? onChanged;
   final T? initialValue;
   final Widget? hint;

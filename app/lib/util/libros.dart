@@ -180,6 +180,7 @@ List<CodigoLibro> codigosEnTexto(String texto) {
 /// Las bases que se consultan, en su orden.
 enum BaseLibros {
   openLibrary('Open Library'),
+  bne('Biblioteca Nacional de España'),
   googleBooks('Google Books');
 
   const BaseLibros(this.nombre);
@@ -313,7 +314,7 @@ Future<RespuestaLibros> _peticionRed(Uri uri) async {
     final pet = await cliente.getUrl(uri);
     pet.headers
       ..set(HttpHeaders.userAgentHeader, 'TotalTeca/1.1.0 (catalogador)')
-      ..set(HttpHeaders.acceptHeader, 'application/json');
+      ..set(HttpHeaders.acceptHeader, uri.host == 'catalogo.bne.es' ? 'application/xml' : 'application/json');
     final resp = await pet.close().timeout(const Duration(seconds: 15));
     final cuerpo = await resp.transform(utf8.decoder).join().timeout(const Duration(seconds: 30));
     return (codigo: resp.statusCode, cuerpo: cuerpo);
@@ -368,7 +369,7 @@ Libro? _olDeIsbn(Map<String, dynamic> j, String isbn13) {
     fecha: _texto(d['publish_date']),
     isbn13: isbns.firstWhere(isbn13Valido, orElse: () => isbn13),
     paginas: (d['number_of_pages'] as num?)?.toInt() ?? 0,
-    temas: _textos(d['subjects']),
+    temas: _textos(d['subjects']).take(8).toList(),
     portada: _https(_texto(cover['medium'])),
     portadaGrande: _https(_texto(cover['large']).isNotEmpty ? _texto(cover['large']) : _texto(cover['medium'])),
     enlaces: {BaseLibros.openLibrary: _https(_texto(d['url']))},
@@ -409,7 +410,12 @@ Future<List<Libro>> _openLibrary({String isbn13 = '', String titulo = '', String
       BaseLibros.openLibrary,
     );
     final l = j == null ? null : _olDeIsbn(j, isbn13);
-    return l == null || l.titulo.isEmpty ? [] : [l];
+    if (l != null && l.titulo.isNotEmpty && l.portada.isNotEmpty) return [l];
+    // /api/books no tiene todas las ediciones ni siempre su portada; el buscador sí (con la edición de ese ISBN).
+    final b = await _olBuscarIsbn(isbn13);
+    if (l == null || l.titulo.isEmpty) return b == null ? [] : [b];
+    if (b != null) l.completarCon(b);
+    return [l];
   }
   final j = await _json(
     Uri.https('openlibrary.org', '/search.json', {
@@ -423,6 +429,180 @@ Future<List<Libro>> _openLibrary({String isbn13 = '', String titulo = '', String
     BaseLibros.openLibrary,
   );
   return [for (final d in (j?['docs'] as List? ?? const []).whereType<Map>()) _olDeBusqueda(d)];
+}
+
+/// La edición de un ISBN en el buscador de Open Library (con los datos de su obra si a la edición le faltan).
+Future<Libro?> _olBuscarIsbn(String isbn13) async {
+  final j = await _json(
+    Uri.https('openlibrary.org', '/search.json', {
+      'isbn': isbn13,
+      'limit': '1',
+      'fields':
+          'key,title,subtitle,author_name,first_publish_year,cover_i,subject,editions,editions.key,editions.title,'
+          'editions.publisher,editions.publish_date,editions.isbn,editions.cover_i,editions.language',
+    }),
+    BaseLibros.openLibrary,
+  );
+  final docs = (j?['docs'] as List? ?? const []).whereType<Map>().toList();
+  if (docs.isEmpty) return null;
+  final obra = docs.first;
+  final eds = ((obra['editions'] as Map?)?['docs'] as List? ?? const []).whereType<Map>().toList();
+  final ed = eds.isEmpty ? const {} : eds.first;
+  final cover = ((ed['cover_i'] ?? obra['cover_i']) as num?)?.toInt();
+  final idioma = _textos(ed['language']);
+  final fecha = _textos(ed['publish_date']);
+  final clave = _texto(ed['key']).isNotEmpty ? _texto(ed['key']) : _texto(obra['key']);
+  return Libro(
+    titulo: _texto(ed['title']).isNotEmpty ? _texto(ed['title']) : _texto(obra['title']),
+    subtitulo: _texto(obra['subtitle']),
+    autores: _textos(obra['author_name']),
+    editorial: _textos(ed['publisher']).take(1).join(),
+    fecha: fecha.isNotEmpty ? fecha.first : (obra['first_publish_year'] == null ? '' : '${obra['first_publish_year']}'),
+    isbn13: isbn13,
+    idioma: idioma.length == 1 ? idioma.first : '',
+    temas: _textos(obra['subject']).take(8).toList(),
+    portada: cover == null ? '' : 'https://covers.openlibrary.org/b/id/$cover-M.jpg',
+    portadaGrande: cover == null ? '' : 'https://covers.openlibrary.org/b/id/$cover-L.jpg',
+    enlaces: {BaseLibros.openLibrary: 'https://openlibrary.org$clave'},
+  );
+}
+
+// Biblioteca Nacional de España (catálogo por SRU, fichas MARC 21 en XML) -------------------------------
+
+String _desXml(String s) => s
+    .replaceAllMapped(RegExp(r'&#(x?)([0-9a-fA-F]+);'), (m) {
+      final n = int.tryParse(m[2]!, radix: m[1]!.isEmpty ? 10 : 16);
+      return n == null ? m[0]! : String.fromCharCode(n);
+    })
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&apos;', "'")
+    .replaceAll('&amp;', '&');
+
+/// Los subcampos de cada campo de una ficha MARC: etiqueta → lista de (código → textos).
+List<(String, Map<String, List<String>>)> _campos(String ficha) => [
+  for (final m in RegExp(r'<datafield[^>]*tag="(\d{3})"[^>]*>(.*?)</datafield>', dotAll: true).allMatches(ficha))
+    (
+      m[1]!,
+      () {
+        final sub = <String, List<String>>{};
+        for (final x in RegExp(r'<subfield code="(.)">(.*?)</subfield>', dotAll: true).allMatches(m[2]!)) {
+          sub.putIfAbsent(x[1]!, () => []).add(_desXml(x[2]!).trim());
+        }
+        return sub;
+      }(),
+    ),
+];
+
+/// Quita la puntuación ISBD del final («La sombra del viento /», «Booket,», «[2016].»).
+String _sinPuntuacion(String s) => s.replaceAll(RegExp(r'[\s/:;,=.]+$'), '').replaceAll(RegExp(r'^\[|\]$'), '').trim();
+
+/// «Ruiz Zafón, Carlos» → «Carlos Ruiz Zafón».
+String _nombreNatural(String s) {
+  final t = _sinPuntuacion(s);
+  final i = t.indexOf(', ');
+  return i < 0 ? t : '${t.substring(i + 2)} ${t.substring(0, i)}';
+}
+
+Libro? _bneDeFicha(String ficha) {
+  final campos = _campos(ficha);
+  String primero(String tag, String code) {
+    for (final (t, sub) in campos) {
+      if (t == tag && (sub[code]?.isNotEmpty ?? false)) return sub[code]!.first;
+    }
+    return '';
+  }
+
+  final titulo = _sinPuntuacion(primero('245', 'a'));
+  if (titulo.isEmpty) return null;
+  var isbn = '';
+  for (final (t, sub) in campos) {
+    if (t != '020') continue;
+    for (final a in sub['a'] ?? const <String>[]) {
+      final c = codigoLibro(a.split(' ').first);
+      if (c is CodigoIsbn) {
+        isbn = c.isbn13;
+        break;
+      }
+    }
+    if (isbn.isNotEmpty) break;
+  }
+  final autores = [
+    for (final (t, sub) in campos)
+      if ((t == '100' || t == '700' || t == '110') && (sub['a']?.isNotEmpty ?? false)) _nombreNatural(sub['a']!.first),
+  ];
+  final editorial = _sinPuntuacion(primero('264', 'b').isNotEmpty ? primero('264', 'b') : primero('260', 'b'));
+  var fecha = _sinPuntuacion(primero('264', 'c').isNotEmpty ? primero('264', 'c') : primero('260', 'c'));
+  final ocho = RegExp(r'<controlfield tag="008">(.*?)</controlfield>').firstMatch(ficha)?[1] ?? '';
+  if (fecha.isEmpty && ocho.length >= 11) fecha = ocho.substring(7, 11).replaceAll(RegExp(r'\D'), '');
+  final idioma = ocho.length >= 38 ? ocho.substring(35, 38).trim() : '';
+  final paginas = int.tryParse(RegExp(r'(\d+)\s*p').firstMatch(primero('300', 'a'))?[1] ?? '') ?? 0;
+  final id = RegExp(r'<controlfield tag="001">(.*?)</controlfield>').firstMatch(ficha)?[1] ?? '';
+  return Libro(
+    titulo: titulo,
+    subtitulo: _sinPuntuacion(primero('245', 'b')),
+    autores: autores.toSet().toList(),
+    editorial: editorial,
+    fecha: fecha,
+    isbn13: isbn,
+    issn: issnConGuion(primero('022', 'a').replaceAll(RegExp(r'[^0-9Xx]'), '')),
+    paginas: paginas,
+    idioma: RegExp(r'^[a-z]{3}$').hasMatch(idioma) ? idioma : '',
+    temas: <String>{
+      for (final (t, sub) in campos)
+        if (t == '650' && (sub['a']?.isNotEmpty ?? false)) _sinPuntuacion(sub['a']!.first),
+    }.take(8).toList(),
+    enlaces: {
+      if (id.isNotEmpty)
+        BaseLibros.bne: 'https://catalogo.bne.es/discovery/fulldisplay?docid=alma$id&context=L&vid=34BNE_INST:BNE',
+    },
+  );
+}
+
+Future<List<Libro>> _bne({
+  String isbn13 = '',
+  String issn = '',
+  String titulo = '',
+  String autor = '',
+  String libre = '',
+}) async {
+  String palabras(String indice, String texto) => [
+    for (final w in normalizarTitulo(texto).split(' '))
+      if (w.length > 1) '$indice=$w',
+  ].join(' AND ');
+  final consulta = isbn13.isNotEmpty
+      ? 'alma.isbn=$isbn13'
+      : issn.isNotEmpty
+      ? 'alma.issn=$issn'
+      : libre.isNotEmpty
+      ? palabras('alma.all_for_ui', libre)
+      : [palabras('alma.title', titulo), palabras('alma.creator', autor)].where((s) => s.isNotEmpty).join(' AND ');
+  if (consulta.isEmpty) return [];
+  final r = await peticionLibros(
+    Uri.https('catalogo.bne.es', '/view/sru/34BNE_INST', {
+      'version': '1.2',
+      'operation': 'searchRetrieve',
+      'recordSchema': 'marcxml',
+      'maximumRecords': '25',
+      'query': consulta,
+    }),
+  );
+  if (r.codigo != 200) {
+    throw tr('{base} no respondió bien (código {codigo}). Vuelve a intentarlo dentro de un rato.', {
+      'base': BaseLibros.bne.nombre,
+      'codigo': r.codigo,
+    });
+  }
+  final libros = <Libro>[];
+  for (final m in RegExp(r'<recordData>(.*?)</recordData>', dotAll: true).allMatches(r.cuerpo)) {
+    final l = _bneDeFicha(m[1]!);
+    if (l != null) libros.add(l);
+  }
+  // Primero las ediciones en el idioma del programa (la BNE trae también traducciones al catalán, polaco…).
+  final propio = enIngles ? 'eng' : 'spa';
+  final ordenados = [...libros.where((l) => l.idioma == propio), ...libros.where((l) => l.idioma != propio)];
+  return ordenados;
 }
 
 // Google Books -------------------------------------------------------------------------------------------
@@ -534,6 +714,14 @@ Future<List<Libro>> _preguntar(BaseLibros b, ConsultaLibro c, String claveGoogle
       if (issn.isNotEmpty && titulo.isEmpty) return Future.value([]);
       if (suelta) return _openLibrary(libre: [titulo, autor].where((s) => s.isNotEmpty).join(' '));
       return _openLibrary(isbn13: isbn, titulo: isbn.isEmpty ? titulo : '', autor: isbn.isEmpty ? autor : '');
+    case BaseLibros.bne:
+      if (suelta) return _bne(libre: [titulo, autor].where((s) => s.isNotEmpty).join(' '));
+      return _bne(
+        isbn13: isbn,
+        issn: issn,
+        titulo: isbn.isEmpty && issn.isEmpty ? titulo : '',
+        autor: isbn.isEmpty && issn.isEmpty ? autor : '',
+      );
     case BaseLibros.googleBooks:
       if (suelta) return _googleBooks(claveGoogle, libre: [titulo, autor].where((s) => s.isNotEmpty).join(' '));
       return _googleBooks(
@@ -622,4 +810,5 @@ Future<Libro> completarLibro(Libro l, {String claveGoogle = '', bool todas = fal
 }
 
 /// Mención de las bases (sus condiciones piden decir de dónde salen los datos).
-String get creditoLibros => tr('Datos de Open Library (openlibrary.org) y Google Books.');
+String get creditoLibros =>
+    tr('Datos de Open Library (openlibrary.org), la Biblioteca Nacional de España y Google Books.');

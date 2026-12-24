@@ -167,7 +167,7 @@ TotalTeca finds **books and publications** by their **ISBN** (books), their **IS
 - **Quick view → Find a book or a magazine…** (and right-clicking **Quick session**).
 - Right-click an **e-book or comic** (EPUB, MOBI, AZW3, FB2, DJVU, CBZ, CBR…) or a **folder** that has them: **Find the book…**. TotalTeca takes the ISBN from the name, if it has one, or the author and title (“Author - Title”, as Calibre names them).
 
-**Where it searches.** First in **Open Library** (openlibrary.org) and, if needed, in **Google Books**. As soon as one database gives the **complete** book (title, author, publisher, year and cover), it stops searching. If you want to see what the others have, click **Search more databases**: in the results list it adds those from the databases not consulted yet, and in a book’s details it completes its data with them (for example, the summary, which is often only on Google Books).
+**Where it searches.** First in **Open Library** (openlibrary.org), then in the catalog of the **National Library of Spain** (very complete for books published in Spain, but without covers) and, if needed, in **Google Books**. As soon as one database gives the **complete** book (title, author, publisher, year and cover), it stops searching. If you want to see what the others have, click **Search more databases**: in the results list it adds those from the databases not consulted yet, and in a book’s details it completes its data with them (for example, the summary, which is often only on Google Books).
 
 **Example: a book with its ISBN.**
 
@@ -178,7 +178,7 @@ TotalTeca finds **books and publications** by their **ISBN** (books), their **IS
 
 **By title and author.** Type the **Title**, the **Author** or both and click **Search**. A list appears with the cover, author, publisher, year and ISBN of each one: choose yours and click **Next** (or double-click; on the phone, tap it). If both together give nothing (for example, because one is misspelled), TotalTeca tries with all the words loose.
 
-**Magazines.** Type the **ISSN** (8 digits, like “0378-5955”) or read its barcode, which starts with **977**, with a photo. Magazines are searched in Google Books.
+**Magazines.** Type the **ISSN** (8 digits, like “0378-5955”) or read its barcode, which starts with **977**, with a photo. Magazines are searched in the National Library of Spain and Google Books.
 
 ### Finding the book with photos
 
@@ -192,7 +192,7 @@ TotalTeca finds **books and publications** by their **ISBN** (books), their **IS
 
 **The Google Books key.** Without a key, Google Books allows few searches a day among everyone using it without a key. If one day it does not let you search, TotalTeca says so and offers **Enter a Google Books key…**, with the steps to get one for free. It is changed or removed in the options menu (the theme one, top right) → **Google Books key (books)…**.
 
-Data from Open Library and Google Books.
+Data from Open Library, the National Library of Spain and Google Books.
 
 ## Blank discs
 

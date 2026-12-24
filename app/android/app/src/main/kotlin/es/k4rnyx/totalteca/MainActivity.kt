@@ -124,6 +124,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (fotos.alResultadoPermisos(requestCode)) return
         unidades.alResultadoPermisos(requestCode)
     }
 

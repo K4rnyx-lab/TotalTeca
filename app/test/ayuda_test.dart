@@ -115,9 +115,9 @@ Texto con **negrita** y un [enlace](#otro).
       };
       expect(enlaces(te), enlaces(ts), reason: '${te.id}: enlaces distintos');
       // Nada en castellano, salvo los nombres que se guardan así en los dos idiomas (comillas o negrita).
-      final texto = File('assets/ayuda/en/${te.orden.toString().padLeft(2, '0')}-${te.id}.md')
-          .readAsStringSync()
-          .replaceAll(RegExp(r'“[^”]*”|\*\*[^*]*\*\*'), '');
+      final texto = File(
+        'assets/ayuda/en/${te.orden.toString().padLeft(2, '0')}-${te.id}.md',
+      ).readAsStringSync().replaceAll(RegExp(r'“[^”]*”|\*\*[^*]*\*\*'), '');
       expect(
         RegExp(r'\b(el|los|las|que|para|una|pulsa|archivo|unidad|catálogo)\b', caseSensitive: false).hasMatch(texto),
         isFalse,

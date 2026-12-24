@@ -2262,8 +2262,8 @@ const textosIngles = <String, String>{
       'Cannot connect to the book databases. Check your Internet connection and try again.',
   '{base} no respondió bien (código {codigo}). Vuelve a intentarlo dentro de un rato.':
       '{base} did not respond properly (code {codigo}). Try again in a while.',
-  'Datos de Open Library (openlibrary.org) y Google Books.':
-      'Data from Open Library (openlibrary.org) and Google Books.',
+  'Datos de Open Library (openlibrary.org), la Biblioteca Nacional de España y Google Books.':
+      'Data from Open Library (openlibrary.org), the National Library of Spain and Google Books.',
   'Buscar un libro o una revista…': 'Find a book or a magazine…',
   'Por su ISBN o ISSN, por título y autor o con una foto: portada, editorial, año, páginas, sinopsis…':
       'By its ISBN or ISSN, by title and author or with a photo: cover, publisher, year, pages, summary…',
@@ -2344,4 +2344,11 @@ const textosIngles = <String, String>{
   'Usar como título': 'Use as the title',
   'Usar como autor': 'Use as the author',
   'Usar como ISBN o ISSN': 'Use as the ISBN or ISSN',
+  // Permiso de la cámara (24/12/2026).
+  'Sin permiso para usar la cámara. Puedes elegir una imagen o volver a tocar «Hacer una foto» y permitirlo.':
+      'No permission to use the camera. You can choose an image or tap “Take a photo” again and allow it.',
+  'Permiso de la cámara': 'Camera permission',
+  'Para hacer fotos, TotalTeca necesita el permiso de la cámara, y Android ya no vuelve a preguntarlo. Puedes darlo en los ajustes de TotalTeca: Permisos › Cámara › «Permitir solo mientras se usa la app».':
+      'To take photos, TotalTeca needs the camera permission, and Android won’t ask again. You can give it in TotalTeca’s settings: Permissions › Camera › “Allow only while using the app”.',
+  'Abrir los ajustes': 'Open settings',
 };

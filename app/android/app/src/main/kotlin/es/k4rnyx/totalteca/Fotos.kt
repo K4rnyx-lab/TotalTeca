@@ -1,5 +1,6 @@
 package es.k4rnyx.totalteca
 
+import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.Intent
@@ -9,9 +10,11 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -24,8 +27,10 @@ import java.io.File
  * Fotos de discos (canal «totalteca/fotos»), para reconocer el disco: código de barras, texto de la parte trasera y
  * portada.
  *
- * - «camara»: abre la cámara del aparato (la app de cámara que haya; no hace falta el permiso CAMERA) y devuelve la
- *   ruta de la foto.
+ * - «camara»: abre la cámara del aparato (la app de cámara que haya) y devuelve la ruta de la foto. Antes pide el
+ *   permiso de la cámara como las demás apps (desde Android 6; en Android 11 y posteriores con «Mientras se usa la
+ *   app», «Solo esta vez» y «No permitir»). Si se niega, da el error «sin_permiso» con «siempre» cuando Android ya no
+ *   lo vuelve a preguntar (entonces solo se puede dar en los ajustes de la app: «ajustesApp»).
  * - «galeria»: elige una o varias imágenes (galería, Mis archivos, Drive…) y devuelve sus rutas.
  * - «texto»: lee el texto de una foto con ML Kit (el modelo va dentro de la APK: sin conexión, sin la tienda de
  *   Google, desde Android 5) y devuelve cada línea con su recuadro, para saber qué letras son grandes.
@@ -37,6 +42,8 @@ import java.io.File
 class Fotos(private val actividad: Activity) {
     private val pedirCamara = 4721
     private val pedirGaleria = 4722
+    private val pedirPermisoCamara = 4723
+    private var esperaPermiso: MethodChannel.Result? = null
     private var pendiente: MethodChannel.Result? = null
     private var fotoCamara: File? = null
     private val principal = Handler(Looper.getMainLooper())
@@ -50,7 +57,15 @@ class Fotos(private val actividad: Activity) {
                 actividad.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) &&
                     Intent(MediaStore.ACTION_IMAGE_CAPTURE).resolveActivity(actividad.packageManager) != null
             )
-            "camara" -> camara(resultado)
+            "camara" -> conPermisoCamara(resultado)
+            "ajustesApp" -> resultado.success(try {
+                actividad.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${actividad.packageName}"))
+                )
+                true
+            } catch (_: Exception) {
+                false
+            })
             "galeria" -> lanzar(resultado, pedirGaleria, Intent(Intent.ACTION_GET_CONTENT).apply {
                 type = "image/*"
                 addCategory(Intent.CATEGORY_OPENABLE)
@@ -63,6 +78,33 @@ class Fotos(private val actividad: Activity) {
             }
             else -> resultado.notImplemented()
         }
+    }
+
+    private fun hayPermisoCamara() =
+        Build.VERSION.SDK_INT < 23 ||
+            actividad.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    private fun conPermisoCamara(resultado: MethodChannel.Result) {
+        if (hayPermisoCamara()) return camara(resultado)
+        esperaPermiso?.success(null)
+        esperaPermiso = resultado
+        actividad.requestPermissions(arrayOf(Manifest.permission.CAMERA), pedirPermisoCamara)
+    }
+
+    /** true = era suyo. */
+    fun alResultadoPermisos(codigo: Int): Boolean {
+        if (codigo != pedirPermisoCamara) return false
+        val resultado = esperaPermiso ?: return true
+        esperaPermiso = null
+        if (hayPermisoCamara()) {
+            camara(resultado)
+        } else {
+            // Sin explicación que dar = Android ya no lo preguntará más («No volver a preguntar» o dos «No permitir»).
+            val siempre = Build.VERSION.SDK_INT >= 23 &&
+                !actividad.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
+            resultado.error("sin_permiso", if (siempre) "siempre" else "", null)
+        }
+        return true
     }
 
     private fun camara(resultado: MethodChannel.Result) {

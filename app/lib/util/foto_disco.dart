@@ -32,8 +32,27 @@ Future<bool> hayCamara() async {
 
 /// Abre la cámara y devuelve la ruta de la foto (ya derecha y a 2000 px como mucho), o null si se cancela.
 Future<String?> hacerFoto() async {
-  final l = await _canalFotos.invokeListMethod<String>('camara');
-  return l == null || l.isEmpty ? null : l.first;
+  try {
+    final l = await _canalFotos.invokeListMethod<String>('camara');
+    return l == null || l.isEmpty ? null : l.first;
+  } on PlatformException catch (e) {
+    if (e.code == 'sin_permiso') throw SinPermisoCamara(siempre: e.message == 'siempre');
+    rethrow;
+  }
+}
+
+/// No se ha dado el permiso de la cámara. Con [siempre], Android ya no lo vuelve a preguntar: solo se puede dar en
+/// los ajustes de la app.
+class SinPermisoCamara implements Exception {
+  const SinPermisoCamara({this.siempre = false});
+  final bool siempre;
+}
+
+/// Abre los ajustes de TotalTeca en Android (Permisos › Cámara).
+Future<void> abrirAjustesDeLaApp() async {
+  try {
+    await _canalFotos.invokeMethod<bool>('ajustesApp');
+  } catch (_) {}
 }
 
 /// Para las pruebas: sustituye al selector de imágenes.

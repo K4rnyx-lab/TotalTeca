@@ -167,7 +167,7 @@ TotalTeca busca **libros y publicaciones** por su **ISBN** (el de los libros), s
 - **Consulta rápida → Buscar un libro o una revista…** (y con el botón derecho sobre **Sesión rápida**).
 - Botón derecho sobre un **libro electrónico o cómic** (EPUB, MOBI, AZW3, FB2, DJVU, CBZ, CBR…) o sobre una **carpeta** que los tenga: **Buscar el libro…**. TotalTeca saca del nombre el ISBN, si lo lleva, o el autor y el título («Autor - Título», como los nombra Calibre).
 
-**Dónde busca.** Primero en **Open Library** (openlibrary.org) y, si hace falta, en **Google Books**. En cuanto una base da el libro **completo** (título, autor, editorial, año y portada), deja de buscar. Si quieres ver lo que tienen las demás, pulsa **Buscar en más bases**: en la lista de resultados añade los de las bases que faltan, y en la ficha de un libro completa sus datos con ellas (por ejemplo, la sinopsis, que muchas veces solo está en Google Books).
+**Dónde busca.** Primero en **Open Library** (openlibrary.org), luego en el catálogo de la **Biblioteca Nacional de España** (muy completo con los libros editados en España, pero sin portadas) y, si hace falta, en **Google Books**. En cuanto una base da el libro **completo** (título, autor, editorial, año y portada), deja de buscar. Si quieres ver lo que tienen las demás, pulsa **Buscar en más bases**: en la lista de resultados añade los de las bases que faltan, y en la ficha de un libro completa sus datos con ellas (por ejemplo, la sinopsis, que muchas veces solo está en Google Books).
 
 **Ejemplo: un libro con su ISBN.**
 
@@ -178,7 +178,7 @@ TotalTeca busca **libros y publicaciones** por su **ISBN** (el de los libros), s
 
 **Por título y autor.** Escribe el **Título**, el **Autor** o los dos y pulsa **Buscar**. Sale una lista con la portada, el autor, la editorial, el año y el ISBN de cada uno: elige el tuyo y pulsa **Siguiente** (o doble clic; en el móvil, tócalo). Si con los dos juntos no sale nada (por ejemplo, porque uno está mal escrito), TotalTeca prueba solo con todas las palabras sueltas.
 
-**Revistas.** Escribe el **ISSN** (8 cifras, como «0378-5955») o lee con una foto su código de barras, que empieza por **977**. Las revistas se buscan en Google Books.
+**Revistas.** Escribe el **ISSN** (8 cifras, como «0378-5955») o lee con una foto su código de barras, que empieza por **977**. Las revistas se buscan en la Biblioteca Nacional de España y en Google Books.
 
 ### Buscar el libro con fotos
 
@@ -192,7 +192,7 @@ TotalTeca busca **libros y publicaciones** por su **ISBN** (el de los libros), s
 
 **La clave de Google Books.** Sin clave, Google Books admite pocas búsquedas al día entre todos los que la usan sin clave. Si un día no deja buscar, TotalTeca lo avisa y ofrece **Poner una clave de Google Books…**, con los pasos para conseguirla gratis. Se cambia o se quita en el menú de opciones (el del tema, arriba a la derecha) → **Clave de Google Books (libros)…**.
 
-Datos de Open Library y Google Books.
+Datos de Open Library, la Biblioteca Nacional de España y Google Books.
 
 ## Discos en blanco
 

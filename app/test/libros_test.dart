@@ -146,7 +146,13 @@ void main() {
         );
       };
       final r = await buscarLibros(const ConsultaLibro(codigo: CodigoIsbn('9780140328721')));
-      expect(pedidas.map((u) => u.host), ['openlibrary.org', 'www.googleapis.com']);
+      // Open Library dos veces (sin portada, también su buscador por ISBN), luego la BNE y Google Books.
+      expect(pedidas.map((u) => u.host), [
+        'openlibrary.org',
+        'openlibrary.org',
+        'catalogo.bne.es',
+        'www.googleapis.com',
+      ]);
       expect(r.libros, hasLength(1));
       expect(r.libros.first.editorial, 'Editorial Ejemplo');
       expect(r.libros.first.portada, 'https://books.google.com/books/content?id=x&zoom=1');
@@ -190,16 +196,62 @@ void main() {
       expect(pedidas.every((u) => u.host == 'openlibrary.org'), isTrue);
     });
 
-    test('revista por ISSN: va a Google Books; si no deja buscar sin clave, lo dice', () async {
+    test('revista por ISSN: va a la BNE y a Google Books; si Google no deja buscar sin clave, lo dice', () async {
       peticionLibros = (uri) async {
         pedidas.add(uri);
         return (codigo: 429, cuerpo: '{}');
       };
       final r = await buscarLibros(const ConsultaLibro(codigo: CodigoIssn('0378-5955')));
-      expect(pedidas.map((u) => u.host), ['www.googleapis.com']);
-      expect(pedidas.first.queryParameters['q'], 'issn:03785955');
+      expect(pedidas.map((u) => u.host), ['catalogo.bne.es', 'www.googleapis.com']);
+      expect(pedidas.first.queryParameters['query'], 'alma.issn=0378-5955');
+      expect(pedidas.last.queryParameters['q'], 'issn:03785955');
       expect(r.libros, isEmpty);
       expect(r.limiteGoogle, isTrue);
     });
+
+    test(
+      'Biblioteca Nacional de España: ficha MARC 21 (título, autor al derecho, editorial, año, páginas, idioma)',
+      () async {
+        peticionLibros = (uri) async {
+          pedidas.add(uri);
+          if (uri.host == 'openlibrary.org') return (codigo: 404, cuerpo: '');
+          if (uri.host == 'catalogo.bne.es') return (codigo: 200, cuerpo: _marc);
+          return (codigo: 429, cuerpo: '{}');
+        };
+        final r = await buscarLibros(const ConsultaLibro(titulo: 'Libro de prueba', autor: 'Inventada'));
+        final q = pedidas.firstWhere((u) => u.host == 'catalogo.bne.es').queryParameters['query'];
+        expect(q, 'alma.title=libro AND alma.title=de AND alma.title=prueba AND alma.creator=inventada');
+        expect(r.libros, hasLength(2));
+        // Primero la edición en castellano.
+        final l = r.libros.first;
+        expect(l.titulo, 'Libro de prueba');
+        expect(l.subtitulo, 'una novela');
+        expect(l.autores, ['Autora Inventada']);
+        expect(l.editorial, 'Editorial Ejemplo & Cía');
+        expect(l.anio, '2016');
+        expect(l.isbn13, '9780140328721');
+        expect(l.paginas, 575);
+        expect(l.idioma, 'spa');
+        expect(l.temas, ['Novela']);
+        expect(l.enlaces[BaseLibros.bne], contains('docid=alma991'));
+        expect(r.libros.last.idioma, 'cat');
+      },
+    );
   });
 }
+
+const _marc =
+    '''<?xml version="1.0" encoding="UTF-8"?><searchRetrieveResponse><numberOfRecords>2</numberOfRecords><records>
+<record><recordData><record xmlns="http://www.loc.gov/MARC21/slim"><controlfield tag="001">991000000000000002</controlfield>
+<controlfield tag="008">161028s2016    sp            000 f cat^^</controlfield>
+<datafield ind1="1" ind2="3" tag="245"><subfield code="a">Llibre de prova</subfield></datafield>
+<datafield ind1="1" ind2=" " tag="100"><subfield code="a">Inventada, Autora</subfield></datafield></record></recordData></record>
+<record><recordData><record xmlns="http://www.loc.gov/MARC21/slim"><controlfield tag="001">991000000000000001</controlfield>
+<controlfield tag="008">161028s2016    sp            000 f spa^^</controlfield>
+<datafield ind1=" " ind2=" " tag="020"><subfield code="a">0-14-032872-6</subfield></datafield>
+<datafield ind1="1" ind2=" " tag="100"><subfield code="a">Inventada, Autora</subfield><subfield code="d">1964-</subfield></datafield>
+<datafield ind1="1" ind2="3" tag="245"><subfield code="a">Libro de prueba :</subfield><subfield code="b">una novela /</subfield><subfield code="c">Autora Inventada</subfield></datafield>
+<datafield ind1=" " ind2=" " tag="260"><subfield code="a">[Barcelona] :</subfield><subfield code="b">Editorial Ejemplo &amp; Cía,</subfield><subfield code="c">[2016].</subfield></datafield>
+<datafield ind1=" " ind2=" " tag="300"><subfield code="a">575 p.</subfield></datafield>
+<datafield ind1=" " ind2="4" tag="650"><subfield code="a">Novela.</subfield></datafield>
+</record></recordData></record></records></searchRetrieveResponse>''';

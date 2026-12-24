@@ -19,8 +19,9 @@ final _filasCd = <(String, Object)>[
   ('Pistas', '10 · 42:59'),
   (
     'Lista de pistas',
-    [for (var i = 1; i <= 14; i++) '${i.toString().padLeft(2, '0')} - Título de la pista número $i  (4:0$i)']
-        .join('\n'),
+    [
+      for (var i = 1; i <= 14; i++) '${i.toString().padLeft(2, '0')} - Título de la pista número $i  (4:0$i)',
+    ].join('\n'),
   ),
   ('Grupo', 'Catálogo › Música › Rock'),
   ('Etiqueta del volumen', 'Audio CD'),
