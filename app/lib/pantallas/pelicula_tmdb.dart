@@ -208,6 +208,8 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
   }
 
   Future<void> _buscar() async {
+    // Que se esconda el teclado al buscar (en el móvil tapaba los resultados; pedido por el usuario el 24/12/2026).
+    FocusManager.instance.primaryFocus?.unfocus();
     if (_titulo.text.trim().isEmpty) return;
     final n = ++_peticion;
     setState(() {

@@ -217,6 +217,8 @@ class _DialogoLibroState extends State<DialogoLibro> {
   bool get _puedeBuscar => !_buscando && !_consultaActual().vacia;
 
   Future<void> _buscar({bool mas = false}) async {
+    // Que se esconda el teclado al buscar (en el móvil tapaba los resultados; pedido por el usuario el 24/12/2026).
+    FocusManager.instance.primaryFocus?.unfocus();
     final c = mas ? (_consulta ?? _consultaActual()) : _consultaActual();
     if (c.vacia) return;
     final n = ++_peticion;

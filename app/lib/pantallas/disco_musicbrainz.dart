@@ -298,6 +298,8 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   /// lo que tenga (código de barras, número de catálogo, artista y título) se busca la edición en MusicBrainz; si aún
   /// no hay nada, se prueba con [despues].
   Future<void> _buscar([List<String>? consultas, String deposito = '', List<String> despues = const []]) async {
+    // Que se esconda el teclado al buscar (en el móvil tapaba los resultados; pedido por el usuario el 24/12/2026).
+    FocusManager.instance.primaryFocus?.unfocus();
     if (consultas == null && !_puedeBuscar) return;
     if (consultas == null && _porDeposito) {
       consultas = const [];

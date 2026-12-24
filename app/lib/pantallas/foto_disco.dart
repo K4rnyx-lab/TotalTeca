@@ -244,6 +244,8 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
   });
 
   void _buscar() {
+    // Que se esconda el teclado al buscar (en el móvil tapaba los resultados; pedido por el usuario el 24/12/2026).
+    FocusManager.instance.primaryFocus?.unfocus();
     if (!_puedeBuscar) return;
     Navigator.pop(
       context,

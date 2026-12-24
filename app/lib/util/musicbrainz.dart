@@ -155,7 +155,8 @@ String get sinConexionMB => tr(
 );
 
 Future<RespuestaMB> _peticionRed(Uri uri) async {
-  final cliente = await clienteHttp();
+  // 15 s para conectar: con redes lentas (o MusicBrainz lento) 8 s se quedaban cortos.
+  final cliente = await clienteHttp(espera: const Duration(seconds: 15));
   try {
     final pet = await cliente.getUrl(uri);
     pet.headers
