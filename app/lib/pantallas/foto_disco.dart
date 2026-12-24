@@ -158,7 +158,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
   List<TextEditingController> get _usados => switch (_medio) {
     MedioFoto.disco => [_codigo, _catalogo, _deposito, _artista, _album],
     MedioFoto.libro => [_codigo, _album, _artista],
-    MedioFoto.pelicula => [_album, _deposito],
+    MedioFoto.pelicula => [_codigo, _album, _deposito],
   };
 
   bool get _leyendo => _fotos.any((f) => f.estado == _Estado.leyendo);
@@ -320,6 +320,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         final p = producto != null && producto.medio != MedioFoto.disco && producto.medio != MedioFoto.libro
             ? producto
             : null;
+        poner(_codigo, _codigoProducto);
         poner(_album, p?.titulo ?? analizarTexto(sinLineasDeCreditos(textos)).artista);
         poner(_deposito, d.depositoLegal);
     }
@@ -348,6 +349,13 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
     // Que se esconda el teclado al buscar (en el móvil tapaba los resultados; pedido por el usuario el 24/12/2026).
     FocusManager.instance.primaryFocus?.unfocus();
     if (!_puedeBuscar) return;
+    // Un código de barras escrito en el campo del Depósito Legal (12 o 13 cifras) se toma como código (A55 con la
+    // APK 20: no había campo para el código en películas y el usuario lo puso ahí).
+    final dl = _deposito.text.replaceAll(RegExp(r'[\s-]'), '');
+    if (RegExp(r'^\d{12,13}$').hasMatch(dl) && _codigo.text.trim().isEmpty) {
+      _codigo.text = dl;
+      _deposito.clear();
+    }
     Navigator.pop(
       context,
       ResultadoFotoDisco(
@@ -429,7 +437,9 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
                     'Buscar en MusicBrainz con estos datos (primero el código de barras, si lo hay)',
                   ),
                   MedioFoto.libro => tr('Buscar el libro con estos datos (primero el ISBN, si lo hay)'),
-                  MedioFoto.pelicula => tr('Buscar la película en TMDb con este título'),
+                  MedioFoto.pelicula => tr(
+                    'Buscar la película en TMDb con estos datos (el código de barras da el título)',
+                  ),
                 },
                 child: FilledButton.icon(
                   key: const ValueKey('buscar-foto'),
@@ -480,8 +490,9 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
             'Puedes cambiarlos antes de buscar.',
           ),
           MedioFoto.pelicula => tr(
-            'Haz o elige una foto de la carátula de la película. TotalTeca lee el título, lo busca en TMDb y pone '
-            'primero la película cuyo póster se parece más a tu foto. Puedes cambiar el título antes de buscar.',
+            'Haz o elige una foto de la carátula de la película (y, si quieres, del código de barras). TotalTeca lee el '
+            'título, lo busca en TMDb y pone primero la película cuyo póster se parece más a tu foto. También puedes '
+            'escribir abajo el código de barras o el título sin hacer ninguna foto.',
           ),
         }),
         const SizedBox(height: 10),
@@ -520,7 +531,9 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         if (_aviso.isNotEmpty) ...[const SizedBox(height: 8), Text(_aviso, style: TextStyle(color: cs.error))],
         const SizedBox(height: 10),
         for (final f in _fotos) _filaFoto(context, f),
-        if (_fotos.isNotEmpty) ...[
+        // Los campos se ven desde el principio: se puede escribir el código de barras o el título sin hacer ninguna
+        // foto (pedido por el usuario el 24/12/2026, A55 con la APK 20).
+        if (_fotos.isNotEmpty || widget.medio != null || _aMano) ...[
           const SizedBox(height: 12),
           Text(tr('Datos para buscar'), style: t.titleSmall),
           const SizedBox(height: 6),
@@ -829,6 +842,13 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         campo(_artista, tr('Autor'), key: const ValueKey('foto-artista')),
       ],
       MedioFoto.pelicula => [
+        campo(
+          _codigo,
+          tr('Código de barras (EAN o UPC)'),
+          key: const ValueKey('foto-codigo'),
+          teclado: TextInputType.number,
+        ),
+        const SizedBox(),
         campo(_album, tr('Título'), key: const ValueKey('foto-album')),
         campo(_deposito, tr('Depósito legal (ediciones de España)'), key: const ValueKey('foto-deposito')),
       ],
@@ -883,6 +903,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         ],
         MedioFoto.pelicula => [
           PopupMenuItem(value: _album, child: Text(tr('Usar como título'))),
+          PopupMenuItem(value: _codigo, child: Text(tr('Usar como código de barras'))),
           PopupMenuItem(value: _deposito, child: Text(tr('Usar como depósito legal'))),
         ],
       },

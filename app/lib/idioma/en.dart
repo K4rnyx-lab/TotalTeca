@@ -2465,4 +2465,9 @@ const textosIngles = <String, String>{
       'The code {x} is not in the databases checked. Take a photo of the cover or type the title.',
   'Discogs no acepta la clave guardada (puede estar mal copiada). Revísala en el menú de opciones → «Clave de Discogs».':
       'Discogs does not accept the saved key (it may be miscopied). Check it in the options menu → «Discogs key».',
+  'Usar como código de barras': 'Use as barcode',
+  'Buscar la película en TMDb con estos datos (el código de barras da el título)':
+      'Search TMDb for the movie with these details (the barcode gives the title)',
+  'Haz o elige una foto de la carátula de la película (y, si quieres, del código de barras). TotalTeca lee el título, lo busca en TMDb y pone primero la película cuyo póster se parece más a tu foto. También puedes escribir abajo el código de barras o el título sin hacer ninguna foto.':
+      'Take or choose a photo of the movie cover (and, if you like, of the barcode). TotalTeca reads the title, searches TMDb for it and puts first the movie whose poster looks most like your photo. You can also type the barcode or the title below without taking any photo.',
 };

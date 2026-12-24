@@ -487,6 +487,54 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('película: el código de barras tiene campo y se puede escribir sin fotos (A55 con la APK 20)', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final resultado = await abrir(tester, MedioFoto.pelicula);
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+      // Sin ninguna foto ya están los campos.
+      expect(find.byKey(const ValueKey('foto-codigo')), findsOneWidget);
+      // Un código escrito en el campo del Depósito Legal se toma como código de barras.
+      await tester.enterText(find.byKey(const ValueKey('foto-deposito')), '5099750442227');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('buscar-foto')));
+      await tester.pumpAndSettle();
+      final r = await resultado();
+      expect(r?.codigo, '5099750442227');
+      expect(r?.depositoLegal, '');
+      expect(r?.medio, MedioFoto.pelicula);
+    });
+
+    testWidgets('película con foto del código: el código sale en su campo', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final dir = Directory.systemTemp.createTempSync('tt_tipo_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final ruta = await tester.runAsync(() => trasera(dir, '8436027571421'));
+      olvidarProductos();
+      peticionLibros = (uri) async =>
+          (codigo: 200, cuerpo: '<searchRetrieveResponse><records></records></searchRetrieveResponse>');
+      peticionProducto = (uri, cab) async => (codigo: 200, cuerpo: jsonEncode({'code': 'OK', 'items': []}));
+      elegirFotosPrueba = () async => [ruta!];
+      lectorTextoPrueba = (_) async => const TextoFoto([], alto: 500);
+      await abrir(tester, MedioFoto.pelicula);
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('elegir-fotos')));
+      await esperarLectura(tester);
+      expect(tester.widget<TextField>(find.byKey(const ValueKey('foto-codigo'))).controller!.text, '8436027571421');
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('«Buscar con fotos»: reconoce una película por el texto y se puede cambiar a libro', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
