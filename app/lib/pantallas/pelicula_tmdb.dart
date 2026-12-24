@@ -25,7 +25,7 @@ import '../util/libros.dart' show buscarPorDepositoLegal;
 import 'foto_disco.dart' show reconocerConFotos, MedioFoto, ResultadoFotoDisco;
 import 'buscar_con_fotos.dart' show abrirConFoto;
 import 'otro_tipo.dart';
-import '../util/codigo_producto.dart' show buscarProductoPorCodigo, productoSinComprobar;
+import '../util/codigo_producto.dart' show buscarProductoPorCodigo, discogsRechazaClave, productoSinComprobar;
 import 'acciones.dart' show mostrarError;
 import 'caratula.dart' show descargarImagen, imagenPngTemporal;
 import 'emoji.dart';
@@ -243,7 +243,12 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
         _buscando = false;
         _codigoMirado = codigo;
         if (p == null) {
-          _problemaCodigo = productoSinComprobar(codigo)
+          _problemaCodigo = discogsRechazaClave
+              ? tr(
+                  'Discogs no acepta la clave guardada (puede estar mal copiada). Revísala en el menú de opciones → '
+                  '«Clave de Discogs».',
+                )
+              : productoSinComprobar(codigo)
               ? tr(
                   'No se ha podido mirar el código {x} (las bases no contestan o se ha pasado el límite del día). '
                   'Haz una foto de la portada o escribe el título.',

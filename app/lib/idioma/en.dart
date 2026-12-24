@@ -2463,4 +2463,6 @@ const textosIngles = <String, String>{
       'The code {x} could not be checked (the databases do not answer or the daily limit was reached). Take a photo of the cover or type the title.',
   'El código {x} no está en las bases consultadas. Haz una foto de la portada o escribe el título.':
       'The code {x} is not in the databases checked. Take a photo of the cover or type the title.',
+  'Discogs no acepta la clave guardada (puede estar mal copiada). Revísala en el menú de opciones → «Clave de Discogs».':
+      'Discogs does not accept the saved key (it may be miscopied). Check it in the options menu → «Discogs key».',
 };

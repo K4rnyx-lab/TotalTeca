@@ -84,6 +84,9 @@ Future<ProductoCodigo?> buscarProductoPorCodigo(String codigo, {String? tokenDis
 /// como «no está» y se vuelven a mirar la próxima vez.
 final Set<String> _sinComprobar = {};
 
+/// true si Discogs rechazó la clave en la última búsqueda (401: token mal copiado o anulado).
+bool discogsRechazaClave = false;
+
 /// true si la última búsqueda de [codigo] no pudo preguntar a todas las bases.
 bool productoSinComprobar(String codigo) => _sinComprobar.contains(codigo.replaceAll(RegExp(r'\D'), ''));
 
@@ -154,6 +157,7 @@ Future<ProductoCodigo?> _discogs(String c, String token, void Function() falla) 
       Uri.https('api.discogs.com', '/database/search', {'barcode': c, 'per_page': '5'}),
       {'Authorization': 'Discogs token=$token'},
     );
+    discogsRechazaClave = r.codigo == 401;
     if (r.codigo != 200) {
       falla();
       return null;

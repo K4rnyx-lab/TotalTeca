@@ -98,4 +98,13 @@ void main() {
       expect(esLineaDeCreditos(l), isFalse, reason: l);
     }
   });
+
+  test('Discogs con una clave que no vale (401): se avisa y no se da por «no está»', () async {
+    peticionProducto = (uri, cab) async => uri.host == 'api.upcitemdb.com'
+        ? (codigo: 200, cuerpo: jsonEncode({'code': 'OK', 'items': []}))
+        : (codigo: 401, cuerpo: '{"message":"Invalid consumer token."}');
+    expect(await buscarProductoPorCodigo('8436027571421', tokenDiscogs: 'mala'), isNull);
+    expect(discogsRechazaClave, isTrue);
+    expect(productoSinComprobar('8436027571421'), isTrue);
+  });
 }

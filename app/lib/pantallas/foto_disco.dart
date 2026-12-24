@@ -638,7 +638,12 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
       Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Text(
-          productoSinComprobar(_codigoProducto)
+          discogsRechazaClave
+              ? tr(
+                  'Discogs no acepta la clave guardada (puede estar mal copiada). Revísala en el menú de opciones → '
+                  '«Clave de Discogs».',
+                )
+              : productoSinComprobar(_codigoProducto)
               ? tr(
                   'No se ha podido mirar el código {x} (las bases no contestan o se ha pasado el límite del día). '
                   'Haz una foto de la portada o escribe el título.',
