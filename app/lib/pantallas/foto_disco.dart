@@ -531,9 +531,8 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 tr(
-                  'El código de barras {x} no es de un libro: los ISBN empiezan por 978 o 979 y las revistas por 977. Es el '
-                  'código de un producto (partituras, cuadernos, material de papelería…), que no sale en las bases de libros. '
-                  'Busca por el título y el autor, o haz una foto de la página de créditos por si trae el ISBN.',
+                  'El código {x} no es de un libro (los ISBN empiezan por 978 o 979). Escribe el título y el autor o haz una '
+                  'foto de la página de créditos, por si trae el ISBN.',
                   {'x': _codigoNoLibro},
                 ),
                 key: const ValueKey('codigo-no-libro'),
@@ -639,15 +638,15 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
       Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Text(
-          [
-            tr(
-              'El código de barras {x} no está en las bases (Biblioteca Nacional, UPCitemdb{y}). TMDb solo busca por '
-              'título: haz también una foto de la portada para leerlo, o escríbelo.',
-              {'x': _codigoProducto, 'y': claveDiscogsActual().isEmpty ? '' : ', Discogs'},
-            ),
-            if (claveDiscogsActual().isEmpty)
-              tr('Con una clave de Discogs (gratis) se busca también allí: menú de opciones → «Clave de Discogs».'),
-          ].join(' '),
+          productoSinComprobar(_codigoProducto)
+              ? tr(
+                  'No se ha podido mirar el código {x} (las bases no contestan o se ha pasado el límite del día). '
+                  'Haz una foto de la portada o escribe el título.',
+                  {'x': _codigoProducto},
+                )
+              : tr('El código {x} no está en las bases consultadas. Haz una foto de la portada o escribe el título.', {
+                  'x': _codigoProducto,
+                }),
           key: const ValueKey('codigo-producto-no'),
           style: t.bodySmall?.copyWith(color: cs.error),
         ),

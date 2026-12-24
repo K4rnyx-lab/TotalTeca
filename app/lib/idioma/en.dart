@@ -2457,4 +2457,10 @@ const textosIngles = <String, String>{
   'Da el título si no lo sabes': 'Gives the title if you don\'t know it',
   'El código de barras {x} no está en las bases (Biblioteca Nacional, UPCitemdb{y}). Escribe el título o haz una foto de la portada.':
       'The barcode {x} is not in the databases (National Library, UPCitemdb{y}). Type the title or take a photo of the cover.',
+  'El código {x} no es de un libro (los ISBN empiezan por 978 o 979). Escribe el título y el autor o haz una foto de la página de créditos, por si trae el ISBN.':
+      'The code {x} is not from a book (ISBNs start with 978 or 979). Type the title and author or take a photo of the copyright page, in case it has the ISBN.',
+  'No se ha podido mirar el código {x} (las bases no contestan o se ha pasado el límite del día). Haz una foto de la portada o escribe el título.':
+      'The code {x} could not be checked (the databases do not answer or the daily limit was reached). Take a photo of the cover or type the title.',
+  'El código {x} no está en las bases consultadas. Haz una foto de la portada o escribe el título.':
+      'The code {x} is not in the databases checked. Take a photo of the cover or type the title.',
 };

@@ -77,6 +77,10 @@ void main() {
     };
     expect(await buscarProductoPorCodigo('8436027571421', tokenDiscogs: ''), isNull);
     expect(hosts, ['api.upcitemdb.com']);
+    // 429 = no se ha podido mirar: no se guarda como «no está» y se vuelve a preguntar.
+    expect(productoSinComprobar('8436027571421'), isTrue);
+    await buscarProductoPorCodigo('8436027571421', tokenDiscogs: '');
+    expect(hosts.length, 2);
   });
 
   test('nombres de empresa y trozos no son título', () {

@@ -67,14 +67,31 @@ Future<ProductoCodigo?> buscarProductoPorCodigo(String codigo, {String? tokenDis
       );
     }
   } catch (_) {}
-  r ??= await _upcitemdb(c);
-  if (r == null && tokenDiscogs.trim().isNotEmpty) r = await _discogs(c, tokenDiscogs.trim());
-  _cache[c] = r;
+  var fallo = false;
+  void falla() => fallo = true;
+  r ??= await _upcitemdb(c, falla);
+  if (r == null && tokenDiscogs.trim().isNotEmpty) r = await _discogs(c, tokenDiscogs.trim(), falla);
+  if (r == null && fallo) {
+    _sinComprobar.add(c);
+  } else {
+    _sinComprobar.remove(c);
+    _cache[c] = r;
+  }
   return r;
 }
 
+/// Códigos que no se han podido comprobar del todo (una base no contestó o se pasó su límite diario): no se guardan
+/// como «no está» y se vuelven a mirar la próxima vez.
+final Set<String> _sinComprobar = {};
+
+/// true si la última búsqueda de [codigo] no pudo preguntar a todas las bases.
+bool productoSinComprobar(String codigo) => _sinComprobar.contains(codigo.replaceAll(RegExp(r'\D'), ''));
+
 /// Para las pruebas.
-void olvidarProductos() => _cache.clear();
+void olvidarProductos() {
+  _cache.clear();
+  _sinComprobar.clear();
+}
 
 /// Quita del nombre de un producto lo que no es el título: «(DVD)», «[Blu-ray]», «Widescreen», «Edición especial»…
 String limpiarTituloProducto(String t) {
@@ -104,10 +121,14 @@ MedioFoto? _medioDeCategoria(String categoria, String titulo) {
   return null;
 }
 
-Future<ProductoCodigo?> _upcitemdb(String c) async {
+Future<ProductoCodigo?> _upcitemdb(String c, void Function() falla) async {
   try {
     final r = await peticionProducto(Uri.https('api.upcitemdb.com', '/prod/trial/lookup', {'upc': c}), const {});
-    if (r.codigo != 200) return null;
+    // 404 = no lo tiene; 400 = código que no acepta; lo demás (429 límite, 5xx…) = no se ha podido mirar.
+    if (r.codigo != 200) {
+      if (r.codigo != 404 && r.codigo != 400) falla();
+      return null;
+    }
     final j = jsonDecode(r.cuerpo);
     final items = j is Map && j['items'] is List ? j['items'] as List : const [];
     for (final it in items.whereType<Map>()) {
@@ -121,17 +142,22 @@ Future<ProductoCodigo?> _upcitemdb(String c) async {
         base: 'UPCitemdb',
       );
     }
-  } catch (_) {}
+  } catch (_) {
+    falla();
+  }
   return null;
 }
 
-Future<ProductoCodigo?> _discogs(String c, String token) async {
+Future<ProductoCodigo?> _discogs(String c, String token, void Function() falla) async {
   try {
     final r = await peticionProducto(
       Uri.https('api.discogs.com', '/database/search', {'barcode': c, 'per_page': '5'}),
       {'Authorization': 'Discogs token=$token'},
     );
-    if (r.codigo != 200) return null;
+    if (r.codigo != 200) {
+      falla();
+      return null;
+    }
     final j = jsonDecode(r.cuerpo);
     final res = j is Map && j['results'] is List ? j['results'] as List : const [];
     for (final it in res.whereType<Map>()) {
@@ -152,6 +178,8 @@ Future<ProductoCodigo?> _discogs(String c, String token) async {
         base: 'Discogs',
       );
     }
-  } catch (_) {}
+  } catch (_) {
+    falla();
+  }
   return null;
 }

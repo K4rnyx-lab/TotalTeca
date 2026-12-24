@@ -25,7 +25,7 @@ import '../util/libros.dart' show buscarPorDepositoLegal;
 import 'foto_disco.dart' show reconocerConFotos, MedioFoto, ResultadoFotoDisco;
 import 'buscar_con_fotos.dart' show abrirConFoto;
 import 'otro_tipo.dart';
-import '../util/codigo_producto.dart' show buscarProductoPorCodigo, claveDiscogsActual;
+import '../util/codigo_producto.dart' show buscarProductoPorCodigo, productoSinComprobar;
 import 'acciones.dart' show mostrarError;
 import 'caratula.dart' show descargarImagen, imagenPngTemporal;
 import 'emoji.dart';
@@ -243,11 +243,15 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
         _buscando = false;
         _codigoMirado = codigo;
         if (p == null) {
-          _problemaCodigo = tr(
-            'El código de barras {x} no está en las bases (Biblioteca Nacional, UPCitemdb{y}). Escribe el título o '
-            'haz una foto de la portada.',
-            {'x': codigo, 'y': claveDiscogsActual().isEmpty ? '' : ', Discogs'},
-          );
+          _problemaCodigo = productoSinComprobar(codigo)
+              ? tr(
+                  'No se ha podido mirar el código {x} (las bases no contestan o se ha pasado el límite del día). '
+                  'Haz una foto de la portada o escribe el título.',
+                  {'x': codigo},
+                )
+              : tr('El código {x} no está en las bases consultadas. Haz una foto de la portada o escribe el título.', {
+                  'x': codigo,
+                });
         } else if (_titulo.text.trim().isEmpty || _titulo.text == _tituloDelCodigo) {
           _titulo.text = p.titulo;
           _tituloDelCodigo = p.titulo;
