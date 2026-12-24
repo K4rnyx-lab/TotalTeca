@@ -84,10 +84,21 @@ class Fotos(private val actividad: Activity) {
         Build.VERSION.SDK_INT < 23 ||
             actividad.checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
+    /** Si Android daba explicación antes de preguntar (ya se había dicho «No permitir» una vez). */
+    private var explicacionAntes = false
+
+    /** Apuntado cuando Android ya no vuelve a preguntar (se borra al tener el permiso). */
+    private val ajustes get() = actividad.getSharedPreferences("totalteca_fotos", Activity.MODE_PRIVATE)
+
     private fun conPermisoCamara(resultado: MethodChannel.Result) {
-        if (hayPermisoCamara()) return camara(resultado)
+        if (hayPermisoCamara()) {
+            ajustes.edit().remove("camara_nunca").apply()
+            return camara(resultado)
+        }
         esperaPermiso?.success(null)
         esperaPermiso = resultado
+        explicacionAntes = Build.VERSION.SDK_INT >= 23 &&
+            actividad.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
         actividad.requestPermissions(arrayOf(Manifest.permission.CAMERA), pedirPermisoCamara)
     }
 
@@ -97,11 +108,17 @@ class Fotos(private val actividad: Activity) {
         val resultado = esperaPermiso ?: return true
         esperaPermiso = null
         if (hayPermisoCamara()) {
+            ajustes.edit().remove("camara_nunca").apply()
             camara(resultado)
         } else {
-            // Sin explicación que dar = Android ya no lo preguntará más («No volver a preguntar» o dos «No permitir»).
-            val siempre = Build.VERSION.SDK_INT >= 23 &&
-                !actividad.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
+            // Android ya no lo preguntará más si antes daba explicación y ahora no (segundo «No permitir» o «No volver
+            // a preguntar»), o si ya se había visto así. Cerrar la pregunta con Atrás sin elegir nada también deja sin
+            // explicación, pero Android vuelve a preguntar: eso no es «siempre» (A55 con la APK 17, 24/12/2026).
+            val explicacion = Build.VERSION.SDK_INT >= 23 &&
+                actividad.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
+            val siempre = Build.VERSION.SDK_INT >= 23 && !explicacion &&
+                (explicacionAntes || ajustes.getBoolean("camara_nunca", false))
+            if (siempre) ajustes.edit().putBoolean("camara_nunca", true).apply()
             resultado.error("sin_permiso", if (siempre) "siempre" else "", null)
         }
         return true
