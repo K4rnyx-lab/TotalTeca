@@ -244,6 +244,22 @@ void main() {
     expect((await buscarEdiciones('barcode:1')).problema, isEmpty);
     expect(veces, 3);
     expect((await buscarEdiciones('')).problema, isNotEmpty);
+    // Saturado: unas veces «ocupado» y otras sin respuesta (24/12/2026): se sigue reintentando y se dice «ocupado».
+    veces = 0;
+    peticionMB = (uri) async {
+      if ((++veces).isOdd) return (codigo: 503, cuerpo: '');
+      throw const SocketException('Connection reset by peer');
+    };
+    final saturado = await buscarEdiciones('barcode:1');
+    expect(saturado.problema, contains('ocupado'));
+    expect(veces, 4, reason: 'una petición y tres reintentos, también tras los cortes');
+    veces = 0;
+    peticionMB = (uri) async {
+      if (++veces == 1) return (codigo: 503, cuerpo: '');
+      if (veces == 2) throw const SocketException('Connection reset by peer');
+      return (codigo: 200, cuerpo: jsonEncode(busqueda));
+    };
+    expect((await buscarEdiciones('barcode:1')).problema, isEmpty);
   });
 
   test('se espera entre peticiones (una por segundo como mucho)', () async {

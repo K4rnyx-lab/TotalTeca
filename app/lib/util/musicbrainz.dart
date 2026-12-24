@@ -147,7 +147,8 @@ Future<RespuestaMB> Function(Uri uri) peticionMB = _peticionRed;
 /// Tiempo mínimo entre dos peticiones: MusicBrainz admite una por segundo como mucho.
 Duration pausaMB = const Duration(milliseconds: 1100);
 
-const _agenteMB = 'TotalTeca/1.1.0 (catalogador de discos)';
+// Como piden las normas de MusicBrainz: programa/versión ( contacto ). La dirección pública del proyecto.
+const _agenteMB = 'TotalTeca/1.1.0 ( https://github.com/K4rnyx-lab/TotalTeca )';
 
 /// Sin conexión, el servidor no se encuentra o tarda demasiado.
 String get sinConexionMB => tr(
@@ -162,7 +163,7 @@ Future<RespuestaMB> _peticionRed(Uri uri) async {
     pet.headers
       ..set(HttpHeaders.userAgentHeader, _agenteMB)
       ..set(HttpHeaders.acceptHeader, 'application/json');
-    final resp = await pet.close().timeout(const Duration(seconds: 15));
+    final resp = await pet.close().timeout(const Duration(seconds: 30));
     final cuerpo = await resp.transform(utf8.decoder).join().timeout(const Duration(seconds: 30));
     return (codigo: resp.statusCode, cuerpo: cuerpo);
   } finally {
@@ -200,21 +201,6 @@ final esperaMB = ValueNotifier<String>('');
 /// Fallos de red pasajeros (sin cobertura un momento, el servidor no contesta a tiempo): se reintenta dos veces.
 List<Duration> esperasFalloRedMB = const [Duration(seconds: 2), Duration(seconds: 5)];
 
-Future<RespuestaMB> _pedirReintentando(Uri uri) async {
-  for (var i = 0; ; i++) {
-    try {
-      return await _pedirUnaVez(uri);
-    } on Object catch (e) {
-      if (!_esFalloRed(e) || i >= esperasFalloRedMB.length) rethrow;
-      esperaMB.value = tr('No contesta MusicBrainz; reintento {x} de {n}…', {
-        'x': i + 1,
-        'n': esperasFalloRedMB.length,
-      });
-      await Future<void>.delayed(esperasFalloRedMB[i]);
-    }
-  }
-}
-
 /// El motivo de un fallo de conexión, en pocas palabras (para el mensaje: ayuda a saber qué pasa).
 String motivoFalloRed(Object e) => switch (e) {
   TimeoutException() => tr('tarda demasiado en contestar'),
@@ -237,32 +223,51 @@ String _sinConexionCon(Object e) => _esFalloRed(e)
       });
 
 Future<RespuestaMB> _pedir(Uri uri) async {
-  var r = await _pedirReintentando(uri);
+  // Cuando MusicBrainz está saturado (pasa a menudo; el 24/12/2026 la mitad de las peticiones daban 503 y la
+  // otra mitad cortaban la conexión a los 15-20 s), unas veces contesta «ocupado» y otras no contesta: las dos
+  // cosas se reintentan con la misma cuenta atrás. Si al final no ha contestado pero antes dijo «ocupado», se
+  // da por ocupado (antes salía «No se puede conectar», y no era la conexión del usuario).
   final n = esperasReintentoMB.length;
+  var vistoOcupado = false;
+  var fallosRed = 0;
   try {
-    for (var i = 0; i < n; i++) {
-      if (r.codigo != 503 && r.codigo != 429) break;
-      final espera = esperasReintentoMB[i];
+    for (var i = 0; ; i++) {
+      RespuestaMB? r;
+      Object? fallo;
+      try {
+        r = await _pedirUnaVez(uri);
+      } on Object catch (e) {
+        if (!_esFalloRed(e)) rethrow;
+        fallo = e;
+        fallosRed++;
+      }
+      if (r != null && r.codigo != 503 && r.codigo != 429) return r;
+      if (r != null) vistoOcupado = true;
+      final ultimo = i >= n || (fallo != null && !vistoOcupado && fallosRed > esperasFalloRedMB.length);
+      if (ultimo) {
+        if (r != null) return r;
+        if (vistoOcupado) return (codigo: 503, cuerpo: '');
+        throw fallo!;
+      }
+      final espera = fallo != null && !vistoOcupado ? esperasFalloRedMB[fallosRed - 1] : esperasReintentoMB[i];
       // Cuenta atrás de segundo en segundo.
       var queda = espera;
       while (queda > Duration.zero) {
         final s = (queda.inMilliseconds / 1000).ceil();
-        esperaMB.value = tr('MusicBrainz está muy ocupado; reintento {x} de {n} en {s} s…', {
-          'x': i + 1,
-          'n': n,
-          's': s,
-        });
+        esperaMB.value = fallo != null && !vistoOcupado
+            ? tr('No contesta MusicBrainz; reintento {x} de {n}…', {'x': fallosRed, 'n': esperasFalloRedMB.length})
+            : tr('MusicBrainz está muy ocupado; reintento {x} de {n} en {s} s…', {'x': i + 1, 'n': n, 's': s});
         final paso = queda < const Duration(seconds: 1) ? queda : const Duration(seconds: 1);
         await Future<void>.delayed(paso);
         queda -= paso;
       }
-      esperaMB.value = tr('MusicBrainz estaba muy ocupado; reintento {x} de {n}…', {'x': i + 1, 'n': n});
-      r = await _pedirReintentando(uri);
+      if (vistoOcupado || fallo == null) {
+        esperaMB.value = tr('MusicBrainz estaba muy ocupado; reintento {x} de {n}…', {'x': i + 1, 'n': n});
+      }
     }
   } finally {
     esperaMB.value = '';
   }
-  return r;
 }
 
 /// Motivo legible de una respuesta que no es 200.
