@@ -25,6 +25,7 @@ import 'caratula.dart' show descargarImagen, imagenPngTemporal;
 import 'dialogo_movible.dart';
 import 'emoji.dart';
 import 'exportar_disco.dart';
+import 'buscar_con_fotos.dart' show abrirConFoto;
 import 'foto_disco.dart';
 import 'texto_separado.dart';
 
@@ -60,13 +61,14 @@ String claveGoogleBooks(EstadoApp e) =>
 }
 
 /// Abre «Buscar un libro»: vacío, o con lo que sale del nombre de un archivo o carpeta ([entrada]).
-Future<void> buscarLibro(BuildContext context, EstadoApp e, {Entrada? entrada}) async {
+/// Con [foto] (de «Buscar con fotos…»), busca con lo leído en las fotos.
+Future<void> buscarLibro(BuildContext context, EstadoApp e, {Entrada? entrada, ResultadoFotoDisco? foto}) async {
   final c = entrada == null
       ? (codigo: '', titulo: '', autor: '')
       : consultaLibroDeNombre(entrada.nombre, esArchivo: !entrada.esCarpeta);
   await mostrarDialogo<void>(
     context: context,
-    builder: (_) => DialogoLibro(estado: e, codigo: c.codigo, titulo: c.titulo, autor: c.autor),
+    builder: (_) => DialogoLibro(estado: e, codigo: c.codigo, titulo: c.titulo, autor: c.autor, foto: foto),
   );
 }
 
@@ -168,9 +170,12 @@ TablaInforme tablaLibro(Libro l, {({String ruta, int ancho, int alto})? portada}
 }
 
 class DialogoLibro extends StatefulWidget {
-  const DialogoLibro({super.key, required this.estado, this.codigo = '', this.titulo = '', this.autor = ''});
+  const DialogoLibro({super.key, required this.estado, this.codigo = '', this.titulo = '', this.autor = '', this.foto});
   final EstadoApp estado;
   final String codigo, titulo, autor;
+
+  /// Lo leído en las fotos («Buscar con fotos…»): se busca con ello al abrir.
+  final ResultadoFotoDisco? foto;
 
   @override
   State<DialogoLibro> createState() => _DialogoLibroState();
@@ -197,7 +202,12 @@ class _DialogoLibroState extends State<DialogoLibro> {
   @override
   void initState() {
     super.initState();
-    if (!_consultaActual().vacia) WidgetsBinding.instance.addPostFrameCallback((_) => _buscar());
+    final f = widget.foto;
+    if (f != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _conFoto(f));
+    } else if (!_consultaActual().vacia) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _buscar());
+    }
   }
 
   @override
@@ -281,6 +291,12 @@ class _DialogoLibroState extends State<DialogoLibro> {
   Future<void> _desdeFoto() async {
     final f = await reconocerConFotos(context, medio: MedioFoto.libro);
     if (f == null || !mounted) return;
+    // Si en la ventana de las fotos se eligió otro tipo (disco o película), se busca en su ventana.
+    if (f.medio != MedioFoto.libro) return abrirConFoto(context, e, f);
+    await _conFoto(f);
+  }
+
+  Future<void> _conFoto(ResultadoFotoDisco f) async {
     setState(() {
       _codigo.text = f.codigo;
       _titulo.text = f.album;

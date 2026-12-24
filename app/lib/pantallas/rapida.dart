@@ -32,6 +32,8 @@ import 'destino.dart';
 import 'disco_musicbrainz.dart';
 import 'pelicula_tmdb.dart' show buscarPeliculaTmdb;
 import 'libro.dart' show buscarLibro;
+import 'buscar_con_fotos.dart' show buscarConFotos;
+import 'foto_disco.dart' show ResultadoFotoDisco;
 import 'emoji.dart';
 import '../idioma/idioma.dart';
 
@@ -58,6 +60,11 @@ enum AccionRapida {
     /*tr*/ 'Leer discos del lector…',
     /*tr*/ 'Lee los CD, DVD o Blu-ray que tengas metidos; los CD de audio, con sus datos de MusicBrainz.',
   ),
+  fotos(
+    Icons.photo_camera_outlined,
+    /*tr*/ 'Buscar con fotos…',
+    /*tr*/ 'Haz o elige fotos de un disco, una película, un libro o una revista: TotalTeca reconoce qué es y lo busca.',
+  ),
   musicbrainz(
     Icons.travel_explore,
     /*tr*/ 'Buscar un disco en MusicBrainz…',
@@ -83,10 +90,10 @@ enum AccionRapida {
 }
 
 /// «Buscar un disco en MusicBrainz…» en la sesión rápida: el CD se añade a ella, sin tenerlo en el lector.
-Future<void> buscarDiscoMusicBrainzRapido(BuildContext context, EstadoApp estado) async {
+Future<void> buscarDiscoMusicBrainzRapido(BuildContext context, EstadoApp estado, {ResultadoFotoDisco? foto}) async {
   SesionCatalogo? ses;
   if (!await intentar(context, () async => ses = await estado.abrirRapida()) || !context.mounted) return;
-  await anadirDiscoMusicBrainz(context, estado, catalogo: ses!.catalogo);
+  await anadirDiscoMusicBrainz(context, estado, catalogo: ses!.catalogo, foto: foto);
 }
 
 /// La ventana «Consulta rápida»: elegir qué consultar. Desde la tarjeta de Inicio y el botón «Rápido».
@@ -153,6 +160,7 @@ Future<void> hacerAccionRapida(BuildContext context, EstadoApp estado, AccionRap
   AccionRapida.catalogos => consultarCatalogos(context, estado),
   AccionRapida.unidades => leerVariasRapido(context, estado, discos: false),
   AccionRapida.discos => leerVariasRapido(context, estado, discos: true),
+  AccionRapida.fotos => buscarConFotos(context, estado),
   AccionRapida.musicbrainz => buscarDiscoMusicBrainzRapido(context, estado),
   AccionRapida.tmdb => buscarPeliculaTmdb(context, estado),
   AccionRapida.libro => buscarLibro(context, estado),

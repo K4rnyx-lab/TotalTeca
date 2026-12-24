@@ -25,6 +25,7 @@ Puedes tener tus catálogos abiertos a la vez: haz clic en una fila de cualquier
    - **Consultar catálogos…**
    - **Leer unidades o carpetas…**
    - **Leer discos del lector…**
+   - **Buscar con fotos…** (ver [Buscar con fotos](#rapida))
    - **Buscar un disco en MusicBrainz…**
    - **Buscar una película en TMDb…**
    - **Buscar un libro o una revista…** (ver [Datos de libros y revistas](#anadir))
@@ -66,6 +67,23 @@ Después, ve a **Informes** y saca el informe que quieras, como con cualquier ca
    3. Si solo querías verlos, pulsa **No añadirlo**. Para leerlo con esos datos, pulsa **Añadir a la sesión rápida**. Si te equivocaste de edición, pulsa **Otra edición**.
    4. Para guardar o copiar esos datos (con la carátula) sin añadir nada, pulsa **Exportar**. Ver [Exportar o copiar los datos de un disco](#anadir).
 5. El disco añadido se llama **«Artista - Álbum - Año»**, con la primera letra de cada palabra en mayúscula (por ejemplo, «Mecano - Descanso Dominical - 1988»).
+
+## Buscar con fotos
+
+Sirve para buscar un **disco, una película, un libro o una revista** con fotos, sin decir antes qué es. Necesita conexión a Internet para buscar (leer las fotos, no).
+
+1. Pulsa **Consulta rápida** y elige **Buscar con fotos…** (o, con el botón derecho sobre **Sesión rápida**, **Buscar con fotos…**).
+2. Pulsa **Hacer una foto** (en el móvil o la tableta) o **Elegir imágenes…** (en el móvil, **Elegir de la galería…**). Haz o elige la **parte de atrás** (con el código de barras) y, si quieres, la **portada**.
+3. TotalTeca lee el código de barras y el texto y **reconoce qué es**:
+   - código que empieza por **978** o **979** (ISBN) o **977** (ISSN), o el ISBN escrito: **libro o revista**;
+   - palabras de película («DVD», «Blu-ray», «No recomendada para menores…», «16:9»…): **película**;
+   - palabras de disco («Compact Disc», «℗», «CD», «LP») o una lista de canciones con su duración: **disco**;
+   - otro código de barras sin más pistas (un código de producto): se prueba como **disco**, porque los CD y DVD llevan códigos así.
+   Arriba se marca el tipo reconocido (**Disco**, **Película** o **Libro o revista**) y debajo de los datos pone «TotalTeca cree que es: …».
+4. Si se ha equivocado, **toca arriba el tipo correcto**: los datos se vuelven a rellenar para ese tipo con lo ya leído, sin repetir la foto.
+5. Revisa los datos y pulsa **Buscar**. Se abre la búsqueda que corresponde (MusicBrainz, TMDb o la de libros) y busca sola con esos datos.
+
+En las ventanas de un solo tipo («Desde una foto…» en MusicBrainz, TMDb o libros) también están los botones de arriba. Si las fotos parecen de otra cosa, lo dice («Las fotos parecen de: Película.») con un botón para buscarlo así. En la de libros, si el código de barras no es un ISBN (por ejemplo, una partitura o un cuaderno con código de producto), lo avisa y ofrece **Buscarlo como disco** o **Buscarlo como película**.
 
 ## Buscar un disco en MusicBrainz
 

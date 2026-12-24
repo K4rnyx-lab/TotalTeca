@@ -142,6 +142,8 @@ void main() {
     expect(chips.map((c) => c.selected), [false, true]);
 
     // Una línea leída se puede usar como título.
+    await tester.ensureVisible(find.widgetWithText(Chip, 'Canciones de prueba'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(Chip, 'Canciones de prueba'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Usar como artista'));
@@ -246,6 +248,130 @@ void main() {
     expect(find.textContaining('M 30146-1994'), findsWidgets);
     expect(tester.takeException(), isNull);
     e.cerrarTodos();
+  });
+  group('tipo de lo que se busca', () {
+    Future<String> trasera(Directory dir, String codigo) async {
+      final c = EAN13Writer().encode(codigo, BarcodeFormat.ean13, 400, 160);
+      final im = img.Image(width: 700, height: 500);
+      img.fill(im, color: img.ColorRgb8(245, 245, 240));
+      for (var y = 0; y < c.height; y++) {
+        for (var x = 0; x < c.width; x++) {
+          if (c.get(x, y)) im.setPixelRgb(x + 150, y + 300, 15, 15, 15);
+        }
+      }
+      final ruta = p.join(dir.path, 'trasera-$codigo.jpg');
+      File(ruta).writeAsBytesSync(img.encodeJpg(im, quality: 85));
+      return ruta;
+    }
+
+    Future<Future<ResultadoFotoDisco?> Function()> abrir(WidgetTester tester, MedioFoto? medio) async {
+      ResultadoFotoDisco? r;
+      var hecho = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (c) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () async {
+                    r = await reconocerConFotos(c, medio: medio);
+                    hecho = true;
+                  },
+                  child: const Text('abrir'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      return () async => hecho ? r : null;
+    }
+
+    Future<void> esperarLectura(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump();
+      for (var i = 0; i < 100 && find.text('Leyendo el código de barras y el texto…').evaluate().isNotEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+    }
+
+    tearDown(() {
+      elegirFotosPrueba = null;
+      lectorTextoPrueba = null;
+    });
+
+    testWidgets('ventana de libros con un código de producto: «Buscarlo como disco» cambia el tipo y los campos', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final dir = Directory.systemTemp.createTempSync('tt_tipo_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final ruta = await tester.runAsync(() => trasera(dir, '3549540087654'));
+      elegirFotosPrueba = () async => [ruta!];
+      lectorTextoPrueba = (_) async => const TextoFoto([LineaTexto('Ref. 8765', alto: 20)], alto: 500);
+      final resultado = await abrir(tester, MedioFoto.libro);
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reconocer el libro con fotos'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('elegir-fotos')));
+      await esperarLectura(tester);
+      expect(find.byKey(const ValueKey('codigo-no-libro')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('buscar-como-disco')));
+      await tester.pumpAndSettle();
+      expect(find.text('Reconocer el disco con fotos'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byKey(const ValueKey('foto-codigo'))).controller!.text, '3549540087654');
+      await tester.tap(find.byKey(const ValueKey('buscar-foto')));
+      await tester.pumpAndSettle();
+      final r = await resultado();
+      expect(r?.medio, MedioFoto.disco);
+      expect(r?.codigo, '3549540087654');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('«Buscar con fotos»: reconoce una película por el texto y se puede cambiar a libro', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final dir = Directory.systemTemp.createTempSync('tt_tipo_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final ruta = await tester.runAsync(() => trasera(dir, '8420266912343'));
+      elegirFotosPrueba = () async => [ruta!];
+      lectorTextoPrueba = (_) async => const TextoFoto([
+        LineaTexto('UNA PELÍCULA DE PRUEBA', alto: 60),
+        LineaTexto('DVD', alto: 30),
+        LineaTexto('No recomendada para menores de 12 años', alto: 12),
+        LineaTexto('Formato pantalla 16:9', alto: 12),
+      ], alto: 500);
+      final resultado = await abrir(tester, null);
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+      expect(find.text('Buscar con fotos'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('elegir-fotos')));
+      await esperarLectura(tester);
+      expect(find.text('Reconocer la película con fotos'), findsOneWidget);
+      expect(find.byKey(const ValueKey('medio-reconocido')), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byKey(const ValueKey('foto-album'))).controller!.text,
+        'UNA PELÍCULA DE PRUEBA',
+      );
+      await tester.tap(find.byKey(const ValueKey('medio-libro')));
+      await tester.pumpAndSettle();
+      expect(find.text('Reconocer el libro con fotos'), findsOneWidget);
+      // Elegido a mano: ya no se dice lo reconocido ni cambia solo.
+      expect(find.byKey(const ValueKey('medio-reconocido')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('buscar-foto')));
+      await tester.pumpAndSettle();
+      expect((await resultado())?.medio, MedioFoto.libro);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
 

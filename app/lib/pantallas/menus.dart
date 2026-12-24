@@ -29,6 +29,7 @@ import 'colecciones.dart';
 import 'rapida.dart';
 import 'disco_musicbrainz.dart';
 import 'comparar_carpeta_mb.dart' show carpetaConAudio, carpetaConVideo, carpetaConLibros, buscarDiscoDeCarpeta;
+import 'buscar_con_fotos.dart' show buscarConFotos;
 import 'libro.dart' show buscarLibro, esExtensionLibro;
 import 'pelicula_tmdb.dart';
 import 'reparar_nombres.dart';
@@ -140,6 +141,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
     case NodoRaiz() when e.sesion.rapida:
       items.addAll([
         _opcion(iconoRapida, tr('Consultar más…'), si(true, () => consultaRapida(context, e))),
+        _opcion(Icons.photo_camera_outlined, tr('Buscar con fotos…'), si(true, () => buscarConFotos(context, e))),
         _opcion(
           Icons.travel_explore,
           tr('Buscar un disco en MusicBrainz…'),

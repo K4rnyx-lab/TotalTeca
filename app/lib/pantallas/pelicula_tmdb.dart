@@ -22,7 +22,8 @@ import '../util/tmdb.dart';
 import '../util/foto_disco.dart' show parecidoConCaratulas;
 import '../util/tactil.dart';
 import '../util/libros.dart' show buscarPorDepositoLegal;
-import 'foto_disco.dart' show reconocerConFotos, MedioFoto;
+import 'foto_disco.dart' show reconocerConFotos, MedioFoto, ResultadoFotoDisco;
+import 'buscar_con_fotos.dart' show abrirConFoto;
 import 'acciones.dart' show mostrarError;
 import 'caratula.dart' show descargarImagen, imagenPngTemporal;
 import 'emoji.dart';
@@ -43,6 +44,7 @@ Future<void> buscarPeliculaTmdb(
   Unidad? unidad,
   String? raiz,
   String etiqueta = '',
+  ResultadoFotoDisco? foto,
 }) async {
   if (claveTmdb(e).isEmpty) {
     final ok = await pedirClaveTmdb(context, e, motivo: tr('Este TotalTeca no lleva clave de TMDb.'));
@@ -53,7 +55,7 @@ Future<void> buscarPeliculaTmdb(
   final usar = consultaDeNombre(nombre, esArchivo: entrada != null && !entrada.esCarpeta);
   await mostrarDialogo<void>(
     context: context,
-    builder: (_) => DialogoPeliculaTmdb(estado: e, titulo: usar.titulo, anio: usar.anio),
+    builder: (_) => DialogoPeliculaTmdb(estado: e, titulo: usar.titulo, anio: usar.anio, foto: foto),
   );
 }
 
@@ -160,9 +162,12 @@ TablaInforme tablaPelicula(FichaTmdb f, {({String ruta, int ancho, int alto})? p
 }
 
 class DialogoPeliculaTmdb extends StatefulWidget {
-  const DialogoPeliculaTmdb({super.key, required this.estado, this.titulo = '', this.anio = ''});
+  const DialogoPeliculaTmdb({super.key, required this.estado, this.titulo = '', this.anio = '', this.foto});
   final EstadoApp estado;
   final String titulo, anio;
+
+  /// Lo leído en las fotos («Buscar con fotos…»): se busca con ello al abrir.
+  final ResultadoFotoDisco? foto;
 
   @override
   State<DialogoPeliculaTmdb> createState() => _DialogoPeliculaTmdbState();
@@ -188,7 +193,12 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
   @override
   void initState() {
     super.initState();
-    if (widget.titulo.trim().isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _buscar());
+    final f = widget.foto;
+    if (f != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _conFoto(f));
+    } else if (widget.titulo.trim().isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _buscar());
+    }
   }
 
   @override
@@ -245,6 +255,11 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
   Future<void> _desdeFoto() async {
     final f = await reconocerConFotos(context, medio: MedioFoto.pelicula);
     if (f == null || !mounted) return;
+    if (f.medio != MedioFoto.pelicula) return abrirConFoto(context, e, f);
+    await _conFoto(f);
+  }
+
+  Future<void> _conFoto(ResultadoFotoDisco f) async {
     setState(() {
       _titulo.text = f.album;
       _anio.clear();

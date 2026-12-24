@@ -85,4 +85,61 @@ void main() {
     expect(pBuena, greaterThan(pOtra + 0.1));
     expect(pBuena, greaterThan(0.8));
   });
+
+  group('qué es lo de la foto (adivinarMedio)', () {
+    TextoFoto t(List<String> l) => TextoFoto([for (final x in l) _l(x, 20)], alto: 1000);
+    test('ISBN en las barras o escrito: libro; ISSN (977): revista, también libro', () {
+      expect(adivinarMedio(['9788420412146'], []).medio, MedioFoto.libro);
+      expect(adivinarMedio(['9770212345008'], []).medio, MedioFoto.libro);
+      expect(
+        adivinarMedio(
+          [''],
+          [
+            t(['ISBN 978-84-204-1214-6']),
+          ],
+        ).medio,
+        MedioFoto.libro,
+      );
+    });
+    test('película: DVD, edad recomendada, 16:9…', () {
+      final r = adivinarMedio(
+        ['8420266912345'],
+        [
+          t(['DVD', 'No recomendada para menores de 12 años', 'Formato pantalla 16:9', 'Dolby Digital 5.1']),
+        ],
+      );
+      expect(r.medio, MedioFoto.pelicula);
+      expect(r.producto, isFalse);
+    });
+    test('disco: Compact Disc, ℗ y canciones con su duración', () {
+      final r = adivinarMedio(
+        ['5099750442227'],
+        [
+          t(['1. Primera canción 3:21', '2. Segunda canción 4:05', '3. Tercera 2:58', '℗ 1993', 'COMPACT DISC']),
+        ],
+      );
+      expect(r.medio, MedioFoto.disco);
+    });
+    test('código de producto sin más pistas (la partitura de la P605): se prueba como disco', () {
+      final r = adivinarMedio(
+        ['3549540087654'],
+        [
+          t(['Ref. 8765']),
+        ],
+      );
+      expect(r.medio, MedioFoto.disco);
+      expect(r.producto, isTrue);
+    });
+    test('ni código ni pistas: no se sabe', () {
+      expect(
+        adivinarMedio(
+          [''],
+          [
+            t(['Hola']),
+          ],
+        ).medio,
+        isNull,
+      );
+    });
+  });
 }

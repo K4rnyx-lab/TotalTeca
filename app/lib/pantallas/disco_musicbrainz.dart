@@ -26,6 +26,7 @@ import 'comparar_carpeta_mb.dart';
 import 'destino.dart' show grupoConNombre;
 import 'emoji.dart';
 import 'exportar_disco.dart';
+import 'buscar_con_fotos.dart' show abrirConFoto;
 import 'foto_disco.dart';
 import 'texto_separado.dart';
 import '../idioma/idioma.dart';
@@ -36,7 +37,14 @@ String get grupoMusicaMB => tr('Música');
 /// Busca un disco en MusicBrainz y lo añade a [catalogo] (por defecto, el activo) en el grupo [grupo]
 /// (si no se da, «Música», que se crea si no existe). Devuelve el id de la unidad creada (la primera,
 /// si se añaden varios discos de la misma edición) o null si se cancela o falla.
-Future<int?> anadirDiscoMusicBrainz(BuildContext context, EstadoApp estado, {Catalogo? catalogo, int? grupo}) async {
+/// Con [foto] (de «Buscar con fotos…»), busca con lo leído en las fotos.
+Future<int?> anadirDiscoMusicBrainz(
+  BuildContext context,
+  EstadoApp estado, {
+  Catalogo? catalogo,
+  int? grupo,
+  ResultadoFotoDisco? foto,
+}) async {
   final c = catalogo ?? estado.catalogo;
   if (c == null) {
     ScaffoldMessenger.of(
@@ -46,7 +54,7 @@ Future<int?> anadirDiscoMusicBrainz(BuildContext context, EstadoApp estado, {Cat
   }
   final e = await mostrarDialogo<EleccionDiscoMB>(
     context: context,
-    builder: (_) => DialogoDiscoMusicBrainz(catalogo: c, grupo: grupo, estado: estado),
+    builder: (_) => DialogoDiscoMusicBrainz(catalogo: c, grupo: grupo, estado: estado, foto: foto),
   );
   if (e == null || !context.mounted) return null;
   final ses = estado.sesiones.where((s) => identical(s.catalogo, c)).firstOrNull;
@@ -170,7 +178,10 @@ class CarpetaMB {
 }
 
 class DialogoDiscoMusicBrainz extends StatefulWidget {
-  const DialogoDiscoMusicBrainz({super.key, required this.catalogo, this.grupo, this.estado, this.carpeta});
+  const DialogoDiscoMusicBrainz({super.key, required this.catalogo, this.grupo, this.estado, this.carpeta, this.foto});
+
+  /// Lo leído en las fotos («Buscar con fotos…»): se busca con ello al abrir.
+  final ResultadoFotoDisco? foto;
   final Catalogo catalogo;
   final int? grupo;
 
@@ -237,6 +248,8 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
       // Con algo que buscar, se busca al abrir (se puede cambiar y volver a buscar).
       if (_consulta.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _buscar());
     }
+    final f = widget.foto;
+    if (f != null) WidgetsBinding.instance.addPostFrameCallback((_) => _conFoto(f));
   }
 
   /// El año buscado: el escrito junto al artista o el álbum («(1975) - Queen») o, si no, el de la carpeta.
@@ -371,8 +384,15 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
 
   /// «Desde una foto…»: lee el código de barras y el texto de las fotos del disco y busca con eso.
   Future<void> _desdeFoto() async {
-    final f = await reconocerDiscoConFotos(context);
+    // Sin EstadoApp (no hay a dónde pasar), sin los botones para elegir otro tipo.
+    final est = widget.estado;
+    final f = await reconocerConFotos(context, cambiar: est != null);
     if (f == null || !mounted) return;
+    if (f.medio != MedioFoto.disco && est != null) return abrirConFoto(context, est, f);
+    await _conFoto(f);
+  }
+
+  Future<void> _conFoto(ResultadoFotoDisco f) async {
     _pistasFoto = f.pistas;
     _portadas = f.portadas;
     final consultas = <String>[

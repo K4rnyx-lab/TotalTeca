@@ -25,6 +25,7 @@ You can have your catalogs open at the same time: click a row of any of them to 
    - **View catalogs…**
    - **Read drives or folders…**
    - **Read discs in the drive…**
+   - **Search with photos…** (see [Searching with photos](#rapida))
    - **Find a disc in MusicBrainz…**
    - **Find a movie in TMDb…**
    - **Find a book or a magazine…** (see [Book and magazine details](#anadir))
@@ -66,6 +67,23 @@ Then go to **Reports** and make the report you want, as with any catalog. See [R
    3. If you only wanted to see them, click **Don’t add it**. To read it with those details, click **Add to the quick session**. If you picked the wrong release, click **Another release**.
    4. To save or copy those details (with the cover) without adding anything, click **Export**. See [Exporting or copying a disc’s details](#anadir).
 5. The added disc is called **“Artist - Album - Year”**, with the first letter of each word in capitals (for example, “Mecano - Descanso Dominical - 1988”).
+
+## Searching with photos
+
+Use it to search for a **record, a movie, a book or a magazine** with photos, without saying first what it is. Searching needs an Internet connection (reading the photos does not).
+
+1. Click **Quick view** and choose **Search with photos…** (or, right-clicking **Quick session**, **Search with photos…**).
+2. Click **Take a photo** (on a phone or tablet) or **Choose images…** (on a phone, **Choose from the gallery…**). Take or choose the **back** (with the barcode) and, if you like, the **cover**.
+3. TotalTeca reads the barcode and the text and **recognizes what it is**:
+   - a code starting with **978** or **979** (ISBN) or **977** (ISSN), or a written ISBN: **book or magazine**;
+   - movie words («DVD», «Blu-ray», age ratings, «16:9»…): **movie**;
+   - record words («Compact Disc», «℗», «CD», «LP») or a track list with durations: **record**;
+   - any other barcode with no more clues (a product code): it is tried as a **record**, because CDs and DVDs carry codes like that.
+   The recognized type is selected at the top (**Disk**, **Movie** or **Book or magazine**) and below the details it says «TotalTeca thinks it is: …».
+4. If it got it wrong, **tap the right type at the top**: the details are filled in again for that type from what was already read, without taking the photo again.
+5. Check the details and click **Search**. The matching search opens (MusicBrainz, TMDb or books) and searches with those details.
+
+The single-type windows («From a photo…» in MusicBrainz, TMDb or books) also have the buttons at the top. If the photos look like something else, it says so («The photos look like: Movie.») with a button to search for it that way. In the book window, if the barcode is not an ISBN (for example sheet music or a notebook with a product code), it warns you and offers **Search for it as a record** or **Search for it as a movie**.
 
 ## Finding a disc in MusicBrainz
 

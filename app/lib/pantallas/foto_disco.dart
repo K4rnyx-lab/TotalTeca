@@ -3,7 +3,8 @@
 // el artista y el título (se pueden cambiar o elegir de las líneas leídas) y vuelve a «Buscar disco en MusicBrainz»
 // para buscarlo. Las fotos marcadas como portada sirven luego para poner primero la edición cuya carátula se parece.
 // La misma ventana sirve para libros (ISBN o ISSN, título y autor) y películas (título), pedido por el usuario el
-// 24/12/2026.
+// 24/12/2026. Desde «Buscar con fotos…» (sin medio) reconoce sola qué es y se puede cambiar con los botones de arriba
+// (decidido por el usuario el 24/12/2026, tras la foto de una partitura en la ventana de libros).
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +20,8 @@ import 'acciones.dart' show confirmar;
 import 'dialogo_movible.dart';
 import 'emoji.dart';
 
+export '../util/foto_disco.dart' show MedioFoto;
+
 /// Lo que se ha sacado de las fotos para buscar el disco.
 class ResultadoFotoDisco {
   const ResultadoFotoDisco({
@@ -29,7 +32,11 @@ class ResultadoFotoDisco {
     this.album = '',
     this.pistas = 0,
     this.portadas = const [],
+    this.medio = MedioFoto.disco,
   });
+
+  /// Qué es: dice qué ventana lo busca (MusicBrainz, TMDb o libros).
+  final MedioFoto medio;
   final String codigo, catalogo, depositoLegal, artista, album;
 
   /// Canciones leídas en la parte trasera (para poner primero las ediciones con ese número de pistas).
@@ -38,9 +45,6 @@ class ResultadoFotoDisco {
   /// Fotos de la portada (rutas), para compararlas con las carátulas.
   final List<String> portadas;
 }
-
-/// Qué se quiere reconocer con las fotos.
-enum MedioFoto { disco, libro, pelicula }
 
 enum _Estado { leyendo, lista }
 
@@ -59,15 +63,26 @@ Future<ResultadoFotoDisco?> reconocerDiscoConFotos(BuildContext context) => reco
 
 /// Lo mismo para un libro o una película: en [ResultadoFotoDisco], [codigo] es el ISBN o ISSN, [album] el título y
 /// [artista] el autor.
-Future<ResultadoFotoDisco?> reconocerConFotos(BuildContext context, {MedioFoto medio = MedioFoto.disco}) =>
-    mostrarDialogo<ResultadoFotoDisco>(
-      context: context,
-      builder: (_) => DialogoFotoDisco(medio: medio),
-    );
+///
+/// Con [medio] null («Buscar con fotos…») TotalTeca deduce qué es por las fotos. Con [cambiar], los botones de
+/// arriba dejan elegir otro tipo: el resultado lo dice en [ResultadoFotoDisco.medio].
+Future<ResultadoFotoDisco?> reconocerConFotos(
+  BuildContext context, {
+  MedioFoto? medio = MedioFoto.disco,
+  bool cambiar = true,
+}) => mostrarDialogo<ResultadoFotoDisco>(
+  context: context,
+  builder: (_) => DialogoFotoDisco(medio: medio, cambiar: cambiar),
+);
 
 class DialogoFotoDisco extends StatefulWidget {
-  const DialogoFotoDisco({super.key, this.medio = MedioFoto.disco});
-  final MedioFoto medio;
+  const DialogoFotoDisco({super.key, this.medio = MedioFoto.disco, this.cambiar = true});
+
+  /// null = lo deduce TotalTeca por las fotos.
+  final MedioFoto? medio;
+
+  /// Si se ofrecen los botones para elegir el tipo (disco, película, libro).
+  final bool cambiar;
 
   @override
   State<DialogoFotoDisco> createState() => _DialogoFotoDiscoState();
@@ -76,6 +91,11 @@ class DialogoFotoDisco extends StatefulWidget {
 class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
   /// En un libro: el código de barras leído no es un ISBN ni un ISSN (es de un producto: partituras, cuadernos…).
   String _codigoNoLibro = '';
+
+  /// Lo que se busca ahora; [_aMano]: lo eligió el usuario (ya no cambia solo); [_adivinado]: lo que dicen las fotos.
+  late MedioFoto _medio = widget.medio ?? MedioFoto.disco;
+  bool _aMano = false;
+  MedioAdivinado _adivinado = (medio: null, producto: false);
   final List<_Foto> _fotos = [];
   final _codigo = TextEditingController(),
       _catalogo = TextEditingController(),
@@ -106,7 +126,20 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
     super.dispose();
   }
 
-  MedioFoto get _medio => widget.medio;
+  /// Cambia lo que se busca: los campos que no se han escrito a mano se vuelven a rellenar para ese tipo.
+  void _ponerMedio(MedioFoto m) {
+    if (m == _medio) return;
+    _medio = m;
+    for (final c in [_codigo, _catalogo, _deposito, _artista, _album]) {
+      if (!_tocados.contains(c)) c.clear();
+    }
+  }
+
+  void _elegirMedio(MedioFoto m) => setState(() {
+    _aMano = true;
+    _ponerMedio(m);
+    _rellenar();
+  });
 
   /// Los campos que tiene cada medio.
   List<TextEditingController> get _usados => switch (_medio) {
@@ -205,6 +238,12 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
       for (final f in listas.where((f) => f.portada)) ?f.texto,
       for (final f in listas.where((f) => !f.portada)) ?f.texto,
     ];
+    _adivinado = listas.isEmpty
+        ? (medio: null, producto: false)
+        : adivinarMedio([for (final f in listas) f.codigo], textos);
+    // «Buscar con fotos…»: pasa solo al tipo que dicen las fotos, mientras no se haya elegido otro a mano.
+    final adivinado = _adivinado.medio;
+    if (widget.medio == null && !_aMano && adivinado != null) _ponerMedio(adivinado);
     final d = analizarTexto(textos);
     void poner(TextEditingController c, String v) {
       if (!_tocados.contains(c) && v.isNotEmpty) c.text = v;
@@ -263,6 +302,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         artista: _artista.text.trim(),
         album: _album.text.trim(),
         pistas: _pistas,
+        medio: _medio,
         portadas: [
           for (final f in _fotos)
             if (f.portada) f.ruta,
@@ -304,6 +344,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
               Expanded(
                 child: Text(
                   switch (_medio) {
+                    _ when widget.medio == null && _fotos.isEmpty && !_aMano => tr('Buscar con fotos'),
                     MedioFoto.disco => tr('Reconocer el disco con fotos'),
                     MedioFoto.libro => tr('Reconocer el libro con fotos'),
                     MedioFoto.pelicula => tr('Reconocer la película con fotos'),
@@ -363,7 +404,13 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
     final lineas = _lineas;
     return ListView(
       children: [
+        if (widget.cambiar) ...[_selectorMedio(context), const SizedBox(height: 8)],
         Text(switch (_medio) {
+          _ when widget.medio == null && _fotos.isEmpty && !_aMano => tr(
+            'Haz o elige fotos de un disco, una película, un libro o una revista: la parte de atrás (con el código de '
+            'barras) y la portada. TotalTeca reconoce qué es, propone los datos y lo busca donde corresponde '
+            '(MusicBrainz, TMDb o las bases de libros). Si se equivoca, toca arriba el tipo correcto.',
+          ),
           MedioFoto.disco => tr(
             'Haz o elige fotos del disco: la parte de atrás (con el código de barras y las canciones) y la portada. '
             'TotalTeca lee el código de barras y el texto, propone los datos y los busca en MusicBrainz. Puedes '
@@ -421,6 +468,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
                 style: t.bodySmall?.copyWith(color: cs.error),
               ),
             ),
+          ..._otroTipo(context),
           if (_pistas > 0)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -451,6 +499,103 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         ],
       ],
     );
+  }
+
+  static String _nombreMedio(MedioFoto m) => switch (m) {
+    MedioFoto.disco => tr('Disco'),
+    MedioFoto.pelicula => tr('Película'),
+    MedioFoto.libro => tr('Libro o revista'),
+  };
+
+  static IconData _iconoMedio(MedioFoto m) => switch (m) {
+    MedioFoto.disco => Icons.album_outlined,
+    MedioFoto.pelicula => Icons.local_movies_outlined,
+    MedioFoto.libro => Icons.menu_book_outlined,
+  };
+
+  /// Los botones de arriba: qué se busca (marcado el que ha reconocido TotalTeca o el de esta ventana).
+  Widget _selectorMedio(BuildContext context) {
+    final estrecho = MediaQuery.sizeOf(context).width < 420;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: SegmentedButton<MedioFoto>(
+        showSelectedIcon: false,
+        segments: [
+          for (final m in [MedioFoto.disco, MedioFoto.pelicula, MedioFoto.libro])
+            ButtonSegment(
+              value: m,
+              icon: Icono(_iconoMedio(m)),
+              label: Text(
+                estrecho && m == MedioFoto.libro ? tr('Libro') : _nombreMedio(m),
+                key: ValueKey('medio-${m.name}'),
+              ),
+            ),
+        ],
+        selected: {_medio},
+        onSelectionChanged: (v) => _elegirMedio(v.first),
+      ),
+    );
+  }
+
+  /// Lo que dicen las fotos cuando no es lo que se busca: en «Buscar con fotos…», qué ha reconocido; en la ventana
+  /// de un tipo, «Parece…» con un botón para buscarlo como lo otro (y con un código de producto en la de libros,
+  /// botones para probarlo como disco o película).
+  List<Widget> _otroTipo(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final a = _adivinado;
+    final listo = _fotos.isNotEmpty && !_leyendo;
+    if (!listo) return const [];
+    Widget boton(MedioFoto m) => TextButton.icon(
+      key: ValueKey('buscar-como-${m.name}'),
+      onPressed: () => _elegirMedio(m),
+      icon: Icono(_iconoMedio(m), size: 18),
+      label: Text(switch (m) {
+        MedioFoto.disco => tr('Buscarlo como disco'),
+        MedioFoto.pelicula => tr('Buscarlo como película'),
+        MedioFoto.libro => tr('Buscarlo como libro o revista'),
+      }),
+    );
+    if (widget.medio == null && !_aMano) {
+      final texto = a.producto
+          ? tr(
+              'El código de barras no es de un libro ni de una revista y el texto no dice qué es: se busca como disco. '
+              'Si es otra cosa, toca arriba su tipo.',
+            )
+          : a.medio == null
+          ? tr('No se ha podido saber qué es: elige arriba el tipo o escribe los datos.')
+          : tr('TotalTeca cree que es: {x}. Si no lo es, toca arriba el tipo correcto.', {'x': _nombreMedio(a.medio!)});
+      return [
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(texto, key: const ValueKey('medio-reconocido'), style: t.bodySmall),
+        ),
+      ];
+    }
+    if (!widget.cambiar) return const [];
+    if (_medio == MedioFoto.libro && _codigoNoLibro.isNotEmpty) {
+      return [
+        Wrap(spacing: 4, children: [boton(MedioFoto.disco), boton(MedioFoto.pelicula)]),
+      ];
+    }
+    final otro = a.medio;
+    if (otro == null || otro == _medio || a.producto) return const [];
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 4,
+          children: [
+            Text(
+              tr('Las fotos parecen de: {x}.', {'x': _nombreMedio(otro)}),
+              key: const ValueKey('parece-otro'),
+              style: t.bodySmall,
+            ),
+            boton(otro),
+          ],
+        ),
+      ),
+    ];
   }
 
   Widget _filaFoto(BuildContext context, _Foto f) {

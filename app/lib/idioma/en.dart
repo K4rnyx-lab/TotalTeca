@@ -2391,4 +2391,23 @@ const textosIngles = <String, String>{
       'The barcode {x} is not a book code: ISBNs start with 978 or 979 and magazines with 977. It is a product code '
       '(sheet music, notebooks, stationery…), which book databases do not list. Search by title and author, or take a '
       'photo of the copyright page in case it shows the ISBN.',
+  'Buscar con fotos…': 'Search with photos…',
+  'Haz o elige fotos de un disco, una película, un libro o una revista: TotalTeca reconoce qué es y lo busca.':
+      'Take or choose photos of a record, a movie, a book or a magazine: TotalTeca recognizes what it is and searches for it.',
+  'Buscar con fotos': 'Search with photos',
+  'Haz o elige fotos de un disco, una película, un libro o una revista: la parte de atrás (con el código de barras) y la portada. TotalTeca reconoce qué es, propone los datos y lo busca donde corresponde (MusicBrainz, TMDb o las bases de libros). Si se equivoca, toca arriba el tipo correcto.':
+      'Take or choose photos of a record, a movie, a book or a magazine: the back (with the barcode) and the cover. TotalTeca recognizes what it is, suggests the details and searches in the right place (MusicBrainz, TMDb or the book databases). If it gets it wrong, tap the right type at the top.',
+  'Película': 'Movie',
+  'Libro o revista': 'Book or magazine',
+  'Libro': 'Book',
+  'Buscarlo como disco': 'Search for it as a record',
+  'Buscarlo como película': 'Search for it as a movie',
+  'Buscarlo como libro o revista': 'Search for it as a book or magazine',
+  'El código de barras no es de un libro ni de una revista y el texto no dice qué es: se busca como disco. Si es otra cosa, toca arriba su tipo.':
+      'The barcode is not from a book or a magazine and the text does not say what it is: it is searched for as a record. If it is something else, tap its type at the top.',
+  'No se ha podido saber qué es: elige arriba el tipo o escribe los datos.':
+      'TotalTeca could not tell what it is: choose the type at the top or type the details.',
+  'TotalTeca cree que es: {x}. Si no lo es, toca arriba el tipo correcto.':
+      'TotalTeca thinks it is: {x}. If it is not, tap the right type at the top.',
+  'Las fotos parecen de: {x}.': 'The photos look like: {x}.',
 };
