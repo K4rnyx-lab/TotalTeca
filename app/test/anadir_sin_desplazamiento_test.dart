@@ -86,6 +86,25 @@ void main() {
     expect(parrafo.didExceedMaxLines, isFalse);
     expect(FocusManager.instance.primaryFocus?.context?.widget is EditableText, isFalse, reason: 'sale el teclado');
     expect(tester.takeException(), isNull);
+    // A55 (APK 16): en el menú de «Archivos de audio y vídeo» las opciones en dos líneas se pisaban.
+    final campo = find.text('Duración, calidad y etiquetas (título, artista, álbum…)');
+    await tester.ensureVisible(campo);
+    await tester.pumpAndSettle();
+    // Con letra grande, como la del A55.
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    await tester.tap(campo);
+    await tester.pumpAndSettle();
+    Rect caja(String t) => tester.getRect(find.text(t).last);
+    final r0 = caja('No leer nada (lo más rápido)');
+    final r1 = caja('Solo duración y calidad (códecs, resolución, bitrate…)');
+    final r2 = caja('Duración, calidad y etiquetas (título, artista, álbum…)');
+    expect(r1.height, greaterThan(r0.height * 1.5), reason: 'la opción 2 debe ir en dos líneas');
+    expect(r1.top - r0.bottom, greaterThanOrEqualTo(12), reason: 'opciones pegadas');
+    expect(r2.top - r1.bottom, greaterThanOrEqualTo(12), reason: 'opciones pegadas');
+    await tester.tap(find.text('No leer nada (lo más rápido)').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
     e.cerrarTodos();

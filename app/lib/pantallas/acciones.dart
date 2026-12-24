@@ -1630,10 +1630,17 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                 helperText: tr('Solo se lee el principio de cada archivo; las carátulas, nunca.'),
                 helperMaxLines: 3,
               ),
+              // En el menú, cada opción con margen arriba y abajo: en el móvil van en dos líneas y quedaban pegadas
+              // a la siguiente (A55, APK 16). En el campo, en una línea.
+              selectedItemBuilder: (_) => [
+                for (final t in nivelesMultimedia) Text(t, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ],
               items: [
-                DropdownMenuItem(value: 0, child: Text(tr('No leer nada (lo más rápido)'))),
-                DropdownMenuItem(value: 1, child: Text(tr('Solo duración y calidad (códecs, resolución, bitrate…)'))),
-                DropdownMenuItem(value: 2, child: Text(tr('Duración, calidad y etiquetas (título, artista, álbum…)'))),
+                for (final (i, t) in nivelesMultimedia.indexed)
+                  DropdownMenuItem(
+                    value: i,
+                    child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(t)),
+                  ),
               ],
               onChanged: (v) => setState(() {
                 widget.estado.ajustes
@@ -1800,3 +1807,10 @@ Future<void> expulsarUnidad(BuildContext context, EstadoApp estado, String raiz)
       ),
     );
 }
+
+/// Opciones de «Archivos de audio y vídeo» al añadir (0 nada, 1 duración y calidad, 2 también etiquetas).
+List<String> get nivelesMultimedia => [
+  tr('No leer nada (lo más rápido)'),
+  tr('Solo duración y calidad (códecs, resolución, bitrate…)'),
+  tr('Duración, calidad y etiquetas (título, artista, álbum…)'),
+];

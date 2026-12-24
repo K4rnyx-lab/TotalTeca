@@ -312,6 +312,14 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
       if (f.artista.isNotEmpty || f.album.isNotEmpty) consultaArtistaAlbum(f.artista, f.album),
       // Si artista y título salieron al revés (en la portada no se sabe cuál es cuál), también así.
       if (f.artista.isNotEmpty && f.album.isNotEmpty) consultaArtistaAlbum(f.album, f.artista),
+      // Si con los dos no sale nada (uno mal leído), cada uno por su lado, como título o como artista: siempre hay una
+      // lista donde elegir (pedido por el usuario el 24/12/2026).
+      if (f.artista.isNotEmpty && f.album.isNotEmpty) ...[
+        consultaArtistaAlbum('', f.album),
+        consultaArtistaAlbum('', f.artista),
+        consultaArtistaAlbum(f.artista, ''),
+        consultaArtistaAlbum(f.album, ''),
+      ],
     ];
     if (consultas.isEmpty) return;
     setState(() {

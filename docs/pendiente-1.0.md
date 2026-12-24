@@ -182,6 +182,8 @@ seguridad, ni temporales, ni historial de Buscar. «Buscar disco en MusicBrainz�
   del disco o de la caja; buscar en todas las bases importantes (ScreenScraper, IGDB, TheGamesDB, GameTDB, Redump/No-Intro)
   aunque necesiten registro o clave, que guarda el programa como la de TMDb; parar en cuanto una lo encuentra con
   seguridad y seguir con las demás solo si se pide.
+- Búsqueda con fotos en todos los medios (pedido por el usuario el 24/12/2026): también películas (TMDb) y juegos, y
+  también en la Consulta rápida; aunque falte o no se reconozca título, autor o año, ofrecer resultados para elegir.
 
 ## Ya arreglado durante las pruebas de la n142 (entra en la próxima portable)
 
