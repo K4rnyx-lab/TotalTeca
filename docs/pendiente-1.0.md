@@ -178,6 +178,11 @@ seguridad, ni temporales, ni historial de Buscar. «Buscar disco en MusicBrainz�
   themoviedb.org y pida la clave gratuita (guía paso a paso); la clave va como secreto de GitHub, nunca en el repositorio
   (público). Mención obligatoria de TMDb con su logotipo en «Acerca de» y la ayuda. Solo se puede probar en su PC.
 
+- Datos de juegos (pedido por el usuario el 24/12/2026, tras las pruebas de la APK 16): también con foto del cartucho,
+  del disco o de la caja; buscar en todas las bases importantes (ScreenScraper, IGDB, TheGamesDB, GameTDB, Redump/No-Intro)
+  aunque necesiten registro o clave, que guarda el programa como la de TMDb; parar en cuanto una lo encuentra con
+  seguridad y seguir con las demás solo si se pide.
+
 ## Ya arreglado durante las pruebas de la n142 (entra en la próxima portable)
 
 - Actualizar daba «Modificados» falsos (la fecha de los archivos variaba un segundo).
