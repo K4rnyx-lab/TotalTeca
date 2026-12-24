@@ -232,6 +232,32 @@ static void test_duplicates() {
     r = find_duplicates(cat, m);
     CHECK_EQ(r.groups.size(), size_t(1));
     CHECK_EQ(r.groups_found, size_t(3));
+
+    // Con muchos grupos se recortan por el camino: con límite salen los mismos (y en el mismo orden, con empates)
+    // que los primeros sin límite, con sus nombres.
+    TempCatalog mc("tt_test_analisis_dup_muchos.ttc");
+    int64_t x = mc.unit("X");
+    int64_t y = mc.unit("Y");
+    for (int i = 0; i < 3000; ++i) {
+        const std::string n = "Archivo " + std::to_string(i) + ".dat";
+        const int64_t tam = 1000 + (i % 700) * 10;  // muchos empates de tamaño (y de espacio liberable)
+        mc.file(x, 0, n, tam);
+        mc.file(y, 0, i % 3 ? n : "ARCHIVO " + std::to_string(i) + ".DAT", tam);
+    }
+    mc.done();
+    auto todos = find_duplicates(*mc.cat);
+    DuplicateOptions pocos;
+    pocos.max_groups = 10;
+    auto diez = find_duplicates(*mc.cat, pocos);
+    CHECK_EQ(todos.groups.size(), size_t(3000));
+    CHECK_EQ(diez.groups_found, size_t(3000));
+    CHECK_EQ(diez.groups.size(), size_t(10));
+    for (size_t i = 0; i < diez.groups.size() && i < todos.groups.size(); ++i) {
+        CHECK_EQ(diez.groups[i].name, todos.groups[i].name);
+        CHECK_EQ(diez.groups[i].wasted, todos.groups[i].wasted);
+        CHECK(!diez.groups[i].name.empty());
+        CHECK(diez.groups[i].items.size() == 2 && diez.groups[i].items[0].path.rfind("X:\\Archivo ", 0) == 0);
+    }
 }
 
 static void test_compare() {

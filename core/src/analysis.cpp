@@ -350,14 +350,33 @@ std::vector<FolderGroupRaw> folder_duplicates(sqlite3* db, FolderTree& tree, con
 
 // ---- Duplicados de archivos -----------------------------------------------
 
+// Un archivo candidato. Del nombre solo se guarda su huella plegada (sin mayúsculas ni tildes): con millones de
+// archivos, guardar cada nombre costaba más que leerlos (en tabletas antiguas, y con poca memoria). Los nombres de
+// verdad se leen al final, solo de los grupos que se devuelven.
 struct FileRow {
     int64_t id, parent, unit_id, size, mtime;
-    std::string name;
+    uint64_t hash;
 };
 
-uint64_t fnv1a(const std::string& s) {
+// Huella del nombre plegado (igual para «Canción.MP3» y «cancion.mp3»).
+uint64_t folded_hash(const unsigned char* p, int n) {
     uint64_t h = 1469598103934665603ULL;
-    for (unsigned char c : s) {
+    bool ascii = true;
+    for (int i = 0; i < n; ++i)
+        if (p[i] >= 0x80) {
+            ascii = false;
+            break;
+        }
+    if (ascii) {
+        for (int i = 0; i < n; ++i) {
+            unsigned char c = p[i];
+            if (c >= 'A' && c <= 'Z') c = static_cast<unsigned char>(c + 32);
+            h ^= c;
+            h *= 1099511628211ULL;
+        }
+        return h;
+    }
+    for (unsigned char c : fold_name(std::string(reinterpret_cast<const char*>(p), static_cast<size_t>(n)))) {
         h ^= c;
         h *= 1099511628211ULL;
     }
@@ -365,35 +384,34 @@ uint64_t fnv1a(const std::string& s) {
 }
 
 // Grupos de archivos con el mismo tamaño (y, si by_name, el mismo nombre
-// plegado). Para que sea rápido con millones de archivos no se ordena en SQL:
-//  1. una pasada guarda solo (tamaño, huella del nombre, id): 24 bytes por archivo;
-//  2. se ordena en memoria y se quedan los ids repetidos;
-//  3. otra pasada, en orden de id (el de la tabla), lee los datos de esos ids.
+// plegado). Para que sea rápido con millones de archivos (también en tabletas antiguas) no se ordena en SQL:
+//  1. una pasada guarda solo (tamaño, id), sin leer nombres: 16 bytes por archivo;
+//  2. se ordena en memoria y se quedan los ids con un tamaño repetido (dos archivos de distinto tamaño nunca son
+//     duplicados, y en un catálogo real la mayoría de los tamaños no se repiten);
+//  3. otra pasada, en orden de id (el de la tabla), lee los datos de esos ids; los nombres se comparan después.
 // Llama a on_run con cada grupo, de mayor a menor tamaño.
 template <typename RunFn>
 void same_size_groups(sqlite3* db, int64_t min_size, const std::string& filters, bool by_name, RunFn on_run) {
     struct Key {
         int64_t size;
-        uint64_t hash;
         int64_t id;
     };
     const std::string where = " FROM entries WHERE is_dir=0 AND size>=?1" + filters;
     std::vector<Key> keys;
     {
-        Stmt s(db, std::string("SELECT id,size") + (by_name ? ",name" : "") + where);
+        Stmt s(db, "SELECT id,size" + where);
         s.i64(1, std::max<int64_t>(1, min_size));
-        while (s.step()) keys.push_back({s.col_i64(1), by_name ? fnv1a(fold_name(s.col_text(2))) : 0, s.col_i64(0)});
+        while (s.step()) keys.push_back({s.col_i64(1), s.col_i64(0)});
     }
     std::sort(keys.begin(), keys.end(), [](const Key& a, const Key& b) {
         if (a.size != b.size) return a.size > b.size;
-        if (a.hash != b.hash) return a.hash < b.hash;
         return a.id < b.id;
     });
     std::vector<std::pair<int64_t, size_t>> wanted;  // (id, grupo)
     size_t ngroups = 0;
     for (size_t i = 0; i < keys.size();) {
         size_t j = i + 1;
-        while (j < keys.size() && keys[j].size == keys[i].size && keys[j].hash == keys[i].hash) ++j;
+        while (j < keys.size() && keys[j].size == keys[i].size) ++j;
         if (j - i >= 2) {
             for (size_t k = i; k < j; ++k) wanted.push_back({keys[k].id, ngroups});
             ++ngroups;
@@ -406,6 +424,12 @@ void same_size_groups(sqlite3* db, int64_t min_size, const std::string& filters,
 
     std::vector<std::vector<FileRow>> groups(ngroups);
     {
+        // Cada grupo con su sitio reservado: sin recolocar millones de filas mientras crecen.
+        std::vector<uint32_t> count(ngroups, 0);
+        for (auto& w : wanted) ++count[w.second];
+        for (size_t g = 0; g < ngroups; ++g) groups[g].reserve(count[g]);
+    }
+    {
         Stmt s(db, "SELECT id,parent_id,unit_id,size,mtime,name" + where + " AND id>=?2 ORDER BY id");
         s.i64(1, std::max<int64_t>(1, min_size));
         s.i64(2, wanted.front().first);
@@ -414,8 +438,11 @@ void same_size_groups(sqlite3* db, int64_t min_size, const std::string& filters,
             int64_t id = s.col_i64(0);
             while (w < wanted.size() && wanted[w].first < id) ++w;
             if (w == wanted.size() || wanted[w].first != id) continue;
+            const unsigned char* nombre = sqlite3_column_text(s.s, 5);
+            const int largo = sqlite3_column_bytes(s.s, 5);
             groups[wanted[w].second].push_back(FileRow{id, s.col_null(1) ? 0 : s.col_i64(1), s.col_i64(2),
-                                                       s.col_i64(3), s.col_i64(4), s.col_text(5)});
+                                                       s.col_i64(3), s.col_i64(4),
+                                                       by_name ? folded_hash(nombre, largo) : 0});
             ++w;
         }
     }
@@ -429,23 +456,17 @@ void same_size_groups(sqlite3* db, int64_t min_size, const std::string& filters,
         }
         // La huella podría coincidir con nombres distintos: se comprueba el nombre
         // real (lo normal es que todos coincidan con el primero).
-        const std::string first = fold_name(g[0].name);
         bool all_same = true;
-        for (size_t i = 1; i < g.size() && all_same; ++i) all_same = fold_name(g[i].name) == first;
+        for (size_t i = 1; i < g.size() && all_same; ++i) all_same = g[i].hash == g[0].hash;
         if (all_same) {
             on_run(g);
         } else {
-            std::vector<std::pair<std::string, size_t>> named;
-            for (size_t i = 0; i < g.size(); ++i) named.push_back({fold_name(g[i].name), i});
-            std::sort(named.begin(), named.end());
-            for (size_t i = 0; i < named.size();) {
+            std::stable_sort(g.begin(), g.end(), [](const FileRow& a, const FileRow& b) { return a.hash < b.hash; });
+            for (size_t i = 0; i < g.size();) {
                 size_t j = i + 1;
-                while (j < named.size() && named[j].first == named[i].first) ++j;
-                if (j - i >= 2) {
-                    std::vector<FileRow> run;
-                    for (size_t k = i; k < j; ++k) run.push_back(std::move(g[named[k].second]));
-                    on_run(run);
-                }
+                while (j < g.size() && g[j].hash == g[i].hash) ++j;
+                if (j - i >= 2) on_run(std::vector<FileRow>(g.begin() + static_cast<std::ptrdiff_t>(i),
+                                                            g.begin() + static_cast<std::ptrdiff_t>(j)));
                 i = j;
             }
         }
@@ -457,6 +478,19 @@ void same_size_groups(sqlite3* db, int64_t min_size, const std::string& filters,
 
 std::string fold_name(const std::string& utf8, bool strip_accents) {
     std::string out;
+    // Lo normal: solo ASCII (más rápido sin decodificar; en tabletas antiguas se nota con millones de nombres).
+    bool ascii = true;
+    for (unsigned char ch : utf8)
+        if (ch >= 0x80) {
+            ascii = false;
+            break;
+        }
+    if (ascii) {
+        out = utf8;
+        for (auto& ch : out)
+            if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch + 32);
+        return out;
+    }
     out.reserve(utf8.size());
     for (size_t i = 0; i < utf8.size();) {
         uint32_t c = next_cp(utf8, i);
@@ -529,7 +563,36 @@ DuplicateReport find_duplicates(Catalog& cat, const DuplicateOptions& opt) {
         for (int64_t v : visited) inside_cache[v] = result;
         return result;
     };
+    // Con límite de grupos solo se preparan los que pueden quedar entre los que más espacio liberan: cuando hay
+    // muchos de sobra se recortan y los que liberan menos que el último que queda ya no se preparan.
+    size_t found = groups.size();  // las carpetas ya están
+    int64_t threshold = -1;
+    std::vector<size_t> seq;  // orden de llegada de cada grupo (para desempatar igual que stable_sort)
+    for (size_t i = 0; i < groups.size(); ++i) seq.push_back(i);
+    size_t next_seq = groups.size();
+    auto trim = [&](size_t keep) {
+        std::vector<size_t> idx(groups.size());
+        for (size_t i = 0; i < idx.size(); ++i) idx[i] = i;
+        auto better = [&](size_t a, size_t b) {
+            return groups[a].wasted != groups[b].wasted ? groups[a].wasted > groups[b].wasted : seq[a] < seq[b];
+        };
+        std::nth_element(idx.begin(), idx.begin() + static_cast<std::ptrdiff_t>(keep - 1), idx.end(), better);
+        idx.resize(keep);
+        std::sort(idx.begin(), idx.end());
+        std::vector<DuplicateGroup> g2;
+        std::vector<size_t> s2;
+        g2.reserve(keep * 2 + 16);
+        for (size_t i : idx) {
+            g2.push_back(std::move(groups[i]));
+            s2.push_back(seq[i]);
+        }
+        groups.swap(g2);
+        seq.swap(s2);
+        threshold = groups.empty() ? -1 : groups[0].wasted;
+        for (auto& g : groups) threshold = std::min(threshold, g.wasted);
+    };
     auto make_group = [&](DuplicateKind kind, const std::vector<FileRow>& rows) {
+        const int64_t wasted = rows[0].size * static_cast<int64_t>(rows.size() - 1);
         if (hide) {
             bool all_inside = true;
             for (auto& r : rows)
@@ -539,12 +602,15 @@ DuplicateReport find_duplicates(Catalog& cat, const DuplicateOptions& opt) {
                 }
             if (all_inside) return;
         }
+        ++found;
+        const size_t my_seq = next_seq++;
+        // Ya hay de sobra con más espacio liberable (un empate tampoco entra: llegó después).
+        if (threshold >= 0 && wasted <= threshold) return;
         DuplicateGroup g;
         g.kind = kind;
-        g.name = rows[0].name;
         g.size = rows[0].size;
         g.files = 1;
-        g.wasted = g.size * static_cast<int64_t>(rows.size() - 1);
+        g.wasted = wasted;
         for (auto& r : rows) {
             DuplicateItem it;
             it.entry_id = r.id;
@@ -552,10 +618,11 @@ DuplicateReport find_duplicates(Catalog& cat, const DuplicateOptions& opt) {
             it.size = r.size;
             it.mtime = r.mtime;
             it.files = r.parent;  // provisional: la carpeta, para la ruta completa (abajo)
-            it.path = r.name;
             g.items.push_back(std::move(it));
         }
         groups.push_back(std::move(g));
+        seq.push_back(my_seq);
+        if (opt.max_groups && groups.size() >= opt.max_groups * 4 + 1024) trim(opt.max_groups);
     };
 
     if (opt.by_name_and_size) {
@@ -568,9 +635,19 @@ DuplicateReport find_duplicates(Catalog& cat, const DuplicateOptions& opt) {
             [&](const std::vector<FileRow>& rows) {
                 if (opt.by_name_and_size) {
                     // Ya se ha informado como «mismo nombre y tamaño» si todos se llaman igual.
-                    std::string first = fold_name(rows[0].name);
                     bool all_same = true;
-                    for (size_t i = 1; i < rows.size() && all_same; ++i) all_same = fold_name(rows[i].name) == first;
+                    {
+                        // En esta pasada no hay huellas de nombre: se miran los nombres (pocos grupos: ≥ 100 MB).
+                        Stmt nm(db, "SELECT name FROM entries WHERE id=?1");
+                        std::string first;
+                        for (size_t i = 0; i < rows.size() && all_same; ++i) {
+                            nm.reset();
+                            nm.i64(1, rows[i].id);
+                            std::string f = nm.step() ? fold_name(nm.col_text(0)) : std::string();
+                            if (i == 0) first = f;
+                            else all_same = f == first;
+                        }
+                    }
                     if (all_same) return;
                 }
                 make_group(DuplicateKind::SizeOnly, rows);
@@ -581,8 +658,24 @@ DuplicateReport find_duplicates(Catalog& cat, const DuplicateOptions& opt) {
         return a.wasted > b.wasted;
     });
     DuplicateReport rep;
-    rep.groups_found = groups.size();
+    rep.groups_found = found;
     if (opt.max_groups && groups.size() > opt.max_groups) groups.resize(opt.max_groups);
+    // Los nombres de los archivos de los grupos que se devuelven (en el orden de la tabla, de una vez).
+    {
+        std::vector<std::pair<int64_t, std::string*>> pedir;
+        for (auto& g : groups)
+            if (g.kind != DuplicateKind::Folder)
+                for (auto& it : g.items) pedir.push_back({it.entry_id, &it.path});
+        std::sort(pedir.begin(), pedir.end());
+        Stmt nm(db, "SELECT name FROM entries WHERE id=?1");
+        for (auto& [id, destino] : pedir) {
+            nm.reset();
+            nm.i64(1, id);
+            if (nm.step()) *destino = nm.col_text(0);
+        }
+        for (auto& g : groups)
+            if (g.kind != DuplicateKind::Folder && !g.items.empty()) g.name = g.items[0].path;
+    }
     for (auto& g : groups) {
         rep.total_wasted += g.wasted;
         rep.duplicate_items += static_cast<int64_t>(g.items.size()) - 1;

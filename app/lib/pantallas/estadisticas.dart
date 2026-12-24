@@ -134,8 +134,17 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
     return l.length == 1 ? l.first : '${l.take(l.length - 1).join(', ')} y ${l.last}';
   }
 
+  /// Tras «Desmarcar todos»: lo que se va marcando (aún sin guardar mientras no haya ninguno). La pantalla sigue
+  /// con los apartados de antes hasta que se marca el primero (pedido por el usuario el 24/12/2026).
+  int? _eligiendo;
+
   void _cambiarApartado(ApartadoEstadisticas a, bool si) {
-    final nuevo = si ? _apartados | a.bit : _apartados & ~a.bit;
+    final base = _eligiendo ?? _apartados;
+    final nuevo = si ? base | a.bit : base & ~a.bit;
+    if (_eligiendo != null) {
+      setState(() => _eligiendo = nuevo == 0 ? 0 : null);
+      if (nuevo == 0) return;
+    }
     if (nuevo == 0) return; // siempre queda alguno
     setState(() => e.ajustes.apartadosEstadisticas = nuevo);
     e.ajustes.guardar();
@@ -143,7 +152,9 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
 
   /// Casillas para elegir qué apartados se ven (y salen en el informe).
   Widget _elegirApartados(BuildContext context) {
-    final solo = ApartadoEstadisticas.values.where((a) => a.en(_apartados)).length == 1;
+    final marcados = _eligiendo ?? _apartados;
+    final solo = _eligiendo == null && ApartadoEstadisticas.values.where((a) => a.en(marcados)).length == 1;
+    final todos = ApartadoEstadisticas.values.every((a) => a.en(marcados));
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Wrap(
@@ -160,12 +171,34 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
           for (final a in ApartadoEstadisticas.values)
             FilterChip(
               label: Text(a.nombre),
-              selected: a.en(_apartados),
+              selected: a.en(marcados),
               // En táctil sin la ✓: al marcar o desmarcar uno cambiaba de ancho y movía a los demás de fila.
               showCheckmark: !esTactil(context),
               // El último marcado no se puede quitar.
-              onSelected: solo && a.en(_apartados) ? null : (v) => _cambiarApartado(a, v),
+              onSelected: solo && a.en(marcados) ? null : (v) => _cambiarApartado(a, v),
             ),
+          AyudaRaton(
+            mensaje: todos
+                ? tr('Quitar todas las marcas para elegir desde cero (la pantalla no cambia hasta que marques uno)')
+                : tr('Marcar todos los apartados'),
+            child: TextButton(
+              key: const ValueKey('apartados-todos'),
+              onPressed: () {
+                if (todos) {
+                  setState(() => _eligiendo = 0);
+                } else {
+                  setState(() {
+                    _eligiendo = null;
+                    e.ajustes.apartadosEstadisticas = ApartadoEstadisticas.values.fold(0, (m, a) => m | a.bit);
+                  });
+                  e.ajustes.guardar();
+                }
+              },
+              child: Text(todos ? tr('Desmarcar todos') : tr('Marcar todos')),
+            ),
+          ),
+          if (_eligiendo == 0)
+            Text(tr('Marca los que quieras ver.'), style: TextStyle(color: Theme.of(context).colorScheme.primary)),
         ],
       ),
     );

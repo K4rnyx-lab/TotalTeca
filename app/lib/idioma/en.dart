@@ -2379,4 +2379,10 @@ const textosIngles = <String, String>{
   'MusicBrainz ha contestado, pero TotalTeca no ha sabido leer la respuesta ({x}). Vuelve a intentarlo.':
       'MusicBrainz answered, but TotalTeca could not read the answer ({x}). Try again.',
   'Depósito legal (ediciones de España)': 'Legal deposit (editions from Spain)',
+  // Desmarcar todos (24/12/2026).
+  'Desmarcar todos': 'Uncheck all',
+  'Marcar todos los apartados': 'Check all the sections',
+  'Quitar todas las marcas para elegir desde cero (la pantalla no cambia hasta que marques uno)':
+      'Remove all the checks to choose from scratch (the screen does not change until you check one)',
+  'Marca los que quieras ver.': 'Check the ones you want to see.',
 };

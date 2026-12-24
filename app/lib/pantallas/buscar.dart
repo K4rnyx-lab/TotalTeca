@@ -566,6 +566,20 @@ class _VistaBuscarState extends State<VistaBuscar> {
     }
   }
 
+  /// Título de un grupo de botones con «Desmarcar todas» a la derecha (pedido por el usuario el 24/12/2026: volver
+  /// a elegir desde cero). [desmarcar] null = no hay nada marcado.
+  Widget _tituloConDesmarcar(BuildContext context, String titulo, VoidCallback? desmarcar, Key clave) => Row(
+    children: [
+      Expanded(child: Text(titulo, style: Theme.of(context).textTheme.titleSmall)),
+      TextButton(
+        key: clave,
+        onPressed: desmarcar,
+        style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+        child: Text(tr('Desmarcar todas')),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -639,7 +653,12 @@ class _VistaBuscarState extends State<VistaBuscar> {
             ),
           ),
           const SizedBox(height: 16),
-          Text(tr('Categorías'), style: Theme.of(context).textTheme.titleSmall),
+          _tituloConDesmarcar(
+            context,
+            tr('Categorías'),
+            _categorias.isEmpty ? null : () => setState(_categorias.clear),
+            const ValueKey('desmarcar-categorias'),
+          ),
           const SizedBox(height: 6),
           Wrap(
             spacing: 6,
@@ -699,7 +718,12 @@ class _VistaBuscarState extends State<VistaBuscar> {
             ],
           ),
           const SizedBox(height: 16),
-          Text(tr('Etiquetas'), style: Theme.of(context).textTheme.titleSmall),
+          _tituloConDesmarcar(
+            context,
+            tr('Etiquetas'),
+            _etiquetas.isEmpty ? null : () => setState(_etiquetas.clear),
+            const ValueKey('desmarcar-etiquetas'),
+          ),
           const SizedBox(height: 6),
           if (e.sesion.etiquetas.isEmpty)
             Text(
