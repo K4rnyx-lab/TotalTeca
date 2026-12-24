@@ -276,8 +276,10 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
           null => '',
         });
         // En la portada de un libro las letras más grandes son casi siempre el título; las siguientes, el autor.
-        poner(_album, d.artista);
-        poner(_artista, d.album);
+        // Sin las líneas de créditos («SBN:», «D.L.: …», números sueltos), que no son ni lo uno ni lo otro.
+        final dl = analizarTexto(sinLineasDeCreditos(textos));
+        poner(_album, dl.artista);
+        poner(_artista, dl.album);
       case MedioFoto.pelicula:
         poner(_album, d.artista);
         poner(_deposito, d.depositoLegal);
@@ -317,7 +319,10 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
     return [
       for (final f in _fotos)
         for (final l in f.texto?.lineas ?? const <LineaTexto>[])
-          if (l.texto.trim().length > 1 && vistas.add(l.texto.trim())) l.texto.trim(),
+          if (l.texto.trim().length > 1 &&
+              !(_medio == MedioFoto.libro && esLineaDeCreditos(l.texto)) &&
+              vistas.add(l.texto.trim()))
+            l.texto.trim(),
     ];
   }
 

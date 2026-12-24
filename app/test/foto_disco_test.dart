@@ -142,4 +142,18 @@ void main() {
       );
     });
   });
+
+  test('página de créditos de un libro: las etiquetas y los números no son título ni autor (A55, APK 17)', () {
+    for (final l in ['SBN:', 'ISBN 84-87333-31-1', '845/35331', 'DL: Z 3080-98', 'D.L.: Z 3080-98', 'Depósito legal']) {
+      expect(esLineaDeCreditos(l), isTrue, reason: l);
+    }
+    for (final l in ['La gaita de boto aragonesa', 'Gloria Fuertes', 'Los mejores versos']) {
+      expect(esLineaDeCreditos(l), isFalse, reason: l);
+    }
+    final textos = sinLineasDeCreditos([
+      const TextoFoto([LineaTexto('SBN:', alto: 30), LineaTexto('845/35331', alto: 30), LineaTexto('DL: Z 3080-98')]),
+    ]);
+    expect(textos.single.lineas, isEmpty);
+    expect(analizarTexto(textos).artista, isEmpty);
+  });
 }

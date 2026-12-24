@@ -103,6 +103,35 @@ class LineaTexto {
 }
 
 /// El texto leído de una foto.
+/// Línea que no puede ser título ni autor de un libro: etiquetas de los créditos («ISBN», «SBN:» mal leído, «D.L.»,
+/// «Depósito legal», «Impreso en…») o casi solo cifras y signos («845/35331»). En la página de créditos el texto de
+/// la foto suele traer solo eso, y antes «SBN:» acababa en el título (A55 con la APK 17, 24/12/2026).
+bool esLineaDeCreditos(String linea) {
+  final t = linea.trim();
+  if (t.isEmpty) return true;
+  if (RegExp(
+    r'^[\W_]*(i?sbn|issn|d\.?\s*l\b|dep(\.|ó|o)sito|dep\.\s*legal|impreso|printed|copyright|©)',
+    caseSensitive: false,
+  ).hasMatch(t)) {
+    return true;
+  }
+  final letras = RegExp(r'\p{L}', unicode: true).allMatches(t).length;
+  return letras < 3 || letras * 2 < t.replaceAll(' ', '').length;
+}
+
+/// [textos] sin las líneas de créditos ([esLineaDeCreditos]), para proponer el título y el autor de un libro.
+List<TextoFoto> sinLineasDeCreditos(List<TextoFoto> textos) => [
+  for (final t in textos)
+    TextoFoto(
+      [
+        for (final l in t.lineas)
+          if (!esLineaDeCreditos(l.texto)) l,
+      ],
+      ancho: t.ancho,
+      alto: t.alto,
+    ),
+];
+
 class TextoFoto {
   const TextoFoto(this.lineas, {this.ancho = 0, this.alto = 0});
   final List<LineaTexto> lineas;
