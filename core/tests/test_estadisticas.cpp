@@ -6,6 +6,8 @@
 #include <iterator>
 #include <string>
 
+#include <sqlite3.h>
+
 #include "totalteca/catalog.hpp"
 #include "totalteca/stats.hpp"
 
@@ -260,6 +262,41 @@ int main() {
             std::remove("tt_estadisticas.html");
         }
         remove_db("tt_estadisticas_vacio.ttc");
+
+        // Años contados en la pasada única (sin strftime de SQLite): los bordes de año y los bisiestos
+        // dan lo mismo que strftime('%Y', x, 'unixepoch').
+        remove_db("tt_estadisticas_anios.ttc");
+        {
+            Catalog c("tt_estadisticas_anios.ttc");
+            Unit un;
+            un.name = "U";
+            const int64_t uid = c.add_unit(un);
+            const int64_t instantes[] = {1,           946684799,  946684800,  951782400,  4107542399LL,
+                                         4107542400LL, 4107715200LL, 1767225599, 1767225600, 2524607999LL};
+            for (auto t : instantes) {
+                Entry e;
+                e.id = c.next_entry_id();
+                e.unit_id = uid;
+                e.name = "a" + std::to_string(t);
+                e.size = 1;
+                e.mtime = t;
+                c.add_entry(e);
+            }
+            auto v = detailed_stats(c);
+            std::string obtenidos, esperados;
+            for (auto& y : v.years) obtenidos += y.key + "x" + std::to_string(y.files) + " ";
+            sqlite3_stmt* st = nullptr;
+            sqlite3_prepare_v2(c.handle(),
+                               "SELECT strftime('%Y',mtime,'unixepoch'),COUNT(*) FROM entries GROUP BY 1 ORDER BY 1",
+                               -1, &st, nullptr);
+            while (sqlite3_step(st) == SQLITE_ROW)
+                esperados += std::to_string(std::stoi(reinterpret_cast<const char*>(sqlite3_column_text(st, 0)))) +
+                             "x" + std::to_string(sqlite3_column_int64(st, 1)) + " ";
+            sqlite3_finalize(st);
+            CHECK_EQ(obtenidos, esperados);
+            CHECK_EQ(obtenidos, std::string("1970x1 1999x1 2000x2 2025x1 2026x1 2049x1 2100x3 "));
+        }
+        remove_db("tt_estadisticas_anios.ttc");
     }
     remove_db(path);
     if (failures) std::cerr << failures << " fallo(s)\n";

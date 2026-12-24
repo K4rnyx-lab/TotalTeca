@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <climits>
+#include <cstdint>
 #include <cstdio>
 #include <ctime>
 #include <map>
@@ -88,6 +90,18 @@ std::string media_label(int t, bool bluray) {
     }
 }
 
+// Año (UTC) de un instante en segundos desde 1970, como strftime('%Y',x,'unixepoch') (H. Hinnant, civil_from_days).
+int64_t anio_utc(int64_t t) {
+    int64_t z = (t >= 0 ? t : t - 86399) / 86400 + 719468;
+    const int64_t era = (z >= 0 ? z : z - 146096) / 146097;
+    const int64_t doe = z - era * 146097;
+    const int64_t yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    const int64_t doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    const int64_t mp = (5 * doy + 2) / 153;
+    const int64_t m = mp < 10 ? mp + 3 : mp - 9;
+    return yoe + era * 400 + (m <= 2 ? 1 : 0);
+}
+
 bool by_bytes(const StatsBucket& a, const StatsBucket& b) {
     if (a.bytes != b.bytes) return a.bytes > b.bytes;
     if (a.files != b.files) return a.files > b.files;
@@ -147,7 +161,7 @@ DetailedStats detailed_stats(Catalog& cat, const NameFilter& filtro) {
         if (q.row()) s.groups = q.i(0);
     }
 
-    // 1) Por unidad: carpetas, archivos y bytes (una sola pasada por la tabla de archivos).
+    // 1) Unidades.
     struct PerUnit {
         StatsBucket b;
         int media = 0;
@@ -155,10 +169,7 @@ DetailedStats detailed_stats(Catalog& cat, const NameFilter& filtro) {
     std::vector<PerUnit> units;
     std::unordered_map<int64_t, size_t> unit_index;
     {
-        Q q(db,
-            "SELECT u.id,u.name,u.media_type,u.capacity,COALESCE(e.folders,0),COALESCE(e.files,0),COALESCE(e.bytes,0) "
-            "FROM units u LEFT JOIN (SELECT unit_id,SUM(is_dir) AS folders,SUM(1-is_dir) AS files,"
-            "SUM(CASE WHEN is_dir THEN 0 ELSE size END) AS bytes FROM entries WHERE 1" + f + " GROUP BY unit_id) e ON e.unit_id=u.id");
+        Q q(db, "SELECT id,name,media_type,capacity FROM units");
         while (q.row()) {
             PerUnit p;
             p.b.id = q.i(0);
@@ -166,33 +177,78 @@ DetailedStats detailed_stats(Catalog& cat, const NameFilter& filtro) {
             p.media = static_cast<int>(q.i(2));
             p.b.capacity = q.i(3);
             p.b.units = 1;
-            p.b.files = q.i(5);
-            p.b.bytes = q.i(6);
-            s.units += 1;
-            s.folders += q.i(4);
-            s.files += p.b.files;
-            s.bytes += p.b.bytes;
             unit_index[p.b.id] = units.size();
             units.push_back(p);
         }
+        s.units = static_cast<int64_t>(units.size());
     }
 
-    // 2) Por extensión (y de ahí, por categoría).
+    // 2) Una sola pasada por la tabla de archivos: por unidad, por extensión y por año. Antes eran tres
+    // consultas con GROUP BY, que ordenaban los 2,6 M de archivos cada una (65 s en una tableta de 2014).
+    std::unordered_map<std::string, StatsBucket> por_ext;
+    std::unordered_map<int64_t, StatsBucket> por_anio;
+    {
+        Q q(db, "SELECT unit_id,is_dir,size,ext,mtime FROM entries WHERE 1" + f);
+        int64_t ultima = INT64_MIN;
+        PerUnit* u = nullptr;
+        std::string ext;
+        StatsBucket* b_ext = nullptr;
+        std::string ext_ant = "\x01";  // ninguna extensión es así
+        int64_t anio_ant = INT64_MIN, mtime_ant = INT64_MIN;
+        StatsBucket* b_anio = nullptr;
+        while (q.row()) {
+            const int64_t uid = q.i(0);
+            if (uid != ultima) {
+                ultima = uid;
+                auto it = unit_index.find(uid);
+                u = it == unit_index.end() ? nullptr : &units[it->second];
+            }
+            if (!u) continue;  // de una unidad que ya no está (como antes, con el JOIN con units)
+            if (q.i(1)) {
+                s.folders += 1;
+                continue;
+            }
+            const int64_t size = q.i(2);
+            s.files += 1;
+            s.bytes += size;
+            u->b.files += 1;
+            u->b.bytes += size;
+            const auto* pe = reinterpret_cast<const char*>(sqlite3_column_text(q.st, 3));
+            const int ne = sqlite3_column_bytes(q.st, 3);
+            ext.assign(pe ? pe : "", pe ? static_cast<size_t>(ne) : 0);
+            if (!b_ext || ext != ext_ant) {
+                ext_ant = ext;
+                b_ext = &por_ext[ext];
+            }
+            b_ext->files += 1;
+            b_ext->bytes += size;
+            const int64_t mt = q.i(4);
+            if (mt != mtime_ant || !b_anio) {
+                mtime_ant = mt;
+                const int64_t y = mt > 0 ? anio_utc(mt) : 0;
+                if (y != anio_ant || !b_anio) {
+                    anio_ant = y;
+                    b_anio = &por_anio[y];
+                }
+            }
+            b_anio->files += 1;
+            b_anio->bytes += size;
+        }
+    }
+
+    // Por extensión (las mayúsculas cuentan como la misma) y de ahí, por categoría.
     s.categories.resize(kStatsCategories);
     for (int k = 0; k < kStatsCategories; ++k) {
         s.categories[k].key = stats_category_key(static_cast<StatsCategory>(k));
         s.categories[k].id = k;
     }
     std::map<std::string, StatsBucket> exts;
-    {
-        Q q(db, "SELECT ext,COUNT(*),SUM(size) FROM entries WHERE is_dir=0" + f + " GROUP BY ext");
-        while (q.row()) {
-            const std::string e = lower(q.t(0));
-            auto& b = exts[e];
-            b.key = e;
-            b.files += q.i(1);
-            b.bytes += q.i(2);
-        }
+    for (auto& [e0, b0] : por_ext) {
+        const std::string e = lower(e0);
+        auto& b = exts[e];
+        b.key = e;
+        b.files += b0.files;
+        b.bytes += b0.bytes;
     }
     for (auto& [e, b] : exts) {
         auto& c = s.categories[static_cast<int>(stats_category_of(e))];
@@ -266,17 +322,13 @@ DetailedStats detailed_stats(Catalog& cat, const NameFilter& filtro) {
         std::sort(s.groups_top.begin(), s.groups_top.end(), by_bytes);
     }
 
-    // 5) Por año de modificación ("0" = sin fecha).
+    // 5) Por año de modificación ("0" = sin fecha), ya contado en la pasada de arriba.
     {
-        Q q(db,
-            "SELECT CASE WHEN mtime>0 THEN CAST(strftime('%Y',mtime,'unixepoch') AS INTEGER) ELSE 0 END AS y,"
-            "COUNT(*),SUM(size) FROM entries WHERE is_dir=0" + f + " GROUP BY y ORDER BY y");
-        while (q.row()) {
-            StatsBucket b;
-            b.id = q.i(0);
-            b.key = std::to_string(b.id);
-            b.files = q.i(1);
-            b.bytes = q.i(2);
+        std::map<int64_t, StatsBucket> orden(por_anio.begin(), por_anio.end());
+        for (auto& [y, b0] : orden) {
+            StatsBucket b = b0;
+            b.id = y;
+            b.key = std::to_string(y);
             s.years.push_back(b);
         }
     }
