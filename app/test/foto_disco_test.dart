@@ -8,6 +8,23 @@ import 'package:totalteca/util/foto_disco.dart';
 LineaTexto _l(String t, double alto) => LineaTexto(t, alto: alto);
 
 void main() {
+  test('discos de España: el Depósito Legal (en la misma línea o en la siguiente), sin tomarlo por catálogo', () {
+    final d = analizarTexto([
+      TextoFoto([
+        _l('© 1993 Sello Inventado ZF 50113053', 15),
+        _l('D.L. M-24.507-93', 12),
+        _l('LOS EJEMPLOS', 60),
+      ], alto: 1000),
+    ]);
+    expect(d.depositoLegal, 'M 24507-1993');
+    expect(d.catalogo, 'ZF 50113053');
+    expect(d.artista, 'LOS EJEMPLOS');
+    final e = analizarTexto([
+      TextoFoto([_l('Depósito Legal:', 12), _l('B-42771-1971', 12)], alto: 1000),
+    ]);
+    expect(e.depositoLegal, 'B 42771-1971');
+  });
+
   test('portada: las letras más grandes son artista y título', () {
     final d = analizarTexto([
       TextoFoto([_l('Remastered', 20), _l('LOS EJEMPLOS', 90), _l('Canciones de prueba', 60)], alto: 1000),

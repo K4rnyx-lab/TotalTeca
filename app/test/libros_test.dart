@@ -74,6 +74,17 @@ void main() {
     });
   });
 
+  test('Depósito Legal: se reconoce y se escribe como en la BNE', () {
+    expect(normalizarDepositoLegal('M-24.507-93'), 'M 24507-1993');
+    expect(normalizarDepositoLegal('b 42771-1971'), 'B 42771-1971');
+    expect(normalizarDepositoLegal('SE-123-05'), 'SE 123-2005');
+    expect(normalizarDepositoLegal('XX-123-1990'), '');
+    expect(depositoLegalEnTexto('D.L. M-30146-1994 Made in Spain'), 'M 30146-1994');
+    expect(depositoLegalEnTexto('Dep. Legal: V 123-85'), 'V 123-1985');
+    // Sin «D.L.» delante no se toma (podría ser un número de catálogo).
+    expect(depositoLegalEnTexto('CZN 8-111-72'), '');
+  });
+
   group('búsqueda en cadena', () {
     final pedidas = <Uri>[];
     tearDown(pedidas.clear);

@@ -53,6 +53,7 @@ Si el CD no está a mano (lo tienes prestado, guardado en otra casa…), puedes 
 2. Arriba eliges cómo buscar:
    - **Artista y álbum**: escribe «Mecano» en **Artista** y «Descanso dominical» en **Álbum** (basta con uno de los dos).
    - **Código de barras**: escribe el número que hay bajo las barras, en la parte de atrás de la caja (EAN o UPC).
+   - **Depósito legal**: para los discos editados en España, que muchas veces (sobre todo los antiguos) no tienen código de barras pero sí «D.L. M-24507-1993» o parecido. Escríbelo como venga («M-24.507-93» también vale). TotalTeca lo busca en el catálogo de la **Biblioteca Nacional de España**, que da la edición exacta (título, artista, sello, número de catálogo, año y formato), y con esos datos busca esa edición en MusicBrainz. Si MusicBrainz no la tiene, ves la ficha de la Biblioteca Nacional, que también se puede **Exportar**.
 3. Pulsa **Buscar** (o Intro). Sale la lista de **ediciones** que coinciden, con el año, el país, el formato y el número de pistas. Si hay muchas, salen las 50 que más se parecen: si no está la tuya, escribe algo más.
 4. Haz clic en la tuya y pulsa **Siguiente** (o doble clic en ella).
 5. En el segundo paso ves sus datos (artista, álbum, año, género, país, sello, código de barras) y la **lista de pistas** con su duración. Aquí puedes:
@@ -67,8 +68,8 @@ En lugar de escribir, puedes pulsar **Desde una foto…** (debajo de «Artista y
 
 1. Pulsa **Hacer una foto** (en el móvil o la tableta, abre la cámara) o **Elegir imágenes…** (en el móvil, **Elegir de la galería…**). Haz o elige una foto de la **parte de atrás** (con el código de barras y las canciones) y, si quieres, otra de la **portada**. Puedes poner varias.
 2. TotalTeca lee cada foto: el **código de barras** de las barras y el **texto** (en Windows, con el lector de texto del propio Windows; en Android, con uno que va dentro del programa; no hace falta conexión). Debajo de cada foto dice lo que ha encontrado.
-3. En **Datos para buscar** propone el **Código de barras**, el **Número de catálogo** del sello, el **Artista** y el **Álbum** (las letras más grandes de la portada). Puedes cambiarlos, o pulsar una línea de **Texto leído** y elegir **Usar como artista**, **Usar como título del álbum** o **Usar como número de catálogo**.
-4. Pulsa **Buscar**. Se busca primero por el código de barras; si no encuentra nada, por el número de catálogo y luego por artista y álbum.
+3. En **Datos para buscar** propone el **Código de barras**, el **Número de catálogo** del sello, el **Artista** y el **Álbum** (las letras más grandes de la portada). En los discos editados en España, también el **Depósito legal** («D.L. …»). Puedes cambiarlos, o pulsar una línea de **Texto leído** y elegir **Usar como artista**, **Usar como título del álbum**, **Usar como número de catálogo** o **Usar como depósito legal**.
+4. Pulsa **Buscar**. Se busca primero por el código de barras; si no encuentra nada, por el número de catálogo, luego por el depósito legal (en la Biblioteca Nacional de España) y al final por artista y álbum (juntos y, si así no sale nada, cada uno por su lado), para que siempre haya una lista donde elegir.
 5. Si has puesto una foto de la portada (la casilla **Portada** de esa foto, que se marca sola en la primera foto sin código de barras), TotalTeca compara tu foto con la carátula de cada edición encontrada y pone primero la que más se parece («La carátula que más se parece a tu foto»). Si leyó las canciones de la parte de atrás, también van antes las ediciones con ese número de pistas.
 
 Consejos: haz la foto de frente, con buena luz y sin reflejos; el código de barras debe verse entero y nítido.

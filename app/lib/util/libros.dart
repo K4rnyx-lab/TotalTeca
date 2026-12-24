@@ -579,6 +579,19 @@ Future<List<Libro>> _bne({
       ? palabras('alma.all_for_ui', libre)
       : [palabras('alma.title', titulo), palabras('alma.creator', autor)].where((s) => s.isNotEmpty).join(' AND ');
   if (consulta.isEmpty) return [];
+  final libros = <Libro>[];
+  for (final ficha in await _fichasBne(consulta)) {
+    final l = _bneDeFicha(ficha);
+    if (l != null) libros.add(l);
+  }
+  // Primero las ediciones en el idioma del programa (la BNE trae también traducciones al catalán, polaco…).
+  final propio = enIngles ? 'eng' : 'spa';
+  final ordenados = [...libros.where((l) => l.idioma == propio), ...libros.where((l) => l.idioma != propio)];
+  return ordenados;
+}
+
+/// Las fichas MARC (XML) que da el catálogo de la BNE para una consulta CQL.
+Future<List<String>> _fichasBne(String consulta) async {
   final r = await peticionLibros(
     Uri.https('catalogo.bne.es', '/view/sru/34BNE_INST', {
       'version': '1.2',
@@ -594,15 +607,157 @@ Future<List<Libro>> _bne({
       'codigo': r.codigo,
     });
   }
-  final libros = <Libro>[];
-  for (final m in RegExp(r'<recordData>(.*?)</recordData>', dotAll: true).allMatches(r.cuerpo)) {
-    final l = _bneDeFicha(m[1]!);
-    if (l != null) libros.add(l);
+  return [for (final m in RegExp(r'<recordData>(.*?)</recordData>', dotAll: true).allMatches(r.cuerpo)) m[1]!];
+}
+
+// Discos por Depósito Legal (BNE) -------------------------------------------------------------------------
+
+/// Siglas de provincia del Depósito Legal (las de antes y las de ahora).
+const _provinciasDL = {
+  'A', 'AB', 'AL', 'AS', 'AV', 'B', 'BA', 'BI', 'BU', 'C', 'CA', 'CC', 'CE', 'CO', 'CR', 'CS', 'CU', 'GC', 'GE', //
+  'GI', 'GR', 'GU', 'H', 'HU', 'J', 'L', 'LE', 'LO', 'LR', 'LU', 'M', 'MA', 'ML', 'MU', 'NA', 'O', 'OR', 'OU', 'P', //
+  'PM', 'PO', 'S', 'SA', 'SE', 'SG', 'SO', 'SS', 'T', 'TE', 'TF', 'TO', 'V', 'VA', 'VI', 'Z', 'ZA', 'IB',
+};
+
+final _reDL = RegExp(r'\b([A-Z]{1,2})\s*[.\-‐–/ ]\s*(\d{1,3}(?:[.,]\d{3})?|\d{1,6})\s*[.\-‐–/ ]\s*((?:19|20)?\d{2})\b');
+final _reMarcaDL = RegExp(
+  r'd\.?\s*l\.?(?=\s*[:.]?\s*[A-Z]{1,2}\s*[.\-‐–/ ]\s*\d)|dep[oó]sito\s+legal|dep\.\s*leg(?:al)?\.?',
+  caseSensitive: false,
+);
+
+/// Pone un Depósito Legal como lo escribe la BNE: «M-24.507-93» → «M 24507-1993». '' si no lo parece.
+String normalizarDepositoLegal(String texto) {
+  final m = _reDL.firstMatch(texto.toUpperCase().trim());
+  if (m == null || !_provinciasDL.contains(m[1])) return '';
+  final n = m[2]!.replaceAll(RegExp(r'[.,]'), '');
+  if (n.isEmpty || int.parse(n) == 0) return '';
+  var a = m[3]!;
+  if (a.length == 2) {
+    final yy = int.parse(a), hoy = DateTime.now().year % 100;
+    a = '${yy <= hoy ? 20 : 19}$a';
   }
-  // Primero las ediciones en el idioma del programa (la BNE trae también traducciones al catalán, polaco…).
-  final propio = enIngles ? 'eng' : 'spa';
-  final ordenados = [...libros.where((l) => l.idioma == propio), ...libros.where((l) => l.idioma != propio)];
-  return ordenados;
+  return '${m[1]} ${int.parse(n)}-$a';
+}
+
+/// Busca un Depósito Legal en un texto: solo si va detrás de «D.L.», «Dep. Legal» o «Depósito legal» (así no se
+/// confunde con un número de catálogo). '' si no hay.
+String depositoLegalEnTexto(String texto) {
+  for (final m in _reMarcaDL.allMatches(texto)) {
+    final resto = texto.substring(m.end).replaceFirst(RegExp(r'^\s*[:.]?\s*'), '');
+    final r = _reDL.matchAsPrefix(resto.toUpperCase());
+    if (r != null) {
+      final dl = normalizarDepositoLegal(r[0]!);
+      if (dl.isNotEmpty) return dl;
+    }
+  }
+  return '';
+}
+
+/// Un disco (o casete, o vinilo) en el catálogo de la BNE.
+class DiscoBne {
+  DiscoBne({
+    this.titulo = '',
+    this.artista = '',
+    this.sello = '',
+    this.catalogo = '',
+    this.anio = '',
+    this.formato = '',
+    this.depositoLegal = '',
+    this.codigoBarras = '',
+    this.interpretes = const [],
+    this.contenido = '',
+  });
+  final String titulo, artista, sello, catalogo, anio, formato, depositoLegal, codigoBarras, contenido;
+  final List<String> interpretes;
+
+  String get enlace => Uri.https('catalogo.bne.es', '/discovery/search', {
+    'query': 'any,contains,"$depositoLegal"',
+    'vid': '34BNE_INST:BNE',
+  }).toString();
+
+  /// Los datos para la ficha y los informes, en orden y sin los vacíos.
+  List<(String, String)> get datos => [
+    (tr('Título'), titulo),
+    if (artista.isNotEmpty) (tr('Artista'), artista),
+    if (interpretes.isNotEmpty) (tr('Intérpretes'), interpretes.join(', ')),
+    if (sello.isNotEmpty) (tr('Sello'), sello),
+    if (catalogo.isNotEmpty) (tr('Número de catálogo'), catalogo),
+    if (anio.isNotEmpty) (tr('Año'), anio),
+    if (formato.isNotEmpty) (tr('Formato'), formato),
+    if (depositoLegal.isNotEmpty) (tr('Depósito legal'), depositoLegal),
+    if (codigoBarras.isNotEmpty) (tr('Código de barras'), codigoBarras),
+    if (contenido.isNotEmpty) (tr('Contenido'), contenido),
+    (tr('Datos de'), BaseLibros.bne.nombre),
+  ];
+}
+
+DiscoBne? _discoDeFicha(String ficha) {
+  final campos = _campos(ficha);
+  List<String> todos(String tag, String code) => [
+    for (final (t, sub) in campos)
+      if (t == tag) ...?sub[code],
+  ];
+  String primero(String tag, String code) => todos(tag, code).firstOrNull ?? '';
+  final titulo = _sinPuntuacion(primero('245', 'a'));
+  if (titulo.isEmpty) return null;
+  var artista = primero('100', 'a').isNotEmpty
+      ? _nombreNatural(primero('100', 'a'))
+      : _sinPuntuacion(primero('110', 'a'));
+  // «BMG Ariola: 74321 24254 2» o «82876 701512» + sello aparte.
+  var sello = '', catalogo = '';
+  final n028 = primero('028', 'a');
+  final dos = n028.indexOf(':');
+  if (dos > 0) {
+    sello = n028.substring(0, dos).trim();
+    catalogo = n028.substring(dos + 1).trim();
+  } else {
+    catalogo = n028.trim();
+    sello = primero('028', 'b');
+  }
+  final publicado = [...todos('264', 'b'), ...todos('260', 'b')].map(_sinPuntuacion).where((x) => x.isNotEmpty);
+  if (sello.isEmpty && publicado.isNotEmpty) sello = publicado.first;
+  sello = sello.replaceFirst(RegExp(r',?\s*\[?(1[89]|20)\d{2}\]?$'), '').trim();
+  sello = sello.replaceFirst(
+    RegExp(r'^(editado y distribuido por|editado por|distribuido por)\s+', caseSensitive: false),
+    '',
+  );
+  final fecha = primero('264', 'c').isNotEmpty ? primero('264', 'c') : primero('260', 'c');
+  var anio = RegExp(r'(1[89]|20)\d{2}').firstMatch(fecha)?[0] ?? '';
+  final dl = normalizarDepositoLegal(primero('017', 'a'));
+  if (anio.isEmpty && dl.length > 4) anio = dl.substring(dl.length - 4);
+  final interpretes = [
+    for (final (t, sub) in campos)
+      if (t == '700' && (sub['a']?.isNotEmpty ?? false)) _nombreNatural(sub['a']!.first),
+  ];
+  if (artista.isEmpty && interpretes.isNotEmpty) artista = interpretes.first;
+  final codigo = todos(
+    '024',
+    'a',
+  ).map((x) => x.replaceAll(RegExp(r'\D'), '')).firstWhere((x) => x.length == 12 || x.length == 13, orElse: () => '');
+  return DiscoBne(
+    titulo: titulo,
+    artista: artista,
+    sello: sello,
+    catalogo: catalogo,
+    anio: anio,
+    formato: _sinPuntuacion(primero('300', 'a')),
+    depositoLegal: dl,
+    codigoBarras: codigo,
+    interpretes: interpretes.where((x) => x != artista).take(8).toList(),
+    contenido: _sinPuntuacion(primero('505', 'a')),
+  );
+}
+
+/// Busca en el catálogo de la BNE el disco con ese Depósito Legal (normalizado con [normalizarDepositoLegal]).
+/// Puede haber más de uno (el mismo número en otro soporte, o una reedición).
+Future<List<DiscoBne>> buscarDiscoPorDepositoLegal(String depositoLegal) async {
+  final dl = normalizarDepositoLegal(depositoLegal);
+  if (dl.isEmpty) return [];
+  final fichas = await _fichasBne('alma.all_for_ui="$dl"');
+  return [
+    for (final f in fichas)
+      if (_discoDeFicha(f) case final d? when d.depositoLegal == dl) d,
+  ];
 }
 
 // Google Books -------------------------------------------------------------------------------------------

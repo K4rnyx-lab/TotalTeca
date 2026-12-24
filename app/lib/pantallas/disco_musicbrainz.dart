@@ -16,6 +16,10 @@ import '../util/ayuda_raton.dart';
 import '../util/carpeta_mb.dart';
 import '../util/foto_disco.dart';
 import '../util/formato.dart';
+import '../util/libros.dart'
+    show BaseLibros, DiscoBne, buscarDiscoPorDepositoLegal, normalizarDepositoLegal, sinConexionLibros;
+import '../util/tabla_informe.dart';
+import '../util/tactil.dart';
 import '../util/musicbrainz.dart';
 import 'acciones.dart';
 import 'comparar_carpeta_mb.dart';
@@ -182,8 +186,17 @@ class DialogoDiscoMusicBrainz extends StatefulWidget {
 
 class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   // Paso 1: buscar y elegir la edición.
-  bool _porCodigo = false;
+  /// 0 = artista y álbum, 1 = código de barras, 2 = Depósito Legal (discos editados en España).
+  int _modo = 0;
+  bool get _porCodigo => _modo == 1;
+  bool get _porDeposito => _modo == 2;
   final _artista = TextEditingController(), _album = TextEditingController(), _codigo = TextEditingController();
+  final _deposito = TextEditingController();
+
+  /// Lo que la Biblioteca Nacional tiene con el Depósito Legal buscado (y su año, para ordenar las ediciones).
+  List<DiscoBne> _discosBne = const [];
+  String _anioDeposito = '';
+  String _problemaBne = '';
   bool _buscando = false;
   BusquedaMB? _busqueda;
   int? _elegida;
@@ -237,7 +250,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   /// en el orden de MusicBrainz). El año escrito a mano también ordena (aceptado por el usuario el 18/12/2026).
   List<EdicionMB> _ordenar(List<EdicionMB> l) {
     final c = widget.carpeta;
-    final anio = _porCodigo ? '' : _anioBuscado;
+    final anio = _anioDeposito.isNotEmpty ? _anioDeposito : (_modo != 0 ? '' : _anioBuscado);
     final pistas = c?.archivos.length ?? _pistasFoto;
     if (pistas == 0 && anio.isEmpty) return l;
     int puntos(EdicionMB e) =>
@@ -263,35 +276,88 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
 
   @override
   void dispose() {
-    for (final t in [_artista, _album, _codigo, _nombre, _nombreGrupo]) {
+    for (final t in [_artista, _album, _codigo, _deposito, _nombre, _nombreGrupo]) {
       t.dispose();
     }
     super.dispose();
   }
 
   bool get _puedeBuscar =>
-      !_buscando && (_porCodigo ? limpiarCodigoBarras(_codigo.text).isNotEmpty : _consulta.isNotEmpty);
+      !_buscando &&
+      switch (_modo) {
+        1 => limpiarCodigoBarras(_codigo.text).isNotEmpty,
+        2 => normalizarDepositoLegal(_deposito.text).isNotEmpty,
+        _ => _consulta.isNotEmpty,
+      };
 
   String get _consulta =>
       _porCodigo ? consultaCodigoBarras(_codigo.text) : consultaArtistaAlbum(_artista.text, _album.text);
 
-  /// Busca lo escrito o, si se da, [consultas] (de las fotos): una tras otra hasta que alguna encuentre algo.
-  Future<void> _buscar([List<String>? consultas]) async {
+  /// Busca lo escrito o, si se da, [consultas] (de las fotos): una tras otra hasta que alguna encuentre algo. Con
+  /// un [deposito] (Depósito Legal), si las consultas no dan nada, se busca en la Biblioteca Nacional de España y con
+  /// lo que tenga (código de barras, número de catálogo, artista y título) se busca la edición en MusicBrainz; si aún
+  /// no hay nada, se prueba con [despues].
+  Future<void> _buscar([List<String>? consultas, String deposito = '', List<String> despues = const []]) async {
     if (consultas == null && !_puedeBuscar) return;
+    if (consultas == null && _porDeposito) {
+      consultas = const [];
+      deposito = _deposito.text;
+    }
     final n = ++_peticion;
     setState(() {
       _buscando = true;
       _busqueda = null;
       _elegida = null;
       _parecidos = const {};
+      _discosBne = const [];
+      _anioDeposito = '';
+      _problemaBne = '';
     });
     var r = BusquedaMB([]);
-    for (final q in consultas ?? [_consulta]) {
-      r = await buscarEdiciones(q);
-      if (!mounted || n != _peticion) return;
-      // Con algo encontrado o un problema de conexión, no se prueba la siguiente.
-      if (r.ediciones.isNotEmpty || r.problema != sinResultadosMB) break;
+    Future<bool> probar(List<String> qs) async {
+      for (final q in qs) {
+        r = await buscarEdiciones(q);
+        if (!mounted || n != _peticion) return false;
+        // Con algo encontrado o un problema de conexión, no se prueba la siguiente.
+        if (r.ediciones.isNotEmpty || r.problema != sinResultadosMB) break;
+      }
+      return true;
     }
+
+    if (!await probar(consultas ?? [_consulta])) return;
+    if (r.ediciones.isEmpty && (r.problema == sinResultadosMB || r.problema.isEmpty) && deposito.trim().isNotEmpty) {
+      var bne = <DiscoBne>[];
+      try {
+        bne = await buscarDiscoPorDepositoLegal(deposito);
+      } catch (e) {
+        _problemaBne = e is String ? e : sinConexionLibros;
+      }
+      if (!mounted || n != _peticion) return;
+      setState(() {
+        _discosBne = bne;
+        _anioDeposito = bne.isEmpty ? '' : bne.first.anio;
+        if (bne.isEmpty && _problemaBne.isEmpty) {
+          _problemaBne = tr('La Biblioteca Nacional de España no tiene ningún disco con el depósito legal {x}.', {
+            'x': normalizarDepositoLegal(deposito),
+          });
+        }
+      });
+      if (!await probar([
+        for (final d in bne) ...[
+          if (d.codigoBarras.isNotEmpty) consultaCodigoBarras(d.codigoBarras),
+          if (d.catalogo.isNotEmpty) consultaCatalogo(d.catalogo),
+          // Sin espacios también («74321 24254 2» se escribe a veces «74321242542»).
+          if (d.catalogo.contains(' ')) consultaCatalogo(d.catalogo.replaceAll(' ', '')),
+          if (d.artista.isNotEmpty || d.titulo.isNotEmpty) consultaArtistaAlbum(d.artista, d.titulo),
+        ],
+      ])) {
+        return;
+      }
+    }
+    if (r.ediciones.isEmpty && (r.problema == sinResultadosMB || r.problema.isEmpty) && despues.isNotEmpty) {
+      if (!await probar(despues)) return;
+    }
+    if (r.ediciones.isEmpty && r.problema.isEmpty) r = BusquedaMB([], problema: sinResultadosMB);
     setState(() {
       _buscando = false;
       _busqueda = BusquedaMB(_ordenar(r.ediciones), total: r.total, problema: r.problema);
@@ -309,6 +375,9 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     final consultas = <String>[
       if (f.codigo.isNotEmpty) consultaCodigoBarras(f.codigo),
       if (f.catalogo.isNotEmpty) consultaCatalogo(f.catalogo),
+    ];
+    // Si el código y el número de catálogo no dan nada, el Depósito Legal (en la BNE) y luego artista y álbum.
+    final despues = <String>[
       if (f.artista.isNotEmpty || f.album.isNotEmpty) consultaArtistaAlbum(f.artista, f.album),
       // Si artista y título salieron al revés (en la portada no se sabe cuál es cuál), también así.
       if (f.artista.isNotEmpty && f.album.isNotEmpty) consultaArtistaAlbum(f.album, f.artista),
@@ -321,16 +390,18 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
         consultaArtistaAlbum(f.album, ''),
       ],
     ];
-    if (consultas.isEmpty) return;
+    final deposito = normalizarDepositoLegal(f.depositoLegal);
+    if (consultas.isEmpty && despues.isEmpty && deposito.isEmpty) return;
     setState(() {
-      _porCodigo = f.codigo.isNotEmpty;
+      _modo = f.codigo.isNotEmpty ? 1 : (deposito.isNotEmpty ? 2 : 0);
       if (f.codigo.isNotEmpty) _codigo.text = f.codigo;
+      if (deposito.isNotEmpty) _deposito.text = deposito;
       if (f.artista.isNotEmpty || f.album.isNotEmpty) {
         _artista.text = f.artista;
         _album.text = f.album;
       }
     });
-    await _buscar(consultas);
+    await _buscar(consultas, deposito, despues);
   }
 
   /// Compara las fotos de la portada con las carátulas de las ediciones encontradas y pone primero las que más se
@@ -593,13 +664,27 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
       const SizedBox(height: 10),
       Align(
         alignment: Alignment.centerLeft,
-        child: SegmentedButton<bool>(
-          segments: [
-            ButtonSegment(value: false, icon: Icono(Icons.person_search_outlined), label: Text(tr('Artista y álbum'))),
-            ButtonSegment(value: true, icon: Icono(Icons.qr_code_2), label: Text(tr('Código de barras'))),
-          ],
-          selected: {_porCodigo},
-          onSelectionChanged: (v) => setState(() => _porCodigo = v.first),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SegmentedButton<int>(
+            segments: [
+              ButtonSegment(value: 0, icon: Icono(Icons.person_search_outlined), label: Text(tr('Artista y álbum'))),
+              ButtonSegment(value: 1, icon: Icono(Icons.qr_code_2), label: Text(tr('Código de barras'))),
+              ButtonSegment(
+                value: 2,
+                icon: Icono(Icons.gavel_outlined),
+                label: AyudaRaton(
+                  mensaje: tr(
+                    'Los discos editados en España llevan el Depósito Legal («D.L. M-24507-1993»); muchos antiguos no '
+                    'tienen código de barras. Se busca en la Biblioteca Nacional de España y luego en MusicBrainz',
+                  ),
+                  child: Text(tr('Depósito legal')),
+                ),
+              ),
+            ],
+            selected: {_modo},
+            onSelectionChanged: (v) => setState(() => _modo = v.first),
+          ),
         ),
       ),
       if (widget.carpeta == null) ...[
@@ -624,7 +709,23 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
       Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (_porCodigo)
+          if (_porDeposito)
+            Expanded(
+              child: TextField(
+                key: const ValueKey('deposito'),
+                controller: _deposito,
+                autofocus: !esTactil(context),
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(
+                  labelText: tr('Depósito legal'),
+                  hintText: tr('Como «M-24507-1993» o «B 42771-71»'),
+                  isDense: true,
+                ),
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _buscar(),
+              ),
+            )
+          else if (_porCodigo)
             Expanded(
               child: TextField(
                 key: const ValueKey('codigo'),
@@ -664,7 +765,9 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
           ],
           const SizedBox(width: 8),
           AyudaRaton(
-            mensaje: _porCodigo
+            mensaje: _porDeposito
+                ? tr('Buscar el disco en la Biblioteca Nacional de España y su edición en MusicBrainz (Intro)')
+                : _porCodigo
                 ? tr('Buscar en MusicBrainz las ediciones con este código de barras (Intro)')
                 : tr(
                     'Buscar en MusicBrainz los discos de este artista y con este título (basta con uno de los dos) (Intro)',
@@ -701,6 +804,9 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                 ),
           style: t.bodySmall,
         ),
+      if (!_buscando && _problemaBne.isNotEmpty) Text(_problemaBne, style: t.bodySmall),
+      if (!_buscando)
+        for (final d in _discosBne.take(3)) _fichaBne(context, d, sinMusicBrainz: b != null && b.ediciones.isEmpty),
       const SizedBox(height: 4),
     ];
     final filas = [for (var i = 0; i < (b?.ediciones.length ?? 0); i++) _fila(context, i, b!.ediciones[i])];
@@ -730,6 +836,67 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
           ],
         );
       },
+    );
+  }
+
+  /// Ficha del disco en la Biblioteca Nacional de España (con su Depósito Legal), con Exportar.
+  Widget _fichaBne(BuildContext context, DiscoBne d, {required bool sinMusicBrainz}) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest.withValues(alpha: 0.5),
+        border: Border.all(color: cs.outlineVariant),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            sinMusicBrainz
+                ? tr('MusicBrainz no tiene esta edición. Datos de la Biblioteca Nacional de España:')
+                : tr('En la Biblioteca Nacional de España:'),
+            style: t.labelLarge,
+          ),
+          const SizedBox(height: 4),
+          SelectionArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (k, v) in d.datos.where((x) => x.$1 != tr('Datos de')))
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '$k: ',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        TextSpan(text: v),
+                      ],
+                    ),
+                    maxLines: k == tr('Contenido') ? 4 : 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+              ],
+            ),
+          ),
+          if (widget.estado case final estado?)
+            Align(
+              alignment: Alignment.centerRight,
+              child: AyudaRaton(
+                mensaje: tr('Exportar los datos del disco (Word, Excel, texto…) o copiarlos todos'),
+                child: BotonExportarTabla(
+                  estado: estado,
+                  titulo: tr('Exportar los datos del disco'),
+                  nombreArchivo: [d.artista, d.titulo, d.anio].where((x) => x.isNotEmpty).join(' - '),
+                  tabla: (_) => tablaDiscoBne(d),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -1206,4 +1373,21 @@ class AvisoEsperaMB extends StatelessWidget {
             ),
           ),
   );
+}
+
+/// Los datos de un disco de la Biblioteca Nacional de España, para exportarlos.
+TablaInforme tablaDiscoBne(DiscoBne d) {
+  final t = TablaInforme(
+    titulo: [d.artista, d.titulo].where((x) => x.isNotEmpty).join(' - '),
+    subtitulo: tr('Datos del disco · generado el {fecha} por TotalTeca 2026', {'fecha': fechaDia(DateTime.now())}),
+    encabezados: [tr('Dato'), tr('Valor')],
+  );
+  for (final (k, v) in d.datos) {
+    t.fila([k, v]);
+  }
+  t.fila([
+    tr('Página en {base}', {'base': BaseLibros.bne.nombre}),
+    d.enlace,
+  ]);
+  return t;
 }

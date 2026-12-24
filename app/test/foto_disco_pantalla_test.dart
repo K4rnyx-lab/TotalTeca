@@ -14,6 +14,7 @@ import 'package:totalteca/main.dart';
 import 'package:totalteca/pantallas/disco_musicbrainz.dart';
 import 'package:totalteca/pantallas/foto_disco.dart';
 import 'package:totalteca/util/foto_disco.dart';
+import 'package:totalteca/util/libros.dart';
 import 'package:totalteca/util/musicbrainz.dart';
 import 'package:zxing_lib/oned.dart' show EAN13Writer;
 import 'package:zxing_lib/zxing.dart' show BarcodeFormat;
@@ -196,4 +197,64 @@ void main() {
     expect(r, isNull);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Depósito Legal: la Biblioteca Nacional da el número de catálogo y con él sale la edición', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_dl_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final bne = <Uri>[], mb = <Uri>[];
+    peticionLibros = (uri) async {
+      bne.add(uri);
+      return (codigo: 200, cuerpo: _marcDisco);
+    };
+    pausaMB = Duration.zero;
+    peticionMB = (uri) async {
+      mb.add(uri);
+      final q = uri.queryParameters['query'] ?? '';
+      return (
+        codigo: 200,
+        cuerpo: jsonEncode({
+          'count': q.contains('SI 12345') ? 1 : 0,
+          'releases': [if (q.contains('SI 12345')) _edicion('r-dl', 'Canciones de prueba')],
+        }),
+      );
+    };
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.pumpWidget(TotalTecaApp(estado: e));
+    await tester.runAsync(() => e.abrir(p.join(dir.path, 'Prueba.tteca')));
+    e.verCatalogo();
+    await tester.pump();
+    anadirDiscoMusicBrainz(tester.element(find.byType(Scaffold).first), e);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Depósito legal'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('deposito')), 'm-30.146-94');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Buscar'));
+    await tester.pumpAndSettle();
+    expect(bne.single.queryParameters['query'], 'alma.all_for_ui="M 30146-1994"');
+    expect(mb.map((u) => u.queryParameters['query']), ['catno:"SI 12345"']);
+    expect(find.text('Los Ejemplos - Canciones de prueba'), findsOneWidget);
+    expect(find.text('En la Biblioteca Nacional de España:'), findsOneWidget);
+    expect(find.textContaining('M 30146-1994'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    e.cerrarTodos();
+  });
 }
+
+const _marcDisco = '''<searchRetrieveResponse><records><record><recordData><record>
+<leader>01314njm a2200361   4500</leader>
+<datafield ind1=" " ind2=" " tag="017"><subfield code="a">M 30146-1994</subfield></datafield>
+<datafield ind1=" " ind2=" " tag="028"><subfield code="a">Sello Inventado: SI 12345</subfield></datafield>
+<datafield ind1="1" ind2=" " tag="100"><subfield code="a">Ejemplos, Los</subfield></datafield>
+<datafield ind1="1" ind2="0" tag="245"><subfield code="a">Canciones de prueba</subfield><subfield code="h">[Grabación sonora]</subfield></datafield>
+<datafield ind1=" " ind2=" " tag="260"><subfield code="a">Madrid</subfield><subfield code="b">editado y distribuido por Sello Inventado</subfield><subfield code="c">D.L. 1994</subfield></datafield>
+<datafield ind1=" " ind2=" " tag="300"><subfield code="a">1 disco (CD-DA)</subfield></datafield>
+</record></recordData></record></records></searchRetrieveResponse>''';

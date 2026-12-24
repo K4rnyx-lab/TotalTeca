@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 
 import '../idioma/idioma.dart';
+import 'libros.dart' show depositoLegalEnTexto;
 import 'red.dart';
 
 const _canalFotos = MethodChannel('totalteca/fotos');
@@ -163,14 +164,24 @@ Map _jsonMapa(String json) => (jsonDecode(json) as Map?) ?? const {};
 
 /// Lo que se ha sacado del texto de las fotos para buscar el disco.
 class DatosTextoDisco {
-  DatosTextoDisco({this.codigo = '', this.catalogo = '', this.artista = '', this.album = '', List<String>? pistas})
-    : pistas = pistas ?? [];
+  DatosTextoDisco({
+    this.codigo = '',
+    this.catalogo = '',
+    this.depositoLegal = '',
+    this.artista = '',
+    this.album = '',
+    List<String>? pistas,
+  }) : pistas = pistas ?? [];
 
   /// Código de barras escrito bajo las barras (por si no se han podido leer las barras).
   String codigo;
 
   /// Número de catálogo del sello («CDP 7 46208 2», «SRCS 9195»…).
   String catalogo;
+
+  /// Depósito Legal de los discos editados en España («D.L. M-24507-1993» → «M 24507-1993»), que muchos discos
+  /// antiguos llevan en lugar del código de barras.
+  String depositoLegal;
 
   /// Las dos líneas con letras más grandes (en la portada, casi siempre artista y título).
   String artista, album;
@@ -198,6 +209,13 @@ DatosTextoDisco analizarTexto(List<TextoFoto> fotos) {
     for (final l in f.lineas) {
       final t = l.texto.trim();
       if (t.isEmpty) continue;
+      if (d.depositoLegal.isEmpty) {
+        final dl = depositoLegalEnTexto(t);
+        if (dl.isNotEmpty) {
+          d.depositoLegal = dl;
+          continue;
+        }
+      }
       // Código de barras escrito con cifras (12 o 13, a veces con espacios: «5 099750 442227»).
       final cifras = t.replaceAll(RegExp(r'[\s\-]'), '');
       if (d.codigo.isEmpty && RegExp(r'^\d{12,13}$').hasMatch(cifras) && _digitoControlBien(cifras)) {
@@ -224,6 +242,16 @@ DatosTextoDisco analizarTexto(List<TextoFoto> fotos) {
       }
       if (t.length < 2 || RegExp(r'^[\d\W]+$').hasMatch(t)) continue;
       grandes.add((l.alto / altoFoto, t));
+    }
+  }
+  // «D.L.» en una línea y el número en la siguiente.
+  if (d.depositoLegal.isEmpty) {
+    for (final f in fotos) {
+      final dl = depositoLegalEnTexto(f.lineas.map((l) => l.texto).join(' '));
+      if (dl.isNotEmpty) {
+        d.depositoLegal = dl;
+        break;
+      }
     }
   }
   grandes.sort((a, b) => b.$1.compareTo(a.$1));

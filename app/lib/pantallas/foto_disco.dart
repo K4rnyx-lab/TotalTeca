@@ -24,12 +24,13 @@ class ResultadoFotoDisco {
   const ResultadoFotoDisco({
     this.codigo = '',
     this.catalogo = '',
+    this.depositoLegal = '',
     this.artista = '',
     this.album = '',
     this.pistas = 0,
     this.portadas = const [],
   });
-  final String codigo, catalogo, artista, album;
+  final String codigo, catalogo, depositoLegal, artista, album;
 
   /// Canciones leídas en la parte trasera (para poner primero las ediciones con ese número de pistas).
   final int pistas;
@@ -76,6 +77,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
   final List<_Foto> _fotos = [];
   final _codigo = TextEditingController(),
       _catalogo = TextEditingController(),
+      _deposito = TextEditingController(),
       _artista = TextEditingController(),
       _album = TextEditingController();
 
@@ -95,7 +97,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
 
   @override
   void dispose() {
-    for (final c in [_codigo, _catalogo, _artista, _album]) {
+    for (final c in [_codigo, _catalogo, _deposito, _artista, _album]) {
       c.dispose();
     }
     limpiarFotos();
@@ -106,7 +108,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
 
   /// Los campos que tiene cada medio.
   List<TextEditingController> get _usados => switch (_medio) {
-    MedioFoto.disco => [_codigo, _catalogo, _artista, _album],
+    MedioFoto.disco => [_codigo, _catalogo, _deposito, _artista, _album],
     MedioFoto.libro => [_codigo, _album, _artista],
     MedioFoto.pelicula => [_album],
   };
@@ -211,6 +213,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         final codigo = listas.map((f) => f.codigo).firstWhere((c) => c.isNotEmpty, orElse: () => d.codigo);
         poner(_codigo, codigo);
         poner(_catalogo, d.catalogo);
+        poner(_deposito, d.depositoLegal);
         poner(_artista, d.artista);
         poner(_album, d.album);
         _pistas = d.pistas.length;
@@ -245,6 +248,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
       ResultadoFotoDisco(
         codigo: _codigo.text.trim(),
         catalogo: _catalogo.text.trim(),
+        depositoLegal: _deposito.text.trim(),
         artista: _artista.text.trim(),
         album: _album.text.trim(),
         pistas: _pistas,
@@ -519,6 +523,8 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
           teclado: TextInputType.number,
         ),
         campo(_catalogo, tr('Número de catálogo'), key: const ValueKey('foto-catalogo')),
+        campo(_deposito, tr('Depósito legal (discos de España)'), key: const ValueKey('foto-deposito')),
+        const SizedBox(),
         campo(_artista, tr('Artista'), key: const ValueKey('foto-artista')),
         campo(_album, tr('Álbum'), key: const ValueKey('foto-album')),
       ],
@@ -571,6 +577,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
           PopupMenuItem(value: _artista, child: Text(tr('Usar como artista'))),
           PopupMenuItem(value: _album, child: Text(tr('Usar como título del álbum'))),
           PopupMenuItem(value: _catalogo, child: Text(tr('Usar como número de catálogo'))),
+          PopupMenuItem(value: _deposito, child: Text(tr('Usar como depósito legal'))),
         ],
         MedioFoto.libro => [
           PopupMenuItem(value: _album, child: Text(tr('Usar como título'))),

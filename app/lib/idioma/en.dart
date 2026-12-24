@@ -2351,4 +2351,22 @@ const textosIngles = <String, String>{
   'Para hacer fotos, TotalTeca necesita el permiso de la cámara, y Android ya no vuelve a preguntarlo. Puedes darlo en los ajustes de TotalTeca: Permisos › Cámara › «Permitir solo mientras se usa la app».':
       'To take photos, TotalTeca needs the camera permission, and Android won’t ask again. You can give it in TotalTeca’s settings: Permissions › Camera › “Allow only while using the app”.',
   'Abrir los ajustes': 'Open settings',
+  // Depósito Legal de discos (24/12/2026).
+  'Intérpretes': 'Performers',
+  'Depósito legal': 'Legal deposit',
+  'Depósito legal (discos de España)': 'Legal deposit (discs from Spain)',
+  'Usar como depósito legal': 'Use as the legal deposit',
+  'La Biblioteca Nacional de España no tiene ningún disco con el depósito legal {x}.':
+      'The National Library of Spain has no disc with the legal deposit {x}.',
+  'Los discos editados en España llevan el Depósito Legal («D.L. M-24507-1993»); muchos antiguos no tienen código de barras. Se busca en la Biblioteca Nacional de España y luego en MusicBrainz':
+      'Discs published in Spain carry the Legal Deposit (“D.L. M-24507-1993”); many old ones have no barcode. It is searched in the National Library of Spain and then in MusicBrainz',
+  'Como «M-24507-1993» o «B 42771-71»': 'Like “M-24507-1993” or “B 42771-71”',
+  'Buscar el disco en la Biblioteca Nacional de España y su edición en MusicBrainz (Intro)':
+      'Find the disc in the National Library of Spain and its edition in MusicBrainz (Enter)',
+  'MusicBrainz no tiene esta edición. Datos de la Biblioteca Nacional de España:':
+      'MusicBrainz does not have this edition. Data from the National Library of Spain:',
+  'En la Biblioteca Nacional de España:': 'In the National Library of Spain:',
+  'Exportar los datos del disco (Word, Excel, texto…) o copiarlos todos':
+      'Export the disc details (Word, Excel, text…) or copy them all',
+  'Datos del disco · generado el {fecha} por TotalTeca 2026': 'Disc details · generated on {fecha} by TotalTeca 2026',
 };

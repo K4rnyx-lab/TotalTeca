@@ -53,6 +53,7 @@ If the CD is not at hand (you lent it, it is stored in another house…), you ca
 2. At the top you choose how to search:
    - **Artist and album**: type “Mecano” in **Artist** and “Descanso dominical” in **Album** (one of the two is enough).
    - **Barcode**: type the number under the bars, on the back of the case (EAN or UPC).
+   - **Legal deposit**: for discs published in Spain, which often (especially old ones) have no barcode but do have “D.L. M-24507-1993” or similar. Type it as it appears (“M-24.507-93” also works). TotalTeca looks it up in the catalog of the **National Library of Spain**, which gives the exact edition (title, artist, label, catalog number, year and format), and with that data it finds that release in MusicBrainz. If MusicBrainz does not have it, you see the National Library’s record, which can also be **Exported**.
 3. Click **Search** (or press Enter). The list of matching **releases** appears, with the year, country, format and number of tracks. If there are many, the 50 most similar ones are shown: if yours is not there, type something more.
 4. Click yours and click **Next** (or double-click it).
 5. In the second step you see its details (artist, album, year, genre, country, label, barcode) and the **track list** with their lengths. Here you can:
@@ -67,8 +68,8 @@ Instead of typing, you can click **From a photo…** (below “Artist and album 
 
 1. Click **Take a photo** (on a phone or tablet, it opens the camera) or **Choose images…** (on a phone, **Choose from the gallery…**). Take or choose a photo of the **back** (with the barcode and the songs) and, if you like, another one of the **front cover**. You can add several.
 2. TotalTeca reads each photo: the **barcode** from the bars and the **text** (on Windows, with Windows’ own text recognition; on Android, with one built into the program; no connection is needed). Under each photo it says what it found.
-3. Under **Information to search with** it suggests the **Barcode**, the label’s **Catalog number**, the **Artist** and the **Album** (the largest letters on the front cover). You can change them, or click a line under **Text read** and choose **Use as the artist**, **Use as the album title** or **Use as the catalog number**.
-4. Click **Search**. It searches by the barcode first; if nothing is found, by the catalog number and then by artist and album.
+3. Under **Information to search with** it suggests the **Barcode**, the label’s **Catalog number**, the **Artist** and the **Album** (the largest letters on the front cover). On discs published in Spain, also the **Legal deposit** (“D.L. …”). You can change them, or click a line under **Text read** and choose **Use as the artist**, **Use as the album title**, **Use as the catalog number** or **Use as the legal deposit**.
+4. Click **Search**. It searches by the barcode first; if nothing is found, by the catalog number, then by the legal deposit (in the National Library of Spain) and finally by artist and album (together and, if that gives nothing, each on its own), so there is always a list to choose from.
 5. If you added a photo of the front cover (the **Front cover** box of that photo, checked automatically on the first photo without a barcode), TotalTeca compares your photo with the cover art of each release found and puts the most similar one first (“The cover art most similar to your photo”). If it read the songs on the back, releases with that number of tracks also come first.
 
 Tips: take the photo straight on, in good light and without glare; the barcode must be fully visible and sharp.
