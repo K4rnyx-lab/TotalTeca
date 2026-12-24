@@ -102,8 +102,8 @@ void main() {
     expect(casiLleno(900000000, 16000000000), isTrue); // menos de 1 GB en una de 16 GB
     expect(casiLleno(500000000, 512000000), isFalse); // pendrive pequeño casi vacío
     expect(casiLleno(2000000000, 4000000000), isFalse);
-    expect(porcentajeLibre(1, 4), '25 %');
-    expect(porcentajeLibre(4, 1000), '0,4 %');
+    expect(porcentajeLibre(1, 4), '25\u00A0%');
+    expect(porcentajeLibre(4, 1000), '0,4\u00A0%');
 
     Volumen vol(String raiz, int capacidad, int libre) =>
         Volumen.desdeJson({'root': raiz, 'capacity': capacidad, 'free': libre, 'media_type': 4});

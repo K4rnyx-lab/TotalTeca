@@ -64,13 +64,13 @@ const ejemploJson = <String, dynamic>{
 void main() {
   group('cálculos', () {
     test('porcentajes con coma, sin «,0» y con los extremos', () {
-      expect(porcentaje(1, 4), '25 %');
-      expect(porcentaje(1, 8), '12,5 %');
-      expect(porcentaje(0, 10), '0 %');
-      expect(porcentaje(5, 0), '0 %');
-      expect(porcentaje(1, 100000), '<0,1 %');
-      expect(porcentaje(99999, 100000), '>99,9 %');
-      expect(porcentaje(10, 10), '100 %');
+      expect(porcentaje(1, 4), '25\u00A0%');
+      expect(porcentaje(1, 8), '12,5\u00A0%');
+      expect(porcentaje(0, 10), '0\u00A0%');
+      expect(porcentaje(5, 0), '0\u00A0%');
+      expect(porcentaje(1, 100000), '<0,1\u00A0%');
+      expect(porcentaje(99999, 100000), '>99,9\u00A0%');
+      expect(porcentaje(10, 10), '100\u00A0%');
     });
 
     test('fracción de la barra y valores en la medida elegida', () {
@@ -96,8 +96,8 @@ void main() {
       expect(nombreExtension(''), '(sin extensión)');
       expect(nombreCategoria('image'), 'Imágenes');
       final ayuda = ayudaBarra('Vídeo', d.categorias.first, d);
-      expect(ayuda, contains('100 archivos (10 % de los archivos)'));
-      expect(ayuda, contains('40.000.000.000 bytes (80 % del tamaño)'));
+      expect(ayuda, contains('100 archivos (10\u00A0% de los archivos)'));
+      expect(ayuda, contains('40.000.000.000 bytes (80\u00A0% del tamaño)'));
     });
   });
 
@@ -129,7 +129,7 @@ void main() {
     expect(find.text('2019'), findsOneWidget);
     expect(find.textContaining('Sin fecha: 35 archivos'), findsOneWidget);
     expect(find.text('Pelis BD'), findsOneWidget);
-    expect(find.text('80 %'), findsWidgets); // vídeo: 80 % del tamaño
+    expect(find.text('80\u00A0%'), findsWidgets); // vídeo: 80 % del tamaño
     expect(find.byType(CustomPaint), findsWidgets);
 
     await tester.tap(find.text('Archivos').first);
@@ -137,7 +137,7 @@ void main() {
     expect(e.sesion.medidaEstadisticas, Medida.archivos);
     expect(find.text('Extensiones con más archivos'), findsOneWidget);
     expect(find.text('600 archivos'), findsWidgets);
-    expect(find.text('60 %'), findsWidgets); // audio: 60 % de los archivos
+    expect(find.text('60\u00A0%'), findsWidgets); // audio: 60 % de los archivos
 
     // Al pasar el ratón por el anillo, el centro muestra la categoría.
     final raton = await tester.createGesture(kind: PointerDeviceKind.mouse);

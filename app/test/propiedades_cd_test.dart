@@ -28,7 +28,7 @@ final _filasCd = <(String, Object)>[
   ('Sistema de archivos', 'CDDA'),
   ('Conectada ahora', 'No (no se encuentra su número de serie)'),
   ('Capacidad', '476,3 MB (476.302.656 bytes)'),
-  ('Usado', '476,3 MB (476.302.656 bytes) (100 %)'),
+  ('Usado', '476,3 MB (476.302.656 bytes) (100\u00A0%)'),
   ('Contenido', '0 carpetas, 10 archivos'),
   ('Añadida al catálogo', '12/12/2026 10:15'),
   ('Última actualización', '12/12/2026 10:15'),

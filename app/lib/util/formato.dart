@@ -12,8 +12,9 @@ String decimal(num v, int dec) {
   return enIngles ? s : s.replaceAll('.', ',');
 }
 
-/// Porcentaje con el signo como en el idioma: «12,5 %» / «12.5%».
-String conPorcentaje(String n) => enIngles ? '$n%' : '$n %';
+/// Porcentaje con el signo como en el idioma: «12,5 %» / «12.5%». En castellano, con espacio de no separación
+/// para que el «%» no se quede solo en la línea siguiente (Propiedades en el móvil, 24/12/2026).
+String conPorcentaje(String n) => enIngles ? '$n%' : '$n\u00A0%';
 
 /// Día de una fecha: «31/12/2026» / «12/31/2026».
 String fechaDia(DateTime d) =>
