@@ -31,6 +31,10 @@ import java.io.File
  *   permiso de la cámara como las demás apps (desde Android 6; en Android 11 y posteriores con «Mientras se usa la
  *   app», «Solo esta vez» y «No permitir»). Si se niega, da el error «sin_permiso» con «siempre» cuando Android ya no
  *   lo vuelve a preguntar (entonces solo se puede dar en los ajustes de la app: «ajustesApp»).
+ * - «camaraCompleta»: abre la app de cámara normal, con todos sus modos (macro, zoom, enfoque…), que la cámara
+ *   abierta para una sola foto no ofrece (pedido por el usuario el 24/12/2026). Esa cámara no devuelve la foto: al
+ *   volver a TotalTeca se abre la galería (las fotos más recientes primero) para tocar la que se acaba de hacer. No
+ *   necesita el permiso de la cámara (la foto la hace la otra app y se guarda en su galería).
  * - «galeria»: elige una o varias imágenes (galería, Mis archivos, Drive…) y devuelve sus rutas.
  * - «texto»: lee el texto de una foto con ML Kit (el modelo va dentro de la APK: sin conexión, sin la tienda de
  *   Google, desde Android 5) y devuelve cada línea con su recuadro, para saber qué letras son grandes.
@@ -43,6 +47,8 @@ class Fotos(private val actividad: Activity) {
     private val pedirCamara = 4731
     private val pedirGaleria = 4732
     private val pedirPermisoCamara = 4733
+    private val pedirCamaraCompleta = 4734
+    private val pedirGaleriaReciente = 4735
     private var esperaPermiso: MethodChannel.Result? = null
     private var pendiente: MethodChannel.Result? = null
     private var fotoCamara: File? = null
@@ -58,6 +64,17 @@ class Fotos(private val actividad: Activity) {
                     Intent(MediaStore.ACTION_IMAGE_CAPTURE).resolveActivity(actividad.packageManager) != null
             )
             "camara" -> conPermisoCamara(resultado)
+            "hayCamaraCompleta" -> resultado.success(
+                actividad.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) &&
+                    Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).resolveActivity(actividad.packageManager) != null
+            )
+            "camaraCompleta" -> {
+                lanzar(resultado, pedirCamaraCompleta, Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
+                // Un aviso que se ve encima de la cámara: cómo volver.
+                llamada.argument<String>("aviso")?.let {
+                    if (it.isNotEmpty()) android.widget.Toast.makeText(actividad, it, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
             "ajustesApp" -> resultado.success(try {
                 actividad.startActivity(
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${actividad.packageName}"))
@@ -156,9 +173,16 @@ class Fotos(private val actividad: Activity) {
 
     /** true = era suyo (lo ha atendido). */
     fun alResultadoActividad(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-        if (requestCode != pedirCamara && requestCode != pedirGaleria) return false
+        if (requestCode != pedirCamara && requestCode != pedirGaleria && requestCode != pedirCamaraCompleta &&
+            requestCode != pedirGaleriaReciente
+        ) return false
         val resultado = pendiente ?: return true
         pendiente = null
+        if (requestCode == pedirCamaraCompleta) {
+            // La cámara normal acaba siempre «cancelada» (no devuelve nada): ahora la galería, para elegir la foto.
+            principal.postDelayed({ galeriaReciente(resultado) }, 300)
+            return true
+        }
         if (resultCode != Activity.RESULT_OK) {
             resultado.success(null)
             return true
@@ -189,6 +213,20 @@ class Fotos(private val actividad: Activity) {
             }
         }
         return true
+    }
+
+    /** La galería del aparato (fotos más recientes primero); si no hay, el selector de imágenes. */
+    private fun galeriaReciente(resultado: MethodChannel.Result) {
+        val galeria = Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI).apply { type = "image/*" }
+        if (galeria.resolveActivity(actividad.packageManager) != null) {
+            lanzar(resultado, pedirGaleriaReciente, galeria)
+        } else {
+            lanzar(resultado, pedirGaleria, Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "image/*"
+                addCategory(Intent.CATEGORY_OPENABLE)
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            })
+        }
     }
 
     /** Opciones para leerla ya a menos de 4000 px (luego se ajusta a 2000). */

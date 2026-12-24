@@ -42,6 +42,24 @@ Future<String?> hacerFoto() async {
   }
 }
 
+/// En Android, si hay app de cámara que se pueda abrir normal (con todos sus modos: macro, zoom…).
+Future<bool> hayCamaraCompleta() async {
+  if (!Platform.isAndroid) return false;
+  try {
+    return await _canalFotos.invokeMethod<bool>('hayCamaraCompleta') ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Abre la cámara del aparato con todos sus modos (macro, zoom…) y, al volver, la galería con las fotos más
+/// recientes primero para elegir la que se acaba de hacer. Devuelve las rutas elegidas (vacía si se cancela).
+Future<List<String>> camaraCompleta() async =>
+    await _canalFotos.invokeListMethod<String>('camaraCompleta', {
+      'aviso': tr('Haz la foto y vuelve a TotalTeca con Atrás para elegirla.'),
+    }) ??
+    const [];
+
 /// No se ha dado el permiso de la cámara. Con [siempre], Android ya no lo vuelve a preguntar: solo se puede dar en
 /// los ajustes de la app.
 class SinPermisoCamara implements Exception {

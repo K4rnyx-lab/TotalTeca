@@ -2415,4 +2415,9 @@ const textosIngles = <String, String>{
   '¿No es un disco?': 'Not a record?',
   'Mirando el código de barras en la Biblioteca Nacional de España para saber qué es…':
       'Looking up the barcode in the National Library of Spain to find out what it is…',
+  'Cámara con todos sus modos': 'Camera with all its modes',
+  'Haz la foto y vuelve a TotalTeca con Atrás para elegirla.':
+      'Take the photo and go back to TotalTeca with Back to choose it.',
+  'Abre la cámara del aparato con todos sus modos (macro para el código de barras y la letra pequeña, zoom…). Haz la foto y vuelve a TotalTeca con Atrás: se abre la galería para tocar la foto hecha.':
+      'Opens the device camera with all its modes (macro for the barcode and small print, zoom…). Take the photo and go back to TotalTeca with Back: the gallery opens so you can tap the photo you took.',
 };

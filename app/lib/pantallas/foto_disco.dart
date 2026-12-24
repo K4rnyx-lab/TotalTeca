@@ -123,7 +123,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
 
   /// Campos que el usuario ha cambiado a mano: ya no se rellenan solos.
   final Set<TextEditingController> _tocados = {};
-  bool _camara = false;
+  bool _camara = false, _camaraCompleta = false;
   String _aviso = '';
   int _pistas = 0;
 
@@ -132,6 +132,9 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
     super.initState();
     hayCamara().then((v) {
       if (mounted) setState(() => _camara = v);
+    });
+    hayCamaraCompleta().then((v) {
+      if (mounted) setState(() => _camaraCompleta = v);
     });
   }
 
@@ -169,6 +172,16 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
   bool get _leyendo => _fotos.any((f) => f.estado == _Estado.leyendo);
 
   bool get _puedeBuscar => !_leyendo && _usados.any((c) => c.text.trim().isNotEmpty);
+
+  /// La cámara con todos sus modos (macro…) y luego la galería para elegir la foto hecha.
+  Future<void> _camaraConModos() async {
+    try {
+      final r = await camaraCompleta();
+      if (r.isNotEmpty) _anadir(r);
+    } catch (e) {
+      _avisar(tr('No se ha podido abrir la cámara ({x}).', {'x': e}));
+    }
+  }
 
   Future<void> _hacerFoto() async {
     try {
@@ -489,6 +502,19 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
                 onPressed: _hacerFoto,
                 icon: const Icono(Icons.photo_camera_outlined),
                 label: Text(tr('Hacer una foto')),
+              ),
+            if (_camaraCompleta)
+              AyudaRaton(
+                mensaje: tr(
+                  'Abre la cámara del aparato con todos sus modos (macro para el código de barras y la letra pequeña, '
+                  'zoom…). Haz la foto y vuelve a TotalTeca con Atrás: se abre la galería para tocar la foto hecha.',
+                ),
+                child: FilledButton.tonalIcon(
+                  key: const ValueKey('camara-completa'),
+                  onPressed: _camaraConModos,
+                  icon: const Icono(Icons.camera_enhance_outlined),
+                  label: Text(tr('Cámara con todos sus modos')),
+                ),
               ),
             FilledButton.tonalIcon(
               key: const ValueKey('elegir-fotos'),
