@@ -2412,4 +2412,7 @@ const textosIngles = <String, String>{
   'Las fotos parecen de: {x}.': 'The photos look like: {x}.',
   'No se ha podido mirar en MusicBrainz. Datos de la Biblioteca Nacional de España:':
       'Could not check MusicBrainz. Data from the National Library of Spain:',
+  '¿No es un disco?': 'Not a record?',
+  'Mirando el código de barras en la Biblioteca Nacional de España para saber qué es…':
+      'Looking up the barcode in the National Library of Spain to find out what it is…',
 };

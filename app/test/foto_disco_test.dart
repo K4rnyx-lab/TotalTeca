@@ -111,6 +111,40 @@ void main() {
       expect(r.medio, MedioFoto.pelicula);
       expect(r.producto, isFalse);
     });
+    test('película: «DVD9» y «min aprox.» pegados al número (A55 con la APK 18)', () {
+      final r = adivinarMedio(
+        ['8436027571421'],
+        [
+          t(['120 min aprox. - DVD9']),
+        ],
+      );
+      expect(r.medio, MedioFoto.pelicula);
+      expect(
+        adivinarMedio(
+          ['8436027571421'],
+          [
+            t(['DVD-5']),
+          ],
+        ).medio,
+        MedioFoto.pelicula,
+      );
+      expect(
+        adivinarMedio(
+          ['8436027571421'],
+          [
+            t(['Duración: 52 min']),
+          ],
+        ).producto,
+        isTrue,
+      );
+    });
+    test('tipo de la ficha de la BNE', () {
+      expect(medioDeTipoBne('j'), MedioFoto.disco);
+      expect(medioDeTipoBne('g'), MedioFoto.pelicula);
+      expect(medioDeTipoBne('a'), MedioFoto.libro);
+      expect(medioDeTipoBne('m'), isNull);
+      expect(medioDeTipoBne(''), isNull);
+    });
     test('disco: Compact Disc, ℗ y canciones con su duración', () {
       final r = adivinarMedio(
         ['5099750442227'],

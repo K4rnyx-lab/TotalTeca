@@ -375,6 +375,41 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('«Buscar con fotos»: un código de producto sin más pistas se mira en la BNE (DVD, A55 con la APK 18)', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final dir = Directory.systemTemp.createTempSync('tt_tipo_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final ruta = await tester.runAsync(() => trasera(dir, '8436027571421'));
+      final consultas = <String>[];
+      peticionLibros = (uri) async {
+        consultas.add(uri.queryParameters['query'] ?? '');
+        return (codigo: 200, cuerpo: _marcVideo);
+      };
+      elegirFotosPrueba = () async => [ruta!];
+      lectorTextoPrueba = (_) async => const TextoFoto([LineaTexto('Ref. 1', alto: 20)], alto: 500);
+      final resultado = await abrir(tester, null);
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('elegir-fotos')));
+      await esperarLectura(tester);
+      for (var i = 0; i < 20 && find.text('Reconocer la película con fotos').evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      expect(consultas.single, contains('alma.all_for_ui="8436027571421"'));
+      expect(find.text('Reconocer la película con fotos'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('buscar-foto')));
+      await tester.pumpAndSettle();
+      expect((await resultado())?.medio, MedioFoto.pelicula);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('«Buscar con fotos»: reconoce una película por el texto y se puede cambiar a libro', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -424,4 +459,11 @@ const _marcDisco = '''<searchRetrieveResponse><records><record><recordData><reco
 <datafield ind1="1" ind2="0" tag="245"><subfield code="a">Canciones de prueba</subfield><subfield code="h">[Grabación sonora]</subfield></datafield>
 <datafield ind1=" " ind2=" " tag="260"><subfield code="a">Madrid</subfield><subfield code="b">editado y distribuido por Sello Inventado</subfield><subfield code="c">D.L. 1994</subfield></datafield>
 <datafield ind1=" " ind2=" " tag="300"><subfield code="a">1 disco (CD-DA)</subfield></datafield>
+</record></recordData></record></records></searchRetrieveResponse>''';
+
+const _marcVideo = '''<searchRetrieveResponse><records><record><recordData><record>
+<leader>01314ngm a2200361   4500</leader>
+<datafield ind1=" " ind2=" " tag="024"><subfield code="a">8436027571421</subfield></datafield>
+<datafield ind1="1" ind2="0" tag="245"><subfield code="a">Película inventada</subfield><subfield code="h">[Videograbación]</subfield></datafield>
+<datafield ind1=" " ind2=" " tag="300"><subfield code="a">1 disco (DVD)</subfield></datafield>
 </record></recordData></record></records></searchRetrieveResponse>''';

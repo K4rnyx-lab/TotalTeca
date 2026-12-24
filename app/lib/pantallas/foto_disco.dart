@@ -14,7 +14,8 @@ import '../util/ayuda_raton.dart';
 import '../util/codigo_barras.dart';
 import '../util/formato.dart';
 import '../util/foto_disco.dart';
-import '../util/libros.dart' show codigoLibro, codigosEnTexto, CodigoDepositoLegal, CodigoIsbn, CodigoIssn;
+import '../util/libros.dart'
+    show codigoLibro, codigosEnTexto, tipoPorCodigoBarras, CodigoDepositoLegal, CodigoIsbn, CodigoIssn;
 import '../util/tactil.dart';
 import 'acciones.dart' show confirmar;
 import 'dialogo_movible.dart';
@@ -44,6 +45,19 @@ class ResultadoFotoDisco {
 
   /// Fotos de la portada (rutas), para compararlas con las carátulas.
   final List<String> portadas;
+
+  /// Lo mismo, para buscarlo como otra cosa ([m]): en libros y películas el título va con los mismos datos (cada
+  /// ventana usa los suyos).
+  ResultadoFotoDisco como(MedioFoto m) => ResultadoFotoDisco(
+    codigo: codigo,
+    catalogo: catalogo,
+    depositoLegal: depositoLegal,
+    artista: artista,
+    album: album,
+    pistas: pistas,
+    portadas: portadas,
+    medio: m,
+  );
 }
 
 enum _Estado { leyendo, lista }
@@ -96,6 +110,10 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
   late MedioFoto _medio = widget.medio ?? MedioFoto.disco;
   bool _aMano = false;
   MedioAdivinado _adivinado = (medio: null, producto: false);
+
+  /// Lo que la BNE dice de cada código de producto sin más pistas (null = aún se está mirando; ver [_mirarBne]).
+  final Map<String, MedioFoto?> _tipoBne = {};
+  final Set<String> _mirandoBne = {};
   final List<_Foto> _fotos = [];
   final _codigo = TextEditingController(),
       _catalogo = TextEditingController(),
@@ -241,6 +259,21 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
     _adivinado = listas.isEmpty
         ? (medio: null, producto: false)
         : adivinarMedio([for (final f in listas) f.codigo], textos);
+    // Un código de producto sin más pistas: se mira en la BNE qué es (un DVD con solo su código de barras se buscaba
+    // como disco; A55 con la APK 18, 24/12/2026).
+    if (_adivinado.producto) {
+      final codigo = listas
+          .map((f) => f.codigo)
+          .firstWhere((c) => c.isNotEmpty && codigoLibro(c) == null, orElse: () => '');
+      if (codigo.isNotEmpty) {
+        final m = _tipoBne[codigo];
+        if (m != null) {
+          _adivinado = (medio: m, producto: false);
+        } else if (!_tipoBne.containsKey(codigo)) {
+          _mirarBne(codigo);
+        }
+      }
+    }
     // «Buscar con fotos…»: pasa solo al tipo que dicen las fotos, mientras no se haya elegido otro a mano.
     final adivinado = _adivinado.medio;
     if (widget.medio == null && !_aMano && adivinado != null) _ponerMedio(adivinado);
@@ -284,6 +317,20 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         poner(_album, d.artista);
         poner(_deposito, d.depositoLegal);
     }
+  }
+
+  Future<void> _mirarBne(String codigo) async {
+    if (!_mirandoBne.add(codigo)) return;
+    MedioFoto? m;
+    try {
+      m = medioDeTipoBne(await tipoPorCodigoBarras(codigo));
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _mirandoBne.remove(codigo);
+      _tipoBne[codigo] = m;
+      if (m != null) _rellenar();
+    });
   }
 
   void _quitar(_Foto f) => setState(() {
@@ -561,7 +608,9 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
       }),
     );
     if (widget.medio == null && !_aMano) {
-      final texto = a.producto
+      final texto = _mirandoBne.isNotEmpty
+          ? tr('Mirando el código de barras en la Biblioteca Nacional de España para saber qué es…')
+          : a.producto
           ? tr(
               'El código de barras no es de un libro ni de una revista y el texto no dice qué es: se busca como disco. '
               'Si es otra cosa, toca arriba su tipo.',

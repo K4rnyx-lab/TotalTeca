@@ -466,7 +466,9 @@ enum MedioFoto { disco, libro, pelicula }
 typedef MedioAdivinado = ({MedioFoto? medio, bool producto});
 
 final _rePelicula = RegExp(
-  r'\bDVD\b|BLU[\s-]?RAY|\bUHD\b|4K ULTRA|\bVHS\b|NO RECOMENDADA|TODOS LOS P[ÚU]BLICOS|\bAPTA\b|\bREGI[ÓO]N\s*[0-9]|'
+  r'\bDVD(?:[-\s]?(?:5|9|10|18|VIDEO|V[ÍI]DEO))?\b|BLU[\s-]?RAY|\bBD[-\s]?(?:25|50)\b|MIN\.?\s*APROX|'
+  r'\bZONA\s*[0-9]\b|\bIDIOMAS\b|VERSI[ÓO]N ORIGINAL|\bTR[ÁA]ILERS?\b|\bESCENAS\b|\bMAYORES DE\s*\d|\bCALIFICAD|'
+  r'PANTALLA ANCHA|\b2[.,]35:1\b|\b1[.,]85:1\b|\bLETTERBOX|\bFEATURETTE|\bUHD\b|4K ULTRA|\bVHS\b|NO RECOMENDADA|TODOS LOS P[ÚU]BLICOS|\bAPTA\b|\bREGI[ÓO]N\s*[0-9]|'
   r'FORMATO (?:DE )?PANTALLA|PANOR[ÁA]MICA|\b16:9\b|SUBT[ÍI]TULOS|DOLBY DIGITAL|DTS[-\s]?HD|DIRIGIDA POR|\bDIRECTOR\b|'
   r'\bREPARTO\b|\bSUBTITLES\b|WIDESCREEN|RUNNING TIME|\bRATED\b|DIRECTED BY|\bSTARRING\b|\bPAL\b|\bNTSC\b',
 );
@@ -478,6 +480,15 @@ final _reLibro = RegExp(
   r'\bISBN\b|\bISSN\b|\bEDITORIAL\b|PRIMERA EDICI[ÓO]N|\bIMPRESO EN\b|\bPRINTED IN\b|\bTRADUCCI[ÓO]N\b|'
   r'\bNOVELA\b|\bP[ÁA]GINAS\b|\bCOLECCI[ÓO]N\b|\bREVISTA\b|\bN[ºo°]\s?\d',
 );
+
+/// Qué es lo que la BNE tiene con un código de barras, por la letra de tipo de su ficha ([tipoPorCodigoBarras]):
+/// música y sonido = disco; vídeo = película; texto y partituras = libro; lo demás (juegos…), no se sabe.
+MedioFoto? medioDeTipoBne(String tipo) => switch (tipo) {
+  'i' || 'j' => MedioFoto.disco,
+  'g' => MedioFoto.pelicula,
+  'a' || 't' || 'c' || 'd' => MedioFoto.libro,
+  _ => null,
+};
 
 /// Deduce qué hay en las fotos por sus códigos de barras ([codigos]) y su texto ([textos]), sin red y al momento:
 /// ISBN (978/979) o ISSN (977), en las barras o escritos = libro o revista; palabras de película (DVD, Blu-ray,

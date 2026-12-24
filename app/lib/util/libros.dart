@@ -794,6 +794,23 @@ Future<List<FichaBne>> buscarPorDepositoLegal(String depositoLegal, {String tipo
   return [...l.where((x) => tipos.contains(x.tipo)), ...l.where((x) => !tipos.contains(x.tipo))];
 }
 
+/// El tipo de material (letra 6 de la cabecera MARC: «j» música, «i» sonido, «g» vídeo, «a» texto, «c»/«d»
+/// partituras, «m» programas y juegos…) de lo que la BNE tiene con ese código de barras; '' si no lo tiene. Sirve para
+/// saber qué es un código de producto (ni ISBN ni ISSN) sin más pistas en las fotos (A55 con la APK 18: un DVD con
+/// solo su código de barras se buscaba como disco). Un EAN-13 que empieza por 0 se busca también como UPC-A.
+Future<String> tipoPorCodigoBarras(String codigo) async {
+  final c = codigo.replaceAll(RegExp(r'\D'), '');
+  if (c.length != 12 && c.length != 13) return '';
+  final variantes = {c, if (c.length == 13 && c.startsWith('0')) c.substring(1), if (c.length == 12) '0$c'};
+  final consulta = variantes.map((v) => 'alma.all_for_ui="$v"').join(' OR ');
+  String sinCeros(String x) => x.replaceFirst(RegExp(r'^0+'), '');
+  for (final f in await _fichasBne(consulta)) {
+    final d = _discoDeFicha(f);
+    if (d != null && d.tipo.isNotEmpty && sinCeros(d.codigoBarras) == sinCeros(c)) return d.tipo;
+  }
+  return '';
+}
+
 // Google Books -------------------------------------------------------------------------------------------
 
 Libro _gbDeVolumen(Map v) {
