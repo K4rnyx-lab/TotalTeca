@@ -133,6 +133,11 @@ bool esLineaDeCreditos(String linea) {
   ).hasMatch(t)) {
     return true;
   }
+  // Nombre de empresa («media s.l.», cortado por el borde: «edia s.»; «… S.A.», «… Ltd.»): A55 con la APK 19.
+  if (RegExp(r'(\s[sS]\.\s?[lLaA]?\.?u?\.?|\s(?:S\.?L\.?U?|S\.?A\.?|Ltd|Inc|GmbH)\.?)$').hasMatch(t)) return true;
+  // Con cifras y sin ninguna palabra de 4 letras o más: una referencia («KeT. 080», leído también «KeT. O8O» con
+  // los ceros como letra O: P605 con la APK 19), no un título.
+  if (RegExp(r'\d').hasMatch(t) && !RegExp(r'\p{L}{4,}', unicode: true).hasMatch(t)) return true;
   final letras = RegExp(r'\p{L}', unicode: true).allMatches(t).length;
   return letras < 3 || letras * 2 < t.replaceAll(' ', '').length;
 }

@@ -25,6 +25,7 @@ import '../util/libros.dart' show buscarPorDepositoLegal;
 import 'foto_disco.dart' show reconocerConFotos, MedioFoto, ResultadoFotoDisco;
 import 'buscar_con_fotos.dart' show abrirConFoto;
 import 'otro_tipo.dart';
+import '../util/codigo_producto.dart' show buscarProductoPorCodigo, claveDiscogsActual;
 import 'acciones.dart' show mostrarError;
 import 'caratula.dart' show descargarImagen, imagenPngTemporal;
 import 'emoji.dart';
@@ -177,6 +178,11 @@ class DialogoPeliculaTmdb extends StatefulWidget {
 class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
   final _claveCabecera = GlobalKey();
   late final _titulo = TextEditingController(text: widget.titulo), _anio = TextEditingController(text: widget.anio);
+
+  /// Código de barras del DVD o Blu-ray (TMDb solo busca por título: el título sale de la BNE, UPCitemdb o Discogs;
+  /// pedido por el usuario el 24/12/2026). [_codigoMirado]: el último buscado; [_problemaCodigo]: no está en ninguna.
+  final _codigo = TextEditingController();
+  String _codigoMirado = '', _problemaCodigo = '', _tituloDelCodigo = '';
   bool _buscando = false;
   BusquedaTmdb? _busqueda;
   int? _elegida;
@@ -204,6 +210,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
 
   @override
   void dispose() {
+    _codigo.dispose();
     _titulo.dispose();
     _anio.dispose();
     super.dispose();
@@ -222,6 +229,33 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
   Future<void> _buscar() async {
     // Que se esconda el teclado al buscar (en el móvil tapaba los resultados; pedido por el usuario el 24/12/2026).
     FocusManager.instance.primaryFocus?.unfocus();
+    // Con un código de barras nuevo, primero su título (si el título está vacío o salió del código anterior).
+    final codigo = _codigo.text.replaceAll(RegExp(r'\D'), '');
+    if (codigo.isNotEmpty && codigo != _codigoMirado) {
+      final n0 = ++_peticion;
+      setState(() {
+        _buscando = true;
+        _problemaCodigo = '';
+      });
+      final p = await buscarProductoPorCodigo(codigo);
+      if (!mounted || n0 != _peticion) return;
+      setState(() {
+        _buscando = false;
+        _codigoMirado = codigo;
+        if (p == null) {
+          _problemaCodigo = tr(
+            'El código de barras {x} no está en las bases (Biblioteca Nacional, UPCitemdb{y}). Escribe el título o '
+            'haz una foto de la portada.',
+            {'x': codigo, 'y': claveDiscogsActual().isEmpty ? '' : ', Discogs'},
+          );
+        } else if (_titulo.text.trim().isEmpty || _titulo.text == _tituloDelCodigo) {
+          _titulo.text = p.titulo;
+          _tituloDelCodigo = p.titulo;
+          if (p.anio.isNotEmpty) _anio.text = p.anio;
+          _problemaCodigo = '';
+        }
+      });
+    }
     if (_titulo.text.trim().isEmpty) return;
     final n = ++_peticion;
     setState(() {
@@ -261,12 +295,14 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
   }
 
   /// El código y el Depósito Legal leídos en las fotos (para [AvisoOtroTipo]).
-  String _codigoFoto = '', _depositoFoto = '';
+  String _depositoFoto = '', _codigoFoto = '';
 
   Future<void> _conFoto(ResultadoFotoDisco f) async {
     setState(() {
-      _codigoFoto = f.codigo;
+      // Un código de producto (ni ISBN ni ISSN): al campo, y su título sale de las bases al buscar.
+      if (esCodigoProducto(f.codigo)) _codigo.text = f.codigo;
       _depositoFoto = f.depositoLegal;
+      _codigoFoto = f.codigo;
       _titulo.text = f.album;
       _anio.clear();
       _portadas = f.portadas;
@@ -485,6 +521,16 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
     );
   }
 
+  Widget _botonFoto(BuildContext context) => AyudaRaton(
+    mensaje: tr('Hacer o elegir una foto de la carátula: TotalTeca lee el título y compara los pósteres'),
+    child: OutlinedButton.icon(
+      key: const ValueKey('tmdb-foto'),
+      onPressed: _buscando ? null : _desdeFoto,
+      icon: const Icono(Icons.photo_camera_outlined),
+      label: Text(tr('Desde una foto…')),
+    ),
+  );
+
   Widget _paso1(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
@@ -493,7 +539,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
       Text(
         tr(
           'El título sale del nombre o de la etiqueta del disco: cámbialo si hace falta y pulsa Buscar. El año '
-          'ayuda a encontrarla, pero no hace falta.',
+          'ayuda a encontrarla, pero no hace falta. Si no sabes el título, escribe el código de barras.',
         ),
       ),
       const SizedBox(height: 10),
@@ -525,7 +571,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
           AyudaRaton(
             mensaje: tr('Buscar en TMDb las películas con este título (Intro)'),
             child: FilledButton.icon(
-              onPressed: _buscando || _titulo.text.trim().isEmpty ? null : _buscar,
+              onPressed: _buscando || (_titulo.text.trim().isEmpty && _codigo.text.trim().isEmpty) ? null : _buscar,
               icon: const Icono(Icons.search),
               label: Text(tr('Buscar')),
             ),
@@ -533,18 +579,38 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
         ],
       ),
       const SizedBox(height: 8),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: AyudaRaton(
-          mensaje: tr('Hacer o elegir una foto de la carátula: TotalTeca lee el título y compara los pósteres'),
-          child: OutlinedButton.icon(
-            key: const ValueKey('tmdb-foto'),
-            onPressed: _buscando ? null : _desdeFoto,
-            icon: const Icono(Icons.photo_camera_outlined),
-            label: Text(tr('Desde una foto…')),
+      Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          SizedBox(
+            width: 230,
+            child: TextField(
+              key: const ValueKey('codigoTmdb'),
+              controller: _codigo,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: tr('Código de barras (opcional)'),
+                helperText: tr('Da el título si no lo sabes'),
+                isDense: true,
+              ),
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _buscar(),
+            ),
+          ),
+          _botonFoto(context),
+        ],
+      ),
+      if (_problemaCodigo.isNotEmpty && !_buscando)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            _problemaCodigo,
+            key: const ValueKey('codigo-tmdb-no'),
+            style: TextStyle(color: cs.error),
           ),
         ),
-      ),
       const SizedBox(height: 8),
       if (_buscando)
         const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: LinearProgressIndicator())
@@ -577,7 +643,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
         AvisoOtroTipo(
           actual: MedioFoto.pelicula,
           estado: e,
-          codigo: _codigoFoto,
+          codigo: _codigo.text.trim().isNotEmpty ? _codigo.text.trim() : _codigoFoto,
           deposito: _depositoFoto,
           titulo: _titulo.text.trim(),
           sinResultados: b != null && b.peliculas.isEmpty && b.problema == sinResultadosTmdb,

@@ -1697,8 +1697,8 @@ const textosIngles = <String, String>{
   'Ver los datos de la película elegida (o doble clic en ella)':
       'See the details of the chosen movie (or double-click it)',
   'Siguiente': 'Next',
-  'El título sale del nombre o de la etiqueta del disco: cámbialo si hace falta y pulsa Buscar. El año ayuda a encontrarla, pero no hace falta.':
-      'The title comes from the name or label of the disc: change it if needed and click Search. The year helps to find it, but it is not required.',
+  'El título sale del nombre o de la etiqueta del disco: cámbialo si hace falta y pulsa Buscar. El año ayuda a encontrarla, pero no hace falta. Si no sabes el título, escribe el código de barras.':
+      'The title comes from the name or label of the disc: change it if needed and click Search. The year helps to find it, but it is not required. If you do not know the title, type the barcode.',
   'Buscar en TMDb las películas con este título (Intro)': 'Search TMDb for movies with this title (Enter)',
   'TMDb tiene {total} películas que coinciden; aquí van las {length} primeras. Si no está la tuya, añade el año o afina el título.':
       'TMDb has {total} matching movies; here are the first {length}. If yours is not here, add the year or refine the title.',
@@ -2434,4 +2434,27 @@ const textosIngles = <String, String>{
   'Este código no es de un libro ni de una revista (es de un producto: un disco, una película…).':
       'This code is not from a book or a magazine (it is from a product: a record, a movie…).',
   '¿No es {x}?': 'Not {x}?',
+  'Clave de Discogs': 'Discogs key',
+  'Con una clave de Discogs (gratis), TotalTeca también busca por el código de barras los DVD, Blu-ray y discos que no tienen la Biblioteca Nacional ni UPCitemdb. Se consigue una sola vez:':
+      'With a Discogs key (free), TotalTeca also searches by barcode for the DVDs, Blu-rays and records that the National Library and UPCitemdb do not have. You get it only once:',
+  '1. Entra en www.discogs.com y crea una cuenta (o inicia sesión).\n2. Pulsa tu foto (arriba a la derecha) → «Ajustes» → «Desarrolladores».\n3. Pulsa «Generar nuevo token».\n4. Copia el token y pégalo aquí.':
+      '1. Go to www.discogs.com and create an account (or sign in).\n2. Tap your picture (top right) → «Settings» → «Developers».\n3. Tap «Generate new token».\n4. Copy the token and paste it here.',
+  'Token personal': 'Personal token',
+  'Se guarda en los ajustes de TotalTeca de este aparato. Si la dejas vacía, se usa la que lleva el programa (si lleva) o no se busca en Discogs.':
+      'It is saved in TotalTeca\'s settings on this device. If you leave it empty, the one built into the program is used (if any) or Discogs is not searched.',
+  'Clave de Discogs (códigos de barras)…': 'Discogs key (barcodes)…',
+  'Según {base}, esto es {x}{y}.': 'According to {base}, this is {x}{y}.',
+  'Mirando en las bases (Biblioteca Nacional, UPCitemdb…) qué es…':
+      'Checking in the databases (National Library, UPCitemdb…) what it is…',
+  'Según {base}, el código de barras {x} es: «{t}».': 'According to {base}, the barcode {x} is: «{t}».',
+  'El código de barras {x} no está en las bases (Biblioteca Nacional, UPCitemdb{y}). TMDb solo busca por título: haz también una foto de la portada para leerlo, o escríbelo.':
+      'The barcode {x} is not in the databases (National Library, UPCitemdb{y}). TMDb only searches by title: also take a photo of the cover to read it, or type it.',
+  'Con una clave de Discogs (gratis) se busca también allí: menú de opciones → «Clave de Discogs».':
+      'With a Discogs key (free) it also searches there: options menu → «Discogs key».',
+  'Buscando el código de barras en las bases (Biblioteca Nacional, UPCitemdb…) para saber qué es…':
+      'Looking up the barcode in the databases (National Library, UPCitemdb…) to find out what it is…',
+  'Código de barras (opcional)': 'Barcode (optional)',
+  'Da el título si no lo sabes': 'Gives the title if you don\'t know it',
+  'El código de barras {x} no está en las bases (Biblioteca Nacional, UPCitemdb{y}). Escribe el título o haz una foto de la portada.':
+      'The barcode {x} is not in the databases (National Library, UPCitemdb{y}). Type the title or take a photo of the cover.',
 };

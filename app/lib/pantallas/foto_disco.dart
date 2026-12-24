@@ -12,10 +12,10 @@ import 'package:material_ui/material_ui.dart';
 import '../idioma/idioma.dart';
 import '../util/ayuda_raton.dart';
 import '../util/codigo_barras.dart';
+import '../util/codigo_producto.dart';
 import '../util/formato.dart';
 import '../util/foto_disco.dart';
-import '../util/libros.dart'
-    show codigoLibro, codigosEnTexto, tipoPorCodigoBarras, CodigoDepositoLegal, CodigoIsbn, CodigoIssn;
+import '../util/libros.dart' show codigoLibro, codigosEnTexto, CodigoDepositoLegal, CodigoIsbn, CodigoIssn;
 import '../util/tactil.dart';
 import 'acciones.dart' show confirmar;
 import 'dialogo_movible.dart';
@@ -98,9 +98,14 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
   bool _aMano = false;
   MedioAdivinado _adivinado = (medio: null, producto: false);
 
-  /// Lo que la BNE dice de cada código de producto sin más pistas (null = aún se está mirando; ver [_mirarBne]).
-  final Map<String, MedioFoto?> _tipoBne = {};
-  final Set<String> _mirandoBne = {};
+  /// Lo que dicen las bases (BNE, UPCitemdb, Discogs) de cada código de producto (null = ninguna lo tiene; sin la
+  /// clave, aún se está mirando: [_mirando]). Ver [_mirarCodigo].
+  final Map<String, ProductoCodigo?> _productos = {};
+  final Set<String> _mirando = {};
+
+  /// El código de producto leído (ni ISBN ni ISSN) y lo que dicen de él las bases.
+  String _codigoProducto = '';
+  ProductoCodigo? get _producto => _productos[_codigoProducto];
   final List<_Foto> _fotos = [];
   final _codigo = TextEditingController(),
       _catalogo = TextEditingController(),
@@ -259,21 +264,15 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
     _adivinado = listas.isEmpty
         ? (medio: null, producto: false)
         : adivinarMedio([for (final f in listas) f.codigo], textos);
-    // Un código de producto sin más pistas: se mira en la BNE qué es (un DVD con solo su código de barras se buscaba
-    // como disco; A55 con la APK 18, 24/12/2026).
-    if (_adivinado.producto) {
-      final codigo = listas
-          .map((f) => f.codigo)
-          .firstWhere((c) => c.isNotEmpty && codigoLibro(c) == null, orElse: () => '');
-      if (codigo.isNotEmpty) {
-        final m = _tipoBne[codigo];
-        if (m != null) {
-          _adivinado = (medio: m, producto: false);
-        } else if (!_tipoBne.containsKey(codigo)) {
-          _mirarBne(codigo);
-        }
-      }
-    }
+    // Un código de producto (ni ISBN ni ISSN): se busca qué es y su título en la BNE, UPCitemdb y Discogs. Sin más
+    // pistas, su tipo decide (un DVD con solo su código de barras se buscaba como disco y TMDb, que solo busca por
+    // título, buscaba «edia s.»: A55 con la APK 18 y 19, 24/12/2026).
+    _codigoProducto = listas
+        .map((f) => f.codigo)
+        .firstWhere((c) => c.isNotEmpty && codigoLibro(c) == null, orElse: () => '');
+    if (_codigoProducto.isNotEmpty && !_productos.containsKey(_codigoProducto)) _mirarCodigo(_codigoProducto);
+    final producto = _producto;
+    if (_adivinado.producto && producto?.medio != null) _adivinado = (medio: producto!.medio, producto: false);
     // «Buscar con fotos…»: pasa solo al tipo que dicen las fotos, mientras no se haya elegido otro a mano.
     final adivinado = _adivinado.medio;
     if (widget.medio == null && !_aMano && adivinado != null) _ponerMedio(adivinado);
@@ -288,8 +287,10 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         poner(_codigo, codigo);
         poner(_catalogo, d.catalogo);
         poner(_deposito, d.depositoLegal);
-        poner(_artista, d.artista);
-        poner(_album, d.album);
+        // Lo que dicen las bases del código manda; si no, lo leído en las fotos.
+        final p = producto?.medio == MedioFoto.disco ? producto : null;
+        poner(_artista, p != null && p.artista.isNotEmpty ? p.artista : d.artista);
+        poner(_album, p?.titulo ?? d.album);
         _pistas = d.pistas.length;
       case MedioFoto.libro:
         // El ISBN o ISSN: del código de barras o, si no, escrito en la contracubierta o en los créditos.
@@ -315,22 +316,26 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         poner(_artista, dl.album);
       case MedioFoto.pelicula:
         // Sin «Ref. 080», números sueltos ni créditos: no son el título (P605 con la APK 18, 24/12/2026).
-        poner(_album, analizarTexto(sinLineasDeCreditos(textos)).artista);
+        // El título que dan las bases por el código de barras manda (TMDb solo busca por título).
+        final p = producto != null && producto.medio != MedioFoto.disco && producto.medio != MedioFoto.libro
+            ? producto
+            : null;
+        poner(_album, p?.titulo ?? analizarTexto(sinLineasDeCreditos(textos)).artista);
         poner(_deposito, d.depositoLegal);
     }
   }
 
-  Future<void> _mirarBne(String codigo) async {
-    if (!_mirandoBne.add(codigo)) return;
-    MedioFoto? m;
+  Future<void> _mirarCodigo(String codigo) async {
+    if (!_mirando.add(codigo)) return;
+    ProductoCodigo? p;
     try {
-      m = medioDeTipoBne(await tipoPorCodigoBarras(codigo));
+      p = await buscarProductoPorCodigo(codigo);
     } catch (_) {}
     if (!mounted) return;
     setState(() {
-      _mirandoBne.remove(codigo);
-      _tipoBne[codigo] = m;
-      if (m != null) _rellenar();
+      _mirando.remove(codigo);
+      _productos[codigo] = p;
+      _rellenar();
     });
   }
 
@@ -520,6 +525,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
           Text(tr('Datos para buscar'), style: t.titleSmall),
           const SizedBox(height: 6),
           _campos(context),
+          ..._avisoProducto(context),
           if (_medio == MedioFoto.libro && _codigoNoLibro.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -603,6 +609,52 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
     );
   }
 
+  /// Qué dicen las bases del código de barras de producto: de dónde sale el título o, en películas, que no lo tiene
+  /// ninguna y que hace falta una foto de la portada (TMDb solo busca por título).
+  List<Widget> _avisoProducto(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    if (_codigoProducto.isEmpty || _mirando.contains(_codigoProducto) || !_productos.containsKey(_codigoProducto)) {
+      return const [];
+    }
+    final p = _producto;
+    if (p != null) {
+      return [
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            tr('Según {base}, el código de barras {x} es: «{t}».', {
+              'base': p.base,
+              'x': _codigoProducto,
+              't': [p.artista, p.titulo].where((x) => x.isNotEmpty).join(' - '),
+            }),
+            key: const ValueKey('codigo-producto-encontrado'),
+            style: t.bodySmall,
+          ),
+        ),
+      ];
+    }
+    if (_medio != MedioFoto.pelicula) return const [];
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+          [
+            tr(
+              'El código de barras {x} no está en las bases (Biblioteca Nacional, UPCitemdb{y}). TMDb solo busca por '
+              'título: haz también una foto de la portada para leerlo, o escríbelo.',
+              {'x': _codigoProducto, 'y': claveDiscogsActual().isEmpty ? '' : ', Discogs'},
+            ),
+            if (claveDiscogsActual().isEmpty)
+              tr('Con una clave de Discogs (gratis) se busca también allí: menú de opciones → «Clave de Discogs».'),
+          ].join(' '),
+          key: const ValueKey('codigo-producto-no'),
+          style: t.bodySmall?.copyWith(color: cs.error),
+        ),
+      ),
+    ];
+  }
+
   /// Lo que dicen las fotos cuando no es lo que se busca: en «Buscar con fotos…», qué ha reconocido; en la ventana
   /// de un tipo, «Parece…» con un botón para buscarlo como lo otro (y con un código de producto en la de libros,
   /// botones para probarlo como disco o película).
@@ -622,8 +674,8 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
       }),
     );
     if (widget.medio == null && !_aMano) {
-      final texto = _mirandoBne.isNotEmpty
-          ? tr('Mirando el código de barras en la Biblioteca Nacional de España para saber qué es…')
+      final texto = _mirando.isNotEmpty
+          ? tr('Buscando el código de barras en las bases (Biblioteca Nacional, UPCitemdb…) para saber qué es…')
           : a.producto
           ? tr(
               'El código de barras no es de un libro ni de una revista y el texto no dice qué es: se busca como disco. '

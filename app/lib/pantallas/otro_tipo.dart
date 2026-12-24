@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../estado.dart';
 import '../idioma/idioma.dart';
 import '../util/foto_disco.dart';
+import '../util/codigo_producto.dart';
 import '../util/libros.dart';
 import 'buscar_con_fotos.dart';
 import 'emoji.dart';
@@ -74,7 +75,7 @@ class AvisoOtroTipo extends StatefulWidget {
 
 class _AvisoOtroTipoState extends State<AvisoOtroTipo> {
   /// Lo que dijo la BNE de cada código o Depósito Legal (null = no lo tiene o no contestó).
-  static final Map<String, FichaBne?> _cache = {};
+  static final Map<String, ProductoCodigo?> _cache = {};
   Timer? _espera;
   String _mirando = '';
 
@@ -116,14 +117,24 @@ class _AvisoOtroTipoState extends State<AvisoOtroTipo> {
   Future<void> _mirar(String k) async {
     if (_cache.containsKey(k) || _mirando == k) return;
     setState(() => _mirando = k);
-    FichaBne? f;
+    ProductoCodigo? f;
     try {
       if (k.startsWith('c:')) {
-        f = await fichaPorCodigoBarras(k.substring(2));
+        // Código de barras: BNE → UPCitemdb → Discogs.
+        f = await buscarProductoPorCodigo(k.substring(2));
       } else {
         // Con el mismo Depósito Legal puede haber varias cosas: primero las del tipo de esta ventana.
         final l = await buscarPorDepositoLegal(k.substring(2), tipos: _tiposDe(widget.actual));
-        f = l.firstOrNull;
+        final b = l.firstOrNull;
+        if (b != null) {
+          f = ProductoCodigo(
+            titulo: b.titulo,
+            artista: b.artista,
+            anio: b.anio,
+            medio: medioDeTipoBne(b.tipo),
+            base: 'Biblioteca Nacional de España',
+          );
+        }
       }
     } catch (_) {}
     _cache[k] = f;
@@ -136,7 +147,7 @@ class _AvisoOtroTipoState extends State<AvisoOtroTipo> {
     MedioFoto.libro => 'atcd',
   };
 
-  void _ir(MedioFoto m, {FichaBne? ficha}) {
+  void _ir(MedioFoto m, {ProductoCodigo? ficha}) {
     final est = widget.estado;
     if (est == null) return;
     final nav = Navigator.of(context);
@@ -146,7 +157,8 @@ class _AvisoOtroTipoState extends State<AvisoOtroTipo> {
       codigo: switch (m) {
         MedioFoto.libro => medioDeCodigo(codigo) == MedioFoto.libro ? codigo : '',
         MedioFoto.disco => esCodigoProducto(codigo) ? codigo : '',
-        MedioFoto.pelicula => '',
+        // TMDb tiene campo de código de barras (su título sale de las bases).
+        MedioFoto.pelicula => esCodigoProducto(codigo) ? codigo : '',
       },
       depositoLegal: widget.deposito.isNotEmpty
           ? widget.deposito
@@ -172,7 +184,7 @@ class _AvisoOtroTipoState extends State<AvisoOtroTipo> {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     final hay = widget.estado != null;
-    Widget boton(MedioFoto m, {FichaBne? ficha, String? texto}) => TextButton.icon(
+    Widget boton(MedioFoto m, {ProductoCodigo? ficha, String? texto}) => TextButton.icon(
       key: ValueKey('otro-tipo-${m.name}'),
       onPressed: () => _ir(m, ficha: ficha),
       icon: Icono(_icono(m), size: 18),
@@ -203,17 +215,23 @@ class _AvisoOtroTipoState extends State<AvisoOtroTipo> {
     // 2. Lo que dice la Biblioteca Nacional.
     final k = _clave;
     final ficha = _cache[k];
-    final segun = ficha == null ? null : medioDeTipoBne(ficha.tipo);
+    final segun = ficha?.medio;
     if (ficha != null && segun != null && segun != widget.actual) {
       final que = [
         if (ficha.titulo.isNotEmpty) '«${ficha.titulo}»',
         if (ficha.anio.isNotEmpty) '(${ficha.anio})',
       ].join(' ');
       return aviso(
-        tr('Según la Biblioteca Nacional de España, esto es {x}{y}.', {
-          'x': nombreMedio(segun),
-          'y': que.isEmpty ? '' : ': $que',
-        }),
+        ficha.base == 'Biblioteca Nacional de España'
+            ? tr('Según la Biblioteca Nacional de España, esto es {x}{y}.', {
+                'x': nombreMedio(segun),
+                'y': que.isEmpty ? '' : ': $que',
+              })
+            : tr('Según {base}, esto es {x}{y}.', {
+                'base': ficha.base,
+                'x': nombreMedio(segun),
+                'y': que.isEmpty ? '' : ': $que',
+              }),
         [
           boton(
             segun,
@@ -231,7 +249,7 @@ class _AvisoOtroTipoState extends State<AvisoOtroTipo> {
       return Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Text(
-          tr('Mirando en la Biblioteca Nacional de España qué es…'),
+          tr('Mirando en las bases (Biblioteca Nacional, UPCitemdb…) qué es…'),
           key: const ValueKey('mirando-otro-tipo'),
           style: t.bodySmall,
         ),

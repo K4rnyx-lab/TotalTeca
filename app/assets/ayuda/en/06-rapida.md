@@ -79,12 +79,21 @@ Use it to search for a **record, a movie, a book or a magazine** with photos, wi
    - a code starting with **978** or **979** (ISBN) or **977** (ISSN), or a written ISBN: **book or magazine**;
    - movie words («DVD», «Blu-ray», age ratings, «16:9»…): **movie**;
    - record words («Compact Disc», «℗», «CD», «LP») or a track list with durations: **record**;
-   - any other barcode with no more clues (a product code): TotalTeca asks the **National Library of Spain** what that code is; if it does not have it, it is tried as a **record**, because CDs carry codes like that.
+   - any other barcode with no more clues (a product code): TotalTeca looks it up in the **National Library of Spain**, in **UPCitemdb** and, if you add your key, in **Discogs**. The one that has it also gives the **title** (TMDb only searches by title). If none has it, it is tried as a **record**, because CDs carry codes like that; for movies it asks you for a photo of the cover to read the title.
    The recognized type is selected at the top (**Disk**, **Movie** or **Book or magazine**) and below the details it says «TotalTeca thinks it is: …».
 4. If it got it wrong, **tap the right type at the top**: the details are filled in again for that type from what was already read, without taking the photo again.
 5. Check the details and click **Search**. The matching search opens (MusicBrainz, TMDb or books) and searches with those details.
 
 The single-type windows («From a photo…» in MusicBrainz, TMDb or books) also have the buttons at the top. If the photos look like something else, it says so («The photos look like: Movie.») with a button to search for it that way. In the book window, if the barcode is not an ISBN (for example sheet music or a notebook with a product code), it warns you and offers **Search for it as a record** or **Search for it as a movie**.
+
+### Discogs key
+
+Discogs (www.discogs.com) has many DVDs, Blu-rays and records with their barcode. Searching it needs a personal key, free:
+
+1. Go to www.discogs.com and create an account (or sign in).
+2. Tap your picture (top right) → **Settings** → **Developers**.
+3. Tap **Generate new token** and copy the token.
+4. In TotalTeca, open the options menu (the palette) → **Discogs key (barcodes)…**, paste it and tap **Save**.
 
 ### If you search for something of another type
 

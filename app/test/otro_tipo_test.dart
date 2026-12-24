@@ -11,6 +11,7 @@ import 'package:totalteca/pantallas/foto_disco.dart' show ResultadoFotoDisco;
 import 'package:totalteca/pantallas/libro.dart';
 import 'package:totalteca/pantallas/otro_tipo.dart';
 import 'package:totalteca/pantallas/pelicula_tmdb.dart';
+import 'package:totalteca/util/codigo_producto.dart';
 import 'package:totalteca/util/foto_disco.dart';
 import 'package:totalteca/util/libros.dart';
 import 'package:totalteca/util/tmdb.dart';
@@ -53,7 +54,11 @@ const _marcVideo = '''<searchRetrieveResponse><records><record><recordData><reco
 
 void main() {
   setUpAll(cargarFuentesReales);
-  setUp(() => esperaOtroTipo = Duration.zero);
+  setUp(() {
+    esperaOtroTipo = Duration.zero;
+    olvidarProductos();
+    peticionProducto = (uri, cab) async => (codigo: 200, cuerpo: '{"items":[]}');
+  });
 
   test('tipo por el código, sin red', () {
     expect(medioDeCodigo('9788430524037'), MedioFoto.libro);
@@ -153,6 +158,58 @@ void main() {
     await _esperar(tester, () => find.textContaining('ISBN').evaluate().isNotEmpty);
     expect(find.text('Este código es un ISBN: es un libro.'), findsOneWidget);
     expect(find.byKey(const ValueKey('otro-tipo-libro')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('TMDb: con el código de barras, UPCitemdb da el título y se busca; si no lo tiene, se dice', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    peticionLibros = (uri) async =>
+        (codigo: 200, cuerpo: '<searchRetrieveResponse><records></records></searchRetrieveResponse>');
+    peticionProducto = (uri, cab) async {
+      final upc = uri.queryParameters['upc'];
+      return (
+        codigo: 200,
+        cuerpo: jsonEncode({
+          'items': [
+            if (upc == '8436027571421') {'title': 'Película Inventada (DVD, 2004)', 'category': 'Movies'},
+          ],
+        }),
+      );
+    };
+    final tmdb = <String>[];
+    peticionTmdb = (uri, token) async {
+      tmdb.add(uri.queryParameters['query'] ?? '');
+      return (
+        codigo: 200,
+        cuerpo: jsonEncode({
+          'total_results': 1,
+          'results': [
+            {'id': 1, 'title': 'Película Inventada', 'release_date': '2004-01-01'},
+          ],
+        }),
+      );
+    };
+    final e = EstadoApp(Ajustes.enMemoria()..tmdbToken = 'clave-de-prueba');
+    await _abrir(tester, DialogoPeliculaTmdb(estado: e));
+    await tester.enterText(find.byKey(const ValueKey('codigoTmdb')), '8436027571421');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Buscar'));
+    await _esperar(tester, () => tmdb.isNotEmpty);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('tituloTmdb'))).controller!.text, 'Película Inventada');
+    expect(tmdb.single, 'Película Inventada');
+    // Otro código que nadie tiene, con el título que salió del anterior: se dice y el título se queda.
+    await tester.enterText(find.byKey(const ValueKey('codigoTmdb')), '8412345678905');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Buscar'));
+    await _esperar(tester, () => find.byKey(const ValueKey('codigo-tmdb-no')).evaluate().isNotEmpty);
+    expect(find.byKey(const ValueKey('codigo-tmdb-no')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

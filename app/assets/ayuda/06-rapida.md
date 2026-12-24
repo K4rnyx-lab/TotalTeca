@@ -79,12 +79,21 @@ Sirve para buscar un **disco, una película, un libro o una revista** con fotos,
    - código que empieza por **978** o **979** (ISBN) o **977** (ISSN), o el ISBN escrito: **libro o revista**;
    - palabras de película («DVD», «Blu-ray», «No recomendada para menores…», «16:9»…): **película**;
    - palabras de disco («Compact Disc», «℗», «CD», «LP») o una lista de canciones con su duración: **disco**;
-   - otro código de barras sin más pistas (un código de producto): TotalTeca pregunta a la **Biblioteca Nacional de España** qué es ese código; si no lo tiene, se prueba como **disco**, porque los CD llevan códigos así.
+   - otro código de barras sin más pistas (un código de producto): TotalTeca busca qué es en la **Biblioteca Nacional de España**, en **UPCitemdb** y, si pones tu clave, en **Discogs**. La que lo tiene da también el **título** (TMDb solo busca por título). Si ninguna lo tiene, se prueba como **disco**, porque los CD llevan códigos así; en películas te pide una foto de la portada para leer el título.
    Arriba se marca el tipo reconocido (**Disco**, **Película** o **Libro o revista**) y debajo de los datos pone «TotalTeca cree que es: …».
 4. Si se ha equivocado, **toca arriba el tipo correcto**: los datos se vuelven a rellenar para ese tipo con lo ya leído, sin repetir la foto.
 5. Revisa los datos y pulsa **Buscar**. Se abre la búsqueda que corresponde (MusicBrainz, TMDb o la de libros) y busca sola con esos datos.
 
 En las ventanas de un solo tipo («Desde una foto…» en MusicBrainz, TMDb o libros) también están los botones de arriba. Si las fotos parecen de otra cosa, lo dice («Las fotos parecen de: Película.») con un botón para buscarlo así. En la de libros, si el código de barras no es un ISBN (por ejemplo, una partitura o un cuaderno con código de producto), lo avisa y ofrece **Buscarlo como disco** o **Buscarlo como película**.
+
+### Clave de Discogs
+
+Discogs (www.discogs.com) tiene muchos DVD, Blu-ray y discos con su código de barras. Para buscar en ella hace falta una clave personal, gratis:
+
+1. Entra en www.discogs.com y crea una cuenta (o inicia sesión).
+2. Pulsa tu foto (arriba a la derecha) → **Ajustes** → **Desarrolladores**.
+3. Pulsa **Generar nuevo token** y copia el token.
+4. En TotalTeca, abre el menú de opciones (la paleta) → **Clave de Discogs (códigos de barras)…**, pégalo y pulsa **Guardar**.
 
 ### Si buscas algo de otro tipo
 

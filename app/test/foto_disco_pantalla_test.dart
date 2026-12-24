@@ -13,6 +13,7 @@ import 'package:totalteca/estado.dart';
 import 'package:totalteca/main.dart';
 import 'package:totalteca/pantallas/disco_musicbrainz.dart';
 import 'package:totalteca/pantallas/foto_disco.dart';
+import 'package:totalteca/util/codigo_producto.dart';
 import 'package:totalteca/util/foto_disco.dart';
 import 'package:totalteca/util/libros.dart';
 import 'package:totalteca/util/musicbrainz.dart';
@@ -407,6 +408,82 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('buscar-foto')));
       await tester.pumpAndSettle();
       expect((await resultado())?.medio, MedioFoto.pelicula);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('«Buscar con fotos»: solo el código de un DVD; UPCitemdb da el título y pasa a película (APK 19)', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final dir = Directory.systemTemp.createTempSync('tt_tipo_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final ruta = await tester.runAsync(() => trasera(dir, '8436027571421'));
+      olvidarProductos();
+      peticionLibros = (uri) async =>
+          (codigo: 200, cuerpo: '<searchRetrieveResponse><records></records></searchRetrieveResponse>');
+      peticionProducto = (uri, cab) async => (
+        codigo: 200,
+        cuerpo: jsonEncode({
+          'code': 'OK',
+          'items': [
+            {'title': 'Película Inventada (DVD)', 'category': 'Media > DVDs & Videos'},
+          ],
+        }),
+      );
+      elegirFotosPrueba = () async => [ruta!];
+      // Lo único legible junto a las barras: la distribuidora cortada por el borde.
+      lectorTextoPrueba = (_) async => const TextoFoto([LineaTexto('edia s.', alto: 20)], alto: 500);
+      final resultado = await abrir(tester, null);
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('elegir-fotos')));
+      await esperarLectura(tester);
+      for (var i = 0; i < 20 && find.text('Reconocer la película con fotos').evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      expect(find.text('Reconocer la película con fotos'), findsOneWidget);
+      expect(tester.widget<TextField>(find.byKey(const ValueKey('foto-album'))).controller!.text, 'Película Inventada');
+      expect(find.byKey(const ValueKey('codigo-producto-encontrado')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('buscar-foto')));
+      await tester.pumpAndSettle();
+      final r = await resultado();
+      expect(r?.medio, MedioFoto.pelicula);
+      expect(r?.album, 'Película Inventada');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('película con solo un código que no tiene ninguna base: lo dice y pide la portada', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final dir = Directory.systemTemp.createTempSync('tt_tipo_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final ruta = await tester.runAsync(() => trasera(dir, '8436027571421'));
+      olvidarProductos();
+      peticionLibros = (uri) async =>
+          (codigo: 200, cuerpo: '<searchRetrieveResponse><records></records></searchRetrieveResponse>');
+      peticionProducto = (uri, cab) async => (codigo: 200, cuerpo: jsonEncode({'code': 'OK', 'items': []}));
+      elegirFotosPrueba = () async => [ruta!];
+      lectorTextoPrueba = (_) async => const TextoFoto([LineaTexto('edia s.', alto: 20)], alto: 500);
+      await abrir(tester, MedioFoto.pelicula);
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('elegir-fotos')));
+      await esperarLectura(tester);
+      for (var i = 0; i < 20 && find.byKey(const ValueKey('codigo-producto-no')).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      expect(find.byKey(const ValueKey('codigo-producto-no')), findsOneWidget);
+      // «edia s.» no se propone como título.
+      expect(tester.widget<TextField>(find.byKey(const ValueKey('foto-album'))).controller!.text, '');
       expect(tester.takeException(), isNull);
     });
 

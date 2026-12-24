@@ -25,6 +25,8 @@ import 'acciones.dart';
 import 'rapida.dart';
 import 'panel_unidades.dart' show mostrarMenuUnidadConectada, esDiscoVideoConectado;
 import 'pelicula_tmdb.dart' show buscarPeliculaTmdb, pedirClaveTmdb;
+import 'clave_discogs.dart';
+import '../util/codigo_producto.dart' show discogsTokenCompilado;
 import 'libro.dart' show pedirClaveGoogleBooks;
 import '../util/tmdb.dart' show tmdbTokenCompilado;
 import 'portapapeles.dart';
@@ -1203,6 +1205,17 @@ void alElegirOpcion(BuildContext context, EstadoApp estado, Object v) {
           : '',
     );
   }
+  if (v == 'discogs') {
+    pedirClaveDiscogs(
+      context,
+      estado,
+      motivo: estado.ajustes.discogsToken.isNotEmpty
+          ? tr('Ahora se usa la clave que pusiste. Para volver a la que lleva el programa, déjala vacía.')
+          : discogsTokenCompilado.isNotEmpty
+          ? tr('Ahora se usa la clave que lleva el programa: no hace falta poner ninguna.')
+          : '',
+    );
+  }
   if (v == 'tmdb') {
     pedirClaveTmdb(
       context,
@@ -1343,6 +1356,7 @@ List<PopupMenuEntry<Object>> opcionesDelTema(BuildContext context, EstadoApp est
     const PopupMenuDivider(height: 7),
     PopupMenuItem(value: 'tmdb', child: Text(tr('Clave de TMDb (películas)…'))),
     PopupMenuItem(value: 'googlebooks', child: Text(tr('Clave de Google Books (libros)…'))),
+    PopupMenuItem(value: 'discogs', child: Text(tr('Clave de Discogs (códigos de barras)…'))),
   ];
 }
 

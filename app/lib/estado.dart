@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'idioma/idioma.dart';
 import 'nucleo/catalogo.dart';
 import 'nucleo/estadisticas.dart';
+import 'util/codigo_producto.dart' show claveDiscogsActual, discogsTokenCompilado;
 import 'util/antiguedad.dart';
 import 'util/busquedas_guardadas.dart';
 import 'util/columnas.dart';
@@ -169,6 +170,9 @@ class Ajustes {
   /// Clave de TMDb puesta por el usuario ('' = la que lleva el programa).
   String tmdbToken = '';
 
+  /// Clave personal de Discogs (buscar DVD y discos por código de barras); vacía = la del programa, si lleva.
+  String discogsToken = '';
+
   /// Clave de Google Books puesta por el usuario ('' = la que lleva el programa o, sin ella, sin clave).
   String googleBooksClave = '';
 
@@ -289,6 +293,7 @@ class Ajustes {
       a.ordenArbol = OrdenArbol.values.asNameMap()[j['orden_arbol']] ?? OrdenArbol.nombre;
       a.ordenArbolInverso = j['orden_arbol_inverso'] == true;
       a.tmdbToken = j['tmdb_token'] is String ? j['tmdb_token'] as String : '';
+      a.discogsToken = j['discogs_token'] is String ? j['discogs_token'] as String : '';
       a.googleBooksClave = j['google_books_clave'] is String ? j['google_books_clave'] as String : '';
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
       a.alAbrirOtro = j['al_abrir_otro'] as String? ?? 'preguntar';
@@ -434,6 +439,7 @@ class Ajustes {
           'orden_arbol': ordenArbol.name,
           'orden_arbol_inverso': ordenArbolInverso,
           'tmdb_token': tmdbToken,
+          'discogs_token': discogsToken,
           'google_books_clave': googleBooksClave,
           'abrir_ultimos': abrirUltimos,
           'al_abrir_otro': alAbrirOtro,
@@ -759,6 +765,8 @@ enum PanelMovil { arbol, contenido, unidades }
 
 class EstadoApp extends ChangeNotifier {
   EstadoApp(this.ajustes) {
+    claveDiscogsActual = () =>
+        ajustes.discogsToken.trim().isNotEmpty ? ajustes.discogsToken.trim() : discogsTokenCompilado;
     Catalogo.copiasDeSeguridad = ajustes.copiasSeguridad;
     Catalogo.carpetaCopiasFija = ajustes.carpetaCopias;
     if (Platform.isAndroid && ajustes.carpetaCopias != null) Catalogo.carpetaCopiasDe = carpetaCopiasAndroid;

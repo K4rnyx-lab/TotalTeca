@@ -76,15 +76,22 @@ jobs:
         working-directory: app
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+          DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
         shell: pwsh
         run: |
+          $defs = @()
           if ([string]::IsNullOrWhiteSpace($env:TMDB_TOKEN)) {
             Write-Host "::warning::Sin el secreto TMDB_TOKEN: TotalTeca pedirá una clave de TMDb al buscar películas."
-            flutter build windows --release
           } else {
             Write-Host "Clave de TMDb: incluida."
-            flutter build windows --release "--dart-define=TMDB_TOKEN=$env:TMDB_TOKEN"
+            $defs += "--dart-define=TMDB_TOKEN=$env:TMDB_TOKEN"
           }
+          # Clave de Discogs (códigos de barras de DVD y discos): opcional, secreto DISCOGS_TOKEN.
+          if (-not [string]::IsNullOrWhiteSpace($env:DISCOGS_TOKEN)) {
+            Write-Host "Clave de Discogs: incluida."
+            $defs += "--dart-define=DISCOGS_TOKEN=$env:DISCOGS_TOKEN"
+          }
+          flutter build windows --release @defs
 
       - name: Pruebas con el núcleo real
         working-directory: app
