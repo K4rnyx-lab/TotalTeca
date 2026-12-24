@@ -158,8 +158,6 @@ seguridad, ni temporales, ni historial de Buscar. «Buscar disco en MusicBrainz�
 
 - Acciones rápidas sin añadir nada al catálogo: abrir o importar solo para consultar, informes rápidos de una
   unidad o carpeta, ver los datos de un CD o disco multimedia (o buscarlos en MusicBrainz) e informes con ellos.
-- Google Drive: en Windows ya sirve Google Drive para escritorio; el botón con cuenta dentro del programa
-  necesitaría registrarlo en Google Cloud.
 - Android (aparte de Windows): desde Android 5.0 (tus tabletas), pantallas adaptadas al móvil y la tableta, Drive
   con el selector del sistema y carpetas en la memoria interna o la microSD. Al guardar, ofrecer también la
   ubicación de Drive de donde se abrió el catálogo (12/12/2026).
