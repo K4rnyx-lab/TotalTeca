@@ -82,7 +82,9 @@ final _columnasPorIdioma = PorIdioma<List<_Col>>(
 );
 
 List<_Col> get _columnas => _columnasPorIdioma.valor;
-const _altoFila = 30.0;
+
+/// Alto de cada fila: en táctil, 40 px para el dedo.
+double _altoFila(BuildContext context) => esTactil(context) ? 40.0 : 30.0;
 const _compacto = VisualDensity(vertical: -4);
 
 class VistaDuplicados extends StatefulWidget {
@@ -436,12 +438,13 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
 
   void _asegurarVisible(int i) {
     if (!_scroll.hasClients) return;
-    final arriba = i * _altoFila;
+    final alto = _altoFila(context);
+    final arriba = i * alto;
     final pos = _scroll.position;
     if (arriba < pos.pixels) {
       _scroll.jumpTo(arriba);
-    } else if (arriba + _altoFila > pos.pixels + pos.viewportDimension) {
-      _scroll.jumpTo((arriba + _altoFila - pos.viewportDimension).clamp(0, pos.maxScrollExtent));
+    } else if (arriba + alto > pos.pixels + pos.viewportDimension) {
+      _scroll.jumpTo((arriba + alto - pos.viewportDimension).clamp(0, pos.maxScrollExtent));
     }
   }
 
@@ -652,19 +655,33 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     final carpeta = g.tipo == TipoDuplicado.carpeta;
     final tipo = tipoPorNombre(x?.nombre ?? g.nombre, carpeta: carpeta);
     const negrita = TextStyle(fontWeight: FontWeight.w600);
+    final tactil = esTactil(context);
     Widget celda(_Col c) {
       final t = _texto(c.id, f);
       if (c.id == 'nombre') {
         return Row(
           children: [
             if (x == null) ...[
-              InkWell(
-                onTap: () => _alternar(g),
-                child: Icono(b.plegados.contains(g) ? Icons.chevron_right : Icons.expand_more, size: 20),
+              // En táctil, hueco de 36 px a todo el alto de la fila (P605, APK 15: la flecha de 20 px no se
+              // acertaba siempre con el dedo).
+              SizedBox(
+                width: tactil ? 36 : 20,
+                height: double.infinity,
+                child: InkResponse(
+                  key: ValueKey('flecha-duplicados ${g.nombre}'),
+                  radius: tactil ? 20 : 14,
+                  onTap: () => _alternar(g),
+                  child: Center(
+                    child: Icono(
+                      b.plegados.contains(g) ? Icons.chevron_right : Icons.expand_more,
+                      size: tactil ? 24 : 20,
+                    ),
+                  ),
+                ),
               ),
               Icono(carpeta ? Icons.folder_copy_outlined : Icons.file_copy_outlined, size: 18, color: cs.primary),
             ] else ...[
-              const SizedBox(width: 38), // sangría: debajo de su grupo
+              SizedBox(width: tactil ? 54 : 38), // sangría: debajo de su grupo
               Icono(tipo.icono, size: 18, color: tipo.color(brillo)),
             ],
             Expanded(
@@ -686,8 +703,10 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
         onTap: () {
           _foco.requestFocus();
           setState(() => _elegida = f);
+          // En táctil, tocar un grupo lo pliega o despliega al momento (sin esperar a ver si es doble toque).
+          if (tactil && x == null) _alternar(g);
         },
-        onDoubleTap: () => _activar(f),
+        onDoubleTap: tactil && x == null ? null : () => _activar(f),
         onSecondaryTapDown: x == null
             ? null
             : (d) {
@@ -772,7 +791,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                     behavior: sinBarras,
                     child: ListView.builder(
                       controller: _scroll,
-                      itemExtent: _altoFila,
+                      itemExtent: _altoFila(context),
                       itemCount: filas.length,
                       itemBuilder: (context, i) => _fila(context, filas[i], columnas),
                     ),

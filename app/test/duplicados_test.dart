@@ -2,6 +2,8 @@
 //   TOTALTECA_LIB=../build/libtotalteca.so flutter test
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
+
 import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
@@ -10,8 +12,11 @@ import 'package:path/path.dart' as p;
 import 'package:totalteca/estado.dart';
 import 'package:totalteca/pantallas/duplicados.dart';
 
+import 'fuentes_prueba.dart';
+
 void main() {
   late Directory trabajo, datos;
+  setUpAll(cargarFuentesReales);
 
   setUp(() {
     trabajo = Directory.systemTemp.createTempSync('tt_dup_');
@@ -86,6 +91,58 @@ void main() {
     await tester.pump();
     expect(e.duplicados.resultado, isNull);
     await tester.runAsync(() async => e.cerrarTodos());
+  });
+
+  testWidgets('en táctil la flecha de un grupo se acierta en todo su hueco y tocar el grupo lo pliega', (tester) async {
+    // P605, APK 15: la flecha de 20 px no siempre plegaba.
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final e = EstadoApp(Ajustes.enMemoria());
+    await tester.runAsync(() async {
+      await e.abrir(p.join(trabajo.path, 'Uno.tteca'));
+      await e.catalogo!.anadirUnidad(datos.path, nombre: 'Disco A');
+      await e.catalogo!.anadirUnidad(datos.path, nombre: 'Disco B');
+    });
+    e.recargar();
+    e.verDuplicados();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: e,
+            builder: (_, _) => VistaDuplicados(estado: e),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Buscar duplicados').last);
+      for (var i = 0; i < 50 && e.duplicados.resultado == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('playa.jpg'), findsNWidgets(3));
+    final flecha = find.byKey(const ValueKey('flecha-duplicados playa.jpg'));
+    final r = tester.getRect(flecha);
+    expect(r.width, greaterThanOrEqualTo(36));
+    expect(r.height, greaterThanOrEqualTo(40));
+    // Un toque cerca del borde del hueco (no sobre el dibujo) pliega al momento, sin esperar al doble toque.
+    await tester.tapAt(r.topLeft + const Offset(3, 4));
+    await tester.pump();
+    expect(find.text('playa.jpg'), findsOneWidget);
+    await tester.tapAt(r.bottomRight - const Offset(3, 4));
+    await tester.pump();
+    expect(find.text('playa.jpg'), findsNWidgets(3));
+    // Tocar el nombre del grupo también lo pliega.
+    await tester.tap(find.text('playa.jpg').first);
+    await tester.pump();
+    expect(find.text('playa.jpg'), findsOneWidget);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async => e.cerrarTodos());
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('columnas como en las demás listas, «Todos» y opciones sin barra (n265)', (tester) async {

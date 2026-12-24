@@ -20,6 +20,7 @@ import '../main.dart' show tema;
 import '../nucleo/estadisticas.dart';
 import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
+import '../util/tactil.dart' show esTactil;
 import 'acciones.dart';
 import 'adaptable.dart';
 import 'campo_archivos.dart';
@@ -160,6 +161,8 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
             FilterChip(
               label: Text(a.nombre),
               selected: a.en(_apartados),
+              // En táctil sin la ✓: al marcar o desmarcar uno cambiaba de ancho y movía a los demás de fila.
+              showCheckmark: !esTactil(context),
               // El último marcado no se puede quitar.
               onSelected: solo && a.en(_apartados) ? null : (v) => _cambiarApartado(a, v),
             ),

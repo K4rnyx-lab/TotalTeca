@@ -649,6 +649,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                 FilterChip(
                   label: Text(tr(cat)),
                   selected: _categorias.contains(cat),
+                  showCheckmark: !esTactil(context),
                   onSelected: (s) => setState(() => s ? _categorias.add(cat) : _categorias.remove(cat)),
                 ),
             ],
@@ -718,6 +719,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                     label: Text(t.nombre),
                     tooltip: tr('Solo lo que lleve esta etiqueta (si eliges varias, todas)'),
                     selected: _etiquetas.contains(t.id),
+                    showCheckmark: !esTactil(context),
                     onSelected: (s) => setState(() => s ? _etiquetas.add(t.id) : _etiquetas.remove(t.id)),
                   ),
               ],
