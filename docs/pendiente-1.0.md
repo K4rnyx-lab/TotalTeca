@@ -184,6 +184,9 @@ seguridad, ni temporales, ni historial de Buscar. «Buscar disco en MusicBrainz�
   seguridad y seguir con las demás solo si se pide.
 - Búsqueda con fotos en todos los medios (pedido por el usuario el 24/12/2026): también películas (TMDb) y juegos, y
   también en la Consulta rápida; aunque falte o no se reconozca título, autor o año, ofrecer resultados para elegir.
+- Libros y publicaciones (pedido por el usuario el 24/12/2026, para la siguiente APK de pruebas): misma búsqueda y en los
+  mismos sitios, por foto, a mano o ambas; por ISBN-10/13 (EAN 978/979) y revistas por ISSN (EAN 977) en las principales
+  bases; parar en cuanto una lo da completo y ofrecer buscar en más.
 
 ## Ya arreglado durante las pruebas de la n142 (entra en la próxima portable)
 
