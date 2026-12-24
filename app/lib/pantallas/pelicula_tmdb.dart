@@ -169,6 +169,7 @@ class DialogoPeliculaTmdb extends StatefulWidget {
 }
 
 class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
+  final _claveCabecera = GlobalKey();
   late final _titulo = TextEditingController(text: widget.titulo), _anio = TextEditingController(text: widget.anio);
   bool _buscando = false;
   BusquedaTmdb? _busqueda;
@@ -555,11 +556,18 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
     final filas = [for (var i = 0; i < (b?.peliculas.length ?? 0); i++) _fila(context, i, b!.peliculas[i])];
     return LayoutBuilder(
       builder: (context, cons) {
-        if (cons.maxHeight < 330) return ListView(children: [...cabecera, ...filas]);
+        // La cabecera (con los campos) va con la misma clave en las dos formas: al abrir el teclado en horizontal la
+        // ventana se queda baja y pasa a la lista con todo junto; sin la clave el campo se rehacía, perdía el foco y el
+        // teclado se escondía (P605 con la APK 17, 24/12/2026).
+        final cab = KeyedSubtree(
+          key: _claveCabecera,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cabecera),
+        );
+        if (cons.maxHeight < 330) return ListView(children: [cab, ...filas]);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ...cabecera,
+            cab,
             Expanded(
               child: Container(
                 decoration: BoxDecoration(

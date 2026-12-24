@@ -177,6 +177,7 @@ class DialogoLibro extends StatefulWidget {
 }
 
 class _DialogoLibroState extends State<DialogoLibro> {
+  final _claveCabecera = GlobalKey();
   late final _codigo = TextEditingController(text: widget.codigo),
       _titulo = TextEditingController(text: widget.titulo),
       _autor = TextEditingController(text: widget.autor);
@@ -648,11 +649,18 @@ class _DialogoLibroState extends State<DialogoLibro> {
     final filas = [for (var i = 0; i < (b?.libros.length ?? 0); i++) _fila(context, i, b!.libros[i])];
     return LayoutBuilder(
       builder: (context, cons) {
-        if (cons.maxHeight < 380) return ListView(children: [...cabecera, ...filas]);
+        // La cabecera (con los campos) va con la misma clave en las dos formas: al abrir el teclado en horizontal la
+        // ventana se queda baja y pasa a la lista con todo junto; sin la clave el campo se rehacía, perdía el foco y el
+        // teclado se escondía (P605 con la APK 17, 24/12/2026).
+        final cab = KeyedSubtree(
+          key: _claveCabecera,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cabecera),
+        );
+        if (cons.maxHeight < 380) return ListView(children: [cab, ...filas]);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ...cabecera,
+            cab,
             Expanded(
               child: Container(
                 decoration: BoxDecoration(

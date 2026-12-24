@@ -249,4 +249,31 @@ void main() {
     expect(primera, lessThan(segunda));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('tableta en horizontal: al abrir el teclado (poco alto) el campo no pierde el foco', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await _abrir(tester, DialogoLibro(estado: e));
+    await tester.tap(find.byKey(const ValueKey('libro-codigo')));
+    await tester.pump();
+    bool conFoco() => tester
+        .widget<EditableText>(
+          find.descendant(of: find.byKey(const ValueKey('libro-codigo')), matching: find.byType(EditableText)),
+        )
+        .focusNode
+        .hasFocus;
+    expect(conFoco(), isTrue);
+    // El teclado ocupa media pantalla: la ventana se queda baja y pasa a desplazarse todo junto.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 450);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('libro-codigo')), findsOneWidget);
+    expect(conFoco(), isTrue, reason: 'el campo sigue con el foco y el teclado no se esconde');
+    await tester.enterText(find.byKey(const ValueKey('libro-codigo')), '9780140328721');
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(conFoco(), isTrue);
+    expect(tester.takeException(), isNull);
+  });
 }
