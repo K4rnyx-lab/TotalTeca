@@ -897,6 +897,19 @@ class EstadoApp extends ChangeNotifier {
     return _activa!;
   }
 
+  /// Si [s] es la sesión rápida recién abierta para una búsqueda o lectura que se ha cancelado y sigue vacía,
+  /// se cierra y se vuelve al catálogo y la pantalla de antes: cancelar no deja una «Sesión rápida» vacía en el
+  /// árbol (pedido por el usuario, A55 con la APK 17).
+  void quitarRapidaVacia(SesionCatalogo s, {SesionCatalogo? antes, bool enInicioAntes = false}) {
+    if (!sesiones.contains(s) || !s.rapida || s.esConsulta) return;
+    recargarSesion(s);
+    if (s.unidades.isNotEmpty || s.grupos.isNotEmpty) return;
+    cerrar(cual: s, avisar: false);
+    if (antes != null && sesiones.contains(antes)) _activa = antes;
+    enInicio = enInicioAntes || sesiones.isEmpty;
+    notifyListeners();
+  }
+
   Modulo modulo = Modulo.catalogo;
 
   /// Mostrando la pantalla de inicio aunque haya un catálogo abierto.

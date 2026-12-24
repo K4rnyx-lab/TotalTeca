@@ -452,6 +452,49 @@ void main() {
       });
     }
 
+    for (final (nombre, tam) in [
+      ('móvil en vertical (A55)', const Size(411, 891)),
+      ('tableta en horizontal (P605)', const Size(1280, 800)),
+    ]) {
+      testWidgets('$nombre: al abrir el teclado el campo del artista no pierde el foco', (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        tester.view.physicalSize = tam;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final dir = Directory.systemTemp.createTempSync('tt_disco_mb_teclado_');
+        addTearDown(() => dir.deleteSync(recursive: true));
+        final c = await tester.runAsync(() => Catalogo.abrir(p.join(dir.path, 'Prueba.tteca')));
+        addTearDown(() => c!.cerrar());
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: Dialog(child: DialogoDiscoMusicBrainz(catalogo: c!)),
+              ),
+            ),
+          ),
+        );
+        const clave = ValueKey('artista');
+        await tester.tap(find.byKey(clave));
+        await tester.pump();
+        bool conFoco() => tester
+            .widget<EditableText>(find.descendant(of: find.byKey(clave), matching: find.byType(EditableText)))
+            .focusNode
+            .hasFocus;
+        expect(conFoco(), isTrue);
+        tester.view.viewInsets = FakeViewPadding(bottom: tam.height * 0.55);
+        await tester.pumpAndSettle();
+        expect(conFoco(), isTrue, reason: 'el teclado no se esconde solo');
+        await tester.enterText(find.byKey(clave), 'Hevia');
+        expect(conFoco(), isTrue);
+        tester.view.resetViewInsets();
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+
     testWidgets('sin conexión: mensaje claro', (tester) async {
       respuestasFalsas(sinRed: true);
       final dir = Directory.systemTemp.createTempSync('tt_disco_mb_red_');

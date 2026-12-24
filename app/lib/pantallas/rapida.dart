@@ -91,9 +91,13 @@ enum AccionRapida {
 
 /// «Buscar un disco en MusicBrainz…» en la sesión rápida: el CD se añade a ella, sin tenerlo en el lector.
 Future<void> buscarDiscoMusicBrainzRapido(BuildContext context, EstadoApp estado, {ResultadoFotoDisco? foto}) async {
+  final nueva = estado.sesionRapida == null;
+  final antes = estado.sesiones.contains(estado.sesion) ? estado.sesion : null;
+  final enInicio = estado.enInicio;
   SesionCatalogo? ses;
   if (!await intentar(context, () async => ses = await estado.abrirRapida()) || !context.mounted) return;
   await anadirDiscoMusicBrainz(context, estado, catalogo: ses!.catalogo, foto: foto);
+  if (nueva) estado.quitarRapidaVacia(ses!, antes: antes, enInicioAntes: enInicio);
 }
 
 /// La ventana «Consulta rápida»: elegir qué consultar. Desde la tarjeta de Inicio y el botón «Rápido».
@@ -286,6 +290,9 @@ Future<void> leerRutasEnRapida(BuildContext context, EstadoApp estado, List<Stri
     );
 
 Future<void> _leerEnRapida(BuildContext context, EstadoApp estado, _LecturaRapida eleccion, {DiscoMB? mbFijo}) async {
+  final nueva = estado.sesionRapida == null;
+  final antes = estado.sesiones.contains(estado.sesion) ? estado.sesion : null;
+  final enInicio = estado.enInicio;
   SesionCatalogo? ses;
   if (!await intentar(context, () async => ses = await estado.abrirRapida()) || !context.mounted) return;
   final s = ses!;
@@ -366,6 +373,7 @@ Future<void> _leerEnRapida(BuildContext context, EstadoApp estado, _LecturaRapid
     Catalogo.incluirSistema = estado.ajustes.incluirSistema;
   }
   estado.recargarSesion(s);
+  if (nueva && leidas == 0) estado.quitarRapidaVacia(s, antes: antes, enInicioAntes: enInicio);
   if (ultima != null && identical(estado.sesion, s)) {
     estado.desplegarHasta(estado.rutaUnidad(ultima!));
     estado.irA(ultima!, null);

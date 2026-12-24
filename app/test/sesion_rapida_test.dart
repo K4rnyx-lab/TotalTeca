@@ -178,9 +178,24 @@ void main() {
     });
     await tester.pump();
     expect(find.text('Lectura cancelada. El catálogo no ha cambiado.'), findsOneWidget);
+    // La sesión rápida se abrió para esta lectura y se queda vacía: no queda en el árbol (A55, APK 17).
+    expect(e.sesionRapida, isNull);
+    expect(e.sesiones, isEmpty);
+    // Si ya estaba abierta con algo, cancelar otra lectura la deja como estaba.
+    await tester.runAsync(() async {
+      await leerRutasEnRapida(ctx, e, [datos.path]);
+      var acabada = false;
+      final lectura = leerRutasEnRapida(ctx, e, [mucho.path]).whenComplete(() => acabada = true);
+      while (!acabada) {
+        Catalogo.cancelarLectura();
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      await lectura;
+    });
+    await tester.pump();
     final c = e.sesionRapida!.catalogo!;
-    expect(c.grupos(), isEmpty);
-    expect(c.unidades(), isEmpty);
+    expect(c.unidades(), hasLength(1));
+    expect(c.grupos(), hasLength(1));
     e.cerrarTodos();
   });
 
