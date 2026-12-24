@@ -249,6 +249,47 @@ void main() {
     expect(tester.takeException(), isNull);
     e.cerrarTodos();
   });
+  testWidgets('Depósito Legal con MusicBrainz ocupado: la ficha de la BNE dice que no se pudo mirar (A55, APK 17)', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_dl_ocupado_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    peticionLibros = (uri) async => (codigo: 200, cuerpo: _marcDisco);
+    pausaMB = Duration.zero;
+    final esperas = esperasReintentoMB;
+    esperasReintentoMB = const [Duration.zero];
+    addTearDown(() => esperasReintentoMB = esperas);
+    peticionMB = (uri) async => (codigo: 503, cuerpo: '');
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.pumpWidget(TotalTecaApp(estado: e));
+    await tester.runAsync(() => e.abrir(p.join(dir.path, 'Prueba.tteca')));
+    e.verCatalogo();
+    await tester.pump();
+    anadirDiscoMusicBrainz(tester.element(find.byType(Scaffold).first), e);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Depósito legal'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('deposito')), 'm-30.146-94');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Buscar'));
+    for (var i = 0; i < 50 && find.textContaining('No se ha podido mirar').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(
+      find.text('No se ha podido mirar en MusicBrainz. Datos de la Biblioteca Nacional de España:'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('MusicBrainz no tiene esta edición'), findsNothing);
+    expect(find.textContaining('ocupado'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    e.cerrarTodos();
+  });
   group('tipo de lo que se busca', () {
     Future<String> trasera(Directory dir, String codigo) async {
       final c = EAN13Writer().encode(codigo, BarcodeFormat.ean13, 400, 160);

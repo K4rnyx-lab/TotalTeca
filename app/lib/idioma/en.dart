@@ -2410,4 +2410,6 @@ const textosIngles = <String, String>{
   'TotalTeca cree que es: {x}. Si no lo es, toca arriba el tipo correcto.':
       'TotalTeca thinks it is: {x}. If it is not, tap the right type at the top.',
   'Las fotos parecen de: {x}.': 'The photos look like: {x}.',
+  'No se ha podido mirar en MusicBrainz. Datos de la Biblioteca Nacional de España:':
+      'Could not check MusicBrainz. Data from the National Library of Spain:',
 };

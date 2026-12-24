@@ -808,7 +808,11 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
         const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: LinearProgressIndicator()),
         const AvisoEsperaMB(),
       ] else if (b != null && b.problema.isNotEmpty)
-        Text(b.problema, style: TextStyle(color: b.ediciones.isEmpty && b.total == 0 ? cs.error : null))
+        // Con la ficha de la BNE a la vista, el aviso de MusicBrainz no va en rojo (sí hay datos).
+        Text(
+          b.problema,
+          style: TextStyle(color: b.ediciones.isEmpty && b.total == 0 && _discosBne.isEmpty ? cs.error : null),
+        )
       else if (_comparando) ...[
         const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: LinearProgressIndicator()),
         Text(tr('Comparando tu foto de la portada con las carátulas…'), style: t.bodySmall),
@@ -829,7 +833,14 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
         ),
       if (!_buscando && _problemaBne.isNotEmpty) Text(_problemaBne, style: t.bodySmall),
       if (!_buscando)
-        for (final d in _discosBne.take(3)) _fichaBne(context, d, sinMusicBrainz: b != null && b.ediciones.isEmpty),
+        for (final d in _discosBne.take(3))
+          _fichaBne(
+            context,
+            d,
+            sinMusicBrainz: b != null && b.ediciones.isEmpty,
+            // MusicBrainz no contestó (ocupado o sin conexión): no se sabe si la tiene (A55 con la APK 17).
+            sinRespuesta: b != null && b.ediciones.isEmpty && b.total == 0 && b.problema.isNotEmpty,
+          ),
       const SizedBox(height: 4),
     ];
     final filas = [for (var i = 0; i < (b?.ediciones.length ?? 0); i++) _fila(context, i, b!.ediciones[i])];
@@ -868,7 +879,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   }
 
   /// Ficha del disco en la Biblioteca Nacional de España (con su Depósito Legal), con Exportar.
-  Widget _fichaBne(BuildContext context, FichaBne d, {required bool sinMusicBrainz}) {
+  Widget _fichaBne(BuildContext context, FichaBne d, {required bool sinMusicBrainz, bool sinRespuesta = false}) {
     final t = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     return Container(
@@ -883,7 +894,9 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            sinMusicBrainz
+            sinRespuesta
+                ? tr('No se ha podido mirar en MusicBrainz. Datos de la Biblioteca Nacional de España:')
+                : sinMusicBrainz
                 ? tr('MusicBrainz no tiene esta edición. Datos de la Biblioteca Nacional de España:')
                 : tr('En la Biblioteca Nacional de España:'),
             style: t.labelLarge,
