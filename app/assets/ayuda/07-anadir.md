@@ -206,7 +206,7 @@ TotalTeca busca **juegos** de consolas y ordenadores por su **título** (y, si q
 - **Consulta rápida → Buscar un juego…** (y con el botón derecho sobre **Sesión rápida**).
 - Botón derecho sobre una **ROM** (NES, Super Nintendo, Game Boy, Mega Drive, PSP, Wii…) o sobre una **carpeta** que las tenga: **Buscar el juego…**. TotalTeca saca del nombre el título, sin las marcas de No-Intro y Redump («(Europe)», «(Rev 1)», «[!]»…), y la consola por la extensión (.sfc = Super Nintendo, .gba = Game Boy Advance…).
 
-**Dónde busca.** En **ScreenScraper**, **IGDB**, **TheGamesDB**, **RAWG** y la **Biblioteca Nacional de España** (los juegos editados en España, con su depósito legal). En cuanto una base lo encuentra, deja de buscar; **Buscar en más bases** pregunta a las que faltan, en la lista y en la ficha.
+**Dónde busca.** En **ScreenScraper**, **IGDB**, **TheGamesDB**, **RAWG** y la **Biblioteca Nacional de España** (los juegos editados en España, con su depósito legal). En cuanto una base lo encuentra, deja de buscar; **Buscar en más bases** pregunta a las que faltan, en la lista y en la ficha. Lo que traen las bases (fichas y carátulas) se guarda en el aparato: si vuelves a buscar lo mismo, sale al momento sin volver a preguntar (así se ahorran las búsquedas que cada base permite al día o al mes).
 
 **Las claves.** Las bases de juegos piden registrarse (gratis, para uso personal). Basta con una. Si el programa no lleva claves, TotalTeca solo busca en la Biblioteca Nacional y lo avisa con **Poner las claves…**. Se ponen en el menú de opciones (la paleta) → **Claves de las bases de juegos y DAT…** (o con la llave de la ventana de búsqueda), donde están los pasos para conseguir cada una:
 

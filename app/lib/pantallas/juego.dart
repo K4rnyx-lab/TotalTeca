@@ -16,6 +16,7 @@ import '../idioma/idioma.dart';
 import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import '../util/ayuda_raton.dart';
+import '../util/cache_juegos.dart';
 import '../util/elegir_archivo.dart';
 import '../util/formato.dart';
 import '../util/foto_disco.dart' show parecidoConCaratulas, MedioFoto;
@@ -557,9 +558,9 @@ class _DialogoJuegoState extends State<DialogoJuego> {
     try {
       final datos = await e.enTarea(tr('Descargando la carátula…'), () async {
         try {
-          return await descargarImagen(url);
+          return await imagenJuego(url);
         } catch (_) {
-          return descargarImagen(j.portada);
+          return imagenJuego(j.portada);
         }
       });
       await File(ruta).writeAsBytes(datos);
@@ -1096,14 +1097,45 @@ class _DialogoJuegoState extends State<DialogoJuego> {
 }
 
 /// Carátula desde Internet (sin conexión o sin carátula, un mando).
-class CaratulaJuego extends StatelessWidget {
+/// La carátula de [url]: de la caché del aparato o descargada (y guardada para la próxima vez).
+Future<Uint8List> imagenJuego(String url) async {
+  final guardada = imagenGuardada(url);
+  if (guardada != null) return guardada;
+  final datos = await descargarImagen(url);
+  guardarImagen(url, datos);
+  return datos;
+}
+
+class CaratulaJuego extends StatefulWidget {
   const CaratulaJuego(this.url, {super.key, required this.ancho});
   final String url;
   final double ancho;
 
   @override
+  State<CaratulaJuego> createState() => _CaratulaJuegoState();
+}
+
+class _CaratulaJuegoState extends State<CaratulaJuego> {
+  Future<Uint8List>? _datos;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  @override
+  void didUpdateWidget(CaratulaJuego antes) {
+    super.didUpdateWidget(antes);
+    if (antes.url != widget.url) _cargar();
+  }
+
+  void _cargar() => _datos = widget.url.isEmpty ? null : imagenJuego(widget.url);
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final ancho = widget.ancho;
     final alto = ancho * 1.4;
     final vacio = Container(
       width: ancho,
@@ -1111,17 +1143,21 @@ class CaratulaJuego extends StatelessWidget {
       decoration: BoxDecoration(color: cs.surfaceContainerHighest, borderRadius: BorderRadius.circular(4)),
       child: Icono(Icons.sports_esports_outlined, color: cs.onSurfaceVariant, size: ancho / 2),
     );
-    if (url.isEmpty) return vacio;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: Image.network(
-        url,
-        width: ancho,
-        height: alto,
-        fit: BoxFit.contain,
-        errorBuilder: (_, _, _) => vacio,
-        loadingBuilder: (_, w, prog) => prog == null ? w : vacio,
-      ),
+    if (_datos == null) return vacio;
+    return FutureBuilder<Uint8List>(
+      future: _datos,
+      builder: (_, s) => s.data == null
+          ? vacio
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: Image.memory(
+                s.data!,
+                width: ancho,
+                height: alto,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => vacio,
+              ),
+            ),
     );
   }
 }

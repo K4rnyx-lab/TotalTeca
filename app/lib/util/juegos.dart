@@ -10,6 +10,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../idioma/idioma.dart';
+import 'cache_juegos.dart';
 import 'codigo_producto.dart' show peticionProducto;
 import 'libros.dart' show FichaBne, buscarEnBnePorTitulo, buscarPorDepositoLegal, fichaPorCodigoBarras;
 import 'red.dart';
@@ -362,7 +363,13 @@ class LimiteJuegos implements Exception {
 }
 
 Future<Object?> _json(BaseJuegos b, Uri uri, {Map<String, String> cabeceras = const {}, String? cuerpo}) async {
-  final r = await peticionJuegos(uri, cabeceras: cabeceras, cuerpo: cuerpo);
+  // Lo ya preguntado sale de la caché del aparato (ScreenScraper lo exige; ahorra el cupo de todas).
+  final clave = claveCacheJuegos(uri, cuerpo: cuerpo);
+  var r = respuestaGuardada(clave);
+  if (r == null) {
+    r = await peticionJuegos(uri, cabeceras: cabeceras, cuerpo: cuerpo);
+    guardarRespuesta(clave, r.codigo, r.cuerpo);
+  }
   if (r.codigo == 401 || r.codigo == 403) throw ClaveRechazada(b);
   if (r.codigo == 429 || r.codigo == 430 || r.codigo == 431) throw LimiteJuegos(b);
   if (r.codigo == 404) return null;

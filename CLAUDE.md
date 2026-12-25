@@ -798,3 +798,8 @@ IGDB se sacan al momento con el usuario.
 Claves de juegos (25/12/2026): RAWG_KEY, IGDB_CLIENT_ID e IGDB_CLIENT_SECRET guardadas por el usuario como secretos de GitHub
 (app de Twitch «TotalTeca», http://localhost, Confidencial). ScreenScraper y TheGamesDB: pidiéndolas en sus foros.
 Capturas de la ayuda (castellano e inglés) rehechas para la portable de Windows y la APK 25.
+Claves de juegos completas (25/12/2026): también SCREENSCRAPER_DEVID/DEVPASSWORD (cuenta de desarrollador creada al
+momento por su robot; devid = nombre de usuario; 1 hilo, 20.000 búsquedas/día) y THEGAMESDB_KEY (1.000 peticiones al mes
+para todos). La ficha de ScreenScraper exige guardar en el aparato lo descargado: caché `util/cache_juegos.dart`
+(respuestas de las bases en «cache juegos» junto a los ajustes, sin claves en la clave de la caché; 90 días, «no está» 7;
+carátulas 365 días con `imagenJuego` en pantallas/juego.dart). APK 25 y portable de Windows con todo lo de la 2.0.

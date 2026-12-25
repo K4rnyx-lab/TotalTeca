@@ -10,6 +10,7 @@ import 'idioma/idioma.dart';
 import 'nucleo/catalogo.dart';
 import 'nucleo/estadisticas.dart';
 import 'util/codigo_producto.dart' show claveDiscogsActual, discogsTokenCompilado;
+import 'util/cache_juegos.dart' show carpetaCacheJuegos;
 import 'util/juegos.dart' show ClavesJuegos, clavesJuegosActuales;
 import 'util/antiguedad.dart';
 import 'util/busquedas_guardadas.dart';
@@ -76,6 +77,9 @@ class NodoCarpeta extends Nodo {
 class Ajustes {
   Ajustes._(this._archivo, {this.carpetaPortable});
   final File? _archivo;
+
+  /// Carpeta de la caché de las bases de juegos (junto a los ajustes). null si los ajustes no se guardan.
+  String? get carpetaCache => _archivo == null ? null : p.join(_archivo.parent.path, 'cache juegos');
 
   /// Carpeta del programa en modo portable (null = instalado).
   final String? carpetaPortable;
@@ -799,6 +803,7 @@ class EstadoApp extends ChangeNotifier {
     claveDiscogsActual = () =>
         ajustes.discogsToken.trim().isNotEmpty ? ajustes.discogsToken.trim() : discogsTokenCompilado;
     clavesJuegosActuales = () => clavesJuegosDe(ajustes);
+    carpetaCacheJuegos = ajustes.carpetaCache;
     Catalogo.copiasDeSeguridad = ajustes.copiasSeguridad;
     Catalogo.carpetaCopiasFija = ajustes.carpetaCopias;
     if (Platform.isAndroid && ajustes.carpetaCopias != null) Catalogo.carpetaCopiasDe = carpetaCopiasAndroid;

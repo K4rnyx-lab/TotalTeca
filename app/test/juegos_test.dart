@@ -1,8 +1,11 @@
 // Datos de juegos: plataformas, nombres de ROM y búsqueda en cadena en ScreenScraper, IGDB, TheGamesDB, RAWG y la
 // Biblioteca Nacional. Webs simuladas (con datos inventados), con el formato de su documentación.
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:totalteca/util/cache_juegos.dart';
 import 'package:totalteca/util/codigo_producto.dart';
 import 'package:totalteca/util/juegos.dart';
 import 'package:totalteca/util/libros.dart';
@@ -148,6 +151,45 @@ void main() {
     expect(j.anio, '1993');
     expect(j.enlaces[BaseJuegos.screenscraper], 'https://www.screenscraper.fr/gameinfos.php?gameid=77');
     expect(r.quedanBases, isTrue);
+  });
+
+  test('caché del aparato: la misma búsqueda no se vuelve a pedir, aunque cambie la clave', () async {
+    final dir = Directory.systemTemp.createTempSync('cache-juegos');
+    carpetaCacheJuegos = dir.path;
+    addTearDown(() {
+      carpetaCacheJuegos = null;
+      dir.deleteSync(recursive: true);
+    });
+    peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
+      pedidas.add(uri);
+      if (uri.path.endsWith('jeuRecherche.php')) {
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'response': {
+              'jeux': [_ssJuego('Aventura Inventada', 'Megadrive')],
+            },
+          }),
+        );
+      }
+      return (codigo: 404, cuerpo: '');
+    };
+    final a = await buscarJuegos(const ConsultaJuego(titulo: 'Aventura Inventada'), claves: _todas);
+    expect(pedidas.length, 1);
+    final b = await buscarJuegos(
+      const ConsultaJuego(titulo: 'Aventura Inventada'),
+      claves: const ClavesJuegos(ssDevId: 'otro', ssDevClave: 'otra'),
+    );
+    expect(pedidas.length, 1, reason: 'sale de la caché');
+    expect(b.juegos.single.titulo, a.juegos.single.titulo);
+    // La clave de la caché no lleva las claves ni las cuentas.
+    final k = claveCacheJuegos(pedidas.single);
+    expect(k, isNot(contains('dev')));
+    expect(k, contains('Aventura'));
+    // Las carátulas también.
+    guardarImagen('https://x/eu.png', Uint8List.fromList([1, 2, 3]));
+    expect(imagenGuardada('https://x/eu.png'), [1, 2, 3]);
+    expect(imagenGuardada('https://x/otra.png'), isNull);
   });
 
   test('por las huellas: ScreenScraper jeuInfos con CRC y consola; no se busca por título', () async {

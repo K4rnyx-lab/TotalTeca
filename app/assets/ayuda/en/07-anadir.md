@@ -206,7 +206,7 @@ TotalTeca searches for console and computer **games** by **title** (and, if you 
 - **Quick view → Find a game…** (and right-clicking **Quick session**).
 - Right-click a **ROM** (NES, Super Nintendo, Game Boy, Mega Drive, PSP, Wii…) or a **folder** that has them: **Find the game…**. TotalTeca takes the title from the name, without the No-Intro and Redump tags («(Europe)», «(Rev 1)», «[!]»…), and the console from the extension (.sfc = Super Nintendo, .gba = Game Boy Advance…).
 
-**Where it searches.** In **ScreenScraper**, **IGDB**, **TheGamesDB**, **RAWG** and the **National Library of Spain** (games published in Spain, with their legal deposit number). As soon as one database finds it, it stops; **Search more databases** asks the remaining ones, in the list and on the details page.
+**Where it searches.** In **ScreenScraper**, **IGDB**, **TheGamesDB**, **RAWG** and the **National Library of Spain** (games published in Spain, with their legal deposit number). As soon as one database finds it, it stops; **Search more databases** asks the remaining ones, in the list and on the details page. What the databases return (details and box art) is stored on the device: if you search for the same thing again, it appears at once without asking again (this saves the searches each database allows per day or per month).
 
 **The keys.** Game databases require registration (free, for personal use). One is enough. If the program does not include keys, TotalTeca only searches the National Library and says so with **Enter the keys…**. They are entered in the options menu (the palette) → **Game database keys and DATs…** (or with the key button in the search window), which has the steps to get each one:
 
