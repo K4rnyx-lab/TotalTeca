@@ -594,6 +594,10 @@ void main() {
         tester.widget<TextField>(find.byKey(const ValueKey('foto-album'))).controller!.text,
         'UNA PELÍCULA DE PRUEBA',
       );
+      // El juego también está arriba (pedido por el usuario: un juego de PC solo con su código se tomaba por disco).
+      await tester.tap(find.byKey(const ValueKey('medio-juego')));
+      await tester.pumpAndSettle();
+      expect(find.text('Reconocer el juego con fotos'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('medio-libro')));
       await tester.pumpAndSettle();
       expect(find.text('Reconocer el libro con fotos'), findsOneWidget);

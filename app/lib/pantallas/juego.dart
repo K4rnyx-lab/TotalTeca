@@ -329,6 +329,9 @@ class _DialogoJuegoState extends State<DialogoJuego> {
   late final _titulo = TextEditingController(text: widget.titulo),
       _plataforma = TextEditingController(text: widget.plataforma),
       _codigo = TextEditingController();
+
+  /// La base a la que se está preguntando ahora (con un título raro se recorren todas y puede tardar).
+  String _mirandoBase = '';
   bool _buscando = false, _completando = false, _comparando = false, _leyendoRom = false;
   BusquedaJuegos? _busqueda;
   ConsultaJuego? _consulta;
@@ -400,10 +403,18 @@ class _DialogoJuegoState extends State<DialogoJuego> {
         _parecidos = const {};
       }
     });
-    final r = await buscarJuegos(c, anterior: anterior);
+    _mirandoBase = '';
+    final r = await buscarJuegos(
+      c,
+      anterior: anterior,
+      alMirar: (base) {
+        if (mounted && n == _peticion) setState(() => _mirandoBase = base);
+      },
+    );
     if (!mounted || n != _peticion) return;
     setState(() {
       _buscando = false;
+      _mirandoBase = '';
       _busqueda = r;
       _elegido = r.juegos.isEmpty ? null : (_elegido ?? 0);
       // El título que dio el código de barras o el Depósito Legal pasa al campo.
@@ -902,7 +913,23 @@ class _DialogoJuegoState extends State<DialogoJuego> {
         ),
       const SizedBox(height: 8),
       if (_buscando)
-        const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: LinearProgressIndicator())
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const LinearProgressIndicator(),
+              if (_mirandoBase.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  tr('Mirando en {x}…', {'x': _mirandoBase}),
+                  key: const ValueKey('juego-mirando'),
+                  style: t.bodySmall,
+                ),
+              ],
+            ],
+          ),
+        )
       else if (_comparando)
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,

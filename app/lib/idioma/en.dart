@@ -2578,4 +2578,6 @@ const textosIngles = <String, String>{
   'Sin claves de las bases de juegos, solo se ha mirado en la Biblioteca Nacional.':
       'Without game database keys, only the National Library of Spain was searched.',
   'Poner las claves…': 'Enter the keys…',
+  'Mirando en {x}…': 'Checking {x}…',
+  'las bases de códigos de barras': 'the barcode databases',
 };

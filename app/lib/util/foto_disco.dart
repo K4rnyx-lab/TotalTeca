@@ -538,7 +538,15 @@ Future<Uint8List?> _descargar(String url) async {
 // --- qué es lo de la foto ------------------------------------------------------------------------------------
 
 /// Qué se quiere reconocer con las fotos.
-enum MedioFoto { disco, libro, pelicula, juego }
+enum MedioFoto {
+  disco,
+  libro,
+  pelicula,
+  juego;
+
+  /// Orden de los botones de arriba de la ventana de fotos.
+  static const ordenBotones = [disco, pelicula, libro, juego];
+}
 
 /// Lo que se deduce de las fotos: el tipo ([medio], null = no se sabe) y si el código de barras es de un producto
 /// (ni ISBN ni ISSN) sin más pistas en el texto, que se prueba como disco (los CD y DVD llevan códigos así).

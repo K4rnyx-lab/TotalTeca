@@ -529,6 +529,13 @@ void main() {
     expect(r.juegos.map((x) => x.anio).toList(), ['1992', '1995', '1996', '2007']);
   });
 
+  test('dice a qué base pregunta en cada momento (con un título raro se recorren todas)', () async {
+    peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async => (codigo: 404, cuerpo: '');
+    final vistas = <String>[];
+    await buscarJuegos(const ConsultaJuego(titulo: 'Título rarísimo inventado'), claves: _todas, alMirar: vistas.add);
+    expect(vistas, containsAllInOrder([BaseJuegos.screenscraper.nombre, BaseJuegos.rawg.nombre]));
+  });
+
   test('arcade y Neo Geo: nombre corto de MAME, consola por las carpetas', () {
     expect(consultaJuegoDeNombre('mslug.zip', esArchivo: true).titulo, 'mslug');
     expect(consultaJuegoDeNombre('kof98_x.7z', esArchivo: true).titulo, 'kof98_x');

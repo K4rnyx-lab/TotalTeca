@@ -671,10 +671,11 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
       child: SegmentedButton<MedioFoto>(
         showSelectedIcon: false,
         segments: [
-          for (final m in [MedioFoto.disco, MedioFoto.pelicula, MedioFoto.libro])
+          for (final m in MedioFoto.ordenBotones)
             ButtonSegment(
               value: m,
-              icon: Icono(_iconoMedio(m)),
+              // En el móvil en vertical no caben los cuatro con icono.
+              icon: estrecho ? null : Icono(_iconoMedio(m)),
               label: Text(
                 estrecho && m == MedioFoto.libro ? tr('Libro') : _nombreMedio(m),
                 key: ValueKey('medio-${m.name}'),
@@ -776,7 +777,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
     if (!widget.cambiar) return const [];
     if (_medio == MedioFoto.libro && _codigoNoLibro.isNotEmpty) {
       return [
-        Wrap(spacing: 4, children: [boton(MedioFoto.disco), boton(MedioFoto.pelicula)]),
+        Wrap(spacing: 4, children: [boton(MedioFoto.disco), boton(MedioFoto.pelicula), boton(MedioFoto.juego)]),
       ];
     }
     final otro = a.medio;

@@ -386,8 +386,9 @@ Future<RespuestaJuegos> _peticionRed(Uri uri, {Map<String, String> cabeceras = c
       ..set(HttpHeaders.acceptHeader, 'application/json');
     cabeceras.forEach(pet.headers.set);
     if (cuerpo != null) pet.add(utf8.encode(cuerpo));
-    final resp = await pet.close().timeout(const Duration(seconds: 20));
-    final texto = await resp.transform(utf8.decoder).join().timeout(const Duration(seconds: 30));
+    // Con muchas bases en cadena, una que no contesta no puede tener la ventana parada mucho rato.
+    final resp = await pet.close().timeout(const Duration(seconds: 12));
+    final texto = await resp.transform(utf8.decoder).join().timeout(const Duration(seconds: 20));
     return (codigo: resp.statusCode, cuerpo: texto);
   } finally {
     cliente.close(force: true);
@@ -941,8 +942,10 @@ Future<BusquedaJuegos> buscarJuegos(
   ClavesJuegos? claves,
   bool todas = false,
   BusquedaJuegos? anterior,
+  void Function(String base)? alMirar,
 }) async {
   final k = claves ?? clavesJuegosActuales();
+  void mirando(BaseJuegos b) => alMirar?.call(b.nombre);
   final lista = [...?anterior?.juegos];
   final consultadas = {...?anterior?.consultadas};
   final sinClave = <BaseJuegos>{}, claveMal = {...?anterior?.claveMal}, limite = {...?anterior?.limite};
@@ -973,6 +976,7 @@ Future<BusquedaJuegos> buscarJuegos(
   if (anterior == null) {
     // 1. Las huellas: es justo ese archivo.
     if (c.conHuellas && k.tiene(BaseJuegos.screenscraper)) {
+      mirando(BaseJuegos.screenscraper);
       await probar(() async {
         final r = await _screenscraperPorHuella(k, c);
         if (r.isNotEmpty) {
@@ -985,6 +989,7 @@ Future<BusquedaJuegos> buscarJuegos(
     final corto = nombreCortoArcade(c);
     if (lista.isEmpty && corto != null && k.tiene(BaseJuegos.screenscraper)) {
       final sistemas = plataformaDeTexto(plataforma)?.nombre == 'Neo Geo' ? [142, 75] : [75, 142];
+      mirando(BaseJuegos.screenscraper);
       for (final s in sistemas) {
         var hallado = false;
         await probar(() async {
@@ -1003,6 +1008,7 @@ Future<BusquedaJuegos> buscarJuegos(
     }
     // 2. El Depósito Legal (ediciones de España): la BNE da la ficha de esa edición.
     if (lista.isEmpty && c.depositoLegal.trim().isNotEmpty) {
+      mirando(BaseJuegos.bne);
       await probar(() async {
         final fs = await buscarPorDepositoLegal(c.depositoLegal, tipos: 'm');
         final f = fs.where((x) => x.esJuego).firstOrNull;
@@ -1019,6 +1025,7 @@ Future<BusquedaJuegos> buscarJuegos(
     }
     // 3. El código de barras: su título (TheGamesDB, IGDB y RAWG no buscan por código).
     if (c.codigo.trim().isNotEmpty) {
+      alMirar?.call(tr('las bases de códigos de barras'));
       final p = await juegoPorCodigo(c.codigo);
       if (p != null) {
         if (titulo.isEmpty || titulo == anterior?.titulo) {
@@ -1039,6 +1046,7 @@ Future<BusquedaJuegos> buscarJuegos(
       if (!todas && anterior == null && lista.any((j) => !j.enlaces.containsKey(BaseJuegos.bne) || j.completo)) {
         break;
       }
+      mirando(b);
       await probar(() async {
         var r = await _preguntar(b, k, titulo);
         // Sin nada: con menos palabras (los nombres de las cajas y de los archivos llevan de más).
