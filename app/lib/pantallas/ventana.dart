@@ -27,6 +27,7 @@ import 'panel_unidades.dart' show mostrarMenuUnidadConectada, esDiscoVideoConect
 import 'pelicula_tmdb.dart' show buscarPeliculaTmdb, pedirClaveTmdb;
 import 'clave_discogs.dart';
 import '../util/codigo_producto.dart' show discogsTokenCompilado;
+import 'juego.dart' show pedirClavesJuegos;
 import 'libro.dart' show pedirClaveGoogleBooks;
 import '../util/tmdb.dart' show tmdbTokenCompilado;
 import 'portapapeles.dart';
@@ -1205,6 +1206,7 @@ void alElegirOpcion(BuildContext context, EstadoApp estado, Object v) {
           : '',
     );
   }
+  if (v == 'juegos') pedirClavesJuegos(context, estado);
   if (v == 'discogs') {
     pedirClaveDiscogs(
       context,
@@ -1357,6 +1359,7 @@ List<PopupMenuEntry<Object>> opcionesDelTema(BuildContext context, EstadoApp est
     PopupMenuItem(value: 'tmdb', child: Text(tr('Clave de TMDb (películas)…'))),
     PopupMenuItem(value: 'googlebooks', child: Text(tr('Clave de Google Books (libros)…'))),
     PopupMenuItem(value: 'discogs', child: Text(tr('Clave de Discogs (códigos de barras)…'))),
+    PopupMenuItem(value: 'juegos', child: Text(tr('Claves de las bases de juegos y DAT…'))),
   ];
 }
 

@@ -10,6 +10,7 @@ import 'idioma/idioma.dart';
 import 'nucleo/catalogo.dart';
 import 'nucleo/estadisticas.dart';
 import 'util/codigo_producto.dart' show claveDiscogsActual, discogsTokenCompilado;
+import 'util/juegos.dart' show ClavesJuegos, clavesJuegosActuales;
 import 'util/antiguedad.dart';
 import 'util/busquedas_guardadas.dart';
 import 'util/columnas.dart';
@@ -173,6 +174,14 @@ class Ajustes {
   /// Clave personal de Discogs (buscar DVD y discos por código de barras); vacía = la del programa, si lleva.
   String discogsToken = '';
 
+  /// Claves de las bases de juegos puestas por el usuario ('' = las que lleva el programa, si lleva):
+  /// ScreenScraper (desarrollador y cuenta), IGDB (Twitch), TheGamesDB y RAWG.
+  String ssDevId = '', ssDevClave = '', ssUsuario = '', ssClave = '';
+  String igdbId = '', igdbSecreto = '', tgdbClave = '', rawgClave = '';
+
+  /// Carpeta con los DAT de No-Intro y Redump (para reconocer las ROM por sus huellas sin Internet).
+  String? carpetaDats;
+
   /// Clave de Google Books puesta por el usuario ('' = la que lleva el programa o, sin ella, sin clave).
   String googleBooksClave = '';
 
@@ -294,6 +303,17 @@ class Ajustes {
       a.ordenArbolInverso = j['orden_arbol_inverso'] == true;
       a.tmdbToken = j['tmdb_token'] is String ? j['tmdb_token'] as String : '';
       a.discogsToken = j['discogs_token'] is String ? j['discogs_token'] as String : '';
+      final cj = j['claves_juegos'] is Map ? j['claves_juegos'] as Map : const {};
+      String cv(String k) => cj[k] is String ? cj[k] as String : '';
+      a.ssDevId = cv('ss_devid');
+      a.ssDevClave = cv('ss_devpassword');
+      a.ssUsuario = cv('ss_usuario');
+      a.ssClave = cv('ss_clave');
+      a.igdbId = cv('igdb_id');
+      a.igdbSecreto = cv('igdb_secreto');
+      a.tgdbClave = cv('thegamesdb');
+      a.rawgClave = cv('rawg');
+      a.carpetaDats = j['carpeta_dats'] is String ? a._desdeGuardada(j['carpeta_dats'] as String) : null;
       a.googleBooksClave = j['google_books_clave'] is String ? j['google_books_clave'] as String : '';
       a.abrirUltimos = j['abrir_ultimos'] as bool? ?? true;
       a.alAbrirOtro = j['al_abrir_otro'] as String? ?? 'preguntar';
@@ -440,6 +460,17 @@ class Ajustes {
           'orden_arbol_inverso': ordenArbolInverso,
           'tmdb_token': tmdbToken,
           'discogs_token': discogsToken,
+          'claves_juegos': {
+            'ss_devid': ssDevId,
+            'ss_devpassword': ssDevClave,
+            'ss_usuario': ssUsuario,
+            'ss_clave': ssClave,
+            'igdb_id': igdbId,
+            'igdb_secreto': igdbSecreto,
+            'thegamesdb': tgdbClave,
+            'rawg': rawgClave,
+          },
+          if (carpetaDats != null) 'carpeta_dats': _aGuardar(carpetaDats!),
           'google_books_clave': googleBooksClave,
           'abrir_ultimos': abrirUltimos,
           'al_abrir_otro': alAbrirOtro,
@@ -767,6 +798,7 @@ class EstadoApp extends ChangeNotifier {
   EstadoApp(this.ajustes) {
     claveDiscogsActual = () =>
         ajustes.discogsToken.trim().isNotEmpty ? ajustes.discogsToken.trim() : discogsTokenCompilado;
+    clavesJuegosActuales = () => clavesJuegosDe(ajustes);
     Catalogo.copiasDeSeguridad = ajustes.copiasSeguridad;
     Catalogo.carpetaCopiasFija = ajustes.carpetaCopias;
     if (Platform.isAndroid && ajustes.carpetaCopias != null) Catalogo.carpetaCopiasDe = carpetaCopiasAndroid;
@@ -1520,3 +1552,20 @@ class EstadoApp extends ChangeNotifier {
 /// Columnas que se pueden mostrar en la lista para marcar qué entra en un informe (en su orden).
 const columnasMarcasDisponibles = ['tamano', 'tipo', 'unidades', 'archivos', 'creado', 'actualizado'];
 const columnasMarcasPorDefecto = ['tamano', 'tipo', 'unidades', 'actualizado'];
+
+/// Las claves de juegos con que se pregunta: cada base con las del usuario si puso las suyas; si no, las del programa.
+ClavesJuegos clavesJuegosDe(Ajustes a) {
+  const c = ClavesJuegos.compiladas;
+  final ss = a.ssDevId.trim().isNotEmpty && a.ssDevClave.trim().isNotEmpty;
+  final ig = a.igdbId.trim().isNotEmpty && a.igdbSecreto.trim().isNotEmpty;
+  return ClavesJuegos(
+    ssDevId: ss ? a.ssDevId : c.ssDevId,
+    ssDevClave: ss ? a.ssDevClave : c.ssDevClave,
+    ssUsuario: a.ssUsuario,
+    ssClave: a.ssClave,
+    igdbId: ig ? a.igdbId : c.igdbId,
+    igdbSecreto: ig ? a.igdbSecreto : c.igdbSecreto,
+    tgdbClave: a.tgdbClave.trim().isNotEmpty ? a.tgdbClave : c.tgdbClave,
+    rawgClave: a.rawgClave.trim().isNotEmpty ? a.rawgClave : c.rawgClave,
+  );
+}

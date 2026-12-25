@@ -77,6 +77,12 @@ jobs:
         env:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
           DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
+          SCREENSCRAPER_DEVID: ${{ secrets.SCREENSCRAPER_DEVID }}
+          SCREENSCRAPER_DEVPASSWORD: ${{ secrets.SCREENSCRAPER_DEVPASSWORD }}
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+          THEGAMESDB_KEY: ${{ secrets.THEGAMESDB_KEY }}
+          RAWG_KEY: ${{ secrets.RAWG_KEY }}
         shell: pwsh
         run: |
           $defs = @()
@@ -90,6 +96,14 @@ jobs:
           if (-not [string]::IsNullOrWhiteSpace($env:DISCOGS_TOKEN)) {
             Write-Host "Clave de Discogs: incluida."
             $defs += "--dart-define=DISCOGS_TOKEN=$env:DISCOGS_TOKEN"
+          }
+          # Claves de las bases de juegos: opcionales, cada una con su secreto (si falta, el usuario puede poner la suya).
+          foreach ($k in 'SCREENSCRAPER_DEVID','SCREENSCRAPER_DEVPASSWORD','IGDB_CLIENT_ID','IGDB_CLIENT_SECRET','THEGAMESDB_KEY','RAWG_KEY') {
+            $v = [Environment]::GetEnvironmentVariable($k)
+            if (-not [string]::IsNullOrWhiteSpace($v)) {
+              Write-Host "Clave $($k): incluida."
+              $defs += "--dart-define=$k=$v"
+            }
           }
           flutter build windows --release @defs
 

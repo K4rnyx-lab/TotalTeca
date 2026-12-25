@@ -133,6 +133,7 @@ String limpiarTituloProducto(String t) {
 
 MedioFoto? _medioDeCategoria(String categoria, String titulo) {
   final x = '$categoria $titulo'.toLowerCase();
+  if (RegExp(r'video ?games?|videojuego|console|consola|playstation|nintendo|xbox').hasMatch(x)) return MedioFoto.juego;
   if (RegExp(r'dvd|blu|movie|film|video|pel[íi]cula').hasMatch(x)) return MedioFoto.pelicula;
   if (RegExp(r'music|cd|vinyl|album').hasMatch(x)) return MedioFoto.disco;
   if (RegExp(r'book|libro').hasMatch(x)) return MedioFoto.libro;

@@ -197,6 +197,49 @@ TotalTeca busca **libros y publicaciones** por su **ISBN** (el de los libros), s
 
 Datos de Open Library, la Biblioteca Nacional de España y Google Books.
 
+## Datos de juegos
+
+TotalTeca busca **juegos** de consolas y ordenadores por su **título** (y, si quieres, la **consola**), por el **código de barras** o el **depósito legal** de la caja, por el **archivo de la ROM** o con **fotos**, y enseña la carátula, la consola, la fecha de salida, la editora, la desarrolladora, los géneros, los jugadores, la clasificación por edades y la descripción. Hace falta conexión a Internet (salvo para reconocer una ROM con tus DAT). Es solo una consulta: no cambia nada en el catálogo.
+
+**Dónde está:**
+
+- **Consulta rápida → Buscar un juego…** (y con el botón derecho sobre **Sesión rápida**).
+- Botón derecho sobre una **ROM** (NES, Super Nintendo, Game Boy, Mega Drive, PSP, Wii…) o sobre una **carpeta** que las tenga: **Buscar el juego…**. TotalTeca saca del nombre el título, sin las marcas de No-Intro y Redump («(Europe)», «(Rev 1)», «[!]»…), y la consola por la extensión (.sfc = Super Nintendo, .gba = Game Boy Advance…).
+
+**Dónde busca.** En **ScreenScraper**, **IGDB**, **TheGamesDB**, **RAWG** y la **Biblioteca Nacional de España** (los juegos editados en España, con su depósito legal). En cuanto una base lo encuentra, deja de buscar; **Buscar en más bases** pregunta a las que faltan, en la lista y en la ficha.
+
+**Las claves.** Las bases de juegos piden registrarse (gratis, para uso personal). Basta con una. Si el programa no lleva claves, TotalTeca solo busca en la Biblioteca Nacional y lo avisa con **Poner las claves…**. Se ponen en el menú de opciones (la paleta) → **Claves de las bases de juegos y DAT…** (o con la llave de la ventana de búsqueda), donde están los pasos para conseguir cada una:
+
+- **ScreenScraper** (screenscraper.fr): la mejor para las ROM. Pide claves de desarrollador, que se piden en su foro; tu usuario y contraseña de la web son opcionales y dan más búsquedas al día.
+- **IGDB** (igdb.com): con una cuenta de Twitch, en dev.twitch.tv se registra la aplicación y se copian el «Client ID» y el «Client Secret».
+- **TheGamesDB** (thegamesdb.net): clave de API pedida en su web.
+- **RAWG** (rawg.io): clave de API en rawg.io/apidocs.
+
+**Ejemplo: por el título.**
+
+1. Abre **Buscar un juego…**.
+2. Escribe el **Título** y, si quieres, la **Consola u ordenador** (escríbela o elígela con la flecha del campo).
+3. Pulsa **Buscar**. Sale una lista con la carátula, la consola, el año y la editora de cada uno, con los de la consola elegida primero. Elige el tuyo y pulsa **Siguiente** (o doble clic; en el móvil, tócalo).
+4. En la ficha tienes **Exportar** (con la carátula dentro en Word, LibreOffice Writer, RTF y página web, o **Copiar todo**) y **Guardar la carátula…**. **Atrás** vuelve a los resultados.
+
+**Por el código de barras o el depósito legal.** Escríbelo en **Código de barras o depósito legal**. El código de barras da el título del juego en la Biblioteca Nacional o en UPCitemdb (las bases de juegos no buscan por código); el depósito legal («D.L. M-12345-2003», en las cajas y manuales editados en España), la ficha de la Biblioteca Nacional.
+
+**Por el archivo de la ROM.** Pulsa **Archivo de la ROM…** y elige el archivo (también dentro de un .zip). TotalTeca saca sus **huellas** (CRC32, MD5 y SHA-1) y:
+
+- si tienes los **DAT de No-Intro y Redump** (archivos .dat o .xml de datomatic.no-intro.org y redump.org) en una carpeta elegida en **Claves de las bases de juegos y DAT…**, mira en ellos su nombre oficial, sin Internet («Está en «Nintendo - Game Boy» como «…»»);
+- con las claves de **ScreenScraper**, lo busca por sus huellas: es justo ese archivo, así que va directo a la ficha.
+
+Los archivos muy grandes (imágenes de DVD o Blu-ray de más de 1 GB) no se leen enteros: se buscan por el nombre.
+
+### Buscar el juego con fotos
+
+1. En la ventana de búsqueda, pulsa **Desde una foto…** (o usa **Buscar con fotos…**: TotalTeca reconoce que es un juego por palabras como PlayStation, Nintendo, Xbox, PEGI o «cartucho»).
+2. **Hacer una foto** (en Android) o **Elegir** imágenes: la **carátula**, la **parte de atrás de la caja** (con el código de barras) o el **cartucho** o el **disco**.
+3. TotalTeca propone el **Código de barras**, el **Depósito legal**, el **Título** (las letras más grandes, sin la consola ni el PEGI) y la **Consola u ordenador**. Si algo no es correcto, toca (o haz clic en) una línea de **Texto leído** y elige **Usar como título** o **Usar como consola**, o escríbelo.
+4. Pulsa **Buscar**. Si marcaste la carátula como **Portada**, el juego cuya carátula se parece más a tu foto va **primero**.
+
+Datos de ScreenScraper, IGDB, TheGamesDB, RAWG y la Biblioteca Nacional de España.
+
 ## Discos en blanco
 
 Si metes un disco grabable vacío, TotalTeca lo avisa: no hay nada que leer.

@@ -2474,4 +2474,108 @@ const textosIngles = <String, String>{
       'Barcode {x} is not in the National Library of Spain, UPCitemdb or Discogs. Take a photo of the cover or type the title.',
   'El código {x} no está en la Biblioteca Nacional ni en UPCitemdb. Haz una foto de la portada o escribe el título (con una clave de Discogs, en el menú de opciones, también se mira allí).':
       'Barcode {x} is not in the National Library of Spain or UPCitemdb. Take a photo of the cover or type the title (with a Discogs key, in the options menu, Discogs is checked too).',
+  'Plataforma': 'Platform',
+  'Fecha de salida': 'Release date',
+  'Editora': 'Publisher',
+  'Desarrolladora': 'Developer',
+  'Jugadores': 'Players',
+  'Clasificación por edades': 'Age rating',
+  'Región': 'Region',
+  'Nombre en No-Intro o Redump': 'Name in No-Intro or Redump',
+  'No se puede conectar con las bases de juegos. Comprueba la conexión a Internet y vuelve a intentarlo.':
+      'Cannot connect to the game databases. Check your Internet connection and try again.',
+  'Datos de ScreenScraper (screenscraper.fr), IGDB (igdb.com), TheGamesDB (thegamesdb.net), RAWG (rawg.io) y la Biblioteca Nacional de España.':
+      'Data from ScreenScraper (screenscraper.fr), IGDB (igdb.com), TheGamesDB (thegamesdb.net), RAWG (rawg.io) and the National Library of Spain.',
+  'Haz o elige fotos de un disco, una película, un libro, una revista o un juego: TotalTeca reconoce qué es y lo busca.':
+      'Take or choose photos of a disc, a movie, a book, a magazine or a game: TotalTeca recognizes what it is and looks it up.',
+  'Buscar un juego…': 'Find a game…',
+  'Por título y consola, por el código de la caja, con una foto o por el archivo de la ROM: carátula, año, editora…':
+      'By title and console, by the code on the box, with a photo or by the ROM file: cover, year, publisher…',
+  'Claves de las bases de juegos y DAT…': 'Game database keys and DATs…',
+  'Buscar el juego…': 'Find the game…',
+  'un juego': 'a game',
+  'Buscarlo como juego': 'Search for it as a game',
+  'Buscarlo en juegos': 'Search for it in games',
+  'Reconocer el juego con fotos': 'Recognize the game with photos',
+  'Buscar el juego con estos datos (el código de barras da el título)':
+      'Find the game with this data (the barcode gives the title)',
+  'Haz o elige fotos de un disco, una película, un libro, una revista o un juego: la parte de atrás (con el código de barras) y la portada. TotalTeca reconoce qué es, propone los datos y lo busca donde corresponde (MusicBrainz, TMDb, las bases de libros o las de juegos). Si se equivoca, toca arriba el tipo correcto.':
+      'Take or choose photos of a disc, a movie, a book, a magazine or a game: the back (with the barcode) and the cover. TotalTeca recognizes what it is, suggests the data and looks it up in the right place (MusicBrainz, TMDb, the book databases or the game databases). If it gets it wrong, tap the right type at the top.',
+  'Haz o elige fotos del juego: la carátula, la parte de atrás de la caja (con el código de barras) o el cartucho o el disco. TotalTeca lee el código, el título y la consola, y los busca en las bases de juegos. Puedes cambiarlos antes de buscar.':
+      'Take or choose photos of the game: the cover, the back of the box (with the barcode) or the cartridge or disc. TotalTeca reads the code, the title and the console, and looks them up in the game databases. You can change them before searching.',
+  'Texto leído (toca una línea para usarla como título o consola)':
+      'Text read (tap a line to use it as the title or console)',
+  'Texto leído (haz clic en una línea para usarla como título o consola)':
+      'Text read (click a line to use it as the title or console)',
+  'Juego': 'Game',
+  'Es la carátula: se compara con las de los resultados para poner primero el juego que más se parece':
+      'It is the cover: it is compared with those of the results to put the most similar game first',
+  'Consola u ordenador': 'Console or computer',
+  'Usar como consola': 'Use as the console',
+  'El programa ya lleva una clave de {base}: no hace falta poner ninguna.':
+      'The program already includes a {base} key: you do not need to enter one.',
+  'Claves de las bases de juegos': 'Game database keys',
+  'Las bases de juegos piden registrarse (gratis, para uso personal). Basta con una; con más, hay más datos. Sin ninguna, solo se busca en la Biblioteca Nacional de España (juegos editados en España).':
+      'Game databases require registration (free, for personal use). One is enough; with more, there is more data. With none, only the National Library of Spain is searched (games published in Spain).',
+  'La mejor para las ROM (las reconoce por sus huellas). Pide claves de desarrollador: regístrate en screenscraper.fr y pídelas en su foro («Demande d\'identifiants développeur»). Tu usuario y contraseña de la web son opcionales y dan más búsquedas al día.':
+      'The best one for ROMs (it recognizes them by their hashes). It requires developer credentials: sign up at screenscraper.fr and request them in its forum («Demande d\'identifiants développeur»). Your website username and password are optional and give more searches per day.',
+  'Identificador de desarrollador (devid)': 'Developer ID (devid)',
+  'Contraseña de desarrollador (devpassword)': 'Developer password (devpassword)',
+  'Tu usuario de ScreenScraper (opcional)': 'Your ScreenScraper username (optional)',
+  'Tu contraseña de ScreenScraper (opcional)': 'Your ScreenScraper password (optional)',
+  '1. Entra en dev.twitch.tv con una cuenta de Twitch (activa la verificación en dos pasos).\n2. En «Your Console» → «Applications» → «Register Your Application»: nombre «TotalTeca», OAuth Redirect URL «http://localhost», categoría «Application Integration».\n3. Pulsa «Manage»: copia el «Client ID» y, con «New Secret», el «Client Secret».':
+      '1. Go to dev.twitch.tv with a Twitch account (turn on two-factor authentication).\n2. In «Your Console» → «Applications» → «Register Your Application»: name «TotalTeca», OAuth Redirect URL «http://localhost», category «Application Integration».\n3. Click «Manage»: copy the «Client ID» and, with «New Secret», the «Client Secret».',
+  'Client ID': 'Client ID',
+  'Client Secret': 'Client Secret',
+  'Regístrate en forums.thegamesdb.net y pide una clave de API en api.thegamesdb.net («Request API Key»). Usa la «Public Key».':
+      'Sign up at forums.thegamesdb.net and request an API key at api.thegamesdb.net («Request API Key»). Use the «Public Key».',
+  'Regístrate en rawg.io y copia tu clave en rawg.io/apidocs («Get API Key»).':
+      'Sign up at rawg.io and copy your key from rawg.io/apidocs («Get API Key»).',
+  'DAT de No-Intro y Redump': 'No-Intro and Redump DATs',
+  'Si tienes los DAT (archivos .dat o .xml de datomatic.no-intro.org y redump.org), TotalTeca reconoce las ROM por sus huellas sin Internet. Pon todos en una carpeta y elígela.':
+      'If you have the DATs (.dat or .xml files from datomatic.no-intro.org and redump.org), TotalTeca recognizes ROMs by their hashes without Internet. Put them all in one folder and choose it.',
+  'Elegir la carpeta…': 'Choose the folder…',
+  'Se guardan en los ajustes de TotalTeca de este aparato. Si dejas vacía una clave, se usa la que lleva el programa (si lleva).':
+      'They are saved in the TotalTeca settings on this device. If you leave a key empty, the one included in the program (if any) is used.',
+  'Datos del juego · generado el {fecha} por TotalTeca 2026': 'Game data · generated on {fecha} by TotalTeca 2026',
+  'Datos del juego': 'Game data',
+  'ROM e imágenes de juegos': 'ROMs and game images',
+  'Está en «{dat}» como «{juego}».': 'It is in «{dat}» as «{juego}».',
+  'El archivo es muy grande: no se ha leído entero y se busca por su nombre.':
+      'The file is very large: it has not been read in full and is searched by its name.',
+  'Buscar un juego': 'Find a game',
+  'Exportar los datos del juego (Word, Excel, texto…) o copiarlos todos':
+      'Export the game data (Word, Excel, text…) or copy it all',
+  'Exportar los datos del juego': 'Export the game data',
+  'Guardar la carátula en el mayor tamaño que haya': 'Save the cover in the largest size available',
+  'Guardar la carátula…': 'Save the cover…',
+  'Preguntar por este juego a las bases que aún no lo han dado, por si tienen más datos':
+      'Ask the databases that have not given this game yet, in case they have more data',
+  'Ver los datos del juego elegido': 'View the data of the chosen game',
+  'Ver los datos del juego elegido (o doble clic en él)': 'View the data of the chosen game (or double-click it)',
+  'Elegir de la lista': 'Choose from the list',
+  'Código de barras o depósito legal': 'Barcode or legal deposit',
+  'Buscar con estos datos (Intro)': 'Search with this data (Enter)',
+  'Hacer o elegir fotos de la caja, el cartucho o el disco: TotalTeca lee el código y el título':
+      'Take or choose photos of the box, cartridge or disc: TotalTeca reads the code and the title',
+  'Elegir el archivo del juego (ROM o imagen de disco): se reconoce por sus huellas en los DAT de No-Intro y Redump y en ScreenScraper':
+      'Choose the game file (ROM or disc image): it is recognized by its hashes in the No-Intro and Redump DATs and in ScreenScraper',
+  'Archivo de la ROM…': 'ROM file…',
+  'Escribe el título y, si quieres, la consola; o el código de barras o el depósito legal de la caja. También puedes hacer una foto o elegir el archivo de la ROM.':
+      'Type the title and, if you like, the console; or the barcode or legal deposit number on the box. You can also take a photo or choose the ROM file.',
+  'Leyendo el archivo para sacar sus huellas…': 'Reading the file to get its hashes…',
+  'Archivo: {nombre} ({tamano})': 'File: {nombre} ({tamano})',
+  'Comparando tu foto de la carátula con las de los resultados…':
+      'Comparing your photo of the cover with those of the results…',
+  'Según {base}, el código es de «{titulo}».': 'According to {base}, the code is for «{titulo}».',
+  'No se ha podido buscar: escribe el título (o pon las claves de las bases de juegos).':
+      'Could not search: type the title (or enter the game database keys).',
+  'No se ha encontrado nada con estos datos en {x}. Prueba con menos palabras o sin la consola.':
+      'Nothing was found with this data in {x}. Try fewer words or without the console.',
+  'Reconocido por las huellas del archivo.': 'Recognized by the file hashes.',
+  'No aceptan la clave: {x}.': 'Key not accepted: {x}.',
+  'No dejan buscar más por hoy: {x}.': 'No more searches allowed today: {x}.',
+  'Sin claves de las bases de juegos, solo se ha mirado en la Biblioteca Nacional.':
+      'Without game database keys, only the National Library of Spain was searched.',
+  'Poner las claves…': 'Enter the keys…',
 };

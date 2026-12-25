@@ -773,3 +773,21 @@ A55 con la APK 23 (25/12/2026, grabación, «Los chicos del coro»): trasera: c�
 APK de prueba 24 compilada y mandada (25/12/2026, 38,8 MB; 383 pruebas bien): solo A55 («Los chicos del coro»: trasera con D.L. → BNE; portada con palabras pegadas).
 A55 con la APK 24 (25/12/2026): punto 2 bien (portada «LOS CHICOSDELCORO» sin corregir → «Los chicos del coro (2004)»). Punto 1: en esa foto el código de barras salía cortado por el borde y no se leyeron ni el código ni el D.L., así que la BNE no se consultó; título «Andio: V.O. Francés ESTÉREO» (TMDb dio «Modelo Estéreo»). Para la APK 25: líneas de sonido e idiomas (ESTÉREO, MONO, 5.1, DTS, V.O., Dolby…) no son título. Pedido al usuario repetir el punto 1 con el código entero y la línea del Depósito Legal bien visibles.
 A55 con la APK 24, punto 1 repetido bien (25/12/2026): foto de la mitad de abajo de la trasera → código 8436027571421 y D.L. «B 20278-2005»; en TMDb el título pasa solo a «Los chicos del coro» (BNE), año 2005, y sale «Los chicos del coro (2004)». En la ventana de fotos el título propuesto era «Para todos los públhcos.»: para la próxima APK, «Para todos…»/«públicos» son líneas técnicas. Pruebas de la APK 24 cerradas. Siguiente: juegos.
+Datos de juegos hechos (25/12/2026, sin compilar en APK; las webs de juegos no se alcanzan aquí: formato de su
+documentación, probado con respuestas simuladas en test/juegos_test.dart y test/juego_pantalla_test.dart). Núcleo:
+`tt_rom_hashes` (CRC32/MD5/SHA-1; .zip por su cabecera; más de max_bytes = solo tamaño) y `tt_dat_find` (DAT .dat/.xml
+de No-Intro y Redump de una carpeta, en caché por fecha y tamaño; core/tests/test_capi_juegos.cpp). util/juegos.dart:
+`Plataforma`/`plataformas` (alias, extensiones, id de ScreenScraper solo los seguros), `plataformaDeTexto`,
+`consultaJuegoDeNombre` (quita las marcas de No-Intro), `buscarJuegos` en cadena: huellas (ScreenScraper jeuInfos) →
+Depósito Legal (BNE, tipo «m») → código de barras (BNE o UPCitemdb da el título) → título en ScreenScraper, IGDB
+(token de Twitch en caché), TheGamesDB, RAWG y BNE; se para en la primera que da algo (la BNE sola no para: sin
+carátula); `anterior:` = «Buscar en más bases»; `completarJuego` (ficha de RAWG y las demás bases). Claves: secretos
+opcionales SCREENSCRAPER_DEVID/DEVPASSWORD, IGDB_CLIENT_ID/SECRET, THEGAMESDB_KEY, RAWG_KEY (compilar.yml) o ajustes
+`claves_juegos` (cada base con las del usuario si las puso; `clavesJuegosDe` en estado.dart) y carpeta de DAT
+`carpeta_dats`. pantallas/juego.dart: `buscarJuego` (Consulta rápida «Buscar un juego…», menú de la sesión rápida,
+«Buscar el juego…» en ROM y carpetas con ROM), `DialogoJuego` (título, consola con lista, código o D.L., «Desde una
+foto…», «Archivo de la ROM…» con huellas y DAT), ficha con Exportar y «Guardar la carátula…», `pedirClavesJuegos`
+(menú de opciones «Claves de las bases de juegos y DAT…», con los pasos de cada base). Fotos: `MedioFoto.juego`
+(`_reJuego` en adivinarMedio, BNE «m», UPCitemdb «video games»; título sin `esLineaTecnicaJuego`: consola, PEGI…).
+Ayuda «Datos de juegos» en 07-anadir.md (y en inglés). GameTDB no tiene API: no está. Pendiente: que el usuario
+consiga las claves (guía paso a paso) y probarlo en los aparatos en la próxima APK.

@@ -143,7 +143,7 @@ void main() {
       expect(medioDeTipoBne('j'), MedioFoto.disco);
       expect(medioDeTipoBne('g'), MedioFoto.pelicula);
       expect(medioDeTipoBne('a'), MedioFoto.libro);
-      expect(medioDeTipoBne('m'), isNull);
+      expect(medioDeTipoBne('m'), MedioFoto.juego);
       expect(medioDeTipoBne(''), isNull);
     });
     test('disco: Compact Disc, ℗ y canciones con su duración', () {

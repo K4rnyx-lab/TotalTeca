@@ -31,6 +31,7 @@ import 'carpetas_android.dart';
 import 'destino.dart';
 import 'disco_musicbrainz.dart';
 import 'pelicula_tmdb.dart' show buscarPeliculaTmdb;
+import 'juego.dart' show buscarJuego;
 import 'libro.dart' show buscarLibro;
 import 'buscar_con_fotos.dart' show buscarConFotos;
 import 'foto_disco.dart' show ResultadoFotoDisco;
@@ -63,7 +64,7 @@ enum AccionRapida {
   fotos(
     Icons.photo_camera_outlined,
     /*tr*/ 'Buscar con fotos…',
-    /*tr*/ 'Haz o elige fotos de un disco, una película, un libro o una revista: TotalTeca reconoce qué es y lo busca.',
+    /*tr*/ 'Haz o elige fotos de un disco, una película, un libro, una revista o un juego: TotalTeca reconoce qué es y lo busca.',
   ),
   musicbrainz(
     Icons.travel_explore,
@@ -79,6 +80,11 @@ enum AccionRapida {
     Icons.menu_book_outlined,
     /*tr*/ 'Buscar un libro o una revista…',
     /*tr*/ 'Por su ISBN o ISSN, por título y autor o con una foto: portada, editorial, año, páginas, sinopsis…',
+  ),
+  juego(
+    Icons.sports_esports_outlined,
+    /*tr*/ 'Buscar un juego…',
+    /*tr*/ 'Por título y consola, por el código de la caja, con una foto o por el archivo de la ROM: carátula, año, editora…',
   );
 
   const AccionRapida(this.icono, this._titulo, this._descripcion);
@@ -168,6 +174,7 @@ Future<void> hacerAccionRapida(BuildContext context, EstadoApp estado, AccionRap
   AccionRapida.musicbrainz => buscarDiscoMusicBrainzRapido(context, estado),
   AccionRapida.tmdb => buscarPeliculaTmdb(context, estado),
   AccionRapida.libro => buscarLibro(context, estado),
+  AccionRapida.juego => buscarJuego(context, estado),
 };
 
 // --- consultar catálogos ---------------------------------------------------------------------------

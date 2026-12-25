@@ -1,4 +1,4 @@
-// TotalTeca 2026 – Aviso «esto es de otro tipo» en las ventanas de búsqueda (MusicBrainz, TMDb y libros): si lo
+// TotalTeca 2026 – Aviso «esto es de otro tipo» en las ventanas de búsqueda (MusicBrainz, TMDb, libros y juegos): si lo
 // buscado es un libro en la de discos, un disco en la de libros, una película en la de discos…, se dice qué es y se
 // lleva a su ventana con los datos (o a «Buscar con fotos…»). Pedido por el usuario el 24/12/2026: primero por el
 // código, al momento (978/979 libro, 977 revista); a la vez que la búsqueda, la Biblioteca Nacional de España dice el
@@ -35,18 +35,21 @@ String nombreMedio(MedioFoto m) => switch (m) {
   MedioFoto.disco => tr('un disco'),
   MedioFoto.pelicula => tr('una película'),
   MedioFoto.libro => tr('un libro o una revista'),
+  MedioFoto.juego => tr('un juego'),
 };
 
 String _buscarloComo(MedioFoto m) => switch (m) {
   MedioFoto.disco => tr('Buscarlo como disco'),
   MedioFoto.pelicula => tr('Buscarlo como película'),
   MedioFoto.libro => tr('Buscarlo como libro o revista'),
+  MedioFoto.juego => tr('Buscarlo como juego'),
 };
 
 IconData _icono(MedioFoto m) => switch (m) {
   MedioFoto.disco => Icons.album_outlined,
   MedioFoto.pelicula => Icons.movie_outlined,
   MedioFoto.libro => Icons.menu_book_outlined,
+  MedioFoto.juego => Icons.sports_esports_outlined,
 };
 
 /// El aviso. [actual]: la ventana donde está; [codigo] y [deposito]: lo buscado (o escrito); [titulo] y [artista]
@@ -145,6 +148,7 @@ class _AvisoOtroTipoState extends State<AvisoOtroTipo> {
     MedioFoto.disco => 'ij',
     MedioFoto.pelicula => 'g',
     MedioFoto.libro => 'atcd',
+    MedioFoto.juego => 'm',
   };
 
   void _ir(MedioFoto m, {ProductoCodigo? ficha}) {
@@ -159,6 +163,7 @@ class _AvisoOtroTipoState extends State<AvisoOtroTipo> {
         MedioFoto.disco => esCodigoProducto(codigo) ? codigo : '',
         // TMDb tiene campo de código de barras (su título sale de las bases).
         MedioFoto.pelicula => esCodigoProducto(codigo) ? codigo : '',
+        MedioFoto.juego => esCodigoProducto(codigo) ? codigo : '',
       },
       depositoLegal: widget.deposito.isNotEmpty
           ? widget.deposito
@@ -240,6 +245,7 @@ class _AvisoOtroTipoState extends State<AvisoOtroTipo> {
               MedioFoto.disco => tr('Buscarlo en MusicBrainz'),
               MedioFoto.pelicula => tr('Buscarla en TMDb'),
               MedioFoto.libro => tr('Buscarlo en libros'),
+              MedioFoto.juego => tr('Buscarlo en juegos'),
             },
           ),
         ],
@@ -259,7 +265,7 @@ class _AvisoOtroTipoState extends State<AvisoOtroTipo> {
     if (widget.actual == MedioFoto.libro && esCodigoProducto(widget.codigo)) {
       return aviso(
         tr('Este código no es de un libro ni de una revista (es de un producto: un disco, una película…).'),
-        [boton(MedioFoto.disco), boton(MedioFoto.pelicula)],
+        [boton(MedioFoto.disco), boton(MedioFoto.pelicula), boton(MedioFoto.juego)],
       );
     }
     // 3. Sin resultados: buscarlo como lo otro o con fotos.

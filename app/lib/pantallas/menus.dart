@@ -28,9 +28,12 @@ import 'emoji.dart';
 import 'colecciones.dart';
 import 'rapida.dart';
 import 'disco_musicbrainz.dart';
-import 'comparar_carpeta_mb.dart' show carpetaConAudio, carpetaConVideo, carpetaConLibros, buscarDiscoDeCarpeta;
+import 'comparar_carpeta_mb.dart'
+    show carpetaConAudio, carpetaConVideo, carpetaConLibros, carpetaConJuegos, buscarDiscoDeCarpeta;
 import 'buscar_con_fotos.dart' show buscarConFotos;
+import 'juego.dart' show buscarJuego;
 import 'libro.dart' show buscarLibro, esExtensionLibro;
+import '../util/juegos.dart' show esExtensionJuego;
 import 'pelicula_tmdb.dart';
 import 'reparar_nombres.dart';
 import '../util/carpeta_mb.dart' show esExtensionVideo;
@@ -157,6 +160,7 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           tr('Buscar un libro o una revista…'),
           si(true, () => buscarLibro(context, e)),
         ),
+        _opcion(Icons.sports_esports_outlined, tr('Buscar un juego…'), si(true, () => buscarJuego(context, e))),
         _opcion(
           Icons.create_new_folder_outlined,
           tr('Nuevo grupo…'),
@@ -483,6 +487,10 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
     if ((x.esCarpeta && e.catalogo != null && carpetaConLibros(e.catalogo!, x)) ||
         (!x.esCarpeta && esExtensionLibro(x.extension)))
       _opcion(Icons.menu_book_outlined, tr('Buscar el libro…'), si(() => buscarLibro(context, e, entrada: x))),
+    // ROM e imágenes de juegos: el juego por el nombre (sin las marcas de No-Intro y Redump).
+    if ((x.esCarpeta && e.catalogo != null && carpetaConJuegos(e.catalogo!, x)) ||
+        (!x.esCarpeta && esExtensionJuego(x.extension)))
+      _opcion(Icons.sports_esports_outlined, tr('Buscar el juego…'), si(() => buscarJuego(context, e, entrada: x))),
     ..._opcionesInforme(e, enArbol ? 'c${x.id}' : EstadoApp.claveEntrada(x), enBusqueda: enBusqueda),
     PopupMenuDivider(height: 7),
     if (x.esCarpeta && !enBusqueda) ..._opcionesPortapapeles(context, e, NodoCarpeta(x), libre),

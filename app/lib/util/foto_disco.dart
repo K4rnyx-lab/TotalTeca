@@ -538,7 +538,7 @@ Future<Uint8List?> _descargar(String url) async {
 // --- qué es lo de la foto ------------------------------------------------------------------------------------
 
 /// Qué se quiere reconocer con las fotos.
-enum MedioFoto { disco, libro, pelicula }
+enum MedioFoto { disco, libro, pelicula, juego }
 
 /// Lo que se deduce de las fotos: el tipo ([medio], null = no se sabe) y si el código de barras es de un producto
 /// (ni ISBN ni ISSN) sin más pistas en el texto, que se prueba como disco (los CD y DVD llevan códigos así).
@@ -566,8 +566,17 @@ MedioFoto? medioDeTipoBne(String tipo) => switch (tipo) {
   'i' || 'j' => MedioFoto.disco,
   'g' => MedioFoto.pelicula,
   'a' || 't' || 'c' || 'd' => MedioFoto.libro,
+  'm' => MedioFoto.juego,
   _ => null,
 };
+
+/// Palabras de las cajas, cartuchos y discos de juegos: consolas, PEGI, «videojuego», «cartucho»…
+final _reJuego = RegExp(
+  r'PLAYSTATION|\bPS[1-5]\b|\bPSP\b|\bPS VITA\b|NINTENDO|\bWII\b|GAME ?BOY|GAMECUBE|\bSWITCH\b|\bN64\b|'
+  r'\bXBOX\b|\bSEGA\b|MEGA ?DRIVE|DREAMCAST|\bSATURN\b|GAME GEAR|\bPEGI\b|\bESRB\b|VIDEOJUEGO|VIDEO ?GAME|'
+  r'CARTUCHO|CARTRIDGE|\bJUGADORES\b|\bPLAYERS?\b|\bONLINE\b|MEMORY CARD|TARJETA DE MEMORIA|DUALSHOCK|'
+  r'\bMANDO\b|CONTROLLER|\bPC DVD-ROM\b|\bPC CD-ROM\b|\bWINDOWS\b|\bSTEAM\b',
+);
 
 /// Deduce qué hay en las fotos por sus códigos de barras ([codigos]) y su texto ([textos]), sin red y al momento:
 /// ISBN (978/979) o ISSN (977), en las barras o escritos = libro o revista; palabras de película (DVD, Blu-ray,
@@ -585,9 +594,11 @@ MedioAdivinado adivinarMedio(List<String> codigos, List<TextoFoto> textos) {
   final pistas = analizarTexto(textos).pistas.length;
   final disco = puntos(_reDisco) * 2 + (pistas >= 3 ? 3 : 0);
   final libro = puntos(_reLibro);
-  final mayor = [pelicula, disco, libro].reduce(math.max);
+  final juego = puntos(_reJuego) * 2;
+  final mayor = [pelicula, disco, libro, juego].reduce(math.max);
   final hayCodigo = codigos.any((c) => c.isNotEmpty);
   if (mayor == 0) return (medio: hayCodigo ? MedioFoto.disco : null, producto: hayCodigo);
+  if (juego == mayor && juego > disco && juego > pelicula) return (medio: MedioFoto.juego, producto: false);
   if (disco == mayor) return (medio: MedioFoto.disco, producto: false);
   if (pelicula == mayor) return (medio: MedioFoto.pelicula, producto: false);
   return (medio: MedioFoto.libro, producto: false);

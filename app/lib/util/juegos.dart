@@ -137,7 +137,7 @@ const plataformas = <Plataforma>[
   Plataforma('PC', ['pc (microsoft windows)', 'microsoft windows', 'pc windows', 'windows', 'pc cd-rom', 'pc']),
   Plataforma('Atari 2600', ['atari 2600', 'atari vcs'], extensiones: ['a26'], ss: 26),
   Plataforma('Atari Lynx', ['atari lynx', 'lynx'], extensiones: ['lnx']),
-  Plataforma('PC Engine', ['turbografx-16', 'turbografx 16', 'pc engine', 'pc-engine'], extensiones: ['pce'], ss: 31),
+  Plataforma('PC Engine', ['turbografx-16', 'turbografx 16', 'pc engine', 'pc-engine'], extensiones: ['pce']),
   Plataforma('Neo Geo Pocket Color', ['neo geo pocket color', 'neogeo pocket color'], extensiones: ['ngc']),
   Plataforma('Neo Geo Pocket', ['neo geo pocket', 'neogeo pocket'], extensiones: ['ngp']),
   Plataforma('Neo Geo', ['neo geo aes', 'neo geo', 'neogeo', 'neo-geo']),
@@ -186,6 +186,38 @@ Plataforma? plataformaDeTexto(String texto) {
     }
   }
   return mejor;
+}
+
+/// Líneas de las cajas de juegos que no son el título: la consola sola («PlayStation®2», «NINTENDO DS™», «Only for
+/// Wii»), la edad (PEGI, ESRB, USK, «+12», «12+»), jugadores, «Compatible con…», marcas registradas, avisos…
+bool esLineaTecnicaJuego(String linea) {
+  final l = linea.trim();
+  if (l.isEmpty) return true;
+  final u = l.toUpperCase();
+  if (RegExp(
+    r'\bPEGI\b|\bESRB\b|\bUSK\b|\bCERO\b|^\+?\d{1,2}\+?$|\bJUGADORES?\b|\bPLAYERS?\b|COMPATIBLE|'
+    r'\bONLINE\b|MEMORY CARD|TARJETA DE MEMORIA|\bBLOQUES?\b|\bBLOCKS?\b|DUALSHOCK|VIBRACI[ÓO]N|VIBRATION|'
+    r'\bHDTV\b|\b(720|1080)[PI]\b|\bONLY FOR\b|S[ÓO]LO PARA|\bLICENSED\b|\bLICENCIA\b|\bTM\b|™|®|©|'
+    r'\bCD-ROM\b|\bDVD-ROM\b|\bBLU-RAY DISC\b|\bPAL\b|\bNTSC\b|\bDISCO? \d|\bDISC \d',
+  ).hasMatch(u)) {
+    // «Pokémon™ Rojo» con ™ es título: solo se quita si, sin las marcas, queda la consola o nada.
+    final sin = l.replaceAll(RegExp(r'[™®©]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    final soloMarcas = RegExp(r'[™®©]').hasMatch(l) && !RegExp(r'[™®©]').hasMatch(sin);
+    if (!soloMarcas || sin.isEmpty || esLineaTecnicaJuego(sin)) return true;
+    return false;
+  }
+  // La consola sola (con alguna palabra de más como mucho: «Nintendo DS Lite», «For PlayStation 2»).
+  final p = plataformaDeTexto(l);
+  if (p != null) {
+    final resto = palabrasClave(l).where((w) {
+      for (final a in [p.nombre, ...p.alias]) {
+        if (normalizarTitulo(a).split(' ').contains(w)) return false;
+      }
+      return !{'for', 'para', 'only', 'solo', 'nintendo', 'sony', 'sega', 'microsoft', 'lite', 'edition'}.contains(w);
+    });
+    if (resto.length <= 1) return true;
+  }
+  return false;
 }
 
 /// Nombre normalizado de la plataforma de [texto] (el suyo si no se reconoce), para comparar.

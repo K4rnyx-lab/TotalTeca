@@ -15,6 +15,7 @@ import '../util/codigo_barras.dart';
 import '../util/codigo_producto.dart';
 import '../util/formato.dart';
 import '../util/foto_disco.dart';
+import '../util/juegos.dart' show esLineaTecnicaJuego, limpiarTituloJuego, plataformaDeTexto;
 import '../util/libros.dart' show codigoLibro, codigosEnTexto, CodigoDepositoLegal, CodigoIsbn, CodigoIssn;
 import '../util/tactil.dart';
 import 'acciones.dart' show confirmar;
@@ -159,6 +160,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
     MedioFoto.disco => [_codigo, _catalogo, _deposito, _artista, _album],
     MedioFoto.libro => [_codigo, _album, _artista],
     MedioFoto.pelicula => [_codigo, _album, _deposito],
+    MedioFoto.juego => [_codigo, _album, _artista, _deposito],
   };
 
   bool get _leyendo => _fotos.any((f) => f.estado == _Estado.leyendo);
@@ -336,8 +338,36 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         ];
         poner(_album, p?.titulo ?? analizarTexto(sinLineasDeCreditos(paraTitulo, pelicula: true)).artista);
         poner(_deposito, d.depositoLegal);
+      case MedioFoto.juego:
+        // Título: el que dan las bases por el código de barras o, si no, las letras más grandes de la carátula, sin
+        // la consola, el PEGI ni las líneas técnicas. Consola: la que se nombre en cualquier foto («PlayStation 2»).
+        final p = producto?.medio == MedioFoto.juego ? producto : null;
+        poner(_codigo, _codigoProducto);
+        final todo = [for (final t in textos) t.lineas.map((l) => l.texto).join('\n')].join('\n');
+        poner(_artista, plataformaDeTexto(todo)?.nombre ?? '');
+        final paraTitulo = [
+          for (final f in [...listas.where((f) => f.portada), ...listas.where((f) => !f.portada)])
+            if (f.texto case final t?) _sinLineasDeJuego(f.codigo.isEmpty ? t : _sinPalabrasCortas(t)),
+        ];
+        poner(
+          _album,
+          p != null
+              ? limpiarTituloJuego(p.titulo)
+              : analizarTexto(sinLineasDeCreditos(paraTitulo, pelicula: true)).artista,
+        );
+        poner(_deposito, d.depositoLegal);
     }
   }
+
+  /// Sin las líneas que nombran la consola o la edad («PlayStation 2», «PEGI 12», «Nintendo DS™»…).
+  static TextoFoto _sinLineasDeJuego(TextoFoto t) => TextoFoto(
+    [
+      for (final l in t.lineas)
+        if (!esLineaTecnicaJuego(l.texto)) l,
+    ],
+    ancho: t.ancho,
+    alto: t.alto,
+  );
 
   static TextoFoto _sinPalabrasCortas(TextoFoto t) => TextoFoto(
     [
@@ -439,6 +469,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
                     MedioFoto.disco => tr('Reconocer el disco con fotos'),
                     MedioFoto.libro => tr('Reconocer el libro con fotos'),
                     MedioFoto.pelicula => tr('Reconocer la película con fotos'),
+                    MedioFoto.juego => tr('Reconocer el juego con fotos'),
                   },
                   style: t.titleLarge,
                   maxLines: 2,
@@ -465,6 +496,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
                   MedioFoto.pelicula => tr(
                     'Buscar la película en TMDb con estos datos (el código de barras da el título)',
                   ),
+                  MedioFoto.juego => tr('Buscar el juego con estos datos (el código de barras da el título)'),
                 },
                 child: FilledButton.icon(
                   key: const ValueKey('buscar-foto'),
@@ -500,9 +532,9 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         if (widget.cambiar) ...[_selectorMedio(context), const SizedBox(height: 8)],
         Text(switch (_medio) {
           _ when widget.medio == null && _fotos.isEmpty && !_aMano => tr(
-            'Haz o elige fotos de un disco, una película, un libro o una revista: la parte de atrás (con el código de '
-            'barras) y la portada. TotalTeca reconoce qué es, propone los datos y lo busca donde corresponde '
-            '(MusicBrainz, TMDb o las bases de libros). Si se equivoca, toca arriba el tipo correcto.',
+            'Haz o elige fotos de un disco, una película, un libro, una revista o un juego: la parte de atrás (con el '
+            'código de barras) y la portada. TotalTeca reconoce qué es, propone los datos y lo busca donde corresponde '
+            '(MusicBrainz, TMDb, las bases de libros o las de juegos). Si se equivoca, toca arriba el tipo correcto.',
           ),
           MedioFoto.disco => tr(
             'Haz o elige fotos del disco: la parte de atrás (con el código de barras y las canciones) y la portada. '
@@ -512,6 +544,11 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
           MedioFoto.libro => tr(
             'Haz o elige fotos del libro o de la revista: la contracubierta (con el código de barras o el ISBN), la '
             'página de créditos y la portada. TotalTeca lee el código y el texto, propone los datos y los busca. '
+            'Puedes cambiarlos antes de buscar.',
+          ),
+          MedioFoto.juego => tr(
+            'Haz o elige fotos del juego: la carátula, la parte de atrás de la caja (con el código de barras) o el '
+            'cartucho o el disco. TotalTeca lee el código, el título y la consola, y los busca en las bases de juegos. '
             'Puedes cambiarlos antes de buscar.',
           ),
           MedioFoto.pelicula => tr(
@@ -601,6 +638,8 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
               (MedioFoto.libro, false) => tr('Texto leído (haz clic en una línea para usarla como título o autor)'),
               (MedioFoto.pelicula, true) => tr('Texto leído (toca una línea para usarla como título)'),
               (MedioFoto.pelicula, false) => tr('Texto leído (haz clic en una línea para usarla como título)'),
+              (MedioFoto.juego, true) => tr('Texto leído (toca una línea para usarla como título o consola)'),
+              (MedioFoto.juego, false) => tr('Texto leído (haz clic en una línea para usarla como título o consola)'),
             }, style: t.titleSmall),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [for (final l in lineas) _lineaElegible(l)]),
@@ -614,12 +653,14 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
     MedioFoto.disco => tr('Disco'),
     MedioFoto.pelicula => tr('Película'),
     MedioFoto.libro => tr('Libro o revista'),
+    MedioFoto.juego => tr('Juego'),
   };
 
   static IconData _iconoMedio(MedioFoto m) => switch (m) {
     MedioFoto.disco => Icons.album_outlined,
     MedioFoto.pelicula => Icons.local_movies_outlined,
     MedioFoto.libro => Icons.menu_book_outlined,
+    MedioFoto.juego => Icons.sports_esports_outlined,
   };
 
   /// Los botones de arriba: qué se busca (marcado el que ha reconocido TotalTeca o el de esta ventana).
@@ -711,6 +752,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         MedioFoto.disco => tr('Buscarlo como disco'),
         MedioFoto.pelicula => tr('Buscarlo como película'),
         MedioFoto.libro => tr('Buscarlo como libro o revista'),
+        MedioFoto.juego => tr('Buscarlo como juego'),
       }),
     );
     if (widget.medio == null && !_aMano) {
@@ -816,6 +858,9 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
               MedioFoto.pelicula => tr(
                 'Es la carátula: se compara con los pósteres para poner primero la película que más se parece',
               ),
+              MedioFoto.juego => tr(
+                'Es la carátula: se compara con las de los resultados para poner primero el juego que más se parece',
+              ),
             },
             child: FilterChip(
               label: Text(tr('Portada')),
@@ -875,6 +920,17 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         campo(_album, tr('Título'), key: const ValueKey('foto-album')),
         campo(_deposito, tr('Depósito legal (ediciones de España)'), key: const ValueKey('foto-deposito')),
       ],
+      MedioFoto.juego => [
+        campo(
+          _codigo,
+          tr('Código de barras (EAN o UPC)'),
+          key: const ValueKey('foto-codigo'),
+          teclado: TextInputType.number,
+        ),
+        campo(_deposito, tr('Depósito legal (ediciones de España)'), key: const ValueKey('foto-deposito')),
+        campo(_album, tr('Título'), key: const ValueKey('foto-album')),
+        campo(_artista, tr('Consola u ordenador'), key: const ValueKey('foto-artista')),
+      ],
     };
     return LayoutBuilder(
       builder: (context, cons) {
@@ -926,6 +982,12 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         ],
         MedioFoto.pelicula => [
           PopupMenuItem(value: _album, child: Text(tr('Usar como título'))),
+          PopupMenuItem(value: _codigo, child: Text(tr('Usar como código de barras'))),
+          PopupMenuItem(value: _deposito, child: Text(tr('Usar como depósito legal'))),
+        ],
+        MedioFoto.juego => [
+          PopupMenuItem(value: _album, child: Text(tr('Usar como título'))),
+          PopupMenuItem(value: _artista, child: Text(tr('Usar como consola'))),
           PopupMenuItem(value: _codigo, child: Text(tr('Usar como código de barras'))),
           PopupMenuItem(value: _deposito, child: Text(tr('Usar como depósito legal'))),
         ],
