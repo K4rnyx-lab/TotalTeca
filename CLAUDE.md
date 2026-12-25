@@ -809,3 +809,4 @@ de MAME (pedido por el usuario): `nombreCortoArcade` («mslug.zip» o título co
 jeuInfos con romnom y systemeid 75 (MAME) o 142 (Neo Geo), y su título completo para las demás bases; consola por las carpetas
 (`plataformaDeCarpetas`: «MAME», «FBNeo», «Recreativas», «Neo Geo»…); «Buscar el juego…» en .zip/.7z de esas carpetas.
 DAT de libretro (formato clrmamepro) comprobados con tt_dat_find. Los DAT de MAME no se usan (sets de varios archivos).
+A55 con la APK 25: punto 1 bien (claves y carpeta de DAT en la microSD). Para la APK 26: la carpeta de los DAT se ve como «Tarjeta SD › DAT» (rutaLegible).

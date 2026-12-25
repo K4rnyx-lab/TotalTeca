@@ -26,6 +26,7 @@ import '../util/tactil.dart';
 import 'acciones.dart' show mostrarError;
 import 'buscar_con_fotos.dart' show abrirConFoto;
 import 'carpetas_android.dart' show elegirCarpeta;
+import '../util/unidades_android.dart' show rutaLegible;
 import 'caratula.dart' show descargarImagen, imagenPngTemporal;
 import 'dialogo_movible.dart';
 import 'emoji.dart';
@@ -251,7 +252,7 @@ class _DialogoClavesJuegosState extends State<_DialogoClavesJuegos> {
                     label: Text(tr('Elegir la carpeta…')),
                   ),
                   if (_dats != null) ...[
-                    Text(lugarVisible(_dats!)),
+                    Text(rutaLegible(lugarVisible(_dats!))),
                     TextButton(onPressed: () => setState(() => _dats = null), child: Text(tr('Quitar'))),
                   ],
                 ],
