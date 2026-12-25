@@ -795,3 +795,6 @@ Decidido por el usuario (25/12/2026): la 2.0 sale a la vez en Windows y Android,
 sistemas (juegos con sus claves, ayuda y manual táctiles, portable de Windows con el lector de texto de las fotos probado,
 NTFS/OTG, instalador y APK oficial). Claves pedidas: ScreenScraper y TheGamesDB (textos en inglés dados al usuario); RAWG e
 IGDB se sacan al momento con el usuario.
+Claves de juegos (25/12/2026): RAWG_KEY, IGDB_CLIENT_ID e IGDB_CLIENT_SECRET guardadas por el usuario como secretos de GitHub
+(app de Twitch «TotalTeca», http://localhost, Confidencial). ScreenScraper y TheGamesDB: pidiéndolas en sus foros.
+Capturas de la ayuda (castellano e inglés) rehechas para la portable de Windows y la APK 25.
