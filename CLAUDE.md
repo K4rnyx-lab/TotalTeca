@@ -791,3 +791,7 @@ foto…», «Archivo de la ROM…» con huellas y DAT), ficha con Exportar y «G
 (`_reJuego` en adivinarMedio, BNE «m», UPCitemdb «video games»; título sin `esLineaTecnicaJuego`: consola, PEGI…).
 Ayuda «Datos de juegos» en 07-anadir.md (y en inglés). GameTDB no tiene API: no está. Pendiente: que el usuario
 consiga las claves (guía paso a paso) y probarlo en los aparatos en la próxima APK.
+Decidido por el usuario (25/12/2026): la 2.0 sale a la vez en Windows y Android, solo cuando esté todo cerrado en los dos
+sistemas (juegos con sus claves, ayuda y manual táctiles, portable de Windows con el lector de texto de las fotos probado,
+NTFS/OTG, instalador y APK oficial). Claves pedidas: ScreenScraper y TheGamesDB (textos en inglés dados al usuario); RAWG e
+IGDB se sacan al momento con el usuario.
