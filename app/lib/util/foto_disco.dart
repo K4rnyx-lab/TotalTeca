@@ -181,7 +181,7 @@ bool esLineaTecnicaPelicula(String linea) {
   if (RegExp(r'[,;]$|["“”«»]').hasMatch(t)) return true;
   // Sonido e idiomas, aunque el lector lea mal la etiqueta («Andio: V.O. Francés ESTÉREO», A55 con la APK 24).
   if (RegExp(
-    r'PARA TODOS|\bP[ÚU]BL\w*COS\b|EST[ÉE]REO|\bMONO\b|\b[257][.,]1\b|\bDTS\b|\bV\.\s?O\.?(\s|$)|\bSUBT[ÍI]T|\bDOLBY\b|\bSURROUND\b',
+    r'PARA TODOS|EXPEDIENTE|\bN[º°]\s?EXP|\bPAL\b|\bNTSC\b|\bICAA\b|\bC\.?I\.?C\b|\bP[ÚU]BL\w*COS\b|EST[ÉE]REO|\bMONO\b|\b[257][.,]1\b|\bDTS\b|\bV\.\s?O\.?(\s|$)|\bSUBT[ÍI]T|\bDOLBY\b|\bSURROUND\b',
   ).hasMatch(t.toUpperCase())) {
     return true;
   }

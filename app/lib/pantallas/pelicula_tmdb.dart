@@ -249,7 +249,10 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
       setState(() {
         _buscando = false;
         _codigoMirado = codigo;
-        if (p == null) {
+        if (p == null && !discogsRechazaClave && _titulo.text.trim().isNotEmpty && _titulo.text != _tituloDelCodigo) {
+          // Ya hay título (escrito o de la BNE por el Depósito Legal): que no esté el código no es un problema.
+          _problemaCodigo = '';
+        } else if (p == null) {
           _problemaCodigo = discogsRechazaClave
               ? tr(
                   'Discogs no acepta la clave guardada (puede estar mal copiada). Revísala en el menú de opciones → '

@@ -532,7 +532,11 @@ void main() {
   test('dice a qué base pregunta en cada momento (con un título raro se recorren todas)', () async {
     peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async => (codigo: 404, cuerpo: '');
     final vistas = <String>[];
-    await buscarJuegos(const ConsultaJuego(titulo: 'Título rarísimo inventado'), claves: _todas, alMirar: vistas.add);
+    await buscarJuegos(
+      const ConsultaJuego(titulo: 'Título rarísimo inventado'),
+      claves: _todas,
+      alMirar: vistas.add,
+    );
     expect(vistas, containsAllInOrder([BaseJuegos.screenscraper.nombre, BaseJuegos.rawg.nombre]));
   });
 

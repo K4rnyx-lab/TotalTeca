@@ -212,4 +212,36 @@ void main() {
     expect(find.byKey(const ValueKey('codigo-tmdb-no')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'TMDb: con título ya puesto (de la BNE por el Depósito Legal), un código que nadie tiene no se avisa en rojo',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final tmdb = <String>[];
+      peticionTmdb = (uri, token) async {
+        tmdb.add(uri.queryParameters['query'] ?? '');
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'total_results': 1,
+            'results': [
+              {'id': 1, 'title': 'Película Inventada', 'release_date': '2004-01-01'},
+            ],
+          }),
+        );
+      };
+      final e = EstadoApp(Ajustes.enMemoria()..tmdbToken = 'clave-de-prueba');
+      await _abrir(tester, DialogoPeliculaTmdb(estado: e));
+      await tester.enterText(find.byKey(const ValueKey('tituloTmdb')), 'Película Inventada');
+      await tester.enterText(find.byKey(const ValueKey('codigoTmdb')), '8412345678905');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Buscar'));
+      await _esperar(tester, () => tmdb.isNotEmpty);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('codigo-tmdb-no')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

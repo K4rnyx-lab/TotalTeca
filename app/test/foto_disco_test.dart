@@ -234,6 +234,8 @@ void main() {
       'Andio: V.O. Francés ESTÉREO',
       'Castellano 5.1 y DTS',
       'Para todos los públhcos.',
+      'N° Expediente 1CIC',
+      'Nº Exp. 84.254',
     ]) {
       expect(esLineaTecnicaPelicula(l), isTrue, reason: l);
     }
