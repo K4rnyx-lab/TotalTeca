@@ -229,6 +229,12 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
   Future<void> _buscar() async {
     // Que se esconda el teclado al buscar (en el móvil tapaba los resultados; pedido por el usuario el 24/12/2026).
     FocusManager.instance.primaryFocus?.unfocus();
+    // Un código de barras escrito en el título (12 o 13 cifras) pasa a su campo (A55 con la APK 21).
+    final enTitulo = _titulo.text.replaceAll(RegExp(r'[\s-]'), '');
+    if (RegExp(r'^\d{12,13}$').hasMatch(enTitulo) && _codigo.text.trim().isEmpty) {
+      _codigo.text = enTitulo;
+      _titulo.clear();
+    }
     // Con un código de barras nuevo, primero su título (si el título está vacío o salió del código anterior).
     final codigo = _codigo.text.replaceAll(RegExp(r'\D'), '');
     if (codigo.isNotEmpty && codigo != _codigoMirado) {

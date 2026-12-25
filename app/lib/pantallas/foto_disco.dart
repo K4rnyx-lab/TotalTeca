@@ -267,9 +267,12 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
     // Un código de producto (ni ISBN ni ISSN): se busca qué es y su título en la BNE, UPCitemdb y Discogs. Sin más
     // pistas, su tipo decide (un DVD con solo su código de barras se buscaba como disco y TMDb, que solo busca por
     // título, buscaba «edia s.»: A55 con la APK 18 y 19, 24/12/2026).
-    _codigoProducto = listas
-        .map((f) => f.codigo)
-        .firstWhere((c) => c.isNotEmpty && codigoLibro(c) == null, orElse: () => '');
+    // Si el código de barras no se pudo leer de la foto, sirven sus cifras escritas debajo (leídas como texto).
+    final escrito = analizarTexto(textos).codigo;
+    _codigoProducto = [
+      ...listas.map((f) => f.codigo),
+      escrito,
+    ].firstWhere((c) => c.isNotEmpty && codigoLibro(c) == null, orElse: () => '');
     if (_codigoProducto.isNotEmpty && !_productos.containsKey(_codigoProducto)) _mirarCodigo(_codigoProducto);
     final producto = _producto;
     if (_adivinado.producto && producto?.medio != null) _adivinado = (medio: producto!.medio, producto: false);
@@ -353,10 +356,13 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
     if (!_puedeBuscar) return;
     // Un código de barras escrito en el campo del Depósito Legal (12 o 13 cifras) se toma como código (A55 con la
     // APK 20: no había campo para el código en películas y el usuario lo puso ahí).
-    final dl = _deposito.text.replaceAll(RegExp(r'[\s-]'), '');
-    if (RegExp(r'^\d{12,13}$').hasMatch(dl) && _codigo.text.trim().isEmpty) {
-      _codigo.text = dl;
-      _deposito.clear();
+    // Lo mismo en el título de una película o un libro (pegado en el campo que no era).
+    for (final c in [_deposito, if (_medio != MedioFoto.disco) _album]) {
+      final cifras = c.text.replaceAll(RegExp(r'[\s-]'), '');
+      if (RegExp(r'^\d{12,13}$').hasMatch(cifras) && _codigo.text.trim().isEmpty) {
+        _codigo.text = cifras;
+        c.clear();
+      }
     }
     Navigator.pop(
       context,

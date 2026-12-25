@@ -206,4 +206,18 @@ void main() {
     expect(l, ['U2']);
     expect(sinLineasDeCreditos([t]).first.lineas, isEmpty);
   });
+
+  test('código escrito en trozos bajo las barras y «ameo.en» fuera del título (A55 con la APK 21)', () {
+    const t = TextoFoto([
+      LineaTexto('ameo.en', alto: 40),
+      LineaTexto('8', alto: 12),
+      LineaTexto('436027', alto: 12),
+      LineaTexto('571421', alto: 12),
+    ], alto: 500);
+    expect(analizarTexto([t]).codigo, '8436027571421');
+    expect(esLineaDeCreditos('ameo.en'), isTrue);
+    expect(esLineaDeCreditos('www.media.es'), isTrue);
+    expect(esLineaDeCreditos('S.W.A.T.'), isFalse);
+    expect(esLineaDeCreditos('Blade Runner'), isFalse);
+  });
 }

@@ -138,6 +138,12 @@ bool esLineaDeCreditos(String linea) {
   if (RegExp(r'(\s[sS]\.\s?[lLaAIi1|]?\.?[uU]?\.?|\s(?:S\.?[LI1]\.?U?|S\.?A\.?|Ltd|Inc|GmbH)\.?)$').hasMatch(t)) {
     return true;
   }
+  // Una sola palabra con un punto en medio («ameo.en», «www.x.es»): una dirección web o texto cortado, no un título
+  // (A55 con la APK 21).
+  if (RegExp(r'^\S*\p{L}\.\p{L}\S*$', unicode: true).hasMatch(t) &&
+      !RegExp(r'^(\p{L}\.)+\p{L}?\.?$', unicode: true).hasMatch(t)) {
+    return true;
+  }
   // Con cifras y sin ninguna palabra de 4 letras o más: una referencia («KeT. 080», leído también «KeT. O8O» con
   // los ceros como letra O: P605 con la APK 19), no un título.
   if (RegExp(r'\d').hasMatch(t) && !RegExp(r'\p{L}{4,}', unicode: true).hasMatch(t)) return true;
@@ -311,6 +317,25 @@ DatosTextoDisco analizarTexto(List<TextoFoto> fotos) {
         d.depositoLegal = dl;
         break;
       }
+    }
+  }
+  // Las cifras escritas bajo el código de barras, leídas en trozos («8», «436027», «571421»): se juntan las líneas
+  // seguidas que son solo cifras (A55 con la APK 21: el código de un DVD no se leyó de la foto).
+  if (d.codigo.isEmpty) {
+    for (final f in fotos) {
+      final trozos = [for (final l in f.lineas) l.texto.replaceAll(RegExp(r'[\s\-]'), '')];
+      for (var i = 0; i < trozos.length && d.codigo.isEmpty; i++) {
+        var junto = '';
+        for (var j = i; j < trozos.length && RegExp(r'^\d{1,13}$').hasMatch(trozos[j]); j++) {
+          junto += trozos[j];
+          if (junto.length > 13) break;
+          if (junto.length >= 12 && _digitoControlBien(junto)) {
+            d.codigo = junto;
+            break;
+          }
+        }
+      }
+      if (d.codigo.isNotEmpty) break;
     }
   }
   grandes.sort((a, b) => b.$1.compareTo(a.$1));
