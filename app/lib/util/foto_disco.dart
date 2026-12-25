@@ -127,6 +127,9 @@ class LineaTexto {
 bool esLineaDeCreditos(String linea) {
   final t = linea.trim();
   if (t.isEmpty) return true;
+  // Direcciones, correos y teléfonos de la distribuidora: un código postal de 5 cifras, una @ o un «+34»
+  // («Calvet 30 08021• BCN», P605 con la APK 22).
+  if (RegExp(r'(^|\D)\d{5}(\D|$)|@|\+\d{2}\s?\d').hasMatch(t)) return true;
   if (RegExp(
     r'^[\W_]*(i?sbn|issn|d\.?\s*l\b|dep(\.|ó|o)sito|dep\.\s*legal|impreso|printed|copyright|©|ref\b|ref\.|re[ft]\.?\s*\d)',
     caseSensitive: false,

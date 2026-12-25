@@ -218,6 +218,10 @@ void main() {
     expect(esLineaDeCreditos('ameo.en'), isTrue);
     expect(esLineaDeCreditos('www.media.es'), isTrue);
     expect(esLineaDeCreditos('S.W.A.T.'), isFalse);
+    expect(esLineaDeCreditos('Calvet 30 08021• BCN'), isTrue);
+    expect(esLineaDeCreditos('carmeo@cameo.es'), isTrue);
+    expect(esLineaDeCreditos('Tel. +34 93 240 2360'), isTrue);
+    expect(esLineaDeCreditos('Apollo 13'), isFalse);
     expect(esLineaDeCreditos('Blade Runner'), isFalse);
   });
 }

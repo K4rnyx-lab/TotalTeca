@@ -527,7 +527,11 @@ void main() {
           (codigo: 200, cuerpo: '<searchRetrieveResponse><records></records></searchRetrieveResponse>');
       peticionProducto = (uri, cab) async => (codigo: 200, cuerpo: jsonEncode({'code': 'OK', 'items': []}));
       elegirFotosPrueba = () async => [ruta!];
-      lectorTextoPrueba = (_) async => const TextoFoto([LineaTexto('BCN', alto: 30)], alto: 500);
+      lectorTextoPrueba = (_) async => const TextoFoto([
+        LineaTexto('BCN', alto: 30),
+        LineaTexto('Calvet 30 08021• BCN', alto: 20),
+        LineaTexto('distribución,', alto: 12),
+      ], alto: 500);
       await abrir(tester, MedioFoto.pelicula);
       await tester.tap(find.text('abrir'));
       await tester.pumpAndSettle();
