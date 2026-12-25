@@ -507,6 +507,61 @@ void main() {
     expect(r.juegos.single.plataforma, 'Wii');
   });
 
+  test('arcade y Neo Geo: nombre corto de MAME, consola por las carpetas', () {
+    expect(consultaJuegoDeNombre('mslug.zip', esArchivo: true).titulo, 'mslug');
+    expect(consultaJuegoDeNombre('kof98_x.7z', esArchivo: true).titulo, 'kof98_x');
+    expect(consultaJuegoDeNombre('Metal Slug (World).zip', esArchivo: true).titulo, 'Metal Slug');
+    expect(plataformaDeCarpetas(['mslug', 'MAME 0.250', 'Roms'])?.nombre, 'Arcade');
+    expect(plataformaDeCarpetas(['Neo Geo', 'Recreativas'])?.nombre, 'Neo Geo');
+    expect(plataformaDeCarpetas(['FBNeo'])?.nombre, 'Arcade');
+    expect(plataformaDeCarpetas(['Neo Geo Pocket Color'])?.nombre, 'Neo Geo Pocket Color');
+    expect(nombreCortoArcade(const ConsultaJuego(titulo: 'mslug', plataforma: 'Arcade')), 'mslug');
+    expect(nombreCortoArcade(const ConsultaJuego(titulo: 'mslug')), isNull);
+    expect(nombreCortoArcade(const ConsultaJuego(titulo: 'Metal Slug', plataforma: 'Arcade')), isNull);
+    expect(nombreCortoArcade(const ConsultaJuego(titulo: 'mslug', nombreArchivo: 'mslug.zip')), 'mslug');
+    expect(nombreCortoArcade(const ConsultaJuego(titulo: 'zelda', nombreArchivo: 'zelda.nes')), isNull);
+  });
+
+  test('arcade: ScreenScraper reconoce el .zip por su nombre corto y da el título para las demás bases', () async {
+    peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
+      pedidas.add(uri);
+      if (uri.path.endsWith('jeuInfos.php') && uri.queryParameters['romnom'] == 'mslug.zip') {
+        // Primero Neo Geo (142): no está; luego MAME (75).
+        if (uri.queryParameters['systemeid'] != '75') return (codigo: 404, cuerpo: 'Erreur : Jeu non trouvée !');
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'response': {'jeu': _ssJuego('Disparos Inventados', 'Mame')},
+          }),
+        );
+      }
+      if (uri.host == 'api.thegamesdb.net' && uri.path.contains('ByGameName')) {
+        expect(uri.queryParameters['name'], 'Disparos Inventados');
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'data': {
+              'games': [
+                {'id': 9, 'game_title': 'Disparos Inventados', 'platform': 23},
+              ],
+            },
+          }),
+        );
+      }
+      return (codigo: 404, cuerpo: '');
+    };
+    const k = ClavesJuegos(ssDevId: 'd', ssDevClave: 'c', tgdbClave: 't');
+    const c = ConsultaJuego(titulo: 'mslug', plataforma: 'Neo Geo');
+    final r = await buscarJuegos(c, claves: k);
+    expect(pedidas.map((u) => u.queryParameters['systemeid']).toList(), ['142', '75']);
+    expect(r.juegos.single.titulo, 'Disparos Inventados');
+    expect(r.juegos.single.plataforma, 'Arcade');
+    expect(r.titulo, 'Disparos Inventados');
+    expect(r.tituloDe, 'ScreenScraper');
+    final r2 = await buscarJuegos(c, claves: k, anterior: r);
+    expect(r2.consultadas, contains(BaseJuegos.theGamesDb));
+  });
+
   test('«Buscar en más bases» pregunta a las que faltan y junta lo que dan', () async {
     peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
       pedidas.add(uri);

@@ -40,10 +40,42 @@ Future<void> buscarJuego(BuildContext context, EstadoApp e, {Entrada? entrada, R
   final c = entrada == null
       ? (titulo: '', plataforma: '', region: '')
       : consultaJuegoDeNombre(entrada.nombre, esArchivo: !entrada.esCarpeta);
+  var titulo = c.titulo, plataforma = c.plataforma;
+  final cat = e.catalogo;
+  if (entrada != null && cat != null) {
+    // La consola, si el archivo no la dice, por las carpetas («Roms/MAME/mslug.zip» → Arcade).
+    if (plataforma.isEmpty) plataforma = plataformaDeCarpetasDe(cat, entrada)?.nombre ?? '';
+    // Una carpeta que solo se llama como la consola («MAME», «SNES») no es el título.
+    if (entrada.esCarpeta && esLineaTecnicaJuego(titulo)) titulo = '';
+  }
+  if (!context.mounted) return;
   await mostrarDialogo<void>(
     context: context,
-    builder: (_) => DialogoJuego(estado: e, titulo: c.titulo, plataforma: c.plataforma, foto: foto),
+    builder: (_) => DialogoJuego(estado: e, titulo: titulo, plataforma: plataforma, foto: foto),
   );
+}
+
+/// La consola que dicen las carpetas de [x] (la suya, si es carpeta, y las de encima), de la más cercana a la más
+/// lejana.
+Plataforma? plataformaDeCarpetasDe(Catalogo c, Entrada x) {
+  final id = x.esCarpeta ? x.id : x.padre;
+  if (id == null) return null;
+  return plataformaDeCarpetas(c.antepasados(id).reversed.map((a) => a.nombre));
+}
+
+/// Un .zip o .7z de arcade o Neo Geo: está en una carpeta de esas consolas («MAME», «Neo Geo», «FBNeo»…).
+bool esJuegoArcade(Catalogo c, Entrada x) {
+  if (x.esCarpeta || !extensionesArcade.contains(x.extension.toLowerCase().replaceFirst('.', ''))) return false;
+  final p = plataformaDeCarpetasDe(c, x);
+  return p != null && esPlataformaArcade(p.nombre);
+}
+
+/// Una carpeta de arcade o Neo Geo con algún .zip o .7z dentro (sin bajar a las subcarpetas).
+bool carpetaArcade(Catalogo c, Entrada x) {
+  if (!x.esCarpeta) return false;
+  final p = plataformaDeCarpetasDe(c, x);
+  if (p == null || !esPlataformaArcade(p.nombre)) return false;
+  return c.contenido(x.unidad, x.id).any((h) => !h.esCarpeta && esJuegoArcade(c, h));
 }
 
 /// Pide las claves de las bases de juegos (con la guía para conseguir cada una) y la carpeta de los DAT, y las

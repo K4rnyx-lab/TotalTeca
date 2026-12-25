@@ -804,3 +804,8 @@ para todos). La ficha de ScreenScraper exige guardar en el aparato lo descargado
 (respuestas de las bases en «cache juegos» junto a los ajustes, sin claves en la clave de la caché; 90 días, «no está» 7;
 carátulas 365 días con `imagenJuego` en pantallas/juego.dart). APK 25 y portable de Windows con todo lo de la 2.0.
 Portable n273 compilada (25/12/2026; la n272 falló: test_idioma y coroutine experimental de VS 2026 en texto_imagen.cpp, ahora en C++20). APK de prueba 25 mandada (39,1 MB). Lista de pruebas: final de docs/pruebas-portable.md.
+Para la APK 26 (25/12/2026): los DAT se buscan también en subcarpetas (hasta 3 niveles); arcade y Neo Geo por el nombre corto
+de MAME (pedido por el usuario): `nombreCortoArcade` («mslug.zip» o título corto con consola Arcade/Neo Geo) → ScreenScraper
+jeuInfos con romnom y systemeid 75 (MAME) o 142 (Neo Geo), y su título completo para las demás bases; consola por las carpetas
+(`plataformaDeCarpetas`: «MAME», «FBNeo», «Recreativas», «Neo Geo»…); «Buscar el juego…» en .zip/.7z de esas carpetas.
+DAT de libretro (formato clrmamepro) comprobados con tt_dat_find. Los DAT de MAME no se usan (sets de varios archivos).

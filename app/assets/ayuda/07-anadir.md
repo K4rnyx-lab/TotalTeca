@@ -231,6 +231,8 @@ TotalTeca busca **juegos** de consolas y ordenadores por su **título** (y, si q
 
 Los archivos muy grandes (imágenes de DVD o Blu-ray de más de 1 GB) no se leen enteros: se buscan por el nombre.
 
+**Juegos de arcade y Neo Geo.** Vienen en un .zip con el nombre corto de MAME (por ejemplo «mslug.zip» = Metal Slug). Con las claves de **ScreenScraper**, TotalTeca lo reconoce por ese nombre y busca con el título completo en las demás bases. La consola sale de la carpeta donde está el .zip («MAME», «FBNeo», «Arcade», «Recreativas», «Neo Geo»…): con el botón derecho en el .zip o en la carpeta → **Buscar el juego…**. Los DAT de No-Intro y Redump no sirven para estos juegos.
+
 ### Buscar el juego con fotos
 
 1. En la ventana de búsqueda, pulsa **Desde una foto…** (o usa **Buscar con fotos…**: TotalTeca reconoce que es un juego por palabras como PlayStation, Nintendo, Xbox, PEGI o «cartucho»).

@@ -141,7 +141,7 @@ const plataformas = <Plataforma>[
   Plataforma('PC Engine', ['turbografx-16', 'turbografx 16', 'pc engine', 'pc-engine'], extensiones: ['pce']),
   Plataforma('Neo Geo Pocket Color', ['neo geo pocket color', 'neogeo pocket color'], extensiones: ['ngc']),
   Plataforma('Neo Geo Pocket', ['neo geo pocket', 'neogeo pocket'], extensiones: ['ngp']),
-  Plataforma('Neo Geo', ['neo geo aes', 'neo geo', 'neogeo', 'neo-geo']),
+  Plataforma('Neo Geo', ['neo geo aes', 'neo geo mvs', 'neo geo', 'neogeo', 'neo-geo'], ss: 142),
   Plataforma('WonderSwan Color', ['wonderswan color'], extensiones: ['wsc']),
   Plataforma('WonderSwan', ['wonderswan'], extensiones: ['ws']),
   Plataforma('Amstrad CPC', ['amstrad cpc', 'cpc'], extensiones: ['cdt']),
@@ -149,7 +149,17 @@ const plataformas = <Plataforma>[
   Plataforma('MSX', ['msx2', 'msx'], extensiones: ['mx1', 'mx2']),
   Plataforma('Commodore 64', ['commodore 64', 'c64'], extensiones: ['d64', 't64', 'prg', 'crt']),
   Plataforma('Amiga', ['commodore amiga', 'amiga'], extensiones: ['adf', 'ipf']),
-  Plataforma('Arcade', ['arcade', 'mame']),
+  Plataforma('Arcade', [
+    'arcade',
+    'mame',
+    'fbneo',
+    'fba',
+    'finalburn',
+    'final burn',
+    'recreativas',
+    'recreativa',
+    'maquinas recreativas',
+  ], ss: 75),
 ];
 
 /// Extensiones de ROM e imágenes de juegos (las que no dicen la consola, como .iso o .chd, no están: las tienen
@@ -219,6 +229,43 @@ bool esLineaTecnicaJuego(String linea) {
     if (resto.length <= 1) return true;
   }
   return false;
+}
+
+/// Arcade y Neo Geo: sus juegos van en un .zip con el nombre corto de MAME («mslug.zip» = Metal Slug).
+bool esPlataformaArcade(String texto) {
+  final p = plataformaDeTexto(texto)?.nombre;
+  return p == 'Arcade' || p == 'Neo Geo';
+}
+
+/// «mslug», «kof98», «sf2ce»: el nombre corto de un juego de MAME (minúsculas, cifras y _, sin espacios).
+bool esNombreCortoArcade(String t) => RegExp(r'^[a-z0-9_]{2,16}$').hasMatch(t);
+
+/// Extensiones de los juegos de arcade y Neo Geo (comprimidos con varias ROM dentro).
+const extensionesArcade = {'zip', '7z'};
+
+/// La plataforma que dicen los nombres de las carpetas, de la más cercana a la más lejana («Roms/MAME» → Arcade).
+Plataforma? plataformaDeCarpetas(Iterable<String> nombres) {
+  for (final n in nombres) {
+    final p = plataformaDeTexto(n);
+    if (p != null) return p;
+  }
+  return null;
+}
+
+/// El nombre corto de MAME que se puede preguntar a ScreenScraper, o null: el del archivo de la ROM (.zip o .7z),
+/// o el título escrito si la consola es arcade o Neo Geo. Sin consola, solo si viene de un archivo.
+String? nombreCortoArcade(ConsultaJuego c) {
+  String? corto;
+  if (c.nombreArchivo.isNotEmpty) {
+    final i = c.nombreArchivo.lastIndexOf('.');
+    if (i <= 0 || !extensionesArcade.contains(c.nombreArchivo.substring(i + 1).toLowerCase())) return null;
+    corto = c.nombreArchivo.substring(0, i);
+  } else {
+    corto = c.titulo.trim();
+  }
+  if (!esNombreCortoArcade(corto)) return null;
+  if (c.plataforma.trim().isEmpty) return c.nombreArchivo.isNotEmpty ? corto : null;
+  return esPlataformaArcade(c.plataforma) ? corto : null;
 }
 
 /// Nombre normalizado de la plataforma de [texto] (el suyo si no se reconoce), para comparar.
@@ -488,6 +535,21 @@ Future<List<Juego>> _screenscraperPorHuella(ClavesJuegos k, ConsultaJuego c) asy
       if (c.tamano >= 0) 'romtaille': '${c.tamano}',
       if (c.nombreArchivo.isNotEmpty) 'romnom': c.nombreArchivo,
       if (p != null && p.ss > 0) 'systemeid': '${p.ss}',
+    }),
+  );
+  final g = _ssDeJuego(_m(_m(_m(j)['response'])['jeu']));
+  return g == null ? [] : [g];
+}
+
+/// Un juego de arcade o de Neo Geo por el nombre corto de su .zip (como lo reconocen MAME y FinalBurn Neo).
+Future<List<Juego>> _screenscraperPorNombreArcade(ClavesJuegos k, String corto, int sistema) async {
+  final j = await _json(
+    BaseJuegos.screenscraper,
+    Uri.https('api.screenscraper.fr', '/api2/jeuInfos.php', {
+      ..._paramsSs(k),
+      'romtype': 'rom',
+      'romnom': '$corto.zip',
+      'systemeid': '$sistema',
     }),
   );
   final g = _ssDeJuego(_m(_m(_m(j)['response'])['jeu']));
@@ -912,6 +974,26 @@ Future<BusquedaJuegos> buscarJuegos(
         }
       });
     }
+    // 1b. Arcade y Neo Geo: el nombre corto del .zip («mslug») da el título completo («Metal Slug»).
+    final corto = nombreCortoArcade(c);
+    if (lista.isEmpty && corto != null && k.tiene(BaseJuegos.screenscraper)) {
+      final sistemas = plataformaDeTexto(plataforma)?.nombre == 'Neo Geo' ? [142, 75] : [75, 142];
+      for (final s in sistemas) {
+        var hallado = false;
+        await probar(() async {
+          final r = await _screenscraperPorNombreArcade(k, corto, s);
+          if (r.isNotEmpty) {
+            hallado = true;
+            _juntar(lista, r);
+            titulo = r.first.titulo;
+            tituloDe = BaseJuegos.screenscraper.nombre;
+            if (plataforma.isEmpty || esPlataformaArcade(plataforma)) plataforma = r.first.plataforma;
+            consultadas.add(BaseJuegos.screenscraper);
+          }
+        });
+        if (hallado) break;
+      }
+    }
     // 2. El Depósito Legal (ediciones de España): la BNE da la ficha de esa edición.
     if (lista.isEmpty && c.depositoLegal.trim().isNotEmpty) {
       await probar(() async {
@@ -1020,8 +1102,11 @@ Future<Juego> completarJuego(Juego j, {ClavesJuegos? claves, bool todas = false}
   if (esArchivo) {
     final i = t.lastIndexOf('.');
     if (i > 0 && t.length - i <= 6) {
-      plataforma = plataformaDeExtension(t.substring(i + 1))?.nombre ?? '';
+      final ext = t.substring(i + 1).toLowerCase();
+      plataforma = plataformaDeExtension(ext)?.nombre ?? '';
       t = t.substring(0, i);
+      // «mslug.zip»: el nombre corto de MAME se deja tal cual (ScreenScraper lo reconoce así).
+      if (extensionesArcade.contains(ext) && esNombreCortoArcade(t)) return (titulo: t, plataforma: '', region: '');
     }
   }
   const regiones = {
