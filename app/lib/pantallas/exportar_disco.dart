@@ -124,6 +124,18 @@ Future<void> exportarDiscosMB(
                         : tr('Solo en Word, LibreOffice Writer, RTF y página web.'),
                   ),
                 ),
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: e.ajustes.abrirInforme,
+                  onChanged: (v) => ponerEstado(
+                    () => e.ajustes
+                      ..abrirInforme = v ?? false
+                      ..guardar(),
+                  ),
+                  title: Text(tr('Abrir el informe al terminar')),
+                ),
               ],
             ),
           ),
@@ -261,6 +273,18 @@ Future<void> exportarTabla(
                     ),
                   ),
                 ],
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: e.ajustes.abrirInforme,
+                  onChanged: (v) => ponerEstado(
+                    () => e.ajustes
+                      ..abrirInforme = v ?? false
+                      ..guardar(),
+                  ),
+                  title: Text(tr('Abrir el informe al terminar')),
+                ),
               ],
             ),
           ),

@@ -121,7 +121,8 @@ class Ajustes {
   bool incluirSistema = false;
 
   /// Casilla «Abrir el informe al terminar» (la misma en Informes, Estadísticas y Duplicados).
-  bool abrirInforme = true;
+  /// Abrir el informe al terminar (en Android no de entrada: el sistema pregunta con qué app cada vez).
+  bool abrirInforme = !Platform.isAndroid;
 
   /// Al arrancar, recordar cómo conservar los catálogos originales (hasta marcar «No volver a mostrar»).
   bool avisoOriginales = true;
@@ -283,7 +284,7 @@ class Ajustes {
           ((j['nivel_multimedia'] as num?)?.toInt() ?? ((j['leer_multimedia'] as bool? ?? true) ? 2 : 0)).clamp(0, 2);
       a.musicBrainz = j['musicbrainz'] as bool? ?? true;
       a.incluirSistema = j['incluir_sistema'] as bool? ?? false;
-      a.abrirInforme = j['abrir_informe'] as bool? ?? true;
+      a.abrirInforme = j['abrir_informe'] as bool? ?? !Platform.isAndroid;
       a.avisoOriginales = j['aviso_originales'] as bool? ?? true;
       a.tutorialVisto = j['tutorial_visto'] as bool? ?? true;
       a.casillasRaton = j['casillas_raton'] as bool? ?? false;
