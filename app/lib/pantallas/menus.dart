@@ -31,7 +31,7 @@ import 'disco_musicbrainz.dart';
 import 'comparar_carpeta_mb.dart'
     show carpetaConAudio, carpetaConVideo, carpetaConLibros, carpetaConJuegos, buscarDiscoDeCarpeta;
 import 'buscar_con_fotos.dart' show buscarConFotos;
-import 'juego.dart' show buscarJuego, carpetaArcade, esJuegoArcade;
+import 'juego.dart' show buscarJuego, carpetaArcade, esJuegoComprimido;
 import 'libro.dart' show buscarLibro, esExtensionLibro;
 import '../util/juegos.dart' show esExtensionJuego;
 import 'pelicula_tmdb.dart';
@@ -490,7 +490,7 @@ List<PopupMenuEntry<VoidCallback>> _opcionesEntrada(
     // ROM e imágenes de juegos: el juego por el nombre (sin las marcas de No-Intro y Redump).
     if ((x.esCarpeta && e.catalogo != null && (carpetaConJuegos(e.catalogo!, x) || carpetaArcade(e.catalogo!, x))) ||
         (!x.esCarpeta && esExtensionJuego(x.extension)) ||
-        (e.catalogo != null && esJuegoArcade(e.catalogo!, x)))
+        (e.catalogo != null && esJuegoComprimido(e.catalogo!, x)))
       _opcion(Icons.sports_esports_outlined, tr('Buscar el juego…'), si(() => buscarJuego(context, e, entrada: x))),
     ..._opcionesInforme(e, enArbol ? 'c${x.id}' : EstadoApp.claveEntrada(x), enBusqueda: enBusqueda),
     PopupMenuDivider(height: 7),

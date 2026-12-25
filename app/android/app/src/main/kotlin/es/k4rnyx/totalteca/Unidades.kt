@@ -13,6 +13,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.StatFs
 import android.os.storage.StorageManager
 import android.provider.Settings
@@ -63,8 +64,13 @@ class Unidades(private val actividad: Activity) {
         return if (id > 0) actividad.resources.getBoolean(id) else true
     }
 
-    /// Si TotalTeca está a la vista (lo dice MainActivity en onResume/onPause).
+    /// Si TotalTeca está a la vista (lo dice MainActivity en onResume/onPause) y cuándo dejó de estarlo.
     var aLaVista = true
+        set(v) {
+            if (field && !v) dejoDeVerseEn = SystemClock.elapsedRealtime()
+            field = v
+        }
+    private var dejoDeVerseEn = 0L
     private var receptor: BroadcastReceiver? = null
     private val principal = Handler(Looper.getMainLooper())
 
@@ -80,6 +86,10 @@ class Unidades(private val actividad: Activity) {
         if (!activo) return true
         val r = object : BroadcastReceiver() {
             override fun onReceive(c: Context?, i: Intent?) {
+                // Solo si TotalTeca estaba delante al conectar (o el explorador acaba de taparla): si estaba en segundo
+                // plano, se queda allí (P605 con la APK 25).
+                val reciente = SystemClock.elapsedRealtime() - dejoDeVerseEn < 2500
+                if (!aLaVista && !reciente) return
                 // El explorador del sistema se abre un momento después de montar la unidad: se mira varias veces.
                 for (espera in longArrayOf(1200, 2500, 4000, 6000)) {
                     principal.postDelayed({ alFrente() }, espera)

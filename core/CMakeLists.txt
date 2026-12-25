@@ -70,11 +70,19 @@ else()
   set(TT_ZLIB zlibstatic)
 endif()
 
+# Lectura del índice de los .7z (huellas de las ROM sin descomprimir): LZMA SDK de 7-Zip (dominio público), incluido
+# en third_party/lzma-sdk (versión 24.09, solo lo que hace falta para leer archivos .7z).
+file(GLOB TT_LZMA_FUENTES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/third_party/lzma-sdk/*.c)
+add_library(tt_lzma STATIC ${TT_LZMA_FUENTES})
+target_include_directories(tt_lzma PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/third_party/lzma-sdk>)
+target_compile_definitions(tt_lzma PRIVATE Z7_ST)
+set_target_properties(tt_lzma PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 file(GLOB TT_CORE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
 list(REMOVE_ITEM TT_CORE_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/capi.cpp)
 add_library(totalteca_core STATIC ${TT_CORE_SOURCES})
 target_include_directories(totalteca_core PUBLIC include)
-target_link_libraries(totalteca_core PUBLIC ${TT_SQLITE} ${TT_ZLIB} ${TT_ZSTD})
+target_link_libraries(totalteca_core PUBLIC ${TT_SQLITE} ${TT_ZLIB} ${TT_ZSTD} PRIVATE tt_lzma)
 if(WIN32)
   # Expulsar y quitar con seguridad (optical.cpp).
   target_link_libraries(totalteca_core PUBLIC setupapi cfgmgr32)

@@ -79,6 +79,10 @@ struct ZipMember {
 std::vector<ZipMember> zip_members(const std::string& path);
 std::vector<ZipMember> zip_members_from_memory(const std::string& data);
 
+// Lo que hay dentro de un .7z (nombre, tamaño y CRC32 de cada archivo) leyendo solo su índice, sin descomprimir.
+// Lanza std::runtime_error si no se puede abrir o no es un .7z válido.
+std::vector<ZipMember> sevenzip_members(const std::string& path);
+
 // ---------------------------------------------------------------------------
 // Verificación de ROMs
 // ---------------------------------------------------------------------------
@@ -89,7 +93,7 @@ struct RomCandidate {
     int64_t size = -1;       // -1 = desconocido
     std::string crc32, md5, sha1;
     std::string inner_name;  // si es un .zip: nombre de la ROM dentro
-    bool from_zip_header = false;  // huellas tomadas de la cabecera ZIP (solo CRC32)
+    bool from_zip_header = false;  // huellas tomadas de la cabecera ZIP o del índice del .7z (solo CRC32)
 };
 
 // Prepara un candidato desde un archivo real. Si es un .zip con una sola ROM y

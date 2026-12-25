@@ -1,0 +1,2 @@
+LZMA SDK de 7-Zip, versión 24.09 (Igor Pavlov, dominio público: https://www.7-zip.org/sdk.html).
+Solo los archivos en C necesarios para leer el índice de los .7z (src/sevenzip.cpp). Sin cambios.

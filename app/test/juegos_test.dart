@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:totalteca/util/cache_juegos.dart';
 import 'package:totalteca/util/codigo_producto.dart';
 import 'package:totalteca/util/juegos.dart';
+import 'package:totalteca/util/nombres_arcade.dart';
 import 'package:totalteca/util/libros.dart';
 
 const _vacioBne = '<searchRetrieveResponse><records></records></searchRetrieveResponse>';
@@ -64,6 +65,7 @@ void main() {
   late List<Uri> pedidas;
   setUp(() {
     pedidas = [];
+    ponerNombresArcade({});
     olvidarProductos();
     olvidarTokenIgdb();
     peticionLibros = (uri) async => (codigo: 200, cuerpo: _vacioBne);
@@ -593,6 +595,55 @@ void main() {
     expect(r.tituloDe, 'ScreenScraper');
     final r2 = await buscarJuegos(c, claves: k, anterior: r);
     expect(r2.consultadas, contains(BaseJuegos.theGamesDb));
+  });
+
+  test('arcade: la lista de MAME y FinalBurn Neo da el título sin claves de ScreenScraper', () async {
+    ponerNombresArcade({
+      'zzhoop': (titulo: 'Canasta Inventada (ver. 1, checksum 0000)', anio: '1992', fabricante: 'Nadie', neoGeo: false),
+    });
+    peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
+      pedidas.add(uri);
+      if (uri.host == 'api.thegamesdb.net' && uri.path.contains('ByGameName')) {
+        expect(uri.queryParameters['name'], 'Canasta Inventada');
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'data': {
+              'games': [
+                {'id': 9, 'game_title': 'Canasta Inventada', 'platform': 23},
+              ],
+            },
+          }),
+        );
+      }
+      return (codigo: 404, cuerpo: '');
+    };
+    const k = ClavesJuegos(tgdbClave: 't');
+    final r = await buscarJuegos(
+      const ConsultaJuego(titulo: 'zzhoop', nombreArchivo: 'zzhoop.zip'),
+      claves: k,
+    );
+    expect(r.titulo, 'Canasta Inventada');
+    expect(r.tituloDe, baseNombresArcade);
+    expect(r.juegos.single.titulo, 'Canasta Inventada');
+    // Escrito a mano sin consola, no se toma como arcade («sonic» o «mario» serían juegos de consola).
+    final r2 = await buscarJuegos(const ConsultaJuego(titulo: 'zzhoop'), claves: k);
+    expect(r2.tituloDe, '');
+  });
+
+  test('la lista de arcade que lleva el programa', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    ponerNombresArcade(null);
+    final a = await juegoArcade('thoop');
+    expect(a?.titulo, startsWith('Thunder Hoop'));
+    expect(a?.fabricante, 'Gaelco');
+    expect((await juegoArcade('mslug'))?.neoGeo, isTrue);
+    expect(await juegoArcade('noexiste123'), isNull);
+    expect(tituloArcadeLimpio('Thunder Hoop (ver. 1, checksum 02a09f7d)'), 'Thunder Hoop');
+    expect(
+      tituloArcadeLimpio("The King of Fighters '98 - The Slugfest / King of Fighters '98 (NGM-2420)"),
+      "The King of Fighters '98 - The Slugfest",
+    );
   });
 
   test('«Buscar en más bases» pregunta a las que faltan y junta lo que dan', () async {

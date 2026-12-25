@@ -2090,9 +2090,12 @@ char* tt_rom_hashes(const char* path, int64_t max_bytes) {
         const auto tam = std::filesystem::file_size(ruta_utf8(ruta), ec);
         if (ec) throw std::runtime_error(tr("No se puede leer el archivo."));
         Obj o;
-        // Un .zip con una sola ROM: el CRC de su cabecera (sin descomprimir). Los archivos enormes (imágenes de
+        // Un .zip o .7z con una sola ROM: el CRC de su cabecera o de su índice (sin descomprimir). Los archivos enormes (imágenes de
         // disco de varios GB) no se leen enteros: solo su tamaño.
-        const bool zip = ruta.size() > 4 && (ruta.substr(ruta.size() - 4) == ".zip" || ruta.substr(ruta.size() - 4) == ".ZIP");
+        const auto punto = ruta.find_last_of("./\\");
+        std::string ext = punto != std::string::npos && ruta[punto] == '.' ? ruta.substr(punto) : std::string();
+        for (auto& ch : ext) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        const bool zip = ext == ".zip" || ext == ".7z";
         if (!zip && max_bytes > 0 && static_cast<int64_t>(tam) > max_bytes) {
             return o.num("size", static_cast<int64_t>(tam)).str("crc32", "").str("md5", "").str("sha1", "")
                 .str("inner", "").boolean("zip", false).boolean("partial", true).done();

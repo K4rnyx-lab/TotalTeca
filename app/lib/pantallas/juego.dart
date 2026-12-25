@@ -21,6 +21,7 @@ import '../util/elegir_archivo.dart';
 import '../util/formato.dart';
 import '../util/foto_disco.dart' show parecidoConCaratulas, MedioFoto;
 import '../util/juegos.dart';
+import '../util/nombres_arcade.dart';
 import '../util/tabla_informe.dart';
 import '../util/tactil.dart';
 import 'acciones.dart' show mostrarError;
@@ -49,6 +50,18 @@ Future<void> buscarJuego(BuildContext context, EstadoApp e, {Entrada? entrada, R
     // Una carpeta que solo se llama como la consola («MAME», «SNES») no es el título.
     if (entrada.esCarpeta && esLineaTecnicaJuego(titulo)) titulo = '';
   }
+  // Un .zip o .7z con el nombre corto de un juego de arcade o Neo Geo («thoop.zip» → «Thunder Hoop»), si la consola
+  // no dice otra cosa.
+  if (entrada != null &&
+      !entrada.esCarpeta &&
+      extensionesArcade.contains(entrada.extension.toLowerCase().replaceFirst('.', '')) &&
+      (plataforma.isEmpty || esPlataformaArcade(plataforma))) {
+    final a = await juegoArcade(p.basenameWithoutExtension(entrada.nombre));
+    if (a != null) {
+      titulo = tituloArcadeLimpio(a.titulo);
+      plataforma = a.neoGeo ? 'Neo Geo' : 'Arcade';
+    }
+  }
   if (!context.mounted) return;
   await mostrarDialogo<void>(
     context: context,
@@ -64,11 +77,16 @@ Plataforma? plataformaDeCarpetasDe(Catalogo c, Entrada x) {
   return plataformaDeCarpetas(c.antepasados(id).reversed.map((a) => a.nombre));
 }
 
+/// Un .zip o .7z de juego: está en una carpeta con nombre de consola («MAME», «Neo Geo», «SNES», «Mega Drive»…).
+bool esJuegoComprimido(Catalogo c, Entrada x) {
+  if (x.esCarpeta || !extensionesArcade.contains(x.extension.toLowerCase().replaceFirst('.', ''))) return false;
+  return plataformaDeCarpetasDe(c, x) != null;
+}
+
 /// Un .zip o .7z de arcade o Neo Geo: está en una carpeta de esas consolas («MAME», «Neo Geo», «FBNeo»…).
 bool esJuegoArcade(Catalogo c, Entrada x) {
-  if (x.esCarpeta || !extensionesArcade.contains(x.extension.toLowerCase().replaceFirst('.', ''))) return false;
-  final p = plataformaDeCarpetasDe(c, x);
-  return p != null && esPlataformaArcade(p.nombre);
+  if (!esJuegoComprimido(c, x)) return false;
+  return esPlataformaArcade(plataformaDeCarpetasDe(c, x)!.nombre);
 }
 
 /// Una carpeta de arcade o Neo Geo con algún .zip o .7z dentro (sin bajar a las subcarpetas).
@@ -341,7 +359,7 @@ class _DialogoJuegoState extends State<DialogoJuego> {
 
   /// Huellas de la ROM elegida con «Archivo de la ROM…» (y su nombre en los DAT, si está).
   ({String nombre, String crc32, String md5, String sha1, int tamano})? _rom;
-  String _enDat = '', _problemaRom = '';
+  String _enDat = '', _problemaRom = '', _arcade = '';
 
   List<String> _portadas = const [];
   Map<String, double> _parecidos = const {};
@@ -418,7 +436,9 @@ class _DialogoJuegoState extends State<DialogoJuego> {
       _busqueda = r;
       _elegido = r.juegos.isEmpty ? null : (_elegido ?? 0);
       // El título que dio el código de barras o el Depósito Legal pasa al campo.
-      if (!mas && r.tituloDe.isNotEmpty && _titulo.text.trim().isEmpty) _titulo.text = r.titulo;
+      if (!mas && r.tituloDe.isNotEmpty && (_titulo.text.trim().isEmpty || r.tituloDe == baseNombresArcade)) {
+        _titulo.text = r.titulo;
+      }
     });
     if (_portadas.isNotEmpty && r.juegos.length > 1) await _compararPortadas(n);
     // Por las huellas (es justo esa ROM), un solo juego: directamente sus datos.
@@ -505,13 +525,15 @@ class _DialogoJuegoState extends State<DialogoJuego> {
       _leyendoRom = true;
       _problemaRom = '';
       _enDat = '';
+      _arcade = '';
       _rom = null;
     });
     try {
       // Las imágenes de disco grandes (DVD, Blu-ray) no se leen enteras: solo su tamaño.
       final h = await Catalogo.huellasRom(x.path, maxBytes: 1024 * 1024 * 1024);
       final rom = (
-        nombre: (h['inner'] as String?)?.isNotEmpty == true ? h['inner'] as String : nombre,
+        // Dentro de un .zip o .7z, el nombre de la ROM (sin las carpetas de dentro).
+        nombre: (h['inner'] as String?)?.isNotEmpty == true ? p.basename(h['inner'] as String) : nombre,
         crc32: (h['crc32'] as String?) ?? '',
         md5: (h['md5'] as String?) ?? '',
         sha1: (h['sha1'] as String?) ?? '',
@@ -530,10 +552,26 @@ class _DialogoJuegoState extends State<DialogoJuego> {
           plataforma = plataformaDeTexto('${r.first['dat'] ?? ''}')?.nombre ?? plataforma;
         }
       }
+      // Arcade y Neo Geo: el nombre corto del .zip o .7z en la lista de MAME y FinalBurn Neo («thoop.zip» →
+      // «Thunder Hoop»), sin conexión.
+      var arcade = '';
+      final ext = p.extension(nombre).toLowerCase().replaceFirst('.', '');
+      if (enDat.isEmpty && extensionesArcade.contains(ext)) {
+        final a = await juegoArcade(p.basenameWithoutExtension(nombre));
+        if (a != null) {
+          titulo = tituloArcadeLimpio(a.titulo);
+          plataforma = a.neoGeo ? 'Neo Geo' : 'Arcade';
+          arcade = tr('Según la lista de MAME y FinalBurn Neo: «{titulo}» ({datos}).', {
+            'titulo': a.titulo,
+            'datos': [a.fabricante, a.anio].where((x) => x.isNotEmpty).join(', '),
+          });
+        }
+      }
       if (!mounted) return;
       setState(() {
         _rom = rom;
         _enDat = enDat;
+        _arcade = arcade;
         _titulo.text = titulo;
         if (plataforma.isNotEmpty) _plataforma.text = plataforma;
         _leyendoRom = false;
@@ -892,6 +930,7 @@ class _DialogoJuegoState extends State<DialogoJuego> {
                 tr('Archivo: {nombre} ({tamano})', {'nombre': rom.nombre, 'tamano': tamanoLegible(rom.tamano)}),
                 if (rom.crc32.isNotEmpty) 'CRC32 ${rom.crc32.toUpperCase()} · SHA-1 ${rom.sha1}',
                 if (_enDat.isNotEmpty) _enDat,
+                if (_arcade.isNotEmpty) _arcade,
               ].join('\n'),
               style: t.bodySmall,
             ),
@@ -942,9 +981,11 @@ class _DialogoJuegoState extends State<DialogoJuego> {
       else if (b != null && b.problema.isNotEmpty)
         Text(b.problema, style: TextStyle(color: cs.error))
       else if (b != null) ...[
-        if (b.tituloDe.isNotEmpty)
+        if (b.tituloDe.isNotEmpty && _arcade.isEmpty)
           Text(
-            tr('Según {base}, el código es de «{titulo}».', {'base': b.tituloDe, 'titulo': b.titulo}),
+            b.tituloDe == baseNombresArcade
+                ? tr('Según la lista de MAME y FinalBurn Neo, es «{titulo}».', {'titulo': b.titulo})
+                : tr('Según {base}, el código es de «{titulo}».', {'base': b.tituloDe, 'titulo': b.titulo}),
             style: t.bodySmall,
           ),
         Text(

@@ -639,13 +639,14 @@ std::optional<RomCandidate> make_rom_candidate(const std::string& path, bool use
                                                const HashProgress& progress) {
     RomCandidate c;
     c.path = path;
-    if (use_zip_header && extension_of(base_name(path)) == "zip") {
+    const auto ext = extension_of(base_name(path));
+    if (use_zip_header && (ext == "zip" || ext == "7z")) {
         std::vector<ZipMember> files;
         try {
-            for (auto& m : zip_members(path))
+            for (auto& m : ext == "zip" ? zip_members(path) : sevenzip_members(path))
                 if (!m.is_dir) files.push_back(m);
         } catch (const std::runtime_error&) {
-            files.clear();  // ZIP dañado: se calcula la huella del archivo entero
+            files.clear();  // archivo dañado: se calcula la huella del archivo entero
         }
         if (files.size() == 1) {
             c.size = files[0].size;
@@ -690,7 +691,8 @@ RomVerifyReport verify_roms(const DatFile& dat, const std::vector<RomCandidate>&
     for (const auto& f : files) {
         RomMatch m;
         m.path = f.path;
-        const bool is_zip = f.from_zip_header || extension_of(base_name(f.path)) == "zip";
+        const auto ext = extension_of(base_name(f.path));
+        const bool is_zip = f.from_zip_header || ext == "zip" || ext == "7z";
         const std::vector<Ref>* refs = nullptr;
         auto look = [&](std::unordered_map<std::string, std::vector<Ref>>& map, const std::string& key,
                         const char* how) {
@@ -718,10 +720,11 @@ RomVerifyReport verify_roms(const DatFile& dat, const std::vector<RomCandidate>&
             rep.files.push_back(std::move(m));
             continue;
         }
-        // Nombre esperado: para un .zip, el del juego; si no, el de la ROM.
+        // Nombre esperado: para un .zip o .7z, el del juego (con la misma extensión); si no, el de la ROM.
         const std::string current = base_name(f.path);
+        const std::string ext_archivo = ext == "7z" ? ".7z" : ".zip";
         auto expected = [&](const Ref& r) {
-            return is_zip ? dat.games[r.g].name + ".zip" : base_name(dat.games[r.g].roms[r.r].name);
+            return is_zip ? dat.games[r.g].name + ext_archivo : base_name(dat.games[r.g].roms[r.r].name);
         };
         auto inner_ok = [&](const Ref& r) {
             return !is_zip || f.inner_name.empty() ||

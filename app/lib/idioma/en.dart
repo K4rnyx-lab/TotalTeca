@@ -2582,4 +2582,8 @@ const textosIngles = <String, String>{
   'las bases de códigos de barras': 'the barcode databases',
   'El código {x} no está en la Biblioteca Nacional ni en UPCitemdb. Escribe el título o haz una foto de la portada.':
       'Code {x} is not in the National Library of Spain or UPCitemdb. Type the title or take a photo of the cover.',
+  'Según la lista de MAME y FinalBurn Neo: «{titulo}» ({datos}).':
+      'According to the MAME and FinalBurn Neo list: «{titulo}» ({datos}).',
+  'Según la lista de MAME y FinalBurn Neo, es «{titulo}».':
+      'According to the MAME and FinalBurn Neo list, it is «{titulo}».',
 };

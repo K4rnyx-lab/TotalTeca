@@ -224,14 +224,14 @@ TotalTeca searches for console and computer **games** by **title** (and, if you 
 
 **By barcode or legal deposit.** Type it in **Barcode or legal deposit**. The barcode gives the game title from the National Library or UPCitemdb (game databases do not search by code); the legal deposit number («D.L. M-12345-2003», on boxes and manuals published in Spain) gives the National Library record.
 
-**By the ROM file.** Press **ROM file…** and choose the file (also inside a .zip). TotalTeca computes its **hashes** (CRC32, MD5 and SHA-1) and:
+**By the ROM file.** Press **ROM file…** and choose the file (also inside a .zip or a .7z holding a single ROM: the hash stored inside is read, without unpacking it). TotalTeca computes its **hashes** (CRC32, MD5 and SHA-1) and:
 
 - if you have the **No-Intro and Redump DATs** (.dat or .xml files from datomatic.no-intro.org and redump.org) in a folder chosen in **Game database keys and DATs…**, it looks up its official name there, without Internet («It is in «Nintendo - Game Boy» as «…»»);
 - with the **ScreenScraper** keys, it searches by its hashes: it is exactly that file, so it goes straight to the details.
 
 Very large files (DVD or Blu-ray images over 1 GB) are not read in full: they are searched by name.
 
-**Arcade and Neo Geo games.** They come in a .zip with the MAME short name (for example «mslug.zip» = Metal Slug). With the **ScreenScraper** keys, TotalTeca recognizes it by that name and searches the other databases with the full title. The console comes from the folder holding the .zip («MAME», «FBNeo», «Arcade», «Neo Geo»…): right-click the .zip or the folder → **Find the game…**. The No-Intro and Redump DATs do not work for these games.
+**Arcade and Neo Geo games.** They come in a .zip (or .7z) with the MAME short name (for example «mslug.zip» = Metal Slug). TotalTeca carries the list of about 19,000 MAME and FinalBurn Neo games, so it recognizes that name offline and without keys («thoop.zip» = Thunder Hoop) and searches with the full title; with the **ScreenScraper** keys it also recognizes it by that name and searches the other databases with the full title. The console comes from the folder holding the .zip («MAME», «FBNeo», «Arcade», «Neo Geo»…): right-click the .zip or the folder → **Find the game…**. The No-Intro and Redump DATs do not work for these games.
 
 ### Finding the game with photos
 

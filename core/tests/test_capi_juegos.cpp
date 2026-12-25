@@ -73,6 +73,27 @@ int main() {
     r = take(tt_dat_find(dats.c_str(), "8587d865", "", "", 5));
     CHECK(tiene(r, "\"game\":\"Otro (Japan)\""));
 
+    // ROM dentro de un .7z: el CRC del índice, sin descomprimir (LZMA2 con índice comprimido, PPMd, índice sin
+    // comprimir con un nombre con eñe, una carpeta dentro). Con varias ROM: la huella del .7z entero.
+    const fs::path siete = fs::path(TT_FUENTES).parent_path() / "tests" / "7z";
+    h = take(tt_rom_hashes((siete / "juego.7z").u8string().c_str(), 2));
+    CHECK(tiene(h, "\"crc32\":\"352441c2\"") && tiene(h, "\"size\":3") && tiene(h, "\"zip\":true"));
+    CHECK(tiene(h, "\"inner\":\"Juego (Europe).nes\""));
+    h = take(tt_rom_hashes((siete / "ppmd.7z").u8string().c_str(), 0));
+    CHECK(tiene(h, "\"crc32\":\"3610a686\"") && tiene(h, "\"inner\":\"Otro (Japan).gb\""));
+    h = take(tt_rom_hashes((siete / "espana.7z").u8string().c_str(), 0));
+    CHECK(tiene(h, "\"crc32\":\"352441c2\"") && tiene(h, "\"inner\":\"España (Spain).nes\""));
+    h = take(tt_rom_hashes((siete / "carpeta.7z").u8string().c_str(), 0));
+    CHECK(tiene(h, "\"crc32\":\"3610a686\"") && tiene(h, "\"inner\":\"carpeta/Otro (Japan).gb\""));
+    h = take(tt_rom_hashes((siete / "varios.7z").u8string().c_str(), 0));
+    CHECK(tiene(h, "\"zip\":false") && tiene(h, "\"size\":204"));
+    // Un .7z roto: la huella del archivo entero, sin fallar.
+    { std::ofstream(base / "roto.7z", std::ios::binary) << "7z no"; }
+    h = take(tt_rom_hashes((base / "roto.7z").u8string().c_str(), 0));
+    CHECK(tiene(h, "\"zip\":false") && tiene(h, "\"size\":5"));
+    r = take(tt_dat_find(dats.c_str(), "352441c2", "", "", 3));
+    CHECK(tiene(r, "\"game\":\"Juego Oficial (Europe)\""));
+
     fs::remove_all(base);
     if (failures) {
         std::cerr << failures << " fallos\n";

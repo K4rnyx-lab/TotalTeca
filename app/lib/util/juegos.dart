@@ -12,6 +12,7 @@ import 'dart:io';
 import '../idioma/idioma.dart';
 import 'cache_juegos.dart';
 import 'codigo_producto.dart' show peticionProducto;
+import 'nombres_arcade.dart';
 import 'libros.dart' show FichaBne, buscarEnBnePorTitulo, buscarPorDepositoLegal, fichaPorCodigoBarras;
 import 'red.dart';
 import 'tmdb.dart' show normalizarTitulo, palabrasClave;
@@ -987,6 +988,16 @@ Future<BusquedaJuegos> buscarJuegos(
     }
     // 1b. Arcade y Neo Geo: el nombre corto del .zip («mslug») da el título completo («Metal Slug»).
     final corto = nombreCortoArcade(c);
+    // La lista de MAME y FinalBurn Neo que lleva el programa da el título sin conexión ni claves («thoop» →
+    // «Thunder Hoop»): con él se pregunta a las demás bases.
+    if (lista.isEmpty && corto != null && (titulo.isEmpty || titulo.toLowerCase() == corto.toLowerCase())) {
+      final a = await juegoArcade(corto);
+      if (a != null) {
+        titulo = tituloArcadeLimpio(a.titulo);
+        tituloDe = baseNombresArcade;
+        if (plataforma.isEmpty || esPlataformaArcade(plataforma)) plataforma = a.neoGeo ? 'Neo Geo' : 'Arcade';
+      }
+    }
     if (lista.isEmpty && corto != null && k.tiene(BaseJuegos.screenscraper)) {
       final sistemas = plataformaDeTexto(plataforma)?.nombre == 'Neo Geo' ? [142, 75] : [75, 142];
       mirando(BaseJuegos.screenscraper);

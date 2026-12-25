@@ -224,14 +224,14 @@ TotalTeca busca **juegos** de consolas y ordenadores por su **título** (y, si q
 
 **Por el código de barras o el depósito legal.** Escríbelo en **Código de barras o depósito legal**. El código de barras da el título del juego en la Biblioteca Nacional o en UPCitemdb (las bases de juegos no buscan por código); el depósito legal («D.L. M-12345-2003», en las cajas y manuales editados en España), la ficha de la Biblioteca Nacional.
 
-**Por el archivo de la ROM.** Pulsa **Archivo de la ROM…** y elige el archivo (también dentro de un .zip). TotalTeca saca sus **huellas** (CRC32, MD5 y SHA-1) y:
+**Por el archivo de la ROM.** Pulsa **Archivo de la ROM…** y elige el archivo (también dentro de un .zip o un .7z con una sola ROM: se lee la huella que guarda dentro, sin descomprimirlo). TotalTeca saca sus **huellas** (CRC32, MD5 y SHA-1) y:
 
 - si tienes los **DAT de No-Intro y Redump** (archivos .dat o .xml de datomatic.no-intro.org y redump.org) en una carpeta elegida en **Claves de las bases de juegos y DAT…**, mira en ellos su nombre oficial, sin Internet («Está en «Nintendo - Game Boy» como «…»»);
 - con las claves de **ScreenScraper**, lo busca por sus huellas: es justo ese archivo, así que va directo a la ficha.
 
 Los archivos muy grandes (imágenes de DVD o Blu-ray de más de 1 GB) no se leen enteros: se buscan por el nombre.
 
-**Juegos de arcade y Neo Geo.** Vienen en un .zip con el nombre corto de MAME (por ejemplo «mslug.zip» = Metal Slug). Con las claves de **ScreenScraper**, TotalTeca lo reconoce por ese nombre y busca con el título completo en las demás bases. La consola sale de la carpeta donde está el .zip («MAME», «FBNeo», «Arcade», «Recreativas», «Neo Geo»…): con el botón derecho en el .zip o en la carpeta → **Buscar el juego…**. Los DAT de No-Intro y Redump no sirven para estos juegos.
+**Juegos de arcade y Neo Geo.** Vienen en un .zip (o .7z) con el nombre corto de MAME (por ejemplo «mslug.zip» = Metal Slug). TotalTeca lleva dentro la lista de unos 19.000 juegos de MAME y FinalBurn Neo, así que reconoce ese nombre sin conexión y sin claves («thoop.zip» = Thunder Hoop) y busca con el título completo; con las claves de **ScreenScraper**, además, lo reconoce por ese nombre y busca con el título completo en las demás bases. La consola sale de la carpeta donde está el .zip («MAME», «FBNeo», «Arcade», «Recreativas», «Neo Geo»…): con el botón derecho en el .zip o en la carpeta → **Buscar el juego…**. Los DAT de No-Intro y Redump no sirven para estos juegos.
 
 ### Buscar el juego con fotos
 
