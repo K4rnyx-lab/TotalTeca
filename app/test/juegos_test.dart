@@ -1,0 +1,520 @@
+// Datos de juegos: plataformas, nombres de ROM y búsqueda en cadena en ScreenScraper, IGDB, TheGamesDB, RAWG y la
+// Biblioteca Nacional. Webs simuladas (con datos inventados), con el formato de su documentación.
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:totalteca/util/codigo_producto.dart';
+import 'package:totalteca/util/juegos.dart';
+import 'package:totalteca/util/libros.dart';
+
+const _vacioBne = '<searchRetrieveResponse><records></records></searchRetrieveResponse>';
+
+const _todas = ClavesJuegos(
+  ssDevId: 'dev',
+  ssDevClave: 'devclave',
+  igdbId: 'id',
+  igdbSecreto: 'secreto',
+  tgdbClave: 'tgdb',
+  rawgClave: 'rawg',
+);
+
+String _fichaBneJuego() =>
+    '<searchRetrieveResponse><records><record><recordData><record><leader>00000cmm a2200000 i 4500</leader>'
+    '<datafield tag="017"><subfield code="a">M 12345-2003</subfield></datafield>'
+    '<datafield tag="245"><subfield code="a">Aventura inventada /</subfield></datafield>'
+    '<datafield tag="264"><subfield code="b">Editora Ficticia,</subfield><subfield code="c">2003</subfield></datafield>'
+    '<datafield tag="538"><subfield code="a">Requisitos del sistema: PlayStation 2</subfield></datafield>'
+    '</record></recordData></record></records></searchRetrieveResponse>';
+
+Map<String, dynamic> _ssJuego(String nombre, String sistema) => {
+  'id': '77',
+  'noms': [
+    {'region': 'us', 'text': '$nombre (US)'},
+    {'region': 'eu', 'text': nombre},
+  ],
+  'systeme': {'id': '1', 'text': sistema},
+  'editeur': {'text': 'Editora Ficticia'},
+  'developpeur': {'text': 'Estudio Inventado'},
+  'joueurs': {'text': '1-2'},
+  'dates': [
+    {'region': 'eu', 'text': '1993-05-01'},
+  ],
+  'synopsis': [
+    {'langue': 'en', 'text': 'English text'},
+    {'langue': 'es', 'text': 'Texto en castellano'},
+  ],
+  'genres': [
+    {
+      'noms': [
+        {'langue': 'es', 'text': 'Plataformas'},
+      ],
+    },
+  ],
+  'medias': [
+    {'type': 'ss', 'region': 'eu', 'url': 'https://x/ss.png'},
+    {'type': 'box-2D', 'region': 'us', 'url': 'https://x/us.png'},
+    {'type': 'box-2D', 'region': 'eu', 'url': 'https://x/eu.png'},
+  ],
+};
+
+void main() {
+  late List<Uri> pedidas;
+  setUp(() {
+    pedidas = [];
+    olvidarProductos();
+    olvidarTokenIgdb();
+    peticionLibros = (uri) async => (codigo: 200, cuerpo: _vacioBne);
+    peticionProducto = (uri, cab) async => (codigo: 404, cuerpo: '');
+    peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
+      pedidas.add(uri);
+      return (codigo: 404, cuerpo: '');
+    };
+  });
+
+  test('plataformas por el texto y por la extensión', () {
+    expect(plataformaDeTexto('Sony PlayStation 2')?.nombre, 'PlayStation 2');
+    expect(plataformaDeTexto('PS2')?.nombre, 'PlayStation 2');
+    expect(plataformaDeTexto('Nintendo Wii')?.nombre, 'Wii');
+    expect(plataformaDeTexto('Nintendo Wii U')?.nombre, 'Wii U');
+    expect(plataformaDeTexto('Sega Genesis')?.nombre, 'Mega Drive');
+    expect(plataformaDeTexto('Megadrive')?.nombre, 'Mega Drive');
+    expect(plataformaDeTexto('Xbox Series X|S')?.nombre, 'Xbox Series X|S');
+    expect(plataformaDeTexto('Game Boy Advance')?.nombre, 'Game Boy Advance');
+    expect(plataformaDeTexto('Un juego cualquiera'), isNull);
+    expect(plataformaDeExtension('.sfc')?.nombre, 'Super Nintendo');
+    expect(plataformaDeExtension('GBA')?.nombre, 'Game Boy Advance');
+    expect(plataformaDeExtension('iso'), isNull);
+    expect(esExtensionJuego('nes'), isTrue);
+    expect(esExtensionJuego('mp3'), isFalse);
+  });
+
+  test('título, consola y región del nombre de una ROM', () {
+    final c = consultaJuegoDeNombre(
+      'Legend of Zelda, The - A Link to the Past (Europe) (Rev 1) [!].sfc',
+      esArchivo: true,
+    );
+    expect(c.titulo, 'The Legend of Zelda - A Link to the Past');
+    expect(c.plataforma, 'Super Nintendo');
+    expect(c.region, 'Europa');
+    final d = consultaJuegoDeNombre('Aventura Inventada (Spain) (Disc 1)');
+    expect(d.titulo, 'Aventura Inventada');
+    expect(d.region, 'España');
+    expect(consultaJuegoDeNombre('Juegos de PS2').plataforma, 'PlayStation 2');
+  });
+
+  test('limpiar el nombre de un producto de juego', () {
+    expect(limpiarTituloJuego('Aventura Inventada (Nintendo Wii) PAL'), 'Aventura Inventada');
+    expect(limpiarTituloJuego('Sony PlayStation 2 Aventura Inventada'), 'Aventura Inventada');
+  });
+
+  test('sin claves solo se pregunta a la BNE, y se dice qué bases no tienen clave', () async {
+    peticionLibros = (uri) async => (codigo: 200, cuerpo: _fichaBneJuego());
+    final r = await buscarJuegos(const ConsultaJuego(titulo: 'Aventura inventada'), claves: const ClavesJuegos());
+    expect(pedidas, isEmpty);
+    expect(r.sinClave, {BaseJuegos.screenscraper, BaseJuegos.igdb, BaseJuegos.theGamesDb, BaseJuegos.rawg});
+    expect(r.consultadas, {BaseJuegos.bne});
+    expect(r.juegos.single.titulo, 'Aventura inventada');
+    expect(r.juegos.single.plataforma, 'PlayStation 2');
+    expect(r.juegos.single.editora, 'Editora Ficticia');
+    expect(r.juegos.single.depositoLegal, 'M 12345-2003');
+    expect(r.quedanBases, isFalse);
+  });
+
+  test('ScreenScraper: nombre de Europa, carátula 2D, sinopsis en castellano; se para ahí', () async {
+    peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
+      pedidas.add(uri);
+      if (uri.path.endsWith('jeuRecherche.php')) {
+        expect(uri.queryParameters['devid'], 'dev');
+        expect(uri.queryParameters['softname'], 'TotalTeca');
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'response': {
+              'jeux': [_ssJuego('Aventura Inventada', 'Megadrive')],
+            },
+          }),
+        );
+      }
+      return (codigo: 404, cuerpo: '');
+    };
+    final r = await buscarJuegos(const ConsultaJuego(titulo: 'Aventura Inventada'), claves: _todas);
+    expect(pedidas.length, 1);
+    final j = r.juegos.single;
+    expect(j.titulo, 'Aventura Inventada');
+    expect(j.plataforma, 'Mega Drive');
+    expect(j.portada, 'https://x/eu.png');
+    expect(j.descripcion, 'Texto en castellano');
+    expect(j.generos, ['Plataformas']);
+    expect(j.anio, '1993');
+    expect(j.enlaces[BaseJuegos.screenscraper], 'https://www.screenscraper.fr/gameinfos.php?gameid=77');
+    expect(r.quedanBases, isTrue);
+  });
+
+  test('por las huellas: ScreenScraper jeuInfos con CRC y consola; no se busca por título', () async {
+    peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
+      pedidas.add(uri);
+      if (uri.path.endsWith('jeuInfos.php')) {
+        expect(uri.queryParameters['crc'], 'ABCD1234');
+        expect(uri.queryParameters['systemeid'], '4');
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'response': {'jeu': _ssJuego('Aventura Inventada', 'Super Nintendo')},
+          }),
+        );
+      }
+      return (codigo: 404, cuerpo: '');
+    };
+    final r = await buscarJuegos(
+      const ConsultaJuego(titulo: 'aventura', plataforma: 'Super Nintendo', crc32: 'abcd1234', tamano: 1024),
+      claves: _todas,
+    );
+    expect(r.porHuella, isTrue);
+    expect(pedidas.length, 1);
+    expect(r.juegos.single.plataforma, 'Super Nintendo');
+  });
+
+  test('IGDB: pide el permiso a Twitch, busca y ordena primero la consola buscada', () async {
+    peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
+      pedidas.add(uri);
+      if (uri.host == 'id.twitch.tv')
+        return (codigo: 200, cuerpo: jsonEncode({'access_token': 'tok', 'expires_in': 5000}));
+      if (uri.host == 'api.igdb.com') {
+        expect(cabeceras['Authorization'], 'Bearer tok');
+        expect(cabeceras['Client-ID'], 'id');
+        expect(cuerpo, contains('search "Aventura Inventada"'));
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode([
+            {
+              'name': 'Aventura Inventada',
+              'platforms': [
+                {'name': 'Xbox'},
+              ],
+              'first_release_date': 1072915200,
+              'url': 'https://www.igdb.com/games/a',
+            },
+            {
+              'name': 'Aventura Inventada',
+              'platforms': [
+                {'name': 'PlayStation 2'},
+              ],
+              'first_release_date': 1072915200,
+              'cover': {'image_id': 'abc'},
+              'involved_companies': [
+                {
+                  'company': {'name': 'Editora Ficticia'},
+                  'publisher': true,
+                  'developer': false,
+                },
+                {
+                  'company': {'name': 'Estudio Inventado'},
+                  'publisher': false,
+                  'developer': true,
+                },
+              ],
+              'genres': [
+                {'name': 'Adventure'},
+              ],
+              'url': 'https://www.igdb.com/games/b',
+            },
+          ]),
+        );
+      }
+      return (codigo: 404, cuerpo: '');
+    };
+    final r = await buscarJuegos(
+      const ConsultaJuego(titulo: 'Aventura Inventada', plataforma: 'PS2'),
+      claves: const ClavesJuegos(igdbId: 'id', igdbSecreto: 'secreto'),
+    );
+    expect(r.juegos.length, 2);
+    final j = r.juegos.first;
+    expect(j.plataforma, 'PlayStation 2');
+    expect(j.fecha, '2004-01-01');
+    expect(j.editora, 'Editora Ficticia');
+    expect(j.desarrolladora, 'Estudio Inventado');
+    expect(j.portada, 'https://images.igdb.com/igdb/image/upload/t_cover_big/abc.jpg');
+    // El permiso se guarda: la segunda búsqueda no lo vuelve a pedir.
+    pedidas.clear();
+    await buscarJuegos(
+      const ConsultaJuego(titulo: 'Otra'),
+      claves: const ClavesJuegos(igdbId: 'id', igdbSecreto: 'secreto'),
+    );
+    expect(pedidas.where((u) => u.host == 'id.twitch.tv'), isEmpty);
+  });
+
+  test('TheGamesDB: consola y carátula de «include», géneros por número', () async {
+    peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
+      pedidas.add(uri);
+      if (uri.path.contains('ByGameName')) {
+        expect(uri.queryParameters['apikey'], 'tgdb');
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'data': {
+              'games': [
+                {
+                  'id': 5,
+                  'game_title': 'Aventura Inventada',
+                  'release_date': '2001-11-15',
+                  'platform': 14,
+                  'players': 2,
+                  'overview': 'Texto',
+                  'genres': [8],
+                },
+              ],
+            },
+            'include': {
+              'boxart': {
+                'base_url': {'medium': 'https://cdn/m/', 'original': 'https://cdn/o/'},
+                'data': {
+                  '5': [
+                    {'side': 'back', 'filename': 'b.jpg'},
+                    {'side': 'front', 'filename': 'f.jpg'},
+                  ],
+                },
+              },
+              'platform': {
+                'data': {
+                  '14': {'name': 'Microsoft Xbox'},
+                },
+              },
+            },
+          }),
+        );
+      }
+      if (uri.path.endsWith('Genres')) {
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'data': {
+              'genres': {
+                '8': {'id': 8, 'name': 'Shooter'},
+              },
+            },
+          }),
+        );
+      }
+      return (codigo: 404, cuerpo: '');
+    };
+    final r = await buscarJuegos(
+      const ConsultaJuego(titulo: 'Aventura Inventada'),
+      claves: const ClavesJuegos(tgdbClave: 'tgdb'),
+    );
+    final j = r.juegos.single;
+    expect(j.plataforma, 'Xbox');
+    expect(j.portada, 'https://cdn/m/f.jpg');
+    expect(j.portadaGrande, 'https://cdn/o/f.jpg');
+    expect(j.jugadores, '2');
+    expect(j.generos, ['Shooter']);
+  });
+
+  test('RAWG: lista y ficha completa al elegirlo', () async {
+    peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
+      pedidas.add(uri);
+      if (uri.path == '/api/games') {
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'results': [
+              {
+                'name': 'Aventura Inventada',
+                'slug': 'aventura-inventada',
+                'released': '2010-03-02',
+                'background_image': 'http://media/x.jpg',
+                'platforms': [
+                  {
+                    'platform': {'name': 'PC'},
+                  },
+                ],
+              },
+            ],
+          }),
+        );
+      }
+      if (uri.path == '/api/games/aventura-inventada') {
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'name': 'Aventura Inventada',
+            'slug': 'aventura-inventada',
+            'description_raw': 'Descripción',
+            'publishers': [
+              {'name': 'Editora Ficticia'},
+            ],
+            'developers': [
+              {'name': 'Estudio Inventado'},
+            ],
+          }),
+        );
+      }
+      return (codigo: 404, cuerpo: '');
+    };
+    const k = ClavesJuegos(rawgClave: 'rawg');
+    final r = await buscarJuegos(const ConsultaJuego(titulo: 'Aventura Inventada'), claves: k);
+    final j = r.juegos.single;
+    expect(j.portada, 'https://media/x.jpg');
+    expect(j.descripcion, '');
+    await completarJuego(j, claves: k);
+    expect(j.descripcion, 'Descripción');
+    expect(j.editora, 'Editora Ficticia');
+    expect(j.desarrolladora, 'Estudio Inventado');
+    expect(j.plataforma, 'PC');
+  });
+
+  test('clave rechazada y cupo: se dicen y se sigue con la siguiente base', () async {
+    peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
+      pedidas.add(uri);
+      if (uri.host == 'api.screenscraper.fr') return (codigo: 403, cuerpo: '');
+      if (uri.host == 'id.twitch.tv') return (codigo: 400, cuerpo: '{"message":"invalid client"}');
+      if (uri.host == 'api.thegamesdb.net') return (codigo: 429, cuerpo: '');
+      if (uri.host == 'api.rawg.io') {
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'results': [
+              {'name': 'Aventura Inventada', 'slug': 'a'},
+            ],
+          }),
+        );
+      }
+      return (codigo: 404, cuerpo: '');
+    };
+    final r = await buscarJuegos(const ConsultaJuego(titulo: 'Aventura Inventada'), claves: _todas);
+    expect(r.claveMal, {BaseJuegos.screenscraper, BaseJuegos.igdb});
+    expect(r.limite, {BaseJuegos.theGamesDb});
+    expect(r.juegos.single.enlaces.keys, [BaseJuegos.rawg]);
+  });
+
+  test('Depósito Legal: la ficha de la BNE da el título y se completa con las bases', () async {
+    peticionLibros = (uri) async => (codigo: 200, cuerpo: _fichaBneJuego());
+    peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
+      pedidas.add(uri);
+      if (uri.host == 'api.rawg.io' && uri.path == '/api/games') {
+        expect(uri.queryParameters['search'], 'Aventura inventada');
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'results': [
+              {
+                'name': 'Aventura Inventada',
+                'slug': 'a',
+                'background_image': 'https://m/x.jpg',
+                'platforms': [
+                  {
+                    'platform': {'name': 'PlayStation 2'},
+                  },
+                ],
+              },
+            ],
+          }),
+        );
+      }
+      return (codigo: 404, cuerpo: '');
+    };
+    final r = await buscarJuegos(
+      const ConsultaJuego(depositoLegal: 'M-12345-2003'),
+      claves: const ClavesJuegos(rawgClave: 'rawg'),
+    );
+    expect(r.tituloDe, BaseJuegos.bne.nombre);
+    expect(r.titulo, 'Aventura inventada');
+    final j = r.juegos.single;
+    expect(j.depositoLegal, 'M 12345-2003');
+    expect(j.portada, 'https://m/x.jpg');
+    expect(j.enlaces.keys.toSet(), {BaseJuegos.bne, BaseJuegos.rawg});
+  });
+
+  test('código de barras: UPCitemdb da el título y la consola', () async {
+    peticionProducto = (uri, cab) async => (
+      codigo: 200,
+      cuerpo: jsonEncode({
+        'items': [
+          {'title': 'Aventura Inventada (Nintendo Wii) PAL', 'category': 'Video Games'},
+        ],
+      }),
+    );
+    peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
+      pedidas.add(uri);
+      if (uri.host == 'api.rawg.io') {
+        expect(uri.queryParameters['search'], 'Aventura Inventada');
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'results': [
+              {
+                'name': 'Aventura Inventada',
+                'slug': 'a',
+                'platforms': [
+                  {
+                    'platform': {'name': 'Wii'},
+                  },
+                ],
+              },
+            ],
+          }),
+        );
+      }
+      return (codigo: 404, cuerpo: '');
+    };
+    final r = await buscarJuegos(
+      const ConsultaJuego(codigo: '0045496900000'),
+      claves: const ClavesJuegos(rawgClave: 'rawg'),
+    );
+    expect(r.tituloDe, 'UPCitemdb');
+    expect(r.juegos.single.plataforma, 'Wii');
+  });
+
+  test('«Buscar en más bases» pregunta a las que faltan y junta lo que dan', () async {
+    peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
+      pedidas.add(uri);
+      if (uri.host == 'api.screenscraper.fr') {
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'response': {
+              'jeux': [_ssJuego('Aventura Inventada', 'Megadrive')],
+            },
+          }),
+        );
+      }
+      if (uri.host == 'api.thegamesdb.net' && uri.path.contains('ByGameName')) {
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'data': {
+              'games': [
+                {'id': 9, 'game_title': 'Aventura Inventada 2', 'platform': 1},
+              ],
+            },
+          }),
+        );
+      }
+      return (codigo: 404, cuerpo: '');
+    };
+    const k = ClavesJuegos(ssDevId: 'd', ssDevClave: 'c', tgdbClave: 't');
+    final r1 = await buscarJuegos(const ConsultaJuego(titulo: 'Aventura Inventada'), claves: k);
+    expect(r1.consultadas, {BaseJuegos.screenscraper});
+    final r2 = await buscarJuegos(
+      const ConsultaJuego(titulo: 'Aventura Inventada'),
+      claves: k,
+      anterior: r1,
+    );
+    expect(r2.consultadas, containsAll([BaseJuegos.screenscraper, BaseJuegos.theGamesDb, BaseJuegos.bne]));
+    expect(r2.juegos.length, 2);
+    expect(r2.juegos.first.titulo, 'Aventura Inventada');
+    expect(r2.quedanBases, isFalse);
+  });
+
+  test('sin conexión: se dice', () async {
+    peticionLibros = (uri) async => throw const SocketExceptionFalsa();
+    final r = await buscarJuegos(const ConsultaJuego(titulo: 'Aventura'), claves: const ClavesJuegos());
+    expect(r.juegos, isEmpty);
+    expect(r.problema, isNotEmpty);
+  });
+}
+
+class SocketExceptionFalsa implements Exception {
+  const SocketExceptionFalsa();
+  @override
+  String toString() => 'sin red';
+}

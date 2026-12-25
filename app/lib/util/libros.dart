@@ -689,14 +689,19 @@ class FichaBne {
     this.interpretes = const [],
     this.contenido = '',
     this.tipo = '',
+    this.sistema = '',
   });
   final String titulo, artista, sello, catalogo, anio, formato, depositoLegal, codigoBarras, contenido;
+
+  /// Requisitos del sistema y notas (campos 538, 753, 500 y 245 b): en los juegos dicen la consola («PlayStation 2»).
+  final String sistema;
 
   /// Tipo de la ficha MARC (posición 6 de la cabecera): i/j = grabación sonora, g = vídeo, m = programa o juego,
   /// a = texto (libro o revista).
   final String tipo;
   bool get esSonido => tipo == 'i' || tipo == 'j';
   bool get esVideo => tipo == 'g';
+  bool get esJuego => tipo == 'm';
   final List<String> interpretes;
 
   String get enlace => Uri.https('catalogo.bne.es', '/discovery/search', {
@@ -776,7 +781,22 @@ FichaBne? _discoDeFicha(String ficha) {
     interpretes: interpretes.where((x) => x != artista).take(8).toList(),
     contenido: _sinPuntuacion(primero('505', 'a')),
     tipo: cabecera.length > 6 ? cabecera[6] : '',
+    sistema: [...todos('538', 'a'), ...todos('753', 'a'), ...todos('245', 'b'), ...todos('500', 'a')].join(' · '),
   );
+}
+
+/// Busca en la BNE por palabras del título (y, si se da, de [libre]: cualquier campo), con los de [tipos] primero
+/// (letras de [FichaBne.tipo]; «m» = programas y juegos). Para los juegos, que la BNE guarda con su Depósito Legal.
+Future<List<FichaBne>> buscarEnBnePorTitulo(String titulo, {String tipos = '', bool soloTipos = false}) async {
+  final ws = [
+    for (final w in normalizarTitulo(titulo).split(' '))
+      if (w.length > 1) 'alma.title=$w',
+  ];
+  if (ws.isEmpty) return [];
+  final l = [for (final f in await _fichasBne(ws.join(' AND '))) ?_discoDeFicha(f)];
+  if (tipos.isEmpty) return l;
+  final de = l.where((x) => tipos.contains(x.tipo)).toList();
+  return soloTipos ? de : [...de, ...l.where((x) => !tipos.contains(x.tipo))];
 }
 
 /// Busca en el catálogo de la BNE lo que tiene ese Depósito Legal (normalizado con [normalizarDepositoLegal]):
