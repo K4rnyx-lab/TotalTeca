@@ -233,6 +233,7 @@ void main() {
       'Contenido oculto, ¡encuéntralo!',
       'Andio: V.O. Francés ESTÉREO',
       'Castellano 5.1 y DTS',
+      'Para todos los públhcos.',
     ]) {
       expect(esLineaTecnicaPelicula(l), isTrue, reason: l);
     }
