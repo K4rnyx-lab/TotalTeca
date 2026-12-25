@@ -138,6 +138,15 @@ final _deEtiqueta = RegExp(
 /// separadas («BladeRunner», «Matrix2»), sin lo propio de las etiquetas («Disco 1», «Edición especial»…) y
 /// con menos palabras (las etiquetas de los DVD y los nombres de archivo no siempre lo llevan todo, o llevan
 /// de más). Las palabras pegadas en mayúsculas («BLADERUNNER») se prueban aparte, partidas en dos.
+String _partirPegadas(String w) {
+  final re = RegExp(r'(?<=\p{L}{3})(del|los|las|the|and|de|la|el|of)(?=\p{L}{3})', caseSensitive: false, unicode: true);
+  var x = w;
+  // Al principio («loschicos» → «los chicos»).
+  final ini = RegExp(r'^(los|las|el|la|the)(?=\p{L}{4})', caseSensitive: false, unicode: true).firstMatch(x);
+  if (ini != null) x = '${x.substring(0, ini.end)} ${x.substring(ini.end)}';
+  return x.split(' ').map((p) => p.replaceAllMapped(re, (m) => ' ${m[1]} ')).join(' ').replaceAll(RegExp(r'\s+'), ' ');
+}
+
 List<String> variantesTitulo(String titulo) {
   final out = <String>[];
   void anadir(String t) {
@@ -153,6 +162,10 @@ List<String> variantesTitulo(String titulo) {
       .replaceAllMapped(RegExp(r'(\d)([A-Za-zÁÉÍÓÚÑáéíóúñ])'), (m) => '${m[1]} ${m[2]}')
       .replaceAll(RegExp(r'[_.+&]'), ' ');
   anadir(separado);
+  // Palabras que el lector de texto juntó («LOS CHICOSDELCORO», A55 con la APK 23): se separan los artículos y
+  // preposiciones que hay dentro de las palabras largas.
+  final partido = separado.replaceAllMapped(RegExp(r'\S{9,}'), (m) => _partirPegadas(m[0]!));
+  if (partido != separado) anadir(partido);
   final limpio = separado.replaceAll(_deEtiqueta, ' ');
   anadir(limpio);
   // Con menos palabras: primero quitando del final, luego del principio (sin quedarse en palabras sueltas

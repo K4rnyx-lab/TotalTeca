@@ -177,6 +177,8 @@ List<TextoFoto> sinLineasDeCreditos(List<TextoFoto> textos, {bool musica = false
 bool esLineaTecnicaPelicula(String linea) {
   final t = linea.trim();
   if (_rePelicula.hasMatch(t.toUpperCase())) return true;
+  // Trozos de una lista («Cuaderno de música: "Canto contracampo",»): acaban en coma o llevan comillas.
+  if (RegExp(r'[,;]$|["“”«»]').hasMatch(t)) return true;
   return RegExp(
     r'^[\W_]*(disco\b|disc\b|audio|formato|extras?\b|subt[íi]tulos|duraci[óo]n|color\b|idiomas?\b|contenido|imagen\b|'
     r'sonido|zona\b|ficha|premios|filmograf|making|tr[áa]iler|escenas|men[úu]s?\b|caracter[íi]sticas)',

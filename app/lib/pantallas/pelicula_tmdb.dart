@@ -334,18 +334,22 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
       if (!mounted) return;
       setState(() => _buscando = false);
     }
-    if (f.album.trim().isEmpty && bneTitulo.isNotEmpty) {
+    // El título de la BNE es el de esa misma edición: manda sobre el leído en las fotos, que en la trasera puede ser
+    // cualquier línea («Cuaderno de música…», A55 con la APK 23).
+    if (bneTitulo.isNotEmpty) {
       setState(() {
         _titulo.text = bneTitulo;
         _anio.text = bneAnio;
       });
     }
     await _buscar();
-    if (!mounted || bneTitulo.isEmpty || _titulo.text == bneTitulo) return;
+    // Si con el título de la BNE no sale nada, se prueba con el leído.
+    final leido = f.album.trim();
+    if (!mounted || bneTitulo.isEmpty || leido.isEmpty || leido == bneTitulo) return;
     if (_busqueda?.peliculas.isEmpty ?? true) {
       setState(() {
-        _titulo.text = bneTitulo;
-        _anio.text = bneAnio;
+        _titulo.text = leido;
+        _anio.clear();
       });
       await _buscar();
     }

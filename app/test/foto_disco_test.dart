@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:totalteca/util/foto_disco.dart';
+import 'package:totalteca/util/tmdb.dart' show variantesTitulo;
 
 LineaTexto _l(String t, double alto) => LineaTexto(t, alto: alto);
 
@@ -234,6 +235,8 @@ void main() {
       expect(esLineaTecnicaPelicula(l), isTrue, reason: l);
     }
     expect(esLineaTecnicaPelicula('Los chicos del coro'), isFalse);
+    expect(esLineaTecnicaPelicula('Cuaderno de música: "Canto contracampo ,'), isTrue);
+    expect(variantesTitulo('LOS CHICOSDELCORO'), contains('LOS CHICOS DEL CORO'));
     expect(esLineaDeCreditos('Blade Runner'), isFalse);
   });
 }
