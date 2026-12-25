@@ -2470,4 +2470,8 @@ const textosIngles = <String, String>{
       'Search TMDb for the movie with these details (the barcode gives the title)',
   'Haz o elige una foto de la carátula de la película (y, si quieres, del código de barras). TotalTeca lee el título, lo busca en TMDb y pone primero la película cuyo póster se parece más a tu foto. También puedes escribir abajo el código de barras o el título sin hacer ninguna foto.':
       'Take or choose a photo of the movie cover (and, if you like, of the barcode). TotalTeca reads the title, searches TMDb for it and puts first the movie whose poster looks most like your photo. You can also type the barcode or the title below without taking any photo.',
+  'El código {x} no está en la Biblioteca Nacional, UPCitemdb ni Discogs. Haz una foto de la portada o escribe el título.':
+      'Barcode {x} is not in the National Library of Spain, UPCitemdb or Discogs. Take a photo of the cover or type the title.',
+  'El código {x} no está en la Biblioteca Nacional ni en UPCitemdb. Haz una foto de la portada o escribe el título (con una clave de Discogs, en el menú de opciones, también se mira allí).':
+      'Barcode {x} is not in the National Library of Spain or UPCitemdb. Take a photo of the cover or type the title (with a Discogs key, in the options menu, Discogs is checked too).',
 };

@@ -25,7 +25,8 @@ import '../util/libros.dart' show buscarPorDepositoLegal;
 import 'foto_disco.dart' show reconocerConFotos, MedioFoto, ResultadoFotoDisco;
 import 'buscar_con_fotos.dart' show abrirConFoto;
 import 'otro_tipo.dart';
-import '../util/codigo_producto.dart' show buscarProductoPorCodigo, discogsRechazaClave, productoSinComprobar;
+import '../util/codigo_producto.dart'
+    show avisoProductoNoEsta, buscarProductoPorCodigo, discogsRechazaClave, productoSinComprobar;
 import 'acciones.dart' show mostrarError;
 import 'caratula.dart' show descargarImagen, imagenPngTemporal;
 import 'emoji.dart';
@@ -260,9 +261,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
                   'Haz una foto de la portada o escribe el título.',
                   {'x': codigo},
                 )
-              : tr('El código {x} no está en las bases consultadas. Haz una foto de la portada o escribe el título.', {
-                  'x': codigo,
-                });
+              : avisoProductoNoEsta(codigo);
         } else if (_titulo.text.trim().isEmpty || _titulo.text == _tituloDelCodigo) {
           _titulo.text = p.titulo;
           _tituloDelCodigo = p.titulo;

@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'foto_disco.dart' show MedioFoto, medioDeTipoBne;
 import 'libros.dart' show fichaPorCodigoBarras;
+import '../idioma/idioma.dart' show tr;
 import 'red.dart';
 import 'tmdb.dart' show consultaDeNombre;
 
@@ -83,6 +84,20 @@ Future<ProductoCodigo?> buscarProductoPorCodigo(String codigo, {String? tokenDis
 /// Códigos que no se han podido comprobar del todo (una base no contestó o se pasó su límite diario): no se guardan
 /// como «no está» y se vuelven a mirar la próxima vez.
 final Set<String> _sinComprobar = {};
+
+/// «El código … no está en la Biblioteca Nacional, UPCitemdb ni Discogs»: dice en qué bases se ha mirado (con la
+/// clave de Discogs, también Discogs), para que se vea que se ha consultado (A55 con la APK 21).
+String avisoProductoNoEsta(String codigo) => claveDiscogsActual().trim().isNotEmpty
+    ? tr(
+        'El código {x} no está en la Biblioteca Nacional, UPCitemdb ni Discogs. Haz una foto de la portada o escribe '
+        'el título.',
+        {'x': codigo},
+      )
+    : tr(
+        'El código {x} no está en la Biblioteca Nacional ni en UPCitemdb. Haz una foto de la portada o escribe el '
+        'título (con una clave de Discogs, en el menú de opciones, también se mira allí).',
+        {'x': codigo},
+      );
 
 /// true si Discogs rechazó la clave en la última búsqueda (401: token mal copiado o anulado).
 bool discogsRechazaClave = false;

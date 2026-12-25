@@ -687,9 +687,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
                   'Haz una foto de la portada o escribe el título.',
                   {'x': _codigoProducto},
                 )
-              : tr('El código {x} no está en las bases consultadas. Haz una foto de la portada o escribe el título.', {
-                  'x': _codigoProducto,
-                }),
+              : avisoProductoNoEsta(_codigoProducto),
           key: const ValueKey('codigo-producto-no'),
           style: t.bodySmall?.copyWith(color: cs.error),
         ),
