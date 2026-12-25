@@ -2123,8 +2123,11 @@ std::vector<std::shared_ptr<totalteca::DatFile>> dats_de_carpeta(const std::stri
     using namespace totalteca;
     std::vector<std::shared_ptr<DatFile>> out;
     std::error_code ec;
-    for (auto it = std::filesystem::directory_iterator(ruta_utf8(carpeta), ec); !ec && it != std::filesystem::directory_iterator();
+    // También en las subcarpetas (el paquete de No-Intro trae varias), hasta 3 niveles por debajo.
+    using It = std::filesystem::recursive_directory_iterator;
+    for (It it(ruta_utf8(carpeta), std::filesystem::directory_options::skip_permission_denied, ec); !ec && it != It();
          it.increment(ec)) {
+        if (it.depth() >= 3) it.disable_recursion_pending();
         if (!it->is_regular_file(ec)) continue;
         auto ext = it->path().extension().string();
         for (auto& ch : ext) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));

@@ -63,6 +63,16 @@ int main() {
     CHECK(take(tt_dat_find(dats.c_str(), "352441c2", "", "", 4)) == "[]");
     CHECK(take(tt_dat_find(dats.c_str(), "", "", "", -1)) == "[]");
 
+    // DAT en una subcarpeta (como el paquete de No-Intro: «No-Intro/Nintendo - Game Boy.dat»).
+    fs::create_directories(base / "dats" / "No-Intro");
+    {
+        std::ofstream d(base / "dats" / "No-Intro" / "Nintendo - Game Boy.dat");
+        d << "<?xml version=\"1.0\"?>\n<datafile><header><name>Nintendo - Game Boy</name></header>"
+             "<game name=\"Otro (Japan)\"><rom name=\"Otro (Japan).gb\" size=\"5\" crc=\"8587D865\"/></game></datafile>\n";
+    }
+    r = take(tt_dat_find(dats.c_str(), "8587d865", "", "", 5));
+    CHECK(tiene(r, "\"game\":\"Otro (Japan)\""));
+
     fs::remove_all(base);
     if (failures) {
         std::cerr << failures << " fallos\n";
