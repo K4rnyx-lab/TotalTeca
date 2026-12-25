@@ -949,7 +949,14 @@ class _DialogoJuegoState extends State<DialogoJuego> {
           ),
         Text(
           b.juegos.isEmpty
-              ? (b.consultadas.isEmpty
+              ? (b.consultadas.isEmpty && b.titulo.isEmpty && (_consulta?.codigo.trim().isNotEmpty ?? false)
+                    // Solo el código y ninguna base lo conoce (pasa mucho con los juegos de PC).
+                    ? tr(
+                        'El código {x} no está en la Biblioteca Nacional ni en UPCitemdb. Escribe el título o haz una '
+                        'foto de la portada.',
+                        {'x': _consulta!.codigo.trim()},
+                      )
+                    : b.consultadas.isEmpty
                     ? tr('No se ha podido buscar: escribe el título (o pon las claves de las bases de juegos).')
                     : tr(
                         'No se ha encontrado nada con estos datos en {x}. Prueba con menos palabras o sin la consola.',

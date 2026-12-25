@@ -2580,4 +2580,6 @@ const textosIngles = <String, String>{
   'Poner las claves…': 'Enter the keys…',
   'Mirando en {x}…': 'Checking {x}…',
   'las bases de códigos de barras': 'the barcode databases',
+  'El código {x} no está en la Biblioteca Nacional ni en UPCitemdb. Escribe el título o haz una foto de la portada.':
+      'Code {x} is not in the National Library of Spain or UPCitemdb. Type the title or take a photo of the cover.',
 };

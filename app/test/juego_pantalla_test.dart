@@ -140,6 +140,29 @@ void main() {
     expect(find.textContaining('Mega Drive'), findsWidgets);
   });
 
+  testWidgets('solo el código y ninguna base lo conoce: lo dice y pide el título (juego de PC del A55)', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final e = EstadoApp(
+      Ajustes.enMemoria()
+        ..abrirUltimos = false
+        ..ssDevId = 'd'
+        ..ssDevClave = 'c',
+    );
+    await _abrir(tester, DialogoJuego(estado: e));
+    await tester.enterText(find.byKey(const ValueKey('juego-codigo')), '023272003883');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('buscar-juego')));
+    await _esperar(tester, () => find.textContaining('no está en la Biblioteca Nacional').evaluate().isNotEmpty);
+    expect(find.textContaining('El código 023272003883 no está'), findsOneWidget);
+    expect(find.textContaining('pon las claves'), findsNothing);
+  });
+
   testWidgets('sin claves: solo la BNE y «Poner las claves…»', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
