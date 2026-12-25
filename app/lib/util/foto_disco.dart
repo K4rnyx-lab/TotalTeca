@@ -179,6 +179,12 @@ bool esLineaTecnicaPelicula(String linea) {
   if (_rePelicula.hasMatch(t.toUpperCase())) return true;
   // Trozos de una lista («Cuaderno de música: "Canto contracampo",»): acaban en coma o llevan comillas.
   if (RegExp(r'[,;]$|["“”«»]').hasMatch(t)) return true;
+  // Sonido e idiomas, aunque el lector lea mal la etiqueta («Andio: V.O. Francés ESTÉREO», A55 con la APK 24).
+  if (RegExp(
+    r'EST[ÉE]REO|\bMONO\b|\b[257][.,]1\b|\bDTS\b|\bV\.\s?O\.?(\s|$)|\bSUBT[ÍI]T|\bDOLBY\b|\bSURROUND\b',
+  ).hasMatch(t.toUpperCase())) {
+    return true;
+  }
   return RegExp(
     r'^[\W_]*(disco\b|disc\b|audio|formato|extras?\b|subt[íi]tulos|duraci[óo]n|color\b|idiomas?\b|contenido|imagen\b|'
     r'sonido|zona\b|ficha|premios|filmograf|making|tr[áa]iler|escenas|men[úu]s?\b|caracter[íi]sticas)',

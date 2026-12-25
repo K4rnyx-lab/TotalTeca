@@ -231,6 +231,8 @@ void main() {
       'Extras: tráiler, ficha artística,',
       'PAL. Zona 2 - Francia- 2004',
       'Contenido oculto, ¡encuéntralo!',
+      'Andio: V.O. Francés ESTÉREO',
+      'Castellano 5.1 y DTS',
     ]) {
       expect(esLineaTecnicaPelicula(l), isTrue, reason: l);
     }
