@@ -507,6 +507,28 @@ void main() {
     expect(r.juegos.single.plataforma, 'Wii');
   });
 
+  test('sin consola, a igualdad de título va primero el más antiguo (el original antes que los piratas)', () async {
+    Map<String, dynamic> j(String sistema, String fecha) => {
+      ..._ssJuego('Aventura Inventada', sistema),
+      'dates': [
+        {'region': 'eu', 'text': fecha},
+      ],
+    };
+    peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
+      if (uri.host != 'api.screenscraper.fr') return (codigo: 404, cuerpo: '');
+      return (
+        codigo: 200,
+        cuerpo: jsonEncode({
+          'response': {
+            'jeux': [j('Megadrive', '1996'), j('NES', '1995'), j('Super Nintendo', '1992-04-11'), j('Wii', '2007')],
+          },
+        }),
+      );
+    };
+    final r = await buscarJuegos(const ConsultaJuego(titulo: 'Aventura Inventada'), claves: _todas);
+    expect(r.juegos.map((x) => x.anio).toList(), ['1992', '1995', '1996', '2007']);
+  });
+
   test('arcade y Neo Geo: nombre corto de MAME, consola por las carpetas', () {
     expect(consultaJuegoDeNombre('mslug.zip', esArchivo: true).titulo, 'mslug');
     expect(consultaJuegoDeNombre('kof98_x.7z', esArchivo: true).titulo, 'kof98_x');

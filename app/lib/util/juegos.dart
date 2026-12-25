@@ -862,8 +862,15 @@ List<Juego> _ordenar(List<Juego> l, ConsultaJuego c) {
     return p;
   }
 
+  // A igualdad, primero el más antiguo: el original va antes que los piratas y las versiones de aficionados
+  // («Super Mario World» de 1992 antes que el de Mega Drive de 1996). Sin año, al final.
+  int anio(Juego j) => int.tryParse(j.anio) ?? 9999;
   final orden = [for (var i = 0; i < l.length; i++) (i, l[i], puntos(l[i]))];
-  orden.sort((a, b) => b.$3 != a.$3 ? b.$3.compareTo(a.$3) : a.$1.compareTo(b.$1));
+  orden.sort((a, b) {
+    if (b.$3 != a.$3) return b.$3.compareTo(a.$3);
+    final d = anio(a.$2).compareTo(anio(b.$2));
+    return d != 0 ? d : a.$1.compareTo(b.$1);
+  });
   return [for (final x in orden) x.$2];
 }
 

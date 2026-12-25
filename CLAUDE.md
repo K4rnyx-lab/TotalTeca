@@ -810,3 +810,4 @@ jeuInfos con romnom y systemeid 75 (MAME) o 142 (Neo Geo), y su título completo
 (`plataformaDeCarpetas`: «MAME», «FBNeo», «Recreativas», «Neo Geo»…); «Buscar el juego…» en .zip/.7z de esas carpetas.
 DAT de libretro (formato clrmamepro) comprobados con tt_dat_find. Los DAT de MAME no se usan (sets de varios archivos).
 A55 con la APK 25: punto 1 bien (claves y carpeta de DAT en la microSD). Para la APK 26: la carpeta de los DAT se ve como «Tarjeta SD › DAT» (rutaLegible).
+A55 con la APK 25: puntos 2 y 4 bien (Super Mario World con carátulas; «Buscar en más bases» 30 → 83 resultados con IGDB, TheGamesDB y RAWG; ficha completada con las cuatro bases y la clasificación). Sin consola salía primero un pirata de Mega Drive de 1996: para la APK 26, a igualdad de puntos, primero el más antiguo (`_ordenar`).
