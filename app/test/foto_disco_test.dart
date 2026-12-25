@@ -199,4 +199,11 @@ void main() {
     expect(textos.single.lineas, isEmpty);
     expect(analizarTexto(textos).artista, isEmpty);
   });
+
+  test('disco: «KeT. 060» no es el artista, «U2» sí puede serlo (P605 con la APK 20)', () {
+    const t = TextoFoto([LineaTexto('KeT. ö60', alto: 30), LineaTexto('U2', alto: 20)], alto: 500);
+    final l = sinLineasDeCreditos([t], musica: true).first.lineas.map((l) => l.texto).toList();
+    expect(l, ['U2']);
+    expect(sinLineasDeCreditos([t]).first.lineas, isEmpty);
+  });
 }

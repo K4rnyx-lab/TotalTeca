@@ -289,8 +289,10 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         poner(_deposito, d.depositoLegal);
         // Lo que dicen las bases del código manda; si no, lo leído en las fotos.
         final p = producto?.medio == MedioFoto.disco ? producto : null;
-        poner(_artista, p != null && p.artista.isNotEmpty ? p.artista : d.artista);
-        poner(_album, p?.titulo ?? d.album);
+        // Artista y álbum sin referencias («KeT. 060»), empresas ni créditos (P605 con la APK 20).
+        final dm = analizarTexto(sinLineasDeCreditos(textos, musica: true));
+        poner(_artista, p != null && p.artista.isNotEmpty ? p.artista : dm.artista);
+        poner(_album, p?.titulo ?? dm.album);
         _pistas = d.pistas.length;
       case MedioFoto.libro:
         // El ISBN o ISSN: del código de barras o, si no, escrito en la contracubierta o en los créditos.

@@ -146,12 +146,16 @@ bool esLineaDeCreditos(String linea) {
 }
 
 /// [textos] sin las líneas de créditos ([esLineaDeCreditos]), para proponer el título y el autor de un libro.
-List<TextoFoto> sinLineasDeCreditos(List<TextoFoto> textos) => [
+/// Con [musica], los nombres de una sola palabra con cifras («U2», «UB40», «M83», «311») se conservan: pueden ser
+/// el grupo; «KeT. 060» no (P605 con la APK 20: salía como artista del disco).
+List<TextoFoto> sinLineasDeCreditos(List<TextoFoto> textos, {bool musica = false}) => [
   for (final t in textos)
     TextoFoto(
       [
         for (final l in t.lineas)
-          if (!esLineaDeCreditos(l.texto)) l,
+          if (!esLineaDeCreditos(l.texto) ||
+              (musica && RegExp(r'^[\p{L}\d]{2,6}$', unicode: true).hasMatch(l.texto.trim())))
+            l,
       ],
       ancho: t.ancho,
       alto: t.alto,
