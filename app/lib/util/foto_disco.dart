@@ -157,19 +157,32 @@ bool esLineaDeCreditos(String linea) {
 /// [textos] sin las líneas de créditos ([esLineaDeCreditos]), para proponer el título y el autor de un libro.
 /// Con [musica], los nombres de una sola palabra con cifras («U2», «UB40», «M83», «311») se conservan: pueden ser
 /// el grupo; «KeT. 060» no (P605 con la APK 20: salía como artista del disco).
-List<TextoFoto> sinLineasDeCreditos(List<TextoFoto> textos, {bool musica = false}) => [
+List<TextoFoto> sinLineasDeCreditos(List<TextoFoto> textos, {bool musica = false, bool pelicula = false}) => [
   for (final t in textos)
     TextoFoto(
       [
         for (final l in t.lineas)
-          if (!esLineaDeCreditos(l.texto) ||
-              (musica && RegExp(r'^[\p{L}\d]{2,6}$', unicode: true).hasMatch(l.texto.trim())))
+          if ((!esLineaDeCreditos(l.texto) ||
+                  (musica && RegExp(r'^[\p{L}\d]{2,6}$', unicode: true).hasMatch(l.texto.trim()))) &&
+              !(pelicula && esLineaTecnicaPelicula(l.texto)))
             l,
       ],
       ancho: t.ancho,
       alto: t.alto,
     ),
 ];
+
+/// Datos técnicos de la trasera de un DVD o Blu-ray («Duración: 92 min aprox. - DVD9 - Color», «Audio: …»,
+/// «Formato pantalla 16:9», «Disco 1 - La película», «Extras: …»): no son el título (A55 con la APK 22).
+bool esLineaTecnicaPelicula(String linea) {
+  final t = linea.trim();
+  if (_rePelicula.hasMatch(t.toUpperCase())) return true;
+  return RegExp(
+    r'^[\W_]*(disco\b|disc\b|audio|formato|extras?\b|subt[íi]tulos|duraci[óo]n|color\b|idiomas?\b|contenido|imagen\b|'
+    r'sonido|zona\b|ficha|premios|filmograf|making|tr[áa]iler|escenas|men[úu]s?\b|caracter[íi]sticas)',
+    caseSensitive: false,
+  ).hasMatch(t);
+}
 
 class TextoFoto {
   const TextoFoto(this.lineas, {this.ancho = 0, this.alto = 0});

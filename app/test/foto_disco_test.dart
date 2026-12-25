@@ -222,6 +222,18 @@ void main() {
     expect(esLineaDeCreditos('carmeo@cameo.es'), isTrue);
     expect(esLineaDeCreditos('Tel. +34 93 240 2360'), isTrue);
     expect(esLineaDeCreditos('Apollo 13'), isFalse);
+    for (final l in [
+      'Duración: 92 min aprox. - DVDg - Color',
+      'Disco - La película',
+      'audio: VO. Francés 5. I y DTS,',
+      'Formato pantalla: 16/9 compatible 4/3',
+      'Extras: tráiler, ficha artística,',
+      'PAL. Zona 2 - Francia- 2004',
+      'Contenido oculto, ¡encuéntralo!',
+    ]) {
+      expect(esLineaTecnicaPelicula(l), isTrue, reason: l);
+    }
+    expect(esLineaTecnicaPelicula('Los chicos del coro'), isFalse);
     expect(esLineaDeCreditos('Blade Runner'), isFalse);
   });
 }

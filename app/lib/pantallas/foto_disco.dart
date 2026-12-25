@@ -334,7 +334,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
           for (final f in listas.where((f) => !f.portada))
             if (f.texto case final t?) f.codigo.isEmpty ? t : _sinPalabrasCortas(t),
         ];
-        poner(_album, p?.titulo ?? analizarTexto(sinLineasDeCreditos(paraTitulo)).artista);
+        poner(_album, p?.titulo ?? analizarTexto(sinLineasDeCreditos(paraTitulo, pelicula: true)).artista);
         poner(_deposito, d.depositoLegal);
     }
   }
