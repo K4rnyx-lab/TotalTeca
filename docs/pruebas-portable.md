@@ -1469,7 +1469,7 @@ Resultado de la n270 (20/12/2026): bien (Search, Duplicates e instalador en ingl
 1. Instala eligiendo **English**, sin ajustes anteriores de la versión instalada (al desinstalar antes, contesta Sí a
    borrar los ajustes): al abrirlo, la ventana del idioma sale con **English** marcado.
 
-## Portable n272 (prueba de la 2.0 en Windows, 25/12/2026)
+## Portable n273 (prueba de la 2.0 en Windows, 25/12/2026; la n272 no compiló)
 Primera portable desde la 1.1: lleva todo lo hecho para Android que también sirve en Windows. Lo más delicado es el
 lector de texto de las fotos (runner/texto_imagen.cpp, Windows.Media.Ocr), que nunca se había compilado. Las claves de
 TMDb, RAWG, IGDB, ScreenScraper y TheGamesDB van dentro (secretos de GitHub): no debería pedir ninguna.

@@ -803,3 +803,4 @@ momento por su robot; devid = nombre de usuario; 1 hilo, 20.000 búsquedas/día)
 para todos). La ficha de ScreenScraper exige guardar en el aparato lo descargado: caché `util/cache_juegos.dart`
 (respuestas de las bases en «cache juegos» junto a los ajustes, sin claves en la clave de la caché; 90 días, «no está» 7;
 carátulas 365 días con `imagenJuego` en pantallas/juego.dart). APK 25 y portable de Windows con todo lo de la 2.0.
+Portable n273 compilada (25/12/2026; la n272 falló: test_idioma y coroutine experimental de VS 2026 en texto_imagen.cpp, ahora en C++20). APK de prueba 25 mandada (39,1 MB). Lista de pruebas: final de docs/pruebas-portable.md.
