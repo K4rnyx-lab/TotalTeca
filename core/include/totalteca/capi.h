@@ -350,6 +350,15 @@ TT_API char* tt_undo(TTCatalog* c);
 TT_API char* tt_redo(TTCatalog* c);
 TT_API char* tt_undo_state(TTCatalog* c);
 
+/* Huellas de un archivo de ROM: {"size","crc32","md5","sha1","inner","zip","partial"}. Un .zip con una sola ROM da
+ * el CRC32 y el tamaño de su cabecera (zip = true); un archivo de más de max_bytes (> 0) no se lee: solo su tamaño
+ * (partial = true). Liberar con tt_free. */
+TT_API char* tt_rom_hashes(const char* path, int64_t max_bytes);
+/* Busca una ROM por sus huellas en los DAT (No-Intro, Redump; .dat o .xml) de una carpeta: [{"dat","game",
+ * "description","rom","status","by"}]. Los DAT leídos se guardan en memoria mientras no cambien. size < 0 = sin
+ * tamaño. Liberar con tt_free. */
+TT_API char* tt_dat_find(const char* folder, const char* crc32, const char* md5, const char* sha1, int64_t size);
+
 #ifdef __cplusplus
 }
 #endif

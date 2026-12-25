@@ -84,6 +84,10 @@ typedef SetTagD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int, int);
 typedef SetRatingC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int32);
 typedef SetRatingD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int);
 typedef OpenVolC = Pointer<Utf8> Function(Pointer<Utf8>);
+typedef RomHashesC = Pointer<Utf8> Function(Pointer<Utf8>, Int64);
+typedef RomHashesD = Pointer<Utf8> Function(Pointer<Utf8>, int);
+typedef DatFindC = Pointer<Utf8> Function(Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Int64);
+typedef DatFindD = Pointer<Utf8> Function(Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, int);
 typedef JsonPathC = Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>);
 typedef JsonPath2C = Pointer<Utf8> Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>);
 typedef ScanAddExC = Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Int64, Pointer<Utf8>);
@@ -218,6 +222,8 @@ class Nucleo {
       setMedia = l.lookupFunction<RenameComC, RenameComD>('tt_set_media'),
       unitSetBarcode = l.lookupFunction<RenameComC, RenameComD>('tt_unit_set_barcode'),
       discId = l.lookupFunction<OpenVolC, OpenVolC>('tt_disc_id'),
+      romHashes = l.lookupFunction<RomHashesC, RomHashesD>('tt_rom_hashes'),
+      datFind = l.lookupFunction<DatFindC, DatFindD>('tt_dat_find'),
       search = l.lookupFunction<SearchExC, SearchExD>('tt_search_ex'),
       searchMarks = l.lookupFunction<SearchMarksC, SearchMarksD>('tt_search_marks'),
       tags = l.lookupFunction<JsonC, JsonC>('tt_tags'),
@@ -327,6 +333,8 @@ class Nucleo {
   final RenameComD setMedia;
   final RenameComD unitSetBarcode;
   final Pointer<Utf8> Function(Pointer<Utf8>) discId;
+  final RomHashesD romHashes;
+  final DatFindD datFind;
   final SearchExD search;
   final SearchMarksD searchMarks;
   final Pointer<Utf8> Function(Pointer<TTCatalog>) tags;

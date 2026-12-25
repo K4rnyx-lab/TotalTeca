@@ -634,6 +634,30 @@ class Catalogo {
     }
   }
 
+  /// Huellas de un archivo de ROM (en otro hilo): {size, crc32, md5, sha1, inner, zip, partial}. Los archivos de más
+  /// de [maxBytes] (> 0) no se leen: solo su tamaño. Lanza [ErrorNucleo] si no se puede leer.
+  static Future<Map<String, dynamic>> huellasRom(String ruta, {int maxBytes = 0}) => Isolate.run(() {
+    final n = Nucleo.cargar();
+    final r = conCadenas([ruta], (s) => n.romHashes(s[0], maxBytes));
+    if (r == nullptr) throw ErrorNucleo(n.ultimoError());
+    return jsonDecode(n.tomar(r)) as Map<String, dynamic>;
+  });
+
+  /// Busca una ROM por sus huellas en los DAT (No-Intro, Redump) de [carpeta], en otro hilo: [{dat, game,
+  /// description, rom, status, by}].
+  static Future<List<Map<String, dynamic>>> buscarEnDats(
+    String carpeta, {
+    String crc32 = '',
+    String md5 = '',
+    String sha1 = '',
+    int tamano = -1,
+  }) => Isolate.run(() {
+    final n = Nucleo.cargar();
+    final r = conCadenas([carpeta, crc32, md5, sha1], (s) => n.datFind(s[0], s[1], s[2], s[3], tamano));
+    if (r == nullptr) throw ErrorNucleo(n.ultimoError());
+    return [for (final x in jsonDecode(n.tomar(r)) as List) (x as Map).cast<String, dynamic>()];
+  });
+
   /// Nombres alternativos de un archivo o carpeta (sustituyen a los que tuviera).
   void ponerNombresAlternativos(int entrada, List<String> nombres) {
     _comprobarLibre();

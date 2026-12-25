@@ -28,6 +28,7 @@
 #include "totalteca/collection.hpp"
 #include "totalteca/loans_io.hpp"
 #include "totalteca/repair.hpp"
+#include "totalteca/romdat.hpp"
 #include "totalteca/report.hpp"
 #include "totalteca/stats.hpp"
 #include "totalteca/scanner.hpp"
@@ -2079,4 +2080,105 @@ char* tt_undo_state(TTCatalog* c) {
     });
 }
 
+// --- Juegos: huellas de una ROM y búsqueda en DAT (No-Intro, Redump) -------------------------------------
+
+char* tt_rom_hashes(const char* path, int64_t max_bytes) {
+    return guard([&] {
+        using namespace totalteca;
+        const std::string ruta = path ? path : "";
+        std::error_code ec;
+        const auto tam = std::filesystem::file_size(ruta_utf8(ruta), ec);
+        if (ec) throw std::runtime_error(tr("No se puede leer el archivo."));
+        Obj o;
+        // Un .zip con una sola ROM: el CRC de su cabecera (sin descomprimir). Los archivos enormes (imágenes de
+        // disco de varios GB) no se leen enteros: solo su tamaño.
+        const bool zip = ruta.size() > 4 && (ruta.substr(ruta.size() - 4) == ".zip" || ruta.substr(ruta.size() - 4) == ".ZIP");
+        if (!zip && max_bytes > 0 && static_cast<int64_t>(tam) > max_bytes) {
+            return o.num("size", static_cast<int64_t>(tam)).str("crc32", "").str("md5", "").str("sha1", "")
+                .str("inner", "").boolean("zip", false).boolean("partial", true).done();
+        }
+        auto c = make_rom_candidate(ruta, true);
+        if (!c) throw std::runtime_error(tr("No se puede leer el archivo."));
+        return o.num("size", c->size).str("crc32", c->crc32).str("md5", c->md5).str("sha1", c->sha1)
+            .str("inner", c->inner_name).boolean("zip", c->from_zip_header).boolean("partial", false).done();
+    });
+}
+
 }  // extern "C"
+
+namespace {
+
+struct DatEnCache {
+    std::filesystem::file_time_type cuando;
+    uintmax_t tam = 0;
+    std::shared_ptr<totalteca::DatFile> dat;
+};
+
+std::map<std::string, DatEnCache>& cache_dats() {
+    static std::map<std::string, DatEnCache> c;
+    return c;
+}
+
+std::vector<std::shared_ptr<totalteca::DatFile>> dats_de_carpeta(const std::string& carpeta) {
+    using namespace totalteca;
+    std::vector<std::shared_ptr<DatFile>> out;
+    std::error_code ec;
+    for (auto it = std::filesystem::directory_iterator(ruta_utf8(carpeta), ec); !ec && it != std::filesystem::directory_iterator();
+         it.increment(ec)) {
+        if (!it->is_regular_file(ec)) continue;
+        auto ext = it->path().extension().string();
+        for (auto& ch : ext) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        if (ext != ".dat" && ext != ".xml") continue;
+        const auto clave = it->path().u8string();
+        const std::string k(clave.begin(), clave.end());
+        const auto cuando = it->last_write_time(ec);
+        const auto tam = it->file_size(ec);
+        auto& cache = cache_dats();
+        auto f = cache.find(k);
+        if (f != cache.end() && f->second.cuando == cuando && f->second.tam == tam) {
+            out.push_back(f->second.dat);
+            continue;
+        }
+        try {
+            auto d = std::make_shared<DatFile>(load_dat(k));
+            cache[k] = {cuando, tam, d};
+            out.push_back(d);
+        } catch (const std::exception&) {
+            // No es un DAT: se salta.
+        }
+    }
+    return out;
+}
+
+}  // namespace
+
+extern "C" {
+
+char* tt_dat_find(const char* folder, const char* crc32, const char* md5, const char* sha1, int64_t size) {
+    return guard([&] {
+        using namespace totalteca;
+        const auto c = normalize_hash(crc32 ? crc32 : "", 8), m = normalize_hash(md5 ? md5 : ""),
+                   s = normalize_hash(sha1 ? sha1 : "");
+        std::string out = "[";
+        if (c.empty() && m.empty() && s.empty()) return out + "]";
+        for (const auto& dat : dats_de_carpeta(folder ? folder : "")) {
+            for (const auto& g : dat->games) {
+                for (const auto& r : g.roms) {
+                    const char* como = nullptr;
+                    if (!s.empty() && r.sha1 == s) como = "sha1";
+                    else if (!m.empty() && r.md5 == m) como = "md5";
+                    else if (!c.empty() && r.crc == c && (size < 0 || r.size < 0 || r.size == size)) como = "crc32";
+                    if (!como) continue;
+                    out += (out.size() > 1 ? "," : "") + Obj().str("dat", dat->name).str("game", g.name)
+                        .str("description", g.description).str("rom", r.name).str("status", r.status)
+                        .str("by", como).done();
+                    break;
+                }
+            }
+        }
+        return out + "]";
+    });
+}
+
+}  // extern "C"
+
