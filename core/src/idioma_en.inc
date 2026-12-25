@@ -187,6 +187,7 @@
 {"No se puede abrir ", "Cannot open "},
 {"No se puede abrir «{0}».", "Cannot open “{0}”."},
 {"No se puede acceder a la unidad.", "Cannot access the drive."},
+{"No se puede leer el archivo.", "Cannot read the file."},
 {"No se puede acceder al lector.", "Cannot access the disc drive."},
 {"No se puede borrar: esta persona tiene préstamos registrados.", "Cannot delete: this person has recorded loans."},
 {"No se puede crear ", "Cannot create "},

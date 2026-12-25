@@ -39,7 +39,11 @@ target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
 # Lector de texto de Windows (Windows.Media.Ocr, con C++/WinRT) para las fotos de los discos.
 target_link_libraries(${BINARY_NAME} PRIVATE "windowsapp.lib")
 # Las cabeceras de C++/WinRT necesitan /bigobj y no se compilan con los avisos tratados como errores.
-set_source_files_properties("texto_imagen.cpp" PROPERTIES COMPILE_OPTIONS "/bigobj;/WX-;/W3")
+# C++/WinRT con C++17 tira de <experimental/coroutine>, que Visual Studio 2026 ya no admite: este archivo va en C++20
+# (si la opción del proyecto quedara detrás, la definición silencia el aviso convertido en error).
+set_source_files_properties("texto_imagen.cpp" PROPERTIES
+  COMPILE_OPTIONS "/bigobj;/WX-;/W3;/std:c++20"
+  COMPILE_DEFINITIONS "_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
