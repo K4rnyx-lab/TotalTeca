@@ -1468,3 +1468,54 @@ Resultado de la n270 (20/12/2026): bien (Search, Duplicates e instalador en ingl
 ### Portable n271: qué probar
 1. Instala eligiendo **English**, sin ajustes anteriores de la versión instalada (al desinstalar antes, contesta Sí a
    borrar los ajustes): al abrirlo, la ventana del idioma sale con **English** marcado.
+
+## Portable n272 (prueba de la 2.0 en Windows, 25/12/2026)
+Primera portable desde la 1.1: lleva todo lo hecho para Android que también sirve en Windows. Lo más delicado es el
+lector de texto de las fotos (runner/texto_imagen.cpp, Windows.Media.Ocr), que nunca se había compilado. Las claves de
+TMDb, RAWG, IGDB, ScreenScraper y TheGamesDB van dentro (secretos de GitHub): no debería pedir ninguna.
+
+**A. Lector de texto de las fotos (lo primero)**
+1. Pasa al portátil la foto de la trasera de un CD con texto (por ejemplo, la de Pavarotti o la de «Los chicos del
+   coro»). Inicio → «Consulta rápida» → «Buscar con fotos…» → «Elegir imágenes» → esa foto. Debe leer el código de
+   barras y, debajo, salir **líneas de texto leídas** (artista, álbum, canciones, D.L.…). Si sale el código pero
+   ninguna línea, o un aviso de que no se puede leer el texto, el lector de Windows falla: dime el mensaje exacto.
+2. Con la foto de la página de créditos de un libro (ISBN o D.L. escritos): las líneas salen y el ISBN o el D.L. pasan
+   a su campo.
+
+**B. Libros, discos y películas (bases nuevas)**
+3. Consulta rápida → «Buscar un libro o una revista…»: un ISBN (por ejemplo 978-84-305-2403-7) → ficha con portada,
+   Exportar y «Guardar la portada». A mano: título y autor → lista para elegir.
+4. Depósito legal en libros: «Z 3080-98» → «La gaita de boto aragonesa» (Biblioteca Nacional).
+5. MusicBrainz → modo «Depósito legal»: «B-22649-1993» → Milladoiro, «Vía Láctea» (si MusicBrainz está saturado, la ficha
+   de la Biblioteca Nacional con «No se ha podido mirar en MusicBrainz»).
+6. Películas (TMDb): campo «Código de barras» con 5099750442227 → aviso «Según UPCitemdb, esto es un disco: «Thriller»»
+   con el botón para buscarlo en MusicBrainz.
+7. En MusicBrainz, un ISBN → aviso «es un libro» con «Buscarlo en libros».
+
+**C. Juegos (nuevo)**
+8. Consulta rápida → «Buscar un juego…»: escribe el título de un juego que conozcas (y la consola, si quieres) →
+   lista con carátulas → ficha (consola, fecha, editora, géneros, jugadores, descripción). No debe pedir ninguna clave.
+9. En la ficha: «Exportar» (Word o HTML con la carátula) y «Guardar la carátula…».
+10. «Buscar en más bases»: añade lo de las bases que faltaban (en la lista y en la ficha).
+11. Repite la misma búsqueda del punto 8: sale al momento (caché del aparato; ScreenScraper lo exige).
+12. «Archivo de la ROM…» con una ROM de un juego tuyo: calcula sus huellas y la reconoce (ScreenScraper o, si pusiste la
+    carpeta de DAT, por el DAT de No-Intro/Redump sin Internet).
+13. Si tienes DAT: menú de opciones → «Claves de las bases de juegos y DAT…» → carpeta de los DAT → elige la carpeta →
+    Guardar. Repite el 12: dice el juego y de qué DAT sale.
+14. Foto de la caja o del cartucho («Desde una foto…» o «Buscar con fotos…»): pasa sola a «Juego», con la consola y sin
+    las líneas del PEGI en el título.
+15. En un catálogo con ROM: botón derecho en un archivo de ROM (o una carpeta con ROM) → «Buscar el juego…».
+
+**D. Velocidad y retoques**
+16. Abre tu catálogo grande: debe abrir antes que con la 1.1. Si buscas enseguida, puede salir «Preparando la búsqueda…»
+    unos segundos. Guárdalo una vez con esta versión: la siguiente apertura es aún más rápida (guarda los recuentos).
+17. Estadísticas y Duplicados del catálogo grande: mucho más rápidos que en la 1.1. En Estadísticas, «Marcar todos /
+    Desmarcar todos» en Apartados; en Buscar, «Desmarcar todas» en Categorías y Etiquetas.
+18. Propiedades de una unidad prestada: sale «Prestada: A … desde el …» (en la 1.1 no salía).
+19. Menú de la paleta: al marcar una opción el menú sigue abierto.
+20. Añadir una unidad con «Grupo nuevo…» y cancelar la lectura: no queda el grupo vacío.
+21. Cambia a inglés: los pasos de deshacer (mantén el ratón sobre ↶) salen en inglés aunque se hicieran en castellano.
+
+**E. Ayuda y manual**
+22. Ayuda → «Añadir unidades»: apartados «Buscarlo con fotos del disco», libros y «Datos de juegos»; «Consulta rápida»:
+    «Buscar con fotos» y «Si buscas algo de otro tipo». Los dos manuales PDF de la carpeta los llevan.
