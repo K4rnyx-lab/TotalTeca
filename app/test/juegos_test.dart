@@ -177,8 +177,9 @@ void main() {
   test('IGDB: pide el permiso a Twitch, busca y ordena primero la consola buscada', () async {
     peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
       pedidas.add(uri);
-      if (uri.host == 'id.twitch.tv')
+      if (uri.host == 'id.twitch.tv') {
         return (codigo: 200, cuerpo: jsonEncode({'access_token': 'tok', 'expires_in': 5000}));
+      }
       if (uri.host == 'api.igdb.com') {
         expect(cabeceras['Authorization'], 'Bearer tok');
         expect(cabeceras['Client-ID'], 'id');
