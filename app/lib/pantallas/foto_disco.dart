@@ -326,10 +326,27 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
             ? producto
             : null;
         poner(_codigo, _codigoProducto);
-        poner(_album, p?.titulo ?? analizarTexto(sinLineasDeCreditos(textos)).artista);
+        // En la foto del código de barras (la trasera) las palabras de menos de 4 letras son siglas de la dirección
+        // o del sello («BCN»: A55 con la APK 21), no el título.
+        final paraTitulo = [
+          for (final f in listas.where((f) => f.portada))
+            if (f.texto case final t?) f.codigo.isEmpty ? t : _sinPalabrasCortas(t),
+          for (final f in listas.where((f) => !f.portada))
+            if (f.texto case final t?) f.codigo.isEmpty ? t : _sinPalabrasCortas(t),
+        ];
+        poner(_album, p?.titulo ?? analizarTexto(sinLineasDeCreditos(paraTitulo)).artista);
         poner(_deposito, d.depositoLegal);
     }
   }
+
+  static TextoFoto _sinPalabrasCortas(TextoFoto t) => TextoFoto(
+    [
+      for (final l in t.lineas)
+        if (RegExp(r'\p{L}', unicode: true).allMatches(l.texto).length >= 4) l,
+    ],
+    ancho: t.ancho,
+    alto: t.alto,
+  );
 
   Future<void> _mirarCodigo(String codigo) async {
     if (!_mirando.add(codigo)) return;

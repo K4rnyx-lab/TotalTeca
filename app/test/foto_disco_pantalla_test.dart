@@ -511,6 +511,33 @@ void main() {
       expect(r?.medio, MedioFoto.pelicula);
     });
 
+    testWidgets('película: en la foto del código, «BCN» de la dirección no es el título (A55 con la APK 21)', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final dir = Directory.systemTemp.createTempSync('tt_tipo_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final ruta = await tester.runAsync(() => trasera(dir, '8436027571421'));
+      olvidarProductos();
+      peticionLibros = (uri) async =>
+          (codigo: 200, cuerpo: '<searchRetrieveResponse><records></records></searchRetrieveResponse>');
+      peticionProducto = (uri, cab) async => (codigo: 200, cuerpo: jsonEncode({'code': 'OK', 'items': []}));
+      elegirFotosPrueba = () async => [ruta!];
+      lectorTextoPrueba = (_) async => const TextoFoto([LineaTexto('BCN', alto: 30)], alto: 500);
+      await abrir(tester, MedioFoto.pelicula);
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('elegir-fotos')));
+      await esperarLectura(tester);
+      expect(tester.widget<TextField>(find.byKey(const ValueKey('foto-codigo'))).controller!.text, '8436027571421');
+      expect(tester.widget<TextField>(find.byKey(const ValueKey('foto-album'))).controller!.text, '');
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('película con foto del código: el código sale en su campo', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
