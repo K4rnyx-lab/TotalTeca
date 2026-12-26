@@ -931,3 +931,6 @@ de permiso USB de Android, el lector aparece un momento («Unidades conectadas (
 desconecta y se vuelve a conectar él solo al girar el disco (Android solo vuelve a preguntar el permiso si el aparato es
 nuevo para él), seguramente por falta de corriente al arrancar el motor. TotalTeca no le hace ningún reinicio USB.
 Pendiente: repetirlo con un hub con alimentación (o en el A55) antes de tocar el código.
+P605 con la APK 31, D4 con el hub con alimentación (26/12/2026, grabación): permiso USB una sola vez y el DVD sale en
+Unidades conectadas como «LOS_CHICOS_DEL_CORO_SCN · DVD · DVD-ROM · 7,83 GB · No está en el catálogo» (capacidad igual que
+Windows, 7.830.947.840): confirmado que sin hub era falta de corriente. Siguen: Propiedades, Añadir, TMDb, expulsar y CD de audio.
