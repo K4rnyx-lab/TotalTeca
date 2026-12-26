@@ -146,6 +146,7 @@ int main() {
         CHECK(volume_of("/lector-usb/7").label != "PRUEBA ISO");
         CHECK(read_toc("/lector-usb/7").empty());
     }
+    CHECK(is_system_folder("LOST.DIR") && is_system_folder("lost.dir") && !is_system_folder("Music"));
     {  // Número de serie de Windows de un CD de audio (como Wine): 2 pistas, con el arreglo de menos de 3.
         // Pista 1 en 00:02:00 (LBA 0), pista 2 en 01:42:00 (LBA 7500), final en 03:22:00 (LBA 15000).
         // Suma MSF: 0x000200 + 0x012A00 = 0x012C00; arreglo: 0 + (15150 - 150) = 15000 = 0x3A98 → 0x016698.

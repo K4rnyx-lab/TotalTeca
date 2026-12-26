@@ -557,7 +557,7 @@ std::string lower_ascii(std::string s) {
 bool is_system_folder(const std::string& name) {
     static const char* names[] = {"system volume information", "$recycle.bin", "recycler", "recycled",
                                   "$windows.~bt", "$windows.~ws", "$sysreset", "$winreagent",
-                                  ".trashes", ".spotlight-v100", ".fseventsd", ".temporaryitems"};
+                                  ".trashes", ".spotlight-v100", ".fseventsd", ".temporaryitems", "lost.dir"};
     const auto n = lower_ascii(name);
     for (auto* x : names)
         if (n == x) return true;
