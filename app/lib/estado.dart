@@ -17,6 +17,7 @@ import 'util/busquedas_guardadas.dart';
 import 'util/columnas.dart';
 import 'util/conectadas.dart';
 import 'util/documentos.dart';
+import 'util/elegir_archivo.dart' show origenDe;
 import 'util/orden_arbol.dart';
 import 'util/unidades_android.dart' show volumenesAndroid;
 import 'nucleo/modelos.dart';
@@ -840,6 +841,22 @@ class EstadoApp extends ChangeNotifier {
   /// La sesión del catálogo de [ruta], si está abierto.
   SesionCatalogo? sesionDe(String ruta) => sesiones.where((s) => s.esDe(ruta)).firstOrNull;
 
+  /// Android: el catálogo elegido con el selector ya está abierto desde el mismo original (otra copia local del mismo
+  /// archivo de Drive, la microSD…). Así no se abre dos veces.
+  Future<SesionCatalogo?> _sesionDelMismoOrigen(String ruta) async {
+    if (!Platform.isAndroid) return null;
+    try {
+      final o = await origenDe(ruta);
+      if (o == null || o.isEmpty) return null;
+      for (final s in sesiones) {
+        final c = s.catalogo;
+        if (c == null || c.esTemporal) continue;
+        if (await origenDe(c.ruta) == o) return s;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   /// Pasa a trabajar con otro de los catálogos abiertos.
   void activar(SesionCatalogo s) {
     if (identical(s, _activa) || !sesiones.contains(s)) return;
@@ -1096,7 +1113,7 @@ class EstadoApp extends ChangeNotifier {
   /// Abre un catálogo sin cerrar los que ya están abiertos (si ya lo está, pasa a él). Con [ejemplo]
   /// (visita guiada) no se anota en recientes ni en abiertos.
   Future<void> abrir(String ruta, {bool ejemplo = false}) async {
-    final ya = sesionDe(ruta);
+    final ya = sesionDe(ruta) ?? await _sesionDelMismoOrigen(ruta);
     if (ya != null) {
       _activa = ya;
       sinSeleccion = false;

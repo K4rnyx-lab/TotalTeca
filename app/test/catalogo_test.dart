@@ -34,6 +34,31 @@ void main() {
     trabajo.deleteSync(recursive: true);
   });
 
+  // A55 con la APK 30: «Catálogo nuevo…» en Drive dejaba un archivo de 0 kB (solo se escribía al guardar) que luego
+  // no se podía abrir («No es un catálogo comprimido de TotalTeca»).
+  test('un .tteca de 0 bytes se abre como catálogo nuevo y se escribe ya en su sitio', () async {
+    final ruta = p.join(trabajo.path, 'Pruebas Catalogos.tteca');
+    File(ruta).writeAsBytesSync(const []);
+    final escritos = <String>[];
+    Catalogo.despuesDeEscribir = (r) async => escritos.add(r);
+    addTearDown(() => Catalogo.despuesDeEscribir = null);
+    final c = await Catalogo.abrir(ruta);
+    expect(c.unidades(), isEmpty);
+    expect(File(ruta).lengthSync(), greaterThan(0));
+    expect(escritos, [ruta]);
+    c.cerrar();
+    // Ya es un catálogo de verdad: se vuelve a abrir sin crearlo otra vez.
+    escritos.clear();
+    final c2 = await Catalogo.abrir(ruta);
+    expect(escritos, isEmpty);
+    c2.cerrar();
+    // Una consulta no escribe nada: de un archivo vacío dice que está vacío.
+    final vacio = p.join(trabajo.path, 'Vacío.tteca');
+    File(vacio).writeAsBytesSync(const []);
+    await expectLater(Catalogo.consulta(vacio), throwsA(isA<ErrorNucleo>()));
+    expect(File(vacio).lengthSync(), 0);
+  });
+
   test('formato legible', () {
     expect(tamanoLegible(512), '512 B');
     expect(tamanoLegible(1500), '1,50 KB');

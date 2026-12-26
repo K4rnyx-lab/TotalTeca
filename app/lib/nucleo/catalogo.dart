@@ -373,9 +373,18 @@ class Catalogo {
       '${p.basenameWithoutExtension(ruta)}-${DateTime.now().millisecondsSinceEpoch}$extTrabajo',
     );
     final comprimido = esCatalogoComprimido(ruta);
+    final nuevo = _vacio(ruta);
     final addr = await _prepararConProgreso(ruta, trabajo, progreso);
     final c = Catalogo._(Pointer.fromAddress(addr), ruta: ruta, rutaTrabajo: trabajo);
     if (comprimido) c._rehacerIndice();
+    // Android: el catálogo nuevo se lleva ya a su sitio (Drive, microSD…). Antes solo quedaba en la copia del aparato
+    // hasta «Guardar» y en Drive se veía un archivo de 0 kB que luego no se podía abrir (A55 con la APK 30). Si
+    // falla, no pasa nada: se vuelve a intentar al guardar.
+    if (nuevo) {
+      try {
+        await despuesDeEscribir?.call(ruta);
+      } catch (_) {}
+    }
     return c;
   }
 
@@ -387,7 +396,7 @@ class Catalogo {
     final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
     final trabajo = p.join(dir.path, '$prefijoRapida${DateTime.now().microsecondsSinceEpoch}$extTrabajo');
     final comprimido = esCatalogoComprimido(ruta);
-    final addr = await _prepararConProgreso(ruta, trabajo, progreso);
+    final addr = await _prepararConProgreso(ruta, trabajo, progreso, crear: false);
     final c =
         Catalogo._(
             Pointer.fromAddress(addr),
@@ -433,7 +442,12 @@ class Catalogo {
   }
 
   /// Prepara la copia de trabajo [trabajo] de [ruta], avisando del avance con [progreso].
-  static Future<int> _prepararConProgreso(String ruta, String trabajo, void Function(double)? progreso) async {
+  static Future<int> _prepararConProgreso(
+    String ruta,
+    String trabajo,
+    void Function(double)? progreso, {
+    bool crear = true,
+  }) async {
     final comprimido = esCatalogoComprimido(ruta);
     // Progreso: en los comprimidos lo dice el núcleo; en los normales, lo que ya ocupa la copia.
     final total = File(ruta).existsSync() ? File(ruta).lengthSync() : 0;
@@ -453,15 +467,26 @@ class Catalogo {
         progreso(v.clamp(0, 0.99).toDouble());
       });
     }
-    final addr = await _prepararTrabajo(ruta, trabajo, comprimido).whenComplete(() => reloj?.cancel());
+    final addr = await _prepararTrabajo(ruta, trabajo, comprimido, crear).whenComplete(() => reloj?.cancel());
     progreso?.call(1);
     return addr;
   }
 
+  static bool _vacio(String ruta) {
+    final f = File(ruta);
+    return !f.existsSync() || f.lengthSync() == 0;
+  }
+
   /// Copia de trabajo en segundo plano. Va aparte de [abrir] para que la tarea no arrastre
   /// nada que no se pueda enviar a otro hilo (como el reloj del progreso).
-  static Future<int> _prepararTrabajo(String ruta, String trabajo, bool comprimido) {
-    final nuevo = !File(ruta).existsSync();
+  static Future<int> _prepararTrabajo(String ruta, String trabajo, bool comprimido, bool crear) {
+    // Un archivo de 0 bytes no tiene ningún catálogo dentro: es uno nuevo que no se llegó a escribir (en Android,
+    // el que crea «Catálogo nuevo…» en Drive antes de escribirlo). Se abre vacío, como uno nuevo.
+    final vacio = _vacio(ruta);
+    if (vacio && !crear) {
+      return Future.error(ErrorNucleo(tr('El archivo está vacío (0 bytes): no tiene ningún catálogo dentro.')));
+    }
+    final nuevo = vacio;
     return Isolate.run(
       () => conCadenas([ruta, trabajo], (s) {
         final n = Nucleo.cargar();

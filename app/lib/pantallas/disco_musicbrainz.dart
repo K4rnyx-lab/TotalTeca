@@ -1262,6 +1262,10 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     );
   }
 
+  /// Sube con cada «Abrir otro catálogo…»/«Catálogo nuevo…»: si se cancela o falla, el campo vuelve a enseñar el
+  /// catálogo que había (A55 con la APK 30).
+  int _vueltas = 0;
+
   static const _abrirOtro = '\u0000abrir';
   static const _catalogoNuevo = '\u0000nuevo';
 
@@ -1272,7 +1276,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     final actual = destinos.where((s) => identical(s.catalogo, _catalogo)).firstOrNull;
     Widget texto(String t) => Text(t, overflow: TextOverflow.ellipsis);
     return DropdownButtonFormField<Object>(
-      key: ValueKey('catalogo-mb-${destinos.length}-${identityHashCode(actual)}'),
+      key: ValueKey('catalogo-mb-${destinos.length}-${identityHashCode(actual)}-$_vueltas'),
       initialValue: actual,
       isExpanded: true,
       decoration: InputDecoration(labelText: tr('Catálogo'), isDense: true),
@@ -1293,6 +1297,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
           await nuevoCatalogo(context, e, junto: true);
         }
         if (!mounted) return;
+        _vueltas++;
         final nuevo = destinosObjeto(e).where((s) => !antes.contains(s)).firstOrNull;
         if (nuevo != null) {
           _cambiarCatalogo(nuevo.catalogo!);

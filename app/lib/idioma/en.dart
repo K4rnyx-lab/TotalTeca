@@ -1634,6 +1634,8 @@ const textosIngles = <String, String>{
   'Escribe qué buscar, o elige una categoría, extensiones, un tamaño, etiquetas o estrellas.':
       'Type what to search for, or choose a category, extensions, a size, tags or stars.',
   'Buscando…': 'Searching…',
+  'El archivo está vacío (0 bytes): no tiene ningún catálogo dentro.':
+      'The file is empty (0 bytes): there is no catalog in it.',
   'Todo el catálogo': 'The whole catalog',
   'Una unidad': 'One drive',
   'Dentro de la carpeta abierta': 'Inside the open folder',

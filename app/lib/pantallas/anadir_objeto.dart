@@ -354,6 +354,10 @@ class _DialogoAnadirObjetoState extends State<_DialogoAnadirObjeto> {
 
   /// «Abrir otro catálogo…» o «Catálogo nuevo…»: se abre en la ventana, junto a los demás, y pasa a ser el elegido
   /// (pedido por el usuario el 26/12/2026). Si se cancela, sigue el que estaba.
+  /// Sube con cada «Abrir otro catálogo…»/«Catálogo nuevo…»: si se cancela o falla, el campo vuelve a enseñar el
+  /// catálogo que había (se quedaba en «Abrir otro catálogo…»; A55 con la APK 30).
+  int _vueltas = 0;
+
   Future<void> _otroCatalogo(String que) async {
     final e = widget.estado;
     final antes = e.sesiones.toSet();
@@ -366,6 +370,7 @@ class _DialogoAnadirObjetoState extends State<_DialogoAnadirObjeto> {
     final nuevos = destinosObjeto(e);
     final abierto = nuevos.where((s) => !antes.contains(s)).firstOrNull ?? (que == _abrirOtro ? null : e.sesion);
     setState(() {
+      _vueltas++;
       _destinos = nuevos;
       if (abierto != null && nuevos.contains(abierto)) _sesion = abierto;
       if (_sesion != null && !nuevos.contains(_sesion)) _sesion = nuevos.firstOrNull;
@@ -450,7 +455,7 @@ class _DialogoAnadirObjetoState extends State<_DialogoAnadirObjeto> {
             // «Catálogo nuevo…».
             const SizedBox(height: 12),
             DropdownButtonFormField<Object>(
-              key: ValueKey('catalogo-objeto-${_destinos.length}-${identityHashCode(_sesion)}'),
+              key: ValueKey('catalogo-objeto-${_destinos.length}-${identityHashCode(_sesion)}-$_vueltas'),
               initialValue: _sesion,
               isExpanded: true,
               decoration: InputDecoration(
