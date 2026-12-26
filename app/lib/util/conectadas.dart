@@ -129,6 +129,13 @@ class Conectadas extends ChangeNotifier {
           a.lector?.enBlanco != b.lector?.enBlanco ||
           a.lector?.preparando != b.lector?.preparando ||
           a.lector?.pistasAudio != b.lector?.pistasAudio;
+      // Un disco que empieza a girar en un lector USB: si el lector se va enseguida, le falta corriente.
+      for (final u in nueva) {
+        final a = antes[u.raiz]?.lector, l = u.lector;
+        if (l != null && ((l.preparando && !(a?.preparando ?? false)) || (l.conDisco && !(a?.conDisco ?? false)))) {
+          LectoresUsb.anotarArranque(u.raiz, DateTime.now());
+        }
+      }
       final hayCambios = antes.length != ahora.length || nueva.any((u) => cambia(antes[u.raiz], u));
       lista = nueva;
       if (!_primera) {

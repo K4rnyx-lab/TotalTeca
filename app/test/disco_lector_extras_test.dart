@@ -31,6 +31,15 @@ void main() {
       LectoresUsb.revisarReconexiones([(4, lector), (5, 'Pendrive')], t0.add(const Duration(seconds: 41))),
       isNull,
     );
+    // Conectado hace rato (sin arrancar ningún disco) y sacado y metido a mano enseguida: no avisa.
+    LectoresUsb.reiniciarParaPruebas();
+    LectoresUsb.revisarReconexiones([(6, lector)], t0);
+    LectoresUsb.revisarReconexiones([], t0.add(const Duration(minutes: 3)));
+    expect(LectoresUsb.revisarReconexiones([(7, lector)], t0.add(const Duration(minutes: 3, seconds: 4))), isNull);
+    // Pero si se va poco después de empezar a arrancar un disco, sí.
+    LectoresUsb.anotarArranque('/lector-usb/7', t0.add(const Duration(minutes: 5)));
+    LectoresUsb.revisarReconexiones([], t0.add(const Duration(minutes: 5, seconds: 6)));
+    expect(LectoresUsb.revisarReconexiones([(8, lector)], t0.add(const Duration(minutes: 5, seconds: 9))), lector);
     expect(textoFaltaCorriente(lector), contains('hub USB con alimentación'));
   });
 

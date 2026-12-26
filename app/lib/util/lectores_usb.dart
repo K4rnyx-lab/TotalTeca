@@ -31,6 +31,17 @@ class LectoresUsb {
   static final _vistos = <int, String>{};
   static final _idos = <String, DateTime>{};
 
+  /// Cuándo empezó a trabajar cada dispositivo (id → al aparecer o al empezar a arrancar un disco): solo cuenta como
+  /// falta de corriente si se va poco después (al girar el disco). Sacarlo y meterlo a mano un rato después no avisa
+  /// (A55 al pasar del hub a la toma directa, 27/12/2026).
+  static final _desde = <int, DateTime>{};
+
+  /// Lo apunta Conectadas cuando un lector USB empieza a arrancar un disco («Leyendo el disco…») o se mete uno.
+  static void anotarArranque(String raiz, DateTime ahora) {
+    final m = RegExp(r'^/lector-usb/(\d+)').firstMatch(raiz);
+    if (m != null) _desde[int.parse(m.group(1)!)] = ahora;
+  }
+
   /// Último aviso de falta de corriente de cada aparato (no se repite antes de 2 minutos).
   static final _avisados = <String, DateTime>{};
 
@@ -45,7 +56,9 @@ class LectoresUsb {
     final presentes = {for (final (id, _) in lista) id};
     for (final e in _vistos.entries.toList()) {
       if (!presentes.contains(e.key)) {
-        if (!_soltados.contains(e.key)) _idos[e.value] = ahora;
+        final desde = _desde.remove(e.key);
+        final alArrancar = desde != null && ahora.difference(desde) <= const Duration(seconds: 45);
+        if (!_soltados.contains(e.key) && alArrancar) _idos[e.value] = ahora;
         _vistos.remove(e.key);
       }
     }
@@ -55,6 +68,7 @@ class LectoresUsb {
     for (final (id, nombre) in lista) {
       if (_vistos.containsKey(id)) continue;
       _vistos[id] = nombre;
+      _desde[id] = ahora;
       if (nombre.isEmpty || _idos.remove(nombre) == null) continue;
       final antes = _avisados[nombre];
       if (antes != null && ahora.difference(antes) < const Duration(minutes: 2)) continue;
@@ -73,6 +87,7 @@ class LectoresUsb {
     _idos.clear();
     _avisados.clear();
     _soltados.clear();
+    _desde.clear();
   }
 
   /// Raíz con la que se ve el lector del dispositivo [id].
