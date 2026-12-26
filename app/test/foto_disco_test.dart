@@ -262,4 +262,32 @@ void main() {
     expect(variantesTitulo('LOS CHICOSDELCORO'), contains('LOS CHICOS DEL CORO'));
     expect(esLineaDeCreditos('Blade Runner'), isFalse);
   });
+
+  test('foto del código de barras: la letra pequeña no es el título (A55 con la APK 27)', () {
+    for (final l in ['SO personal.', 's0 personal.', 'uso doméstico.']) {
+      expect(esLineaDeCreditos(l), isTrue, reason: l);
+    }
+    for (final l in ['Dr. No', 'Monkey Island', 'Y tu mamá también...', 'Thriller']) {
+      expect(esLineaDeCreditos(l), isFalse, reason: l);
+    }
+    // Primer plano del código: todas las líneas del mismo tamaño → ninguna es de letras grandes.
+    const cerca = TextoFoto([
+      LineaTexto('SO personal.', alto: 20),
+      LineaTexto('Monkey Island Software', alto: 20),
+      LineaTexto('0 023272 003883', alto: 22),
+    ]);
+    expect(soloLetrasGrandes(cerca).lineas, isEmpty);
+    // Trasera entera: el título grande se queda; la letra pequeña, no.
+    const trasera = TextoFoto([
+      LineaTexto('PAVAROTTI', alto: 80),
+      LineaTexto('Grandes éxitos', alto: 60),
+      LineaTexto('Fabricado en la UE', alto: 18),
+      LineaTexto('Todos los derechos reservados', alto: 18),
+      LineaTexto('Prohibida la copia', alto: 20),
+    ]);
+    expect(soloLetrasGrandes(trasera).lineas.map((l) => l.texto), ['PAVAROTTI', 'Grandes éxitos']);
+    // Sin alturas (otro lector): se dejan todas.
+    const sinAlto = TextoFoto([LineaTexto('A'), LineaTexto('B')]);
+    expect(soloLetrasGrandes(sinAlto).lineas, hasLength(2));
+  });
 }

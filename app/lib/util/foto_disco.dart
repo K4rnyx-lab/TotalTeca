@@ -152,6 +152,13 @@ bool esLineaDeCreditos(String linea) {
   if (RegExp(r'^[^\p{L}]*\p{Ll}', unicode: true).hasMatch(t) && !RegExp(r'^\p{Ll}\p{Lu}', unicode: true).hasMatch(t)) {
     return true;
   }
+  // Final de una frase de la letra pequeña: hasta tres palabras y un punto («SO personal.», con «s0» leído en
+  // mayúsculas: A55 con la APK 27). Un título no acaba en punto («Vol. 2», «Dr. No» y los «…» sí valen).
+  if (RegExp(r'^\S+(\s+\S+){0,2}$').hasMatch(t) &&
+      RegExp(r'\p{L}{3,}\.$', unicode: true).hasMatch(t) &&
+      !t.endsWith('..')) {
+    return true;
+  }
   if (RegExp(
     r't[ée]rminos|condiciones|utilizarse|uso personal|reservad[oa]s|prohibid|autorizad|marcas registradas|trademark',
     caseSensitive: false,
@@ -201,6 +208,24 @@ bool esLineaTecnicaPelicula(String linea) {
     r'sonido|zona\b|ficha|premios|filmograf|making|tr[áa]iler|escenas|men[úu]s?\b|caracter[íi]sticas)',
     caseSensitive: false,
   ).hasMatch(t);
+}
+
+/// En una foto con código de barras (la trasera o un primer plano del código), solo las líneas de letras grandes:
+/// las que miden al menos 1,6 veces lo que la línea mediana de esa foto. La letra pequeña de alrededor del código
+/// (condiciones, dirección, «SO personal.» cortado por el borde: A55 con la APK 27, 26/12/2026) no es el título;
+/// en un primer plano del código no queda ninguna. Si el lector no dio la altura de las líneas, se dejan todas.
+TextoFoto soloLetrasGrandes(TextoFoto t) {
+  final altos = [for (final l in t.lineas) l.alto]..sort();
+  if (altos.isEmpty || altos.last <= 0) return t;
+  final mediana = altos[altos.length ~/ 2];
+  return TextoFoto(
+    [
+      for (final l in t.lineas)
+        if (l.alto >= mediana * 1.6) l,
+    ],
+    ancho: t.ancho,
+    alto: t.alto,
+  );
 }
 
 class TextoFoto {

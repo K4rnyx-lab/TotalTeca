@@ -860,3 +860,7 @@ unidad ni disco del lector). Soporte 10 = Película (`soportePelicula`, icono mo
 `ObjetoFisico.formatos` (`formatosPelicula`: DVD, Blu-ray, 4K Ultra HD, VHS, Otro) → desplegable «Formato» (recordado);
 `conFormato` añade el formato al grupo («Películas › Blu-ray») y «Formato: …» a las notas («Otro» no). «¿Añadir otra?» con
 «Añadir otra película». Póster en las notas como «Póster: url» (`imagenDeNotas`).
+A55 con la APK 27, punto 1 (26/12/2026, grabación): foto solo del código 023272003883 con «Cámara con todos sus modos»: código bien, pero el
+título seguía siendo «SO personal.» (el lector lo leyó en mayúsculas). Para la APK 28: en las fotos con código de barras que no son
+portada, para título/artista/autor solo cuentan las líneas de letras grandes (`soloLetrasGrandes`: ≥ 1,6 × la línea mediana de la
+foto; en un primer plano del código no queda ninguna), y hasta tres palabras acabadas en punto son letra pequeña (`esLineaDeCreditos`).

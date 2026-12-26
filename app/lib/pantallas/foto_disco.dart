@@ -282,6 +282,13 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
     final adivinado = _adivinado.medio;
     if (widget.medio == null && !_aMano && adivinado != null) _ponerMedio(adivinado);
     final d = analizarTexto(textos);
+    // Para el título, el artista y el autor: de las fotos con código de barras (que no sean la portada), solo las
+    // letras grandes ([soloLetrasGrandes]); el código, el D.L. y el número de catálogo se leen de todo.
+    final textosTitulo = [
+      for (final f in listas.where((f) => f.portada)) ?f.texto,
+      for (final f in listas.where((f) => !f.portada))
+        if (f.texto case final t?) f.codigo.isEmpty ? t : soloLetrasGrandes(t),
+    ];
     void poner(TextEditingController c, String v) {
       if (!_tocados.contains(c) && v.isNotEmpty) c.text = v;
     }
@@ -295,7 +302,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         // Lo que dicen las bases del código manda; si no, lo leído en las fotos.
         final p = producto?.medio == MedioFoto.disco ? producto : null;
         // Artista y álbum sin referencias («KeT. 060»), empresas ni créditos (P605 con la APK 20).
-        final dm = analizarTexto(sinLineasDeCreditos(textos, musica: true));
+        final dm = analizarTexto(sinLineasDeCreditos(textosTitulo, musica: true));
         poner(_artista, p != null && p.artista.isNotEmpty ? p.artista : dm.artista);
         poner(_album, p?.titulo ?? dm.album);
         _pistas = d.pistas.length;
@@ -318,7 +325,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         });
         // En la portada de un libro las letras más grandes son casi siempre el título; las siguientes, el autor.
         // Sin las líneas de créditos («SBN:», «D.L.: …», números sueltos), que no son ni lo uno ni lo otro.
-        final dl = analizarTexto(sinLineasDeCreditos(textos));
+        final dl = analizarTexto(sinLineasDeCreditos(textosTitulo));
         poner(_album, dl.artista);
         poner(_artista, dl.album);
       case MedioFoto.pelicula:
@@ -334,7 +341,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
           for (final f in listas.where((f) => f.portada))
             if (f.texto case final t?) f.codigo.isEmpty ? t : _sinPalabrasCortas(t),
           for (final f in listas.where((f) => !f.portada))
-            if (f.texto case final t?) f.codigo.isEmpty ? t : _sinPalabrasCortas(t),
+            if (f.texto case final t?) f.codigo.isEmpty ? t : _sinPalabrasCortas(soloLetrasGrandes(t)),
         ];
         poner(_album, p?.titulo ?? analizarTexto(sinLineasDeCreditos(paraTitulo, pelicula: true)).artista);
         poner(_deposito, d.depositoLegal);
@@ -347,7 +354,8 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         poner(_artista, plataformaDeTexto(todo)?.nombre ?? '');
         final paraTitulo = [
           for (final f in [...listas.where((f) => f.portada), ...listas.where((f) => !f.portada)])
-            if (f.texto case final t?) _sinLineasDeJuego(f.codigo.isEmpty ? t : _sinPalabrasCortas(t)),
+            if (f.texto case final t?)
+              _sinLineasDeJuego(f.codigo.isEmpty ? t : _sinPalabrasCortas(f.portada ? t : soloLetrasGrandes(t))),
         ];
         poner(
           _album,
