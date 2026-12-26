@@ -945,3 +945,10 @@ P605 con la APK 31, D5 parte B bien (26/12/2026, grabación): menú del DVD en U
 TMDb…» con el título «Los Chicos Del Coro Scn» (de la etiqueta) → 1 película, «Los chicos del coro (2004)», ficha con
 póster, reparto, Exportar y Guardar el póster.
 P605 con la APK 31, D5 parte C bien (26/12/2026): Expulsar abre la bandeja y el lector queda «Sin disco».
+P605 con la APK 31, D5 parte D bien (26/12/2026, grabación; con hub): CD de audio «Audio CD · 12 pistas · 52:48»; «Datos del
+disco en MusicBrainz…» (MusicBrainz ocupado: reintentos 1-4 de 4) → «Elige la edición» (3) → «Hevia - Al otro lado: Al otru
+llau» (2000, ES, código 724352929023, carátula, 12 pistas) → «Leerlo en la sesión rápida» → pistas con título y artista →
+«Pasar a un catálogo» a «Prueba discos › Música» como «Hevia - Al Otro Lado: Al Otru Llau - 2000» (559 MB). Expulsar desde
+Inicio bien. Desde esa ventana solo se puede leer en la sesión rápida (luego pasar a un catálogo). «Pasar a un catálogo»
+también enseñaba «/data/data/…» en la lista (es destino.dart: ya arreglado para la APK 32). Pedido por el usuario: que se
+avise en algún sitio cuando un lector o disco necesita alimentación externa (propuesta pendiente de respuesta).
