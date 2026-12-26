@@ -358,9 +358,9 @@ class _DialogoAnadirObjetoState extends State<_DialogoAnadirObjeto> {
     final e = widget.estado;
     final antes = e.sesiones.toSet();
     if (que == _abrirOtro) {
-      await abrirCatalogo(context, e);
+      await abrirCatalogo(context, e, null, true);
     } else {
-      await nuevoCatalogo(context, e);
+      await nuevoCatalogo(context, e, junto: true);
     }
     if (!mounted) return;
     final nuevos = destinosObjeto(e);
@@ -473,7 +473,7 @@ class _DialogoAnadirObjetoState extends State<_DialogoAnadirObjeto> {
                   _otroCatalogo(v);
                   return;
                 }
-                if (v is! SesionCatalogo) return;
+                if (v is! SesionCatalogo || identical(v, _sesion)) return;
                 setState(() {
                   _sesion = v;
                   _grupo = _propuesta.isEmpty ? _sinGrupo : _propuesto;

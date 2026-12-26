@@ -358,7 +358,9 @@ Future<bool> antesDeAbrirOtro(
   return context.mounted;
 }
 
-Future<void> nuevoCatalogo(BuildContext context, EstadoApp estado) async {
+/// [junto]: se abre junto a los abiertos sin preguntar (desde la ventana de añadir al catálogo: cerrar los demás
+/// dejaría sin el catálogo de donde se venía; A55 con la APK 29).
+Future<void> nuevoCatalogo(BuildContext context, EstadoApp estado, {bool junto = false}) async {
   final ruta = await elegirDestinoCatalogo(tr('Mi catálogo{extCatalogo}', {'extCatalogo': extCatalogo}));
   if (ruta == null || !context.mounted) return;
   if (File(ruta).existsSync()) {
@@ -370,12 +372,13 @@ Future<void> nuevoCatalogo(BuildContext context, EstadoApp estado) async {
     );
     if (!ok || !context.mounted) return;
   }
-  if (!await antesDeAbrirOtro(context, estado, p.basename(ruta)) || !context.mounted) return;
+  if (!junto && (!await antesDeAbrirOtro(context, estado, p.basename(ruta)) || !context.mounted)) return;
   await _intentar(context, () => estado.abrir(ruta));
 }
 
 /// Abre un catálogo junto a los que ya están abiertos (salen todos en el árbol).
 /// [alArrancar]: se están volviendo a abrir los catálogos de la última vez; no se pregunta nada.
+/// También sirve para abrirlo junto a los abiertos sin preguntar (ventana de añadir al catálogo).
 Future<void> abrirCatalogo(BuildContext context, EstadoApp estado, [String? ruta, bool alArrancar = false]) async {
   ruta ??= (await abrirUnArchivo(acceptedTypeGroups: _tiposCatalogo))?.path;
   if (ruta == null || !context.mounted) return;

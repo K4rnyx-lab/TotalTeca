@@ -423,6 +423,18 @@ void main() {
           await tester.enterText(find.byKey(const ValueKey('nombreGrupo')), 'Bandas sonoras');
           await tester.pump();
         }
+        // El catálogo también se elige aquí, con «Abrir otro catálogo…» y «Catálogo nuevo…», como en películas,
+        // libros y juegos (pedido por el usuario el 26/12/2026).
+        final campoCatalogo = find.byWidgetPredicate(
+          (w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('catalogo-mb'),
+        );
+        await tester.ensureVisible(campoCatalogo);
+        await tester.tap(campoCatalogo);
+        await tester.pumpAndSettle();
+        expect(find.text('Abrir otro catálogo…'), findsOneWidget);
+        expect(find.text('Catálogo nuevo…'), findsOneWidget);
+        await tester.tap(find.text('Prueba').last);
+        await tester.pumpAndSettle();
         await tester.tap(enDialogo(find.text('Añadir')));
         await tester.pumpAndSettle();
 

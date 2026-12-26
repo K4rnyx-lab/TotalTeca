@@ -22,7 +22,7 @@ import '../util/tabla_informe.dart';
 import '../util/tactil.dart';
 import '../util/musicbrainz.dart';
 import 'acciones.dart';
-import 'anadir_objeto.dart' show preguntarAnadirOtro;
+import 'anadir_objeto.dart' show destinosObjeto, nombreDestino, preguntarAnadirOtro;
 import 'comparar_carpeta_mb.dart';
 import 'destino.dart' show grupoConNombre;
 import 'emoji.dart';
@@ -47,13 +47,14 @@ Future<int?> anadirDiscoMusicBrainz(
   int? grupo,
   ResultadoFotoDisco? foto,
 }) async {
-  final c = catalogo ?? estado.catalogo;
-  if (c == null) {
+  final c0 = catalogo ?? estado.catalogo;
+  if (c0 == null) {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(tr('Abre o crea primero el catálogo en el que quieres añadir el disco.'))));
     return null;
   }
+  var c = c0;
   // Con «¿Añadir otro?» se repite en el mismo catálogo y grupo, como CD Bank (pedido por el usuario el 26/12/2026).
   int? primero;
   var g = grupo;
@@ -66,6 +67,8 @@ Future<int?> anadirDiscoMusicBrainz(
     );
     f = null;
     if (e == null || !context.mounted) return primero;
+    // En la ventana se puede elegir otro catálogo abierto, abrir otro o crear uno nuevo.
+    c = e.catalogo ?? c;
     final ses = estado.sesiones.where((s) => identical(s.catalogo, c)).firstOrNull;
     List<int> ids;
     try {
@@ -105,8 +108,11 @@ Future<int?> anadirDiscoMusicBrainz(
 /// Lo elegido en el diálogo: cada disco con el nombre de su unidad, y el grupo (id; null = sin grupo) o
 /// el nombre del grupo que hay que crear.
 class EleccionDiscoMB {
-  const EleccionDiscoMB(this.discos, {this.grupo, this.grupoNuevo});
+  const EleccionDiscoMB(this.discos, {this.grupo, this.grupoNuevo, this.catalogo});
   final List<({DiscoMB disco, String nombre})> discos;
+
+  /// El catálogo elegido en la ventana (null = el que se le dio).
+  final Catalogo? catalogo;
   final int? grupo;
   final String? grupoNuevo;
 }
@@ -229,7 +235,11 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   final Set<int> _marcados = {};
   final _nombre = TextEditingController();
   final _nombreGrupo = TextEditingController();
-  late final List<Grupo> _grupos = widget.catalogo.grupos();
+
+  /// Catálogo donde se añade: el dado o el elegido en la ventana (pedido por el usuario el 26/12/2026: «Abrir otro
+  /// catálogo…» y «Catálogo nuevo…» en todos los medios, como en películas, libros y juegos).
+  late Catalogo _catalogo = widget.catalogo;
+  late List<Grupo> _grupos = widget.catalogo.grupos();
   late int _grupo = widget.grupo ?? grupoMusicaDe(_grupos) ?? _grupoNuevo;
 
   /// Cada petición lleva un número: si llega la respuesta de una anterior, no se usa.
@@ -545,6 +555,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
             (disco: r.discos[k], nombre: nombreDiscoMB(base, r.discos[k], formato: _formato(r, k))),
         ],
         grupo: _grupo >= 0 ? _grupo : null,
+        catalogo: identical(_catalogo, widget.catalogo) ? null : _catalogo,
         grupoNuevo: switch (_grupo) {
           _grupoNuevo => grupoMusicaMB,
           _grupoOtro => _nombreGrupo.text.trim(),
@@ -1174,30 +1185,34 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _anadir(),
             ),
+            if (widget.estado != null) ...[const SizedBox(height: 12), _campoCatalogo(widget.estado!)],
             const SizedBox(height: 12),
-            DropdownButtonFormField<int>(
-              key: const ValueKey('grupo'),
-              initialValue: _grupo,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: tr('Grupo'), isDense: true),
-              items: [
-                DropdownMenuItem(value: _sinGrupo, child: Text(tr('Sin grupo'))),
-                if (grupoMusicaDe(_grupos) == null)
-                  DropdownMenuItem(
-                    value: _grupoNuevo,
-                    child: Text(tr('{grupoMusicaMB} (grupo nuevo)', {'grupoMusicaMB': grupoMusicaMB})),
-                  ),
-                for (final (g, nivel) in _gruposEnOrden())
-                  DropdownMenuItem(
-                    value: g.id,
-                    child: Padding(
-                      padding: EdgeInsets.only(left: 16.0 * nivel),
-                      child: Text(g.nombre, overflow: TextOverflow.ellipsis),
+            KeyedSubtree(
+              key: ValueKey('grupos-${identityHashCode(_catalogo)}'),
+              child: DropdownButtonFormField<int>(
+                key: const ValueKey('grupo'),
+                initialValue: _grupo,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: tr('Grupo'), isDense: true),
+                items: [
+                  DropdownMenuItem(value: _sinGrupo, child: Text(tr('Sin grupo'))),
+                  if (grupoMusicaDe(_grupos) == null)
+                    DropdownMenuItem(
+                      value: _grupoNuevo,
+                      child: Text(tr('{grupoMusicaMB} (grupo nuevo)', {'grupoMusicaMB': grupoMusicaMB})),
                     ),
-                  ),
-                DropdownMenuItem(value: _grupoOtro, child: Text(tr('Grupo nuevo…'))),
-              ],
-              onChanged: (v) => setState(() => _grupo = v ?? _grupo),
+                  for (final (g, nivel) in _gruposEnOrden())
+                    DropdownMenuItem(
+                      value: g.id,
+                      child: Padding(
+                        padding: EdgeInsets.only(left: 16.0 * nivel),
+                        child: Text(g.nombre, overflow: TextOverflow.ellipsis),
+                      ),
+                    ),
+                  DropdownMenuItem(value: _grupoOtro, child: Text(tr('Grupo nuevo…'))),
+                ],
+                onChanged: (v) => setState(() => _grupo = v ?? _grupo),
+              ),
             ),
             if (_grupo == _grupoOtro) ...[
               const SizedBox(height: 8),
@@ -1248,6 +1263,56 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
         ],
       ),
     );
+  }
+
+  static const _abrirOtro = '\u0000abrir';
+  static const _catalogoNuevo = '\u0000nuevo';
+
+  /// Catálogo donde se añade: los abiertos, «Abrir otro catálogo…» y «Catálogo nuevo…» (se abren junto a los demás
+  /// y quedan elegidos).
+  Widget _campoCatalogo(EstadoApp e) {
+    final destinos = destinosObjeto(e);
+    final actual = destinos.where((s) => identical(s.catalogo, _catalogo)).firstOrNull;
+    Widget texto(String t) => Text(t, overflow: TextOverflow.ellipsis);
+    return DropdownButtonFormField<Object>(
+      key: ValueKey('catalogo-mb-${destinos.length}-${identityHashCode(actual)}'),
+      initialValue: actual,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: tr('Catálogo'), isDense: true),
+      items: [
+        for (final s in destinos) DropdownMenuItem(value: s, child: texto(nombreDestino(s))),
+        DropdownMenuItem(value: _abrirOtro, child: texto(tr('Abrir otro catálogo…'))),
+        DropdownMenuItem(value: _catalogoNuevo, child: texto(tr('Catálogo nuevo…'))),
+      ],
+      onChanged: (v) async {
+        if (v is SesionCatalogo) {
+          _cambiarCatalogo(v.catalogo!);
+          return;
+        }
+        final antes = e.sesiones.toSet();
+        if (v == _abrirOtro) {
+          await abrirCatalogo(context, e, null, true);
+        } else {
+          await nuevoCatalogo(context, e, junto: true);
+        }
+        if (!mounted) return;
+        final nuevo = destinosObjeto(e).where((s) => !antes.contains(s)).firstOrNull;
+        if (nuevo != null) {
+          _cambiarCatalogo(nuevo.catalogo!);
+        } else {
+          setState(() {}); // se canceló: vuelve a enseñar el que había
+        }
+      },
+    );
+  }
+
+  void _cambiarCatalogo(Catalogo c) {
+    if (identical(c, _catalogo)) return; // el mismo: se queda el grupo elegido
+    setState(() {
+      _catalogo = c;
+      _grupos = c.grupos();
+      _grupo = grupoMusicaDe(_grupos) ?? _grupoNuevo;
+    });
   }
 
   /// Grupos del catálogo en orden de árbol, con su nivel (0 = primer nivel).

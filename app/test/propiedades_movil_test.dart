@@ -92,6 +92,9 @@ void main() {
     // A lo ancho: la ruta cabe en una o dos líneas, no en una columna estrecha.
     expect(tester.getSize(grupo).width, greaterThan(200));
     expect(tester.getSize(grupo).height, lessThan(60));
+    // Las notas, a todo el ancho debajo de su título (A55 con la APK 29: recuadro estrecho a su derecha).
+    final notas = find.byWidgetPredicate((w) => w is TextField && w.minLines == 3);
+    expect(tester.getSize(notas).width, greaterThan(330));
     await tester.tap(find.text('Cerrar'));
     await tester.pumpAndSettle();
     e.cerrarTodos();

@@ -627,8 +627,28 @@ class _EditorMarcasState extends State<EditorMarcas> {
     );
   }
 
-  Widget _fila(String titulo, Widget valor) {
+  /// Con [arribaSiEstrecho], en poco ancho (móvil en vertical) el título va encima y el valor a todo el ancho (las
+  /// notas se leían a trozos en un recuadro estrecho: A55 con la APK 29).
+  Widget _fila(String titulo, Widget valor, {bool arribaSiEstrecho = false}) {
     final cs = Theme.of(context).colorScheme;
+    if (arribaSiEstrecho) {
+      return LayoutBuilder(
+        builder: (context, c) {
+          if (c.maxWidth >= 480) return _fila(titulo, valor);
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(titulo, style: TextStyle(color: cs.onSurfaceVariant)),
+                const SizedBox(height: 6),
+                valor,
+              ],
+            ),
+          );
+        },
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
@@ -720,6 +740,7 @@ class _EditorMarcasState extends State<EditorMarcas> {
                   TextButton(onPressed: () => setState(_guardarNotas), child: Text(tr('Guardar notas'))),
               ],
             ),
+            arribaSiEstrecho: true,
           ),
       ],
     );
