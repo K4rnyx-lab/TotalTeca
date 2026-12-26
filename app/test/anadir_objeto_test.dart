@@ -5,6 +5,8 @@
 import 'dart:io';
 
 import 'package:flutter/rendering.dart' show RenderParagraph;
+// ignore: depend_on_referenced_packages
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -16,6 +18,16 @@ import 'package:totalteca/pantallas/anadir_articulo.dart';
 import 'package:totalteca/pantallas/anadir_objeto.dart';
 import 'package:totalteca/pantallas/iconos.dart';
 import 'package:totalteca/util/conectadas.dart';
+
+/// Selector de archivos que se cierra sin elegir nada.
+class _SinElegir extends FileSelectorPlatform {
+  @override
+  Future<XFile?> openFile({
+    List<XTypeGroup>? acceptedTypeGroups,
+    String? initialDirectory,
+    String? confirmButtonText,
+  }) async => null;
+}
 
 void main() {
   late Directory dir;
@@ -233,6 +245,15 @@ void main() {
     await tester.tap(find.text('añadir'));
     await tester.pumpAndSettle();
     expect(find.text('Estantería'), findsWidgets);
+    // «Abrir otro catálogo…» cancelado: siguen el catálogo y el grupo pedido (volvía al propuesto: A55, APK 31).
+    FileSelectorPlatform.instance = _SinElegir();
+    await tester.tap(find.text('Prueba'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Abrir otro catálogo…').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Prueba'), findsOneWidget);
+    expect(find.text('Estantería'), findsWidgets);
+    expect(find.text('Juegos › NES (nuevo)'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('anadir-objeto')));
     await tester.pumpAndSettle();
     expect(e.unidadesDeGrupo(estanteria).single.nombre, 'Juego');

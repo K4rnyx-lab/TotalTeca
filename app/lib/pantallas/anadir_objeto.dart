@@ -369,12 +369,14 @@ class _DialogoAnadirObjetoState extends State<_DialogoAnadirObjeto> {
     if (!mounted) return;
     final nuevos = destinosObjeto(e);
     final abierto = nuevos.where((s) => !antes.contains(s)).firstOrNull ?? (que == _abrirOtro ? null : e.sesion);
+    final previa = _sesion;
     setState(() {
       _vueltas++;
       _destinos = nuevos;
       if (abierto != null && nuevos.contains(abierto)) _sesion = abierto;
       if (_sesion != null && !nuevos.contains(_sesion)) _sesion = nuevos.firstOrNull;
-      _grupo = _propuesta.isEmpty ? _sinGrupo : _propuesto;
+      // Si se canceló y sigue el mismo catálogo, se queda también el grupo que había (volvía al propuesto: A55, APK 31).
+      if (!identical(previa, _sesion)) _grupo = _propuesta.isEmpty ? _sinGrupo : _propuesto;
     });
   }
 
