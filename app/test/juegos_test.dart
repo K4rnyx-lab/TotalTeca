@@ -10,6 +10,7 @@ import 'package:totalteca/util/codigo_producto.dart';
 import 'package:totalteca/util/juegos.dart';
 import 'package:totalteca/util/nombres_arcade.dart';
 import 'package:totalteca/util/libros.dart';
+import 'package:totalteca/util/tmdb.dart' show normalizarTitulo;
 
 const _vacioBne = '<searchRetrieveResponse><records></records></searchRetrieveResponse>';
 
@@ -655,6 +656,51 @@ void main() {
     expect(r2.tituloDe, '');
   });
 
+  test(
+    'arcade por el título escrito: la lista da el nombre corto y ScreenScraper el juego (P605 con la APK 28)',
+    () async {
+      ponerNombresArcade({
+        'zzrally': (titulo: 'Rally Inventado (World, Ver 1)', anio: '1993', fabricante: 'Nadie', neoGeo: false),
+        'zzrallya': (titulo: 'Rally Inventado (Japan)', anio: '1993', fabricante: 'Nadie', neoGeo: false),
+      });
+      peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
+        pedidas.add(uri);
+        if (uri.path.endsWith('jeuInfos.php') && uri.queryParameters['romnom'] == 'zzrally.zip') {
+          return (
+            codigo: 200,
+            cuerpo: jsonEncode({
+              'response': {'jeu': _ssJuego('Rally Inventado', 'Gaelco')},
+            }),
+          );
+        }
+        if (uri.path.endsWith('jeuRecherche.php')) {
+          // Buscando por el título, ScreenScraper da otros juegos con el mismo nombre (pasó con «World Rally»).
+          return (
+            codigo: 200,
+            cuerpo: jsonEncode({
+              'response': {
+                'jeux': [_ssJuego('Rally Inventado', 'ZX Spectrum')],
+              },
+            }),
+          );
+        }
+        return (codigo: 404, cuerpo: '');
+      };
+      const k = ClavesJuegos(ssDevId: 'd', ssDevClave: 'c');
+      // Con la consola Arcade: el de arcade, solo y primero.
+      final r = await buscarJuegos(
+        const ConsultaJuego(titulo: 'rally inventado', plataforma: 'Arcade'),
+        claves: k,
+      );
+      expect(r.juegos.first.plataforma, 'Arcade (Gaelco)');
+      expect(pedidas.first.queryParameters['romnom'], 'zzrally.zip');
+      // Sin consola: el de arcade sale entre los demás (puede ser otro juego del mismo nombre).
+      pedidas.clear();
+      final r2 = await buscarJuegos(const ConsultaJuego(titulo: 'rally inventado'), claves: k);
+      expect(r2.juegos.map((j) => j.plataforma), containsAll(['Arcade (Gaelco)', 'ZX Spectrum']));
+    },
+  );
+
   test('la lista de arcade que lleva el programa', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     ponerNombresArcade(null);
@@ -662,6 +708,10 @@ void main() {
     expect(a?.titulo, startsWith('Thunder Hoop'));
     expect(a?.fabricante, 'Gaelco');
     expect((await juegoArcade('mslug'))?.neoGeo, isTrue);
+    // «World Rally» con la consola Arcade: es «World Rally Championship» («wrally»), no la 2.
+    expect(await cortoArcadeDeTitulo('World Rally', normalizarTitulo, empiezaPor: true), 'wrally');
+    expect(await cortoArcadeDeTitulo('World Rally', normalizarTitulo), isNull);
+    expect(await cortoArcadeDeTitulo('World Rally 2 Twin Racing', normalizarTitulo), 'wrally2');
     expect(await juegoArcade('noexiste123'), isNull);
     expect(tituloArcadeLimpio('Thunder Hoop (ver. 1, checksum 02a09f7d)'), 'Thunder Hoop');
     expect(

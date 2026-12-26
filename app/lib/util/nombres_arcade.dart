@@ -20,6 +20,7 @@ Future<Map<String, JuegoArcade>>? _cargando;
 void ponerNombresArcade(Map<String, JuegoArcade>? lista) {
   _lista = lista;
   _cargando = null;
+  _porTitulo = null;
 }
 
 Map<String, JuegoArcade> leerNombresArcade(List<int> gz) {
@@ -44,6 +45,7 @@ Future<Map<String, JuegoArcade>> _cargar() async {
     try {
       final d = await rootBundle.load('assets/juegos/arcade.tsv.gz');
       _lista = leerNombresArcade(d.buffer.asUint8List(d.offsetInBytes, d.lengthInBytes));
+      _porTitulo = null;
     } catch (_) {
       _lista = {};
     }
@@ -56,6 +58,43 @@ Future<JuegoArcade?> juegoArcade(String corto) async {
   final k = corto.trim().toLowerCase();
   if (k.isEmpty) return null;
   return (await _cargar())[k];
+}
+
+Map<String, String>? _porTitulo;
+
+/// El nombre corto del juego de arcade o Neo Geo cuyo título es [titulo] («World Rally Championship» → «wrally»), o
+/// null. Si hay varios (versiones y clones), el más corto, que suele ser el juego original. Con [empiezaPor], si no
+/// hay uno con ese título justo, el de título más corto que empieza por él («World Rally» → «World Rally
+/// Championship»): solo con la consola Arcade o Neo Geo elegida.
+Future<String?> cortoArcadeDeTitulo(
+  String titulo,
+  String Function(String) normalizar, {
+  bool empiezaPor = false,
+}) async {
+  final k = normalizar(tituloArcadeLimpio(titulo));
+  if (k.isEmpty) return null;
+  final lista = await _cargar();
+  if (_porTitulo == null) {
+    final m = <String, String>{};
+    for (final e in lista.entries) {
+      final t = normalizar(tituloArcadeLimpio(e.value.titulo));
+      final ya = m[t];
+      if (ya == null || e.key.length < ya.length || (e.key.length == ya.length && e.key.compareTo(ya) < 0)) {
+        m[t] = e.key;
+      }
+    }
+    _porTitulo = m;
+  }
+  final exacto = _porTitulo![k];
+  if (exacto != null || !empiezaPor || k.length < 4) return exacto;
+  String? mejor;
+  for (final e in _porTitulo!.entries) {
+    if (!e.key.startsWith('$k ')) continue;
+    if (mejor == null || e.key.length < mejor.length || (e.key.length == mejor.length && e.key.compareTo(mejor) < 0)) {
+      mejor = e.key;
+    }
+  }
+  return mejor == null ? null : _porTitulo![mejor];
 }
 
 /// El título para buscar en las bases: sin lo de entre paréntesis ni la versión

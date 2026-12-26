@@ -869,7 +869,11 @@ List<Juego> _ordenar(List<Juego> l, ConsultaJuego c) {
     var p = 0;
     if (buscada.isNotEmpty) {
       final ps = j.plataforma.split(',').map(_clavePlataforma);
-      if (ps.contains(buscada)) p += 100;
+      if (ps.contains(buscada) ||
+          (esPlataformaArcade(c.plataforma) &&
+              j.plataforma.split(',').any((x) => esPlataformaArcade(x) || esPlacaArcade(x.trim())))) {
+        p += 100;
+      }
     }
     final suyas = palabrasClave(j.titulo).toSet();
     if (palabras.isNotEmpty) {
@@ -965,6 +969,7 @@ Future<BusquedaJuegos> buscarJuegos(
   void mirando(BaseJuegos b) => alMirar?.call(b.nombre);
   final lista = [...?anterior?.juegos];
   final consultadas = {...?anterior?.consultadas};
+  final arcadeSinConsola = <Juego>[];
   final sinClave = <BaseJuegos>{}, claveMal = {...?anterior?.claveMal}, limite = {...?anterior?.limite};
   final problemas = <String>[];
   var tituloDe = anterior?.tituloDe ?? '', titulo = anterior?.titulo ?? c.titulo.trim();
@@ -1003,7 +1008,7 @@ Future<BusquedaJuegos> buscarJuegos(
       });
     }
     // 1b. Arcade y Neo Geo: el nombre corto del .zip («mslug») da el título completo («Metal Slug»).
-    final corto = nombreCortoArcade(c);
+    var corto = nombreCortoArcade(c);
     // La lista de MAME y FinalBurn Neo que lleva el programa da el título sin conexión ni claves («thoop» →
     // «Thunder Hoop»): con él se pregunta a las demás bases.
     if (lista.isEmpty && corto != null && (titulo.isEmpty || titulo.toLowerCase() == corto.toLowerCase())) {
@@ -1014,14 +1019,29 @@ Future<BusquedaJuegos> buscarJuegos(
         if (plataforma.isEmpty || esPlataformaArcade(plataforma)) plataforma = a.neoGeo ? 'Neo Geo' : 'Arcade';
       }
     }
+    // 1c. Arcade y Neo Geo por el título escrito («World Rally» con consola Arcade, o sin consola): la lista da su
+    // nombre corto («wrally») y ScreenScraper lo da por él (buscando por el título no siempre sale).
+    var cortoDeTitulo = false;
+    if (corto == null &&
+        lista.isEmpty &&
+        titulo.isNotEmpty &&
+        (plataforma.isEmpty || esPlataformaArcade(plataforma)) &&
+        k.tiene(BaseJuegos.screenscraper)) {
+      corto = await cortoArcadeDeTitulo(titulo, normalizarTitulo, empiezaPor: plataforma.isNotEmpty);
+      cortoDeTitulo = corto != null;
+    }
     if (lista.isEmpty && corto != null && k.tiene(BaseJuegos.screenscraper)) {
       final sistemas = plataformaDeTexto(plataforma)?.nombre == 'Neo Geo' ? [142, 75] : [75, 142];
       mirando(BaseJuegos.screenscraper);
       for (final s in sistemas) {
         var hallado = false;
         await probar(() async {
-          final r = await _screenscraperPorNombreArcade(k, corto, s);
-          if (r.isNotEmpty) {
+          final r = await _screenscraperPorNombreArcade(k, corto!, s);
+          if (r.isNotEmpty && cortoDeTitulo && plataforma.isEmpty) {
+            // Sin consola puede ser otro juego del mismo nombre: el de arcade va entre los demás, sin parar.
+            hallado = true;
+            arcadeSinConsola.addAll(r);
+          } else if (r.isNotEmpty) {
             hallado = true;
             _juntar(lista, r);
             titulo = r.first.titulo;
@@ -1086,6 +1106,7 @@ Future<BusquedaJuegos> buscarJuegos(
       if (lista.length > antes && b != BaseJuegos.bne && !todas && anterior == null) break;
     }
   }
+  _juntar(lista, arcadeSinConsola);
   return BusquedaJuegos(
     _ordenar(lista, cc),
     consultadas: consultadas,
