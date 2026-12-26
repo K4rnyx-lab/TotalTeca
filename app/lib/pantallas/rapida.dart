@@ -10,6 +10,7 @@
 // - al cerrarla, si tiene algo, se pregunta; nunca deja rastro (ni recientes, ni abiertos, ni
 //   historial de Buscar, ni copias de seguridad, ni archivos temporales).
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import '../util/unidades_android.dart' show rutaLegible;
@@ -107,9 +108,9 @@ Future<void> buscarDiscoMusicBrainzRapido(BuildContext context, EstadoApp estado
 }
 
 /// La ventana «Consulta rápida»: elegir qué consultar. Desde la tarjeta de Inicio y el botón «Rápido».
+/// Todas las opciones se ven a la vez, sin desplazar, en cualquier pantalla (pedido por el usuario el 26/12/2026):
+/// en una, dos o tres columnas según el ancho, y con menos márgenes si la pantalla es baja.
 Future<void> consultaRapida(BuildContext context, EstadoApp estado) async {
-  // Móvil: más compacta, para que quepa entera sin desplazar (APK 3, en vertical no cabía).
-  final movil = formaPantalla(context) == Forma.movil;
   // En Android, los discos (lectores de CD/DVD por OTG) siguen en espera.
   final acciones = [
     for (final x in AccionRapida.values)
@@ -118,52 +119,124 @@ Future<void> consultaRapida(BuildContext context, EstadoApp estado) async {
   final a = await mostrarDialogo<AccionRapida>(
     context: context,
     encajar: true,
-    builder: (d) => AlertDialog(
-      scrollable: true,
-      insetPadding: movil ? const EdgeInsets.symmetric(horizontal: 12, vertical: 16) : null,
-      contentPadding: movil ? const EdgeInsets.fromLTRB(16, 8, 16, 0) : null,
-      icon: movil ? null : Icono(iconoRapida, color: colorRapida),
-      title: movil
-          ? Row(
+    builder: (d) {
+      final t = MediaQuery.sizeOf(d);
+      final movil = formaPantalla(d) == Forma.movil;
+      final bajo = t.height < 700;
+      final cols = t.width >= 840 && (bajo || t.width >= 1200) ? 3 : (t.width >= 600 ? 2 : 1);
+      final margen = movil || bajo ? 12.0 : 40.0;
+      final ancho = math.min(t.width - 2 * margen - 8, switch (cols) {
+        3 => 1080.0,
+        2 => 760.0,
+        _ => 520.0,
+      });
+      final compacta = movil || bajo;
+      final filas = <Widget>[];
+      for (var i = 0; i < acciones.length; i += cols) {
+        filas.add(
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icono(iconoRapida, color: colorRapida),
-                const SizedBox(width: 8),
-                Expanded(child: Text(tr('Consulta rápida'))),
+                for (var k = i; k < i + cols; k++)
+                  Expanded(
+                    child: k < acciones.length
+                        ? _OpcionRapida(
+                            accion: acciones[k],
+                            compacta: compacta,
+                            alElegir: () => Navigator.pop(d, acciones[k]),
+                          )
+                        : const SizedBox(),
+                  ),
               ],
-            )
-          : Text(tr('Consulta rápida')),
-      content: SizedBox(
-        width: anchoAviso(d, 520),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              tr(
-                'Los catálogos que consultes se abren aparte, cada uno con su nombre; lo que leas al momento va a la '
-                '«Sesión rápida». En todos puedes buscar, sacar informes, ver estadísticas o duplicados como en '
-                'cualquier catálogo, y al cerrarlos no queda nada guardado.',
-              ),
-              style: movil ? Theme.of(d).textTheme.bodySmall : null,
             ),
-            SizedBox(height: movil ? 4 : 8),
-            for (final x in acciones)
-              ListTile(
-                dense: movil,
-                contentPadding: movil ? EdgeInsets.zero : null,
-                leading: Icono(x.icono, size: movil ? 24 : 28),
-                title: Text(x.titulo),
-                subtitle: Text(x.descripcion),
-                onTap: () => Navigator.pop(d, x),
-              ),
+          ),
+        );
+      }
+      return AlertDialog(
+        scrollable: true,
+        insetPadding: EdgeInsets.symmetric(horizontal: margen, vertical: compacta ? 12 : 24),
+        titlePadding: compacta ? const EdgeInsets.fromLTRB(16, 12, 16, 0) : null,
+        contentPadding: compacta ? const EdgeInsets.fromLTRB(12, 6, 12, 0) : null,
+        actionsPadding: compacta ? const EdgeInsets.fromLTRB(16, 0, 16, 8) : null,
+        title: Row(
+          children: [
+            Icono(iconoRapida, color: colorRapida),
+            const SizedBox(width: 8),
+            Expanded(child: Text(tr('Consulta rápida'))),
           ],
         ),
-      ),
-      actions: [TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar')))],
-    ),
+        content: SizedBox(
+          width: ancho,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // En una pantalla muy baja (móvil en horizontal) la explicación no cabe con todas las opciones: la
+              // franja ámbar y la ayuda ya dicen que no se guarda nada.
+              if (t.height >= 480)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    tr(
+                      'Los catálogos que consultes se abren aparte, cada uno con su nombre; lo que leas al momento va a la '
+                      '«Sesión rápida». En todos puedes buscar, sacar informes, ver estadísticas o duplicados como en '
+                      'cualquier catálogo, y al cerrarlos no queda nada guardado.',
+                    ),
+                    style: Theme.of(d).textTheme.bodySmall,
+                  ),
+                ),
+              if (t.height >= 480) SizedBox(height: compacta ? 4 : 8),
+              ...filas,
+            ],
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancelar')))],
+      );
+    },
   );
   if (a == null || !context.mounted) return;
   await hacerAccionRapida(context, estado, a);
+}
+
+/// Una opción de la Consulta rápida: icono, nombre y explicación corta.
+class _OpcionRapida extends StatelessWidget {
+  const _OpcionRapida({required this.accion, required this.compacta, required this.alElegir});
+  final AccionRapida accion;
+  final bool compacta;
+  final VoidCallback alElegir;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: alElegir,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 6, vertical: compacta ? 5 : 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icono(accion.icono, size: compacta ? 22 : 26, color: tema.colorScheme.primary),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(accion.titulo, style: tema.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(accion.descripcion, style: tema.textTheme.bodySmall),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 Future<void> hacerAccionRapida(BuildContext context, EstadoApp estado, AccionRapida a) => switch (a) {
