@@ -32,6 +32,7 @@ import 'foto_disco.dart';
 import 'otro_tipo.dart';
 import 'texto_separado.dart';
 import '../idioma/idioma.dart';
+import 'boton_buscar.dart';
 
 /// Grupo que se propone si no se dice otro (como al leer un CD de audio).
 String get grupoMusicaMB => tr('Música');
@@ -826,11 +827,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                 : tr(
                     'Buscar en MusicBrainz los discos de este artista y con este título (basta con uno de los dos) (Intro)',
                   ),
-            child: FilledButton.icon(
-              onPressed: _puedeBuscar ? _buscar : null,
-              icon: const Icono(Icons.search),
-              label: Text(tr('Buscar')),
-            ),
+            child: BotonBuscar(buscando: _buscando, onPressed: _puedeBuscar ? _buscar : null),
           ),
         ],
       ),

@@ -31,6 +31,7 @@ import 'iconos.dart' show soporteLibro;
 import 'otro_tipo.dart';
 import 'foto_disco.dart';
 import 'texto_separado.dart';
+import 'boton_buscar.dart';
 
 /// Extensiones de libros electrónicos y cómics (para ofrecer «Buscar el libro…» en sus archivos y carpetas).
 const extensionesLibro = {'epub', 'mobi', 'azw', 'azw3', 'kf8', 'kfx', 'fb2', 'djvu', 'lit', 'pdb', 'cbz', 'cbr'};
@@ -631,11 +632,10 @@ class _DialogoLibroState extends State<DialogoLibro> {
       children: [
         AyudaRaton(
           mensaje: tr('Buscar con estos datos (primero el ISBN o ISSN, si lo hay) (Intro)'),
-          child: FilledButton.icon(
+          child: BotonBuscar(
             key: const ValueKey('buscar-libro'),
+            buscando: _buscando,
             onPressed: _puedeBuscar ? _buscar : null,
-            icon: const Icono(Icons.search),
-            label: Text(tr('Buscar')),
           ),
         ),
         AyudaRaton(

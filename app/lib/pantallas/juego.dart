@@ -37,6 +37,7 @@ import 'anadir_objeto.dart';
 import 'iconos.dart' show soporteJuego;
 import 'otro_tipo.dart';
 import 'texto_separado.dart';
+import 'boton_buscar.dart';
 
 /// Abre «Buscar un juego»: vacío, o con lo que sale del nombre de un archivo o carpeta ([entrada]).
 /// Con [foto] (de «Buscar con fotos…»), busca con lo leído en las fotos.
@@ -915,11 +916,10 @@ class _DialogoJuegoState extends State<DialogoJuego> {
       children: [
         AyudaRaton(
           mensaje: tr('Buscar con estos datos (Intro)'),
-          child: FilledButton.icon(
+          child: BotonBuscar(
             key: const ValueKey('buscar-juego'),
+            buscando: _buscando,
             onPressed: _puedeBuscar ? _buscar : null,
-            icon: const Icono(Icons.search),
-            label: Text(tr('Buscar')),
           ),
         ),
         AyudaRaton(

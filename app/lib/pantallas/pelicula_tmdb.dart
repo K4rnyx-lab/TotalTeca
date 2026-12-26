@@ -37,6 +37,7 @@ import 'anadir_objeto.dart' show ObjetoFisico, anadirObjetoAlCatalogo, formatosP
 import 'iconos.dart' show soportePelicula;
 import 'texto_separado.dart';
 import '../idioma/idioma.dart';
+import 'boton_buscar.dart';
 
 /// Clave con la que se pregunta a TMDb: la que puso el usuario o, si no, la del programa.
 String claveTmdb(EstadoApp e) =>
@@ -667,10 +668,9 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
           );
           final buscar = AyudaRaton(
             mensaje: tr('Buscar en TMDb las películas con este título (Intro)'),
-            child: FilledButton.icon(
-              onPressed: _buscando || (_titulo.text.trim().isEmpty && _codigo.text.trim().isEmpty) ? null : _buscar,
-              icon: const Icono(Icons.search),
-              label: Text(tr('Buscar')),
+            child: BotonBuscar(
+              buscando: _buscando,
+              onPressed: _titulo.text.trim().isEmpty && _codigo.text.trim().isEmpty ? null : _buscar,
             ),
           );
           if (lim.maxWidth < 480) {
