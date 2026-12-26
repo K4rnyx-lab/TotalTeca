@@ -2,6 +2,7 @@
 // file_selector; en Android, un explorador propio (las rutas de /storage se leen directamente con el permiso de
 // leer el almacenamiento, y así el núcleo las cataloga igual que en Windows).
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
@@ -9,7 +10,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../idioma/idioma.dart';
+import '../nucleo/catalogo.dart';
 import '../util/formato.dart';
+import '../util/lectores_usb.dart';
 import '../util/unidades_android.dart';
 import 'acciones.dart';
 import 'dialogo_movible.dart';
@@ -98,6 +101,10 @@ Future<void> expulsarEnAndroid(BuildContext context) async {
   );
 }
 
+/// El explorador de carpetas de Android, para las pruebas (fuera de Android se usa el del sistema).
+@visibleForTesting
+Widget exploradorCarpetasPrueba({required String boton}) => _ExploradorCarpetas(boton: boton);
+
 class _ExploradorCarpetas extends StatefulWidget {
   const _ExploradorCarpetas({required this.boton});
   final String boton;
@@ -123,7 +130,7 @@ class _ExploradorCarpetasState extends State<_ExploradorCarpetas> {
 
   Future<void> _cargarUnidades() async {
     try {
-      final l = await volumenesAndroid();
+      final l = [...await volumenesAndroid(), ...await _discosUsb()];
       // Primero lo extraíble (pendrives, tarjetas), luego la memoria del aparato.
       l.sort((a, b) => a.extraible == b.extraible ? compararNombres(a.nombre, b.nombre) : (a.extraible ? -1 : 1));
       if (mounted) setState(() => _unidades = l);
@@ -132,17 +139,52 @@ class _ExploradorCarpetasState extends State<_ExploradorCarpetas> {
     }
   }
 
-  void _entrar(VolumenAndroid u, String carpeta) {
+  /// Pendrives y discos NTFS o exFAT que Android no monta y lee TotalTeca por USB («/lector-usb/…»; P605 con la
+  /// APK 30: NTFS1 no salía en «Añadir carpetas…»).
+  static Future<List<VolumenAndroid>> _discosUsb() async {
+    final out = <VolumenAndroid>[];
+    for (final raiz in Catalogo.discosUsb()) {
+      final v = await Catalogo.volumenAsync(raiz);
+      out.add(
+        VolumenAndroid.desdeMapa({
+          'ruta': raiz,
+          'nombre': (v?.etiqueta ?? '').isNotEmpty ? v!.etiqueta : tr('Unidad USB'),
+          'uuid': v?.serie ?? '',
+          'extraible': true,
+          'capacidad': v?.capacidad ?? 0,
+          'libre': v?.libre ?? 0,
+        }),
+      );
+    }
+    return out;
+  }
+
+  // Fuera de la clase del estado: el cierre que va a otro Isolate no puede llevar la ventana consigo.
+  static Future<List<({String nombre, bool carpeta, int tamano})>?> _listarVirtual(String ruta) =>
+      Isolate.run(() => Catalogo.listarVirtual(ruta));
+
+  Future<void> _entrar(VolumenAndroid u, String carpeta) async {
     final hijas = <String>[];
     String? error;
     try {
-      for (final x in Directory(carpeta).listSync(followLinks: false)) {
-        if (x is Directory && !p.basename(x.path).startsWith('.')) hijas.add(x.path);
+      if (LectoresUsb.esRaizLector(u.ruta)) {
+        final l = await _listarVirtual(carpeta);
+        if (l == null) throw const FileSystemException();
+        for (final x in l) {
+          if (x.carpeta && !x.nombre.startsWith('.') && !x.nombre.startsWith(r'$')) {
+            hijas.add(p.posix.join(carpeta, x.nombre));
+          }
+        }
+      } else {
+        for (final x in Directory(carpeta).listSync(followLinks: false)) {
+          if (x is Directory && !p.basename(x.path).startsWith('.')) hijas.add(x.path);
+        }
       }
       hijas.sort((a, b) => compararNombres(p.basename(a), p.basename(b)));
     } catch (_) {
       error = tr('No se puede leer esta carpeta.');
     }
+    if (!mounted) return;
     setState(() {
       _unidad = u;
       _carpeta = carpeta;
