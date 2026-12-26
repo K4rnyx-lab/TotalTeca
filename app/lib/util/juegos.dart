@@ -513,7 +513,19 @@ Juego? _ssDeJuego(Map j) {
 }
 
 /// El nombre de la plataforma como lo escribe TotalTeca («Megadrive» → «Mega Drive»), o el de la base.
-String _clavePlataformaVisible(String texto) => plataformaDeTexto(texto)?.nombre ?? texto.trim();
+String _clavePlataformaVisible(String texto) {
+  final t = texto.trim();
+  // Placas de recreativa con nombre propio en ScreenScraper («Gaelco», «CPS-2», «Naomi»…): se dice que es arcade
+  // («Arcade (Gaelco)»), pedido por el usuario (P605 con la APK 26, «World Rally»).
+  if (esPlacaArcade(t)) return 'Arcade ($t)';
+  return plataformaDeTexto(t)?.nombre ?? t;
+}
+
+/// Nombre de una placa o sistema de recreativa (no una consola de casa).
+bool esPlacaArcade(String t) => RegExp(
+  r'^(gaelco|cps[\s-]?[123]|capcom play ?system|naomi|atomiswave|model [123]|sega (system|model|st-v|naomi|hikaru|triforce|chihiro|lindbergh)|system ?(1|16|18|24|32|c2)\b|taito|konami|irem|cave|pgm|igs|seta|toaplan|data east|psikyo|kaneko|nichibutsu|namco system|jaleco|midway|technos|nmk|tecmo|sammy|video system|visco|dynax|banpresto|zn-?[12]|triforce|hyper neo-?geo|neo-?geo mvs)',
+  caseSensitive: false,
+).hasMatch(t);
 
 Future<List<Juego>> _screenscraper(ClavesJuegos k, String titulo) async {
   final j = await _json(

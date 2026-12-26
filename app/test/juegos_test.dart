@@ -62,6 +62,15 @@ Map<String, dynamic> _ssJuego(String nombre, String sistema) => {
 };
 
 void main() {
+  test('placas de recreativa: «Gaelco», «CPS-2», «Naomi» son arcade; las consolas no (P605 con la APK 26)', () {
+    for (final t in ['Gaelco', 'CPS-2', 'Capcom Play System 3', 'Naomi', 'Sega System 16', 'Neo-Geo MVS', 'Taito']) {
+      expect(esPlacaArcade(t), isTrue, reason: t);
+    }
+    for (final t in ['Super Nintendo', 'Mega Drive', 'PlayStation', 'Neo-Geo', 'Game Boy']) {
+      expect(esPlacaArcade(t), isFalse, reason: t);
+    }
+  });
+
   late List<Uri> pedidas;
   setUp(() {
     pedidas = [];
