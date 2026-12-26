@@ -42,7 +42,7 @@ Future<void> buscarJuego(BuildContext context, EstadoApp e, {Entrada? entrada, R
   final c = entrada == null
       ? (titulo: '', plataforma: '', region: '')
       : consultaJuegoDeNombre(entrada.nombre, esArchivo: !entrada.esCarpeta);
-  var titulo = c.titulo, plataforma = c.plataforma;
+  var titulo = c.titulo, plataforma = c.plataforma, nombreArchivo = '';
   final cat = e.catalogo;
   if (entrada != null && cat != null) {
     // La consola, si el archivo no la dice, por las carpetas («Roms/MAME/mslug.zip» → Arcade).
@@ -60,12 +60,14 @@ Future<void> buscarJuego(BuildContext context, EstadoApp e, {Entrada? entrada, R
     if (a != null) {
       titulo = tituloArcadeLimpio(a.titulo);
       plataforma = a.neoGeo ? 'Neo Geo' : 'Arcade';
+      nombreArchivo = entrada.nombre;
     }
   }
   if (!context.mounted) return;
   await mostrarDialogo<void>(
     context: context,
-    builder: (_) => DialogoJuego(estado: e, titulo: titulo, plataforma: plataforma, foto: foto),
+    builder: (_) =>
+        DialogoJuego(estado: e, titulo: titulo, plataforma: plataforma, nombreArchivo: nombreArchivo, foto: foto),
   );
 }
 
@@ -331,9 +333,20 @@ TablaInforme tablaJuego(Juego j, {({String ruta, int ancho, int alto})? caratula
 }
 
 class DialogoJuego extends StatefulWidget {
-  const DialogoJuego({super.key, required this.estado, this.titulo = '', this.plataforma = '', this.foto});
+  const DialogoJuego({
+    super.key,
+    required this.estado,
+    this.titulo = '',
+    this.plataforma = '',
+    this.nombreArchivo = '',
+    this.foto,
+  });
   final EstadoApp estado;
   final String titulo, plataforma;
+
+  /// El nombre del .zip o .7z de arcade desde el que se abrió («wrally.zip»): ScreenScraper lo reconoce por él,
+  /// como con «Archivo de la ROM…» (P605 con la APK 26: desde el menú solo se buscaba por el título).
+  final String nombreArchivo;
 
   /// Lo leído en las fotos («Buscar con fotos…»): [ResultadoFotoDisco.album] es el título, [artista] la consola.
   final ResultadoFotoDisco? foto;
@@ -400,7 +413,7 @@ class _DialogoJuegoState extends State<DialogoJuego> {
       md5: rom?.md5 ?? '',
       sha1: rom?.sha1 ?? '',
       tamano: rom?.tamano ?? -1,
-      nombreArchivo: rom?.nombre ?? '',
+      nombreArchivo: rom?.nombre ?? widget.nombreArchivo,
     );
   }
 
