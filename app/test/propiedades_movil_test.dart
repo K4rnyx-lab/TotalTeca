@@ -95,6 +95,8 @@ void main() {
     // Las notas, a todo el ancho debajo de su título (A55 con la APK 29: recuadro estrecho a su derecha).
     final notas = find.byWidgetPredicate((w) => w is TextField && w.minLines == 3);
     expect(tester.getSize(notas).width, greaterThan(330));
+    // Y enteras: sin tope de líneas en el móvil (A55 con la APK 30: se cortaban a las 8).
+    expect(tester.widget<TextField>(notas).maxLines, isNull);
     await tester.tap(find.text('Cerrar'));
     await tester.pumpAndSettle();
     e.cerrarTodos();

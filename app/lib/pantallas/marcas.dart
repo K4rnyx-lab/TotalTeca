@@ -13,6 +13,7 @@ import 'acciones.dart';
 import 'emoji.dart';
 import 'menus.dart';
 import '../idioma/idioma.dart';
+import '../util/tactil.dart' show Forma, formaPantalla;
 
 /// Colores para elegir al crear o cambiar una etiqueta (ARGB). El primero es el de TotalTeca.
 const coloresEtiqueta = <int>[
@@ -727,7 +728,9 @@ class _EditorMarcasState extends State<EditorMarcas> {
                 TextField(
                   controller: _notas,
                   minLines: 3,
-                  maxLines: 8,
+                  // En el móvil, enteras: la ventana ya se desplaza (A55 con la APK 30: se cortaban a las 8 líneas
+                  // con mucho hueco libre debajo).
+                  maxLines: formaPantalla(context) == Forma.movil ? null : 8,
                   enabled: libre,
                   decoration: InputDecoration(
                     border: OutlineInputBorder(),
