@@ -238,6 +238,15 @@ class Nucleo {
       usbDriveDetach = l.lookupFunction<Void Function(Pointer<Utf8>), void Function(Pointer<Utf8>)>(
         'tt_usb_drive_detach',
       ),
+      usbTestAttachDisk = l
+          .lookupFunction<
+            Pointer<Utf8> Function(Pointer<Utf8>, Pointer<Utf8>),
+            Pointer<Utf8> Function(Pointer<Utf8>, Pointer<Utf8>)
+          >('tt_usb_test_attach_disk'),
+      usbDiskVolumes = l.lookupFunction<Pointer<Utf8> Function(), Pointer<Utf8> Function()>('tt_usb_disk_volumes'),
+      listVirtualDir = l.lookupFunction<Pointer<Utf8> Function(Pointer<Utf8>), Pointer<Utf8> Function(Pointer<Utf8>)>(
+        'tt_list_virtual_dir',
+      ),
       romHashes = l.lookupFunction<RomHashesC, RomHashesD>('tt_rom_hashes'),
       datFind = l.lookupFunction<DatFindC, DatFindD>('tt_dat_find'),
       search = l.lookupFunction<SearchExC, SearchExD>('tt_search_ex'),
@@ -354,6 +363,9 @@ class Nucleo {
   final Pointer<Utf8> Function(Pointer<Utf8>, int, int, int, int) usbDriveAttach;
   final Pointer<Utf8> Function(Pointer<Utf8>, Pointer<Utf8>) usbTestAttach;
   final void Function(Pointer<Utf8>) usbDriveDetach;
+  final Pointer<Utf8> Function(Pointer<Utf8>, Pointer<Utf8>) usbTestAttachDisk;
+  final Pointer<Utf8> Function() usbDiskVolumes;
+  final Pointer<Utf8> Function(Pointer<Utf8>) listVirtualDir;
   final RomHashesD romHashes;
   final DatFindD datFind;
   final SearchExD search;

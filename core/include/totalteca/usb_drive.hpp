@@ -46,21 +46,31 @@ UsbBulk usbdevfs_bulk(int fd, int ep_in, int ep_out, int interface_number);
 std::unique_ptr<ScsiTransport> image_scsi_transport(const std::string& iso_path,
                                                     const std::vector<TocEntry>& audio_toc = {});
 
+// Disco de mentira (pruebas): INQUIRY de disco extraíble, capacidad con bloques de 512 bytes y READ(10) de la imagen.
+std::unique_ptr<ScsiTransport> image_disk_transport(const std::string& image_path);
+
 struct UsbDriveInfo {
     bool optical = false;  // es un lector de CD/DVD/Blu-ray (tipo 5 en INQUIRY)
+    bool disk = false;     // es un disco o pendrive (tipo 0)
+    std::vector<std::string> volumes;  // raíces de sus volúmenes NTFS o exFAT (la primera es [root], luego root-2…)
     std::string vendor, product;
     std::string root;      // raíz con la que se ve («/lector-usb/<id>»)
 };
 
-// Pregunta qué es (INQUIRY) y, si es un lector, lo apunta con la raíz [root]. Si no lo es, no se apunta.
+// Pregunta qué es (INQUIRY) y, si es un lector, lo apunta con la raíz [root]. Si es un disco o pendrive con algún
+// volumen NTFS o exFAT (que el sistema no ha montado), lo apunta y deja esos volúmenes como discos virtuales (su
+// contenido se lee la primera vez que se necesita). Si no, no se apunta.
 UsbDriveInfo attach_usb_drive(const std::string& root, std::unique_ptr<ScsiTransport> t);
-// Lo quita (se ha desconectado): también su disco virtual y su TOC.
+// Raíces de los volúmenes de los discos USB apuntados.
+std::vector<std::string> usb_disk_volumes();
+// Lo quita (se ha desconectado o se va a quitar): también su disco virtual y su TOC, o sus volúmenes.
 void detach_usb_drive(const std::string& root);
 
 // Lectores USB apuntados y lo que tienen dentro; mira si se ha metido o sacado un disco y, si hay uno nuevo, lee su
 // TOC y su sistema de archivos (puede tardar). Lo usa optical_drives() fuera de Windows.
 std::vector<OpticalDrive> usb_optical_drives();
-// Expulsa el disco de un lector USB: "" si se ha podido, el motivo si no, o "?" si [root] no es un lector USB.
+// Expulsa el disco de un lector USB, o deja listo para quitar un disco USB (cualquiera de sus volúmenes): "" si se
+// ha podido, el motivo si no, o "?" si [root] no es de un lector ni de un disco USB.
 std::string usb_eject(const std::string& root);
 // Nombre del lector («ASUS SDRW-08D2S-U»), o "" si no es un lector USB apuntado.
 std::string usb_drive_name(const std::string& root);

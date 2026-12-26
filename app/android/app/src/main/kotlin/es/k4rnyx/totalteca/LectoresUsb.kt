@@ -34,6 +34,7 @@ class LectoresUsb(private val actividad: Activity) {
     private val accionPermiso = "es.k4rnyx.totalteca.PERMISO_USB"
     private val usb = actividad.getSystemService(Context.USB_SERVICE) as UsbManager
     private val vistoDesde = HashMap<Int, Long>()
+    private val montadosAlVer = HashMap<Int, Int>()
     private val inicio = SystemClock.elapsedRealtime()
     private val montajes = ArrayList<Long>()
     private val abiertos = HashMap<Int, Pair<UsbDeviceConnection, UsbInterface>>()
@@ -114,18 +115,28 @@ class LectoresUsb(private val actividad: Activity) {
     )
 
     /// Hay montada alguna unidad USB (no la memoria del aparato ni una tarjeta SD).
-    private fun hayUsbMontado(): Boolean = try {
-        val sm = actividad.getSystemService(Context.STORAGE_SERVICE) as StorageManager
-        if (Build.VERSION.SDK_INT >= 24) {
-            sm.storageVolumes.any { v ->
-                val desc = (v.getDescription(actividad) ?: "").lowercase()
-                v.isRemovable && !v.isPrimary && v.state == "mounted" && !desc.contains("sd")
+    /// Particiones de almacenamiento USB (discos SCSI, número mayor 8) montadas ahora por vold.
+    private fun usbMontados(): Int = try {
+        Regex("/dev/block/vold/(public:)?8[:,]\\d+").findAll(java.io.File("/proc/mounts").readText()).count()
+    } catch (_: Exception) {
+        0
+    }
+
+    private fun hayUsbMontado(): Boolean {
+        if (usbMontados() > 0) return true
+        return try {
+            val sm = actividad.getSystemService(Context.STORAGE_SERVICE) as StorageManager
+            if (Build.VERSION.SDK_INT >= 24) {
+                sm.storageVolumes.any { v ->
+                    val desc = (v.getDescription(actividad) ?: "").lowercase()
+                    v.isRemovable && !v.isPrimary && v.state == "mounted" && !desc.contains("sd")
+                }
+            } else {
+                false
             }
-        } else {
+        } catch (_: Exception) {
             false
         }
-    } catch (_: Exception) {
-        false
     }
 
     private fun candidatos(): List<Map<String, Any?>> {
@@ -136,11 +147,14 @@ class LectoresUsb(private val actividad: Activity) {
             interfazAlmacenamiento(d) ?: continue
             presentes.add(d.deviceId)
             val desde = vistoDesde.getOrPut(d.deviceId) { ahora }
+            val montadosAntes = montadosAlVer.getOrPut(d.deviceId) { usbMontados() }
             val alEmpezar = desde - inicio < 4000
             val n = nombre(d)
             val porNombre = palabrasLector.containsMatchIn(n)
-            val montado = synchronized(montajes) { montajes.any { it >= desde - 2000 } } ||
-                (alEmpezar && hayUsbMontado())
+            // Android lo ha montado: aviso de montaje desde que se conectó, más particiones USB montadas que
+            // cuando apareció, o (si ya estaba al abrir TotalTeca) alguna unidad USB montada.
+            val montado = synchronized(montajes) { montajes.any { it >= desde - 10000 } } ||
+                usbMontados() > montadosAntes || (alEmpezar && hayUsbMontado())
             lista.add(
                 mapOf(
                     "id" to d.deviceId,
@@ -155,6 +169,7 @@ class LectoresUsb(private val actividad: Activity) {
         // Lo que ya no está: se suelta.
         for (id in abiertos.keys.toList()) if (id !in presentes) cerrar(id)
         vistoDesde.keys.retainAll(presentes)
+        montadosAlVer.keys.retainAll(presentes)
         return lista
     }
 

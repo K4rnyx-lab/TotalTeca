@@ -64,10 +64,19 @@ TT_API char* tt_optical_drives(void);
 /* Android: lector de CD/DVD/Blu-ray por USB que el sistema no monta. fd = UsbDeviceConnection.getFileDescriptor()
    con la interfaz de almacenamiento ya reclamada; extremos bulk de entrada y salida y número de interfaz. Pregunta qué
    es (INQUIRY) y, si es un lector, lo apunta con la raíz root («/lector-usb/<id>»): tt_optical_drives, tt_volume,
-   los escaneos y tt_disc_id lo ven como un lector con su disco. {"optical","vendor","product","root"} */
+   los escaneos y tt_disc_id lo ven como un lector con su disco. Si es un disco o pendrive con volúmenes NTFS o exFAT
+   (que Android no ha montado), los apunta como unidades con las raíces de "volumes" (root, root-2…).
+   {"optical","disk","volumes":[…],"vendor","product","root"} */
 TT_API char* tt_usb_drive_attach(const char* root, int fd, int ep_in, int ep_out, int interface_number);
 /* Igual, con un lector de mentira que lleva dentro la imagen iso_path (pruebas). */
 TT_API char* tt_usb_test_attach(const char* root, const char* iso_path);
+/* Igual, con un pendrive de mentira que lleva dentro la imagen de disco image_path (pruebas). */
+TT_API char* tt_usb_test_attach_disk(const char* root, const char* image_path);
+/* Raíces de los volúmenes de los discos USB apuntados: ["/lector-usb/7", …]. */
+TT_API char* tt_usb_disk_volumes(void);
+/* Lo que hay directamente dentro de path en un disco virtual (lectores y discos USB de Android):
+   [{"name","dir","size"}], o null si path no es de un disco virtual. */
+TT_API char* tt_list_virtual_dir(const char* path);
 /* ¿Disco o carpeta de vídeo? "dvd", "bluray", "hddvd", "vcd", "files" (archivos de vídeo sueltos) o "" (ver
    video_disc_kind en scanner.hpp; también los lectores USB). */
 TT_API char* tt_video_disc_kind(const char* path);

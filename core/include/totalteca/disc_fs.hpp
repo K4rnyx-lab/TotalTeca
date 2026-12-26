@@ -59,6 +59,8 @@ struct DiscFiles {
     std::string serial;      // número de serie (en ISO 9660, el que calcula Windows)
     std::vector<ScannedEntry> entries;  // rutas con '/', carpetas antes que su contenido
     int errors = 0;          // carpetas que no se han podido leer
+    int64_t capacity = 0;    // en bytes (discos y pendrives; 0 si no se sabe)
+    int64_t free_space = 0;
 };
 
 // Lee el sistema de archivos; [session] = primer sector de la última sesión (CD multisesión o CD Extra).

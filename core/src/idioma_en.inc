@@ -291,3 +291,4 @@
 {"Película", "Movie"},
 {"Libro o revista", "Book or magazine"},
 {"Tipo de soporte no válido.", "Invalid media type."},
+{"No se ha podido leer la unidad.", "The drive could not be read."},

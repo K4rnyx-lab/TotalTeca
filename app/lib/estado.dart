@@ -812,7 +812,11 @@ class EstadoApp extends ChangeNotifier {
     Catalogo.carpetaCopiasFija = ajustes.carpetaCopias;
     if (Platform.isAndroid && ajustes.carpetaCopias != null) Catalogo.carpetaCopiasDe = carpetaCopiasAndroid;
     if (Platform.isAndroid) {
-      Catalogo.raicesConSerie = () async => [for (final v in await volumenesAndroid()) (v.ruta, v.serie)];
+      Catalogo.raicesConSerie = () async => [
+        for (final v in await volumenesAndroid()) (v.ruta, v.serie),
+        // Discos y pendrives en NTFS o exFAT que lee TotalTeca por USB (Android no los monta).
+        for (final r in Catalogo.discosUsb()) (r, Catalogo.volumen(r)?.serie ?? ""),
+      ];
     }
     SesionCatalogo.orden = ajustes.ordenArbol;
     SesionCatalogo.inverso = ajustes.ordenArbolInverso;

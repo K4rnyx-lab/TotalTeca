@@ -386,6 +386,17 @@ char* tt_optical_drives(void) {
     });
 }
 
+static std::string lista_json(const std::vector<std::string>& v) {
+    std::string out = "[";
+    for (auto& x : v) out += (out.size() > 1 ? "," : "") + js(x);
+    return out + "]";
+}
+
+static std::string info_usb(const totalteca::UsbDriveInfo& i, const char* root) {
+    return Obj().boolean("optical", i.optical).boolean("disk", i.disk).add("volumes", lista_json(i.volumes))
+        .str("vendor", i.vendor).str("product", i.product).str("root", root ? root : "").done();
+}
+
 char* tt_usb_drive_attach(const char* root, int fd, int ep_in, int ep_out, int interface_number) {
     return guard([&] {
         totalteca::UsbDriveInfo i;
@@ -395,8 +406,7 @@ char* tt_usb_drive_attach(const char* root, int fd, int ep_in, int ep_out, int i
 #else
         (void)fd, (void)ep_in, (void)ep_out, (void)interface_number;
 #endif
-        return Obj().boolean("optical", i.optical).str("vendor", i.vendor).str("product", i.product)
-            .str("root", root ? root : "").done();
+        return info_usb(i, root);
     });
 }
 
@@ -404,8 +414,31 @@ char* tt_usb_test_attach(const char* root, const char* iso_path) {
     return guard([&] {
         auto i = totalteca::attach_usb_drive(root ? root : "",
                                              totalteca::image_scsi_transport(iso_path ? iso_path : ""));
-        return Obj().boolean("optical", i.optical).str("vendor", i.vendor).str("product", i.product)
-            .str("root", root ? root : "").done();
+        return info_usb(i, root);
+    });
+}
+
+char* tt_usb_test_attach_disk(const char* root, const char* image_path) {
+    return guard([&] {
+        auto i = totalteca::attach_usb_drive(root ? root : "", totalteca::image_disk_transport(image_path ? image_path : ""));
+        return info_usb(i, root);
+    });
+}
+
+char* tt_usb_disk_volumes(void) {
+    return guard([&] { return lista_json(totalteca::usb_disk_volumes()); });
+}
+
+char* tt_list_virtual_dir(const char* path) {
+    return guard([&] {
+        std::vector<totalteca::ScannedEntry> v;
+        if (!totalteca::list_virtual_dir(path ? path : "", v)) return std::string("null");
+        std::string out = "[";
+        for (auto& e : v) {
+            out += (out.size() > 1 ? "," : "") +
+                   Obj().str("name", e.rel_path).boolean("dir", e.is_dir).num("size", e.size).done();
+        }
+        return out + "]";
     });
 }
 

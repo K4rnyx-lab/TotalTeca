@@ -11,6 +11,7 @@
 #include <mutex>
 
 #include "totalteca/disc_fs.hpp"
+#include "totalteca/disk_fs.hpp"
 #include "totalteca/idioma.hpp"
 #include "totalteca/scanner.hpp"
 
@@ -142,6 +143,67 @@ private:
     int64_t n_;
 };
 
+// Bytes de un disco (bloques de 512 o 4096) con READ(10), o READ(16) más allá de 2 TB.
+class ScsiBytes : public ByteSource {
+public:
+    ScsiBytes(ScsiTransport& t, int64_t bloques, uint32_t tam) : t_(t), n_(bloques), bs_(tam) {}
+    bool read(int64_t off, size_t len, uint8_t* out) override {
+        if (off < 0 || len == 0) return len == 0;
+        const int64_t primero = off / bs_, ultimo = (off + static_cast<int64_t>(len) - 1) / bs_;
+        if (ultimo >= n_) return false;
+        // Alineado y en trozos de 64 KB como mucho.
+        const uint32_t por_vez = std::max<uint32_t>(1, 65536 / bs_);
+        std::vector<uint8_t> buf;
+        for (int64_t b = primero; b <= ultimo;) {
+            const uint32_t k = static_cast<uint32_t>(std::min<int64_t>(por_vez, ultimo - b + 1));
+            buf.resize(static_cast<size_t>(k) * bs_);
+            if (!leer(b, k, buf.data())) return false;
+            const int64_t ini = b * bs_;
+            const int64_t desde = std::max(off, ini), hasta = std::min(off + static_cast<int64_t>(len), ini + k * static_cast<int64_t>(bs_));
+            std::memcpy(out + (desde - off), buf.data() + (desde - ini), static_cast<size_t>(hasta - desde));
+            b += k;
+        }
+        return true;
+    }
+    int64_t size() override { return n_ * bs_; }
+    uint32_t block_size() override { return bs_; }
+
+private:
+    bool leer(int64_t lba, uint32_t k, uint8_t* out) {
+        uint8_t cdb[16] = {};
+        int largo = 10;
+        if (lba + k > 0xFFFFFFFFLL) {
+            largo = 16;
+            cdb[0] = 0x88;
+            for (int i = 0; i < 8; ++i) cdb[2 + i] = static_cast<uint8_t>(lba >> (56 - 8 * i));
+            be32(cdb + 10, k);
+        } else {
+            cdb[0] = 0x28;
+            be32(cdb + 2, static_cast<uint32_t>(lba));
+            cdb[7] = static_cast<uint8_t>(k >> 8);
+            cdb[8] = static_cast<uint8_t>(k);
+        }
+        uint8_t sense[3];
+        int r = -1;
+        for (int intento = 0; intento < 3 && r != 0; ++intento) {
+            r = t_.command(cdb, largo, out, k * bs_, true, 20000, sense);
+            if (r == -1 || (r == 1 && sense[0] == 3)) break;
+        }
+        return r == 0;
+    }
+    ScsiTransport& t_;
+    int64_t n_;
+    uint32_t bs_;
+};
+
+struct Disco {
+    std::string root, vendor, product;
+    std::unique_ptr<ScsiTransport> t;
+    std::unique_ptr<ScsiBytes> bytes;
+    std::mutex m;
+    std::vector<std::string> volumenes;
+};
+
 struct Lector {
     std::string root, vendor, product;
     std::unique_ptr<ScsiTransport> t;
@@ -152,6 +214,34 @@ struct Lector {
 
 std::mutex g_mutex;
 std::map<std::string, std::shared_ptr<Lector>> g_lectores;
+std::map<std::string, std::shared_ptr<Disco>> g_discos;
+
+// Espera a que el disco esté listo (los pendrives y discos giratorios tardan un poco al conectarlos).
+bool listo(ScsiTransport& t) {
+    for (int i = 0; i < 6; ++i) {
+        uint8_t cdb[6] = {0x00, 0, 0, 0, 0, 0}, sense[3] = {};
+        const int r = t.command(cdb, 6, nullptr, 0, false, 5000, sense);
+        if (r == 0) return true;
+        if (r == -1 || (r == 1 && sense[0] != 2 && sense[0] != 6)) return r == 1;  // otro aviso: se intenta leer igual
+    }
+    return true;
+}
+
+// Bloques y tamaño del bloque (READ CAPACITY 10, o 16 si el disco pasa de 2 TB).
+bool capacidad_disco(ScsiTransport& t, int64_t& bloques, uint32_t& tam) {
+    uint8_t cdb[10] = {0x25, 0}, buf[8] = {}, sense[3];
+    if (t.command(cdb, 10, buf, sizeof buf, true, 10000, sense) != 0) return false;
+    bloques = static_cast<int64_t>(rd32(buf)) + 1;
+    tam = rd32(buf + 4);
+    if (rd32(buf) == 0xFFFFFFFF) {
+        uint8_t c16[16] = {0x9E, 0x10}, b16[32] = {};
+        c16[13] = 32;
+        if (t.command(c16, 16, b16, sizeof b16, true, 10000, sense) != 0) return false;
+        bloques = static_cast<int64_t>((static_cast<uint64_t>(rd32(b16)) << 32) | rd32(b16 + 4)) + 1;
+        tam = rd32(b16 + 8);
+    }
+    return bloques > 0 && (tam == 512 || tam == 1024 || tam == 2048 || tam == 4096);
+}
 
 std::string limpio(const uint8_t* p, size_t n) {
     std::string s(reinterpret_cast<const char*>(p), n);
@@ -291,16 +381,37 @@ void mirar(Lector& l) {
 
 class ImagenScsi : public ScsiTransport {
 public:
-    ImagenScsi(const std::string& ruta, std::vector<TocEntry> audio) : audio_(std::move(audio)) {
-        if (!ruta.empty()) img_ = std::make_unique<FileSectorSource>(ruta);
+    ImagenScsi(const std::string& ruta, std::vector<TocEntry> audio, bool disco = false)
+        : audio_(std::move(audio)), disco_(disco) {
+        if (disco) bytes_ = std::make_unique<FileByteSource>(ruta);
+        else if (!ruta.empty()) img_ = std::make_unique<FileSectorSource>(ruta);
     }
     int command(const uint8_t* cdb, int, uint8_t* data, uint32_t len, bool, int, uint8_t sense[3]) override {
         auto falla = [&](int k, int asc) {
             if (sense) sense[0] = static_cast<uint8_t>(k), sense[1] = static_cast<uint8_t>(asc), sense[2] = 0;
             return 1;
         };
-        const int64_t n = img_ ? img_->sectors() : 0;
         if (data && len) std::memset(data, 0, len);
+        if (disco_) {
+            const int64_t bloques = bytes_ && bytes_->ok() ? bytes_->size() / 512 : 0;
+            switch (cdb[0]) {
+                case 0x12:
+                    data[0] = 0, data[1] = 0x80;  // disco, extraíble
+                    std::memcpy(data + 8, "TOTALTEC", 8);
+                    std::memcpy(data + 16, "PENDRIVE PRUEBA ", 16);
+                    return 0;
+                case 0x00: return 0;
+                case 0x25: be32(data, static_cast<uint32_t>(bloques - 1)); be32(data + 4, 512); return 0;
+                case 0x28: {
+                    const int64_t lba = rd32(cdb + 2);
+                    const uint32_t k = (cdb[7] << 8) | cdb[8];
+                    ++lecturas_;
+                    return bytes_->read(lba * 512, k * 512u, data) ? 0 : falla(3, 0x11);
+                }
+                default: return falla(5, 0x20);
+            }
+        }
+        const int64_t n = img_ ? img_->sectors() : 0;
         switch (cdb[0]) {
             case 0x12:
                 data[0] = 5;
@@ -343,14 +454,21 @@ public:
 
 private:
     std::unique_ptr<FileSectorSource> img_;
+    std::unique_ptr<FileByteSource> bytes_;
     std::vector<TocEntry> audio_;
     bool fuera_ = false;
+    bool disco_ = false;
+    int lecturas_ = 0;
 };
 
 }  // namespace
 
 std::unique_ptr<ScsiTransport> image_scsi_transport(const std::string& iso_path, const std::vector<TocEntry>& audio_toc) {
     return std::make_unique<ImagenScsi>(iso_path, audio_toc);
+}
+
+std::unique_ptr<ScsiTransport> image_disk_transport(const std::string& image_path) {
+    return std::make_unique<ImagenScsi>(image_path, std::vector<TocEntry>{}, true);
 }
 
 std::unique_ptr<ScsiTransport> bulk_only_transport(UsbBulk bulk, uint8_t lun) {
@@ -404,6 +522,51 @@ UsbDriveInfo attach_usb_drive(const std::string& root, std::unique_ptr<ScsiTrans
     info.vendor = limpio(buf + 8, 8);
     info.product = limpio(buf + 16, 16);
     info.optical = (buf[0] & 0x1F) == 5;
+    if ((buf[0] & 0x1F) == 0) {
+        info.disk = true;
+        auto d = std::make_shared<Disco>();
+        d->root = root;
+        d->vendor = info.vendor;
+        d->product = info.product;
+        const bool extraible = (buf[1] & 0x80) != 0;
+        int64_t bloques = 0;
+        uint32_t tam = 0;
+        if (!listo(*t) || !capacidad_disco(*t, bloques, tam)) return info;
+        d->t = std::move(t);
+        d->bytes = std::make_unique<ScsiBytes>(*d->t, bloques, tam);
+        std::weak_ptr<Disco> debil = d;
+        for (auto& p : disk_partitions(*d->bytes)) {
+            if (p.filesystem != "NTFS" && p.filesystem != "exFAT") continue;
+            const DiscFiles v = read_volume(*d->bytes, p.offset, false);
+            if (!v.ok) continue;
+            const std::string r = d->volumenes.empty() ? root : root + "-" + std::to_string(d->volumenes.size() + 1);
+            VolumeInfo vi;
+            vi.label = v.label;
+            vi.serial = v.serial;
+            vi.filesystem = v.filesystem;
+            vi.capacity = v.capacity;
+            vi.free_space = v.free_space;
+            vi.media_type = extraible ? 3 : 4;
+            vi.external = true;
+            const int64_t inicio = p.offset;
+            set_virtual_disc_lazy(r, vi, [debil, inicio](std::vector<ScannedEntry>& out,
+                                                         const std::function<bool(int64_t)>& progreso) {
+                auto disco = debil.lock();
+                if (!disco) return false;
+                std::lock_guard<std::mutex> lock(disco->m);
+                DiscFiles f = read_volume(*disco->bytes, inicio, true, progreso);
+                if (!f.ok) return false;
+                out = std::move(f.entries);
+                return true;
+            });
+            d->volumenes.push_back(r);
+        }
+        info.volumes = d->volumenes;
+        if (d->volumenes.empty()) return info;
+        std::lock_guard<std::mutex> lock(g_mutex);
+        g_discos[root] = std::move(d);
+        return info;
+    }
     if (!info.optical) return info;
     auto l = std::make_shared<Lector>();
     l->root = root;
@@ -416,8 +579,35 @@ UsbDriveInfo attach_usb_drive(const std::string& root, std::unique_ptr<ScsiTrans
     return info;
 }
 
+std::vector<std::string> usb_disk_volumes() {
+    std::vector<std::string> v;
+    std::lock_guard<std::mutex> lock(g_mutex);
+    for (auto& [r, d] : g_discos) v.insert(v.end(), d->volumenes.begin(), d->volumenes.end());
+    return v;
+}
+
+namespace {
+// Disco USB al que pertenece la raíz de uno de sus volúmenes.
+std::shared_ptr<Disco> disco_de(const std::string& raiz) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    for (auto& [r, d] : g_discos)
+        for (auto& v : d->volumenes)
+            if (v == raiz || r == raiz) return d;
+    return nullptr;
+}
+}  // namespace
+
 void detach_usb_drive(const std::string& root) {
     std::shared_ptr<Lector> l;
+    if (auto d = disco_de(root)) {
+        {
+            std::lock_guard<std::mutex> lock(g_mutex);
+            g_discos.erase(d->root);
+        }
+        for (auto& v : d->volumenes) remove_virtual_disc(v);
+        std::lock_guard<std::mutex> lock(d->m);  // espera a que acabe una lectura en curso
+        return;
+    }
     {
         std::lock_guard<std::mutex> lock(g_mutex);
         auto it = g_lectores.find(root);
@@ -446,6 +636,11 @@ std::vector<OpticalDrive> usb_optical_drives() {
 }
 
 std::string usb_eject(const std::string& root) {
+    if (auto d = disco_de(root)) {
+        // Solo se lee: basta con soltarlo (la ventana cierra también la conexión de Android).
+        detach_usb_drive(d->root);
+        return "";
+    }
     std::shared_ptr<Lector> l;
     {
         std::lock_guard<std::mutex> lock(g_mutex);
@@ -463,6 +658,7 @@ std::string usb_eject(const std::string& root) {
 }
 
 std::string usb_drive_name(const std::string& root) {
+    if (auto d = disco_de(root)) return d->vendor + (d->product.empty() ? "" : (d->vendor.empty() ? "" : " ") + d->product);
     std::lock_guard<std::mutex> lock(g_mutex);
     auto it = g_lectores.find(root);
     if (it == g_lectores.end()) return "";

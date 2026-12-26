@@ -204,14 +204,58 @@ class Catalogo {
 
   /// Android: lector de CD/DVD/Blu-ray por USB ya abierto (descriptor, extremos e interfaz). Devuelve si es un lector
   /// (si no lo es, el núcleo no lo apunta) y su nombre.
-  static ({bool lector, String nombre}) conectarLectorUsb(String raiz, int fd, int entrada, int salida, int interfaz) {
+  static ({bool lector, List<String> volumenes, String nombre}) conectarLectorUsb(
+    String raiz,
+    int fd,
+    int entrada,
+    int salida,
+    int interfaz,
+  ) {
     try {
-      final j =
-          jsonDecode(conCadenas([raiz], (s) => _n.tomar(_n.usbDriveAttach(s[0], fd, entrada, salida, interfaz))))
-              as Map<String, dynamic>;
-      return (lector: j['optical'] == true, nombre: '${j['vendor'] ?? ''} ${j['product'] ?? ''}'.trim());
+      return _infoUsb(conCadenas([raiz], (s) => _n.tomar(_n.usbDriveAttach(s[0], fd, entrada, salida, interfaz))));
     } catch (_) {
-      return (lector: false, nombre: '');
+      return (lector: false, volumenes: const <String>[], nombre: '');
+    }
+  }
+
+  static ({bool lector, List<String> volumenes, String nombre}) _infoUsb(String json) {
+    final j = jsonDecode(json) as Map<String, dynamic>;
+    return (
+      lector: j['optical'] == true,
+      volumenes: [for (final v in (j['volumes'] as List? ?? const [])) v as String],
+      nombre: '${j['vendor'] ?? ''} ${j['product'] ?? ''}'.trim(),
+    );
+  }
+
+  /// Pendrive de mentira con una imagen de disco dentro (pruebas): raíces de sus volúmenes NTFS o exFAT.
+  static List<String> conectarDiscoPrueba(String raiz, String imagen) {
+    try {
+      return _infoUsb(conCadenas([raiz, imagen], (s) => _n.tomar(_n.usbTestAttachDisk(s[0], s[1])))).volumenes;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Raíces de los volúmenes NTFS o exFAT de los discos y pendrives USB que lee TotalTeca (Android sin NTFS…).
+  static List<String> discosUsb() {
+    try {
+      return [for (final v in jsonDecode(_n.tomar(_n.usbDiskVolumes())) as List) v as String];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Lo que hay directamente dentro de [ruta] en un lector o disco USB que lee TotalTeca; null si no es de uno.
+  static List<({String nombre, bool carpeta, int tamano})>? listarVirtual(String ruta) {
+    try {
+      final j = jsonDecode(conCadenas([ruta], (s) => _n.tomar(_n.listVirtualDir(s[0]))));
+      if (j is! List) return null;
+      return [
+        for (final e in j.cast<Map<String, dynamic>>())
+          (nombre: e['name'] as String, carpeta: e['dir'] == true, tamano: (e['size'] as num).toInt()),
+      ];
+    } catch (_) {
+      return null;
     }
   }
 

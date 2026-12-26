@@ -2043,6 +2043,8 @@ Future<void> expulsarUnidad(BuildContext context, EstadoApp estado, String raiz)
   final quitar = !(conectada?.esLector ?? false);
   final letra = conectada?.letra ?? '';
   final error = await estado.conectadas.enPausa(() => Catalogo.expulsar(raiz));
+  // Disco o pendrive USB que lee TotalTeca (Android no lo monta): se suelta para poder quitarlo.
+  if (error == null && quitar && LectoresUsb.esRaizLector(raiz)) await LectoresUsb.soltar(raiz);
   await estado.conectadas.refrescar();
   if (!context.mounted) return;
   if (error != null) {
@@ -2054,7 +2056,9 @@ Future<void> expulsarUnidad(BuildContext context, EstadoApp estado, String raiz)
     ..showSnackBar(
       SnackBar(
         content: Text(
-          quitar
+          quitar && LectoresUsb.esRaizLector(raiz)
+              ? tr('Ya puedes quitar «{nombre}» con seguridad.', {'nombre': conectada?.volumen?.etiqueta ?? ''})
+              : quitar
               ? tr('Ya puedes quitar {raiz} con seguridad.', {'raiz': raiz})
               : letra.isEmpty
               ? tr('Lector de CD/DVD abierto.')

@@ -335,7 +335,22 @@ std::vector<VolumeInfo> g_pistas;
 
 struct DiscoVirtual {
     VolumeInfo volumen;
-    std::vector<ScannedEntry> entradas;
+    mutable std::vector<ScannedEntry> entradas;
+    VirtualLoader cargar;  // vacío = ya están
+    mutable std::mutex m;
+    mutable bool cargado = false;
+    // Las entradas (leyéndolas si hace falta); nullptr si no se han podido leer o se ha cancelado.
+    const std::vector<ScannedEntry>* lista(const std::function<bool(int64_t)>& progreso = {}) const {
+        if (!cargar) return &entradas;
+        std::lock_guard<std::mutex> lock(m);
+        if (!cargado) {
+            std::vector<ScannedEntry> v;
+            if (!cargar(v, progreso)) return nullptr;
+            entradas = std::move(v);
+            cargado = true;
+        }
+        return &entradas;
+    }
 };
 std::mutex g_virtuales_mutex;
 std::map<std::string, std::shared_ptr<const DiscoVirtual>> g_virtuales;
@@ -387,7 +402,9 @@ std::string video_disc_kind(const std::string& path) {
     bool archivos = false;
     if (auto d = disco_virtual(path, &rel)) {
         const std::string prefijo = rel.empty() ? "" : rel + "/";
-        for (auto& e : d->entradas) {
+        const auto* lista = d->lista();
+        if (!lista) return "";
+        for (auto& e : *lista) {
             if (e.rel_path.compare(0, prefijo.size(), prefijo) != 0) continue;
             const std::string r = e.rel_path.substr(prefijo.size());
             const auto barras = std::count(r.begin(), r.end(), '/');
@@ -425,6 +442,34 @@ void set_virtual_disc(const std::string& root, const VolumeInfo& volume, const s
     d->entradas = entries;
     std::lock_guard<std::mutex> lock(g_virtuales_mutex);
     g_virtuales[root] = std::move(d);
+}
+
+void set_virtual_disc_lazy(const std::string& root, const VolumeInfo& volume, VirtualLoader load) {
+    auto d = std::make_shared<DiscoVirtual>();
+    d->volumen = volume;
+    d->volumen.root = root;
+    d->cargar = std::move(load);
+    std::lock_guard<std::mutex> lock(g_virtuales_mutex);
+    g_virtuales[root] = std::move(d);
+}
+
+bool list_virtual_dir(const std::string& path, std::vector<ScannedEntry>& out) {
+    std::string rel;
+    auto d = disco_virtual(path, &rel);
+    if (!d) return false;
+    out.clear();
+    const auto* lista = d->lista();
+    if (!lista) return true;
+    const std::string prefijo = rel.empty() ? "" : rel + "/";
+    for (auto& e : *lista) {
+        if (e.rel_path.compare(0, prefijo.size(), prefijo) != 0) continue;
+        const std::string r = e.rel_path.substr(prefijo.size());
+        if (r.empty() || r.find('/') != std::string::npos) continue;
+        ScannedEntry x = e;
+        x.rel_path = r;
+        out.push_back(std::move(x));
+    }
+    return true;
 }
 
 void remove_virtual_disc(const std::string& root) {
@@ -655,7 +700,9 @@ static ScanResult scan_virtual(const DiscoVirtual& d, ScanResult& r, const ScanO
     const std::vector<std::string> only = carpetas_elegidas(opt, r);
     const std::string prefijo = r.source_path.empty() ? "" : r.source_path + "/";
     int64_t count = 0;
-    for (const auto& e : d.entradas) {
+    const auto* lista = d.lista([&](int64_t n) { return !opt.progress || opt.progress(n, ""); });
+    if (!lista) throw std::runtime_error(opt.progress ? "Lectura cancelada." : tr("No se ha podido leer la unidad."));
+    for (const auto& e : *lista) {
         if (!prefijo.empty() && e.rel_path.compare(0, prefijo.size(), prefijo) != 0) continue;
         ScannedEntry se = e;
         se.rel_path = e.rel_path.substr(prefijo.size());

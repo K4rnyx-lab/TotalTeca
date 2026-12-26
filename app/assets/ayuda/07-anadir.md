@@ -67,6 +67,17 @@ Un disco se reconoce como película por sus carpetas (**VIDEO_TS** en los DVD, *
 
 No todos los aparatos dejan usar un lector por USB: si no aparece, puede que el aparato no lo permita.
 
+## Pendrives y discos en NTFS o exFAT que Android no lee
+
+Muchos aparatos Android (por ejemplo, los Samsung con Android 5) no leen los pendrives y discos formateados en **NTFS** en Windows, y algunos tampoco los de **exFAT**. Android avisa de que no puede usarlos (y a veces ofrece formatearlos: **no aceptes**, se borraría todo). TotalTeca sí puede leerlos por su cuenta:
+
+1. Conecta el pendrive o disco por **OTG** (un disco grande puede necesitar un **hub con alimentación**).
+2. Al cabo de unos segundos, Android pregunta si TotalTeca puede usar el dispositivo USB: toca **Aceptar**.
+3. Aparece en **Unidades conectadas** con su etiqueta y su número de serie, los mismos que en Windows (así reconoce lo que ya catalogaste en el PC). Si tiene varias particiones NTFS o exFAT, sale cada una.
+4. Añádelo, actualízalo o léelo en la **Consulta rápida** como cualquier otra unidad. **Quitar con seguridad** lo suelta y ya puedes desconectarlo.
+
+TotalTeca solo lee: nunca escribe nada en el pendrive. Lee nombres, tamaños y fechas; la duración y las etiquetas de la música y los vídeos de estas unidades no se leen.
+
 ## Añadir un CD desde MusicBrainz (sin tenerlo en el lector)
 
 Si el CD no está a mano (lo tienes prestado, guardado en otra casa…), puedes añadirlo buscándolo en MusicBrainz: entra con sus pistas, duraciones y datos, como si lo hubieras leído. Hace falta conexión a Internet.

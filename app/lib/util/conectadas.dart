@@ -100,6 +100,8 @@ class Conectadas extends ChangeNotifier {
       // El núcleo se consulta en segundo plano: un lector que tarda no bloquea la ventana.
       final nueva = await Isolate.run(() {
         final lectores = {for (final l in Catalogo.lectores()) l.raiz.toUpperCase(): l};
+        // Discos y pendrives USB que Android no monta (NTFS en Android 5…) y que lee TotalTeca.
+        raices.addAll(Catalogo.discosUsb());
         // Los lectores USB de Android no están montados: su disco, si se puede leer, cuenta como unidad.
         for (final l in lectores.values) {
           if (LectoresUsb.esRaizLector(l.raiz) && l.legible) raices.add(l.raiz);

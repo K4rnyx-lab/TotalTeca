@@ -67,6 +67,17 @@ A disc is recognized as a movie by its folders (**VIDEO_TS** on DVDs, **BDMV** o
 
 Not every device allows a USB drive to be used: if it does not show up, the device may not allow it.
 
+## NTFS or exFAT flash drives and disks that Android cannot read
+
+Many Android devices (for example, Samsung devices with Android 5) cannot read flash drives and disks formatted as **NTFS** in Windows, and some cannot read **exFAT** either. Android says it cannot use them (and sometimes offers to format them: **do not accept**, everything would be erased). TotalTeca can read them on its own:
+
+1. Connect the flash drive or disk over **OTG** (a large disk may need a **powered hub**).
+2. After a few seconds, Android asks whether TotalTeca may use the USB device: tap **OK**.
+3. It shows up in **Connected drives** with its label and serial number, the same as in Windows (so it recognizes what you already cataloged on the PC). If it has several NTFS or exFAT partitions, each one appears.
+4. Add it, update it or read it in **Quick view** like any other drive. **Safely remove** releases it and you can then unplug it.
+
+TotalTeca only reads: it never writes anything to the drive. It reads names, sizes and dates; the duration and tags of music and videos on these drives are not read.
+
 ## Adding a CD from MusicBrainz (without having it in the drive)
 
 If the CD is not at hand (you lent it, it is stored in another house…), you can add it by looking it up in MusicBrainz: it comes in with its tracks, lengths and details, as if you had read it. An Internet connection is needed.

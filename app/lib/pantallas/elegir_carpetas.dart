@@ -1,11 +1,14 @@
 // TotalTeca 2026 – elegir con casillas qué carpetas y archivos de una unidad se añaden al catálogo.
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
+import '../nucleo/catalogo.dart';
 import '../util/ayuda_raton.dart';
+import '../util/lectores_usb.dart';
 import '../util/formato.dart';
 import 'emoji.dart';
 import '../idioma/idioma.dart';
@@ -77,17 +80,29 @@ class _DialogoCarpetasState extends State<_DialogoCarpetas> {
     final dir = n.rel.isEmpty ? widget.raiz : p.joinAll([widget.raiz, ...n.rel.split('/')]);
     final hijos = <_Nodo>[];
     try {
-      await for (final e in Directory(dir).list(followLinks: false)) {
-        final nombre = p.basename(e.path);
-        final rel = n.rel.isEmpty ? nombre : '${n.rel}/$nombre';
-        if (e is Directory) {
-          hijos.add(_Nodo(rel, nombre, n.nivel + 1));
-        } else if (e is File) {
-          var tam = 0;
-          try {
-            tam = e.lengthSync();
-          } catch (_) {}
-          hijos.add(_Nodo(rel, nombre, n.nivel + 1, archivo: true, tamano: tam));
+      // Lector o disco USB que lee TotalTeca (Android no lo monta): lo que hay dentro lo sabe el núcleo.
+      // La primera vez lee todo el disco: en segundo plano.
+      final ruta = dir.replaceAll(r'\', '/');
+      final virtual = LectoresUsb.esRaizLector(widget.raiz)
+          ? await Isolate.run(() => Catalogo.listarVirtual(ruta))
+          : null;
+      for (final e in virtual ?? const <({String nombre, bool carpeta, int tamano})>[]) {
+        final rel = n.rel.isEmpty ? e.nombre : '${n.rel}/${e.nombre}';
+        hijos.add(_Nodo(rel, e.nombre, n.nivel + 1, archivo: !e.carpeta, tamano: e.tamano));
+      }
+      if (virtual == null) {
+        await for (final e in Directory(dir).list(followLinks: false)) {
+          final nombre = p.basename(e.path);
+          final rel = n.rel.isEmpty ? nombre : '${n.rel}/$nombre';
+          if (e is Directory) {
+            hijos.add(_Nodo(rel, nombre, n.nivel + 1));
+          } else if (e is File) {
+            var tam = 0;
+            try {
+              tam = e.lengthSync();
+            } catch (_) {}
+            hijos.add(_Nodo(rel, nombre, n.nivel + 1, archivo: true, tamano: tam));
+          }
         }
       }
       // Carpetas primero y luego archivos, cada grupo por nombre (como el Explorador).

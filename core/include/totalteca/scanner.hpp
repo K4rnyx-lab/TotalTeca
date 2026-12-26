@@ -61,6 +61,12 @@ struct ScannedEntry {
 // Las pistas de un CD de audio salen de su TOC (set_virtual_toc).
 void set_virtual_disc(const std::string& root, const VolumeInfo& volume, const std::vector<ScannedEntry>& entries);
 void remove_virtual_disc(const std::string& root);
+// Igual, pero el contenido se lee la primera vez que hace falta (un disco USB grande en NTFS o exFAT): [load] llena
+// la lista y recibe el progreso (elementos leídos; false = cancelar); si falla o se cancela, se vuelve a intentar.
+using VirtualLoader = std::function<bool(std::vector<ScannedEntry>&, const std::function<bool(int64_t)>&)>;
+void set_virtual_disc_lazy(const std::string& root, const VolumeInfo& volume, VirtualLoader load);
+// Lo que hay directamente dentro de [path] en un disco virtual (para elegir carpetas). false si no es un disco virtual.
+bool list_virtual_dir(const std::string& path, std::vector<ScannedEntry>& out);
 
 struct ScanResult {
     VolumeInfo volume;
