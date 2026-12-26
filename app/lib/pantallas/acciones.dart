@@ -21,6 +21,7 @@ import '../util/papelera.dart';
 import '../util/conectadas.dart';
 import 'disco_musicbrainz.dart' show nombreDiscoMB, verDatosDiscoMB;
 import 'carpetas_android.dart';
+import 'adaptable.dart' show AltoQueNoBaja;
 import 'destino.dart';
 import 'elegir_carpetas.dart';
 import 'iconos.dart';
@@ -1203,6 +1204,7 @@ Future<void> _ofrecerOtra(BuildContext context, EstadoApp estado, String ruta, _
     );
   } finally {
     estado.anadiendoSeguido = false;
+    estado.alTerminarSeguido?.call(siguiente);
   }
   if (siguiente == null || !context.mounted) return;
   final r = siguiente == _otraCarpeta
@@ -1291,70 +1293,73 @@ class _DialogoAnadirOtraState extends State<DialogoAnadirOtra> {
       title: Text(tr('Añadido al catálogo')),
       content: SizedBox(
         width: ancho < 560 ? ancho - 48 : 500,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              tr('Se ha añadido {que}. ¿Quieres añadir otra unidad o disco al mismo catálogo y grupo?', {
-                'que': widget.que,
-              }),
-            ),
-            const SizedBox(height: 14),
-            if (lector != null)
-              Row(
-                key: const ValueKey('esperando-disco'),
-                children: [
-                  const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      tr(
-                        'Saca el disco y mete el siguiente en {lector}: se leerá solo en cuanto el lector lo reconozca.',
-                        {
-                          'lector': UnidadConectada(lector, null, null).letra.isEmpty
-                              ? tr('el lector')
-                              : UnidadConectada(lector, null, null).letra,
-                        },
+        // Al sacar una unidad la ventana no encoge (no se mueve a saltos mientras se cambian unidades).
+        child: AltoQueNoBaja(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                tr('Se ha añadido {que}. ¿Quieres añadir otra unidad o disco al mismo catálogo y grupo?', {
+                  'que': widget.que,
+                }),
+              ),
+              const SizedBox(height: 14),
+              if (lector != null)
+                Row(
+                  key: const ValueKey('esperando-disco'),
+                  children: [
+                    const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        tr(
+                          'Saca el disco y mete el siguiente en {lector}: se leerá solo en cuanto el lector lo reconozca.',
+                          {
+                            'lector': UnidadConectada(lector, null, null).letra.isEmpty
+                                ? tr('el lector')
+                                : UnidadConectada(lector, null, null).letra,
+                          },
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              )
-            else ...[
-              Text(
-                unidades.isEmpty
-                    ? tr('Conecta la siguiente unidad: aparecerá aquí.')
-                    : tr('Elige la siguiente unidad (si aún no está, conéctala: aparecerá aquí):'),
-                style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-              ),
-              const SizedBox(height: 6),
-              for (final u in unidades)
-                Card(
-                  margin: const EdgeInsets.symmetric(vertical: 3),
-                  child: ListTile(
-                    key: ValueKey('otra-${u.raiz}'),
-                    dense: true,
-                    leading: Icono(
-                      iconoSoporte(u.volumen!.soporteMostrado),
-                      color: colorSoporte(context, u.volumen!.soporteMostrado),
-                    ),
-                    title: Text(
-                      [
-                        if (u.letra.isNotEmpty) u.letra,
-                        if (u.volumen!.etiqueta.isNotEmpty) u.volumen!.etiqueta,
-                        if (u.volumen!.etiqueta.isEmpty && u.letra.isEmpty) rutaLegible(u.raiz),
-                      ].join('  '),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: widget.estado.unidadesConSerie(u.volumen!.serie).isEmpty
-                        ? null
-                        : Text(tr('Ya está en un catálogo abierto (se ofrecerá actualizarla)')),
-                    onTap: () => Navigator.pop(context, u.raiz),
-                  ),
+                  ],
+                )
+              else ...[
+                Text(
+                  unidades.isEmpty
+                      ? tr('Conecta la siguiente unidad: aparecerá aquí.')
+                      : tr('Elige la siguiente unidad (si aún no está, conéctala: aparecerá aquí):'),
+                  style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
                 ),
+                const SizedBox(height: 6),
+                for (final u in unidades)
+                  Card(
+                    margin: const EdgeInsets.symmetric(vertical: 3),
+                    child: ListTile(
+                      key: ValueKey('otra-${u.raiz}'),
+                      dense: true,
+                      leading: Icono(
+                        iconoSoporte(u.volumen!.soporteMostrado),
+                        color: colorSoporte(context, u.volumen!.soporteMostrado),
+                      ),
+                      title: Text(
+                        [
+                          if (u.letra.isNotEmpty) u.letra,
+                          if (u.volumen!.etiqueta.isNotEmpty) u.volumen!.etiqueta,
+                          if (u.volumen!.etiqueta.isEmpty && u.letra.isEmpty) rutaLegible(u.raiz),
+                        ].join('  '),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: widget.estado.unidadesConSerie(u.volumen!.serie).isEmpty
+                          ? null
+                          : Text(tr('Ya está en un catálogo abierto (se ofrecerá actualizarla)')),
+                      onTap: () => Navigator.pop(context, u.raiz),
+                    ),
+                  ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
       actions: [

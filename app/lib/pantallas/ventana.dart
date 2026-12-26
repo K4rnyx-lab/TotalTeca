@@ -85,6 +85,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     });
     // Atajos globales: funcionan aunque el foco se haya perdido (p. ej. tras cambiar de módulo).
     HardwareKeyboard.instance.addHandler(_teclaGlobal);
+    estado.alTerminarSeguido = _alTerminarSeguido;
     estado.conectadas
       ..alCambiar = _alCambiarUnidades
       ..alDiscoEnBlanco = _alDiscoEnBlanco
@@ -295,6 +296,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     _canalVentana.setMethodCallHandler(null);
     _ciclo.dispose();
     _desplAvisos.dispose();
+    estado.alTerminarSeguido = null;
     estado.conectadas
       ..alCambiar = null
       ..alDiscoEnBlanco = null
@@ -306,11 +308,33 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
   /// Avisos de unidades conectadas: se quedan hasta que los cierras o quitas la unidad.
   final List<({String raiz, Volumen v})> _avisos = [];
 
+  /// Unidades conectadas con «¿Añadir otra?» abierta: su aviso sale al cerrarla ([_alTerminarSeguido]).
+  final Set<String> _avisosAplazados = {};
+
+  void _alTerminarSeguido(String? excepto) {
+    if (!mounted) return;
+    final raices = {..._avisosAplazados}..remove(excepto);
+    _avisosAplazados.clear();
+    final nuevas = [
+      for (final u in estado.conectadas.lista)
+        if (raices.contains(u.raiz)) u,
+    ];
+    if (nuevas.isNotEmpty) _alCambiarUnidades(nuevas, const {});
+  }
+
   void _alCambiarUnidades(List<UnidadConectada> nuevas, Set<String> quitadas) {
     if (!mounted) return;
     setState(() {
       _avisos.removeWhere((a) => quitadas.contains(a.raiz));
-      if (!estado.ajustes.avisarUnidades || estado.anadiendoSeguido) return;
+      _avisosAplazados.removeAll(quitadas);
+      if (!estado.ajustes.avisarUnidades) return;
+      if (estado.anadiendoSeguido) {
+        _avisosAplazados.addAll([
+          for (final u in nuevas)
+            if (u.volumen != null && !u.enLaNube) u.raiz,
+        ]);
+        return;
+      }
       for (final u in nuevas) {
         final v = u.volumen;
         if (v == null || u.enLaNube) continue;

@@ -339,6 +339,45 @@ void main() {
     expect(elegida, '/media/USB2');
   });
 
+  testWidgets('«¿Añadir otra?»: al sacar una unidad la ventana no encoge', (tester) async {
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    void poner(List<UnidadConectada> l) {
+      e.conectadas.lista = l;
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      e.conectadas.notifyListeners();
+    }
+
+    final usb1 = UnidadConectada('/media/USB1', volumen('/media/USB1', 'AA11', 3, etiqueta: 'UNIDAD1'), null);
+    final usb2 = UnidadConectada('/media/USB2', volumen('/media/USB2', 'AB12', 3, etiqueta: 'UNIDAD2'), null);
+    poner([usb1, usb2]);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: TextButton(
+              onPressed: () => showDialog<String>(
+                context: ctx,
+                builder: (_) => DialogoAnadirOtra(estado: e, que: '«X»'),
+              ),
+              child: const Text('abrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    final caja = find.descendant(of: find.byType(AlertDialog), matching: find.byType(Material)).first;
+    final antes = tester.getRect(caja);
+    poner([usb1]);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('UNIDAD2'), findsNothing);
+    expect(tester.getRect(caja), antes);
+    poner([usb1, usb2]);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(caja), antes);
+  });
+
   testWidgets('«¿Añadir otra?» con un lector: espera al siguiente disco y lo da solo', (tester) async {
     final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
     Lector lector(int pistas) =>

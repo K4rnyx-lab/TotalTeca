@@ -999,6 +999,10 @@ class EstadoApp extends ChangeNotifier {
   /// salen los avisos de unidad conectada.
   bool anadiendoSeguido = false;
 
+  /// Al cerrar «¿Añadir otra?»: la ventana enseña los avisos de lo conectado mientras estaba abierta, salvo [excepto]
+  /// (la unidad elegida para añadir a continuación).
+  void Function(String? excepto)? alTerminarSeguido;
+
   /// Lo marcado para crear informes: 'r' (catálogo), 's' (sin grupo), 'g12' (grupo),
   /// 'u5' (unidad), 'c123' (carpeta) y 'f456' (archivo).
   Set<String> get marcados => sesion.marcados;

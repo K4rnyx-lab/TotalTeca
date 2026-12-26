@@ -162,6 +162,27 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('Unidad conectada con «¿Añadir otra?» abierta: su aviso sale al cerrarla', (t) async {
+    final dir = Directory.systemTemp.createTempSync('tt_aplazado_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await t.pumpWidget(TotalTecaApp(estado: e));
+    await t.runAsync(() => e.abrir(p.join(dir.path, 'Prueba.tteca')));
+    e.conectadas.parar();
+    final dos = conectadasDePrueba().take(2).toList();
+    e.anadiendoSeguido = true;
+    e.conectadas.lista = dos;
+    e.conectadas.alCambiar!(dos, {});
+    await esperar(t);
+    expect(find.textContaining('Se ha conectado'), findsNothing);
+    // Al cerrar, la elegida para añadir a continuación no lleva aviso; la otra sí.
+    e.anadiendoSeguido = false;
+    e.alTerminarSeguido!(dos.first.raiz);
+    await esperar(t);
+    expect(find.textContaining('Se ha conectado'), findsOneWidget);
+    e.cerrarTodos();
+  });
+
   testWidgets('Árbol en el móvil: la flecha se acierta con el dedo en todo su hueco', (t) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     t.view.physicalSize = const Size(411, 891);

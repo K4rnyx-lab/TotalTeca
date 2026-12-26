@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 
 /// Fila con un texto (o lo que sea) que ocupa el sitio libre y unos botones a la derecha.
 /// Si no cabe todo en una línea, el texto queda arriba y los botones debajo, pasando a otra
@@ -85,4 +86,30 @@ class _AltoMinimoState extends State<AltoMinimo> {
       );
     },
   );
+}
+
+/// No deja que su hijo encoja: recuerda el mayor alto que ha tenido y no baja de él (p. ej. una lista de unidades
+/// conectadas en una ventana: al sacar una unidad la ventana no encoge ni se vuelve a centrar a saltos).
+class AltoQueNoBaja extends SingleChildRenderObjectWidget {
+  const AltoQueNoBaja({super.key, super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderAltoQueNoBaja();
+}
+
+class _RenderAltoQueNoBaja extends RenderProxyBox {
+  double _maximo = 0;
+
+  @override
+  void performLayout() {
+    final hijo = child;
+    if (hijo == null) {
+      size = constraints.smallest;
+      return;
+    }
+    hijo.layout(constraints.loosen().copyWith(minWidth: constraints.minWidth), parentUsesSize: true);
+    final alto = hijo.size.height > _maximo ? hijo.size.height : _maximo;
+    _maximo = alto;
+    size = constraints.constrain(Size(hijo.size.width, alto));
+  }
 }
