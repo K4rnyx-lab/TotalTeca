@@ -880,3 +880,4 @@ el catálogo siempre a la vista (también con uno solo) con «Abrir otro catálo
 quedan elegidos; sin catálogo abierto ya no da error). Menú del catálogo y de los grupos: «Añadir disco, película, libro o
 juego…» (pantallas/anadir_articulo.dart, en lugar de «Añadir disco desde MusicBrainz…»): pregunta qué y abre su búsqueda; la
 ventana de añadir trae ese catálogo y grupo (`destinoPedido` en anadir_objeto.dart). Todo es código común: va igual en Windows.
+A55 con la APK 28, punto 4 bien (26/12/2026, grabación): libro 9788430524037 añadido en «Libros» con su código de barras. Propiedades en vertical partía la columna de arriba a la derecha (Grupo, Añadido, Código de barras): es lo ya arreglado para la APK 29 (carátula arriba y datos debajo).
