@@ -518,6 +518,21 @@ void main() {
     expect(r.juegos.single.plataforma, 'Wii');
   });
 
+  test('código que ninguna base conoce y sin título: no hay «Buscar en más bases» (A55 con la APK 27)', () async {
+    peticionProducto = (uri, cab) async => (codigo: 200, cuerpo: jsonEncode({'items': []}));
+    peticionLibros = (uri) async =>
+        (codigo: 200, cuerpo: '<searchRetrieveResponse><numberOfRecords>0</numberOfRecords></searchRetrieveResponse>');
+    peticionJuegos = (uri, {cabeceras = const {}, cuerpo}) async {
+      pedidas.add(uri);
+      return (codigo: 404, cuerpo: '');
+    };
+    final r = await buscarJuegos(const ConsultaJuego(codigo: '0023272003883'), claves: _todas);
+    expect(r.juegos, isEmpty);
+    expect(r.titulo, isEmpty);
+    expect(r.quedanBases, isFalse);
+    expect(pedidas.where((u) => u.host != 'api.upcitemdb.com'), isEmpty);
+  });
+
   test('sin consola, a igualdad de título va primero el más antiguo (el original antes que los piratas)', () async {
     Map<String, dynamic> j(String sistema, String fecha) => {
       ..._ssJuego('Aventura Inventada', sistema),

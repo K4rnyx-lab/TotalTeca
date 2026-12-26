@@ -864,3 +864,6 @@ A55 con la APK 27, punto 1 (26/12/2026, grabación): foto solo del código 02327
 título seguía siendo «SO personal.» (el lector lo leyó en mayúsculas). Para la APK 28: en las fotos con código de barras que no son
 portada, para título/artista/autor solo cuentan las líneas de letras grandes (`soloLetrasGrandes`: ≥ 1,6 × la línea mediana de la
 foto; en un primer plano del código no queda ninguna), y hasta tres palabras acabadas en punto son letra pequeña (`esLineaDeCreditos`).
+A55 con la APK 27, punto 1 repetido (26/12/2026, foto macro solo del código): código 023272003883 leído y título vacío (bien);
+la búsqueda dice que no está en la BNE ni en UPCitemdb, pero «Buscar en más bases» no hacía nada (las bases que faltan solo
+buscan por título y no había). Para la APK 28: `BusquedaJuegos.quedanBases` exige título, así que el botón no sale sin él.

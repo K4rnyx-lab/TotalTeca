@@ -842,7 +842,11 @@ class BusquedaJuegos {
   /// Encontrado por las huellas de la ROM (es justo ese archivo).
   final bool porHuella;
 
-  bool get quedanBases => BaseJuegos.values.any((b) => !consultadas.contains(b) && !sinClave.contains(b));
+  /// Quedan bases por preguntar y hay con qué: las que faltan solo buscan por el título, así que sin título (un
+  /// código de barras que ninguna base conoce) no hay nada más que buscar (A55 con la APK 27: «Buscar en más bases»
+  /// no hacía nada).
+  bool get quedanBases =>
+      titulo.trim().isNotEmpty && BaseJuegos.values.any((b) => !consultadas.contains(b) && !sinClave.contains(b));
 }
 
 /// Junta [nuevos] a [lista] sin repetir: el que ya estaba se completa con los datos del nuevo.
