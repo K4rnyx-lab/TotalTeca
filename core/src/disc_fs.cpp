@@ -698,10 +698,11 @@ DiscFiles read_disc_files(SectorSource& src, int64_t session, const std::functio
         Udf udf{c, u, progress};
         if (udf.leer(session)) {
             ordenar(u.entries);
-            // Disco con puente ISO 9660 (DVD-Vídeo y casi todos): el tamaño del volumen de su descriptor, que es
-            // lo que da Windows (el lector cuenta a veces un sector más).
+            // Windows da como capacidad de un disco UDF el final de su partición (el último sector, con el ancla
+            // de UDF, queda fuera: un DVD-Vídeo da así un sector menos que el lector y que el puente ISO 9660,
+            // comprobado con «Los chicos del coro» el 27/12/2026). Sin partición, el tamaño del puente ISO.
             const uint8_t* d = c.sector(session + 16);
-            if (d && d[0] == 1 && std::memcmp(d + 1, "CD001", 5) == 0 && le32(d + 80) > 0)
+            if (u.capacity <= 0 && d && d[0] == 1 && std::memcmp(d + 1, "CD001", 5) == 0 && le32(d + 80) > 0)
                 u.capacity = int64_t{le32(d + 80)} * kSector;
             return u;
         }
