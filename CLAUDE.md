@@ -871,3 +871,4 @@ A55 con la APK 27, punto 2 bien (26/12/2026, grabación): «Abrir el informe al 
 P605 con la APK 27, punto 3 bien (26/12/2026, grabación): «Archivo de la ROM…» con el .7z de World Rally → ficha de ScreenScraper con «Plataforma: Arcade (Gaelco)». Falta el punto 4.
 P605 con la APK 27, punto 4 bien (26/12/2026, grabación): «Buscar el juego…» desde el menú del .zip de World Rally en la sesión rápida → ScreenScraper (por el nombre corto). Pruebas de la APK 27 cerradas en los dos aparatos. Siguiente: APK 28.
 APK de prueba 28 compilada y mandada (26/12/2026, 39,5 MB; 443 pruebas bien con 3.50 y analyze limpio con 3.32): Consulta rápida sin desplazar, añadir juegos/libros/películas en físico, «¿Añadir otra?», título solo de letras grandes en fotos con código, sin «Buscar en más bases» sin título.
+A55 con la APK 28, punto 1 bien (26/12/2026, grabación): la Consulta rápida cabe entera sin desplazar en vertical y en horizontal.
