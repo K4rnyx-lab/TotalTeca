@@ -123,6 +123,7 @@ class Ajustes {
   /// Casilla «Abrir el informe al terminar» (la misma en Informes, Estadísticas y Duplicados).
   /// Abrir el informe al terminar (en Android no de entrada: el sistema pregunta con qué app cada vez).
   bool abrirInforme = !Platform.isAndroid;
+  static final _claveAbrirInforme = Platform.isAndroid ? 'abrir_informe_android' : 'abrir_informe';
 
   /// Al arrancar, recordar cómo conservar los catálogos originales (hasta marcar «No volver a mostrar»).
   bool avisoOriginales = true;
@@ -284,7 +285,9 @@ class Ajustes {
           ((j['nivel_multimedia'] as num?)?.toInt() ?? ((j['leer_multimedia'] as bool? ?? true) ? 2 : 0)).clamp(0, 2);
       a.musicBrainz = j['musicbrainz'] as bool? ?? true;
       a.incluirSistema = j['incluir_sistema'] as bool? ?? false;
-      a.abrirInforme = j['abrir_informe'] as bool? ?? !Platform.isAndroid;
+      // En Android se guarda con otro nombre: las APK de antes de la 26 guardaban «true» sin que nadie lo eligiera
+      // (A55 con la APK 26: salía marcada al exportar un juego).
+      a.abrirInforme = j[_claveAbrirInforme] as bool? ?? !Platform.isAndroid;
       a.avisoOriginales = j['aviso_originales'] as bool? ?? true;
       a.tutorialVisto = j['tutorial_visto'] as bool? ?? true;
       a.casillasRaton = j['casillas_raton'] as bool? ?? false;
@@ -447,7 +450,7 @@ class Ajustes {
           'nivel_multimedia': nivelMultimedia,
           'musicbrainz': musicBrainz,
           'incluir_sistema': incluirSistema,
-          'abrir_informe': abrirInforme,
+          _claveAbrirInforme: abrirInforme,
           'aviso_originales': avisoOriginales,
           'tutorial_visto': tutorialVisto,
           'casillas_raton': casillasRaton,
