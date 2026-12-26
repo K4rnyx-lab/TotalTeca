@@ -514,8 +514,10 @@ class ContenidoPropiedades extends StatelessWidget {
         ),
       );
     }
+    final anchoVentana = MediaQuery.sizeOf(context).width;
     return SizedBox(
-      width: (MediaQuery.sizeOf(context).width - 96).clamp(480.0, 1500.0),
+      // En el móvil en vertical, lo que haya (antes, como mínimo 480: más que la pantalla).
+      width: anchoVentana < 600 ? anchoVentana - 48 : (anchoVentana - 96).clamp(480.0, 1500.0),
       child: DesplazableArrastrando(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -555,6 +557,38 @@ class ContenidoPropiedades extends StatelessWidget {
                     cortas,
                   ...largas.isEmpty ? const <List<(String, Object)>>[] : [largas],
                 ];
+                final lado = Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AsaArrastre(child: _Portada(portada)),
+                    if (alGuardarCaratula != null) ...[
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: _ladoPortada,
+                        child: SelectionContainer.disabled(
+                          child: OutlinedButton.icon(
+                            onPressed: alGuardarCaratula,
+                            icon: const Icono(Icons.download_outlined, size: 18),
+                            label: Text(tr('Guardar carátula…')),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+                // Estrecho (móvil en vertical): la carátula arriba y los datos debajo, a todo el ancho; al lado se
+                // partían palabra a palabra («Muestr / a CD / Bank…»: A55 con la APK 28).
+                if (anchoDatos < 320) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Center(child: lado),
+                      const SizedBox(height: 12),
+                      columna([...cortas, ...largas]),
+                    ],
+                  );
+                }
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

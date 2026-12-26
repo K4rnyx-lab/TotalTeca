@@ -873,3 +873,10 @@ P605 con la APK 27, punto 4 bien (26/12/2026, grabación): «Buscar el juego…�
 APK de prueba 28 compilada y mandada (26/12/2026, 39,5 MB; 443 pruebas bien con 3.50 y analyze limpio con 3.32): Consulta rápida sin desplazar, añadir juegos/libros/películas en físico, «¿Añadir otra?», título solo de letras grandes en fotos con código, sin «Buscar en más bases» sin título.
 A55 con la APK 28, punto 1 bien (26/12/2026, grabación): la Consulta rápida cabe entera sin desplazar en vertical y en horizontal.
 A55 con la APK 28, punto 2 bien (26/12/2026, grabación): foto del código 023272003883 con texto de alrededor: título vacío (solo letras grandes), aviso de que no está en la BNE ni en UPCitemdb y sin «Buscar en más bases».
+A55 con la APK 28, punto 3 bien (26/12/2026, grabación: juego añadido con carátula). Hecho para la APK 29 (pedido por el usuario):
+en vertical, la ventana «Añadir al catálogo» casi a todo el ancho, nombre en varias líneas y grupo entero; Propiedades con la
+carátula arriba y los datos debajo si es estrecho (antes «Muestr / a CD / Bank…»; prueba en test/propiedades_movil_test.dart);
+el catálogo siempre a la vista (también con uno solo) con «Abrir otro catálogo…» y «Catálogo nuevo…» (se abren en la ventana y
+quedan elegidos; sin catálogo abierto ya no da error). Menú del catálogo y de los grupos: «Añadir disco, película, libro o
+juego…» (pantallas/anadir_articulo.dart, en lugar de «Añadir disco desde MusicBrainz…»): pregunta qué y abre su búsqueda; la
+ventana de añadir trae ese catálogo y grupo (`destinoPedido` en anadir_objeto.dart). Todo es código común: va igual en Windows.

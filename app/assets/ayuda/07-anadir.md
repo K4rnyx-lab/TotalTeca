@@ -60,7 +60,7 @@ Si el CD no está a mano (lo tienes prestado, guardado en otra casa…), puedes 
 
 **Ejemplo: añadir «Mecano – Descanso dominical» al grupo «Música».**
 
-1. Pulsa con el **botón derecho** sobre el nombre del catálogo en el árbol y elige **Añadir disco desde MusicBrainz…**. Para ponerlo directamente en un grupo, pulsa con el botón derecho sobre el grupo y elige **Añadir disco desde MusicBrainz a este grupo…**.
+1. Pulsa con el **botón derecho** sobre el nombre del catálogo en el árbol y elige **Añadir disco, película, libro o juego…** y luego **Disco de música**. Para ponerlo directamente en un grupo, pulsa con el botón derecho sobre el grupo y elige **Añadir disco, película, libro o juego a este grupo…**.
 2. Arriba eliges cómo buscar:
    - **Artista y álbum**: escribe «Mecano» en **Artista** y «Descanso dominical» en **Álbum** (basta con uno de los dos).
    - **Código de barras**: escribe el número que hay bajo las barras, en la parte de atrás de la caja (EAN o UPC).
@@ -177,7 +177,7 @@ En la ventana de búsqueda, pulsa **Desde una foto…**. En Android puedes **Hac
 
 Un DVD o Blu-ray metido en el lector se añade como cualquier unidad (**Añadir**), con sus archivos. Las películas que no quieres o no puedes leer en el lector (una cinta VHS, una caja, un disco de otra persona…) se añaden desde su ficha de TMDb, sin archivos. Desde un archivo de vídeo, una carpeta o un disco del catálogo no sale este botón, para no tener cada película dos veces.
 
-1. Busca la película (por el título, el código de barras o con fotos) desde **Consulta rápida → Buscar una película en TMDb…** y abre su ficha.
+1. Busca la película (por el título, el código de barras o con fotos) desde **Consulta rápida → Buscar una película en TMDb…** y abre su ficha. También puedes empezar con el **botón derecho** sobre el catálogo o un grupo → **Añadir disco, película, libro o juego…** → **Película**: entonces ese catálogo y ese grupo ya salen elegidos.
 2. Pulsa **Añadir al catálogo…**.
 3. Elige el **Formato**: DVD, Blu-ray, 4K Ultra HD, VHS u Otro. TotalTeca recuerda el último para la siguiente.
 4. Revisa el **Nombre en el catálogo** (se propone «Título (Año)»), el **Catálogo** y el **Grupo**: se propone **Películas › formato** (por ejemplo «Películas › Blu-ray»; con «Otro», solo «Películas»); lo que falte sale «(nuevo)» y se crea al añadir. Puedes elegir otro grupo, **Sin grupo** o **Grupo nuevo…**.
@@ -224,7 +224,7 @@ TotalTeca busca **libros y publicaciones** por su **ISBN** (el de los libros), s
 
 Los libros y revistas de la estantería no se leen en ninguna unidad, así que se añaden desde su ficha. Los libros electrónicos y cómics que tienes en un disco ya están en el catálogo como archivos: desde ellos (con el botón derecho → **Buscar el libro…**) no sale este botón.
 
-1. Busca el libro (a mano, por el ISBN o con fotos) desde **Consulta rápida → Buscar un libro o una revista…** y abre su ficha.
+1. Busca el libro (a mano, por el ISBN o con fotos) desde **Consulta rápida → Buscar un libro o una revista…** y abre su ficha. También con el **botón derecho** sobre el catálogo o un grupo → **Añadir disco, película, libro o juego…** → **Libro o revista en papel**.
 2. Pulsa **Añadir al catálogo…**.
 3. Revisa el **Nombre en el catálogo** (se propone «Título - Autor (Año)»), el **Catálogo** (cualquiera de los abiertos, también la sesión rápida) y el **Grupo**: se propone **Libros**, o **Revistas** si solo tiene ISSN; si no existe, sale «(nuevo)» y se crea al añadir. Puedes elegir otro grupo, **Sin grupo** o **Grupo nuevo…**.
 4. Pulsa **Añadir**. Se añade como una unidad de tipo **Libro o revista** (con el icono de un libro): sus datos van a las **Notas** de la unidad (en Propiedades) y el ISBN al **Código de barras**. La portada no se guarda: Propiedades la enseña si hay conexión.
@@ -281,7 +281,7 @@ Los archivos muy grandes (imágenes de DVD o Blu-ray de más de 1 GB) no se leen
 
 Los cartuchos, discos y cajas de la estantería no se leen en ninguna unidad, así que se añaden desde su ficha. Las ROM e ISO que tienes en un disco ya están en el catálogo como archivos: desde ellas (con el botón derecho → **Buscar el juego…**, o con **Archivo de la ROM…**) no sale este botón, para no tener cada juego dos veces.
 
-1. Busca el juego (por el título, el código de la caja o con fotos) desde **Consulta rápida → Buscar un juego…** y abre su ficha.
+1. Busca el juego (por el título, el código de la caja o con fotos) desde **Consulta rápida → Buscar un juego…** y abre su ficha. También con el **botón derecho** sobre el catálogo o un grupo → **Añadir disco, película, libro o juego…** → **Juego**.
 2. Pulsa **Añadir al catálogo…**.
 3. Revisa el **Nombre en el catálogo** (se propone «Título (Consola, Año)»), el **Catálogo** y el **Grupo**: se propone **Juegos › consola** (por ejemplo «Juegos › Super Nintendo»); lo que falte, sale «(nuevo)» y se crea al añadir. Puedes elegir otro grupo, **Sin grupo** o **Grupo nuevo…**.
 4. Pulsa **Añadir**. Se añade como una unidad de tipo **Juego** (con el icono de un mando): sus datos (consola, año, editora, desarrolladora, géneros, jugadores, descripción, enlaces) van a las **Notas** de la unidad y el código de barras a su campo. La carátula no se guarda: Propiedades la enseña si hay conexión.

@@ -60,7 +60,7 @@ If the CD is not at hand (you lent it, it is stored in another house…), you ca
 
 **Example: adding “Mecano – Descanso dominical” to the “Music” group.**
 
-1. **Right-click** the catalog name in the tree and choose **Add disc from MusicBrainz…**. To put it straight into a group, right-click the group and choose **Add disc from MusicBrainz to this group…**.
+1. **Right-click** the catalog name in the tree and choose **Add a disc, movie, book or game…** and then **Music disc**. To put it straight into a group, right-click the group and choose **Add a disc, movie, book or game to this group…**.
 2. At the top you choose how to search:
    - **Artist and album**: type “Mecano” in **Artist** and “Descanso dominical” in **Album** (one of the two is enough).
    - **Barcode**: type the number under the bars, on the back of the case (EAN or UPC).
@@ -177,7 +177,7 @@ In the search window, click **From a photo…**. On Android you can **Take a pho
 
 A DVD or Blu-ray in the drive is added like any other drive (**Add**), with its files. Movies you do not want to, or cannot, read in the drive (a VHS tape, a box, someone else’s disc…) are added from their TMDb details, without files. From a video file, a folder or a disc in the catalog this button does not appear, so that each movie is not there twice.
 
-1. Find the movie (by title, barcode or with photos) from **Quick view → Find a movie in TMDb…** and open its details.
+1. Find the movie (by title, barcode or with photos) from **Quick view → Find a movie in TMDb…** and open its details. You can also start by **right-clicking** the catalog or a group → **Add a disc, movie, book or game…** → **Movie**: that catalog and group are then already chosen.
 2. Click **Add to catalog…**.
 3. Choose the **Format**: DVD, Blu-ray, 4K Ultra HD, VHS or Other. TotalTeca remembers the last one for the next.
 4. Check the **Name in the catalog** (“Title (Year)” is suggested), the **Catalog** and the **Group**: **Movies › format** is suggested (for example “Movies › Blu-ray”; with “Other”, just “Movies”); whatever is missing says “(new)” and is created when adding. You can choose another group, **Ungrouped** or **New group…**.
@@ -224,7 +224,7 @@ TotalTeca finds **books and publications** by their **ISBN** (books), their **IS
 
 Books and magazines on the shelf are not read from any drive, so they are added from their details. The e-books and comics you have on a disk are already in the catalog as files: from them (right-click → **Find the book…**) this button does not appear.
 
-1. Find the book (by hand, by ISBN or with photos) from **Quick view → Find a book or a magazine…** and open its details.
+1. Find the book (by hand, by ISBN or with photos) from **Quick view → Find a book or a magazine…** and open its details. Also by **right-clicking** the catalog or a group → **Add a disc, movie, book or game…** → **Printed book or magazine**.
 2. Click **Add to catalog…**.
 3. Check the **Name in the catalog** (“Title - Author (Year)” is suggested), the **Catalog** (any open one, the quick session too) and the **Group**: **Books** is suggested, or **Magazines** if it only has an ISSN; if it does not exist, it says “(new)” and is created when adding. You can choose another group, **Ungrouped** or **New group…**.
 4. Click **Add**. It is added as a **Book or magazine** item (with a book icon): its details go into the item’s **Notes** (in Properties) and the ISBN into **Barcode**. The cover is not stored: Properties shows it if there is a connection.
@@ -281,7 +281,7 @@ Very large files (DVD or Blu-ray images over 1 GB) are not read in full: they ar
 
 Cartridges, discs and boxes on the shelf are not read from any drive, so they are added from their details. The ROMs and ISOs you have on a disk are already in the catalog as files: from them (right-click → **Find the game…**, or with **ROM file…**) this button does not appear, so that each game is not there twice.
 
-1. Find the game (by title, the box barcode or with photos) from **Quick view → Find a game…** and open its details.
+1. Find the game (by title, the box barcode or with photos) from **Quick view → Find a game…** and open its details. Also by **right-clicking** the catalog or a group → **Add a disc, movie, book or game…** → **Game**.
 2. Click **Add to catalog…**.
 3. Check the **Name in the catalog** (“Title (Console, Year)” is suggested), the **Catalog** and the **Group**: **Games › console** is suggested (for example “Games › Super Nintendo”); whatever is missing says “(new)” and is created when adding. You can choose another group, **Ungrouped** or **New group…**.
 4. Click **Add**. It is added as a **Game** item (with a gamepad icon): its details (console, year, publisher, developer, genres, players, description, links) go into the item’s **Notes** and the barcode into its field. The cover is not stored: Properties shows it if there is a connection.

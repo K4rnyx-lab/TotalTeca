@@ -2609,8 +2609,19 @@ const textosIngles = <String, String>{
   'Añadir otro disco': 'Add another disc',
   'Añadir este juego (cartucho, disco o caja) a un catálogo, con sus datos':
       'Add this game (cartridge, disc or box) to a catalog, with its details',
-  'Abre o crea primero el catálogo en el que quieres añadirlo (o una consulta rápida, en Inicio).':
-      'First open or create the catalog you want to add it to (or a quick lookup, on Home).',
+  'Abrir otro catálogo…': 'Open another catalog…',
+  'Añadir disco, película, libro o juego…': 'Add a disc, movie, book or game…',
+  'Añadir disco, película, libro o juego a este grupo…': 'Add a disc, movie, book or game to this group…',
+  '¿Qué quieres añadir?': 'What do you want to add?',
+  'Disco de música': 'Music disc',
+  'CD o vinilo, con sus datos y canciones de MusicBrainz': 'CD or vinyl, with its details and songs from MusicBrainz',
+  'DVD, Blu-ray, 4K o VHS, con sus datos de TMDb': 'DVD, Blu-ray, 4K or VHS, with its details from TMDb',
+  'Libro o revista en papel': 'Printed book or magazine',
+  'Por su ISBN o ISSN, o por título y autor': 'By its ISBN or ISSN, or by title and author',
+  'Cartucho, disco o caja, por título y consola': 'Cartridge, disc or box, by title and console',
+  'En cada búsqueda también puedes usar fotos (código de barras, portada…).':
+      'In each search you can also use photos (barcode, cover…).',
+  'Elige o crea un catálogo': 'Choose or create a catalog',
   'Se ha añadido «{nombre}» a «{lugar}». ¿Quieres añadir otro?':
       '“{nombre}” has been added to “{lugar}”. Do you want to add another one?',
   'Añadir otro juego': 'Add another game',

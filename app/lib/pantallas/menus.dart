@@ -28,6 +28,7 @@ import 'emoji.dart';
 import 'iconos.dart' show esObjetoFisico;
 import 'colecciones.dart';
 import 'rapida.dart';
+import 'anadir_articulo.dart';
 import 'disco_musicbrainz.dart';
 import 'comparar_carpeta_mb.dart'
     show carpetaConAudio, carpetaConVideo, carpetaConLibros, carpetaConJuegos, buscarDiscoDeCarpeta;
@@ -200,9 +201,9 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           atajo: 'Ctrl+D',
         ),
         _opcion(
-          Icons.travel_explore,
-          tr('Añadir disco desde MusicBrainz…'),
-          si(true, () => anadirDiscoMusicBrainz(context, e)),
+          Icons.library_add_outlined,
+          tr('Añadir disco, película, libro o juego…'),
+          si(true, () => anadirArticulo(context, e)),
         ),
         _opcion(Icons.file_copy_outlined, tr('Buscar duplicados…'), si(true, () => e.verDuplicados(unidades: []))),
         _opcion(Icons.bar_chart, tr('Estadísticas…'), si(true, () => e.cambiarModulo(Modulo.estadisticas))),
@@ -289,9 +290,9 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
           }),
         ),
         _opcion(
-          Icons.travel_explore,
-          tr('Añadir disco desde MusicBrainz a este grupo…'),
-          si(true, () => anadirDiscoMusicBrainz(context, e, grupo: id)),
+          Icons.library_add_outlined,
+          tr('Añadir disco, película, libro o juego a este grupo…'),
+          si(true, () => anadirArticulo(context, e, grupo: id)),
         ),
         _opcion(
           Icons.file_copy_outlined,

@@ -4,6 +4,7 @@
 //   TOTALTECA_LIB=../build/libtotalteca.so flutter test test/anadir_objeto_test.dart
 import 'dart:io';
 
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -11,6 +12,7 @@ import 'package:totalteca/estado.dart';
 import 'package:totalteca/nucleo/catalogo.dart';
 import 'package:totalteca/nucleo/modelos.dart';
 import 'package:totalteca/pantallas/acciones.dart';
+import 'package:totalteca/pantallas/anadir_articulo.dart';
 import 'package:totalteca/pantallas/anadir_objeto.dart';
 import 'package:totalteca/pantallas/iconos.dart';
 import 'package:totalteca/util/conectadas.dart';
@@ -142,6 +144,99 @@ void main() {
     expect(resultado, isFalse);
     expect(e.sesion.unidades, hasLength(2));
     expect(e.sesion.grupos, hasLength(1));
+  });
+
+  testWidgets('móvil en vertical (A55): textos enteros, catálogo a la vista con uno solo y «Abrir otro catálogo…»', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(411, 891);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.runAsync(() => e.abrir(p.join(dir.path, 'Muestra CD Bank p605.tteca')));
+    const o = ObjetoFisico(
+      nombre: 'Super Mario World (Super Nintendo, 1992)',
+      soporte: soporteJuego,
+      grupo: ['Juegos', 'Super Nintendo'],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: TextButton(onPressed: () => anadirObjetoAlCatalogo(ctx, e, o), child: const Text('añadir')),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('añadir'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    // El grupo propuesto, entero (antes «Juegos › Super Nintendo (nue…»).
+    final grupo = find.text('Juegos › Super Nintendo (nuevo)');
+    expect(grupo, findsOneWidget);
+    expect(tester.renderObject<RenderParagraph>(grupo).didExceedMaxLines, isFalse);
+    // El nombre entero, en varias líneas si hace falta.
+    final nombre = tester.widget<TextField>(find.byKey(const ValueKey('nombre-objeto')));
+    expect(nombre.maxLines, greaterThan(1));
+    // El catálogo a la vista aunque solo haya uno, con las opciones para abrir otro o crear uno.
+    expect(find.text('Muestra CD Bank p605'), findsOneWidget);
+    await tester.tap(find.text('Muestra CD Bank p605'));
+    await tester.pumpAndSettle();
+    expect(find.text('Abrir otro catálogo…'), findsOneWidget);
+    expect(find.text('Catálogo nuevo…'), findsOneWidget);
+  });
+
+  testWidgets('menú «Añadir disco, película, libro o juego…»: elegir qué y añadir en ese grupo', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.runAsync(() => e.abrir(p.join(dir.path, 'Prueba.tteca')));
+    final estanteria = e.catalogo!.crearGrupo('Estantería');
+    e.recargarSesion(e.sesion);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: Column(
+              children: [
+                TextButton(
+                  onPressed: () => anadirArticulo(ctx, e, grupo: estanteria),
+                  child: const Text('menú'),
+                ),
+                TextButton(
+                  onPressed: () => anadirObjetoAlCatalogo(
+                    ctx,
+                    e,
+                    const ObjetoFisico(nombre: 'Juego', soporte: soporteJuego, grupo: ['Juegos', 'NES']),
+                  ),
+                  child: const Text('añadir'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('menú'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Qué quieres añadir?'), findsOneWidget);
+    for (final t in TipoArticulo.values) {
+      expect(find.byKey(ValueKey('articulo-${t.name}')), findsOneWidget);
+    }
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+
+    // Pedido desde el menú del grupo: la ventana de añadir trae ese grupo en vez del propuesto.
+    destinoPedido = (c: e.catalogo!, grupo: estanteria);
+    addTearDown(() => destinoPedido = null);
+    await tester.tap(find.text('añadir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Estantería'), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('anadir-objeto')));
+    await tester.pumpAndSettle();
+    expect(e.unidadesDeGrupo(estanteria).single.nombre, 'Juego');
+    expect(e.sesion.grupos.map((g) => g.nombre), ['Estantería']);
   });
 
   testWidgets('película: formato elegido en el grupo y en las notas, y «¿Añadir otra?»', (tester) async {
