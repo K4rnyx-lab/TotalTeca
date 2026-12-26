@@ -934,3 +934,14 @@ Pendiente: repetirlo con un hub con alimentación (o en el A55) antes de tocar e
 P605 con la APK 31, D4 con el hub con alimentación (26/12/2026, grabación): permiso USB una sola vez y el DVD sale en
 Unidades conectadas como «LOS_CHICOS_DEL_CORO_SCN · DVD · DVD-ROM · 7,83 GB · No está en el catálogo» (capacidad igual que
 Windows, 7.830.947.840): confirmado que sin hub era falta de corriente. Siguen: Propiedades, Añadir, TMDb, expulsar y CD de audio.
+P605 con la APK 31, D5 parte A (26/12/2026, grabación; con hub): DVD «LOS_CHICOS_DEL_CORO_SCN» añadido (53 elementos, grupo
+propuesto «Películas»; también en «Prueba discos»): Propiedades con serie C25AE2FA, UDF, 2 carpetas y 51 archivos, usado
+7.830.241.280 bytes (igual que Windows; capacidad 7.830.949.888, 2 KB más que Windows), AUDIO_TS y VIDEO_TS en el árbol, menú
+con «Datos de la película en TMDb…». Arreglado para la APK 32: «Conectada ahora: No (no se encuentra su número de serie)»
+con el DVD puesto (`raicesConSerie` en estado.dart añade los discos de los lectores USB, en un Isolate) y la lista de
+catálogos de la ventana de añadir (destino.dart) y las colecciones de Inicio enseñaban «/data/data/es.k4rnyx…» (ahora
+`carpetaVisible`: «Google Drive», «En este aparato»…).
+P605 con la APK 31, D5 parte B bien (26/12/2026, grabación): menú del DVD en Unidades conectadas → «Datos de la película en
+TMDb…» con el título «Los Chicos Del Coro Scn» (de la etiqueta) → 1 película, «Los chicos del coro (2004)», ficha con
+póster, reparto, Exportar y Guardar el póster.
+P605 con la APK 31, D5 parte C bien (26/12/2026): Expulsar abre la bandeja y el lector queda «Sin disco».

@@ -431,8 +431,8 @@ class Inicio extends StatelessWidget {
                 title: Text(nombreColeccion(r)),
                 subtitle: Text(
                   existe
-                      ? '$n ${n == 1 ? tr('catálogo') : tr('catálogos')} · ${p.dirname(r)}'
-                      : tr('{r} · no se encuentra (¿disco desconectado?)', {'r': p.dirname(r)}),
+                      ? '$n ${n == 1 ? tr('catálogo') : tr('catálogos')} · ${carpetaVisible(r)}'
+                      : tr('{r} · no se encuentra (¿disco desconectado?)', {'r': carpetaVisible(r)}),
                   overflow: TextOverflow.ellipsis,
                   style: existe ? null : TextStyle(color: cs.error),
                 ),

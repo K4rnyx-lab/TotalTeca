@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -18,6 +19,7 @@ import 'util/columnas.dart';
 import 'util/conectadas.dart';
 import 'util/documentos.dart';
 import 'util/elegir_archivo.dart' show origenDe;
+import 'util/lectores_usb.dart';
 import 'util/orden_arbol.dart';
 import 'util/unidades_android.dart' show volumenesAndroid;
 import 'nucleo/modelos.dart';
@@ -817,6 +819,14 @@ class EstadoApp extends ChangeNotifier {
         for (final v in await volumenesAndroid()) (v.ruta, v.serie),
         // Discos y pendrives en NTFS o exFAT que lee TotalTeca por USB (Android no los monta).
         for (final r in Catalogo.discosUsb()) (r, Catalogo.volumen(r)?.serie ?? ""),
+        // Discos de los lectores de CD/DVD por USB (P605 con la APK 31: decía «No» con el DVD puesto). El núcleo habla
+        // con el lector: en segundo plano.
+        ...await Isolate.run(
+          () => [
+            for (final l in Catalogo.lectores())
+              if (LectoresUsb.esRaizLector(l.raiz) && l.legible) (l.raiz, Catalogo.volumen(l.raiz)?.serie ?? ''),
+          ],
+        ),
       ];
     }
     SesionCatalogo.orden = ajustes.ordenArbol;

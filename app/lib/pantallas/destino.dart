@@ -265,7 +265,7 @@ class _SelectorDestinoState extends State<SelectorDestino> {
                 for (final r in recientes)
                   DropdownMenuItem(
                     value: r,
-                    child: Text('${p.basename(r)}  ·  ${p.dirname(r)}', overflow: TextOverflow.ellipsis),
+                    child: Text('${p.basename(r)}  ·  ${carpetaVisible(r)}', overflow: TextOverflow.ellipsis),
                   ),
                 DropdownMenuItem(value: _otro, child: Text(tr('Otro catálogo…'))),
                 DropdownMenuItem(value: _nuevo, child: Text(tr('Catálogo nuevo…'))),
