@@ -971,3 +971,4 @@ primeros niveles y sin VIDEO_TS/BDMV, pedido por el usuario): grupo propuesto «
 `Destino.aplicarSugerencia` y `grupoFinal` admiten rutas «A › B» y crean los que faltan), «Datos del juego (consola)…» en el
 menú del disco y «Datos del juego…» en el aviso; los demás discos de datos tienen «Buscar el juego…». Pruebas: core
 test_disco (juegos, capacidad), app test/disco_lector_extras_test.dart.
+APK de prueba 32 compilada y mandada (26/12/2026, 39,7 MB; 457 pruebas bien con 3.50 y analyze limpio con 3.32): lectores USB (corriente, «Leyendo el disco…», capacidad, juegos y Juegos › PC, añadir sin sesión rápida, título sin SCN), «Conectada ahora» del DVD, rutas visibles en las listas de catálogos y el grupo pedido al añadir. Se prueba en el A55 (la P605 solo para el aviso de corriente, opcional).
