@@ -224,6 +224,20 @@ class Nucleo {
       setMedia = l.lookupFunction<RenameComC, RenameComD>('tt_set_media'),
       unitSetBarcode = l.lookupFunction<RenameComC, RenameComD>('tt_unit_set_barcode'),
       discId = l.lookupFunction<OpenVolC, OpenVolC>('tt_disc_id'),
+      videoDiscKind = l.lookupFunction<OpenVolC, OpenVolC>('tt_video_disc_kind'),
+      usbDriveAttach = l
+          .lookupFunction<
+            Pointer<Utf8> Function(Pointer<Utf8>, Int32, Int32, Int32, Int32),
+            Pointer<Utf8> Function(Pointer<Utf8>, int, int, int, int)
+          >('tt_usb_drive_attach'),
+      usbTestAttach = l
+          .lookupFunction<
+            Pointer<Utf8> Function(Pointer<Utf8>, Pointer<Utf8>),
+            Pointer<Utf8> Function(Pointer<Utf8>, Pointer<Utf8>)
+          >('tt_usb_test_attach'),
+      usbDriveDetach = l.lookupFunction<Void Function(Pointer<Utf8>), void Function(Pointer<Utf8>)>(
+        'tt_usb_drive_detach',
+      ),
       romHashes = l.lookupFunction<RomHashesC, RomHashesD>('tt_rom_hashes'),
       datFind = l.lookupFunction<DatFindC, DatFindD>('tt_dat_find'),
       search = l.lookupFunction<SearchExC, SearchExD>('tt_search_ex'),
@@ -336,6 +350,10 @@ class Nucleo {
   final RenameComD setMedia;
   final RenameComD unitSetBarcode;
   final Pointer<Utf8> Function(Pointer<Utf8>) discId;
+  final Pointer<Utf8> Function(Pointer<Utf8>) videoDiscKind;
+  final Pointer<Utf8> Function(Pointer<Utf8>, int, int, int, int) usbDriveAttach;
+  final Pointer<Utf8> Function(Pointer<Utf8>, Pointer<Utf8>) usbTestAttach;
+  final void Function(Pointer<Utf8>) usbDriveDetach;
   final RomHashesD romHashes;
   final DatFindD datFind;
   final SearchExD search;

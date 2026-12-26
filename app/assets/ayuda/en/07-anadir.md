@@ -54,6 +54,19 @@ If MusicBrainz is very busy (it happens often), TotalTeca tries again a few time
 
 In the list, an audio CD shows the **Title**, **Artist** and **Duration** columns. In the CD’s [Properties](#organizar) there is the **track list** and, if there is a connection, the cover.
 
+## USB CD, DVD and Blu-ray drives on Android
+
+Android does not read disc drives connected over USB, but TotalTeca does: it talks to them directly.
+
+1. Connect the drive to the device with an **OTG** cable (if the drive is powered through USB, you may need a **powered hub**).
+2. Android asks whether TotalTeca may use the drive: tap **OK**.
+3. Insert a disc. After a few seconds it shows up in **Connected drives**, as on Windows: an audio CD (with its tracks and **Disc details in MusicBrainz…**), a data CD or DVD, or a movie DVD or Blu-ray (with **Movie details in TMDb…**).
+4. Add it, update it or read it in **Quick view** like any other drive. **Eject** opens the tray.
+
+A disc is recognized as a movie by its folders (**VIDEO_TS** on DVDs, **BDMV** on Blu-rays) even if the drive says it is a data disc, and also if it holds video files (.mkv, .avi, .mp4…).
+
+Not every device allows a USB drive to be used: if it does not show up, the device may not allow it.
+
 ## Adding a CD from MusicBrainz (without having it in the drive)
 
 If the CD is not at hand (you lent it, it is stored in another house…), you can add it by looking it up in MusicBrainz: it comes in with its tracks, lengths and details, as if you had read it. An Internet connection is needed.

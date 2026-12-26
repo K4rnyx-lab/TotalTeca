@@ -8,6 +8,8 @@
     <!-- La cámara, para reconocer discos, libros y películas con una foto (se pide al usarla). No es obligatoria. -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- Lectores de CD/DVD/Blu-ray por USB (OTG): TotalTeca les habla directamente (Android no los monta). -->
+    <uses-feature android:name="android.hardware.usb.host" android:required="false"/>
     <!-- Leer pendrives (OTG), tarjetas microSD y discos USB con rutas normales, para catalogarlos: hasta Android 10,
          el permiso de leer el almacenamiento; desde Android 11, «Acceso a todos los archivos» (la APK no va en
          Google Play). TotalTeca solo lee las unidades: no escribe en ellas. -->

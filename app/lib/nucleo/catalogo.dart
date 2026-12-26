@@ -193,6 +193,45 @@ class Catalogo {
     }
   }
 
+  /// ¿Disco o carpeta de vídeo? «dvd», «bluray», «hddvd», «vcd», «files» (archivos de vídeo sueltos) o vacío.
+  static String tipoDiscoVideo(String ruta) {
+    try {
+      return conCadenas([ruta], (s) => _n.tomar(_n.videoDiscKind(s[0])));
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// Android: lector de CD/DVD/Blu-ray por USB ya abierto (descriptor, extremos e interfaz). Devuelve si es un lector
+  /// (si no lo es, el núcleo no lo apunta) y su nombre.
+  static ({bool lector, String nombre}) conectarLectorUsb(String raiz, int fd, int entrada, int salida, int interfaz) {
+    try {
+      final j =
+          jsonDecode(conCadenas([raiz], (s) => _n.tomar(_n.usbDriveAttach(s[0], fd, entrada, salida, interfaz))))
+              as Map<String, dynamic>;
+      return (lector: j['optical'] == true, nombre: '${j['vendor'] ?? ''} ${j['product'] ?? ''}'.trim());
+    } catch (_) {
+      return (lector: false, nombre: '');
+    }
+  }
+
+  /// Lector de mentira con una imagen de disco dentro (pruebas).
+  static bool conectarLectorPrueba(String raiz, String imagen) {
+    try {
+      final j = jsonDecode(conCadenas([raiz, imagen], (s) => _n.tomar(_n.usbTestAttach(s[0], s[1]))));
+      return (j as Map<String, dynamic>)['optical'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// El lector USB se ha desconectado.
+  static void desconectarLectorUsb(String raiz) {
+    try {
+      conCadenas([raiz], (s) => _n.usbDriveDetach(s[0]));
+    } catch (_) {}
+  }
+
   /// Expulsa un CD/DVD o quita con seguridad un pendrive o disco USB, en segundo plano.
   /// Devuelve null si se pudo, o el motivo.
   static Future<String?> expulsar(String raiz) => Isolate.run(() {

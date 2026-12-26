@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import 'formato.dart';
+import 'lectores_usb.dart';
 import 'vigilante_unidades.dart';
 
 /// Una unidad conectada: con su volumen (si tiene sistema de archivos) y, si es un lector
@@ -23,7 +24,7 @@ class UnidadConectada {
 
   /// «E:» (o la carpeta de montaje en Linux). En Android, nada: las unidades no tienen letra y su ruta
   /// (/storage/1234-ABCD) no le dice nada a nadie; se ven por su nombre.
-  String get letra => Platform.isAndroid
+  String get letra => Platform.isAndroid || LectoresUsb.esRaizLector(raiz)
       ? ''
       : raiz.length == 3 && raiz[1] == ':'
       ? raiz.substring(0, 2)
@@ -94,11 +95,20 @@ class Conectadas extends ChangeNotifier {
     if (_mirando || _pausas > 0) return;
     _mirando = true;
     try {
+      await LectoresUsb.revisar();
       final raices = await VigilanteUnidades.raicesConectadas();
       // El núcleo se consulta en segundo plano: un lector que tarda no bloquea la ventana.
       final nueva = await Isolate.run(() {
         final lectores = {for (final l in Catalogo.lectores()) l.raiz.toUpperCase(): l};
-        final todas = {...raices, ...lectores.keys};
+        // Los lectores USB de Android no están montados: su disco, si se puede leer, cuenta como unidad.
+        for (final l in lectores.values) {
+          if (LectoresUsb.esRaizLector(l.raiz) && l.legible) raices.add(l.raiz);
+        }
+        // Con la raíz tal cual (los lectores USB de Android no son letras: no se pasan a mayúsculas).
+        final todas = {...raices};
+        for (final l in lectores.values) {
+          if (!todas.any((r) => r.toUpperCase() == l.raiz.toUpperCase())) todas.add(l.raiz);
+        }
         return [
           for (final r in todas)
             UnidadConectada(r, raices.contains(r) ? Catalogo.volumen(r) : null, lectores[r.toUpperCase()]),

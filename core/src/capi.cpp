@@ -409,6 +409,10 @@ char* tt_usb_test_attach(const char* root, const char* iso_path) {
     });
 }
 
+char* tt_video_disc_kind(const char* path) {
+    return guard([&] { return totalteca::video_disc_kind(path ? path : ""); });
+}
+
 void tt_usb_drive_detach(const char* root) { totalteca::detach_usb_drive(root ? root : ""); }
 
 int tt_eject(const char* root) {

@@ -118,6 +118,8 @@ int main() {
         set_virtual_disc("/lector-usb/7", v, d.entries);
         auto vol = volume_of("/lector-usb/7/Música");
         CHECK(vol.root == "/lector-usb/7" && vol.label == "PRUEBA ISO" && vol.media_type == 1);
+        CHECK(video_disc_kind("/lector-usb/7") == "dvd");
+        CHECK(video_disc_kind("/lector-usb/7/Música").empty());
         auto r = scan("/lector-usb/7");
         CHECK(r.source_path.empty() && r.entries.size() == 7);
         auto r2 = scan("/lector-usb/7/Música");

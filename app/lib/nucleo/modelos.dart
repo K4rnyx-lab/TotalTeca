@@ -403,9 +403,17 @@ class Lector {
       pistasAudio = _i(j['audio_tracks']),
       conDatos = j['data_tracks'] == true,
       duracionAudio = _i(j['audio_ms']),
-      etiqueta = _s(j['label']);
+      etiqueta = _s(j['label']),
+      legible = j['readable'] == true,
+      nombre = _s(j['name']);
   final String raiz;
   final bool conDisco, enBlanco, conDatos;
+
+  /// Se puede leer (pistas de audio o un sistema de archivos que se entiende).
+  final bool legible;
+
+  /// Nombre del lector (los USB de Android: «ASUS SDRW-08D2S-U»).
+  final String nombre;
 
   /// «CD-R», «DVD+RW»… (vacío si no se sabe).
   final String tipoDisco;

@@ -68,6 +68,9 @@ TT_API char* tt_optical_drives(void);
 TT_API char* tt_usb_drive_attach(const char* root, int fd, int ep_in, int ep_out, int interface_number);
 /* Igual, con un lector de mentira que lleva dentro la imagen iso_path (pruebas). */
 TT_API char* tt_usb_test_attach(const char* root, const char* iso_path);
+/* ¿Disco o carpeta de vídeo? "dvd", "bluray", "hddvd", "vcd", "files" (archivos de vídeo sueltos) o "" (ver
+   video_disc_kind en scanner.hpp; también los lectores USB). */
+TT_API char* tt_video_disc_kind(const char* path);
 /* Se ha desconectado: lo quita (y su disco). */
 TT_API void tt_usb_drive_detach(const char* root);
 /* Expulsa un CD/DVD o quita con seguridad un pendrive o disco USB ("E:\"). 0 = bien; -1 = ver tt_last_error. */

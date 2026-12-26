@@ -37,6 +37,11 @@ struct VolumeInfo {
 // ventana antes de mirar o leer las unidades; replace_volume_hints sustituye todos los anteriores.
 void replace_volume_hints(const std::vector<VolumeInfo>& hints);
 
+// ¿Es un disco (o carpeta) de vídeo? "dvd" (VIDEO_TS), "bluray" (BDMV), "hddvd" (HVDVD_TS), "vcd" (Video CD y
+// Super Video CD: MPEGAV, MPEG2, SVCD, VCD), "files" (sin esas carpetas, pero con archivos de vídeo en los dos primeros
+// niveles: .mkv, .avi, .mp4…) o "" (nada de eso). Mira también los discos virtuales (lectores USB de Android).
+std::string video_disc_kind(const std::string& path);
+
 // Información de la unidad que contiene la ruta.
 VolumeInfo volume_of(const std::string& path);
 

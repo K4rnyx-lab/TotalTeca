@@ -1161,6 +1161,7 @@ const textosIngles = <String, String>{
   'Actualizar': 'Update',
   'Ya puedes quitar {raiz} con seguridad.': 'You can now safely remove {raiz}.',
   'Lector {raiz} abierto.': 'Drive {raiz} ejected.',
+  'Lector de CD/DVD abierto.': 'CD/DVD drive ejected.',
   'Calculando las estadísticas…': 'Calculating statistics…',
   'Marca los apartados que quieres ver. Los mismos salen en el informe. Siempre queda al menos uno.':
       'Check the sections you want to see. The same ones appear in the report. At least one always stays.',

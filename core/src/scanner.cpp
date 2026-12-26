@@ -358,6 +358,66 @@ std::shared_ptr<const DiscoVirtual> disco_virtual(const std::string& path, std::
 }
 }  // namespace
 
+namespace {
+std::string tipo_carpeta_video(const std::string& nombre) {
+    std::string n;
+    for (char ch : nombre) n += static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+    if (n == "VIDEO_TS") return "dvd";
+    if (n == "BDMV") return "bluray";
+    if (n == "HVDVD_TS") return "hddvd";
+    if (n == "MPEGAV" || n == "MPEG2" || n == "SVCD" || n == "VCD") return "vcd";
+    return {};
+}
+
+bool es_archivo_video(const std::string& nombre) {
+    static const char* ext[] = {"mkv", "avi", "mp4", "m4v", "mov", "wmv", "mpg", "mpeg", "vob", "ts", "m2ts", "mts",
+                                "divx", "xvid", "ogm", "webm", "flv", "3gp", "rmvb", "asf"};
+    const auto p = nombre.rfind('.');
+    if (p == std::string::npos) return false;
+    std::string e;
+    for (char ch : nombre.substr(p + 1)) e += static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    for (auto* x : ext)
+        if (e == x) return true;
+    return false;
+}
+}  // namespace
+
+std::string video_disc_kind(const std::string& path) {
+    std::string rel;
+    bool archivos = false;
+    if (auto d = disco_virtual(path, &rel)) {
+        const std::string prefijo = rel.empty() ? "" : rel + "/";
+        for (auto& e : d->entradas) {
+            if (e.rel_path.compare(0, prefijo.size(), prefijo) != 0) continue;
+            const std::string r = e.rel_path.substr(prefijo.size());
+            const auto barras = std::count(r.begin(), r.end(), '/');
+            if (e.is_dir && barras == 0) {
+                const auto t = tipo_carpeta_video(r);
+                if (!t.empty()) return t;
+            }
+            if (!e.is_dir && barras <= 1 && es_archivo_video(r)) archivos = true;
+        }
+        return archivos ? "files" : "";
+    }
+    std::error_code ec;
+    int vistos = 0;
+    for (fs::recursive_directory_iterator it(from_utf8(path), fs::directory_options::skip_permission_denied, ec), fin;
+         !ec && it != fin && vistos < 5000; it.increment(ec), ++vistos) {
+        std::error_code e2;
+        const std::string n = to_utf8(it->path().filename());
+        if (it->is_directory(e2)) {
+            if (it.depth() == 0) {
+                const auto t = tipo_carpeta_video(n);
+                if (!t.empty()) return t;
+            }
+            if (it.depth() >= 1) it.disable_recursion_pending();
+        } else if (es_archivo_video(n)) {
+            archivos = true;
+        }
+    }
+    return archivos ? "files" : "";
+}
+
 void set_virtual_disc(const std::string& root, const VolumeInfo& volume, const std::vector<ScannedEntry>& entries) {
     auto d = std::make_shared<DiscoVirtual>();
     d->volumen = volume;

@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import '../util/lectores_usb.dart';
 import '../util/tactil.dart' show esTactil;
 import '../util/unidades_android.dart' show rutaLegible;
 import '../util/elegir_archivo.dart';
@@ -1424,16 +1425,8 @@ String grupoPorContenido(String ruta, int soporte) {
 }
 
 /// La carpeta (o la raíz del disco) tiene en su primer nivel VIDEO_TS, BDMV, MPEGAV, MPEG2, SVCD o VCD.
-bool esDiscoVideo(String ruta) {
-  const video = {'VIDEO_TS', 'BDMV', 'MPEGAV', 'MPEG2', 'SVCD', 'VCD'};
-  try {
-    return Directory(
-      ruta,
-    ).listSync(followLinks: false).any((x) => x is Directory && video.contains(p.basename(x.path).toUpperCase()));
-  } catch (_) {
-    return false; // sin disco o sin permiso: no se sabe
-  }
-}
+/// También HVDVD_TS (HD DVD) y los discos de los lectores USB de Android (el núcleo los mira).
+bool esDiscoVideo(String ruta) => const {'dvd', 'bluray', 'hddvd', 'vcd'}.contains(Catalogo.tipoDiscoVideo(ruta));
 
 /// Quita un grupo recién creado para una lectura que no ha llegado a terminar (sigue vacío).
 Future<void> quitarGrupoVacio(Catalogo c, int grupo) async {
@@ -2044,8 +2037,11 @@ class TablaDatos extends StatelessWidget {
 
 /// Expulsa un CD/DVD o quita con seguridad un pendrive o disco USB.
 Future<void> expulsarUnidad(BuildContext context, EstadoApp estado, String raiz) async {
-  if (Platform.isAndroid) return expulsarEnAndroid(context);
-  final quitar = !(estado.conectadas.lista.where((u) => u.raiz == raiz).firstOrNull?.esLector ?? false);
+  final conectada = estado.conectadas.lista.where((u) => u.raiz == raiz).firstOrNull;
+  // En Android, los pendrives y tarjetas solo los puede expulsar el sistema; los lectores USB, TotalTeca.
+  if (Platform.isAndroid && !LectoresUsb.esRaizLector(raiz)) return expulsarEnAndroid(context);
+  final quitar = !(conectada?.esLector ?? false);
+  final letra = conectada?.letra ?? '';
   final error = await estado.conectadas.enPausa(() => Catalogo.expulsar(raiz));
   await estado.conectadas.refrescar();
   if (!context.mounted) return;
@@ -2060,7 +2056,9 @@ Future<void> expulsarUnidad(BuildContext context, EstadoApp estado, String raiz)
         content: Text(
           quitar
               ? tr('Ya puedes quitar {raiz} con seguridad.', {'raiz': raiz})
-              : tr('Lector {raiz} abierto.', {'raiz': raiz}),
+              : letra.isEmpty
+              ? tr('Lector de CD/DVD abierto.')
+              : tr('Lector {raiz} abierto.', {'raiz': letra}),
         ),
       ),
     );

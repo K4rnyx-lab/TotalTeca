@@ -54,6 +54,19 @@ Si MusicBrainz está muy ocupado (pasa a menudo), TotalTeca vuelve a intentarlo 
 
 En la lista, un CD de audio muestra las columnas **Título**, **Artista** y **Duración**. En [Propiedades](#organizar) del CD está la **lista de pistas** y, si hay conexión, la carátula.
 
+## Lectores de CD, DVD y Blu-ray por USB en Android
+
+Android no lee los lectores de discos conectados por USB, pero TotalTeca sí: les habla directamente.
+
+1. Conecta el lector al aparato con un cable **OTG** (si el lector es de los que se alimentan por el USB, quizá necesites un **hub con alimentación**).
+2. Android pregunta si TotalTeca puede usar el lector: toca **Aceptar**.
+3. Mete un disco. Al cabo de unos segundos aparece en **Unidades conectadas**, como en Windows: un CD de audio (con sus pistas y **Datos del disco en MusicBrainz…**), un CD o DVD de datos, o un DVD o Blu-ray de película (con **Datos de la película en TMDb…**).
+4. Añádelo, actualízalo o léelo en la **Consulta rápida** como cualquier otra unidad. **Expulsar** abre la bandeja.
+
+Un disco se reconoce como película por sus carpetas (**VIDEO_TS** en los DVD, **BDMV** en los Blu-ray) aunque el lector diga que es de datos, y también si lleva archivos de vídeo (.mkv, .avi, .mp4…).
+
+No todos los aparatos dejan usar un lector por USB: si no aparece, puede que el aparato no lo permita.
+
 ## Añadir un CD desde MusicBrainz (sin tenerlo en el lector)
 
 Si el CD no está a mano (lo tienes prestado, guardado en otra casa…), puedes añadirlo buscándolo en MusicBrainz: entra con sus pistas, duraciones y datos, como si lo hubieras leído. Hace falta conexión a Internet.

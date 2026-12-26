@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
 import '../estado.dart';
+import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import '../util/conectadas.dart';
 import '../util/ayuda_raton.dart';
@@ -381,7 +382,7 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
   final String detalle;
   if (u.sinDisco) {
     nombre = tr('Lector de CD/DVD');
-    detalle = tr('Sin disco');
+    detalle = [tr('Sin disco'), if (l!.nombre.isNotEmpty) l.nombre].join(' · ');
   } else if (u.enBlanco) {
     nombre = tr('Disco en blanco');
     detalle = [
@@ -667,9 +668,11 @@ Future<void> _anadirEnCatalogo(BuildContext context, EstadoApp estado, String ra
 /// que leer el disco cada vez.
 final _discosVideo = <String, bool>{};
 
-/// ¿Hay en el lector un DVD-Vídeo, Blu-ray o Video CD (por sus carpetas VIDEO_TS, BDMV…)?
+/// ¿Hay en el lector un DVD-Vídeo, Blu-ray, HD DVD o Video CD (por sus carpetas VIDEO_TS, BDMV…), o un disco de datos
+/// con películas (archivos de vídeo en sus dos primeros niveles)? Sirve para buscarlo en TMDb aunque el lector lo vea
+/// como un disco de datos (pedido por el usuario).
 bool esDiscoVideoConectado(UnidadConectada u) {
   if (!u.esLector || !u.legible) return false;
   final clave = '${u.raiz}|${u.volumen?.serie ?? ''}|${u.volumen?.etiqueta ?? ''}';
-  return _discosVideo.putIfAbsent(clave, () => esDiscoVideo(u.raiz));
+  return _discosVideo.putIfAbsent(clave, () => Catalogo.tipoDiscoVideo(u.raiz).isNotEmpty);
 }
