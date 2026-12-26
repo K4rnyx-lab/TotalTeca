@@ -76,7 +76,8 @@ class Destino extends ChangeNotifier {
   Catalogo get catalogo => otro ?? estado.catalogo!;
   List<Grupo> get grupos => abierta?.grupos ?? otro?.grupos() ?? (sinActual ? const [] : estado.grupos);
 
-  Future<void> elegirOtro(String ruta) async {
+  /// Con [grupo] (un grupo de ese catálogo), se elige ese grupo en vez del propuesto.
+  Future<void> elegirOtro(String ruta, {int? grupo}) async {
     cargando = true;
     error = null;
     notifyListeners();
@@ -86,8 +87,13 @@ class Destino extends ChangeNotifier {
       _soltar();
       otro = c;
       abierta = ya;
-      grupo = null;
-      aplicarSugerencia();
+      this.grupo = null;
+      if (grupo != null && grupos.any((g) => g.id == grupo)) {
+        this.grupo = grupo;
+        grupoSugerido = false;
+      } else {
+        aplicarSugerencia();
+      }
     } catch (e) {
       error = '$e';
     } finally {

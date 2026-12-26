@@ -310,7 +310,7 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
     if (!mounted) return;
     setState(() {
       _avisos.removeWhere((a) => quitadas.contains(a.raiz));
-      if (!estado.ajustes.avisarUnidades) return;
+      if (!estado.ajustes.avisarUnidades || estado.anadiendoSeguido) return;
       for (final u in nuevas) {
         final v = u.volumen;
         if (v == null || u.enLaNube) continue;

@@ -426,6 +426,15 @@ void main() {
         await tester.tap(enDialogo(find.text('Añadir')));
         await tester.pumpAndSettle();
 
+        // «¿Añadir otro?» (como CD Bank): «Añadir otro disco» vuelve a la búsqueda; Esc allí termina sin añadir más.
+        expect(find.textContaining('¿Quieres añadir otro?'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.byKey(const ValueKey('anadir-otro')));
+        await tester.pumpAndSettle();
+        expect(find.text('Buscar disco en MusicBrainz'), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+
         expect(find.text('Buscar disco en MusicBrainz'), findsNothing);
         final u = e.unidades.single;
         expect(creada, u.id);

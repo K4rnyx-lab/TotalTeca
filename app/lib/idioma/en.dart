@@ -2586,4 +2586,40 @@ const textosIngles = <String, String>{
       'According to the MAME and FinalBurn Neo list: «{titulo}» ({datos}).',
   'Según la lista de MAME y FinalBurn Neo, es «{titulo}».':
       'According to the MAME and FinalBurn Neo list, it is «{titulo}».',
+  'Prestado': 'Lent',
+  '«{nombre}» es un juego o un libro en papel: no se lee en ninguna unidad, así que no hay nada que actualizar.':
+      '“{nombre}” is a game or a printed book: it is not read from any drive, so there is nothing to update.',
+  'Se ha añadido {que}. ¿Quieres añadir otra unidad o disco al mismo catálogo y grupo?':
+      '{que} has been added. Do you want to add another drive or disc to the same catalog and group?',
+  'Saca el disco y mete el siguiente en {lector}: se leerá solo en cuanto el lector lo reconozca.':
+      'Take the disc out and put the next one in {lector}: it will be read automatically as soon as the drive recognizes it.',
+  'el lector': 'the drive',
+  'Conecta la siguiente unidad: aparecerá aquí.': 'Connect the next drive: it will appear here.',
+  'Elige la siguiente unidad (si aún no está, conéctala: aparecerá aquí):':
+      'Choose the next drive (if it is not here yet, connect it: it will appear here):',
+  'Ya está en un catálogo abierto (se ofrecerá actualizarla)':
+      'Already in an open catalog (you will be offered to update it)',
+  'Otra unidad o carpeta…': 'Another drive or folder…',
+  'Otra carpeta…': 'Another folder…',
+  'Revistas': 'Magazines',
+  'Libros': 'Books',
+  'Añadir este libro o revista en papel a un catálogo, con sus datos':
+      'Add this printed book or magazine to a catalog, with its details',
+  '¿Quieres añadir otro?': 'Do you want to add another one?',
+  'Añadir otro disco': 'Add another disc',
+  'Añadir este juego (cartucho, disco o caja) a un catálogo, con sus datos':
+      'Add this game (cartridge, disc or box) to a catalog, with its details',
+  'Abre o crea primero el catálogo en el que quieres añadirlo (o una consulta rápida, en Inicio).':
+      'First open or create the catalog you want to add it to (or a quick lookup, on Home).',
+  'Se ha añadido «{nombre}» a «{lugar}». ¿Quieres añadir otro?':
+      '“{nombre}” has been added to “{lugar}”. Do you want to add another one?',
+  'Añadir otro juego': 'Add another game',
+  'Añadir otro libro o revista': 'Add another book or magazine',
+  'Añadir al catálogo': 'Add to catalog',
+  'Se añade como una unidad de tipo «Juego», con los datos de la ficha en sus notas.':
+      'It is added as a “Game” item, with the details in its notes.',
+  'Se añade como una unidad de tipo «Libro o revista», con los datos de la ficha en sus notas.':
+      'It is added as a “Book or magazine” item, with the details in its notes.',
+  '{grupo} (nuevo)': '{grupo} (new)',
+  'Código de barras: {codigo}': 'Barcode: {codigo}',
 };

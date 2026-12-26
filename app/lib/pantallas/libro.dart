@@ -26,6 +26,8 @@ import 'dialogo_movible.dart';
 import 'emoji.dart';
 import 'exportar_disco.dart';
 import 'buscar_con_fotos.dart' show abrirConFoto;
+import 'anadir_objeto.dart';
+import 'iconos.dart' show soporteLibro;
 import 'otro_tipo.dart';
 import 'foto_disco.dart';
 import 'texto_separado.dart';
@@ -69,7 +71,15 @@ Future<void> buscarLibro(BuildContext context, EstadoApp e, {Entrada? entrada, R
       : consultaLibroDeNombre(entrada.nombre, esArchivo: !entrada.esCarpeta);
   await mostrarDialogo<void>(
     context: context,
-    builder: (_) => DialogoLibro(estado: e, codigo: c.codigo, titulo: c.titulo, autor: c.autor, foto: foto),
+    builder: (_) => DialogoLibro(
+      estado: e,
+      codigo: c.codigo,
+      titulo: c.titulo,
+      autor: c.autor,
+      foto: foto,
+      // Un libro o revista en papel (no un libro electrónico ya catalogado): se puede añadir al catálogo.
+      anadible: entrada == null,
+    ),
   );
 }
 
@@ -171,9 +181,21 @@ TablaInforme tablaLibro(Libro l, {({String ruta, int ancho, int alto})? portada}
 }
 
 class DialogoLibro extends StatefulWidget {
-  const DialogoLibro({super.key, required this.estado, this.codigo = '', this.titulo = '', this.autor = '', this.foto});
+  const DialogoLibro({
+    super.key,
+    required this.estado,
+    this.codigo = '',
+    this.titulo = '',
+    this.autor = '',
+    this.foto,
+    this.anadible = false,
+  });
   final EstadoApp estado;
   final String codigo, titulo, autor;
+
+  /// Se abrió para algo en papel (Consulta rápida, fotos, a mano), no desde un libro electrónico del catálogo: la
+  /// ficha ofrece «Añadir al catálogo…».
+  final bool anadible;
 
   /// Lo leído en las fotos («Buscar con fotos…»): se busca con ello al abrir.
   final ResultadoFotoDisco? foto;
@@ -339,6 +361,51 @@ class _DialogoLibroState extends State<DialogoLibro> {
     _completando = false;
   });
 
+  /// «Añadir al catálogo…»: el libro (o la revista, si solo tiene ISSN) como unidad de tipo «Libro o revista» en
+  /// «Libros» o «Revistas». Con «Añadir otro», la ventana vuelve a la búsqueda vacía; si no, se cierra.
+  Future<void> _anadir() async {
+    final l = _libro;
+    if (l == null) return;
+    final revista = l.isbn13.isEmpty && l.issn.isNotEmpty;
+    final cifras = _codigo.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final o = ObjetoFisico(
+      nombre: l.nombre,
+      soporte: soporteLibro,
+      notas: notasDeFicha(
+        l.datos,
+        enlaces: {for (final x in l.enlaces.entries) x.key.nombre: x.value},
+        imagen: l.portadaGrande.isNotEmpty ? l.portadaGrande : l.portada,
+        etiquetaImagen: tr('Portada'),
+        descripcion: l.descripcion,
+        etiquetaDescripcion: tr('Sinopsis'),
+      ),
+      // El ISBN-13 es el número del código de barras (EAN 978/979); una revista, el EAN 977 si se buscó con él.
+      codigoBarras: l.isbn13.isNotEmpty
+          ? l.isbn13
+          : (RegExp(r'^977[0-9]{10}').hasMatch(cifras) ? cifras.substring(0, 13) : ''),
+      grupo: [revista ? tr('Revistas') : tr('Libros')],
+    );
+    final otro = await anadirObjetoAlCatalogo(context, e, o);
+    if (!mounted || otro == null) return;
+    if (!otro) {
+      Navigator.pop(context);
+      return;
+    }
+    setState(() {
+      ++_peticion;
+      _libro = null;
+      _completando = false;
+      _busqueda = null;
+      _consulta = null;
+      _elegido = null;
+      _portadas = const [];
+      _parecidos = const {};
+      _codigo.clear();
+      _titulo.clear();
+      _autor.clear();
+    });
+  }
+
   Future<void> _ponerClave() async {
     final ok = await pedirClaveGoogleBooks(
       context,
@@ -441,6 +508,16 @@ class _DialogoLibroState extends State<DialogoLibro> {
             spacing: 8,
             overflowSpacing: 4,
             children: [
+              if (paso2 && !_completando && widget.anadible)
+                AyudaRaton(
+                  mensaje: tr('Añadir este libro o revista en papel a un catálogo, con sus datos'),
+                  child: FilledButton.tonalIcon(
+                    key: const ValueKey('anadir-libro'),
+                    onPressed: _anadir,
+                    icon: const Icono(Icons.add),
+                    label: Text(tr('Añadir al catálogo…')),
+                  ),
+                ),
               if (paso2 && !_completando) ...[
                 AyudaRaton(
                   mensaje: tr('Exportar los datos del libro (Word, Excel, texto…) o copiarlos todos'),

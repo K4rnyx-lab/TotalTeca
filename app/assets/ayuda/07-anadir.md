@@ -23,6 +23,17 @@ Una **unidad** es un disco, pendrive, tarjeta, CD, DVD o Blu-ray (o una carpeta)
 
 ![Ventana de lectura](capturas/anadir.png)
 
+### Añadir varias seguidas
+
+Al terminar de leer una unidad, TotalTeca pregunta **¿Añadir otra?**, como CD Bank. La siguiente va **al mismo catálogo y grupo**, con las mismas opciones, así que no hay que elegir nada otra vez:
+
+- **Discos del lector (CD, DVD, Blu-ray)**: la ventana dice «Saca el disco y mete el siguiente». En cuanto metes el siguiente, se lee solo (con un CD de audio, buscando sus datos en MusicBrainz si está marcado). Así se cataloga una caja de discos uno tras otro.
+- **Pendrives, tarjetas y discos duros**: sale la lista de unidades conectadas. Conecta la siguiente (aparece en la lista sola) y tócala. Las que ya están en un catálogo abierto lo dicen: si eliges una, se ofrece actualizarla.
+- **Otra carpeta…** (u **Otra unidad o carpeta…**) elige cualquier otra cosa.
+- **Terminar** cierra la ventana. Lo último añadido queda marcado en el árbol.
+
+Mientras está abierta, no salen los avisos de unidad conectada. Cada unidad añadida se **deshace por separado** (↶ o Ctrl+Z): si una sale mal, las anteriores no se pierden.
+
 TotalTeca anota el número de serie del disco: así lo reconoce la próxima vez que lo conectes, aunque cambie de letra.
 
 ## Actualizar
@@ -61,6 +72,7 @@ Si el CD no está a mano (lo tienes prestado, guardado en otra casa…), puedes 
    - elegir el **Grupo**: **Sin grupo**, **Música** (se crea si no existe), cualquiera de tus grupos o **Grupo nuevo…**. Con **Grupo nuevo…** sale debajo el cuadro **Nombre del grupo nuevo**: escribe el nombre, por ejemplo «Bandas sonoras» (si ya tienes un grupo con ese nombre, se usa ese);
    - si la edición tiene **varios discos**, marcar los que quieres: cada uno se añade como una unidad aparte, con « (CD 1)», « (CD 2)»… detrás del nombre.
 6. Pulsa **Añadir**. Para volver a la lista, pulsa **Atrás**; para no añadir nada, **Cancelar** (o Esc).
+7. TotalTeca pregunta **¿Quieres añadir otro?**: con **Añadir otro disco** vuelve a la búsqueda, para el mismo catálogo y el mismo grupo; **Terminar** cierra.
 
 ### Buscarlo con fotos del disco
 
@@ -163,7 +175,7 @@ En la ventana de búsqueda, pulsa **Desde una foto…**. En Android puedes **Hac
 
 ## Datos de libros y revistas
 
-TotalTeca busca **libros y publicaciones** por su **ISBN** (el de los libros), su **ISSN** (el de las revistas) o por **título y autor**, y enseña la portada, el título, el autor, la editorial, la fecha, el ISBN-13 y el ISBN-10, las páginas, el idioma, los temas y la sinopsis. Hace falta conexión a Internet. Es solo una consulta: no cambia nada en el catálogo.
+TotalTeca busca **libros y publicaciones** por su **ISBN** (el de los libros), su **ISSN** (el de las revistas) o por **título y autor**, y enseña la portada, el título, el autor, la editorial, la fecha, el ISBN-13 y el ISBN-10, las páginas, el idioma, los temas y la sinopsis. Hace falta conexión a Internet. Buscar no cambia nada en el catálogo; los libros y revistas **en papel** se pueden añadir a él desde su ficha (ver más abajo).
 
 **Dónde está:**
 
@@ -195,11 +207,23 @@ TotalTeca busca **libros y publicaciones** por su **ISBN** (el de los libros), s
 
 **La clave de Google Books.** Sin clave, Google Books admite pocas búsquedas al día entre todos los que la usan sin clave. Si un día no deja buscar, TotalTeca lo avisa y ofrece **Poner una clave de Google Books…**, con los pasos para conseguirla gratis. Se cambia o se quita en el menú de opciones (el del tema, arriba a la derecha) → **Clave de Google Books (libros)…**.
 
+### Añadir un libro o una revista en papel al catálogo
+
+Los libros y revistas de la estantería no se leen en ninguna unidad, así que se añaden desde su ficha. Los libros electrónicos y cómics que tienes en un disco ya están en el catálogo como archivos: desde ellos (con el botón derecho → **Buscar el libro…**) no sale este botón.
+
+1. Busca el libro (a mano, por el ISBN o con fotos) desde **Consulta rápida → Buscar un libro o una revista…** y abre su ficha.
+2. Pulsa **Añadir al catálogo…**.
+3. Revisa el **Nombre en el catálogo** (se propone «Título - Autor (Año)»), el **Catálogo** (cualquiera de los abiertos, también la sesión rápida) y el **Grupo**: se propone **Libros**, o **Revistas** si solo tiene ISSN; si no existe, sale «(nuevo)» y se crea al añadir. Puedes elegir otro grupo, **Sin grupo** o **Grupo nuevo…**.
+4. Pulsa **Añadir**. Se añade como una unidad de tipo **Libro o revista** (con el icono de un libro): sus datos van a las **Notas** de la unidad (en Propiedades) y el ISBN al **Código de barras**. La portada no se guarda: Propiedades la enseña si hay conexión.
+5. TotalTeca pregunta **¿Quieres añadir otro?**: **Añadir otro libro o revista** deja la búsqueda vacía para el siguiente, en el mismo catálogo; **Terminar** cierra la ventana.
+
+Se deshace de una vez (↶ o Ctrl+Z), también el grupo si se creó para él. Se puede prestar, poner en una ubicación, valorar y buscar por su nombre como cualquier unidad.
+
 Datos de Open Library, la Biblioteca Nacional de España y Google Books.
 
 ## Datos de juegos
 
-TotalTeca busca **juegos** de consolas y ordenadores por su **título** (y, si quieres, la **consola**), por el **código de barras** o el **depósito legal** de la caja, por el **archivo de la ROM** o con **fotos**, y enseña la carátula, la consola, la fecha de salida, la editora, la desarrolladora, los géneros, los jugadores, la clasificación por edades y la descripción. Hace falta conexión a Internet (salvo para reconocer una ROM con tus DAT). Es solo una consulta: no cambia nada en el catálogo.
+TotalTeca busca **juegos** de consolas y ordenadores por su **título** (y, si quieres, la **consola**), por el **código de barras** o el **depósito legal** de la caja, por el **archivo de la ROM** o con **fotos**, y enseña la carátula, la consola, la fecha de salida, la editora, la desarrolladora, los géneros, los jugadores, la clasificación por edades y la descripción. Hace falta conexión a Internet (salvo para reconocer una ROM con tus DAT). Buscar no cambia nada en el catálogo; los juegos **físicos** (cartucho, disco o caja) se pueden añadir a él desde su ficha (ver más abajo).
 
 **Dónde está:**
 
@@ -239,6 +263,18 @@ Los archivos muy grandes (imágenes de DVD o Blu-ray de más de 1 GB) no se leen
 2. **Hacer una foto** (en Android) o **Elegir** imágenes: la **carátula**, la **parte de atrás de la caja** (con el código de barras) o el **cartucho** o el **disco**.
 3. TotalTeca propone el **Código de barras**, el **Depósito legal**, el **Título** (las letras más grandes, sin la consola ni el PEGI) y la **Consola u ordenador**. Si algo no es correcto, toca (o haz clic en) una línea de **Texto leído** y elige **Usar como título** o **Usar como consola**, o escríbelo.
 4. Pulsa **Buscar**. Si marcaste la carátula como **Portada**, el juego cuya carátula se parece más a tu foto va **primero**.
+
+### Añadir un juego al catálogo
+
+Los cartuchos, discos y cajas de la estantería no se leen en ninguna unidad, así que se añaden desde su ficha. Las ROM e ISO que tienes en un disco ya están en el catálogo como archivos: desde ellas (con el botón derecho → **Buscar el juego…**, o con **Archivo de la ROM…**) no sale este botón, para no tener cada juego dos veces.
+
+1. Busca el juego (por el título, el código de la caja o con fotos) desde **Consulta rápida → Buscar un juego…** y abre su ficha.
+2. Pulsa **Añadir al catálogo…**.
+3. Revisa el **Nombre en el catálogo** (se propone «Título (Consola, Año)»), el **Catálogo** y el **Grupo**: se propone **Juegos › consola** (por ejemplo «Juegos › Super Nintendo»); lo que falte, sale «(nuevo)» y se crea al añadir. Puedes elegir otro grupo, **Sin grupo** o **Grupo nuevo…**.
+4. Pulsa **Añadir**. Se añade como una unidad de tipo **Juego** (con el icono de un mando): sus datos (consola, año, editora, desarrolladora, géneros, jugadores, descripción, enlaces) van a las **Notas** de la unidad y el código de barras a su campo. La carátula no se guarda: Propiedades la enseña si hay conexión.
+5. TotalTeca pregunta **¿Quieres añadir otro?**: **Añadir otro juego** deja la búsqueda vacía para el siguiente, con la **misma consola** y en el mismo catálogo; **Terminar** cierra la ventana.
+
+Se deshace de una vez (↶ o Ctrl+Z). Los juegos y libros añadidos así no tienen nada que **Actualizar** ni **Comparar**: esas opciones no salen en su menú.
 
 Datos de ScreenScraper, IGDB, TheGamesDB, RAWG y la Biblioteca Nacional de España.
 

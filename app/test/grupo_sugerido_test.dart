@@ -11,6 +11,8 @@ import 'package:totalteca/main.dart';
 import 'package:totalteca/nucleo/catalogo.dart';
 import 'package:totalteca/pantallas/acciones.dart';
 import 'package:totalteca/pantallas/iconos.dart';
+import 'package:totalteca/nucleo/modelos.dart';
+import 'package:totalteca/util/conectadas.dart';
 
 import 'fuentes_prueba.dart';
 
@@ -28,6 +30,8 @@ void main() {
     File(p.join(a.path, 'x.txt')).writeAsStringSync('x');
     final b = Directory(p.join(dir.path, 'b'))..createSync();
     File(p.join(b.path, 'y.txt')).writeAsStringSync('y');
+    final cDir = Directory(p.join(dir.path, 'c'))..createSync();
+    File(p.join(cDir.path, 'z.txt')).writeAsStringSync('z');
     final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
     await tester.pumpWidget(TotalTecaApp(estado: e));
     await tester.runAsync(() => e.abrir(p.join(dir.path, 'Prueba.tteca')));
@@ -63,6 +67,11 @@ void main() {
     expect(find.textContaining('Propuesto por el tipo de disco'), findsOneWidget);
     await tester.tap(find.widgetWithText(FilledButton, 'Añadir'));
     await esperar();
+    // «¿Añadir otra?» (como CD Bank): Terminar la cierra.
+    expect(find.byType(DialogoAnadirOtra), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('terminar-anadir')));
+    await tester.pumpAndSettle();
+    expect(find.byType(DialogoAnadirOtra), findsNothing);
     final g = e.grupos.singleWhere((x) => x.nombre == esperado);
     expect(e.unidadesDeGrupo(g.id).map((u) => u.nombre), ['Disco A']);
     expect(e.unidadesSinGrupo(), isEmpty);
@@ -76,6 +85,33 @@ void main() {
     await esperar();
     expect(e.grupos.where((x) => x.nombre == esperado).length, 1);
     expect(e.unidadesDeGrupo(g.id).map((u) => u.nombre).toSet(), {'Disco A', 'Disco B'});
+
+    // «¿Añadir otra?» → la siguiente unidad conectada: va al mismo grupo sin elegirlo.
+    expect(find.byType(DialogoAnadirOtra), findsOneWidget);
+    e.conectadas.lista = [
+      UnidadConectada(
+        cDir.path,
+        Volumen.desdeJson({'root': cDir.path, 'serial': 'C1', 'label': 'DISCO C', 'media_type': 4}),
+        null,
+      ),
+    ];
+    e.seleccionar(NodoRaiz());
+    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+    e.conectadas.notifyListeners();
+    await tester.pump();
+    await tester.tap(find.byKey(ValueKey('otra-${cDir.path}')));
+    await esperar();
+    expect(find.text('Añadir unidad o carpeta'), findsOneWidget);
+    await tester.enterText(
+      find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)).first,
+      'Disco C',
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Añadir'));
+    await esperar();
+    expect(e.unidadesDeGrupo(g.id).map((u) => u.nombre).toSet(), {'Disco A', 'Disco B', 'Disco C'});
+    await tester.tap(find.byKey(const ValueKey('terminar-anadir')));
+    await tester.pumpAndSettle();
 
     e.cerrarTodos();
     await tester.pumpWidget(const SizedBox());

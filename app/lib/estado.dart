@@ -995,6 +995,10 @@ class EstadoApp extends ChangeNotifier {
   /// Unidades y lectores conectados ahora (panel «Unidades conectadas» y avisos).
   final conectadas = Conectadas();
 
+  /// Está abierta la ventana «¿Añadir otra?»: se están conectando unidades o metiendo discos a propósito, así que no
+  /// salen los avisos de unidad conectada.
+  bool anadiendoSeguido = false;
+
   /// Lo marcado para crear informes: 'r' (catálogo), 's' (sin grupo), 'g12' (grupo),
   /// 'u5' (unidad), 'c123' (carpeta) y 'f456' (archivo).
   Set<String> get marcados => sesion.marcados;

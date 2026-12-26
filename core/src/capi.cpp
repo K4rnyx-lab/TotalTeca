@@ -1370,6 +1370,25 @@ int64_t tt_add_audio_cd(TTCatalog* c, const char* name, int64_t group_id, const 
     }
 }
 
+int64_t tt_add_item(TTCatalog* c, const char* name, int64_t group_id, int media_type, const char* notes) {
+    if (!check(c)) return -1;
+    try {
+        g_error.clear();
+        if (media_type != 8 && media_type != 9) throw std::runtime_error(tr("Tipo de soporte no válido."));
+        totalteca::ScanResult s;
+        s.volume.media_type = media_type;
+        const std::string n = name && *name ? name : (media_type == 8 ? tr("Juego") : tr("Libro o revista"));
+        auto id = totalteca::add_scan_as_unit(*c->cat, s, n,
+                                              group_id > 0 ? std::optional<int64_t>(group_id) : std::nullopt,
+                                              notes ? notes : "");
+        if (group_id > 0) tocar_grupo(c->cat->handle(), group_id);
+        return id;
+    } catch (const std::exception& e) {
+        g_error = e.what();
+        return -1;
+    }
+}
+
 int tt_scan_update(TTCatalog* c, const char* path, int64_t unit_id) { return tt_scan_update_ex(c, path, unit_id, nullptr); }
 
 int tt_scan_update_ex(TTCatalog* c, const char* path, int64_t unit_id, const char* only) {

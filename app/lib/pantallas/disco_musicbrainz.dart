@@ -22,6 +22,7 @@ import '../util/tabla_informe.dart';
 import '../util/tactil.dart';
 import '../util/musicbrainz.dart';
 import 'acciones.dart';
+import 'anadir_objeto.dart' show preguntarAnadirOtro;
 import 'comparar_carpeta_mb.dart';
 import 'destino.dart' show grupoConNombre;
 import 'emoji.dart';
@@ -53,45 +54,52 @@ Future<int?> anadirDiscoMusicBrainz(
     ).showSnackBar(SnackBar(content: Text(tr('Abre o crea primero el catálogo en el que quieres añadir el disco.'))));
     return null;
   }
-  final e = await mostrarDialogo<EleccionDiscoMB>(
-    context: context,
-    builder: (_) => DialogoDiscoMusicBrainz(catalogo: c, grupo: grupo, estado: estado, foto: foto),
-  );
-  if (e == null || !context.mounted) return null;
-  final ses = estado.sesiones.where((s) => identical(s.catalogo, c)).firstOrNull;
-  List<int> ids;
-  try {
-    ids = await crearUnidadesMB(c, e.discos, grupo: e.grupo, grupoNuevo: e.grupoNuevo);
-  } catch (err) {
-    if (ses != null) estado.recargarSesion(ses);
-    if (context.mounted) await mostrarError(context, err);
-    return null;
-  }
-  if (ses != null) {
-    estado.recargarSesion(ses);
-    estado.activar(ses);
-    estado.desplegarHasta(estado.rutaUnidad(ids.first));
-    estado.irA(ids.first, null);
-  }
-  if (context.mounted) {
+  // Con «¿Añadir otro?» se repite en el mismo catálogo y grupo, como CD Bank (pedido por el usuario el 26/12/2026).
+  int? primero;
+  var g = grupo;
+  var f = foto;
+  while (true) {
+    if (!context.mounted) return primero;
+    final e = await mostrarDialogo<EleccionDiscoMB>(
+      context: context,
+      builder: (_) => DialogoDiscoMusicBrainz(catalogo: c, grupo: g, estado: estado, foto: f),
+    );
+    f = null;
+    if (e == null || !context.mounted) return primero;
+    final ses = estado.sesiones.where((s) => identical(s.catalogo, c)).firstOrNull;
+    List<int> ids;
+    try {
+      ids = await crearUnidadesMB(c, e.discos, grupo: e.grupo, grupoNuevo: e.grupoNuevo);
+    } catch (err) {
+      if (ses != null) estado.recargarSesion(ses);
+      if (context.mounted) await mostrarError(context, err);
+      return primero;
+    }
+    primero ??= ids.first;
+    g = e.grupoNuevo != null && e.grupoNuevo!.trim().isNotEmpty
+        ? grupoConNombre(c, null, e.grupoNuevo!.trim())
+        : e.grupo;
+    if (ses != null) {
+      estado.recargarSesion(ses);
+      estado.activar(ses);
+      estado.desplegarHasta(estado.rutaUnidad(ids.first));
+      estado.irA(ids.first, null);
+    }
+    if (!context.mounted) break;
     final pistas = e.discos.fold<int>(0, (t, d) => t + d.disco.pistas.length);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            e.discos.length == 1
-                ? tr('«{nombre}» añadido con {x}.', {
-                    'nombre': e.discos.single.nombre,
-                    'x': cuenta(pistas, 'pista', 'pistas'),
-                  })
-                : '${cuenta(e.discos.length, 'disco añadido', 'discos añadidos')} '
-                      '(${cuenta(pistas, 'pista', 'pistas')}).',
-          ),
-        ),
-      );
+    final hecho = e.discos.length == 1
+        ? tr('«{nombre}» añadido con {x}.', {'nombre': e.discos.single.nombre, 'x': cuenta(pistas, 'pista', 'pistas')})
+        : '${cuenta(e.discos.length, 'disco añadido', 'discos añadidos')} '
+              '(${cuenta(pistas, 'pista', 'pistas')}).';
+    final otro = await preguntarAnadirOtro(
+      context,
+      titulo: tr('Añadido al catálogo'),
+      texto: '$hecho ${tr('¿Quieres añadir otro?')}',
+      otro: tr('Añadir otro disco'),
+    );
+    if (!otro) break;
   }
-  return ids.first;
+  return primero;
 }
 
 /// Lo elegido en el diálogo: cada disco con el nombre de su unidad, y el grupo (id; null = sin grupo) o

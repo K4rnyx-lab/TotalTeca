@@ -25,6 +25,7 @@ import 'marcas.dart';
 import 'portapapeles.dart';
 import 'propiedades.dart';
 import 'emoji.dart';
+import 'iconos.dart' show esObjetoFisico;
 import 'colecciones.dart';
 import 'rapida.dart';
 import 'disco_musicbrainz.dart';
@@ -330,24 +331,28 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
     case NodoUnidad(:final id):
       final u = e.unidad(id);
       if (u == null) return;
+      // Juego o libro en papel: no hay nada que leer, actualizar, comparar ni juntar.
+      final objeto = esObjetoFisico(u);
       items.addAll([
-        _opcion(
-          Icons.sync,
-          tr('Actualizar unidad…'),
-          si(true, () {
-            e.seleccionar(n);
-            actualizarUnidad(context, e);
-          }),
-          atajo: 'F5',
-        ),
-        _opcion(
-          Icons.compare_arrows,
-          tr('Comparar con lo catalogado…'),
-          si(true, () {
-            e.seleccionar(n);
-            compararUnidad(context, e, unidad: u);
-          }),
-        ),
+        if (!objeto) ...[
+          _opcion(
+            Icons.sync,
+            tr('Actualizar unidad…'),
+            si(true, () {
+              e.seleccionar(n);
+              actualizarUnidad(context, e);
+            }),
+            atajo: 'F5',
+          ),
+          _opcion(
+            Icons.compare_arrows,
+            tr('Comparar con lo catalogado…'),
+            si(true, () {
+              e.seleccionar(n);
+              compararUnidad(context, e, unidad: u);
+            }),
+          ),
+        ],
         if (u.tipoSoporte == 5 || u.tipoSoporte == 6)
           _opcion(
             Icons.album_outlined,
@@ -366,7 +371,8 @@ Future<void> menuNodo(BuildContext context, EstadoApp e, Nodo n, Offset pos) asy
         ..._opcionesPortapapeles(context, e, n, libre),
         _opcion(Icons.edit_outlined, tr('Cambiar nombre…'), si(true, () => renombrarNodo(context, e, n)), atajo: 'F2'),
         _opcion(Icons.drive_file_move_outline, tr('Mover a otro grupo…'), si(true, () => moverUnidad(context, e, u))),
-        _opcion(Icons.merge_type, tr('Juntar con otra unidad…'), si(true, () => juntarConOtra(context, e, u))),
+        if (!objeto)
+          _opcion(Icons.merge_type, tr('Juntar con otra unidad…'), si(true, () => juntarConOtra(context, e, u))),
         _opcion(
           Icons.copy_all_outlined,
           tr('Copiar a otro catálogo o grupo…'),

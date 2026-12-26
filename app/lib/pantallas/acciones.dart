@@ -18,6 +18,7 @@ import '../util/documentos.dart';
 import '../util/formato.dart';
 import '../util/musicbrainz.dart';
 import '../util/papelera.dart';
+import '../util/conectadas.dart';
 import 'disco_musicbrainz.dart' show nombreDiscoMB, verDatosDiscoMB;
 import 'carpetas_android.dart';
 import 'destino.dart';
@@ -853,7 +854,14 @@ Future<void> nuevoGrupo(BuildContext context, EstadoApp estado) async {
 /// Añadir una unidad o carpeta (o actualizarla, si ya estaba catalogada).
 /// Con [rutaDada] (una unidad recién conectada) no se pregunta la carpeta.
 /// Devuelve true si se llegó a leer (false si se canceló o falló).
-Future<bool> anadirUnidad(BuildContext context, EstadoApp estado, [String? rutaDada]) async {
+Future<bool> anadirUnidad(BuildContext context, EstadoApp estado, [String? rutaDada]) =>
+    _anadirEn(context, estado, rutaDada, null);
+
+/// Catálogo (si era otro) y grupo de la unidad que se acaba de añadir: la siguiente («¿Añadir otra?») va al mismo
+/// sitio, como en CD Bank.
+typedef _Seguido = ({String? rutaOtro, int? grupo});
+
+Future<bool> _anadirEn(BuildContext context, EstadoApp estado, String? rutaDada, _Seguido? seguido) async {
   Catalogo.incluirSistema = estado.ajustes.incluirSistema; // también lo usa el plan de lectura
   final c = estado.catalogo;
   if (c == null) return false;
@@ -875,8 +883,16 @@ Future<bool> anadirUnidad(BuildContext context, EstadoApp estado, [String? rutaD
   final sel = estado.seleccion;
   final eleccion = await mostrarDialogo<_EleccionLectura>(
     context: context,
-    builder: (d) =>
-        _DialogoLectura(estado: estado, ruta: ruta, plan: plan!, grupoInicial: sel is NodoGrupo ? sel.id : null),
+    builder: (d) => _DialogoLectura(
+      estado: estado,
+      ruta: ruta,
+      plan: plan!,
+      grupoInicial: seguido != null
+          ? (seguido.rutaOtro == null ? seguido.grupo : null)
+          : (sel is NodoGrupo ? sel.id : null),
+      rutaOtroInicial: seguido?.rutaOtro,
+      grupoOtroInicial: seguido?.grupo,
+    ),
   );
   if (eleccion == null || !context.mounted) return false;
   return _leer(context, estado, ruta, eleccion);
@@ -980,6 +996,19 @@ Future<bool> actualizarUnidad(BuildContext context, EstadoApp estado, {Unidad? u
     ).showSnackBar(SnackBar(content: Text(tr('Selecciona primero en el árbol la unidad que quieres actualizar.'))));
     return false;
   }
+  if (esObjetoFisico(u)) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          tr(
+            '«{nombre}» es un juego o un libro en papel: no se lee en ninguna unidad, así que no hay nada que actualizar.',
+            {'nombre': u.nombre},
+          ),
+        ),
+      ),
+    );
+    return false;
+  }
   final ruta = await localizarUnidad(context, estado, u, rutaDada: rutaDada);
   if (ruta == null || !context.mounted) return false;
   final rutaFinal = ruta;
@@ -1020,9 +1049,12 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
     // Añadir a otro catálogo: se lee en él, se guarda y se cierra; el abierto no cambia.
     final nombreDestino = dest.nombreCatalogo;
     final yaAbierto = dest.abierta != null;
+    final rutaOtro = dest.otro!.ruta;
+    int? grupoUsado;
     final ok = await _intentar(context, () async {
       final otro = dest.otro!;
       final grupo = dest.grupoFinal();
+      grupoUsado = grupo;
       for (final l in lecturas) {
         final id = await estado.enTarea(
           tr('Leyendo {ruta}…', {'ruta': rutaLegible(l.ruta)}),
@@ -1053,10 +1085,11 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
             ),
           ),
         );
+      await _ofrecerOtra(context, estado, ruta, (rutaOtro: rutaOtro, grupo: grupoUsado), que);
     }
     return ok;
   }
-  int? nueva;
+  int? nueva, grupoUsado;
   // Añadir (con el grupo nuevo, si se crea, y los datos de MusicBrainz) se deshace de una vez.
   final paso = e.actualizar != null
       ? tr('Actualizar «{nombre}»', {'nombre': e.nombre})
@@ -1075,6 +1108,7 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
       } else {
         final creado = dest?.creaGrupo ?? false;
         final grupo = dest?.grupoFinal() ?? e.grupo;
+        grupoUsado = grupo;
         var leidas = 0;
         try {
           for (final l in lecturas) {
@@ -1126,7 +1160,218 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
         ),
       ),
     );
+  if (e.actualizar == null && context.mounted) {
+    await _ofrecerOtra(context, estado, ruta, (
+      rutaOtro: null,
+      grupo: grupoUsado,
+    ), u == null ? que : comillas(u.nombre));
+  }
   return true;
+}
+
+const _otraCarpeta = '\u0000otra';
+
+/// La unidad conectada en la que está [ruta] (la de raíz más larga que la contiene).
+UnidadConectada? conectadaDe(EstadoApp estado, String ruta) {
+  String n(String x) => (Platform.isWindows ? x.toLowerCase() : x).replaceAll('\\', '/');
+  final r = n(ruta);
+  UnidadConectada? mejor;
+  for (final u in estado.conectadas.lista) {
+    final raiz = n(u.raiz);
+    final base = raiz.endsWith('/') ? raiz : '$raiz/';
+    if ((r == raiz || r.startsWith(base) || '$r/' == base) && (mejor == null || u.raiz.length > mejor.raiz.length)) {
+      mejor = u;
+    }
+  }
+  return mejor;
+}
+
+/// «¿Añadir otra?» tras añadir una unidad (como CD Bank): con un lector de discos, espera al siguiente disco y lo lee
+/// solo; si no, la lista de unidades conectadas para elegir la siguiente. Va al mismo catálogo y grupo ([s]).
+Future<void> _ofrecerOtra(BuildContext context, EstadoApp estado, String ruta, _Seguido s, String que) async {
+  final conectada = conectadaDe(estado, ruta);
+  estado.anadiendoSeguido = true;
+  String? siguiente;
+  try {
+    siguiente = await mostrarDialogo<String>(
+      context: context,
+      builder: (_) => DialogoAnadirOtra(
+        estado: estado,
+        que: que,
+        raizLector: conectada != null && conectada.esLector ? conectada.raiz : null,
+      ),
+    );
+  } finally {
+    estado.anadiendoSeguido = false;
+  }
+  if (siguiente == null || !context.mounted) return;
+  final r = siguiente == _otraCarpeta
+      ? await elegirCarpeta(context, boton: tr('Leer esta unidad o carpeta'))
+      : siguiente;
+  if (r == null || !context.mounted) return;
+  await _anadirEn(context, estado, r, s);
+}
+
+/// Huella de lo que hay en una unidad o lector: cambia al meter otro disco.
+String _huellaConectada(UnidadConectada? u) {
+  if (u == null || !u.legible) return '';
+  final v = u.volumen, l = u.lector;
+  return '${v?.serie}|${v?.etiqueta}|${v?.capacidad}|${l?.pistasAudio}|${l?.duracionAudio}';
+}
+
+/// Ventana «¿Añadir otra?»: devuelve la raíz de la siguiente unidad, [_otraCarpeta] para elegir una carpeta o null
+/// (Terminar).
+class DialogoAnadirOtra extends StatefulWidget {
+  const DialogoAnadirOtra({super.key, required this.estado, required this.que, this.raizLector});
+  final EstadoApp estado;
+
+  /// Lo que se acaba de añadir («UNIDAD1»), para el texto.
+  final String que;
+
+  /// Lector de discos en el que estaba lo añadido: se espera al siguiente disco y se lee solo.
+  final String? raizLector;
+
+  @override
+  State<DialogoAnadirOtra> createState() => _DialogoAnadirOtraState();
+}
+
+class _DialogoAnadirOtraState extends State<DialogoAnadirOtra> {
+  Conectadas get _c => widget.estado.conectadas;
+  late String _huella = _huellaConectada(_lector);
+  bool _hecho = false;
+
+  UnidadConectada? get _lector {
+    final r = widget.raizLector;
+    if (r == null) return null;
+    return _c.lista.where((u) => u.raiz == r).firstOrNull;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(_alCambiar);
+  }
+
+  @override
+  void dispose() {
+    _c.removeListener(_alCambiar);
+    super.dispose();
+  }
+
+  void _alCambiar() {
+    if (!mounted || _hecho) return;
+    final l = _lector;
+    if (widget.raizLector != null) {
+      final h = _huellaConectada(l);
+      // Al sacar el disco se olvida el anterior: el siguiente que se meta (aunque sea el mismo) se lee.
+      if (h.isEmpty) {
+        _huella = '';
+      } else if (h != _huella) {
+        _hecho = true;
+        Navigator.pop(context, widget.raizLector);
+        return;
+      }
+    }
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final lector = widget.raizLector;
+    final unidades = [
+      for (final u in _c.lista)
+        if (u.legible && !u.enLaNube) u,
+    ];
+    final ancho = MediaQuery.sizeOf(context).width;
+    return AlertDialog(
+      scrollable: true,
+      icon: const Icono(Icons.check_circle_outline),
+      title: Text(tr('Añadido al catálogo')),
+      content: SizedBox(
+        width: ancho < 560 ? ancho - 48 : 500,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              tr('Se ha añadido {que}. ¿Quieres añadir otra unidad o disco al mismo catálogo y grupo?', {
+                'que': widget.que,
+              }),
+            ),
+            const SizedBox(height: 14),
+            if (lector != null)
+              Row(
+                key: const ValueKey('esperando-disco'),
+                children: [
+                  const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      tr(
+                        'Saca el disco y mete el siguiente en {lector}: se leerá solo en cuanto el lector lo reconozca.',
+                        {
+                          'lector': UnidadConectada(lector, null, null).letra.isEmpty
+                              ? tr('el lector')
+                              : UnidadConectada(lector, null, null).letra,
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            else ...[
+              Text(
+                unidades.isEmpty
+                    ? tr('Conecta la siguiente unidad: aparecerá aquí.')
+                    : tr('Elige la siguiente unidad (si aún no está, conéctala: aparecerá aquí):'),
+                style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+              ),
+              const SizedBox(height: 6),
+              for (final u in unidades)
+                Card(
+                  margin: const EdgeInsets.symmetric(vertical: 3),
+                  child: ListTile(
+                    key: ValueKey('otra-${u.raiz}'),
+                    dense: true,
+                    leading: Icono(
+                      iconoSoporte(u.volumen!.soporteMostrado),
+                      color: colorSoporte(context, u.volumen!.soporteMostrado),
+                    ),
+                    title: Text(
+                      [
+                        if (u.letra.isNotEmpty) u.letra,
+                        if (u.volumen!.etiqueta.isNotEmpty) u.volumen!.etiqueta,
+                        if (u.volumen!.etiqueta.isEmpty && u.letra.isEmpty) rutaLegible(u.raiz),
+                      ].join('  '),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: widget.estado.unidadesConSerie(u.volumen!.serie).isEmpty
+                        ? null
+                        : Text(tr('Ya está en un catálogo abierto (se ofrecerá actualizarla)')),
+                    onTap: () => Navigator.pop(context, u.raiz),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          key: const ValueKey('otra-carpeta'),
+          onPressed: () => Navigator.pop(context, _otraCarpeta),
+          child: Text(lector != null ? tr('Otra unidad o carpeta…') : tr('Otra carpeta…')),
+        ),
+        FilledButton(
+          key: const ValueKey('terminar-anadir'),
+          autofocus: true,
+          onPressed: () => Navigator.pop(context),
+          child: Text(tr('Terminar')),
+        ),
+      ],
+    );
+  }
 }
 
 class _EleccionLectura {
@@ -1211,11 +1456,17 @@ class _DialogoLectura extends StatefulWidget {
     required this.plan,
     this.grupoInicial,
     this.actualizar,
+    this.rutaOtroInicial,
+    this.grupoOtroInicial,
   });
   final EstadoApp estado;
   final String ruta;
   final PlanLectura plan;
   final int? grupoInicial;
+
+  /// «¿Añadir otra?» tras añadir a otro catálogo: se propone ese catálogo y su grupo.
+  final String? rutaOtroInicial;
+  final int? grupoOtroInicial;
 
   /// Si viene de «Actualizar unidad», la unidad elegida.
   final Unidad? actualizar;
@@ -1429,6 +1680,8 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
       _dest.aplicarSugerencia();
     }
     _dest.addListener(_alCambiarDestino);
+    final otro = widget.rutaOtroInicial;
+    if (widget.actualizar == null && otro != null) _dest.elegirOtro(otro, grupo: widget.grupoOtroInicial);
     if (_cdAudio && widget.estado.ajustes.musicBrainz) _buscarMB();
   }
 

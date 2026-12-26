@@ -1077,6 +1077,17 @@ class Catalogo {
     return id;
   }
 
+  /// Añade una unidad sin leer nada, para algo físico de la estantería: [soporte] 8 = juego, 9 = libro o revista
+  /// en papel. Sin archivos; [notas] = los datos de su ficha. Devuelve el id de la unidad.
+  int anadirObjeto(String nombre, int soporte, {int? grupo, String notas = ''}) {
+    _comprobarLibre();
+    _paso(tr('Añadir «{nombre}»', {'nombre': nombre}));
+    final id = conCadenas([nombre, notas], (s) => _n.addItem(_ptr, s[0], grupo ?? -1, soporte, s[1]));
+    if (id < 0) throw ErrorNucleo(_n.ultimoError());
+    _cambio();
+    return id;
+  }
+
   /// Vuelve a leer la ruta y sustituye el contenido de la unidad. Con [solo], lee esas carpetas
   /// (vacío = toda la unidad) y la unidad las recuerda; sin él, las que ya tenía.
   Future<void> actualizarUnidad(String ruta, int unidad, {List<String>? solo}) async {

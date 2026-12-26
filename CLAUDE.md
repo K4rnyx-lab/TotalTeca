@@ -843,3 +843,14 @@ P605 con la APK 26, punto 11 bien (26/12/2026, grabación): con TotalTeca a la v
 APK de prueba 27 compilada y mandada (26/12/2026, 39,4 MB; 414 pruebas bien con 3.50 y analyze limpio con 3.32): letra pequeña fuera del título, «Abrir el informe» desmarcado en Android (`abrir_informe_android`), «Arcade (Gaelco)», «Buscar el juego…» de un .zip con el nombre corto. Se prueba al día siguiente.
 Consulta rápida entera sin desplazar (pedido por el usuario el 26/12/2026, ya no se añaden más opciones tras la de juegos): opciones en 1, 2 o 3 columnas según el ancho (`_OpcionRapida` en rapida.dart), márgenes menores en pantallas bajas y sin la explicación de arriba si el alto es < 480 (móvil en horizontal). Prueba test/consulta_rapida_cabe_test.dart (10 tamaños de móvil, tableta y PC, castellano e inglés). Para la APK 28.
 Pregunta abierta al usuario (26/12/2026): «incorporar los juegos a un catálogo como el resto». Hoy solo los CD de MusicBrainz se añaden como unidad; películas (TMDb, quitado por el usuario en la n257) y libros son solo consulta.
+Añadir al catálogo y «¿Añadir otra?» (decidido por el usuario el 26/12/2026, grupos por tipo): juegos físicos y libros o revistas EN
+PAPEL se añaden desde su ficha («Añadir al catálogo…», solo si la ventana no se abrió desde un archivo del catálogo ni con
+«Archivo de la ROM…»: `anadible`); las ROM/ISO y libros electrónicos ya están como archivos. Núcleo `tt_add_item` (unidad sin
+archivos, soporte 8 = Juego, 9 = Libro o revista; CD Bank los exporta como 0); pantallas/anadir_objeto.dart (`ObjetoFisico`,
+`crearObjeto` en un paso de deshacer, grupo propuesto «Juegos › Consola», «Libros» o «Revistas» (solo ISSN), creado si falta;
+datos en las notas con `notasDeFicha`, carátula/portada como «Carátula: url» que Propiedades enseña (`imagenDeNotas`); ISBN o
+código al campo de código de barras). Sin Actualizar/Comparar/Juntar (`esObjetoFisico`). Después de añadir, «¿Añadir otro?»
+(`preguntarAnadirOtro`) en juegos (misma consola), libros y CD de MusicBrainz a mano (mismo catálogo y grupo). Unidades y
+discos: `DialogoAnadirOtra` en acciones.dart (mismo catálogo y grupo, también otro catálogo con `Destino.elegirOtro(grupo:)`):
+con lector espera el siguiente disco (huella de Conectadas) y lo lee solo; si no, lista de unidades conectadas; sin avisos de
+unidad conectada mientras está abierta (`anadiendoSeguido`). Prueba: test/anadir_objeto_test.dart y core test_capi_cd_audio.

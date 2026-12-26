@@ -1,0 +1,233 @@
+// «Añadir al catálogo…» de juegos y libros en papel (unidad sin archivos, soporte 8 o 9, datos en las notas, grupo
+// propuesto «Juegos › Consola» que se crea si falta, todo en un paso de deshacer) y «¿Añadir otra?» tras añadir
+// (como CD Bank): la lista de unidades conectadas y, con un lector, leer solo el siguiente disco. Datos inventados.
+//   TOTALTECA_LIB=../build/libtotalteca.so flutter test test/anadir_objeto_test.dart
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:totalteca/estado.dart';
+import 'package:totalteca/nucleo/catalogo.dart';
+import 'package:totalteca/nucleo/modelos.dart';
+import 'package:totalteca/pantallas/acciones.dart';
+import 'package:totalteca/pantallas/anadir_objeto.dart';
+import 'package:totalteca/pantallas/iconos.dart';
+import 'package:totalteca/util/conectadas.dart';
+
+void main() {
+  late Directory dir;
+  setUp(() => dir = Directory.systemTemp.createTempSync('tt_objeto_'));
+  tearDown(() => dir.deleteSync(recursive: true));
+
+  test('notas de la ficha y la carátula guardada en ellas', () {
+    final n = notasDeFicha(
+      [('Plataforma', 'Super Nintendo'), ('Año', '1992'), ('Vacío', ' '), ('Géneros', 'Plataformas\nAcción')],
+      enlaces: {'IGDB': 'https://example.com/j/1', 'RAWG': ''},
+      imagen: 'https://example.com/c.jpg',
+      etiquetaImagen: 'Carátula',
+      descripcion: 'Un juego inventado.',
+      etiquetaDescripcion: 'Descripción',
+    );
+    expect(
+      n,
+      'Plataforma: Super Nintendo\nAño: 1992\nGéneros: Plataformas · Acción\n'
+      'Página en IGDB: https://example.com/j/1\nCarátula: https://example.com/c.jpg\n\nDescripción:\nUn juego inventado.',
+    );
+    expect(imagenDeNotas(n), 'https://example.com/c.jpg');
+    expect(imagenDeNotas('Front cover: https://example.com/p.jpg'), 'https://example.com/p.jpg');
+    expect(imagenDeNotas('Sin imagen'), '');
+  });
+
+  test('crear: grupos de la ruta (y reutilizarlos), notas, código de barras y un solo paso de deshacer', () async {
+    final c = await Catalogo.abrir(p.join(dir.path, 'Prueba.tteca'));
+    addTearDown(c.cerrar);
+    const o = ObjetoFisico(
+      nombre: 'Aventura Inventada (Super Nintendo, 1993)',
+      soporte: soporteJuego,
+      notas: 'Plataforma: Super Nintendo',
+      codigoBarras: '0012345678905',
+      grupo: ['Juegos', 'Super Nintendo'],
+    );
+    final r = await crearObjeto(c, o, rutaGrupo: o.grupo);
+    expect(r.donde, 'Juegos › Super Nintendo');
+    final u = c.unidades().singleWhere((x) => x.id == r.id);
+    expect(u.tipoSoporte, soporteJuego);
+    expect(u.descripcion, 'Plataforma: Super Nintendo');
+    expect(u.codigoBarras, '0012345678905');
+    expect(u.archivos, 0);
+    expect(esObjetoFisico(u), isTrue);
+    expect(nombreSoporte(soporteJuego), 'Juego');
+    expect(nombreSoporte(soporteLibro), 'Libro o revista');
+
+    // El segundo va al mismo grupo (no se crea otro «Juegos»).
+    final r2 = await crearObjeto(
+      c,
+      const ObjetoFisico(nombre: 'Otra', soporte: soporteJuego),
+      rutaGrupo: o.grupo,
+    );
+    expect(c.grupos().where((g) => g.nombre == 'Juegos'), hasLength(1));
+    expect(c.grupos().where((g) => g.nombre == 'Super Nintendo'), hasLength(1));
+    expect(r2.donde, r.donde);
+
+    // Deshacer el segundo no quita el primero; deshacer el primero quita también los grupos creados con él.
+    await c.deshacer();
+    expect(c.unidades().map((x) => x.nombre), ['Aventura Inventada (Super Nintendo, 1993)']);
+    await c.deshacer();
+    expect(c.unidades(), isEmpty);
+    expect(c.grupos(), isEmpty);
+  });
+
+  testWidgets('ventana: catálogo y grupo propuesto, y «¿Añadir otro?»', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.runAsync(() => e.abrir(p.join(dir.path, 'Prueba.tteca')));
+    bool? resultado = false;
+    var terminado = false;
+    const o = ObjetoFisico(
+      nombre: 'Libro Inventado - Autora Ficticia (1999)',
+      soporte: soporteLibro,
+      notas: 'Editorial: Ficticia',
+      codigoBarras: '9788400000007',
+      grupo: ['Libros'],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                resultado = await anadirObjetoAlCatalogo(ctx, e, o);
+                terminado = true;
+              },
+              child: const Text('añadir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('añadir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Añadir al catálogo'), findsOneWidget);
+    expect(find.text('Libros (nuevo)'), findsOneWidget);
+    expect(find.text('Código de barras: 9788400000007'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('anadir-objeto')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Se ha añadido «Libro Inventado - Autora Ficticia (1999)» a «Prueba › Libros»'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('anadir-otro')));
+    await tester.pumpAndSettle();
+    expect(terminado, isTrue);
+    expect(resultado, isTrue);
+    final u = e.sesion.unidades.single;
+    expect(u.tipoSoporte, soporteLibro);
+    expect(e.sesion.grupos.single.nombre, 'Libros');
+    expect(e.catalogo!.cambiosSinGuardar, isTrue);
+
+    // El siguiente: «Libros» ya existe (sin «(nuevo)») y «Terminar» devuelve false.
+    terminado = false;
+    await tester.tap(find.text('añadir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Libros (nuevo)'), findsNothing);
+    expect(find.text('Libros'), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('anadir-objeto')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('terminar-anadir')));
+    await tester.pumpAndSettle();
+    expect(terminado, isTrue);
+    expect(resultado, isFalse);
+    expect(e.sesion.unidades, hasLength(2));
+    expect(e.sesion.grupos, hasLength(1));
+  });
+
+  Volumen volumen(String raiz, String serie, int soporte, {String etiqueta = ''}) =>
+      Volumen.desdeJson({'root': raiz, 'serial': serie, 'label': etiqueta, 'media_type': soporte, 'capacity': 1000});
+
+  testWidgets('«¿Añadir otra?»: elegir la siguiente unidad conectada', (tester) async {
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    e.conectadas.lista = [UnidadConectada('/media/USB2', volumen('/media/USB2', 'AB12', 3, etiqueta: 'UNIDAD2'), null)];
+    String? elegida = 'nada';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: TextButton(
+              onPressed: () async => elegida = await showDialog<String>(
+                context: ctx,
+                builder: (_) => DialogoAnadirOtra(estado: e, que: '«UNIDAD1»'),
+              ),
+              child: const Text('abrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Se ha añadido «UNIDAD1»'), findsOneWidget);
+    expect(find.textContaining('UNIDAD2'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('otra-/media/USB2')));
+    await tester.pumpAndSettle();
+    expect(elegida, '/media/USB2');
+  });
+
+  testWidgets('«¿Añadir otra?» con un lector: espera al siguiente disco y lo da solo', (tester) async {
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    Lector lector(int pistas) =>
+        Lector.desdeJson({'root': '/dev/cd', 'media': pistas > 0, 'audio_tracks': pistas, 'audio_ms': pistas * 1000});
+    void poner(List<UnidadConectada> l) {
+      e.conectadas.lista = l;
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      e.conectadas.notifyListeners();
+    }
+
+    poner([UnidadConectada('/dev/cd', volumen('/dev/cd', '', 5), lector(10))]);
+    String? elegida = 'nada';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: TextButton(
+              onPressed: () async => elegida = await showDialog<String>(
+                context: ctx,
+                builder: (_) => DialogoAnadirOtra(estado: e, que: '«Disco 1»', raizLector: '/dev/cd'),
+              ),
+              child: const Text('abrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const ValueKey('esperando-disco')), findsOneWidget);
+    // El mismo disco: sigue esperando. Sin disco y luego otro: lo da.
+    poner([UnidadConectada('/dev/cd', volumen('/dev/cd', '', 5), lector(10))]);
+    await tester.pump();
+    expect(elegida, 'nada');
+    poner([UnidadConectada('/dev/cd', null, lector(0))]);
+    await tester.pump();
+    expect(elegida, 'nada');
+    poner([UnidadConectada('/dev/cd', volumen('/dev/cd', '', 5), lector(12))]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(elegida, '/dev/cd');
+  });
+
+  test('unidad conectada que contiene una ruta', () {
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    e.conectadas.lista = [
+      UnidadConectada('/media', volumen('/media', '1', 4), null),
+      UnidadConectada('/media/USB', volumen('/media/USB', '2', 3), null),
+    ];
+    expect(conectadaDe(e, '/media/USB/Fotos')?.raiz, '/media/USB');
+    expect(conectadaDe(e, '/media/USB')?.raiz, '/media/USB');
+    expect(conectadaDe(e, '/media/Otra')?.raiz, '/media');
+    expect(conectadaDe(e, '/home'), isNull);
+  });
+}

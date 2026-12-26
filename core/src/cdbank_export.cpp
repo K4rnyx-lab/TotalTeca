@@ -638,6 +638,7 @@ ExportReport export_cdbank(Catalog& cat, const std::string& out_path, const Prog
 
         int media = static_cast<int>(u.media);
         if (media == 5 || media == 6) media = 1;  // CD de audio y mixto: CD
+        if (media > 6) media = 0;                // juego o libro en papel: CD Bank no tiene ese tipo
         Val loc = int64_t{-1};
         if (u.location && location_cb.count(*u.location)) loc = location_cb[*u.location];
         Val cataloged = kNone;

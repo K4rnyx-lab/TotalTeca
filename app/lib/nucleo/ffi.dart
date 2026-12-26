@@ -94,6 +94,8 @@ typedef ScanAddExC = Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<U
 typedef ScanAddExD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, int, Pointer<Utf8>);
 typedef AddAudioCdC = Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64, Pointer<Utf8>);
 typedef AddAudioCdD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int, Pointer<Utf8>);
+typedef AddItemC = Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64, Int32, Pointer<Utf8>);
+typedef AddItemD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, int, int, Pointer<Utf8>);
 typedef ScanAddC = Int64 Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, Int64);
 typedef ScanAddD = int Function(Pointer<TTCatalog>, Pointer<Utf8>, Pointer<Utf8>, int);
 typedef ScanUpdC = Int32 Function(Pointer<TTCatalog>, Pointer<Utf8>, Int64);
@@ -261,6 +263,7 @@ class Nucleo {
       ),
       scanAdd = l.lookupFunction<ScanAddExC, ScanAddExD>('tt_scan_add_ex'),
       addAudioCd = l.lookupFunction<AddAudioCdC, AddAudioCdD>('tt_add_audio_cd'),
+      addItem = l.lookupFunction<AddItemC, AddItemD>('tt_add_item'),
       scanUpdate = l.lookupFunction<ScanUpdC, ScanUpdD>('tt_scan_update'),
       scanUpdateEx = l.lookupFunction<ScanUpdExC, ScanUpdExD>('tt_scan_update_ex'),
       report = l.lookupFunction<ReportC, ReportD>('tt_report_ex'),
@@ -364,6 +367,7 @@ class Nucleo {
   final int Function(Pointer<Utf8>) setVolumeHints;
   final ScanAddExD scanAdd;
   final AddAudioCdD addAudioCd;
+  final AddItemD addItem;
   final ScanUpdD scanUpdate;
   final ScanUpdExD scanUpdateEx;
   final ReportD report;

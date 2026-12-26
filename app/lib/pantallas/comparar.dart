@@ -5,6 +5,7 @@ import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../estado.dart';
+import 'iconos.dart' show esObjetoFisico;
 import '../nucleo/catalogo.dart';
 import '../nucleo/ffi.dart' show ErrorNucleo;
 import '../nucleo/modelos.dart';
@@ -26,6 +27,7 @@ Future<void> compararUnidad(BuildContext context, EstadoApp e, {Unidad? unidad, 
     ).showSnackBar(SnackBar(content: Text(tr('Selecciona primero en el árbol la unidad que quieres comparar.'))));
     return;
   }
+  if (esObjetoFisico(u)) return; // juego o libro en papel: no hay nada que comparar
   final ruta = await localizarUnidad(context, e, u, rutaDada: rutaDada, boton: tr('Comparar con esta carpeta'));
   if (ruta == null || !context.mounted) return;
   Comparacion r;

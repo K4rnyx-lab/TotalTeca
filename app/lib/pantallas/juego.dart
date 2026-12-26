@@ -33,6 +33,8 @@ import 'dialogo_movible.dart';
 import 'emoji.dart';
 import 'exportar_disco.dart';
 import 'foto_disco.dart';
+import 'anadir_objeto.dart';
+import 'iconos.dart' show soporteJuego;
 import 'otro_tipo.dart';
 import 'texto_separado.dart';
 
@@ -66,8 +68,15 @@ Future<void> buscarJuego(BuildContext context, EstadoApp e, {Entrada? entrada, R
   if (!context.mounted) return;
   await mostrarDialogo<void>(
     context: context,
-    builder: (_) =>
-        DialogoJuego(estado: e, titulo: titulo, plataforma: plataforma, nombreArchivo: nombreArchivo, foto: foto),
+    builder: (_) => DialogoJuego(
+      estado: e,
+      titulo: titulo,
+      plataforma: plataforma,
+      nombreArchivo: nombreArchivo,
+      foto: foto,
+      // Un juego de la estantería (no una ROM ya catalogada): se puede añadir al catálogo.
+      anadible: entrada == null,
+    ),
   );
 }
 
@@ -340,9 +349,14 @@ class DialogoJuego extends StatefulWidget {
     this.plataforma = '',
     this.nombreArchivo = '',
     this.foto,
+    this.anadible = false,
   });
   final EstadoApp estado;
   final String titulo, plataforma;
+
+  /// Se abrió para un juego físico (Consulta rápida, fotos, a mano), no desde una ROM del catálogo: la ficha
+  /// ofrece «Añadir al catálogo…» (salvo si se busca con «Archivo de la ROM…»).
+  final bool anadible;
 
   /// El nombre del .zip o .7z de arcade desde el que se abrió («wrally.zip»): ScreenScraper lo reconoce por él,
   /// como con «Archivo de la ROM…» (P605 con la APK 26: desde el menú solo se buscaba por el título).
@@ -625,6 +639,51 @@ class _DialogoJuegoState extends State<DialogoJuego> {
     _completando = false;
   });
 
+  /// «Añadir al catálogo…»: el juego como unidad de tipo «Juego» en «Juegos › Consola». Con «Añadir otro», la
+  /// ventana vuelve a la búsqueda vacía (con la misma consola); si no, se cierra.
+  Future<void> _anadir() async {
+    final j = _juego;
+    if (j == null) return;
+    final plat = plataformaDeTexto(j.plataforma)?.nombre ?? j.plataforma.trim();
+    final o = ObjetoFisico(
+      nombre: j.nombre,
+      soporte: soporteJuego,
+      notas: notasDeFicha(
+        j.datos,
+        enlaces: {for (final x in j.enlaces.entries) x.key.nombre: x.value},
+        imagen: j.portadaGrande.isNotEmpty ? j.portadaGrande : j.portada,
+        etiquetaImagen: tr('Carátula'),
+        descripcion: j.descripcion,
+        etiquetaDescripcion: tr('Descripción'),
+      ),
+      codigoBarras: j.codigoBarras.isNotEmpty ? j.codigoBarras : (_consulta?.codigo ?? ''),
+      grupo: [tr('Juegos'), if (plat.isNotEmpty) plat],
+    );
+    final otro = await anadirObjetoAlCatalogo(context, e, o);
+    if (!mounted || otro == null) return;
+    if (!otro) {
+      Navigator.pop(context);
+      return;
+    }
+    setState(() {
+      ++_peticion;
+      _juego = null;
+      _completando = false;
+      _busqueda = null;
+      _consulta = null;
+      _elegido = null;
+      _rom = null;
+      _enDat = '';
+      _problemaRom = '';
+      _arcade = '';
+      _portadas = const [];
+      _parecidos = const {};
+      _titulo.clear();
+      _codigo.clear();
+      if (plat.isNotEmpty) _plataforma.text = plat;
+    });
+  }
+
   Future<void> _ponerClaves([String motivo = '']) async {
     final ok = await pedirClavesJuegos(context, e, motivo: motivo);
     if (ok && mounted && _consulta != null) await _buscar();
@@ -723,6 +782,16 @@ class _DialogoJuegoState extends State<DialogoJuego> {
             spacing: 8,
             overflowSpacing: 4,
             children: [
+              if (paso2 && !_completando && widget.anadible && _rom == null)
+                AyudaRaton(
+                  mensaje: tr('Añadir este juego (cartucho, disco o caja) a un catálogo, con sus datos'),
+                  child: FilledButton.tonalIcon(
+                    key: const ValueKey('anadir-juego'),
+                    onPressed: _anadir,
+                    icon: const Icono(Icons.add),
+                    label: Text(tr('Añadir al catálogo…')),
+                  ),
+                ),
               if (paso2 && !_completando) ...[
                 AyudaRaton(
                   mensaje: tr('Exportar los datos del juego (Word, Excel, texto…) o copiarlos todos'),

@@ -13,6 +13,7 @@ import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
 import '../util/musicbrainz.dart';
+import 'anadir_objeto.dart' show imagenDeNotas;
 import 'caratula.dart';
 import 'exportar_disco.dart';
 import 'desplazar_arrastrando.dart';
@@ -154,6 +155,31 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
       // Antes de «Archivo más reciente»: esa consulta ocupa el catálogo y la del préstamo fallaba sin decir nada
       // (no salía «Prestada» en Propiedades; A55, APK 14).
       final prestamo = e.tarea == null ? _prestamo(c, u.id) : null;
+      // Juego o libro en papel (añadido desde su ficha): sin archivos ni unidad que conectar; la carátula o portada
+      // sale de la dirección guardada en las notas.
+      final objeto = u.tipoSoporte == soporteJuego || u.tipoSoporte == soporteLibro;
+      if (objeto) {
+        final imagen = imagenDeNotas(u.descripcion);
+        return _dialogo(
+          context,
+          u.icono,
+          u.nombre,
+          nombreSoporte(u.tipoSoporte),
+          colorIcono: colorSoporte(context, u.tipoSoporte),
+          portada: imagen.isEmpty ? null : imagen,
+          [
+            (tr('Grupo'), grupos.isEmpty ? tr('Sin grupo') : grupos.join('\n')),
+            (tr('Añadido al catálogo'), u.catalogada.isEmpty ? _sinFecha : fechaIsoLegible(u.catalogada)),
+            if (u.ubicacion.isNotEmpty) (tr('Ubicación física'), u.ubicacion),
+            if (prestamo != null) (tr('Prestado'), textoPrestamo(prestamo)),
+            if (u.codigo.isNotEmpty) (tr('Código'), u.codigo),
+            if (u.codigoBarras.isNotEmpty) (tr('Código de barras'), u.codigoBarras),
+            if (u.precio != null) (tr('Precio'), u.precioTexto),
+            // Los datos de la ficha están en «Notas», abajo.
+          ],
+          extra: EditorMarcas(estado: e, unidad: u.id),
+        );
+      }
       return _dialogo(
         context,
         u.icono,
@@ -321,6 +347,7 @@ Future<void> _dialogo(
   Widget? extra,
   ({String id, String nombre, EstadoApp e})? caratula,
   ({DiscoMB disco, EstadoApp e})? exportar,
+  String? portada,
 }) => (formaPantalla(context) == Forma.movil ? _pantallaCompleta<void> : mostrarDialogo<void>)(
   context: context,
   builder: (d) {
@@ -345,7 +372,7 @@ Future<void> _dialogo(
     );
     final contenido = ContenidoPropiedades(
       filas: filas,
-      portada: caratula == null ? null : DiscoMB.caratula(caratula.id),
+      portada: caratula == null ? portada : DiscoMB.caratula(caratula.id),
       alGuardarCaratula: caratula == null
           ? null
           : () => guardarCaratula(context, caratula.e, caratula.id, caratula.nombre),

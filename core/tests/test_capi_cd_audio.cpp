@@ -76,6 +76,26 @@ int main() {
     CHECK(!tiene(take(tt_units(c)), "\"name\":\"X\""));
     CHECK(tt_add_audio_cd(nullptr, "X", -1, "100") == -1);
 
+    // Juego y libro en papel (tt_add_item): unidad sin archivos, con su soporte y sus notas.
+    const int64_t gj = tt_group_add(c, "Juegos", -1);
+    CHECK(tt_undo_begin(c, "Añadir juego") == 0);
+    const int64_t j = tt_add_item(c, "Super Mario World (Super Nintendo, 1992)", gj, 8, "Plataforma: Super Nintendo\nAño: 1992");
+    CHECK(j > 0);
+    auto todas = take(tt_units(c));
+    CHECK(tiene(todas, "\"name\":\"Super Mario World (Super Nintendo, 1992)\""));
+    CHECK(tiene(todas, "\"media_type\":8"));
+    CHECK(tiene(todas, "Plataforma: Super Nintendo"));
+    CHECK(take(tt_children(c, j, -1)) == "[]");
+    take(tt_undo(c));
+    CHECK(!tiene(take(tt_units(c)), "Super Mario World"));
+    const int64_t l = tt_add_item(c, "", -1, 9, nullptr);
+    CHECK(l > 0);
+    todas = take(tt_units(c));
+    CHECK(tiene(todas, "\"name\":\"Libro o revista\""));
+    CHECK(tiene(todas, "\"media_type\":9"));
+    CHECK(tt_add_item(c, "X", -1, 4, "") == -1);
+    CHECK(tt_add_item(nullptr, "X", -1, 8, "") == -1);
+
     tt_close(c);
     fs::remove_all(base);
     if (failures) {

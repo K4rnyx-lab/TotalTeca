@@ -212,6 +212,10 @@ TT_API int64_t tt_scan_add_ex(TTCatalog* c, const char* path, const char* name, 
  * 2352 bytes por segundo = 176 400 bytes/s). Sin número de serie ni ruta de origen: para actualizarla hay que
  * meter el disco y elegir el lector. group_id <= 0 = sin grupo. Devuelve el id de la unidad (o -1). */
 TT_API int64_t tt_add_audio_cd(TTCatalog* c, const char* name, int64_t group_id, const char* track_ms);
+/* Añade una unidad sin leer nada, para algo físico que no se lee en una unidad: media_type 8 = juego (cartucho,
+ * disco o caja), 9 = libro o revista en papel. Sin archivos, número de serie ni ruta de origen; notes = sus notas
+ * (datos de la ficha). group_id <= 0 = sin grupo. Devuelve el id de la unidad (o -1). */
+TT_API int64_t tt_add_item(TTCatalog* c, const char* name, int64_t group_id, int media_type, const char* notes);
 
 /* Informes. kind: "unidades", "lista", "espacio". format: "html", "csv", "txt", "rtf",
  * "xlsx", "docx", "ods", "odt". Para "lista": unit_id, folder_id (< 0 = raíz) y recursive.

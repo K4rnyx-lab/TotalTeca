@@ -287,3 +287,6 @@
 {"«Mismo tamaño»: archivos con distinto nombre e igual tamaño; compruébalos antes de borrar nada.", "“Same size”: files with a different name and the same size; check them before deleting anything."},
 {"«Se liberaría»: espacio que quedaría libre dejando una sola copia de cada grupo.", "“Would free”: space that would be freed by keeping only one copy from each group."},
 {"«Usado» es lo que ocupan los archivos en la unidad, no lo que ocupa el catálogo.", "“Used” is what the files take up on the drive, not what the catalog takes up."},
+{"Juego", "Game"},
+{"Libro o revista", "Book or magazine"},
+{"Tipo de soporte no válido.", "Invalid media type."},

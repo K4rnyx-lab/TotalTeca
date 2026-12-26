@@ -23,6 +23,17 @@ A **drive** is a disk, USB drive, card, CD, DVD or Blu-ray (or a folder) read an
 
 ![Reading window](capturas/anadir.png)
 
+### Adding several in a row
+
+When it finishes reading a drive, TotalTeca asks **Add another?**, like CD Bank. The next one goes **to the same catalog and group**, with the same options, so there is nothing to choose again:
+
+- **Discs in the drive (CD, DVD, Blu-ray)**: the window says “Take the disc out and put the next one in”. As soon as you put the next one in, it is read automatically (an audio CD looks up its details in MusicBrainz if that is ticked). This way you catalog a box of discs one after another.
+- **USB sticks, cards and hard disks**: the list of connected drives appears. Connect the next one (it appears in the list by itself) and click it. Those already in an open catalog say so: if you choose one, you are offered to update it.
+- **Another folder…** (or **Another drive or folder…**) chooses anything else.
+- **Finish** closes the window. The last one added stays selected in the tree.
+
+While it is open, the drive-connected notices do not appear. Each drive added is **undone separately** (↶ or Ctrl+Z): if one goes wrong, the earlier ones are not lost.
+
 TotalTeca notes the serial number of the disk: that way it recognizes it the next time you connect it, even if the drive letter changes.
 
 ## Updating
@@ -61,6 +72,7 @@ If the CD is not at hand (you lent it, it is stored in another house…), you ca
    - choose the **Group**: **Ungrouped**, **Music** (it is created if it does not exist), any of your groups or **New group…**. With **New group…** the **Name of the new group** box appears below: type the name, for example “Soundtracks” (if you already have a group with that name, that one is used);
    - if the release has **several discs**, check the ones you want: each one is added as a separate drive, with “ (CD 1)”, “ (CD 2)”… after the name.
 6. Click **Add**. To go back to the list, click **Back**; to add nothing, **Cancel** (or Esc).
+7. TotalTeca asks **Do you want to add another one?**: **Add another disc** goes back to the search, for the same catalog and group; **Finish** closes.
 
 ### Finding it with photos of the disc
 
@@ -163,7 +175,7 @@ In the search window, click **From a photo…**. On Android you can **Take a pho
 
 ## Book and magazine details
 
-TotalTeca finds **books and publications** by their **ISBN** (books), their **ISSN** (magazines) or by **title and author**, and shows the cover, title, author, publisher, date, ISBN-13 and ISBN-10, pages, language, subjects and summary. An Internet connection is needed. It is only a lookup: nothing changes in the catalog.
+TotalTeca finds **books and publications** by their **ISBN** (books), their **ISSN** (magazines) or by **title and author**, and shows the cover, title, author, publisher, date, ISBN-13 and ISBN-10, pages, language, subjects and summary. An Internet connection is needed. Searching changes nothing in the catalog; **printed** books and magazines can be added to it from their details (see below).
 
 **Where it is:**
 
@@ -195,11 +207,23 @@ TotalTeca finds **books and publications** by their **ISBN** (books), their **IS
 
 **The Google Books key.** Without a key, Google Books allows few searches a day among everyone using it without a key. If one day it does not let you search, TotalTeca says so and offers **Enter a Google Books key…**, with the steps to get one for free. It is changed or removed in the options menu (the theme one, top right) → **Google Books key (books)…**.
 
+### Adding a printed book or magazine to the catalog
+
+Books and magazines on the shelf are not read from any drive, so they are added from their details. The e-books and comics you have on a disk are already in the catalog as files: from them (right-click → **Find the book…**) this button does not appear.
+
+1. Find the book (by hand, by ISBN or with photos) from **Quick view → Find a book or a magazine…** and open its details.
+2. Click **Add to catalog…**.
+3. Check the **Name in the catalog** (“Title - Author (Year)” is suggested), the **Catalog** (any open one, the quick session too) and the **Group**: **Books** is suggested, or **Magazines** if it only has an ISSN; if it does not exist, it says “(new)” and is created when adding. You can choose another group, **Ungrouped** or **New group…**.
+4. Click **Add**. It is added as a **Book or magazine** item (with a book icon): its details go into the item’s **Notes** (in Properties) and the ISBN into **Barcode**. The cover is not stored: Properties shows it if there is a connection.
+5. TotalTeca asks **Do you want to add another one?**: **Add another book or magazine** clears the search for the next one, in the same catalog; **Finish** closes the window.
+
+It is undone in one go (↶ or Ctrl+Z), including the group if it was created for it. It can be lent, given a location, rated and found by name like any other item.
+
 Data from Open Library, the National Library of Spain and Google Books.
 
 ## Game details
 
-TotalTeca searches for console and computer **games** by **title** (and, if you like, **console**), by the **barcode** or **legal deposit** number on the box, by the **ROM file** or with **photos**, and shows the cover, console, release date, publisher, developer, genres, players, age rating and description. An Internet connection is needed (except to recognize a ROM with your DATs). It is only a lookup: nothing in the catalog changes.
+TotalTeca searches for console and computer **games** by **title** (and, if you like, **console**), by the **barcode** or **legal deposit** number on the box, by the **ROM file** or with **photos**, and shows the cover, console, release date, publisher, developer, genres, players, age rating and description. An Internet connection is needed (except to recognize a ROM with your DATs). Searching changes nothing in the catalog; **physical** games (cartridge, disc or box) can be added to it from their details (see below).
 
 **Where it is:**
 
@@ -239,6 +263,18 @@ Very large files (DVD or Blu-ray images over 1 GB) are not read in full: they ar
 2. **Take a photo** (on Android) or **Choose** images: the **cover**, the **back of the box** (with the barcode) or the **cartridge** or **disc**.
 3. TotalTeca suggests the **Barcode**, the **Legal deposit**, the **Title** (the biggest letters, without the console or the PEGI rating) and the **Console or computer**. If something is wrong, tap (or click) a line of **Text read** and choose **Use as the title** or **Use as the console**, or type it.
 4. Press **Search**. If you marked the cover as **Front cover**, the game whose cover looks most like your photo comes **first**.
+
+### Adding a game to the catalog
+
+Cartridges, discs and boxes on the shelf are not read from any drive, so they are added from their details. The ROMs and ISOs you have on a disk are already in the catalog as files: from them (right-click → **Find the game…**, or with **ROM file…**) this button does not appear, so that each game is not there twice.
+
+1. Find the game (by title, the box barcode or with photos) from **Quick view → Find a game…** and open its details.
+2. Click **Add to catalog…**.
+3. Check the **Name in the catalog** (“Title (Console, Year)” is suggested), the **Catalog** and the **Group**: **Games › console** is suggested (for example “Games › Super Nintendo”); whatever is missing says “(new)” and is created when adding. You can choose another group, **Ungrouped** or **New group…**.
+4. Click **Add**. It is added as a **Game** item (with a gamepad icon): its details (console, year, publisher, developer, genres, players, description, links) go into the item’s **Notes** and the barcode into its field. The cover is not stored: Properties shows it if there is a connection.
+5. TotalTeca asks **Do you want to add another one?**: **Add another game** clears the search for the next one, with the **same console** and in the same catalog; **Finish** closes the window.
+
+It is undone in one go (↶ or Ctrl+Z). Games and books added this way have nothing to **Update** or **Compare**: those options do not appear in their menu.
 
 Data from ScreenScraper, IGDB, TheGamesDB, RAWG and the National Library of Spain.
 
