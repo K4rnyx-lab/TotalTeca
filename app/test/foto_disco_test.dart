@@ -208,6 +208,24 @@ void main() {
     expect(sinLineasDeCreditos([t]).first.lineas, isEmpty);
   });
 
+  test('letra pequeña junto al código de barras fuera del título (A55 con la APK 26)', () {
+    for (final l in [
+      's0 personal.',
+      'los términos',
+      'len utilizarse',
+      'rcas',
+      'ly como se',
+      'Todos los derechos reservados',
+    ]) {
+      expect(esLineaDeCreditos(l), isTrue, reason: l);
+    }
+    for (final l in ['Escape from Monkey Island', 'LOS CHICOS DEL CORO', 'iCarly', 'Super Mario World', 'eXistenZ']) {
+      expect(esLineaDeCreditos(l), isFalse, reason: l);
+    }
+    const t = TextoFoto([LineaTexto('rcas', alto: 30), LineaTexto('s0 personal.', alto: 30)], alto: 500);
+    expect(sinLineasDeCreditos([t], musica: true).first.lineas, isEmpty);
+  });
+
   test('código escrito en trozos bajo las barras y «ameo.en» fuera del título (A55 con la APK 21)', () {
     const t = TextoFoto([
       LineaTexto('ameo.en', alto: 40),

@@ -147,6 +147,17 @@ bool esLineaDeCreditos(String linea) {
       !RegExp(r'^(\p{L}\.)+\p{L}?\.?$', unicode: true).hasMatch(t)) {
     return true;
   }
+  // Trozo de la letra pequeña junto al código de barras, cortado por el borde de la foto («s0 personal.»,
+  // «los términos», «len utilizarse»: A55 con la APK 26): empieza en minúscula o habla de condiciones de uso.
+  if (RegExp(r'^[^\p{L}]*\p{Ll}', unicode: true).hasMatch(t) && !RegExp(r'^\p{Ll}\p{Lu}', unicode: true).hasMatch(t)) {
+    return true;
+  }
+  if (RegExp(
+    r't[ée]rminos|condiciones|utilizarse|uso personal|reservad[oa]s|prohibid|autorizad|marcas registradas|trademark',
+    caseSensitive: false,
+  ).hasMatch(t)) {
+    return true;
+  }
   // Con cifras y sin ninguna palabra de 4 letras o más: una referencia («KeT. 080», leído también «KeT. O8O» con
   // los ceros como letra O: P605 con la APK 19), no un título.
   if (RegExp(r'\d').hasMatch(t) && !RegExp(r'\p{L}{4,}', unicode: true).hasMatch(t)) return true;
@@ -163,7 +174,7 @@ List<TextoFoto> sinLineasDeCreditos(List<TextoFoto> textos, {bool musica = false
       [
         for (final l in t.lineas)
           if ((!esLineaDeCreditos(l.texto) ||
-                  (musica && RegExp(r'^[\p{L}\d]{2,6}$', unicode: true).hasMatch(l.texto.trim()))) &&
+                  (musica && RegExp(r'^[\p{Lu}\d][\p{L}\d]{1,5}$', unicode: true).hasMatch(l.texto.trim()))) &&
               !(pelicula && esLineaTecnicaPelicula(l.texto)))
             l,
       ],
