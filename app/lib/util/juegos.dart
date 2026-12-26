@@ -1044,7 +1044,9 @@ Future<BusquedaJuegos> buscarJuegos(
         titulo.isNotEmpty &&
         (plataforma.isEmpty || esPlataformaArcade(plataforma)) &&
         k.tiene(BaseJuegos.screenscraper)) {
-      corto = await cortoArcadeDeTitulo(titulo, normalizarTitulo, empiezaPor: plataforma.isNotEmpty);
+      // También sin consola, el título que empieza por lo escrito («World Rally» → «World Rally Championship»): ese
+      // resultado solo se añade a los demás (P605 con la APK 29: sin consola no salía el de recreativa).
+      corto = await cortoArcadeDeTitulo(titulo, normalizarTitulo, empiezaPor: true);
       cortoDeTitulo = corto != null;
     }
     if (lista.isEmpty && corto != null && k.tiene(BaseJuegos.screenscraper)) {

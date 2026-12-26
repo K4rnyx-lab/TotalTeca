@@ -706,6 +706,9 @@ void main() {
       pedidas.clear();
       final r2 = await buscarJuegos(const ConsultaJuego(titulo: 'rally inventado'), claves: k);
       expect(r2.juegos.map((j) => j.plataforma), containsAll(['Arcade (Gaelco)', 'ZX Spectrum']));
+      // Sin consola y solo el principio del título («World Rally» → «World Rally Championship»).
+      final r3 = await buscarJuegos(const ConsultaJuego(titulo: 'rally'), claves: k);
+      expect(r3.juegos.map((j) => j.plataforma), containsAll(['Arcade (Gaelco)', 'ZX Spectrum']));
     },
   );
 
