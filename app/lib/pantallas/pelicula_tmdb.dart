@@ -642,20 +642,19 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
         ),
       ),
       const SizedBox(height: 10),
-      Row(
-        children: [
-          Expanded(
-            child: TextField(
-              key: const ValueKey('tituloTmdb'),
-              controller: _titulo,
-              autofocus: !esTactil(context),
-              decoration: InputDecoration(labelText: tr('Título'), isDense: true),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _buscar(),
-            ),
-          ),
-          const SizedBox(width: 8),
-          SizedBox(
+      LayoutBuilder(
+        builder: (context, lim) {
+          // En el móvil en vertical el título iba apretado entre el año y el botón (se leía «chicos del coro»
+          // cortado): si es estrecho, el título va solo en su fila y debajo el año y Buscar.
+          final titulo = TextField(
+            key: const ValueKey('tituloTmdb'),
+            controller: _titulo,
+            autofocus: !esTactil(context),
+            decoration: InputDecoration(labelText: tr('Título'), isDense: true),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => _buscar(),
+          );
+          final anio = SizedBox(
             width: 90,
             child: TextField(
               key: const ValueKey('anioTmdb'),
@@ -665,17 +664,35 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
               decoration: InputDecoration(labelText: tr('Año'), isDense: true),
               onSubmitted: (_) => _buscar(),
             ),
-          ),
-          const SizedBox(width: 8),
-          AyudaRaton(
+          );
+          final buscar = AyudaRaton(
             mensaje: tr('Buscar en TMDb las películas con este título (Intro)'),
             child: FilledButton.icon(
               onPressed: _buscando || (_titulo.text.trim().isEmpty && _codigo.text.trim().isEmpty) ? null : _buscar,
               icon: const Icono(Icons.search),
               label: Text(tr('Buscar')),
             ),
-          ),
-        ],
+          );
+          if (lim.maxWidth < 480) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                titulo,
+                const SizedBox(height: 6),
+                Row(children: [anio, const Spacer(), buscar]),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: titulo),
+              const SizedBox(width: 8),
+              anio,
+              const SizedBox(width: 8),
+              buscar,
+            ],
+          );
+        },
       ),
       const SizedBox(height: 8),
       Wrap(

@@ -314,6 +314,7 @@ void main() {
     final e = EstadoApp(Ajustes.enMemoria()..tmdbToken = 'clave-de-prueba');
     await _abrir(tester, DialogoPeliculaTmdb(estado: e));
     const clave = ValueKey('tituloTmdb');
+    expect(tester.getSize(find.byKey(clave)).width, greaterThan(300), reason: 'el título va a lo ancho');
     await tester.tap(find.byKey(clave));
     await tester.pump();
     bool conFoco() => tester
