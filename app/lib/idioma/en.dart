@@ -866,6 +866,7 @@ const textosIngles = <String, String>{
   'Datos en TMDb…': 'Details in TMDb…',
   '{antigua}: conviene actualizarla.': '{antigua}: it should be updated.',
   'Quitar con seguridad': 'Safely remove',
+  'Unidad USB': 'USB drive',
   'Un momento…': 'One moment…',
   'Deshacer': 'Undo',
   'Deshacer (Ctrl+Z): no hay nada que deshacer': 'Undo (Ctrl+Z): there is nothing to undo',

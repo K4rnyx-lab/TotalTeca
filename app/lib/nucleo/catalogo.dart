@@ -345,7 +345,12 @@ class Catalogo {
           if (serie != u.serie) continue;
           final partes = u.rutaOrigen.split(RegExp(r'[\\/]')).where((x) => x.isNotEmpty);
           final ruta = partes.isEmpty ? raiz : p.joinAll([raiz, ...partes]);
-          if (Directory(ruta).existsSync()) return ruta;
+          // Las unidades que lee TotalTeca por USB (NTFS/exFAT sin montar, discos) no están en el sistema de
+          // archivos: se miran en el núcleo (P605 con la APK 29: decía «No» con el NTFS1 puesto).
+          final existe = raiz.startsWith('/lector-usb/')
+              ? (ruta == raiz || listarVirtual(ruta) != null)
+              : Directory(ruta).existsSync();
+          if (existe) return ruta;
         }
       } catch (_) {}
       return null;

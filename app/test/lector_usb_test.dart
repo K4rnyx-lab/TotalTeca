@@ -82,6 +82,11 @@ void main() {
     final unidad = c.unidades().firstWhere((x) => x.id == id);
     expect(unidad.archivos, 204);
     expect(unidad.serie, '0A434D98');
+    // Propiedades: «Conectada ahora» con la unidad puesta (en Android las raíces las da raicesConSerie).
+    final antes = Catalogo.raicesConSerie;
+    Catalogo.raicesConSerie = () async => [for (final r in Catalogo.discosUsb()) (r, Catalogo.volumen(r)?.serie ?? '')];
+    addTearDown(() => Catalogo.raicesConSerie = antes);
+    expect(await Catalogo.rutaConectadaAsync(unidad), raiz);
 
     expect(await Catalogo.expulsar(raiz), isNull);
     expect(Catalogo.discosUsb(), isEmpty);

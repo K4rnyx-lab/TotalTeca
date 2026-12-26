@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import '../idioma/idioma.dart';
 import '../nucleo/catalogo.dart';
 
 const _canal = MethodChannel('totalteca/unidades');
@@ -57,6 +58,13 @@ String rutaLegible(String ruta) {
       final resto = ruta.substring(v.ruta.length).split('/').where((x) => x.isNotEmpty);
       return [v.nombre, ...resto].join(' › ');
     }
+  }
+  // Unidades que lee TotalTeca por USB («/lector-usb/<id>»): con su etiqueta.
+  final m = RegExp(r'^(/lector-usb/[^/]+)(.*)$').firstMatch(ruta);
+  if (m != null) {
+    final etiqueta = Catalogo.volumen(m[1]!)?.etiqueta ?? '';
+    final nombre = etiqueta.isNotEmpty ? etiqueta : tr('Unidad USB');
+    return [nombre, ...m[2]!.split('/').where((x) => x.isNotEmpty)].join(' › ');
   }
   return ruta;
 }
