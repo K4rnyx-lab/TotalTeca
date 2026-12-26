@@ -2,9 +2,13 @@
 #include "totalteca/optical.hpp"
 #include "totalteca/idioma.hpp"
 
+#include <array>
 #include <cstdio>
+#include <map>
+#include <mutex>
 
 #include "totalteca/hashing.hpp"
+#include "totalteca/usb_drive.hpp"
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -69,6 +73,53 @@ std::string musicbrainz_disc_id(const std::vector<TocEntry>& toc) {
         out += i + 2 < d.size() ? abc[v & 63] : '-';
     }
     return out;
+}
+
+std::string windows_audio_serial(const std::vector<TocEntry>& toc) {
+    // Como CDROM_Audio_GetSerial de Wine (lo que hace CDFS de Windows): direcciones MSF (LBA + 150).
+    std::vector<TocEntry> pistas;
+    const TocEntry* final_ = nullptr;
+    for (auto& t : toc) {
+        if (t.track == 0xAA) final_ = &t;
+        else pistas.push_back(t);
+    }
+    if (pistas.empty() || !final_) return {};
+    auto msf = [](int64_t lba) {
+        const int64_t f = lba + 150;
+        return std::array<uint32_t, 3>{static_cast<uint32_t>(f / (60 * 75)), static_cast<uint32_t>(f / 75 % 60),
+                                       static_cast<uint32_t>(f % 75)};
+    };
+    uint32_t serie = 0;
+    for (auto& t : pistas) {
+        auto m = msf(t.lba);
+        serie += (m[0] << 16) | (m[1] << 8) | m[2];
+    }
+    if (pistas.size() < 3) {
+        const uint32_t magia = msf(pistas.front().lba)[2];
+        serie += magia + static_cast<uint32_t>((final_->lba + 150) - (pistas.front().lba + 150));
+    }
+    char buf[16];
+    std::snprintf(buf, sizeof buf, "%08X", serie);
+    return buf;
+}
+
+namespace {
+std::mutex g_tocs_mutex;
+std::map<std::string, std::vector<TocEntry>> g_tocs;
+
+bool toc_virtual(const std::string& root, std::vector<TocEntry>& out) {
+    std::lock_guard<std::mutex> lock(g_tocs_mutex);
+    auto it = g_tocs.find(root);
+    if (it == g_tocs.end()) return false;
+    out = it->second;
+    return true;
+}
+}  // namespace
+
+void set_virtual_toc(const std::string& root, const std::vector<TocEntry>& toc) {
+    std::lock_guard<std::mutex> lock(g_tocs_mutex);
+    if (toc.empty()) g_tocs.erase(root);
+    else g_tocs[root] = toc;
 }
 
 std::string profile_name(int p) {
@@ -165,6 +216,7 @@ int perfil_actual(const std::string& root) {
 
 std::vector<TocEntry> read_toc(const std::string& root) {
     std::vector<TocEntry> toc;
+    if (toc_virtual(root, toc)) return toc;
     SinVentanasDeError sin;
     Manejador h(abrir(root, GENERIC_READ));
     if (!h.ok()) return toc;
@@ -216,6 +268,7 @@ std::vector<OpticalDrive> optical_drives() {
                 d.audio_ms += a.duration_ms();
             }
             d.blank = !con_volumen && d.audio_tracks == 0;
+            d.readable = con_volumen || d.audio_tracks > 0;
         }
         out.push_back(d);
     }
@@ -330,9 +383,18 @@ std::string eject_drive(const std::string& root) {
 
 #else  // Linux: solo entorno de desarrollo
 
-std::vector<TocEntry> read_toc(const std::string&) { return {}; }
-std::vector<OpticalDrive> optical_drives() { return {}; }
-std::string eject_drive(const std::string&) { return tr("Expulsar unidades solo está disponible en Windows."); }
+std::vector<TocEntry> read_toc(const std::string& root) {
+    std::vector<TocEntry> toc;
+    toc_virtual(root, toc);
+    return toc;
+}
+// Fuera de Windows (Android), los lectores de CD/DVD/Blu-ray conectados por USB (usb_drive.hpp).
+std::vector<OpticalDrive> optical_drives() { return usb_optical_drives(); }
+std::string eject_drive(const std::string& root) {
+    const std::string r = usb_eject(root);
+    if (r != "?") return r;
+    return tr("Expulsar unidades solo está disponible en Windows.");
+}
 
 #endif
 

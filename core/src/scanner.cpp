@@ -12,6 +12,7 @@
 #include <ctime>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <unordered_map>
 
@@ -331,7 +332,45 @@ static bool es_externa(const std::string& raiz) {
 namespace {
 std::mutex g_pistas_mutex;
 std::vector<VolumeInfo> g_pistas;
+
+struct DiscoVirtual {
+    VolumeInfo volumen;
+    std::vector<ScannedEntry> entradas;
+};
+std::mutex g_virtuales_mutex;
+std::map<std::string, std::shared_ptr<const DiscoVirtual>> g_virtuales;
+
+// Disco virtual que contiene la ruta (y la ruta relativa dentro de él).
+std::shared_ptr<const DiscoVirtual> disco_virtual(const std::string& path, std::string* rel = nullptr) {
+    std::lock_guard<std::mutex> lock(g_virtuales_mutex);
+    for (auto& [raiz, d] : g_virtuales) {
+        if (path.compare(0, raiz.size(), raiz) != 0) continue;
+        if (path.size() > raiz.size() && path[raiz.size()] != '/' && raiz.back() != '/') continue;
+        if (rel) {
+            std::string r = path.substr(raiz.size());
+            while (!r.empty() && r.front() == '/') r.erase(r.begin());
+            while (!r.empty() && r.back() == '/') r.pop_back();
+            *rel = r;
+        }
+        return d;
+    }
+    return nullptr;
+}
 }  // namespace
+
+void set_virtual_disc(const std::string& root, const VolumeInfo& volume, const std::vector<ScannedEntry>& entries) {
+    auto d = std::make_shared<DiscoVirtual>();
+    d->volumen = volume;
+    d->volumen.root = root;
+    d->entradas = entries;
+    std::lock_guard<std::mutex> lock(g_virtuales_mutex);
+    g_virtuales[root] = std::move(d);
+}
+
+void remove_virtual_disc(const std::string& root) {
+    std::lock_guard<std::mutex> lock(g_virtuales_mutex);
+    g_virtuales.erase(root);
+}
 
 void replace_volume_hints(const std::vector<VolumeInfo>& hints) {
     std::lock_guard<std::mutex> lock(g_pistas_mutex);
@@ -339,6 +378,7 @@ void replace_volume_hints(const std::vector<VolumeInfo>& hints) {
 }
 
 VolumeInfo volume_of(const std::string& path) {
+    if (auto d = disco_virtual(path)) return d->volumen;
 #ifndef _WIN32
     {
         // Lo que dio el sistema (Android) manda sobre lo que se pueda adivinar aquí.
@@ -477,9 +517,120 @@ static bool chosen_by_name(const std::vector<std::string>& only, const std::stri
     return false;
 }
 
+// Pistas de un CD de audio (o la parte de audio de un CD mixto) según su TOC, en lugar de los .cda de Windows.
+static std::vector<ScannedEntry> pistas_de_audio(const ScanResult& r, const ScanOptions& opt) {
+    std::vector<ScannedEntry> pistas;
+    if (!((r.volume.media_type == 5 || r.volume.media_type == 6) && r.source_path.empty())) return pistas;
+    char nombre[32], windows[32];
+    // Pistas elegidas: Windows las muestra como «Track01.cda»; en el catálogo son «Pista 01».
+    auto elegida = [&](int n) {
+        if (opt.only.empty()) return true;
+        std::snprintf(nombre, sizeof nombre, "pista %02d", n);
+        std::snprintf(windows, sizeof windows, "track%02d.cda", n);
+        for (auto o : opt.only) {
+            for (auto& ch : o) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            while (!o.empty() && (o.front() == '/' || o.front() == '\\')) o.erase(o.begin());
+            if (o == nombre || o == windows || o == "pistas de audio") return true;
+        }
+        return false;
+    };
+    for (auto& a : audio_tracks_from_toc(read_toc(r.volume.root))) {
+        if (!elegida(a.number)) continue;
+        ScannedEntry se;
+        std::snprintf(nombre, sizeof nombre, "Pista %02d", a.number);
+        se.rel_path = nombre;
+        se.size = a.bytes();
+        se.duration_ms = a.duration_ms();
+        se.ext = "cda";
+        pistas.push_back(std::move(se));
+    }
+    return pistas;
+}
+
+// Carpetas antes que su contenido (orden estable para insertar).
+static void carpetas_primero(std::vector<ScannedEntry>& v) {
+    std::stable_sort(v.begin(), v.end(), [](const ScannedEntry& a, const ScannedEntry& b) {
+        auto da = std::count(a.rel_path.begin(), a.rel_path.end(), '/');
+        auto db = std::count(b.rel_path.begin(), b.rel_path.end(), '/');
+        return da < db;
+    });
+}
+
+static void anadir_pistas(ScanResult& r, std::vector<ScannedEntry>& pistas) {
+    if (pistas.empty()) return;
+    ScannedEntry carpeta;
+    carpeta.rel_path = "Pistas de audio";
+    carpeta.is_dir = true;
+    carpeta.attr = 16;
+    r.entries.push_back(carpeta);
+    for (auto& p : pistas) {
+        p.rel_path = carpeta.rel_path + "/" + p.rel_path;
+        r.entries.push_back(std::move(p));
+    }
+}
+
+static std::vector<std::string> carpetas_elegidas(const ScanOptions& opt, ScanResult& r) {
+    std::vector<std::string> only;
+    for (auto o : opt.only) {
+        for (auto& ch : o)
+            if (ch == '\\') ch = '/';
+        while (!o.empty() && o.back() == '/') o.pop_back();
+        while (!o.empty() && o.front() == '/') o.erase(o.begin());
+        if (!o.empty()) only.push_back(o);
+    }
+    std::sort(only.begin(), only.end());
+    only.erase(std::unique(only.begin(), only.end()), only.end());
+    for (auto& o : only) r.only_paths += (r.only_paths.empty() ? "" : "\n") + o;
+    return only;
+}
+
+// Disco leído por otro camino (lector USB en Android): se copia de lo ya leído, con las mismas reglas que scan.
+static ScanResult scan_virtual(const DiscoVirtual& d, ScanResult& r, const ScanOptions& opt) {
+    std::vector<ScannedEntry> pistas = pistas_de_audio(r, opt);
+    if (r.volume.media_type == 5) {
+        r.entries = std::move(pistas);
+        for (auto o : opt.only) r.only_paths += (r.only_paths.empty() ? "" : "\n") + o;
+        return r;
+    }
+    const std::vector<std::string> only = carpetas_elegidas(opt, r);
+    const std::string prefijo = r.source_path.empty() ? "" : r.source_path + "/";
+    int64_t count = 0;
+    for (const auto& e : d.entradas) {
+        if (!prefijo.empty() && e.rel_path.compare(0, prefijo.size(), prefijo) != 0) continue;
+        ScannedEntry se = e;
+        se.rel_path = e.rel_path.substr(prefijo.size());
+        if (se.rel_path.empty()) continue;
+        const auto barra = se.rel_path.find('/');
+        const std::string primero = se.rel_path.substr(0, barra);
+        if (!opt.include_system && is_system_folder(primero) && !chosen_by_name(opt.only, primero) &&
+            (barra != std::string::npos || se.is_dir))
+            continue;
+        if (opt.folders_only && !se.is_dir) continue;
+        if (!only.empty()) {
+            bool inside = false, ancestor = false;
+            for (auto& o : only) {
+                if (se.rel_path == o || se.rel_path.rfind(o + "/", 0) == 0) inside = true;
+                else if (o.rfind(se.rel_path + "/", 0) == 0) ancestor = true;
+            }
+            if (!inside && !(ancestor && se.is_dir)) continue;
+        }
+        r.entries.push_back(std::move(se));
+        if (opt.progress && (++count % 100 == 0) && !opt.progress(count, r.entries.back().rel_path)) break;
+    }
+    anadir_pistas(r, pistas);
+    carpetas_primero(r.entries);
+    return r;
+}
+
 ScanResult scan(const std::string& path, const ScanOptions& opt) {
     ScanResult r;
     r.volume = volume_of(path);
+    std::string rel_virtual;
+    auto virtual_ = disco_virtual(path, &rel_virtual);
+    if (virtual_) {
+        r.source_path = rel_virtual;
+        return scan_virtual(*virtual_, r, opt);
+    }
     fs::path base = fs::absolute(from_utf8(path));
     fs::path root = from_utf8(r.volume.root);
     std::error_code ec;

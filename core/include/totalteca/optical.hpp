@@ -47,6 +47,8 @@ struct OpticalDrive {
     bool data_tracks = false;  // también tiene datos (CD mixto) o es de datos
     int64_t audio_ms = 0;      // duración total del audio
     std::string label;         // etiqueta del volumen ("Audio CD", "FOTOS 2019"…)
+    bool readable = false;     // se puede leer (tiene pistas de audio o un sistema de archivos que se entiende)
+    std::string name;          // nombre del lector (solo los USB de Android: «ASUS SDRW-08D2S-U»)
 };
 
 // Lectores de CD/DVD/Blu-ray del equipo (vacío en Linux: solo se usa para desarrollo).
@@ -54,6 +56,15 @@ std::vector<OpticalDrive> optical_drives();
 
 // Tabla de contenidos del disco de la unidad [root] ("E:\"); vacía si no hay disco o no se puede leer.
 std::vector<TocEntry> read_toc(const std::string& root);
+
+// Número de serie que da Windows a un CD de audio (el que sale en GetVolumeInformation), calculado con su TOC
+// como hace CDFS: suma de las direcciones MSF de las pistas y, con menos de 3 pistas, un arreglo con la duración.
+// Así un CD catalogado en Windows se reconoce leído en otro sistema. "" si la TOC está vacía.
+std::string windows_audio_serial(const std::vector<TocEntry>& toc);
+
+// TOC de un disco leído por otro camino (Android: lector de CD/DVD por USB), que read_toc da para [root].
+// Vacía = quitarla.
+void set_virtual_toc(const std::string& root, const std::vector<TocEntry>& toc);
 
 // Expulsa un CD/DVD o quita con seguridad un pendrive o disco USB. Devuelve "" si
 // se pudo, o el motivo en castellano.

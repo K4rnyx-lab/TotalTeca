@@ -23,6 +23,7 @@
 #include "totalteca/analysis.hpp"
 #include "totalteca/archive.hpp"
 #include "totalteca/optical.hpp"
+#include "totalteca/usb_drive.hpp"
 #include "totalteca/catalog.hpp"
 #include "totalteca/cdbank.hpp"
 #include "totalteca/collection.hpp"
@@ -378,12 +379,37 @@ char* tt_optical_drives(void) {
                 .str("profile_name", totalteca::profile_name(d.profile))
                 .num("blank_capacity", d.blank ? totalteca::blank_capacity(d.profile) : 0)
                 .num("audio_tracks", d.audio_tracks).boolean("data_tracks", d.data_tracks).num("audio_ms", d.audio_ms)
-                .str("label", d.label);
+                .str("label", d.label).boolean("readable", d.readable).str("name", d.name);
             out += (out.size() > 1 ? "," : "") + o.done();
         }
         return out + "]";
     });
 }
+
+char* tt_usb_drive_attach(const char* root, int fd, int ep_in, int ep_out, int interface_number) {
+    return guard([&] {
+        totalteca::UsbDriveInfo i;
+#if defined(__linux__)
+        i = totalteca::attach_usb_drive(root ? root : "", totalteca::bulk_only_transport(
+                                                              totalteca::usbdevfs_bulk(fd, ep_in, ep_out, interface_number)));
+#else
+        (void)fd, (void)ep_in, (void)ep_out, (void)interface_number;
+#endif
+        return Obj().boolean("optical", i.optical).str("vendor", i.vendor).str("product", i.product)
+            .str("root", root ? root : "").done();
+    });
+}
+
+char* tt_usb_test_attach(const char* root, const char* iso_path) {
+    return guard([&] {
+        auto i = totalteca::attach_usb_drive(root ? root : "",
+                                             totalteca::image_scsi_transport(iso_path ? iso_path : ""));
+        return Obj().boolean("optical", i.optical).str("vendor", i.vendor).str("product", i.product)
+            .str("root", root ? root : "").done();
+    });
+}
+
+void tt_usb_drive_detach(const char* root) { totalteca::detach_usb_drive(root ? root : ""); }
 
 int tt_eject(const char* root) {
     g_error = totalteca::eject_drive(root ? root : "");

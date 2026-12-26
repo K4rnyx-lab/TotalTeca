@@ -58,8 +58,18 @@ TT_API void tt_set_include_system(int include);
 TT_API void tt_cancel_scan(void);
 
 /* Lectores de CD/DVD/Blu-ray: [{"root","media","blank","profile","profile_name","blank_capacity",
-   "audio_tracks","data_tracks","audio_ms","label"}] (vacío fuera de Windows). */
+   "audio_tracks","data_tracks","audio_ms","label","readable","name"}]. Fuera de Windows, los lectores USB
+   apuntados con tt_usb_drive_attach (mira si hay disco nuevo y lo lee: puede tardar). */
 TT_API char* tt_optical_drives(void);
+/* Android: lector de CD/DVD/Blu-ray por USB que el sistema no monta. fd = UsbDeviceConnection.getFileDescriptor()
+   con la interfaz de almacenamiento ya reclamada; extremos bulk de entrada y salida y número de interfaz. Pregunta qué
+   es (INQUIRY) y, si es un lector, lo apunta con la raíz root («/lector-usb/<id>»): tt_optical_drives, tt_volume,
+   los escaneos y tt_disc_id lo ven como un lector con su disco. {"optical","vendor","product","root"} */
+TT_API char* tt_usb_drive_attach(const char* root, int fd, int ep_in, int ep_out, int interface_number);
+/* Igual, con un lector de mentira que lleva dentro la imagen iso_path (pruebas). */
+TT_API char* tt_usb_test_attach(const char* root, const char* iso_path);
+/* Se ha desconectado: lo quita (y su disco). */
+TT_API void tt_usb_drive_detach(const char* root);
 /* Expulsa un CD/DVD o quita con seguridad un pendrive o disco USB ("E:\"). 0 = bien; -1 = ver tt_last_error. */
 TT_API int tt_eject(const char* root);
 /* Comentario de un archivo o carpeta. */

@@ -51,6 +51,12 @@ struct ScannedEntry {
     std::string ext;          // si no está vacío, en lugar de la extensión del nombre («Pista 01» → "cda")
 };
 
+// Un disco leído por otro camino (Android: lector de CD/DVD por USB, cuyo sistema de archivos lee la ventana): su
+// volumen y todo su contenido. volume_of y scan lo dan para [root] y lo que haya dentro, como si estuviera montado.
+// Las pistas de un CD de audio salen de su TOC (set_virtual_toc).
+void set_virtual_disc(const std::string& root, const VolumeInfo& volume, const std::vector<ScannedEntry>& entries);
+void remove_virtual_disc(const std::string& root);
+
 struct ScanResult {
     VolumeInfo volume;
     std::string source_path;  // relativa a la raíz de la unidad; "" = unidad completa
