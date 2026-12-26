@@ -90,6 +90,14 @@ void main() {
     expect(plataformaDeTexto('Sony PlayStation 2')?.nombre, 'PlayStation 2');
     expect(plataformaDeTexto('PS2')?.nombre, 'PlayStation 2');
     expect(plataformaDeTexto('Nintendo Wii')?.nombre, 'Wii');
+    // Un juego de varias plataformas se añade con la consola buscada, o con la primera.
+    const varias = 'Arcade, Linux, Wii, Mega Drive, Android, PC, iOS, Mac';
+    expect(plataformaParaAnadir(varias, 'Mega Drive'), 'Mega Drive');
+    expect(plataformaParaAnadir(varias, 'Sega Genesis'), 'Mega Drive');
+    expect(plataformaParaAnadir(varias, ''), 'Arcade');
+    expect(plataformaParaAnadir(varias, 'PlayStation 2'), 'Arcade');
+    expect(plataformaParaAnadir('Super Nintendo', ''), 'Super Nintendo');
+    expect(plataformaParaAnadir('', 'Mega Drive'), '');
     expect(plataformaDeTexto('Nintendo Wii U')?.nombre, 'Wii U');
     expect(plataformaDeTexto('Sega Genesis')?.nombre, 'Mega Drive');
     expect(plataformaDeTexto('Megadrive')?.nombre, 'Mega Drive');

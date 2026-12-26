@@ -200,6 +200,23 @@ Plataforma? plataformaDeTexto(String texto) {
   return mejor;
 }
 
+/// La consola con la que se añade al catálogo un juego que sale para [plataformasJuego] (una o varias, separadas
+/// por comas, como las dan las bases): la [buscada] si el juego sale para ella; si no, la primera.
+String plataformaParaAnadir(String plataformasJuego, String buscada) {
+  final partes = [
+    for (final x in plataformasJuego.split(','))
+      if (x.trim().isNotEmpty) x.trim(),
+  ];
+  if (partes.isEmpty) return '';
+  final b = plataformaDeTexto(buscada);
+  if (b != null) {
+    for (final x in partes) {
+      if (plataformaDeTexto(x)?.nombre == b.nombre) return b.nombre;
+    }
+  }
+  return plataformaDeTexto(partes.first)?.nombre ?? partes.first;
+}
+
 /// Líneas de las cajas de juegos que no son el título: la consola sola («PlayStation®2», «NINTENDO DS™», «Only for
 /// Wii»), la edad (PEGI, ESRB, USK, «+12», «12+»), jugadores, «Compatible con…», marcas registradas, avisos…
 bool esLineaTecnicaJuego(String linea) {

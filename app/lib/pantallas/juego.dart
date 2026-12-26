@@ -644,9 +644,11 @@ class _DialogoJuegoState extends State<DialogoJuego> {
   Future<void> _anadir() async {
     final j = _juego;
     if (j == null) return;
-    final plat = plataformaDeTexto(j.plataforma)?.nombre ?? j.plataforma.trim();
+    final plat = plataformaParaAnadir(j.plataforma, _consulta?.plataforma ?? _plataforma.text);
     final o = ObjetoFisico(
-      nombre: j.nombre,
+      nombre: [if (plat.isNotEmpty) plat, if (j.anio.isNotEmpty) j.anio].isEmpty
+          ? j.titulo
+          : '${j.titulo} (${[if (plat.isNotEmpty) plat, if (j.anio.isNotEmpty) j.anio].join(', ')})',
       soporte: soporteJuego,
       notas: notasDeFicha(
         j.datos,
