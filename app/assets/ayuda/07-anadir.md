@@ -63,7 +63,13 @@ Android no lee los lectores de discos conectados por USB, pero TotalTeca sí: le
 3. Mete un disco. Al cabo de unos segundos aparece en **Unidades conectadas**, como en Windows: un CD de audio (con sus pistas y **Datos del disco en MusicBrainz…**), un CD o DVD de datos, o un DVD o Blu-ray de película (con **Datos de la película en TMDb…**).
 4. Añádelo, actualízalo o léelo en la **Consulta rápida** como cualquier otra unidad. **Expulsar** abre la bandeja.
 
-Un disco se reconoce como película por sus carpetas (**VIDEO_TS** en los DVD, **BDMV** en los Blu-ray) aunque el lector diga que es de datos, y también si lleva archivos de vídeo (.mkv, .avi, .mp4…).
+Un disco se reconoce como película por sus carpetas (**VIDEO_TS** en los DVD, **BDMV** en los Blu-ray) aunque el lector diga que es de datos, y también si lleva archivos de vídeo (.mkv, .avi, .mp4…). Los discos de juegos de consola se reconocen por lo que llevan (PlayStation 1, 2 y 3, PSP, Saturn, Mega-CD, Dreamcast, Neo Geo CD, 3DO…): ofrecen **Datos del juego…** y se proponen en el grupo **Juegos › consola**. Un CD o DVD de datos con programas (.exe) se propone en **Juegos › PC** (si es otro programa, cambia el grupo al añadirlo). Los grupos que falten se crean al añadirlo. Cualquier otro disco de datos se puede buscar con **Buscar el juego…**.
+
+Desde las ventanas de datos (**MusicBrainz**, **TMDb** o el juego) puedes añadir el disco directamente con **Añadir a un catálogo…** o **Añadir el disco al catálogo…**, con el nombre que da la base de datos, sin pasar por la sesión rápida.
+
+Mientras el disco arranca, el lector sale como **Leyendo el disco…**.
+
+**Alimentación.** Muchos lectores (y discos de 2,5") se alimentan solo por el USB. Si al meter un disco el lector se desconecta y vuelve a conectarse solo (Android vuelve a pedir permiso, aparece y desaparece), le falta corriente: TotalTeca avisa con **seguramente le falta corriente**. Conéctalo a un **hub USB con alimentación propia** o usa un **cable en Y**. Algunos aparatos dan corriente de sobra y no lo necesitan.
 
 No todos los aparatos dejan usar un lector por USB: si no aparece, puede que el aparato no lo permita.
 

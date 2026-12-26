@@ -49,6 +49,7 @@ struct OpticalDrive {
     std::string label;         // etiqueta del volumen ("Audio CD", "FOTOS 2019"…)
     bool readable = false;     // se puede leer (tiene pistas de audio o un sistema de archivos que se entiende)
     std::string name;          // nombre del lector (solo los USB de Android: «ASUS SDRW-08D2S-U»)
+    bool preparing = false;    // hay un disco pero aún está arrancando (girando): se lee en cuanto esté listo
 };
 
 // Lectores de CD/DVD/Blu-ray del equipo (vacío en Linux: solo se usa para desarrollo).

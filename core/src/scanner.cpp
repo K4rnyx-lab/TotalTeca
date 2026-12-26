@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <functional>
 #include <ctime>
 #include <filesystem>
@@ -339,6 +340,7 @@ struct DiscoVirtual {
     VirtualLoader cargar;  // vacío = ya están
     mutable std::mutex m;
     mutable bool cargado = false;
+    std::string arranque;  // primer sector de datos del disco (consolas: «SEGA SEGASATURN»…); vacío si no se leyó
     // Las entradas (leyéndolas si hace falta); nullptr si no se han podido leer o se ha cancelado.
     const std::vector<ScannedEntry>* lista(const std::function<bool(int64_t)>& progreso = {}) const {
         if (!cargar) return &entradas;
@@ -435,8 +437,10 @@ std::string video_disc_kind(const std::string& path) {
     return archivos ? "files" : "";
 }
 
-void set_virtual_disc(const std::string& root, const VolumeInfo& volume, const std::vector<ScannedEntry>& entries) {
+void set_virtual_disc(const std::string& root, const VolumeInfo& volume, const std::vector<ScannedEntry>& entries,
+                      const std::string& boot) {
     auto d = std::make_shared<DiscoVirtual>();
+    d->arranque = boot;
     d->volumen = volume;
     d->volumen.root = root;
     d->entradas = entries;
@@ -470,6 +474,115 @@ bool list_virtual_dir(const std::string& path, std::vector<ScannedEntry>& out) {
         out.push_back(std::move(x));
     }
     return true;
+}
+
+namespace {
+std::string mayus(std::string s) {
+    for (auto& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    return s;
+}
+
+// «SLES_012.34» (archivo de arranque de PlayStation 1 y 2) → «SLES-01234»; "" si no lo parece.
+std::string serie_playstation(const std::string& nombre) {
+    const std::string n = mayus(nombre);
+    if (n.size() != 11 || n[4] != '_' || n[8] != '.') return {};
+    for (int i = 0; i < 4; ++i)
+        if (n[i] < 'A' || n[i] > 'Z') return {};
+    for (int i : {5, 6, 7, 9, 10})
+        if (n[i] < '0' || n[i] > '9') return {};
+    return n.substr(0, 4) + "-" + n.substr(5, 3) + n.substr(9, 2);
+}
+
+std::string texto_sector(const std::string& s, size_t ini, size_t n) {
+    if (s.size() < ini + n) return {};
+    std::string r = s.substr(ini, n);
+    for (auto& c : r)
+        if (static_cast<unsigned char>(c) < 32 || static_cast<unsigned char>(c) > 126) c = ' ';
+    while (!r.empty() && r.back() == ' ') r.pop_back();
+    while (!r.empty() && r.front() == ' ') r.erase(r.begin());
+    return r;
+}
+
+// Por el primer sector (las consolas de Sega, 3DO, GameCube y Wii lo marcan ahí): "Plataforma|serie" o "".
+std::string juego_por_arranque(const std::string& s) {
+    auto empieza = [&](const char* m) { return s.compare(0, std::strlen(m), m) == 0; };
+    if (empieza("SEGA SEGASATURN")) return "Saturn|" + texto_sector(s, 0x20, 10);
+    if (empieza("SEGADISCSYSTEM") || empieza("SEGABOOTDISC")) return "Mega-CD|" + texto_sector(s, 0x180, 14);
+    if (empieza("SEGA SEGAKATANA")) return "Dreamcast|" + texto_sector(s, 0x40, 10);
+    if (s.size() >= 7 && static_cast<unsigned char>(s[0]) == 1 && s.compare(1, 5, "ZZZZZ") == 0 &&
+        static_cast<unsigned char>(s[6]) == 1)
+        return "3DO|";
+    auto be32 = [&](size_t i) {
+        return s.size() < i + 4 ? 0u
+                                : (static_cast<uint32_t>(static_cast<unsigned char>(s[i])) << 24) |
+                                      (static_cast<uint32_t>(static_cast<unsigned char>(s[i + 1])) << 16) |
+                                      (static_cast<uint32_t>(static_cast<unsigned char>(s[i + 2])) << 8) |
+                                      static_cast<unsigned char>(s[i + 3]);
+    };
+    if (be32(0x1C) == 0xC2339F3Du) return "GameCube|" + texto_sector(s, 0, 6);
+    if (be32(0x18) == 0x5D1C9EA3u) return "Wii|" + texto_sector(s, 0, 6);
+    return {};
+}
+}  // namespace
+
+std::string game_disc_kind(const std::string& path) {
+    // Nombres del primer nivel (y si hay archivos .IRX en cualquier sitio: módulos de PlayStation 2).
+    std::vector<std::string> raiz;
+    bool irx = false, dvd = false, exe = false, optico = false;
+    std::string arranque;
+    std::string rel;
+    if (auto d = disco_virtual(path, &rel)) {
+        if (rel.empty()) arranque = d->arranque;
+        dvd = d->volumen.media_type == 2 || d->volumen.media_type == 7;
+        optico = d->volumen.media_type == 1 || dvd;
+        const std::string prefijo = rel.empty() ? "" : rel + "/";
+        const auto* lista = d->lista();
+        if (lista) {
+            for (auto& e : *lista) {
+                if (e.rel_path.compare(0, prefijo.size(), prefijo) != 0) continue;
+                const std::string r = e.rel_path.substr(prefijo.size());
+                if (r.find('/') == std::string::npos) raiz.push_back(mayus(r));
+                if (!e.is_dir && r.size() > 4 && mayus(r.substr(r.size() - 4)) == ".IRX") irx = true;
+                if (!e.is_dir && r.size() > 4 && mayus(r.substr(r.size() - 4)) == ".EXE" &&
+                    std::count(r.begin(), r.end(), '/') <= 2)
+                    exe = true;
+            }
+        }
+    } else {
+        std::error_code ec;
+        const auto v = volume_of(path);
+        dvd = v.media_type == 2 || v.media_type == 7;
+        optico = v.media_type == 1 || dvd;
+        int vistos = 0;
+        for (fs::recursive_directory_iterator it(from_utf8(path), fs::directory_options::skip_permission_denied, ec),
+             fin;
+             !ec && it != fin && vistos < 3000; it.increment(ec), ++vistos) {
+            const std::string n = mayus(to_utf8(it->path().filename()));
+            if (it.depth() == 0) raiz.push_back(n);
+            if (n.size() > 4 && n.substr(n.size() - 4) == ".IRX") irx = true;
+            if (n.size() > 4 && n.substr(n.size() - 4) == ".EXE" && it.depth() <= 2) exe = true;
+            std::error_code e2;
+            if (it.depth() >= 2 && it->is_directory(e2)) it.disable_recursion_pending();
+        }
+    }
+    if (!arranque.empty()) {
+        const std::string r = juego_por_arranque(arranque);
+        if (!r.empty()) return r;
+    }
+    auto hay = [&](const char* n) { return std::find(raiz.begin(), raiz.end(), n) != raiz.end(); };
+    if (hay("PS3_GAME") || hay("PS3_DISC.SFB")) return "PlayStation 3|";
+    if (hay("PSP_GAME") || hay("UMD_DATA.BIN")) return "PSP|";
+    if (hay("SYSTEM.CNF")) {
+        std::string serie;
+        for (auto& n : raiz)
+            if (serie.empty()) serie = serie_playstation(n);
+        return std::string(dvd || irx ? "PlayStation 2" : "PlayStation") + "|" + serie;
+    }
+    if (hay("IPL.TXT")) return "Neo Geo|";
+    // CD o DVD de datos con programas (.exe en los tres primeros niveles) y sin película: juego de PC (pedido por el
+    // usuario el 26/12/2026; un disco de programas también cae aquí, y se puede cambiar de grupo al añadirlo).
+    if (optico && exe && !hay("VIDEO_TS") && !hay("BDMV")) return "PC|";
+    return {};
 }
 
 void remove_virtual_disc(const std::string& root) {

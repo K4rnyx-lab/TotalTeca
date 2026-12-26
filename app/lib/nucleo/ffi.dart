@@ -225,6 +225,7 @@ class Nucleo {
       unitSetBarcode = l.lookupFunction<RenameComC, RenameComD>('tt_unit_set_barcode'),
       discId = l.lookupFunction<OpenVolC, OpenVolC>('tt_disc_id'),
       videoDiscKind = l.lookupFunction<OpenVolC, OpenVolC>('tt_video_disc_kind'),
+      gameDiscKind = l.lookupFunction<OpenVolC, OpenVolC>('tt_game_disc_kind'),
       usbDriveAttach = l
           .lookupFunction<
             Pointer<Utf8> Function(Pointer<Utf8>, Int32, Int32, Int32, Int32),
@@ -359,6 +360,7 @@ class Nucleo {
   final RenameComD setMedia;
   final RenameComD unitSetBarcode;
   final Pointer<Utf8> Function(Pointer<Utf8>) discId;
+  final Pointer<Utf8> Function(Pointer<Utf8>) gameDiscKind;
   final Pointer<Utf8> Function(Pointer<Utf8>) videoDiscKind;
   final Pointer<Utf8> Function(Pointer<Utf8>, int, int, int, int) usbDriveAttach;
   final Pointer<Utf8> Function(Pointer<Utf8>, Pointer<Utf8>) usbTestAttach;

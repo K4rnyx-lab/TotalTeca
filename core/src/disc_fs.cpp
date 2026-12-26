@@ -283,6 +283,7 @@ bool leer_iso(Cache& c, int64_t session, DiscFiles& out, const std::function<boo
     out.filesystem = "CDFS";
     out.label = trim(joliet ? utf16be(vd.data() + 40, 32) : latin1(vd.data() + 40, 32));
     out.serial = serie_iso(vd.data());
+    out.capacity = int64_t{le32(pvd.data() + 80)} * kSector;  // tamaño del volumen, como lo da Windows
     const uint8_t* raiz = vd.data() + 156;
     Iso iso{c, joliet, out, progress, {}};
     if (!joliet) {
@@ -320,6 +321,7 @@ struct Udf {
     const std::function<bool(int64_t)>& progress;
     uint32_t bs = 2048;
     std::map<uint16_t, uint32_t> particiones;  // número de partición → primer sector
+    int64_t fin_particion = 0;                 // sector siguiente al final de la última partición
     struct Mapa {
         int tipo = 1;  // 1 física, 2 metadatos, 3 virtual (VAT)
         uint16_t particion = 0;
@@ -562,7 +564,10 @@ struct Udf {
                 const int id = le16(d);
                 if (!etiqueta(d, id)) continue;
                 if (id == 8) break;
-                if (id == 5) particiones[le16(d + 22)] = le32(d + 188);
+                if (id == 5) {
+                    particiones[le16(d + 22)] = le32(d + 188);
+                    fin_particion = std::max<int64_t>(fin_particion, int64_t{le32(d + 188)} + le32(d + 192));
+                }
                 if (id == 6 && lvd.empty()) lvd.assign(d, d + kSector);
                 if (id == 1 && etiqueta_pvd.empty()) etiqueta_pvd = dstring(d + 24, std::min<int>(d[24 + 31], 31));
                 if (id == 3) {  // la secuencia sigue en otro sitio
@@ -642,6 +647,7 @@ struct Udf {
             out.serial = buf;
         }
         out.filesystem = "UDF";
+        out.capacity = fin_particion * kSector;
         directorio(raiz, "", 0);
         if (cancelado) return false;
         out.ok = true;
@@ -692,6 +698,11 @@ DiscFiles read_disc_files(SectorSource& src, int64_t session, const std::functio
         Udf udf{c, u, progress};
         if (udf.leer(session)) {
             ordenar(u.entries);
+            // Disco con puente ISO 9660 (DVD-Vídeo y casi todos): el tamaño del volumen de su descriptor, que es
+            // lo que da Windows (el lector cuenta a veces un sector más).
+            const uint8_t* d = c.sector(session + 16);
+            if (d && d[0] == 1 && std::memcmp(d + 1, "CD001", 5) == 0 && le32(d + 80) > 0)
+                u.capacity = int64_t{le32(d + 80)} * kSector;
             return u;
         }
         if (udf.cancelado) return u;

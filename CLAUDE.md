@@ -952,3 +952,22 @@ llau» (2000, ES, código 724352929023, carátula, 12 pistas) → «Leerlo en la
 Inicio bien. Desde esa ventana solo se puede leer en la sesión rápida (luego pasar a un catálogo). «Pasar a un catálogo»
 también enseñaba «/data/data/…» en la lista (es destino.dart: ya arreglado para la APK 32). Pedido por el usuario: que se
 avise en algún sitio cuando un lector o disco necesita alimentación externa (propuesta pendiente de respuesta).
+A55 con la APK 31 sin alimentación externa (26/12/2026, tres grabaciones; lector ASUS por OTG USB-C, sin hub): CD de audio
+(Hevia, MusicBrainz, añadido en «Música»), DVD «LOS_CHICOS_DEL_CORO_SCN» (TMDb, añadido en «Películas» con AUDIO_TS/VIDEO_TS)
+y el CD 1 de «La fuga de Monkey Island» (PC, «Monkey4_cd1», 357 archivos en 16 carpetas) bien: el A55 da corriente de sobra.
+Para la APK 32 (pedido por el usuario el 26/12/2026): aviso de falta de corriente (`LectoresUsb.revisarReconexiones`: un
+aparato que se va y vuelve con otro id en < 20 s, sin «Quitar con seguridad» → `avisarFaltaCorriente`, como mucho cada 2 min);
+«Leyendo el disco…» mientras el disco arranca (núcleo: TUR con 02/04 → espera 1 s hasta 3 veces y deja `preparing`;
+`Lector.preparando`, `UnidadConectada.preparando`); capacidad del disco según su sistema de archivos (ISO: tamaño del
+volumen del PVD; UDF con puente ISO: el del PVD; sin él, fin de la última partición; `DiscFiles.capacity`), como Windows;
+título de TMDb sin coletillas de la etiqueta (`sinColetillasEtiqueta`: SCN, DVD9, PAL, ES, DISC 1, D2…; `deEtiqueta`);
+añadir el disco del lector sin pasar por la sesión rápida (`anadirDiscoACatalogo` en acciones.dart): «Añadir a un catálogo…»
+en la ventana de MusicBrainz (con la edición ya elegida, `anadirUnidad(datos:)`), «Añadir el disco al catálogo…» en las fichas
+de TMDb y de juegos abiertas desde el lector (con el nombre de la película o «Juego (Consola, año)»); discos de juegos
+(núcleo `game_disc_kind`/`tt_game_disc_kind`, `Catalogo.tipoDiscoJuego`: PlayStation 1/2 por SYSTEM.CNF y su serie
+SLES_012.34, PS2 si es DVD o lleva .IRX, PS3, PSP, Neo Geo CD (IPL.TXT), Saturn/Mega-CD/Dreamcast/3DO/GameCube/Wii por el
+primer sector de datos, que el lector USB guarda con `set_virtual_disc(..., boot)`; «PC» = CD/DVD con .exe en los tres
+primeros niveles y sin VIDEO_TS/BDMV, pedido por el usuario): grupo propuesto «Juegos › consola» (`grupoPorContenido`;
+`Destino.aplicarSugerencia` y `grupoFinal` admiten rutas «A › B» y crean los que faltan), «Datos del juego (consola)…» en el
+menú del disco y «Datos del juego…» en el aviso; los demás discos de datos tienen «Buscar el juego…». Pruebas: core
+test_disco (juegos, capacidad), app test/disco_lector_extras_test.dart.

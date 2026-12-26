@@ -859,14 +859,56 @@ Future<void> nuevoGrupo(BuildContext context, EstadoApp estado) async {
 /// Añadir una unidad o carpeta (o actualizarla, si ya estaba catalogada).
 /// Con [rutaDada] (una unidad recién conectada) no se pregunta la carpeta.
 /// Devuelve true si se llegó a leer (false si se canceló o falló).
-Future<bool> anadirUnidad(BuildContext context, EstadoApp estado, [String? rutaDada]) =>
-    _anadirEn(context, estado, rutaDada, null);
+///
+/// Desde las ventanas de datos de un disco del lector (pedido por el usuario: añadirlo sin pasar por la sesión
+/// rápida): [consultaMB] y [discoMB] = las ediciones de MusicBrainz ya buscadas y la elegida (no se vuelve a buscar);
+/// [nombre] = nombre propuesto («Los chicos del coro (2004)»); [grupo] = grupo propuesto («Juegos › PlayStation 2»).
+Future<bool> anadirUnidad(
+  BuildContext context,
+  EstadoApp estado, [
+  String? rutaDada,
+  ({ConsultaMB? consultaMB, DiscoMB? discoMB, String? nombre, String? grupo})? datos,
+]) => _anadirEn(context, estado, rutaDada, null, datos);
+
+/// Hay algún catálogo de verdad abierto (no la sesión rápida ni una consulta): se le puede añadir un disco.
+bool hayCatalogoParaAnadir(EstadoApp estado) =>
+    estado.sesiones.any((s) => s.catalogo != null && !s.rapida && !s.esConsulta && !s.ejemplo);
+
+/// «Añadir a un catálogo…» desde las ventanas de datos de un disco del lector (MusicBrainz, TMDb, juegos): lo lee y
+/// lo añade a un catálogo de verdad sin pasar por la sesión rápida (pedido por el usuario el 26/12/2026). Si lo
+/// activo es la sesión rápida o una consulta, se pasa antes al primer catálogo abierto (en la ventana se puede
+/// elegir otro).
+Future<bool> anadirDiscoACatalogo(
+  BuildContext context,
+  EstadoApp estado,
+  String raiz, {
+  ConsultaMB? consultaMB,
+  DiscoMB? discoMB,
+  String? nombre,
+  String? grupo,
+}) async {
+  final actual = estado.sesion;
+  if (actual.catalogo == null || actual.rapida || actual.esConsulta || actual.ejemplo) {
+    final real = estado.sesiones
+        .where((s) => s.catalogo != null && !s.rapida && !s.esConsulta && !s.ejemplo)
+        .firstOrNull;
+    if (real == null) return false;
+    estado.activar(real);
+  }
+  return anadirUnidad(context, estado, raiz, (consultaMB: consultaMB, discoMB: discoMB, nombre: nombre, grupo: grupo));
+}
 
 /// Catálogo (si era otro) y grupo de la unidad que se acaba de añadir: la siguiente («¿Añadir otra?») va al mismo
 /// sitio, como en CD Bank.
 typedef _Seguido = ({String? rutaOtro, int? grupo});
 
-Future<bool> _anadirEn(BuildContext context, EstadoApp estado, String? rutaDada, _Seguido? seguido) async {
+Future<bool> _anadirEn(
+  BuildContext context,
+  EstadoApp estado,
+  String? rutaDada,
+  _Seguido? seguido, [
+  ({ConsultaMB? consultaMB, DiscoMB? discoMB, String? nombre, String? grupo})? datos,
+]) async {
   Catalogo.incluirSistema = estado.ajustes.incluirSistema; // también lo usa el plan de lectura
   final c = estado.catalogo;
   if (c == null) return false;
@@ -897,6 +939,7 @@ Future<bool> _anadirEn(BuildContext context, EstadoApp estado, String? rutaDada,
           : (sel is NodoGrupo ? sel.id : null),
       rutaOtroInicial: seguido?.rutaOtro,
       grupoOtroInicial: seguido?.grupo,
+      datos: datos,
     ),
   );
   if (eleccion == null || !context.mounted) return false;
@@ -1423,6 +1466,9 @@ class _EleccionLectura {
 String grupoPorContenido(String ruta, int soporte) {
   const opticos = {1, 2, 5, 6, soporteBluRay};
   if (!opticos.contains(soporte)) return grupoPorSoporte(soporte);
+  // Disco de juego de consola (PlayStation, Saturn…; pedido por el usuario): «Juegos › consola».
+  final juego = Catalogo.tipoDiscoJuego(ruta);
+  if (juego != null) return '${tr('Juegos')} › ${juego.plataforma}';
   if (soporte == 5 || soporte == 6) return tr('Música');
   return esDiscoVideo(ruta) ? tr('Películas') : tr('Datos');
 }
@@ -1459,10 +1505,14 @@ class _DialogoLectura extends StatefulWidget {
     this.actualizar,
     this.rutaOtroInicial,
     this.grupoOtroInicial,
+    this.datos,
   });
   final EstadoApp estado;
   final String ruta;
   final PlanLectura plan;
+
+  /// Datos ya buscados del disco (ver [anadirUnidad]).
+  final ({ConsultaMB? consultaMB, DiscoMB? discoMB, String? nombre, String? grupo})? datos;
   final int? grupoInicial;
 
   /// «¿Añadir otra?» tras añadir a otro catálogo: se propone ese catálogo y su grupo.
@@ -1494,6 +1544,9 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
   ConsultaMB? _consultaMB;
   DiscoMB? _discoMB;
 
+  /// Casilla de MusicBrainz: la del ajuste, o marcada si la edición ya viene elegida de la ventana de datos.
+  late bool _conMB = widget.estado.ajustes.musicBrainz || widget.datos?.discoMB != null;
+
   Future<void> _buscarMB() async {
     setState(() => _buscandoMB = true);
     final r = await buscarEnMusicBrainz(Catalogo.idDisco(widget.ruta));
@@ -1524,21 +1577,22 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
         CheckboxListTile(
           contentPadding: EdgeInsets.zero,
           controlAffinity: ListTileControlAffinity.leading,
-          value: aj.musicBrainz,
+          value: _conMB,
           onChanged: (v) {
             setState(() {
               aj
                 ..musicBrainz = v ?? true
                 ..guardar();
+              _conMB = aj.musicBrainz;
               if (!aj.musicBrainz) _discoMB = null;
             });
-            if (aj.musicBrainz && _consultaMB == null) _buscarMB();
-            if (aj.musicBrainz && _consultaMB != null) setState(() => _elegirDiscoMB(_consultaMB!.discos.firstOrNull));
+            if (_conMB && _consultaMB == null) _buscarMB();
+            if (_conMB && _consultaMB != null) setState(() => _elegirDiscoMB(_consultaMB!.discos.firstOrNull));
           },
           title: Text(tr('Buscar los datos del disco en MusicBrainz (Internet)')),
           subtitle: Text(tr('Título, artista, año, género, nombres de las pistas y código de barras.')),
         ),
-        if (aj.musicBrainz)
+        if (_conMB)
           Padding(
             padding: const EdgeInsets.only(left: 40, bottom: 4),
             child: _buscandoMB
@@ -1582,7 +1636,7 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                     onChanged: (d) => setState(() => _elegirDiscoMB(d)),
                   ),
           ),
-        if (aj.musicBrainz && !_buscandoMB && _discoMB != null)
+        if (_conMB && !_buscandoMB && _discoMB != null)
           Padding(
             padding: const EdgeInsets.only(left: 32),
             child: Align(
@@ -1677,13 +1731,26 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
     _actualizar = _destino != null;
     // Para que lo añadido no quede en «Sin grupo»: un grupo según el tipo de disco (se puede cambiar).
     if (widget.actualizar == null && widget.grupoInicial == null) {
-      _dest.sugerencia = grupoPorContenido(widget.ruta, Catalogo.volumen(widget.ruta)?.soporteMostrado ?? 0);
+      _dest.sugerencia =
+          widget.datos?.grupo ?? grupoPorContenido(widget.ruta, Catalogo.volumen(widget.ruta)?.soporteMostrado ?? 0);
       _dest.aplicarSugerencia();
+    }
+    final nombreDado = widget.datos?.nombre;
+    if (widget.actualizar == null && nombreDado != null && nombreDado.trim().isNotEmpty) {
+      _nombre.text = nombreDado.trim();
+      _sugerido = _nombre.text;
     }
     _dest.addListener(_alCambiarDestino);
     final otro = widget.rutaOtroInicial;
     if (widget.actualizar == null && otro != null) _dest.elegirOtro(otro, grupo: widget.grupoOtroInicial);
-    if (_cdAudio && widget.estado.ajustes.musicBrainz) _buscarMB();
+    final yaMB = widget.datos?.discoMB;
+    if (_cdAudio && yaMB != null) {
+      // Ya buscado en la ventana de datos del disco: esa edición (y las demás para poder cambiarla).
+      _consultaMB = widget.datos?.consultaMB ?? ConsultaMB([yaMB]);
+      _elegirDiscoMB(yaMB);
+    } else if (_cdAudio && widget.estado.ajustes.musicBrainz) {
+      _buscarMB();
+    }
   }
 
   void _alCambiarDestino() => setState(() {});
@@ -1980,7 +2047,7 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
                           destino: actualizar ? null : _dest,
                           solo: _solo,
                           porSeparado: _porSeparado,
-                          discoMB: widget.estado.ajustes.musicBrainz ? _discoMB : null,
+                          discoMB: _conMB ? _discoMB : null,
                           soloCambiado:
                               widget.actualizar != null &&
                               _solo.join('\n') != widget.actualizar!.soloCarpetas.join('\n'),

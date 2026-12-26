@@ -405,8 +405,12 @@ class Lector {
       duracionAudio = _i(j['audio_ms']),
       etiqueta = _s(j['label']),
       legible = j['readable'] == true,
+      preparando = j['preparing'] == true,
       nombre = _s(j['name']);
   final String raiz;
+
+  /// Hay un disco pero aún está arrancando (girando): se lee en cuanto esté listo (lectores USB de Android).
+  final bool preparando;
   final bool conDisco, enBlanco, conDatos;
 
   /// Se puede leer (pistas de audio o un sistema de archivos que se entiende).

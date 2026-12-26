@@ -80,6 +80,8 @@ TT_API char* tt_list_virtual_dir(const char* path);
 /* ¿Disco o carpeta de vídeo? "dvd", "bluray", "hddvd", "vcd", "files" (archivos de vídeo sueltos) o "" (ver
    video_disc_kind en scanner.hpp; también los lectores USB). */
 TT_API char* tt_video_disc_kind(const char* path);
+/* ¿Disco de juego? "Plataforma|serie" o "" (ver game_disc_kind en scanner.hpp). */
+TT_API char* tt_game_disc_kind(const char* path);
 /* Se ha desconectado: lo quita (y su disco). */
 TT_API void tt_usb_drive_detach(const char* root);
 /* Expulsa un CD/DVD o quita con seguridad un pendrive o disco USB ("E:\"). 0 = bien; -1 = ver tt_last_error. */

@@ -1068,8 +1068,13 @@ Future<void> datosDiscoDelLector(BuildContext context, EstadoApp estado, String 
       anadir: tr('Leerlo en la sesión rápida'),
       otraEdicion: r.discos.length > 1,
       estado: estado,
+      anadirCatalogo: hayCatalogoParaAnadir(estado),
     );
     if (que == RespuestaDatosMB.otraEdicion) continue;
+    if (que == RespuestaDatosMB.anadirCatalogo && ctx.mounted) {
+      await anadirDiscoACatalogo(ctx, estado, raiz, consultaMB: r, discoMB: mb);
+      return;
+    }
     if (que == RespuestaDatosMB.anadir && ctx.mounted) await leerRutasEnRapida(ctx, estado, [raiz], mb: mb);
     return;
   }

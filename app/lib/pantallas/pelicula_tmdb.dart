@@ -29,7 +29,7 @@ import 'buscar_con_fotos.dart' show abrirConFoto;
 import 'otro_tipo.dart';
 import '../util/codigo_producto.dart'
     show avisoProductoNoEsta, buscarProductoPorCodigo, discogsRechazaClave, productoSinComprobar;
-import 'acciones.dart' show mostrarError;
+import 'acciones.dart' show anadirDiscoACatalogo, hayCatalogoParaAnadir, mostrarError;
 import 'caratula.dart' show descargarImagen, imagenPngTemporal;
 import 'emoji.dart';
 import 'exportar_disco.dart';
@@ -60,7 +60,9 @@ Future<void> buscarPeliculaTmdb(
   }
   // Unidad: su nombre en el catálogo (al añadir un disco se propone su etiqueta, y si ya se cambió, mejor ese).
   final nombre = entrada?.nombre ?? unidad?.nombre ?? etiqueta;
-  final usar = consultaDeNombre(nombre, esArchivo: entrada != null && !entrada.esCarpeta);
+  // Etiqueta del disco (en el lector, o el nombre de la unidad si sigue siendo la etiqueta en mayúsculas).
+  final deEtiqueta = raiz != null || (unidad != null && nombre == nombre.toUpperCase());
+  final usar = consultaDeNombre(nombre, esArchivo: entrada != null && !entrada.esCarpeta, deEtiqueta: deEtiqueta);
   await mostrarDialogo<void>(
     context: context,
     builder: (_) => DialogoPeliculaTmdb(
@@ -68,8 +70,10 @@ Future<void> buscarPeliculaTmdb(
       titulo: usar.titulo,
       anio: usar.anio,
       foto: foto,
-      // Lo que ya está en el catálogo (archivo, carpeta, disco catalogado) o se lee en el lector no se añade aquí.
+      // Lo que ya está en el catálogo (archivo, carpeta, disco catalogado) no se añade aquí; el disco del lector
+      // se lee y se añade con «Añadir el disco al catálogo…».
       anadible: entrada == null && unidad == null && raiz == null,
+      raizDisco: raiz,
     ),
   );
 }
@@ -184,9 +188,14 @@ class DialogoPeliculaTmdb extends StatefulWidget {
     this.anio = '',
     this.foto,
     this.anadible = false,
+    this.raizDisco,
   });
   final EstadoApp estado;
   final String titulo, anio;
+
+  /// Abierta desde el disco que está en el lector: «Añadir el disco al catálogo…» lo lee y lo añade con el nombre de
+  /// la película, sin pasar por la sesión rápida (pedido por el usuario el 26/12/2026).
+  final String? raizDisco;
 
   /// Se ofrece «Añadir al catálogo…» (la película en físico, sin leerla en el lector).
   final bool anadible;
@@ -557,6 +566,21 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
                 spacing: 8,
                 children: [
                   if (paso2 && f != null && f.valida) ...[
+                    if (widget.raizDisco != null && hayCatalogoParaAnadir(e))
+                      AyudaRaton(
+                        mensaje: tr('Leer el disco y añadirlo a un catálogo con el nombre de la película'),
+                        child: FilledButton.tonalIcon(
+                          key: const ValueKey('anadir-disco-pelicula'),
+                          onPressed: () {
+                            final ctx = Navigator.of(context, rootNavigator: true).context;
+                            final nombre = f.pelicula.nombre;
+                            Navigator.pop(context);
+                            anadirDiscoACatalogo(ctx, e, widget.raizDisco!, nombre: nombre);
+                          },
+                          icon: const Icono(Icons.add_to_drive_outlined),
+                          label: Text(tr('Añadir el disco al catálogo…')),
+                        ),
+                      ),
                     if (widget.anadible)
                       AyudaRaton(
                         mensaje: tr('Añadir esta película (DVD, Blu-ray, VHS…) a un catálogo, con sus datos'),

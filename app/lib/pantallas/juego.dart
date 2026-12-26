@@ -24,7 +24,8 @@ import '../util/juegos.dart';
 import '../util/nombres_arcade.dart';
 import '../util/tabla_informe.dart';
 import '../util/tactil.dart';
-import 'acciones.dart' show mostrarError;
+import 'acciones.dart' show anadirDiscoACatalogo, hayCatalogoParaAnadir, mostrarError;
+import '../util/tmdb.dart' show sinColetillasEtiqueta;
 import 'buscar_con_fotos.dart' show abrirConFoto;
 import 'carpetas_android.dart' show elegirCarpeta;
 import '../util/unidades_android.dart' show rutaLegible;
@@ -41,11 +42,34 @@ import 'boton_buscar.dart';
 
 /// Abre «Buscar un juego»: vacío, o con lo que sale del nombre de un archivo o carpeta ([entrada]).
 /// Con [foto] (de «Buscar con fotos…»), busca con lo leído en las fotos.
-Future<void> buscarJuego(BuildContext context, EstadoApp e, {Entrada? entrada, ResultadoFotoDisco? foto}) async {
-  final c = entrada == null
-      ? (titulo: '', plataforma: '', region: '')
-      : consultaJuegoDeNombre(entrada.nombre, esArchivo: !entrada.esCarpeta);
+///
+/// Con [raiz] (un disco en el lector, pedido por el usuario el 26/12/2026): el título sale de su [etiqueta] y la
+/// consola de lo que lleva el disco (PlayStation, Saturn…); la ficha ofrece «Añadir el disco al catálogo…».
+Future<void> buscarJuego(
+  BuildContext context,
+  EstadoApp e, {
+  Entrada? entrada,
+  ResultadoFotoDisco? foto,
+  String? raiz,
+  String etiqueta = '',
+}) async {
+  final c = entrada != null
+      ? consultaJuegoDeNombre(entrada.nombre, esArchivo: !entrada.esCarpeta)
+      : raiz != null
+      ? consultaJuegoDeNombre(sinColetillasEtiqueta(etiqueta))
+      : (titulo: '', plataforma: '', region: '');
   var titulo = c.titulo, plataforma = c.plataforma, nombreArchivo = '';
+  var serie = '';
+  if (raiz != null) {
+    final j = Catalogo.tipoDiscoJuego(raiz);
+    if (j != null) {
+      plataforma = j.plataforma;
+      serie = j.serie;
+    }
+    // Una etiqueta que es el número de serie («SLES_01234») no es el título.
+    if (RegExp(r'^[A-Z]{4}[ _-]?\d{3}[ ._]?\d{2}$', caseSensitive: false).hasMatch(etiqueta.trim())) titulo = '';
+    if (esLineaTecnicaJuego(titulo)) titulo = '';
+  }
   final cat = e.catalogo;
   if (entrada != null && cat != null) {
     // La consola, si el archivo no la dice, por las carpetas («Roms/MAME/mslug.zip» → Arcade).
@@ -75,8 +99,11 @@ Future<void> buscarJuego(BuildContext context, EstadoApp e, {Entrada? entrada, R
       plataforma: plataforma,
       nombreArchivo: nombreArchivo,
       foto: foto,
-      // Un juego de la estantería (no una ROM ya catalogada): se puede añadir al catálogo.
-      anadible: entrada == null,
+      // Un juego de la estantería (no una ROM ya catalogada): se puede añadir al catálogo. El disco del lector se
+      // lee y se añade con «Añadir el disco al catálogo…».
+      anadible: entrada == null && raiz == null,
+      raizDisco: raiz,
+      serieDisco: serie,
     ),
   );
 }
@@ -351,9 +378,18 @@ class DialogoJuego extends StatefulWidget {
     this.nombreArchivo = '',
     this.foto,
     this.anadible = false,
+    this.raizDisco,
+    this.serieDisco = '',
   });
   final EstadoApp estado;
   final String titulo, plataforma;
+
+  /// Abierta desde el disco del lector: «Añadir el disco al catálogo…» lo lee y lo añade con el nombre del juego en
+  /// «Juegos › consola», sin pasar por la sesión rápida.
+  final String? raizDisco;
+
+  /// Número de serie del disco («SLES-01234»), si se ha reconocido: se ve en la ventana.
+  final String serieDisco;
 
   /// Se abrió para un juego físico (Consulta rápida, fotos, a mano), no desde una ROM del catálogo: la ficha
   /// ofrece «Añadir al catálogo…» (salvo si se busca con «Archivo de la ROM…»).
@@ -642,6 +678,24 @@ class _DialogoJuegoState extends State<DialogoJuego> {
 
   /// «Añadir al catálogo…»: el juego como unidad de tipo «Juego» en «Juegos › Consola». Con «Añadir otro», la
   /// ventana vuelve a la búsqueda vacía (con la misma consola); si no, se cierra.
+  /// «Añadir el disco al catálogo…»: se cierra la ventana y se lee el disco del lector con el nombre del juego.
+  void _anadirDisco() {
+    final j = _juego;
+    if (j == null) return;
+    final plat = plataformaParaAnadir(j.plataforma, _consulta?.plataforma ?? _plataforma.text);
+    final datos = [if (plat.isNotEmpty) plat, if (j.anio.isNotEmpty) j.anio];
+    final nombre = datos.isEmpty ? j.titulo : '${j.titulo} (${datos.join(', ')})';
+    final ctx = Navigator.of(context, rootNavigator: true).context;
+    Navigator.pop(context);
+    anadirDiscoACatalogo(
+      ctx,
+      e,
+      widget.raizDisco!,
+      nombre: nombre,
+      grupo: [tr('Juegos'), if (plat.isNotEmpty) plat].join(' › '),
+    );
+  }
+
   Future<void> _anadir() async {
     final j = _juego;
     if (j == null) return;
@@ -785,6 +839,16 @@ class _DialogoJuegoState extends State<DialogoJuego> {
             spacing: 8,
             overflowSpacing: 4,
             children: [
+              if (paso2 && !_completando && widget.raizDisco != null && hayCatalogoParaAnadir(e))
+                AyudaRaton(
+                  mensaje: tr('Leer el disco y añadirlo a un catálogo con el nombre del juego'),
+                  child: FilledButton.tonalIcon(
+                    key: const ValueKey('anadir-disco-juego'),
+                    onPressed: _anadirDisco,
+                    icon: const Icono(Icons.add_to_drive_outlined),
+                    label: Text(tr('Añadir el disco al catálogo…')),
+                  ),
+                ),
               if (paso2 && !_completando && widget.anadible && _rom == null)
                 AyudaRaton(
                   mensaje: tr('Añadir este juego (cartucho, disco o caja) a un catálogo, con sus datos'),

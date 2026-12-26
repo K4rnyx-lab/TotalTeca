@@ -379,7 +379,8 @@ char* tt_optical_drives(void) {
                 .str("profile_name", totalteca::profile_name(d.profile))
                 .num("blank_capacity", d.blank ? totalteca::blank_capacity(d.profile) : 0)
                 .num("audio_tracks", d.audio_tracks).boolean("data_tracks", d.data_tracks).num("audio_ms", d.audio_ms)
-                .str("label", d.label).boolean("readable", d.readable).str("name", d.name);
+                .str("label", d.label).boolean("readable", d.readable).str("name", d.name)
+                .boolean("preparing", d.preparing);
             out += (out.size() > 1 ? "," : "") + o.done();
         }
         return out + "]";
@@ -440,6 +441,10 @@ char* tt_list_virtual_dir(const char* path) {
         }
         return out + "]";
     });
+}
+
+char* tt_game_disc_kind(const char* path) {
+    return guard([&] { return totalteca::game_disc_kind(path ? path : ""); });
 }
 
 char* tt_video_disc_kind(const char* path) {

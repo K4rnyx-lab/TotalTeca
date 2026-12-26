@@ -63,7 +63,13 @@ Android does not read disc drives connected over USB, but TotalTeca does: it tal
 3. Insert a disc. After a few seconds it shows up in **Connected drives**, as on Windows: an audio CD (with its tracks and **Disc details in MusicBrainz…**), a data CD or DVD, or a movie DVD or Blu-ray (with **Movie details in TMDb…**).
 4. Add it, update it or read it in **Quick view** like any other drive. **Eject** opens the tray.
 
-A disc is recognized as a movie by its folders (**VIDEO_TS** on DVDs, **BDMV** on Blu-rays) even if the drive says it is a data disc, and also if it holds video files (.mkv, .avi, .mp4…).
+A disc is recognized as a movie by its folders (**VIDEO_TS** on DVDs, **BDMV** on Blu-rays) even if the drive says it is a data disc, and also if it holds video files (.mkv, .avi, .mp4…). Console game discs are recognized by their contents (PlayStation 1, 2 and 3, PSP, Saturn, Mega-CD, Dreamcast, Neo Geo CD, 3DO…): they offer **Game details…** and are proposed in the group **Games › console**. A data CD or DVD with programs (.exe) is proposed in **Games › PC** (if it is another program, change the group when adding it). Missing groups are created when you add it. Any other data disc can be looked up with **Find the game…**.
+
+From the details windows (**MusicBrainz**, **TMDb** or the game) you can add the disc directly with **Add to a catalog…** or **Add the disc to the catalog…**, with the name the database gives, without going through the quick session.
+
+While the disc spins up, the drive shows **Reading the disc…**.
+
+**Power.** Many drives (and 2.5" disks) are powered only through USB. If the drive disconnects and reconnects by itself when you insert a disc (Android asks for permission again, it appears and disappears), it lacks power: TotalTeca warns that **it probably lacks power**. Connect it to a **powered USB hub** or use a **Y cable**. Some devices supply plenty of power and do not need it.
 
 Not every device allows a USB drive to be used: if it does not show up, the device may not allow it.
 

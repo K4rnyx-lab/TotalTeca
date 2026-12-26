@@ -202,6 +202,19 @@ class Catalogo {
     }
   }
 
+  /// ¿Disco (o carpeta) de juego de consola? Plataforma con el nombre de util/juegos.dart («PlayStation 2»,
+  /// «Saturn»…) y su número de serie si lo lleva («SLES-01234»); null si no lo parece.
+  static ({String plataforma, String serie})? tipoDiscoJuego(String ruta) {
+    try {
+      final r = conCadenas([ruta], (s) => _n.tomar(_n.gameDiscKind(s[0])));
+      if (r.isEmpty) return null;
+      final i = r.indexOf('|');
+      return i < 0 ? (plataforma: r, serie: '') : (plataforma: r.substring(0, i), serie: r.substring(i + 1));
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Android: lector de CD/DVD/Blu-ray por USB ya abierto (descriptor, extremos e interfaz). Devuelve si es un lector
   /// (si no lo es, el núcleo no lo apunta) y su nombre.
   static ({bool lector, List<String> volumenes, String nombre}) conectarLectorUsb(

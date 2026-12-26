@@ -2646,4 +2646,20 @@ const textosIngles = <String, String>{
       'It is added as a “Book or magazine” item, with the details in its notes.',
   '{grupo} (nuevo)': '{grupo} (new)',
   'Código de barras: {codigo}': 'Barcode: {codigo}',
+  'Leyendo el disco…': 'Reading the disc…',
+  'Añadir a un catálogo…': 'Add to a catalog…',
+  'Añadir el disco al catálogo…': 'Add the disc to the catalog…',
+  'Datos del juego…': 'Game details…',
+  'Datos del juego ({consola})…': 'Game details ({consola})…',
+  'Leer el disco y añadirlo a un catálogo con estos datos, sin pasar por la sesión rápida':
+      'Read the disc and add it to a catalog with these details, without going through the quick session',
+  'Leer el disco y añadirlo a un catálogo con el nombre de la película':
+      'Read the disc and add it to a catalog with the movie name',
+  'Leer el disco y añadirlo a un catálogo con el nombre del juego':
+      'Read the disc and add it to a catalog with the game name',
+  '«{nombre}» se ha desconectado y vuelto a conectar solo: seguramente le falta corriente (pasa con los lectores '
+          'de CD/DVD y los discos de 2,5" al arrancar el motor). Conéctalo a un hub USB con alimentación propia o usa un '
+          'cable en Y.':
+      '“{nombre}” disconnected and reconnected by itself: it probably lacks power (this happens with CD/DVD drives '
+      'and 2.5" disks when the motor starts). Connect it to a powered USB hub or use a Y cable.',
 };

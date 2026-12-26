@@ -7,7 +7,9 @@
 
 #include <algorithm>
 #include <cstring>
+#include <chrono>
 #include <map>
+#include <thread>
 #include <mutex>
 
 #include "totalteca/disc_fs.hpp"
@@ -344,22 +346,42 @@ void leer_disco(Lector& l) {
         v.label = f.label;
         v.filesystem = f.filesystem;
         v.serial = f.serial;
-        v.capacity = sectores * 2048;
+        // El tamaño del volumen que dice su sistema de archivos (como Windows); el lector cuenta a veces un sector más.
+        v.capacity = f.ok && f.capacity > 0 && f.capacity <= sectores * 2048 ? f.capacity : sectores * 2048;
     }
     d.label = v.label;
     d.readable = f.ok || d.audio_tracks > 0;
     if (!f.ok && d.audio_tracks == 0 && estado != 1 && estado != 2) d.blank = toc.empty();
     set_virtual_toc(l.root, toc);
-    if (f.ok || d.audio_tracks > 0) set_virtual_disc(l.root, v, f.entries);
+    // Primer sector de la pista de datos: las consolas (Saturn, Mega-CD, Dreamcast, 3DO, GameCube, Wii) lo marcan.
+    std::string arranque;
+    if (d.data_tracks || dvd_o_bd) {
+        int64_t primero = 0;
+        for (auto& e : toc)
+            if (e.track != 0xAA && e.data) {
+                primero = e.lba;
+                break;
+            }
+        std::vector<uint8_t> sec(2048);
+        uint8_t cdb[10] = {0x28, 0};
+        cdb[2] = static_cast<uint8_t>(primero >> 24), cdb[3] = static_cast<uint8_t>(primero >> 16);
+        cdb[4] = static_cast<uint8_t>(primero >> 8), cdb[5] = static_cast<uint8_t>(primero), cdb[8] = 1;
+        uint8_t sense[3];
+        if (t.command(cdb, 10, sec.data(), 2048, true, 20000, sense) == 0)
+            arranque.assign(reinterpret_cast<const char*>(sec.data()), sec.size());
+    }
+    if (f.ok || d.audio_tracks > 0) set_virtual_disc(l.root, v, f.entries, arranque);
     else remove_virtual_disc(l.root);
     l.estado = d;
     l.leido = true;
 }
 
-// Mira el lector y, si hay un disco nuevo, lo lee.
+// Mira el lector y, si hay un disco nuevo, lo lee. Si el disco aún está arrancando (NOT READY, 04/01 «se está
+// poniendo listo»), espera un poco y, si sigue igual, lo deja como «preparando» para leerlo en la próxima vuelta.
 void mirar(Lector& l) {
     uint8_t tur[6] = {0}, sense[3] = {};
-    for (int intento = 0; intento < 3; ++intento) {
+    int arrancando = 0;
+    for (int intento = 0; intento < 8; ++intento) {
         const int r = l.t->command(tur, 6, nullptr, 0, false, 10000, sense);
         if (r == 0) {
             if (!l.leido) leer_disco(l);
@@ -373,10 +395,17 @@ void mirar(Lector& l) {
             l.leido = false;
             continue;
         }
+        if (sense[0] == 2 && sense[1] == 0x04 && ++arrancando < 4) {  // girando: se vuelve a mirar en 1 s
+            std::this_thread::sleep_for(std::chrono::seconds(1));
+            continue;
+        }
         break;
     }
-    // No está listo: sin disco (3A) o aún arrancando (04): de momento, como sin disco.
     sin_disco(l);
+    if (sense[0] == 2 && sense[1] == 0x04) {  // sigue arrancando: hay disco, aún sin leer
+        l.estado.media = true;
+        l.estado.preparing = true;
+    }
 }
 
 class ImagenScsi : public ScsiTransport {

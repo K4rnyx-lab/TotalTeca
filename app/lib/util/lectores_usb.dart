@@ -10,8 +10,11 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../idioma/idioma.dart';
 import '../nucleo/catalogo.dart';
+import 'elegir_archivo.dart' show avisosGlobales;
 
 class LectoresUsb {
   static const _canal = MethodChannel('totalteca/lectores');
@@ -23,6 +26,54 @@ class LectoresUsb {
   static final _descartados = <int>{};
 
   static bool _mirando = false;
+
+  /// Dispositivos vistos en la última vuelta (id → nombre) y los que se han ido solos hace poco (nombre → cuándo).
+  static final _vistos = <int, String>{};
+  static final _idos = <String, DateTime>{};
+
+  /// Último aviso de falta de corriente de cada aparato (no se repite antes de 2 minutos).
+  static final _avisados = <String, DateTime>{};
+
+  /// Lo que se hace cuando un aparato se desconecta y vuelve a conectarse solo (por defecto, un aviso flotante).
+  static void Function(String nombre) alFaltarCorriente = avisarFaltaCorriente;
+
+  /// Mira la lista de dispositivos de esta vuelta ([lista]: id y nombre) y devuelve el nombre del que se ha
+  /// desconectado y vuelto a conectar solo en menos de 20 s (con otro id: Android lo ve como nuevo), o null. Es lo
+  /// que pasa cuando a un lector de CD/DVD o a un disco le falta corriente: se reinicia al girar el disco (P605 con un
+  /// lector ASUS sin hub alimentado, 26/12/2026). Lo que se suelta con «Quitar con seguridad» no cuenta.
+  static String? revisarReconexiones(List<(int, String)> lista, DateTime ahora) {
+    final presentes = {for (final (id, _) in lista) id};
+    for (final e in _vistos.entries.toList()) {
+      if (!presentes.contains(e.key)) {
+        if (!_soltados.contains(e.key)) _idos[e.value] = ahora;
+        _vistos.remove(e.key);
+      }
+    }
+    _idos.removeWhere((_, t) => ahora.difference(t) > const Duration(seconds: 20));
+    _soltados.retainAll(presentes);
+    String? aviso;
+    for (final (id, nombre) in lista) {
+      if (_vistos.containsKey(id)) continue;
+      _vistos[id] = nombre;
+      if (nombre.isEmpty || _idos.remove(nombre) == null) continue;
+      final antes = _avisados[nombre];
+      if (antes != null && ahora.difference(antes) < const Duration(minutes: 2)) continue;
+      _avisados[nombre] = ahora;
+      aviso = nombre;
+    }
+    return aviso;
+  }
+
+  /// Ids soltados con «Quitar con seguridad» (su desconexión no es falta de corriente).
+  static final _soltados = <int>{};
+
+  /// Para las pruebas: olvida lo visto.
+  static void reiniciarParaPruebas() {
+    _vistos.clear();
+    _idos.clear();
+    _avisados.clear();
+    _soltados.clear();
+  }
 
   /// Raíz con la que se ve el lector del dispositivo [id].
   static String raizDe(int id) => '/lector-usb/$id';
@@ -39,6 +90,7 @@ class LectoresUsb {
     Catalogo.desconectarLectorUsb(raizDe(id));
     _apuntados.remove(id);
     _descartados.add(id);
+    _soltados.add(id);
     try {
       await _canal.invokeMethod<bool>('cerrar', {'id': id});
     } catch (_) {}
@@ -51,6 +103,10 @@ class LectoresUsb {
     try {
       final lista = await _canal.invokeListMethod<Map<dynamic, dynamic>>('candidatos') ?? const [];
       final presentes = {for (final c in lista) c['id'] as int};
+      final reconectado = revisarReconexiones([
+        for (final c in lista) (c['id'] as int, (c['nombre'] as String?) ?? ''),
+      ], DateTime.now());
+      if (reconectado != null) alFaltarCorriente(reconectado);
       for (final id in _apuntados.keys.toList()) {
         if (!presentes.contains(id)) Catalogo.desconectarLectorUsb(_apuntados.remove(id)!);
       }
@@ -82,3 +138,29 @@ class LectoresUsb {
     }
   }
 }
+
+/// Aviso de que a un lector o disco USB le falta corriente (pedido por el usuario el 26/12/2026).
+void avisarFaltaCorriente(String nombre) {
+  avisosGlobales.currentState?.showSnackBar(
+    SnackBar(
+      duration: const Duration(seconds: 20),
+      behavior: SnackBarBehavior.floating,
+      showCloseIcon: true,
+      content: Row(
+        children: [
+          const Icon(Icons.power_off_outlined, color: Colors.white),
+          const SizedBox(width: 12),
+          Expanded(child: Text(textoFaltaCorriente(nombre))),
+        ],
+      ),
+    ),
+  );
+}
+
+/// El texto de [avisarFaltaCorriente].
+String textoFaltaCorriente(String nombre) => tr(
+  '«{nombre}» se ha desconectado y vuelto a conectar solo: seguramente le falta corriente (pasa con los lectores '
+  'de CD/DVD y los discos de 2,5" al arrancar el motor). Conéctalo a un hub USB con alimentación propia o usa un '
+  'cable en Y.',
+  {'nombre': nombre},
+);

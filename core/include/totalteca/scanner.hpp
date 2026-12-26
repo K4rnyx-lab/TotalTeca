@@ -42,6 +42,13 @@ void replace_volume_hints(const std::vector<VolumeInfo>& hints);
 // niveles: .mkv, .avi, .mp4…) o "" (nada de eso). Mira también los discos virtuales (lectores USB de Android).
 std::string video_disc_kind(const std::string& path);
 
+// ¿Es un disco (o carpeta) de juego de consola? "Plataforma|serie" ("PlayStation|SLES-01234", "Saturn|T-12705H",
+// "PlayStation 3|"…) o "" si no lo parece. PlayStation 1/2/3 y PSP por sus archivos (SYSTEM.CNF, PS3_GAME,
+// PSP_GAME); Neo Geo CD por IPL.TXT; Saturn, Mega-CD, Dreamcast, 3DO, GameCube y Wii por el primer sector (solo los
+// discos de los lectores USB, que lo guardan al leerlos). "PC|" = CD o DVD de datos con
+// programas (.exe en sus tres primeros niveles): puede ser un juego o cualquier programa.
+std::string game_disc_kind(const std::string& path);
+
 // Información de la unidad que contiene la ruta.
 VolumeInfo volume_of(const std::string& path);
 
@@ -59,7 +66,9 @@ struct ScannedEntry {
 // Un disco leído por otro camino (Android: lector de CD/DVD por USB, cuyo sistema de archivos lee la ventana): su
 // volumen y todo su contenido. volume_of y scan lo dan para [root] y lo que haya dentro, como si estuviera montado.
 // Las pistas de un CD de audio salen de su TOC (set_virtual_toc).
-void set_virtual_disc(const std::string& root, const VolumeInfo& volume, const std::vector<ScannedEntry>& entries);
+// [boot] = primer sector de datos del disco (para game_disc_kind; vacío si no se leyó).
+void set_virtual_disc(const std::string& root, const VolumeInfo& volume, const std::vector<ScannedEntry>& entries,
+                      const std::string& boot = {});
 void remove_virtual_disc(const std::string& root);
 // Igual, pero el contenido se lee la primera vez que hace falta (un disco USB grande en NTFS o exFAT): [load] llena
 // la lista y recibe el progreso (elementos leídos; false = cancelar); si falla o se cancela, se vuelve a intentar.

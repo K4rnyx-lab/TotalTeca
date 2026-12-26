@@ -488,8 +488,13 @@ const _ruido = {
 
 /// Título y año para buscar a partir del nombre de un archivo, carpeta o etiqueta de disco:
 /// «El.Padrino.1972.1080p.BluRay.x264.mkv» → («El Padrino», «1972»); «THE_GODFATHER» → («The Godfather», '').
-({String titulo, String anio}) consultaDeNombre(String nombre, {bool esArchivo = false}) {
+///
+/// Con [deEtiqueta] (etiqueta de un disco: «LOS_CHICOS_DEL_CORO_SCN»), se quitan del final las coletillas que ponen
+/// las distribuidoras y los programas de grabación: SCN, DVD, DVD9, PAL, ES, SPA, DISC1, D1, R2… (pedido por el
+/// usuario el 26/12/2026: buscaba «Los Chicos Del Coro Scn»).
+({String titulo, String anio}) consultaDeNombre(String nombre, {bool esArchivo = false, bool deEtiqueta = false}) {
   var t = nombre.trim();
+  if (deEtiqueta) t = sinColetillasEtiqueta(t);
   if (esArchivo) {
     final i = t.lastIndexOf('.');
     if (i > 0 && t.length - i <= 5) t = t.substring(0, i);
@@ -527,6 +532,29 @@ const _ruido = {
     titulo = titulo.toLowerCase().split(' ').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1)).join(' ');
   }
   return (titulo: titulo, anio: anio);
+}
+
+/// Quita del final de la etiqueta de un disco las coletillas técnicas (ver [consultaDeNombre]); nunca la deja vacía.
+String sinColetillasEtiqueta(String etiqueta) {
+  final coletilla = RegExp(
+    r'^(scn|dvd\d*|dvdr|bd\d*|bluray|pal|ntsc|secam|r[1-6]|es|esp|spa|spain|eur|euro|ws|fs|se|'
+    r'(disc|disk|dis|cd|dvd|d)[-_ ]?\d{1,2}|\d{1,2}of\d{1,2}|vol\d*)$',
+    caseSensitive: false,
+  );
+  final palabras = etiqueta.split(RegExp(r'[\s._-]+')).where((w) => w.isNotEmpty).toList();
+  while (palabras.length > 1 && coletilla.hasMatch(palabras.last)) {
+    palabras.removeLast();
+  }
+  // «… DISC 1»: el número suelto tras «DISC» también.
+  if (palabras.length > 2 &&
+      RegExp(r'^\d{1,2}$').hasMatch(palabras.last) &&
+      RegExp(r'^(disc|disk|cd|dvd|vol)$', caseSensitive: false).hasMatch(palabras[palabras.length - 2])) {
+    palabras.removeRange(palabras.length - 2, palabras.length);
+    while (palabras.length > 1 && coletilla.hasMatch(palabras.last)) {
+      palabras.removeLast();
+    }
+  }
+  return palabras.join(' ');
 }
 
 /// Lo que dice una búsqueda que no encuentra nada.

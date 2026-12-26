@@ -1366,7 +1366,7 @@ class _Caratula extends StatelessWidget {
 }
 
 /// Qué se decidió al ver los datos de un disco leído en el lector ([verDatosDiscoMB]).
-enum RespuestaDatosMB { anadir, otraEdicion, noAnadir }
+enum RespuestaDatosMB { anadir, anadirCatalogo, otraEdicion, noAnadir }
 
 /// Muestra los datos de MusicBrainz de un disco que está en el lector (carátula, artista, álbum, año,
 /// pistas…) SIN añadir nada (pedido por el usuario): con [anadir] (p. ej. «Añadir a la sesión rápida»),
@@ -1377,6 +1377,7 @@ Future<RespuestaDatosMB> verDatosDiscoMB(
   String? anadir,
   bool otraEdicion = false,
   EstadoApp? estado,
+  bool anadirCatalogo = false,
 }) async {
   final t = Theme.of(context).textTheme;
   final datos = [
@@ -1465,11 +1466,27 @@ Future<RespuestaDatosMB> verDatosDiscoMB(
           onPressed: () => Navigator.pop(dc, RespuestaDatosMB.noAnadir),
           child: Text(anadir == null ? tr('Cerrar') : tr('No añadirlo')),
         ),
-        if (anadir != null)
+        // Con «Añadir a un catálogo…» (lo principal), leerlo en la sesión rápida queda como segunda opción.
+        if (anadir != null && anadirCatalogo)
+          TextButton.icon(
+            onPressed: () => Navigator.pop(dc, RespuestaDatosMB.anadir),
+            icon: const Icono(Icons.bolt),
+            label: Text(anadir),
+          )
+        else if (anadir != null)
           FilledButton.icon(
             onPressed: () => Navigator.pop(dc, RespuestaDatosMB.anadir),
             icon: const Icono(Icons.add),
             label: Text(anadir),
+          ),
+        if (anadirCatalogo)
+          AyudaRaton(
+            mensaje: tr('Leer el disco y añadirlo a un catálogo con estos datos, sin pasar por la sesión rápida'),
+            child: FilledButton.icon(
+              onPressed: () => Navigator.pop(dc, RespuestaDatosMB.anadirCatalogo),
+              icon: const Icono(Icons.add_to_drive_outlined),
+              label: Text(tr('Añadir a un catálogo…')),
+            ),
           ),
       ],
     ),

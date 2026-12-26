@@ -69,6 +69,8 @@ int main() {
         CHECK(d.filesystem == "CDFS");
         CHECK(d.label == "PRUEBA ISO");
         CHECK(d.serial.size() == 8);
+        // Tamaño del volumen de su descriptor (como Windows), no el del lector.
+        CHECK(d.capacity > 0 && d.capacity <= static_cast<int64_t>(imagen("joliet.iso").size()));
     }
     {  // Solo Rock Ridge (discos grabados en Linux sin Joliet).
         MemorySectorSource s(imagen("rr.iso"));
@@ -83,6 +85,7 @@ int main() {
         CHECK(d.filesystem == "UDF");
         CHECK(d.label == "DVD UDF");
         CHECK(d.serial == "DB0E3912");  // «winserialnum» de udfinfo
+        CHECK(d.capacity > 0 && d.capacity <= static_cast<int64_t>(imagen("udf.iso").size()));
     }
     {  // UDF 2.50 de Blu-ray con partición de metadatos (vacío).
         MemorySectorSource s(imagen("bd.img"));
@@ -145,6 +148,48 @@ int main() {
         set_virtual_toc("/lector-usb/7", {});
         CHECK(volume_of("/lector-usb/7").label != "PRUEBA ISO");
         CHECK(read_toc("/lector-usb/7").empty());
+    }
+    {  // Discos de juegos: por sus archivos o por el primer sector.
+        VolumeInfo v;
+        v.media_type = 1;
+        auto archivo = [](const std::string& n, bool dir = false) {
+            ScannedEntry e;
+            e.rel_path = n;
+            e.is_dir = dir;
+            return e;
+        };
+        set_virtual_disc("/lector-usb/8", v, {archivo("SYSTEM.CNF"), archivo("SLES_012.34"), archivo("DATA", true)});
+        CHECK(game_disc_kind("/lector-usb/8") == "PlayStation|SLES-01234");
+        v.media_type = 2;  // DVD: PlayStation 2
+        set_virtual_disc("/lector-usb/8", v, {archivo("SYSTEM.CNF"), archivo("SLUS_209.46")});
+        CHECK(game_disc_kind("/lector-usb/8") == "PlayStation 2|SLUS-20946");
+        v.media_type = 1;  // CD azul de PlayStation 2: módulos .IRX
+        set_virtual_disc("/lector-usb/8", v, {archivo("SYSTEM.CNF"), archivo("IOP", true), archivo("IOP/CDVD.IRX")});
+        CHECK(game_disc_kind("/lector-usb/8") == "PlayStation 2|");
+        set_virtual_disc("/lector-usb/8", v, {archivo("PS3_GAME", true), archivo("PS3_DISC.SFB")});
+        CHECK(game_disc_kind("/lector-usb/8") == "PlayStation 3|");
+        std::string sec(2048, '\0');
+        sec.replace(0, 16, "SEGA SEGASATURN ");
+        sec.replace(0x20, 10, "T-12705H  ");
+        set_virtual_disc("/lector-usb/8", v, {archivo("ABS.TXT")}, sec);
+        CHECK(game_disc_kind("/lector-usb/8") == "Saturn|T-12705H");
+        CHECK(game_disc_kind("/lector-usb/8/DATA").empty());
+        std::string mcd(2048, '\0');
+        mcd.replace(0, 14, "SEGADISCSYSTEM");
+        set_virtual_disc("/lector-usb/8", v, {}, mcd);
+        CHECK(game_disc_kind("/lector-usb/8").rfind("Mega-CD|", 0) == 0);
+        set_virtual_disc("/lector-usb/8", v, {archivo("LEEME.TXT"), archivo("FOTOS", true)});
+        CHECK(game_disc_kind("/lector-usb/8").empty());
+        // CD de juego de PC («Monkey4_cd1»: Install/, Monkey4/Monkey4.exe…).
+        set_virtual_disc("/lector-usb/8", v,
+                         {archivo("Install", true), archivo("Monkey4", true), archivo("Monkey4/Monkey4.exe")});
+        CHECK(game_disc_kind("/lector-usb/8") == "PC|");
+        // Con película no es un juego; y un .exe muy hondo tampoco cuenta.
+        set_virtual_disc("/lector-usb/8", v, {archivo("VIDEO_TS", true), archivo("PC/menu.exe")});
+        CHECK(game_disc_kind("/lector-usb/8").empty());
+        set_virtual_disc("/lector-usb/8", v, {archivo("a/b/c/d.exe")});
+        CHECK(game_disc_kind("/lector-usb/8").empty());
+        remove_virtual_disc("/lector-usb/8");
     }
     CHECK(is_system_folder("LOST.DIR") && is_system_folder("lost.dir") && !is_system_folder("Music"));
     {  // Número de serie de Windows de un CD de audio (como Wine): 2 pistas, con el arreglo de menos de 3.

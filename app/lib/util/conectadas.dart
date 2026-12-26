@@ -35,12 +35,15 @@ class UnidadConectada {
   bool get sinDisco => lector != null && !lector!.conDisco;
   bool get enBlanco => lector?.enBlanco ?? false;
 
+  /// El disco está arrancando: «Leyendo el disco…» (lectores USB de Android).
+  bool get preparando => lector?.preparando ?? false;
+
   /// Tiene botón de expulsar: los lectores de CD/DVD y lo conectado por USB o similar
   /// (no los discos internos, sus particiones ni las unidades en la nube).
   bool get expulsable => !enLaNube && (esLector || (volumen?.externa ?? false));
 
   /// Se puede leer y añadir al catálogo.
-  bool get legible => volumen != null && !sinDisco && !enBlanco;
+  bool get legible => volumen != null && !sinDisco && !enBlanco && !preparando;
 }
 
 class Conectadas extends ChangeNotifier {
@@ -124,6 +127,7 @@ class Conectadas extends ChangeNotifier {
           a.volumen?.etiqueta != b.volumen?.etiqueta ||
           a.lector?.conDisco != b.lector?.conDisco ||
           a.lector?.enBlanco != b.lector?.enBlanco ||
+          a.lector?.preparando != b.lector?.preparando ||
           a.lector?.pistasAudio != b.lector?.pistasAudio;
       final hayCambios = antes.length != ahora.length || nueva.any((u) => cambia(antes[u.raiz], u));
       lista = nueva;

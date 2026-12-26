@@ -59,13 +59,21 @@ class Destino extends ChangeNotifier {
   void aplicarSugerencia() {
     final s = sugerencia;
     if (s == null || grupo != null) return;
-    final ya = grupos.where((g) => g.padre == null && g.nombre.toLowerCase() == s.toLowerCase()).firstOrNull;
-    if (ya != null) {
-      grupo = ya.id;
+    // «Juegos › PlayStation 2»: se baja por los que ya existen y se crean los que faltan.
+    final partes = s.split(' › ').map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
+    int? padre;
+    var i = 0;
+    for (; i < partes.length; i++) {
+      final ya = grupos.where((g) => g.padre == padre && g.nombre.toLowerCase() == partes[i].toLowerCase()).firstOrNull;
+      if (ya == null) break;
+      padre = ya.id;
+    }
+    if (i == partes.length && padre != null) {
+      grupo = padre;
     } else {
       grupo = _grupoNuevo;
-      nombreGrupoNuevo = s;
-      padreGrupoNuevo = null;
+      nombreGrupoNuevo = partes.skip(i).join(' › ');
+      padreGrupoNuevo = padre;
     }
     grupoSugerido = true;
   }
@@ -121,7 +129,12 @@ class Destino extends ChangeNotifier {
     if (!creaGrupo) return grupo;
     final nombre = nombreGrupoNuevo.trim();
     if (nombre.isEmpty) throw tr('Escribe el nombre del grupo nuevo.');
-    return catalogo.crearGrupo(nombre, padre: padreGrupoNuevo);
+    // «Juegos › PlayStation 2»: un grupo dentro de otro.
+    var padre = padreGrupoNuevo;
+    for (final parte in nombre.split(' › ').map((x) => x.trim()).where((x) => x.isNotEmpty)) {
+      padre = catalogo.crearGrupo(parte, padre: padre);
+    }
+    return padre;
   }
 
   /// Tras la operación: si era otro catálogo, se guarda y se cierra.

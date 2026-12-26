@@ -18,6 +18,7 @@ import 'iconos.dart';
 import 'emoji.dart';
 import 'menus.dart';
 import 'propiedades.dart' show mostrarPropiedadesNodo;
+import 'juego.dart' show buscarJuego;
 import 'pelicula_tmdb.dart' show buscarPeliculaTmdb;
 import 'rapida.dart' show datosDiscoDelLector, leerVariasRapido;
 import '../idioma/idioma.dart';
@@ -383,6 +384,9 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
   if (u.sinDisco) {
     nombre = tr('Lector de CD/DVD');
     detalle = [tr('Sin disco'), if (l!.nombre.isNotEmpty) l.nombre].join(' · ');
+  } else if (u.preparando) {
+    nombre = tr('Lector de CD/DVD');
+    detalle = [tr('Leyendo el disco…'), if (l!.nombre.isNotEmpty) l.nombre].join(' · ');
   } else if (u.enBlanco) {
     nombre = tr('Disco en blanco');
     detalle = [
@@ -412,7 +416,7 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
     detalle = [tipo, if (u.enLaNube) tr('En la nube'), if (estadoCatalogo.isNotEmpty) estadoCatalogo].join(' · ');
   }
 
-  final icono = u.sinDisco || u.enBlanco ? Icons.album_outlined : iconoSoporte(soporte);
+  final icono = u.sinDisco || u.enBlanco || u.preparando ? Icons.album_outlined : iconoSoporte(soporte);
   final color = u.sinDisco ? cs.outline : colorSoporte(context, soporte) ?? cs.primary;
   final quitar = !u.esLector;
   final espacio = conEspacio(u);
@@ -463,6 +467,9 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
   final esCdAudio = l != null && !u.sinDisco && !u.enBlanco && l.pistasAudio > 0;
   // DVD o Blu-ray de película en el lector: sus datos en TMDb.
   final esVideo = !esCdAudio && esDiscoVideoConectado(u);
+  // Disco de juego (PlayStation, Saturn…) o de datos sin vídeo: puede ser un juego (también de PC).
+  final consolaJuego = esCdAudio ? null : juegoDelDiscoConectado(u);
+  final esDatos = l != null && !esCdAudio && !esVideo && u.legible;
   final menu = <(IconData, String, VoidCallback?)>[
     ...acciones,
     if (esCdAudio)
@@ -476,6 +483,12 @@ OpcionesUnidad opcionesUnidadConectada(BuildContext context, EstadoApp estado, U
         Icons.local_movies_outlined,
         tr('Datos de la película en TMDb…'),
         libre ? () => buscarPeliculaTmdb(context, estado, raiz: u.raiz, etiqueta: u.volumen?.etiqueta ?? '') : null,
+      ),
+    if (consolaJuego != null || esDatos)
+      (
+        Icons.sports_esports_outlined,
+        consolaJuego != null ? tr('Datos del juego ({consola})…', {'consola': consolaJuego}) : tr('Buscar el juego…'),
+        libre ? () => buscarJuego(context, estado, raiz: u.raiz, etiqueta: u.volumen?.etiqueta ?? '') : null,
       ),
     // Leerla al momento sin añadirla a ningún catálogo.
     if (u.legible)
@@ -675,4 +688,15 @@ bool esDiscoVideoConectado(UnidadConectada u) {
   if (!u.esLector || !u.legible) return false;
   final clave = '${u.raiz}|${u.volumen?.serie ?? ''}|${u.volumen?.etiqueta ?? ''}';
   return _discosVideo.putIfAbsent(clave, () => Catalogo.tipoDiscoVideo(u.raiz).isNotEmpty);
+}
+
+/// Discos de juegos ya mirados (como [_discosVideo]).
+final _discosJuego = <String, String?>{};
+
+/// La consola del disco de juego que hay en el lector («PlayStation 2», «Saturn»…; ver Catalogo.tipoDiscoJuego) o
+/// null si no lo parece. Con él, el menú y el aviso ofrecen «Buscar el juego…» (pedido por el usuario).
+String? juegoDelDiscoConectado(UnidadConectada u) {
+  if (!u.esLector || !u.legible) return null;
+  final clave = '${u.raiz}|${u.volumen?.serie ?? ''}|${u.volumen?.etiqueta ?? ''}';
+  return _discosJuego.putIfAbsent(clave, () => Catalogo.tipoDiscoJuego(u.raiz)?.plataforma);
 }

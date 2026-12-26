@@ -23,11 +23,11 @@ import '../util/formato.dart';
 import '../util/conectadas.dart';
 import 'acciones.dart';
 import 'rapida.dart';
-import 'panel_unidades.dart' show mostrarMenuUnidadConectada, esDiscoVideoConectado;
+import 'panel_unidades.dart' show mostrarMenuUnidadConectada, esDiscoVideoConectado, juegoDelDiscoConectado;
 import 'pelicula_tmdb.dart' show buscarPeliculaTmdb, pedirClaveTmdb;
 import 'clave_discogs.dart';
 import '../util/codigo_producto.dart' show discogsTokenCompilado;
-import 'juego.dart' show pedirClavesJuegos;
+import 'juego.dart' show buscarJuego, pedirClavesJuegos;
 import 'libro.dart' show pedirClaveGoogleBooks;
 import '../util/tmdb.dart' show tmdbTokenCompilado;
 import 'portapapeles.dart';
@@ -605,6 +605,17 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
               ? () => buscarPeliculaTmdb(context, estado, raiz: raiz, etiqueta: conectada.volumen?.etiqueta ?? '')
               : null,
           label: Text(tr('Datos en TMDb…')),
+        ),
+      );
+    } else if (conectada != null && juegoDelDiscoConectado(conectada) != null) {
+      botones.insert(
+        0,
+        TextButton.icon(
+          icon: const Icono(Icons.sports_esports_outlined, size: 18),
+          onPressed: _libre
+              ? () => buscarJuego(context, estado, raiz: raiz, etiqueta: conectada.volumen?.etiqueta ?? '')
+              : null,
+          label: Text(tr('Datos del juego…')),
         ),
       );
     }
