@@ -869,3 +869,4 @@ la búsqueda dice que no está en la BNE ni en UPCitemdb, pero «Buscar en más 
 buscan por título y no había). Para la APK 28: `BusquedaJuegos.quedanBases` exige título, así que el botón no sale sin él.
 A55 con la APK 27, punto 2 bien (26/12/2026, grabación): «Abrir el informe al terminar» sale desmarcada al exportar un juego y no se abre solo «Abrir con». Pruebas del A55 de la APK 27 cerradas; faltan las de la P605 (3-4).
 P605 con la APK 27, punto 3 bien (26/12/2026, grabación): «Archivo de la ROM…» con el .7z de World Rally → ficha de ScreenScraper con «Plataforma: Arcade (Gaelco)». Falta el punto 4.
+P605 con la APK 27, punto 4 bien (26/12/2026, grabación): «Buscar el juego…» desde el menú del .zip de World Rally en la sesión rápida → ScreenScraper (por el nombre corto). Pruebas de la APK 27 cerradas en los dos aparatos. Siguiente: APK 28.
