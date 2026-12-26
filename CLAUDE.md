@@ -854,3 +854,9 @@ código al campo de código de barras). Sin Actualizar/Comparar/Juntar (`esObjet
 discos: `DialogoAnadirOtra` en acciones.dart (mismo catálogo y grupo, también otro catálogo con `Destino.elegirOtro(grupo:)`):
 con lector espera el siguiente disco (huella de Conectadas) y lo lee solo; si no, lista de unidades conectadas; sin avisos de
 unidad conectada mientras está abierta (`anadiendoSeguido`). Prueba: test/anadir_objeto_test.dart y core test_capi_cd_audio.
+Películas en físico al catálogo (pedido por el usuario el 26/12/2026, grupos por formato): «Añadir al catálogo…» en la ficha de
+TMDb solo si se buscó a mano, con fotos o desde la Consulta rápida (`DialogoPeliculaTmdb.anadible`: sin archivo, carpeta,
+unidad ni disco del lector). Soporte 10 = Película (`soportePelicula`, icono movie_outlined añil; `tt_add_item` acepta 8-10).
+`ObjetoFisico.formatos` (`formatosPelicula`: DVD, Blu-ray, 4K Ultra HD, VHS, Otro) → desplegable «Formato» (recordado);
+`conFormato` añade el formato al grupo («Películas › Blu-ray») y «Formato: …» a las notas («Otro» no). «¿Añadir otra?» con
+«Añadir otra película». Póster en las notas como «Póster: url» (`imagenDeNotas`).

@@ -88,6 +88,7 @@ std::string media_label(int t, bool bluray) {
         case 6: return tr("CD mixto");
         case 8: return tr("Juego");
         case 9: return tr("Libro o revista");
+        case 10: return tr("Película");
         default: return tr("Sin indicar");
     }
 }

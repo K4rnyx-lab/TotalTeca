@@ -1,4 +1,5 @@
-// TotalTeca 2026 – «Añadir al catálogo…» desde la ficha de un juego o de un libro o revista EN PAPEL (pedido por
+// TotalTeca 2026 – «Añadir al catálogo…» desde la ficha de un juego, de un libro o revista EN PAPEL o de una
+// película (DVD, Blu-ray, VHS… sin leerla en el lector; formato a elegir, grupo «Películas › Formato») (pedido por
 // el usuario el 26/12/2026): lo que está en la estantería no se lee en ninguna unidad, así que se crea una unidad
 // sin archivos con el soporte «Juego» (8) o «Libro o revista» (9), los datos de la ficha en sus notas y el código de
 // barras en su campo. Las ROM, ISO y libros electrónicos ya están en el catálogo como archivos: desde ellos no se
@@ -28,12 +29,35 @@ class ObjetoFisico {
     this.notas = '',
     this.codigoBarras = '',
     this.grupo = const [],
+    this.formatos = const [],
   });
   final String nombre;
   final int soporte;
   final String notas, codigoBarras;
   final List<String> grupo;
+
+  /// Formatos entre los que se elige (películas: DVD, Blu-ray…). El elegido se añade al grupo propuesto
+  /// («Películas › DVD») y a las notas («Formato: DVD»), salvo [formatoOtro].
+  final List<String> formatos;
+
+  /// El objeto con el formato [f] elegido: en el grupo propuesto y en la primera línea de las notas.
+  ObjetoFisico conFormato(String f) => f.isEmpty || f == formatoOtro
+      ? this
+      : ObjetoFisico(
+          nombre: nombre,
+          soporte: soporte,
+          notas: '${tr('Formato')}: $f${notas.isEmpty ? '' : '\n$notas'}',
+          codigoBarras: codigoBarras,
+          grupo: [...grupo, f],
+        );
 }
+
+/// Formatos de las películas (el último, «Otro», no añade nada al grupo ni a las notas).
+String get formatoOtro => tr('Otro');
+List<String> get formatosPelicula => ['DVD', 'Blu-ray', '4K Ultra HD', 'VHS', formatoOtro];
+
+/// Formato elegido la última vez para cada soporte (para el siguiente).
+final _ultimoFormato = <int, String>{};
 
 /// Notas de la unidad con los datos de la ficha: «Dato: valor» por línea; la carátula o portada en su línea (de
 /// ahí la saca Propiedades si hay conexión), los enlaces y, al final, la descripción.
@@ -67,7 +91,7 @@ String notasDeFicha(
 String imagenDeNotas(String notas) {
   for (final l in notas.split('\n')) {
     final m = RegExp(
-      r'^(?:Carátula|Portada|Cover|Front cover)\s*:\s*(https?://\S+)\s*$',
+      r'^(?:Carátula|Portada|Póster|Cover|Front cover|Poster)\s*:\s*(https?://\S+)\s*$',
       caseSensitive: false,
     ).firstMatch(l);
     if (m != null) return m.group(1)!;
@@ -90,7 +114,8 @@ String nombreDestino(SesionCatalogo s) => s.rapida ? EstadoApp.nombreRapida : s.
 
 /// Pregunta dónde se añade [o], lo añade y pregunta «¿Añadir otro?». Devuelve null si se canceló o falló, true si
 /// se quiere añadir otro y false si se terminó.
-Future<bool?> anadirObjetoAlCatalogo(BuildContext context, EstadoApp e, ObjetoFisico o) async {
+Future<bool?> anadirObjetoAlCatalogo(BuildContext context, EstadoApp e, ObjetoFisico objeto) async {
+  var o = objeto;
   final destinos = destinosObjeto(e);
   if (destinos.isEmpty) {
     await mostrarError(
@@ -104,6 +129,10 @@ Future<bool?> anadirObjetoAlCatalogo(BuildContext context, EstadoApp e, ObjetoFi
     builder: (_) => _DialogoAnadirObjeto(estado: e, objeto: o, destinos: destinos),
   );
   if (eleccion == null || !context.mounted) return null;
+  if (eleccion.formato.isNotEmpty) {
+    _ultimoFormato[o.soporte] = eleccion.formato;
+    o = o.conFormato(eleccion.formato);
+  }
   final ses = eleccion.sesion;
   final c = ses.catalogo!;
   int id;
@@ -127,11 +156,17 @@ Future<bool?> anadirObjetoAlCatalogo(BuildContext context, EstadoApp e, ObjetoFi
   return preguntarAnadirOtro(
     context,
     titulo: tr('Añadido al catálogo'),
-    texto: tr('Se ha añadido «{nombre}» a «{lugar}». ¿Quieres añadir otro?', {
-      'nombre': eleccion.nombre,
-      'lugar': lugar,
-    }),
-    otro: o.soporte == soporteJuego ? tr('Añadir otro juego') : tr('Añadir otro libro o revista'),
+    texto: o.soporte == soportePelicula
+        ? tr('Se ha añadido «{nombre}» a «{lugar}». ¿Quieres añadir otra?', {'nombre': eleccion.nombre, 'lugar': lugar})
+        : tr('Se ha añadido «{nombre}» a «{lugar}». ¿Quieres añadir otro?', {
+            'nombre': eleccion.nombre,
+            'lugar': lugar,
+          }),
+    otro: switch (o.soporte) {
+      soporteJuego => tr('Añadir otro juego'),
+      soportePelicula => tr('Añadir otra película'),
+      _ => tr('Añadir otro libro o revista'),
+    },
   );
 }
 
@@ -231,9 +266,10 @@ class _Eleccion {
     this.grupo,
     this.rutaGrupo = const [],
     this.manual = false,
+    this.formato = '',
   });
   final SesionCatalogo sesion;
-  final String nombre;
+  final String nombre, formato;
   final int? grupo;
   final List<String> rutaGrupo;
 
@@ -259,8 +295,14 @@ class _DialogoAnadirObjetoState extends State<_DialogoAnadirObjeto> {
   final _grupoNuevo = TextEditingController();
   late SesionCatalogo _sesion;
   late int _grupo;
+  late String _formato = o.formatos.isEmpty
+      ? ''
+      : (o.formatos.contains(_ultimoFormato[o.soporte]) ? _ultimoFormato[o.soporte]! : o.formatos.first);
 
   ObjetoFisico get o => widget.objeto;
+
+  /// El grupo propuesto con el formato elegido («Películas › DVD»).
+  List<String> get _propuesta => o.conFormato(_formato).grupo;
 
   @override
   void initState() {
@@ -276,7 +318,7 @@ class _DialogoAnadirObjetoState extends State<_DialogoAnadirObjeto> {
       if (g == null) return _sinGrupo;
       if (_grupos.any((x) => x.id == g)) return g;
     }
-    return o.grupo.isEmpty ? _sinGrupo : _propuesto;
+    return _propuesta.isEmpty ? _sinGrupo : _propuesto;
   }
 
   @override
@@ -292,7 +334,7 @@ class _DialogoAnadirObjetoState extends State<_DialogoAnadirObjeto> {
   bool get _propuestoExiste {
     final c = _sesion.catalogo!;
     int? padre;
-    for (final parte in o.grupo) {
+    for (final parte in _propuesta) {
       padre = grupoConNombre(c, padre, parte);
       if (padre == null) return false;
     }
@@ -310,11 +352,12 @@ class _DialogoAnadirObjetoState extends State<_DialogoAnadirObjeto> {
         nombre: _nombre.text.trim(),
         grupo: _grupo >= 0 ? _grupo : null,
         rutaGrupo: switch (_grupo) {
-          _propuesto => o.grupo,
+          _propuesto => _propuesta,
           _nuevo => [_grupoNuevo.text.trim()],
           _ => const [],
         },
         manual: _grupo != _propuesto,
+        formato: _formato,
       ),
     );
   }
@@ -337,12 +380,13 @@ class _DialogoAnadirObjetoState extends State<_DialogoAnadirObjeto> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              o.soporte == soporteJuego
-                  ? tr('Se añade como una unidad de tipo «Juego», con los datos de la ficha en sus notas.')
-                  : tr('Se añade como una unidad de tipo «Libro o revista», con los datos de la ficha en sus notas.'),
-              style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-            ),
+            Text(switch (o.soporte) {
+              soporteJuego => tr('Se añade como una unidad de tipo «Juego», con los datos de la ficha en sus notas.'),
+              soportePelicula => tr(
+                'Se añade como una unidad de tipo «Película», con los datos de la ficha en sus notas.',
+              ),
+              _ => tr('Se añade como una unidad de tipo «Libro o revista», con los datos de la ficha en sus notas.'),
+            }, style: t.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
             const SizedBox(height: 12),
             TextField(
               key: const ValueKey('nombre-objeto'),
@@ -352,6 +396,17 @@ class _DialogoAnadirObjetoState extends State<_DialogoAnadirObjeto> {
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _aceptar(),
             ),
+            if (o.formatos.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                key: const ValueKey('formato-objeto'),
+                initialValue: _formato,
+                isExpanded: true,
+                decoration: InputDecoration(labelText: tr('Formato'), border: const OutlineInputBorder()),
+                items: [for (final f in o.formatos) DropdownMenuItem(value: f, child: Text(f))],
+                onChanged: (f) => setState(() => _formato = f ?? _formato),
+              ),
+            ],
             if (widget.destinos.length > 1) ...[
               const SizedBox(height: 12),
               DropdownButtonFormField<SesionCatalogo>(
@@ -369,7 +424,7 @@ class _DialogoAnadirObjetoState extends State<_DialogoAnadirObjeto> {
                 onChanged: (s) => setState(() {
                   if (s == null) return;
                   _sesion = s;
-                  _grupo = o.grupo.isEmpty ? _sinGrupo : _propuesto;
+                  _grupo = _propuesta.isEmpty ? _sinGrupo : _propuesto;
                 }),
               ),
             ],
@@ -381,11 +436,13 @@ class _DialogoAnadirObjetoState extends State<_DialogoAnadirObjeto> {
               isExpanded: true,
               decoration: InputDecoration(labelText: tr('Grupo'), border: const OutlineInputBorder()),
               items: [
-                if (o.grupo.isNotEmpty)
+                if (_propuesta.isNotEmpty)
                   DropdownMenuItem(
                     value: _propuesto,
                     child: Text(
-                      _propuestoExiste ? o.grupo.join(' › ') : tr('{grupo} (nuevo)', {'grupo': o.grupo.join(' › ')}),
+                      _propuestoExiste
+                          ? _propuesta.join(' › ')
+                          : tr('{grupo} (nuevo)', {'grupo': _propuesta.join(' › ')}),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),

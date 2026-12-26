@@ -1374,10 +1374,10 @@ int64_t tt_add_item(TTCatalog* c, const char* name, int64_t group_id, int media_
     if (!check(c)) return -1;
     try {
         g_error.clear();
-        if (media_type != 8 && media_type != 9) throw std::runtime_error(tr("Tipo de soporte no válido."));
+        if (media_type < 8 || media_type > 10) throw std::runtime_error(tr("Tipo de soporte no válido."));
         totalteca::ScanResult s;
         s.volume.media_type = media_type;
-        const std::string n = name && *name ? name : (media_type == 8 ? tr("Juego") : tr("Libro o revista"));
+        const std::string n = name && *name ? name : (media_type == 8 ? tr("Juego") : media_type == 9 ? tr("Libro o revista") : tr("Película"));
         auto id = totalteca::add_scan_as_unit(*c->cat, s, n,
                                               group_id > 0 ? std::optional<int64_t>(group_id) : std::nullopt,
                                               notes ? notes : "");

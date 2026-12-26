@@ -11,11 +11,14 @@ const colorCarpeta = Color(0xFFD69E2E);
 /// como DVD y aquí se distingue por su capacidad (ver [soporteVisible]).
 const soporteBluRay = 7;
 
-/// Juego (cartucho, disco o caja) y libro o revista en papel, añadidos desde su ficha sin leer nada.
-const soporteJuego = 8, soporteLibro = 9;
+/// Juego (cartucho, disco o caja), libro o revista en papel y película (DVD, Blu-ray, VHS… sin leerla en el
+/// lector), añadidos desde su ficha sin leer nada.
+const soporteJuego = 8, soporteLibro = 9, soportePelicula = 10;
 
-/// Unidad de un juego o un libro en papel: no se lee en ninguna unidad (no se actualiza ni se compara).
-bool esObjetoFisico(Unidad u) => u.tipoSoporte == soporteJuego || u.tipoSoporte == soporteLibro;
+/// Unidad de un juego, un libro en papel o una película añadida desde su ficha: no se lee en ninguna unidad (no
+/// se actualiza ni se compara).
+bool esObjetoFisico(Unidad u) => esSoporteObjeto(u.tipoSoporte);
+bool esSoporteObjeto(int t) => t == soporteJuego || t == soporteLibro || t == soportePelicula;
 
 /// Los DVD de doble capa llegan a 8,5 GB: un disco óptico de más de 9 GB es un Blu-ray.
 const _limiteDvd = 9000000000;
@@ -63,6 +66,7 @@ String nombreSoporte(int t) => switch (t) {
   soporteBluRay => 'Blu-ray',
   soporteJuego => tr('Juego'),
   soporteLibro => tr('Libro o revista'),
+  soportePelicula => tr('Película'),
   _ => tr('Sin indicar'),
 };
 
@@ -76,6 +80,7 @@ IconData iconoSoporte(int t) => switch (t) {
   6 => Icons.perm_media_outlined, // CD mixto: datos y música
   soporteJuego => Icons.sports_esports_outlined, // juego
   soporteLibro => Icons.menu_book_outlined, // libro o revista
+  soportePelicula => Icons.movie_outlined, // película
   _ => Icons.device_unknown_outlined, // sin indicar
 };
 
@@ -94,6 +99,7 @@ Color? colorSoporte(BuildContext context, int t) {
     6 => c(0xFFBE185D, 0xFFF9A8D4), // CD mixto: rosa
     soporteJuego => c(0xFFB91C1C, 0xFFFCA5A5), // juego: rojo
     soporteLibro => c(0xFF92400E, 0xFFFCD34D), // libro o revista: marrón
+    soportePelicula => c(0xFF4338CA, 0xFFA5B4FC), // película: añil
     _ => c(0xFF6B7280, 0xFF9CA3AF), // sin indicar: gris
   };
 }

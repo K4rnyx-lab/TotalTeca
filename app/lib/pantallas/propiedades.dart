@@ -155,9 +155,9 @@ Future<void> mostrarPropiedadesNodo(BuildContext context, EstadoApp e, Nodo n) a
       // Antes de «Archivo más reciente»: esa consulta ocupa el catálogo y la del préstamo fallaba sin decir nada
       // (no salía «Prestada» en Propiedades; A55, APK 14).
       final prestamo = e.tarea == null ? _prestamo(c, u.id) : null;
-      // Juego o libro en papel (añadido desde su ficha): sin archivos ni unidad que conectar; la carátula o portada
+      // Juego, libro en papel o película (añadidos desde su ficha): sin archivos ni unidad que conectar; la carátula o portada
       // sale de la dirección guardada en las notas.
-      final objeto = u.tipoSoporte == soporteJuego || u.tipoSoporte == soporteLibro;
+      final objeto = esSoporteObjeto(u.tipoSoporte);
       if (objeto) {
         final imagen = imagenDeNotas(u.descripcion);
         return _dialogo(

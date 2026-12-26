@@ -2615,6 +2615,14 @@ const textosIngles = <String, String>{
       '“{nombre}” has been added to “{lugar}”. Do you want to add another one?',
   'Añadir otro juego': 'Add another game',
   'Añadir otro libro o revista': 'Add another book or magazine',
+  'Añadir otra película': 'Add another movie',
+  'Se ha añadido «{nombre}» a «{lugar}». ¿Quieres añadir otra?':
+      '“{nombre}” has been added to “{lugar}”. Do you want to add another one?',
+  'Se añade como una unidad de tipo «Película», con los datos de la ficha en sus notas.':
+      'It is added as a “Movie” item, with the details in its notes.',
+  'Añadir esta película (DVD, Blu-ray, VHS…) a un catálogo, con sus datos':
+      'Add this movie (DVD, Blu-ray, VHS…) to a catalog, with its details',
+  'Póster': 'Poster',
   'Añadir al catálogo': 'Add to catalog',
   'Se añade como una unidad de tipo «Juego», con los datos de la ficha en sus notas.':
       'It is added as a “Game” item, with the details in its notes.',

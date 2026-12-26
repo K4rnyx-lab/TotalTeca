@@ -288,5 +288,6 @@
 {"«Se liberaría»: espacio que quedaría libre dejando una sola copia de cada grupo.", "“Would free”: space that would be freed by keeping only one copy from each group."},
 {"«Usado» es lo que ocupan los archivos en la unidad, no lo que ocupa el catálogo.", "“Used” is what the files take up on the drive, not what the catalog takes up."},
 {"Juego", "Game"},
+{"Película", "Movie"},
 {"Libro o revista", "Book or magazine"},
 {"Tipo de soporte no válido.", "Invalid media type."},

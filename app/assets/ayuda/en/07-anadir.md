@@ -156,7 +156,7 @@ In each place only what applies appears: MusicBrainz for music (audio CDs, folde
    - **Export**: all the details in Word, Excel, etc. (with the poster inside in Word, LibreOffice Writer, RTF and web page) or **Copy all**;
    - **Save the poster…**: in its original size, as JPG.
 
-   It is only a lookup: it changes nothing in the catalog.
+   If the window was opened from a file, a folder or a disc, it is only a lookup: it changes nothing in the catalog. If you searched for the movie by hand, with photos or from Quick view, you also have **Add to catalog…** (see below).
 5. **Back** returns to the results; **Close** (or Esc) closes the window.
 
 **The TMDb key.** TMDb only answers programs that have a key. TotalTeca includes one, so normally you do not have to do anything. If it does not include one or TMDb rejects it, TotalTeca asks you for one with the steps to get it for free and saves it for next time. It is changed or removed in the options menu (the theme one, top right) → **TMDb key (movies)…**; if you leave it empty, the program’s key is used again.
@@ -172,6 +172,19 @@ In the search window, click **From a photo…**. On Android you can **Take a pho
 3. Click **Search**. The matching movies appear and TotalTeca compares your photo with their posters: the one most like it comes **first**, with the note “The poster most like your photo”.
 4. Even if the title is misread or missing words, you always get a list to choose from (TotalTeca also tries with fewer words).
 5. Movies published in Spain (DVD, Blu-ray, VHS) usually have the **Legal deposit** on the back (“D.L. M-5576-2003”). If it is read (or you type it in its field), TotalTeca looks it up in the **National Library of Spain**, which gives the title and year of that edition: they are used if no title was read or if the one read finds nothing.
+
+### Adding a movie to the catalog
+
+A DVD or Blu-ray in the drive is added like any other drive (**Add**), with its files. Movies you do not want to, or cannot, read in the drive (a VHS tape, a box, someone else’s disc…) are added from their TMDb details, without files. From a video file, a folder or a disc in the catalog this button does not appear, so that each movie is not there twice.
+
+1. Find the movie (by title, barcode or with photos) from **Quick view → Find a movie in TMDb…** and open its details.
+2. Click **Add to catalog…**.
+3. Choose the **Format**: DVD, Blu-ray, 4K Ultra HD, VHS or Other. TotalTeca remembers the last one for the next.
+4. Check the **Name in the catalog** (“Title (Year)” is suggested), the **Catalog** and the **Group**: **Movies › format** is suggested (for example “Movies › Blu-ray”; with “Other”, just “Movies”); whatever is missing says “(new)” and is created when adding. You can choose another group, **Ungrouped** or **New group…**.
+5. Click **Add**. It is added as a **Movie** item (with a clapperboard icon): the format and the details (original title, year, length, genres, director, cast, overview, links to TMDb and IMDb) go into the **Notes** and the barcode into its field. The poster is not stored: Properties shows it if there is a connection.
+6. TotalTeca asks **Do you want to add another one?**: **Add another movie** clears the search for the next one, with the same format and in the same catalog; **Finish** closes the window.
+
+It is undone in one go (↶ or Ctrl+Z). **Update** and **Compare** do not appear in its menu.
 
 ## Book and magazine details
 

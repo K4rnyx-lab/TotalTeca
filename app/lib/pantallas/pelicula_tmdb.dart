@@ -1,8 +1,10 @@
 // TotalTeca 2026 – «Datos de la película en TMDb…» (decidido por el usuario el 15-16/12/2026): botón derecho en
 // un DVD o Blu-ray (catalogado o en el lector), en una carpeta con vídeos o en un archivo de vídeo. Se busca por
 // título (sale del nombre o de la etiqueta del disco), se elige la película y se ven sus datos (póster, título,
-// año, duración, géneros, dirección, reparto, sinopsis), con «Exportar» y «Guardar el póster…». Solo consulta: no
-// cambia el catálogo (el botón «Guardar en el catálogo» se quitó a petición del usuario, n257).
+// año, duración, géneros, dirección, reparto, sinopsis), con «Exportar» y «Guardar el póster…». Desde un archivo,
+// una carpeta o un disco es solo consulta (el botón «Guardar en el catálogo» se quitó a petición del usuario, n257);
+// buscada a mano, con fotos o desde la Consulta rápida, la película en físico (DVD, Blu-ray, VHS…) se puede añadir
+// con «Añadir al catálogo…» (pedido por el usuario el 26/12/2026).
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -31,6 +33,8 @@ import 'acciones.dart' show mostrarError;
 import 'caratula.dart' show descargarImagen, imagenPngTemporal;
 import 'emoji.dart';
 import 'exportar_disco.dart';
+import 'anadir_objeto.dart' show ObjetoFisico, anadirObjetoAlCatalogo, formatosPelicula, notasDeFicha;
+import 'iconos.dart' show soportePelicula;
 import 'texto_separado.dart';
 import '../idioma/idioma.dart';
 
@@ -58,7 +62,14 @@ Future<void> buscarPeliculaTmdb(
   final usar = consultaDeNombre(nombre, esArchivo: entrada != null && !entrada.esCarpeta);
   await mostrarDialogo<void>(
     context: context,
-    builder: (_) => DialogoPeliculaTmdb(estado: e, titulo: usar.titulo, anio: usar.anio, foto: foto),
+    builder: (_) => DialogoPeliculaTmdb(
+      estado: e,
+      titulo: usar.titulo,
+      anio: usar.anio,
+      foto: foto,
+      // Lo que ya está en el catálogo (archivo, carpeta, disco catalogado) o se lee en el lector no se añade aquí.
+      anadible: entrada == null && unidad == null && raiz == null,
+    ),
   );
 }
 
@@ -165,9 +176,19 @@ TablaInforme tablaPelicula(FichaTmdb f, {({String ruta, int ancho, int alto})? p
 }
 
 class DialogoPeliculaTmdb extends StatefulWidget {
-  const DialogoPeliculaTmdb({super.key, required this.estado, this.titulo = '', this.anio = '', this.foto});
+  const DialogoPeliculaTmdb({
+    super.key,
+    required this.estado,
+    this.titulo = '',
+    this.anio = '',
+    this.foto,
+    this.anadible = false,
+  });
   final EstadoApp estado;
   final String titulo, anio;
+
+  /// Se ofrece «Añadir al catálogo…» (la película en físico, sin leerla en el lector).
+  final bool anadible;
 
   /// Lo leído en las fotos («Buscar con fotos…»): se busca con ello al abrir.
   final ResultadoFotoDisco? foto;
@@ -413,6 +434,53 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
     _ficha = null;
   });
 
+  /// «Añadir al catálogo…»: la película como unidad de tipo «Película» en «Películas › Formato». Con «Añadir otra»,
+  /// la ventana vuelve a la búsqueda vacía; si no, se cierra.
+  Future<void> _anadir() async {
+    final f = _ficha;
+    if (f == null || !f.valida) return;
+    final cifras = _codigo.text.replaceAll(RegExp(r'\D'), '');
+    final o = ObjetoFisico(
+      nombre: f.pelicula.nombre,
+      soporte: soportePelicula,
+      notas: notasDeFicha(
+        [...f.datos, if (f.reparto.isNotEmpty) (tr('Reparto'), f.reparto.take(6).map((a) => a.nombre).join(', '))],
+        enlaces: {'TMDb': f.enlace, if (f.imdb.isNotEmpty) 'IMDb': 'https://www.imdb.com/title/${f.imdb}/'},
+        imagen: imagenTmdb(f.pelicula.poster, tam: 'w500'),
+        etiquetaImagen: tr('Póster'),
+        descripcion: f.sinopsis,
+        etiquetaDescripcion: tr('Sinopsis'),
+      ),
+      codigoBarras: esCodigoProducto(cifras) ? cifras : '',
+      grupo: [tr('Películas')],
+      formatos: formatosPelicula,
+    );
+    final otra = await anadirObjetoAlCatalogo(context, e, o);
+    if (!mounted || otra == null) return;
+    if (!otra) {
+      Navigator.pop(context);
+      return;
+    }
+    setState(() {
+      ++_peticion;
+      _pelicula = null;
+      _ficha = null;
+      _busqueda = null;
+      _elegida = null;
+      _buscando = false;
+      _titulo.clear();
+      _anio.clear();
+      _codigo.clear();
+      _codigoMirado = '';
+      _problemaCodigo = '';
+      _tituloDelCodigo = '';
+      _depositoFoto = '';
+      _codigoFoto = '';
+      _portadas = const [];
+      _parecidos = const {};
+    });
+  }
+
   Future<void> _guardarPoster() async {
     final f = _ficha;
     if (f == null || f.pelicula.poster.isEmpty) return;
@@ -488,6 +556,16 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
                 spacing: 8,
                 children: [
                   if (paso2 && f != null && f.valida) ...[
+                    if (widget.anadible)
+                      AyudaRaton(
+                        mensaje: tr('Añadir esta película (DVD, Blu-ray, VHS…) a un catálogo, con sus datos'),
+                        child: FilledButton.tonalIcon(
+                          key: const ValueKey('anadir-pelicula'),
+                          onPressed: _anadir,
+                          icon: const Icono(Icons.add),
+                          label: Text(tr('Añadir al catálogo…')),
+                        ),
+                      ),
                     AyudaRaton(
                       mensaje: tr('Exportar los datos de la película (Word, Excel, texto…) o copiarlos todos'),
                       child: BotonExportarTabla(

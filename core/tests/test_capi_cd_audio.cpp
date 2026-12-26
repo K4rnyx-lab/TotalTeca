@@ -93,6 +93,12 @@ int main() {
     todas = take(tt_units(c));
     CHECK(tiene(todas, "\"name\":\"Libro o revista\""));
     CHECK(tiene(todas, "\"media_type\":9"));
+    const int64_t pel = tt_add_item(c, "", -1, 10, "Formato: DVD");
+    CHECK(pel > 0);
+    todas = take(tt_units(c));
+    CHECK(tiene(todas, "\"name\":\"Película\""));
+    CHECK(tiene(todas, "\"media_type\":10"));
+    CHECK(tt_add_item(c, "X", -1, 11, "") == -1);
     CHECK(tt_add_item(c, "X", -1, 4, "") == -1);
     CHECK(tt_add_item(nullptr, "X", -1, 8, "") == -1);
 

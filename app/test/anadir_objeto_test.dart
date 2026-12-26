@@ -144,6 +144,75 @@ void main() {
     expect(e.sesion.grupos, hasLength(1));
   });
 
+  testWidgets('película: formato elegido en el grupo y en las notas, y «¿Añadir otra?»', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.runAsync(() => e.abrir(p.join(dir.path, 'Pelis.tteca')));
+    bool? resultado;
+    final o = ObjetoFisico(
+      nombre: 'Película Inventada (2001)',
+      soporte: soportePelicula,
+      notas: 'Dirección: Directora Ficticia\nPóster: https://image.tmdb.org/t/p/w500/x.jpg',
+      codigoBarras: '8400000000001',
+      grupo: const ['Películas'],
+      formatos: formatosPelicula,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: TextButton(
+              onPressed: () async => resultado = await anadirObjetoAlCatalogo(ctx, e, o),
+              child: const Text('añadir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('añadir'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('«Película»'), findsOneWidget);
+    expect(find.text('Películas › DVD (nuevo)'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('formato-objeto')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Blu-ray').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Películas › Blu-ray (nuevo)'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('anadir-objeto')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('a «Pelis › Películas › Blu-ray». ¿Quieres añadir otra?'), findsOneWidget);
+    expect(find.text('Añadir otra película'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('anadir-otro')));
+    await tester.pumpAndSettle();
+    expect(resultado, isTrue);
+    final u = e.sesion.unidades.single;
+    expect(u.tipoSoporte, soportePelicula);
+    expect(esObjetoFisico(u), isTrue);
+    expect(u.descripcion.split('\n').first, 'Formato: Blu-ray');
+    expect(imagenDeNotas(u.descripcion), 'https://image.tmdb.org/t/p/w500/x.jpg');
+
+    // La siguiente recuerda el formato; con «Otro», solo «Películas» y sin línea de formato.
+    await tester.tap(find.text('añadir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Películas › Blu-ray'), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('formato-objeto')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Otro').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('anadir-objeto')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('terminar-anadir')));
+    await tester.pumpAndSettle();
+    expect(resultado, isFalse);
+    final segunda = e.sesion.unidades.firstWhere((x) => x.id != u.id);
+    expect(segunda.descripcion.startsWith('Formato:'), isFalse);
+    expect(e.rutaUnidad(segunda.id), isNotEmpty);
+    expect(e.sesion.grupos.map((g) => g.nombre).toSet(), {'Películas', 'Blu-ray'});
+    e.cerrarTodos();
+  });
+
   Volumen volumen(String raiz, String serie, int soporte, {String etiqueta = ''}) =>
       Volumen.desdeJson({'root': raiz, 'serial': serie, 'label': etiqueta, 'media_type': soporte, 'capacity': 1000});
 

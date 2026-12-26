@@ -282,6 +282,8 @@ void main() {
     expect(find.text('Marlon Brando'), findsOneWidget);
     expect(find.textContaining(avisoTmdb), findsOneWidget);
     expect(find.text('Exportar'), findsOneWidget);
+    // Un DVD ya catalogado no se vuelve a añadir desde su ficha.
+    expect(find.byKey(const ValueKey('anadir-pelicula')), findsNothing);
 
     // Solo consulta: no hay «Guardar en el catálogo» (quitado a petición del usuario, n257) y la unidad no cambia.
     expect(find.text('Guardar en el catálogo'), findsNothing);

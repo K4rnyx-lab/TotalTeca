@@ -156,7 +156,7 @@ En cada sitio sale solo lo que toca: MusicBrainz en la música (CD de audio, car
    - **Exportar**: todos los datos en Word, Excel, etc. (con el póster dentro en Word, LibreOffice Writer, RTF y página web) o **Copiar todo**;
    - **Guardar el póster…**: en su tamaño original, como JPG.
 
-   Es solo una consulta: no cambia nada en el catálogo.
+   Si la ventana se abrió desde un archivo, una carpeta o un disco, es solo una consulta: no cambia nada en el catálogo. Si buscaste la película a mano, con fotos o desde la Consulta rápida, también tienes **Añadir al catálogo…** (ver más abajo).
 5. **Atrás** vuelve a los resultados; **Cerrar** (o Esc) cierra la ventana.
 
 **La clave de TMDb.** TMDb solo responde a programas con clave. TotalTeca lleva una, así que normalmente no hay que hacer nada. Si no la lleva o TMDb la rechaza, TotalTeca te pide una con los pasos para conseguirla gratis y la guarda para las siguientes veces. Se cambia o se quita en el menú de opciones (el del tema, arriba a la derecha) → **Clave de TMDb (películas)…**; si la dejas vacía, se vuelve a usar la del programa.
@@ -172,6 +172,19 @@ En la ventana de búsqueda, pulsa **Desde una foto…**. En Android puedes **Hac
 3. Pulsa **Buscar**. Salen las películas que coinciden y TotalTeca compara tu foto con sus pósteres: la que más se parece va **primero**, con el aviso «El póster que más se parece a tu foto».
 4. Aunque el título se lea mal o le falten palabras, siempre sale una lista donde elegir (TotalTeca prueba también con menos palabras).
 5. Las películas editadas en España (DVD, Blu-ray, VHS) suelen llevar en la parte de atrás el **Depósito legal** («D.L. M-5576-2003»). Si lo lee (o lo escribes en su campo), TotalTeca lo busca en la **Biblioteca Nacional de España**, que da el título y el año de esa edición: se usan si no se leyó el título o si con el leído no sale nada.
+
+### Añadir una película al catálogo
+
+Un DVD o Blu-ray metido en el lector se añade como cualquier unidad (**Añadir**), con sus archivos. Las películas que no quieres o no puedes leer en el lector (una cinta VHS, una caja, un disco de otra persona…) se añaden desde su ficha de TMDb, sin archivos. Desde un archivo de vídeo, una carpeta o un disco del catálogo no sale este botón, para no tener cada película dos veces.
+
+1. Busca la película (por el título, el código de barras o con fotos) desde **Consulta rápida → Buscar una película en TMDb…** y abre su ficha.
+2. Pulsa **Añadir al catálogo…**.
+3. Elige el **Formato**: DVD, Blu-ray, 4K Ultra HD, VHS u Otro. TotalTeca recuerda el último para la siguiente.
+4. Revisa el **Nombre en el catálogo** (se propone «Título (Año)»), el **Catálogo** y el **Grupo**: se propone **Películas › formato** (por ejemplo «Películas › Blu-ray»; con «Otro», solo «Películas»); lo que falte sale «(nuevo)» y se crea al añadir. Puedes elegir otro grupo, **Sin grupo** o **Grupo nuevo…**.
+5. Pulsa **Añadir**. Se añade como una unidad de tipo **Película** (con el icono de una claqueta): el formato y los datos (título original, año, duración, géneros, dirección, reparto, sinopsis, enlaces a TMDb e IMDb) van a las **Notas** y el código de barras a su campo. El póster no se guarda: Propiedades lo enseña si hay conexión.
+6. TotalTeca pregunta **¿Quieres añadir otra?**: **Añadir otra película** deja la búsqueda vacía para la siguiente, con el mismo formato y en el mismo catálogo; **Terminar** cierra la ventana.
+
+Se deshace de una vez (↶ o Ctrl+Z). En su menú no salen **Actualizar** ni **Comparar**.
 
 ## Datos de libros y revistas
 
