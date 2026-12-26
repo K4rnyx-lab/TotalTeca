@@ -37,12 +37,27 @@ class LectoresUsb(private val actividad: Activity) {
     private val montadosAlVer = HashMap<Int, Int>()
     private val inicio = SystemClock.elapsedRealtime()
     private val montajes = ArrayList<Long>()
+    // Android 5 comprueba el pendrive (fsck) antes de montarlo, y con uno grande tarda más de 8 s: mientras dura,
+    // no se prueba (P605 con la APK 29: pidió el permiso con un pendrive FAT32). «No se puede» (NOFS,
+    // UNMOUNTABLE: NTFS en Android 5) = probar ya.
+    private val comprobaciones = ArrayList<Long>()
+    private val noMontables = ArrayList<Long>()
     private val abiertos = HashMap<Int, Pair<UsbDeviceConnection, UsbInterface>>()
     private var esperando: Pair<Int, MethodChannel.Result>? = null
 
     private val receptorMontaje = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, i: Intent?) {
             synchronized(montajes) { montajes.add(SystemClock.elapsedRealtime()) }
+        }
+    }
+
+    private val receptorEstado = object : BroadcastReceiver() {
+        override fun onReceive(c: Context?, i: Intent?) {
+            val ahora = SystemClock.elapsedRealtime()
+            when (i?.action) {
+                Intent.ACTION_MEDIA_CHECKING -> synchronized(montajes) { comprobaciones.add(ahora) }
+                Intent.ACTION_MEDIA_NOFS, Intent.ACTION_MEDIA_UNMOUNTABLE -> synchronized(montajes) { noMontables.add(ahora) }
+            }
         }
     }
 
@@ -62,6 +77,16 @@ class LectoresUsb(private val actividad: Activity) {
     init {
         try {
             actividad.registerReceiver(receptorMontaje, IntentFilter(Intent.ACTION_MEDIA_MOUNTED).apply { addDataScheme("file") })
+        } catch (_: Exception) {
+        }
+        try {
+            val f = IntentFilter().apply {
+                addAction(Intent.ACTION_MEDIA_CHECKING)
+                addAction(Intent.ACTION_MEDIA_NOFS)
+                addAction(Intent.ACTION_MEDIA_UNMOUNTABLE)
+                addDataScheme("file")
+            }
+            actividad.registerReceiver(receptorEstado, f)
         } catch (_: Exception) {
         }
         try {
@@ -155,13 +180,21 @@ class LectoresUsb(private val actividad: Activity) {
             // cuando apareció, o (si ya estaba al abrir TotalTeca) alguna unidad USB montada.
             val montado = synchronized(montajes) { montajes.any { it >= desde - 10000 } } ||
                 usbMontados() > montadosAntes || (alEmpezar && hayUsbMontado())
+            val (comprobando, noMontable) = synchronized(montajes) {
+                val ultimaComprobacion = comprobaciones.filter { it >= desde - 10000 }.maxOrNull()
+                Pair(
+                    ultimaComprobacion != null && montajes.none { it >= ultimaComprobacion },
+                    noMontables.any { it >= desde - 10000 },
+                )
+            }
             lista.add(
                 mapOf(
                     "id" to d.deviceId,
                     "nombre" to n,
                     "porNombre" to porNombre,
                     "montado" to montado,
-                    "probar" to (porNombre || (!montado && ahora - desde >= 8000)),
+                    "probar" to (porNombre || (!montado && (noMontable || (!comprobando && ahora - desde >= 15000) ||
+                        ahora - desde >= 90000))),
                     "abierto" to abiertos.containsKey(d.deviceId),
                 ),
             )
