@@ -2,7 +2,7 @@
 
 TotalTeca reads **CD Bank Cataloguer** catalogs (.cba) with their groups, drives, folders, files, dates and comments, and it can also create .cba files to open them in CD Bank.
 
-1. Click **Import CD Bank** (Ctrl+I) and choose the .cba file.
+1. {{Click|Tap}} **Import CD Bank**{{ (Ctrl+I)|}} and choose the .cba file.
 2. If you already have a catalog open, TotalTeca asks whether you want the data **into a new catalog** or **added to the open catalog**.
 3. For a new catalog, choose where to save it and with what name.
 4. Wait until it finishes. You can **cancel**: if you cancel, nothing is left half done.
@@ -32,10 +32,10 @@ It is used to move one or several TotalTeca catalogs to CD Bank. CD Bank works w
 
 **Example: moving “My disks” to CD Bank.**
 
-1. Go to **Home** and, at the very bottom, click **Export to CD Bank…**.
-2. In the “Export to CD Bank” window check **My disks**. The open and recent catalogs are listed; if the one you want is not there, click **Choose another catalog…**. You can check several.
+1. Go to **Home** and, at the very bottom, {{click|tap}} **Export to CD Bank…**.
+2. In the “Export to CD Bank” window check **My disks**. The open and recent catalogs are listed; if the one you want is not there, {{click|tap}} **Choose another catalog…**. You can check several.
 3. In **Where to save them**, leave **Each one next to its catalog** or choose **In another folder…**.
-4. Click **Export**. If the file already existed, TotalTeca asks: **Replace** (the previous one goes to the Recycle Bin), **Another name…** (“Save as” opens with a free name suggested, for example “My disks (CDBANK) (2).cba”) or **Cancel**.
+4. {{Click|Tap}} **Export**. If the file already existed, TotalTeca asks: **Replace** (the previous one goes to the Recycle Bin), **Another name…** (“Save as” opens with a free name suggested, for example “My disks (CDBANK) (2).cba”) or **Cancel**.
 5. When it finishes, the window says where “My disks (CDBANK).cba” is, how many groups, drives, folders and files it has and what has not been carried over to CD Bank. **Show in folder** opens File Explorer on that file.
 
 Your TotalTeca catalogs do not change. If an open catalog has unsaved changes, it is exported just as you see it.
@@ -51,5 +51,5 @@ Your TotalTeca catalogs do not change. If an open catalog has unsaved changes, i
 - Groups and subgroups are carried over, the drives (name, label, serial number, file system, notes, location, barcode, price and code), the folders and files with their sizes and dates, the first alternative name of each file, the people and the loans (**It is lent to me** goes as a “from” loan).
 - The copies and extra groups noted in the notes (“Ejemplares en CD Bank: …”, “También en los grupos de CD Bank: …”) become copies and extra groups again.
 - CD Bank does not have, and therefore does not receive: tags, ratings, audio and video details, comments on folders and files, alternative names of folders and drives, the contact and notes of people or the descriptions of locations. Letters that CD Bank cannot write (other alphabets, emojis, some symbols) come out as “?”. When it finishes, TotalTeca says how many of each.
-- If a name or text changes, click **See which…** in the result window: the list shows **Where** it is, **What it is** (file, folder, drive, notes…), how it is **In TotalTeca** and how it ends up **In CD Bank**. You can filter it, export it with **Export** and, if you want, change those names in TotalTeca and export again.
+- If a name or text changes, {{click|tap}} **See which…** in the result window: the list shows **Where** it is, **What it is** (file, folder, drive, notes…), how it is **In TotalTeca** and how it ends up **In CD Bank**. You can filter it, export it with **Export** and, if you want, change those names in TotalTeca and export again.
 - Drives that are not in any group go to the “Ungrouped” group, because in CD Bank every disc is in a group.

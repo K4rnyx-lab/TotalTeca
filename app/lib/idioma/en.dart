@@ -1347,6 +1347,14 @@ const textosIngles = <String, String>{
   'Este catálogo aún no se ha guardado: se cerrará sin guardar y se perderá.':
       'This catalog has not been saved yet: it will be closed without saving and will be lost.',
   'Eliminar…': 'Delete…',
+  'Guardar el manual en PDF…': 'Save the PDF manual…',
+  'Esta versión no lleva el manual en PDF. Puedes descargarlo de la página de TotalTeca en GitHub (Releases).':
+      'This version does not include the PDF manual. You can download it from the TotalTeca page on GitHub (Releases).',
+  'Manual guardado en {lugar}.': 'Manual saved to {lugar}.',
+  'No se ha podido guardar el manual: {e}': 'The manual could not be saved: {e}',
+  'El catálogo se cerrará y se quitará de TotalTeca, con la copia que tiene en este aparato. El archivo original ({lugar}) no se borra: si quieres borrarlo, hazlo desde su app (Google Drive, Mis archivos…). Los discos y sus archivos no se tocan.':
+      'The catalog will be closed and removed from TotalTeca, together with the copy it keeps on this device. The original file ({lugar}) is not deleted: if you want to delete it, do it from its app (Google Drive, My Files…). The disks and their files are not touched.',
+  '«{ruta}» se ha quitado de TotalTeca.': '“{ruta}” has been removed from TotalTeca.',
   '¿Seguro?': 'Are you sure?',
   'Última confirmación: se eliminará «{ruta}». ¿Continuar?': 'Last confirmation: “{ruta}” will be deleted. Continue?',
   'Sí, eliminarlo': 'Yes, delete it',

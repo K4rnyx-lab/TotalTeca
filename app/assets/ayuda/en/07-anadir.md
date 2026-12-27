@@ -5,7 +5,7 @@ A **drive** is a disk, USB drive, card, CD, DVD or Blu-ray (or a folder) read an
 ## Adding
 
 1. Connect the disk or insert the CD.
-2. Click **Add drive** (Ctrl+D), or **Add** in the notice that appears when you connect it, or in the [Connected drives](#conectadas) panel.
+2. {{Click|Tap}} **Add drive**{{ (Ctrl+D)|}}, or **Add** in the notice that appears when you connect it, or in the [Connected drives](#conectadas) panel.
 3. Choose the drive or folder.
 4. In the reading window, check:
    - **Name in the catalog**: the one you will see in the tree. If the disk has no label, type a name.
@@ -19,7 +19,7 @@ A **drive** is a disk, USB drive, card, CD, DVD or Blu-ray (or a folder) read an
      - **Do not read anything (fastest)**.
      - **Duration and quality only**: length, codecs, resolution, channels, sample rate and bitrate.
      - **Duration, quality and tags**: the above plus title, artist, album, year and genre (the default option).
-5. Click **Add**.
+5. {{Click|Tap}} **Add**.
 
 ![Reading window](capturas/anadir.png)
 
@@ -28,19 +28,19 @@ A **drive** is a disk, USB drive, card, CD, DVD or Blu-ray (or a folder) read an
 When it finishes reading a drive, TotalTeca asks **Add another?**, like CD Bank. The next one goes **to the same catalog and group**, with the same options, so there is nothing to choose again:
 
 - **Discs in the drive (CD, DVD, Blu-ray)**: the window says “Take the disc out and put the next one in”. As soon as you put the next one in, it is read automatically (an audio CD looks up its details in MusicBrainz if that is ticked). This way you catalog a box of discs one after another.
-- **USB sticks, cards and hard disks**: the list of connected drives appears. Connect the next one (it appears in the list by itself) and click it. Those already in an open catalog say so: if you choose one, you are offered to update it.
+- **USB sticks, cards and hard disks**: the list of connected drives appears. Connect the next one (it appears in the list by itself) and {{click|tap}} it. Those already in an open catalog say so: if you choose one, you are offered to update it.
 - **Another folder…** (or **Another drive or folder…**) chooses anything else.
 - **Finish** closes the window. The last one added stays selected in the tree.
 
-While it is open, the drive-connected notices do not appear. Each drive added is **undone separately** (↶ or Ctrl+Z): if one goes wrong, the earlier ones are not lost.
+While it is open, the drive-connected notices do not appear. Each drive added is **undone separately** (↶{{ or Ctrl+Z|}}): if one goes wrong, the earlier ones are not lost.
 
-TotalTeca notes the serial number of the disk: that way it recognizes it the next time you connect it, even if the drive letter changes.
+TotalTeca notes the serial number of the disk: that way it recognizes it the next time you connect it, even if {{the drive letter changes|it is plugged into another port or device}}.
 
 ## Updating
 
-If the contents of the disk have changed, choose the drive and click **Update drive** (F5). TotalTeca finds the disk by its serial number, reads it again and tells you what is **new**, **modified** and **removed**. Comments, tags and ratings are kept.
+If the contents of the disk have changed, choose the drive and {{click|tap}} **Update drive**{{ (F5)|}}. TotalTeca finds the disk by its serial number, reads it again and tells you what is **new**, **modified** and **removed**. Comments, tags and ratings are kept.
 
-If the drive was added with only some folders, **Update** rereads only those. To **extend it** (or reduce it), click **Choose what is read…** in the Update window: the ones it already had come checked; check more folders or files, or uncheck some, and the drive remembers it for next time. **The whole drive** reads it entirely again. It works for any drive or folder.
+If the drive was added with only some folders, **Update** rereads only those. To **extend it** (or reduce it), {{click|tap}} **Choose what is read…** in the Update window: the ones it already had come checked; check more folders or files, or uncheck some, and the drive remembers it for next time. **The whole drive** reads it entirely again. It works for any drive or folder.
 
 To merge two drives that are already in the catalog, use **Merge with another drive…** (see [Organizing the catalog](#organizar)).
 
@@ -48,7 +48,7 @@ When a disc is examined, only what is there is looked at (it is quick); audio an
 
 ## Audio CDs
 
-For an audio CD its tracks are stored with their length. If the box **Look up the disc details in MusicBrainz (Internet)** is checked (an Internet connection is needed), TotalTeca looks up the disc on musicbrainz.org and sets the title, artist, album, year and genre of each track and the barcode. If there are several releases, it lets you choose from a list: when open, each release is shown in full (on two lines if needed); when closed, the chosen one is shown on one line and, if it does not fit, ends in “…”. The tracks are then called **“01 - Title”** (without Internet data, “Pista 01”, the Spanish word for track, in both languages), and **“Artist - Album - Year”** is suggested as the drive name, with the first letter of each word in capitals (“ (CD 2)” after it if the release has several discs). To see the cover, the details and the tracks before adding it, click **See the disc details…**.
+For an audio CD its tracks are stored with their length. If the box **Look up the disc details in MusicBrainz (Internet)** is checked (an Internet connection is needed), TotalTeca looks up the disc on musicbrainz.org and sets the title, artist, album, year and genre of each track and the barcode. If there are several releases, it lets you choose from a list: when open, each release is shown in full (on two lines if needed); when closed, the chosen one is shown on one line and, if it does not fit, ends in “…”. The tracks are then called **“01 - Title”** (without Internet data, “Pista 01”, the Spanish word for track, in both languages), and **“Artist - Album - Year”** is suggested as the drive name, with the first letter of each word in capitals (“ (CD 2)” after it if the release has several discs). To see the cover, the details and the tracks before adding it, {{click|tap}} **See the disc details…**.
 
 If MusicBrainz is very busy (it happens often), TotalTeca tries again a few times by itself before warning you; if it still warns you, wait a minute and try again.
 
@@ -90,34 +90,34 @@ If the CD is not at hand (you lent it, it is stored in another house…), you ca
 
 **Example: adding “Mecano – Descanso dominical” to the “Music” group.**
 
-1. **Right-click** the catalog name in the tree and choose **Add a disc, movie, book or game…** and then **Music disc**. To put it straight into a group, right-click the group and choose **Add a disc, movie, book or game to this group…**.
+1. **{{Right-click|Touch and hold}}** the catalog name in the tree and choose **Add a disc, movie, book or game…** and then **Music disc**. To put it straight into a group, {{right-click|touch and hold}} the group and choose **Add a disc, movie, book or game to this group…**.
 2. At the top you choose how to search:
    - **Artist and album**: type “Mecano” in **Artist** and “Descanso dominical” in **Album** (one of the two is enough).
    - **Barcode**: type the number under the bars, on the back of the case (EAN or UPC).
    - **Legal deposit**: for discs published in Spain, which often (especially old ones) have no barcode but do have “D.L. M-24507-1993” or similar. Type it as it appears (“M-24.507-93” also works). TotalTeca looks it up in the catalog of the **National Library of Spain**, which gives the exact edition (title, artist, label, catalog number, year and format), and with that data it finds that release in MusicBrainz. If MusicBrainz does not have it, you see the National Library’s record, which can also be **Exported**.
-3. Click **Search** (or press Enter). The list of matching **releases** appears, with the year, country, format and number of tracks. If there are many, the 50 most similar ones are shown: if yours is not there, type something more.
-4. Click yours and click **Next** (or double-click it).
+3. {{Click|Tap}} **Search**{{ (or press Enter)|}}. The list of matching **releases** appears, with the year, country, format and number of tracks. If there are many, the 50 most similar ones are shown: if yours is not there, type something more.
+4. {{Click|Tap}} yours and {{click|tap}} **Next** (or {{double-click|tap}} it).
 5. In the second step you see its details (artist, album, year, genre, country, label, barcode) and the **track list** with their lengths. Here you can:
    - change the **Drive name** (“Artist - Album - Year” is suggested, with the first letter of each word in capitals: “Mecano - Descanso Dominical - 1988”);
    - choose the **Group**: **Ungrouped**, **Music** (it is created if it does not exist), any of your groups or **New group…**. With **New group…** the **Name of the new group** box appears below: type the name, for example “Soundtracks” (if you already have a group with that name, that one is used);
    - if the release has **several discs**, check the ones you want: each one is added as a separate drive, with “ (CD 1)”, “ (CD 2)”… after the name.
-6. Click **Add**. To go back to the list, click **Back**; to add nothing, **Cancel** (or Esc).
+6. {{Click|Tap}} **Add**. To go back to the list, {{click|tap}} **Back**; to add nothing, **Cancel**{{ (or Esc)|}}.
 7. TotalTeca asks **Do you want to add another one?**: **Add another disc** goes back to the search, for the same catalog and group; **Finish** closes.
 
 ### Finding it with photos of the disc
 
-Instead of typing, you can click **From a photo…** (below “Artist and album / Barcode”). The **Recognize the disc from photos** window appears:
+Instead of typing, you can {{click|tap}} **From a photo…** (below “Artist and album / Barcode”). The **Recognize the disc from photos** window appears:
 
-1. Click **Take a photo** (on a phone or tablet, it opens the camera) or **Choose images…** (on a phone, **Choose from the gallery…**). Take or choose a photo of the **back** (with the barcode and the songs) and, if you like, another one of the **front cover**. You can add several.
+1. {{Click|Tap}} **Take a photo** (on a phone or tablet, it opens the camera) or **Choose images…** (on a phone, **Choose from the gallery…**). Take or choose a photo of the **back** (with the barcode and the songs) and, if you like, another one of the **front cover**. You can add several.
    - On Android, **Camera with all its modes** opens the device's normal camera, with macro mode (for the barcode and small print), zoom and the rest. Take the photo, go back to TotalTeca with **Back** and tap the photo you just took in the gallery.
 2. TotalTeca reads each photo: the **barcode** from the bars and the **text** (on Windows, with Windows’ own text recognition; on Android, with one built into the program; no connection is needed). Under each photo it says what it found.
-3. Under **Information to search with** it suggests the **Barcode**, the label’s **Catalog number**, the **Artist** and the **Album** (the largest letters on the front cover). On discs published in Spain, also the **Legal deposit** (“D.L. …”). You can change them, or click a line under **Text read** and choose **Use as the artist**, **Use as the album title**, **Use as the catalog number** or **Use as the legal deposit**.
-4. Click **Search**. It searches by the barcode first; if nothing is found, by the catalog number, then by the legal deposit (in the National Library of Spain) and finally by artist and album (together and, if that gives nothing, each on its own), so there is always a list to choose from.
+3. Under **Information to search with** it suggests the **Barcode**, the label’s **Catalog number**, the **Artist** and the **Album** (the largest letters on the front cover). On discs published in Spain, also the **Legal deposit** (“D.L. …”). You can change them, or {{click|tap}} a line under **Text read** and choose **Use as the artist**, **Use as the album title**, **Use as the catalog number** or **Use as the legal deposit**.
+4. {{Click|Tap}} **Search**. It searches by the barcode first; if nothing is found, by the catalog number, then by the legal deposit (in the National Library of Spain) and finally by artist and album (together and, if that gives nothing, each on its own), so there is always a list to choose from.
 5. If you added a photo of the front cover (the **Front cover** box of that photo, checked automatically on the first photo without a barcode), TotalTeca compares your photo with the cover art of each release found and puts the most similar one first (“The cover art most similar to your photo”). If it read the songs on the back, releases with that number of tracks also come first.
 
 Tips: take the photo straight on, in good light and without glare; the barcode must be fully visible and sharp.
 
-The CD appears in the tree with its tracks (“01 - Title”…), just like one read from the drive. As it has not been read, **it has no serial number**: if later you want to update or compare it, insert the CD in the drive and choose it when TotalTeca asks which one it is. To remove it, **Ctrl+Z** or right-click → **Delete…**.
+The CD appears in the tree with its tracks (“01 - Title”…), just like one read from the drive. As it has not been read, **it has no serial number**: if later you want to update or compare it, insert the CD in the drive and choose it when TotalTeca asks which one it is. To remove it, {{**Ctrl+Z**|**↶**}} or {{right-click|touch and hold}} → **Delete…**.
 
 ## Exporting or copying a disc’s details from MusicBrainz
 
@@ -125,18 +125,18 @@ In the windows with the details of a disc from MusicBrainz (the second step of *
 
 **Example: saving the cover, the details and the tracks of a CD in Word.**
 
-1. Click **Export** and choose **Export everything (Word, Excel, text…)…**.
+1. {{Click|Tap}} **Export** and choose **Export everything (Word, Excel, text…)…**.
 2. Choose the format, for example **Word**. They are the same as for [reports](#informes): Excel, Word, Text, CSV, web page, RTF, LibreOffice Calc and LibreOffice Writer.
 3. Leave **With the cover** checked so that it goes inside (only in Word, LibreOffice Writer, RTF and web page; it is downloaded from Cover Art Archive and an Internet connection is needed).
-4. Click **Export…**, choose the folder and the name (“Artist - Album - Year” is suggested) and click **Create report**.
+4. {{Click|Tap}} **Export…**, choose the folder and the name (“Artist - Album - Year” is suggested) and {{click|tap}} **Create report**.
 5. The **Report created** notice appears, with **Open folder** and **Open report**.
 
 The report contains, as on screen: the disc details (artist, album, year, genre, country, format, label, barcode and the link to the release in MusicBrainz), the cover and the track list with their number, title, artist (if different) and length, and the total.
 
 **Copying or saving as text:**
 
-- **Export → Copy all**: copies all the details and the tracks. When you paste (Ctrl+V) in Notepad, Word or Excel, each detail goes on its own line and is separated from its value by a tab (in Excel, each thing in its own cell).
-- To copy **only a part**, select it by dragging the mouse over the text and press **Ctrl+C**. The separations on the screen are kept, as in Properties. To save **everything** as text, use **Export everything** with the **Text** format.
+- **Export → Copy all**: copies all the details and the tracks. When you paste{{ (Ctrl+V)|}} in Notepad, Word or Excel, each detail goes on its own line and is separated from its value by a tab (in Excel, each thing in its own cell).
+- To copy **only a part**, {{select it by dragging the mouse over the text and press **Ctrl+C**|touch and hold the text, adjust the selection with the handles and tap **Copy**}}. The separations on the screen are kept, as in Properties. To save **everything** as text, use **Export everything** with the **Text** format.
 
 ## Finding in MusicBrainz the album of a folder of MP3s
 
@@ -144,11 +144,11 @@ If you have albums turned into files (MP3, FLAC, M4A…) in folders with names l
 
 **Example: checking the folder “Queen - A Night at the Opera - 1975”.**
 
-1. **Right-click** the folder, in the tree, in the list on the right or in the [Search](#buscar) results, and choose **Find the disc in MusicBrainz…**. It only appears on folders that contain audio files (inside them or in their subfolders, such as “CD1” and “CD2”).
-2. The search opens with **Artist** (“Queen”) and **Album** (“A Night at the Opera”) taken from the folder name, and it searches by itself. It understands “Artist - Album - Year”, “Artist - Album (Year)”, “Artist - Album [Year]”, “Year - Artist - Album” and “Artist - Album”. If it gets it wrong, correct the boxes and click **Search**.
-3. The list shows first the releases from the folder’s **year** and with **as many tracks as files** it has. Click yours and click **Next**.
+1. **{{Right-click|Touch and hold}}** the folder, in the tree, in the list on the right or in the [Search](#buscar) results, and choose **Find the disc in MusicBrainz…**. It only appears on folders that contain audio files (inside them or in their subfolders, such as “CD1” and “CD2”).
+2. The search opens with **Artist** (“Queen”) and **Album** (“A Night at the Opera”) taken from the folder name, and it searches by itself. It understands “Artist - Album - Year”, “Artist - Album (Year)”, “Artist - Album [Year]”, “Year - Artist - Album” and “Artist - Album”. If it gets it wrong, correct the boxes and {{click|tap}} **Search**.
+3. The list shows first the releases from the folder’s **year** and with **as many tracks as files** it has. {{Click|Tap}} yours and {{click|tap}} **Next**.
 4. You see the cover, the details and the tracks of the album, with **Export**. If the release has several discs, check the ones that are in the folder.
-5. Click **Compare with the files in the folder**. A table appears with each MusicBrainz track next to its file, paired by the track number in the name (“01 - …”, “1-01 …”) or, if they do not have one, by order:
+5. {{Click|Tap}} **Compare with the files in the folder**. A table appears with each MusicBrainz track next to its file, paired by the track number in the name (“01 - …”, “1-01 …”) or, if they do not have one, by order:
    - **✔** it matches: similar name and, if known, a length less than 3 seconds different;
    - **⚠** something is different: the name or the length (it says by how much);
    - **✖** the file for that track is missing;
@@ -157,8 +157,8 @@ If you have albums turned into files (MP3, FLAC, M4A…) in folders with names l
 
 **Multi-disc albums.** If the album is in one folder and inside there is a folder per disc (“CD1”, “CD 2”, “Disc 1”, “Album (CD2)”…), you can:
 
-- right-click the **album** folder: all the discs you check are compared, each one with the files in its folder;
-- or click the folder of **a single disc**: the artist and album come from the outer folder and only that disc is checked.
+- {{Right-click|Touch and hold}} the **album** folder: all the discs you check are compared, each one with the files in its folder;
+- or {{click|tap}} the folder of **a single disc**: the artist and album come from the outer folder and only that disc is checked.
 
 The **lengths** of the files are only known if the drive was added (or updated) with **Audio and video files** set to **Duration and quality only** or **Duration, quality and tags**. Otherwise, only the number and name are compared, and the window says so. With **Duration, quality and tags**, the title in the file’s tag is compared instead of its name.
 
@@ -168,26 +168,26 @@ For DVDs, Blu-ray discs and video files, TotalTeca looks up the movie in **TMDb*
 
 **Where it is:**
 
-- Right-click a **movie DVD or Blu-ray** in the catalog: **Movie details in TMDb…**.
+- {{Right-click|Touch and hold}} a **movie DVD or Blu-ray** in the catalog: **Movie details in TMDb…**.
 - With the disc inserted: in the **Connected drives** menu and in the **Details in TMDb…** button of the notice.
-- Right-click a **folder with videos** or a **video file**: **Find the movie in TMDb…**.
+- {{Right-click|Touch and hold}} a **folder with videos** or a **video file**: **Find the movie in TMDb…**.
 - Without the disc: **Quick view → Find a movie in TMDb…**.
 
 In each place only what applies appears: MusicBrainz for music (audio CDs, folders with audio) and TMDb for video.
 
 **Example: the details of “The Godfather” from a file “The.Godfather.1972.1080p.BluRay.x264.mkv”.**
 
-1. Right-click the file → **Find the movie in TMDb…**.
-2. The search opens with **Title** “The Godfather” and **Year** “1972”: TotalTeca removes from the name what is not part of the title (quality, source, codecs, languages…) and understands the year after or before it (“(1972) - The Godfather”). Correct them if needed and click **Search**. The year helps, but it is not required.
-3. The matching movies appear, with their poster and original title, the ones most similar to what you typed first (even if the words are in another order) and from the same year. Click yours and click **Next** (or double-click).
+1. {{Right-click|Touch and hold}} the file → **Find the movie in TMDb…**.
+2. The search opens with **Title** “The Godfather” and **Year** “1972”: TotalTeca removes from the name what is not part of the title (quality, source, codecs, languages…) and understands the year after or before it (“(1972) - The Godfather”). Correct them if needed and {{click|tap}} **Search**. The year helps, but it is not required.
+3. The matching movies appear, with their poster and original title, the ones most similar to what you typed first (even if the words are in another order) and from the same year. {{Click|Tap}} yours and {{click|tap}} **Next** (or {{double-click|tap}}).
 
    If nothing comes up with the title as it is, TotalTeca tries other forms by itself: it separates words that are stuck together (“BLADERUNNER”, “MatrixReloaded”), removes what is typical of labels (“Disc 1”, “Special edition”…), searches only with the words that mean something (without articles or prepositions such as “the”, “of”, “a”…) and tries with fewer words. Those words do not count either when deciding which movie is most similar. If it still does not come up, type just one or two words of the title, or the original title.
-4. You see all its details. You can select text and copy it with Ctrl+C, and you have:
+4. You see all its details. You can select text and copy it{{ with Ctrl+C|}}, and you have:
    - **Export**: all the details in Word, Excel, etc. (with the poster inside in Word, LibreOffice Writer, RTF and web page) or **Copy all**;
    - **Save the poster…**: in its original size, as JPG.
 
    If the window was opened from a file, a folder or a disc, it is only a lookup: it changes nothing in the catalog. If you searched for the movie by hand, with photos or from Quick view, you also have **Add to catalog…** (see below).
-5. **Back** returns to the results; **Close** (or Esc) closes the window.
+5. **Back** returns to the results; **Close**{{ (or Esc)|}} closes the window.
 
 **The TMDb key.** TMDb only answers programs that have a key. TotalTeca includes one, so normally you do not have to do anything. If it does not include one or TMDb rejects it, TotalTeca asks you for one with the steps to get it for free and saves it for next time. It is changed or removed in the options menu (the theme one, top right) → **TMDb key (movies)…**; if you leave it empty, the program’s key is used again.
 
@@ -195,11 +195,11 @@ The data and images come from TMDb. This product uses the TMDB API but is not en
 
 ### Finding the movie with a photo of the cover
 
-In the search window, click **From a photo…**. On Android you can **Take a photo** with the camera; on both systems, **Choose** an image.
+In the search window, {{click|tap}} **From a photo…**. On Android you can **Take a photo** with the camera; on both systems, **Choose** an image.
 
 1. Photograph the **cover** from the front, in good light.
-2. TotalTeca reads the text and puts the line with the biggest letters in **Title**. If it is not the title, tap (or click) the right line in **Text read** and choose **Use as the title**, or type it.
-3. Click **Search**. The matching movies appear and TotalTeca compares your photo with their posters: the one most like it comes **first**, with the note “The poster most like your photo”.
+2. TotalTeca reads the text and puts the line with the biggest letters in **Title**. If it is not the title, {{tap (or click)|tap}} the right line in **Text read** and choose **Use as the title**, or type it.
+3. {{Click|Tap}} **Search**. The matching movies appear and TotalTeca compares your photo with their posters: the one most like it comes **first**, with the note “The poster most like your photo”.
 4. Even if the title is misread or missing words, you always get a list to choose from (TotalTeca also tries with fewer words).
 5. Movies published in Spain (DVD, Blu-ray, VHS) usually have the **Legal deposit** on the back (“D.L. M-5576-2003”). If it is read (or you type it in its field), TotalTeca looks it up in the **National Library of Spain**, which gives the title and year of that edition: they are used if no title was read or if the one read finds nothing.
 
@@ -207,14 +207,14 @@ In the search window, click **From a photo…**. On Android you can **Take a pho
 
 A DVD or Blu-ray in the drive is added like any other drive (**Add**), with its files. Movies you do not want to, or cannot, read in the drive (a VHS tape, a box, someone else’s disc…) are added from their TMDb details, without files. From a video file, a folder or a disc in the catalog this button does not appear, so that each movie is not there twice.
 
-1. Find the movie (by title, barcode or with photos) from **Quick view → Find a movie in TMDb…** and open its details. You can also start by **right-clicking** the catalog or a group → **Add a disc, movie, book or game…** → **Movie**: that catalog and group are then already chosen.
-2. Click **Add to catalog…**.
+1. Find the movie (by title, barcode or with photos) from **Quick view → Find a movie in TMDb…** and open its details. You can also start by **{{right-clicking|touching and holding}}** the catalog or a group → **Add a disc, movie, book or game…** → **Movie**: that catalog and group are then already chosen.
+2. {{Click|Tap}} **Add to catalog…**.
 3. Choose the **Format**: DVD, Blu-ray, 4K Ultra HD, VHS or Other. TotalTeca remembers the last one for the next.
 4. Check the **Name in the catalog** (“Title (Year)” is suggested), the **Catalog** and the **Group**: **Movies › format** is suggested (for example “Movies › Blu-ray”; with “Other”, just “Movies”); whatever is missing says “(new)” and is created when adding. You can choose another group, **Ungrouped** or **New group…**.
-5. Click **Add**. It is added as a **Movie** item (with a clapperboard icon): the format and the details (original title, year, length, genres, director, cast, overview, links to TMDb and IMDb) go into the **Notes** and the barcode into its field. The poster is not stored: Properties shows it if there is a connection.
+5. {{Click|Tap}} **Add**. It is added as a **Movie** item (with a clapperboard icon): the format and the details (original title, year, length, genres, director, cast, overview, links to TMDb and IMDb) go into the **Notes** and the barcode into its field. The poster is not stored: Properties shows it if there is a connection.
 6. TotalTeca asks **Do you want to add another one?**: **Add another movie** clears the search for the next one, with the same format and in the same catalog; **Finish** closes the window.
 
-It is undone in one go (↶ or Ctrl+Z). **Update** and **Compare** do not appear in its menu.
+It is undone in one go (↶{{ or Ctrl+Z|}}). **Update** and **Compare** do not appear in its menu.
 
 ## Book and magazine details
 
@@ -222,45 +222,45 @@ TotalTeca finds **books and publications** by their **ISBN** (books), their **IS
 
 **Where it is:**
 
-- **Quick view → Find a book or a magazine…** (and right-clicking **Quick session**).
-- Right-click an **e-book or comic** (EPUB, MOBI, AZW3, FB2, DJVU, CBZ, CBR…) or a **folder** that has them: **Find the book…**. TotalTeca takes the ISBN from the name, if it has one, or the author and title (“Author - Title”, as Calibre names them).
+- **Quick view → Find a book or a magazine…** (and {{right-clicking|touching and holding}} **Quick session**).
+- {{Right-click|Touch and hold}} an **e-book or comic** (EPUB, MOBI, AZW3, FB2, DJVU, CBZ, CBR…) or a **folder** that has them: **Find the book…**. TotalTeca takes the ISBN from the name, if it has one, or the author and title (“Author - Title”, as Calibre names them).
 
-**Where it searches.** First in **Open Library** (openlibrary.org), then in the catalog of the **National Library of Spain** (very complete for books published in Spain, but without covers) and, if needed, in **Google Books**. As soon as one database gives the **complete** book (title, author, publisher, year and cover), it stops searching. If you want to see what the others have, click **Search more databases**: in the results list it adds those from the databases not consulted yet, and in a book’s details it completes its data with them (for example, the summary, which is often only on Google Books).
+**Where it searches.** First in **Open Library** (openlibrary.org), then in the catalog of the **National Library of Spain** (very complete for books published in Spain, but without covers) and, if needed, in **Google Books**. As soon as one database gives the **complete** book (title, author, publisher, year and cover), it stops searching. If you want to see what the others have, {{click|tap}} **Search more databases**: in the results list it adds those from the databases not consulted yet, and in a book’s details it completes its data with them (for example, the summary, which is often only on Google Books).
 
 **Example: a book with its ISBN.**
 
 1. Open **Find a book or a magazine…**.
 2. In **ISBN, ISSN or legal deposit** type the number on the back cover, next to the barcode, or on the copyright page. Both the 13-digit one (“978-84-376-0494-7”) and the old 10-digit one (“84-376-0494-X”) work, with or without hyphens. If the number is mistyped, the field says so: “Not a valid ISBN, ISSN or legal deposit”. Books published in Spain without an ISBN (many old ones) have the **Legal deposit** on the copyright page (“D.L. M-1234-1975”): type it like that and TotalTeca looks it up in the National Library of Spain. It is also read from photos.
-3. Click **Search**: with the ISBN, the book’s details appear directly.
+3. {{Click|Tap}} **Search**: with the ISBN, the book’s details appear directly.
 4. You have **Export** (Word, Excel, etc., with the cover inside in Word, LibreOffice Writer, RTF and web page, or **Copy all**) and **Save the cover…** (in the largest size available, as JPG). **Back** returns to the results.
 
-**By title and author.** Type the **Title**, the **Author** or both and click **Search**. A list appears with the cover, author, publisher, year and ISBN of each one: choose yours and click **Next** (or double-click; on the phone, tap it). If both together give nothing (for example, because one is misspelled), TotalTeca tries with all the words loose.
+**By title and author.** Type the **Title**, the **Author** or both and {{click|tap}} **Search**. A list appears with the cover, author, publisher, year and ISBN of each one: choose yours and {{click|tap}} **Next** (or {{double-click|tap}}; on the phone, tap it). If both together give nothing (for example, because one is misspelled), TotalTeca tries with all the words loose.
 
 **Magazines.** Type the **ISSN** (8 digits, like “0378-5955”) or read its barcode, which starts with **977**, with a photo. Magazines are searched in the National Library of Spain and Google Books.
 
 ### Finding the book with photos
 
-1. In the search window, click **From a photo…**.
+1. In the search window, {{click|tap}} **From a photo…**.
 2. **Take a photo** (on Android) or **Choose** images. These work:
    - the **back cover**, with the **barcode** (978 or 979 for books, 977 for magazines) or the ISBN written;
    - the **copyright page**, where “ISBN: …” is;
    - the **front cover**: it is marked as **Front cover** by itself and gives the **Title** (the biggest letters) and the **Author**.
-3. Check the data: if something is wrong, tap (or click) a line in **Text read** and choose **Use as the title**, **Use as the author** or **Use as the ISBN or ISSN**, or type it.
-4. Click **Search**. It searches by the ISBN or ISSN first; if there is none, by title and author, and if that gives nothing, by each piece on its own, so there is always a list to choose from. If you marked the cover, the book whose cover looks most like your photo comes **first**.
+3. Check the data: if something is wrong, tap (or {{click|tap}}) a line in **Text read** and choose **Use as the title**, **Use as the author** or **Use as the ISBN or ISSN**, or type it.
+4. {{Click|Tap}} **Search**. It searches by the ISBN or ISSN first; if there is none, by title and author, and if that gives nothing, by each piece on its own, so there is always a list to choose from. If you marked the cover, the book whose cover looks most like your photo comes **first**.
 
 **The Google Books key.** Without a key, Google Books allows few searches a day among everyone using it without a key. If one day it does not let you search, TotalTeca says so and offers **Enter a Google Books key…**, with the steps to get one for free. It is changed or removed in the options menu (the theme one, top right) → **Google Books key (books)…**.
 
 ### Adding a printed book or magazine to the catalog
 
-Books and magazines on the shelf are not read from any drive, so they are added from their details. The e-books and comics you have on a disk are already in the catalog as files: from them (right-click → **Find the book…**) this button does not appear.
+Books and magazines on the shelf are not read from any drive, so they are added from their details. The e-books and comics you have on a disk are already in the catalog as files: from them ({{right-click|touch and hold}} → **Find the book…**) this button does not appear.
 
-1. Find the book (by hand, by ISBN or with photos) from **Quick view → Find a book or a magazine…** and open its details. Also by **right-clicking** the catalog or a group → **Add a disc, movie, book or game…** → **Printed book or magazine**.
-2. Click **Add to catalog…**.
+1. Find the book (by hand, by ISBN or with photos) from **Quick view → Find a book or a magazine…** and open its details. Also by **{{right-clicking|touching and holding}}** the catalog or a group → **Add a disc, movie, book or game…** → **Printed book or magazine**.
+2. {{Click|Tap}} **Add to catalog…**.
 3. Check the **Name in the catalog** (“Title - Author (Year)” is suggested), the **Catalog** (any open one, the quick session too) and the **Group**: **Books** is suggested, or **Magazines** if it only has an ISSN; if it does not exist, it says “(new)” and is created when adding. You can choose another group, **Ungrouped** or **New group…**.
-4. Click **Add**. It is added as a **Book or magazine** item (with a book icon): its details go into the item’s **Notes** (in Properties) and the ISBN into **Barcode**. The cover is not stored: Properties shows it if there is a connection.
+4. {{Click|Tap}} **Add**. It is added as a **Book or magazine** item (with a book icon): its details go into the item’s **Notes** (in Properties) and the ISBN into **Barcode**. The cover is not stored: Properties shows it if there is a connection.
 5. TotalTeca asks **Do you want to add another one?**: **Add another book or magazine** clears the search for the next one, in the same catalog; **Finish** closes the window.
 
-It is undone in one go (↶ or Ctrl+Z), including the group if it was created for it. It can be lent, given a location, rated and found by name like any other item.
+It is undone in one go (↶{{ or Ctrl+Z|}}), including the group if it was created for it. It can be lent, given a location, rated and found by name like any other item.
 
 Data from Open Library, the National Library of Spain and Google Books.
 
@@ -270,8 +270,8 @@ TotalTeca searches for console and computer **games** by **title** (and, if you 
 
 **Where it is:**
 
-- **Quick view → Find a game…** (and right-clicking **Quick session**).
-- Right-click a **ROM** (NES, Super Nintendo, Game Boy, Mega Drive, PSP, Wii…) or a **folder** that has them: **Find the game…**. TotalTeca takes the title from the name, without the No-Intro and Redump tags («(Europe)», «(Rev 1)», «[!]»…), and the console from the extension (.sfc = Super Nintendo, .gba = Game Boy Advance…).
+- **Quick view → Find a game…** (and {{right-clicking|touching and holding}} **Quick session**).
+- {{Right-click|Touch and hold}} a **ROM** (NES, Super Nintendo, Game Boy, Mega Drive, PSP, Wii…) or a **folder** that has them: **Find the game…**. TotalTeca takes the title from the name, without the No-Intro and Redump tags («(Europe)», «(Rev 1)», «[!]»…), and the console from the extension (.sfc = Super Nintendo, .gba = Game Boy Advance…).
 
 **Where it searches.** In **ScreenScraper**, **IGDB**, **TheGamesDB**, **RAWG** and the **National Library of Spain** (games published in Spain, with their legal deposit number). As soon as one database finds it, it stops; **Search more databases** asks the remaining ones, in the list and on the details page. What the databases return (details and box art) is stored on the device: if you search for the same thing again, it appears at once without asking again (this saves the searches each database allows per day or per month).
 
@@ -286,7 +286,7 @@ TotalTeca searches for console and computer **games** by **title** (and, if you 
 
 1. Open **Find a game…**.
 2. Type the **Title** and, if you like, the **Console or computer** (type it or choose it with the arrow in the field).
-3. Press **Search**. A list appears with the cover, console, year and publisher of each one, with those of the chosen console first. Choose yours and press **Next** (or double-click; on a phone, tap it).
+3. Press **Search**. A list appears with the cover, console, year and publisher of each one, with those of the chosen console first. Choose yours and press **Next** (or {{double-click|tap}}; on a phone, tap it).
 4. On the details page you have **Export** (with the cover inside in Word, LibreOffice Writer, RTF and web page, or **Copy all**) and **Save the cover…**. **Back** returns to the results.
 
 **By barcode or legal deposit.** Type it in **Barcode or legal deposit**. The barcode gives the game title from the National Library or UPCitemdb (game databases do not search by code); the legal deposit number («D.L. M-12345-2003», on boxes and manuals published in Spain) gives the National Library record.
@@ -298,26 +298,26 @@ TotalTeca searches for console and computer **games** by **title** (and, if you 
 
 Very large files (DVD or Blu-ray images over 1 GB) are not read in full: they are searched by name.
 
-**Arcade and Neo Geo games.** They come in a .zip (or .7z) with the MAME short name (for example «mslug.zip» = Metal Slug). TotalTeca carries the list of about 19,000 MAME and FinalBurn Neo games, so it recognizes that name offline and without keys («thoop.zip» = Thunder Hoop) and searches with the full title; with the **ScreenScraper** keys it also recognizes it by that name and searches the other databases with the full title. The console comes from the folder holding the .zip («MAME», «FBNeo», «Arcade», «Neo Geo»…): right-click the .zip or the folder → **Find the game…**. The No-Intro and Redump DATs do not work for these games.
+**Arcade and Neo Geo games.** They come in a .zip (or .7z) with the MAME short name (for example «mslug.zip» = Metal Slug). TotalTeca carries the list of about 19,000 MAME and FinalBurn Neo games, so it recognizes that name offline and without keys («thoop.zip» = Thunder Hoop) and searches with the full title; with the **ScreenScraper** keys it also recognizes it by that name and searches the other databases with the full title. The console comes from the folder holding the .zip («MAME», «FBNeo», «Arcade», «Neo Geo»…): {{right-click|touch and hold}} the .zip or the folder → **Find the game…**. The No-Intro and Redump DATs do not work for these games.
 
 ### Finding the game with photos
 
 1. In the search window, press **From a photo…** (or use **Search with photos…**: TotalTeca recognizes it is a game by words such as PlayStation, Nintendo, Xbox, PEGI or «cartridge»).
 2. **Take a photo** (on Android) or **Choose** images: the **cover**, the **back of the box** (with the barcode) or the **cartridge** or **disc**.
-3. TotalTeca suggests the **Barcode**, the **Legal deposit**, the **Title** (the biggest letters, without the console or the PEGI rating) and the **Console or computer**. If something is wrong, tap (or click) a line of **Text read** and choose **Use as the title** or **Use as the console**, or type it.
+3. TotalTeca suggests the **Barcode**, the **Legal deposit**, the **Title** (the biggest letters, without the console or the PEGI rating) and the **Console or computer**. If something is wrong, tap (or {{click|tap}}) a line of **Text read** and choose **Use as the title** or **Use as the console**, or type it.
 4. Press **Search**. If you marked the cover as **Front cover**, the game whose cover looks most like your photo comes **first**.
 
 ### Adding a game to the catalog
 
-Cartridges, discs and boxes on the shelf are not read from any drive, so they are added from their details. The ROMs and ISOs you have on a disk are already in the catalog as files: from them (right-click → **Find the game…**, or with **ROM file…**) this button does not appear, so that each game is not there twice.
+Cartridges, discs and boxes on the shelf are not read from any drive, so they are added from their details. The ROMs and ISOs you have on a disk are already in the catalog as files: from them ({{right-click|touch and hold}} → **Find the game…**, or with **ROM file…**) this button does not appear, so that each game is not there twice.
 
-1. Find the game (by title, the box barcode or with photos) from **Quick view → Find a game…** and open its details. Also by **right-clicking** the catalog or a group → **Add a disc, movie, book or game…** → **Game**.
-2. Click **Add to catalog…**.
+1. Find the game (by title, the box barcode or with photos) from **Quick view → Find a game…** and open its details. Also by **{{right-clicking|touching and holding}}** the catalog or a group → **Add a disc, movie, book or game…** → **Game**.
+2. {{Click|Tap}} **Add to catalog…**.
 3. Check the **Name in the catalog** (“Title (Console, Year)” is suggested), the **Catalog** and the **Group**: **Games › console** is suggested (for example “Games › Super Nintendo”); whatever is missing says “(new)” and is created when adding. You can choose another group, **Ungrouped** or **New group…**.
-4. Click **Add**. It is added as a **Game** item (with a gamepad icon): its details (console, year, publisher, developer, genres, players, description, links) go into the item’s **Notes** and the barcode into its field. The cover is not stored: Properties shows it if there is a connection.
+4. {{Click|Tap}} **Add**. It is added as a **Game** item (with a gamepad icon): its details (console, year, publisher, developer, genres, players, description, links) go into the item’s **Notes** and the barcode into its field. The cover is not stored: Properties shows it if there is a connection.
 5. TotalTeca asks **Do you want to add another one?**: **Add another game** clears the search for the next one, with the **same console** and in the same catalog; **Finish** closes the window.
 
-It is undone in one go (↶ or Ctrl+Z). Games and books added this way have nothing to **Update** or **Compare**: those options do not appear in their menu.
+It is undone in one go (↶{{ or Ctrl+Z|}}). Games and books added this way have nothing to **Update** or **Compare**: those options do not appear in their menu.
 
 Data from ScreenScraper, IGDB, TheGamesDB, RAWG and the National Library of Spain.
 

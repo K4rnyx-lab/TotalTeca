@@ -4,15 +4,15 @@
 
 **Ejemplo: encontrar dónde tienes la película «Casablanca».**
 
-1. Pulsa **Buscar** en la barra de módulos (o **Ctrl+F**).
+1. {{Pulsa **Buscar** en la barra de módulos (o **Ctrl+F**)|Toca **Buscar** en la barra de módulos (abajo en el móvil)}}.
 2. Escribe «casablanca» en la barra de arriba (no importan tildes ni mayúsculas).
-3. Pulsa **Intro** o el botón **Buscar**.
+3. {{Pulsa **Intro** o el botón **Buscar**|Toca **Buscar** (o la lupa que sale al escribir)}}.
 4. Abajo salen los resultados con su **Unidad** y su **Ubicación** (la carpeta). Si tienes varias copias, la columna **Copias** lo dice.
-5. Haz **doble clic** en un resultado para verlo en el catálogo, en su carpeta.
+5. {{Haz **doble clic** en|Toca}} un resultado para verlo en el catálogo, en su carpeta.
 
 Para volver a buscar otra cosa, pulsa la **X** de dentro de la barra (borra el texto) y escribe de nuevo.
 
-![Pantalla Buscar](capturas/buscar.png)
+{{![Pantalla Buscar](capturas/buscar.png)|![Pantalla Buscar](capturas/android/movil-buscar.png)}}
 
 ## Cómo escribir la búsqueda
 
@@ -36,7 +36,7 @@ Para volver a buscar otra cosa, pulsa la **X** de dentro de la barra (borra el t
 **Ejemplo: encontrar todos los archivos .flac de Queen.**
 
 1. En **Buscar**, escribe en la barra «queen *.flac».
-2. Pulsa **Intro**.
+2. {{Pulsa **Intro**|Toca **Buscar**}}.
 3. Salen solo los archivos **.flac** que tienen «queen» en el nombre (las carpetas no, porque no tienen extensión).
 
 Cómo se escribe:
@@ -64,15 +64,15 @@ Puedes buscar sin escribir nada, solo con filtros (por ejemplo, todos los vídeo
 
 ## Resultados
 
-- Se ordenan con un clic en el título de cada columna (otro clic, al revés).
-- Arrastra la raya entre dos títulos para cambiar el ancho; **doble clic** en la raya lo ajusta a lo escrito. Con el **botón derecho** en los títulos eliges qué columnas se ven (Nombre siempre está). Lo mismo en las demás tablas (Préstamos, Comparar, Reparar nombres…).
+- Se ordenan {{con un clic|tocándolo}} en el título de cada columna ({{otro clic|otro toque}}, al revés).
+- Arrastra la raya entre dos títulos para cambiar el ancho{{; **doble clic** en la raya lo ajusta a lo escrito|}}. {{Con el **botón derecho** en|Manteniendo el dedo sobre}} los títulos eliges qué columnas se ven (Nombre siempre está). Lo mismo en las demás tablas (Préstamos, Comparar, Reparar nombres…).
 - La columna **Copias** dice cuántas veces aparece el mismo archivo (mismo nombre y tamaño) en los resultados.
-- **Doble clic** en un resultado lo muestra en el catálogo; con el botón derecho tienes más opciones.
+- {{**Doble clic** en un resultado lo muestra en el catálogo; con el botón derecho tienes más opciones.|**Tocar** un resultado lo muestra en el catálogo; manteniendo el dedo sobre él tienes más opciones.}}
 
 ## Historial y búsquedas guardadas
 
 - Al pulsar en la barra se despliegan las **últimas 50 búsquedas**. Cada una se quita con su X; «Borrar el historial de búsquedas» las borra todas (pide confirmación).
 - **Guardar búsqueda…** (pulsa, escribe un nombre y acepta) guarda el texto y todos los filtros con un nombre («Películas grandes»). Se recuperan en el menú **Búsquedas guardadas (N)**: elige una y se rellenan el texto y los filtros.
-- La X dentro de la barra y el botón **Limpiar** borran el texto, los filtros y los resultados. **Esc** no borra nada.
+- La X dentro de la barra y el botón **Limpiar** borran el texto, los filtros y los resultados. {{**Esc**|**Atrás**}} no borra nada.
 
 La búsqueda trabaja con el catálogo **activo**.

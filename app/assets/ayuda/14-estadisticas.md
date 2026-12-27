@@ -4,17 +4,19 @@ Gráficos del catálogo activo: cuánto tienes de cada tipo, en qué soportes, d
 
 ## Verlas, paso a paso
 
-1. Pulsa **Estadísticas** en la barra de módulos de arriba (o botón derecho sobre el catálogo → **Estadísticas…**).
+1. {{Pulsa **Estadísticas** en la barra de módulos de arriba|Toca **Estadísticas** en la barra de módulos (en el móvil, dentro de **Más**)}} (o {{botón derecho sobre|mantén el dedo sobre}} el catálogo → **Estadísticas…**).
 2. Pulsa **Calcular**. En un catálogo grande puede tardar unos segundos.
 3. Arriba, elige si los gráficos cuentan **Archivos** o **Tamaño**.
 4. En **Apartados**, deja marcados solo los que te interesen (por ejemplo, quita «Años» y «Grupos»).
+::: pc
 5. Pasa el ratón por una barra para ver su valor exacto.
-6. Para volver al catálogo, pulsa **Cerrar**, **← Volver al catálogo** o **Esc**. Lo calculado se queda para la próxima vez.
+:::
+{{6|5}}. Para volver al catálogo, {{pulsa|toca}} **Cerrar** o **← Volver al catálogo**{{ (o pulsa **Esc**)| (o pulsa **Atrás**)}}. Lo calculado se queda para la próxima vez.
 
 **Ejemplo: cuánto ocupa la música en cada soporte y de qué años es.**
 
 1. En **Qué archivos**, escribe «*.mp3 *.flac *.m4a» (o cualquier filtro como en [Buscar](#buscar): «-*.tmp», «*.mp?»…).
-2. Pulsa **Calcular** (o **Volver a calcular**, o **Intro** en el campo).
+2. Pulsa **Calcular** (o **Volver a calcular**{{, o **Intro** en el campo|}}).
 3. Arriba sale **Solo: *.mp3 *.flac *.m4a**: todo lo que se ve cuenta solo esos archivos. Las unidades que no tienen ninguno no salen en soportes, grupos ni unidades más grandes.
 4. Si cambias lo escrito, un aviso recuerda que hay que volver a calcular para verlo.
 5. Para volver a verlo todo, pulsa la **X** del campo y **Volver a calcular**.
@@ -34,7 +36,7 @@ El informe de estadísticas sale con el filtro con el que se calculó lo que ves
 
 Arriba eliges si los gráficos cuentan **archivos** o **tamaño**.
 
-Debajo, en **Apartados**, marca o desmarca los apartados que quieres ver (Totales, Tipos de archivo, Extensiones, Soportes, Grupos, Años y Unidades más grandes). El programa recuerda lo que elijas. Siempre queda al menos uno marcado: el último no se puede quitar. Pasa el ratón por una barra para ver su valor exacto. Los colores se distinguen bien también con daltonismo.
+Debajo, en **Apartados**, marca o desmarca los apartados que quieres ver (Totales, Tipos de archivo, Extensiones, Soportes, Grupos, Años y Unidades más grandes). El programa recuerda lo que elijas. Siempre queda al menos uno marcado: el último no se puede quitar. {{Pasa el ratón por una barra para ver su valor exacto.|Las cifras exactas salen en el informe.}} Los colores se distinguen bien también con daltonismo.
 
 Una unidad que esté en dos grupos cuenta en los dos.
 

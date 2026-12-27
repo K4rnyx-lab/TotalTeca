@@ -2,15 +2,29 @@
 
 A la derecha del árbol se ve el contenido de lo que tengas elegido: las unidades de un grupo, las carpetas y archivos de una unidad o de una carpeta.
 
+::: pc
 - **Un clic** elige una fila; **doble clic** (o Intro) entra en una carpeta o unidad.
 - **Subir un nivel**: la flecha de arriba a la izquierda (o la tecla Retroceso).
 - Al pasar el ratón por una fila aparece un recuadro con sus datos.
+:::
+::: tactil
+- **Tocar** una carpeta o una unidad entra en ella; tocar un archivo lo elige.
+- **Subir un nivel**: la flecha de arriba a la izquierda o el botón **Atrás** de Android.
+- En el móvil, la lista está en la pestaña **Contenido** del catálogo.
+:::
 
 ## Columnas
 
-- Haz clic en el título de una columna para **ordenar**; otro clic invierte el orden.
+::: pc
+- {{Haz clic en|Toca}} el título de una columna para **ordenar**; otro clic invierte el orden.
 - Arrastra el borde de un título para cambiar el **ancho**; doble clic en el borde lo **ajusta** al contenido.
-- Con el **botón derecho sobre los títulos** eliges qué columnas ver. El menú **no se cierra** al marcar o desmarcar una casilla, así que puedes marcar varias seguidas; ciérralo con **Esc** o con un clic fuera. Por grupos:
+- Con el **{{botón derecho sobre|mantén el dedo sobre}} los títulos** eliges qué columnas ver. El menú **no se cierra** al marcar o desmarcar una casilla, así que puedes marcar varias seguidas; ciérralo con **Esc** o {{con un clic|tocándolo}} fuera. Por grupos:
+:::
+::: tactil
+- Toca el título de una columna para **ordenar**; otro toque invierte el orden.
+- Arrastra con el dedo la raya entre dos títulos para cambiar el **ancho**.
+- **Manteniendo el dedo sobre los títulos** eliges qué columnas ver. El menú **no se cierra** al marcar o desmarcar una casilla, así que puedes marcar varias seguidas; ciérralo tocando fuera o con **Atrás**. Por grupos:
+:::
   - **Básicas**: nombre, tamaño, tipo, fecha…
   - **Ubicación**: carpeta, unidad, grupo…
   - **Multimedia**: duración, título, artista, álbum, año, género, resolución, códecs, bitrate, frecuencia, canales.
@@ -19,14 +33,14 @@ A la derecha del árbol se ve el contenido de lo que tengas elegido: las unidade
 **Ejemplo: ver la duración y el artista de tus canciones.**
 
 1. Entra en la carpeta de música de una unidad.
-2. Pulsa con el **botón derecho sobre los títulos** de las columnas.
+2. {{Pulsa con el **botón derecho sobre los títulos**|Mantén el dedo sobre los **títulos**}} de las columnas.
 3. En **Multimedia**, marca **Duración** y **Artista**.
-4. Las columnas aparecen a la derecha; arrastra su borde si quieres hacerlas más anchas.
+4. Las columnas aparecen a la derecha; arrastra su borde{{| con el dedo}} si quieres hacerlas más anchas.
 5. Para quitarlas, repite los pasos y desmarca las casillas (o elige **Restablecer columnas**).
 
 TotalTeca recuerda las columnas y sus anchos.
 
-**Columnas de la lista de un grupo.** Cuando eliges un grupo (o el catálogo, o «Sin grupo»), la lista muestra sus subgrupos y unidades. También ahí el **botón derecho sobre los títulos** elige las columnas:
+**Columnas de la lista de un grupo.** Cuando eliges un grupo (o el catálogo, o «Sin grupo»), la lista muestra sus subgrupos y unidades. También ahí {{el **botón derecho sobre los títulos**|**mantener el dedo sobre los títulos**}} elige las columnas:
 
 - **Básicas**: nombre, usado, tipo, catalogada / cambio, archivos y carpetas.
 - **Disco**: capacidad, libre, etiqueta del volumen, número de serie, sistema de archivos y código de barras.
@@ -34,14 +48,26 @@ TotalTeca recuerda las columnas y sus anchos.
 
 En las filas de los grupos solo se rellenan nombre, usado, tipo, fecha y archivos.
 
+::: pc
 **Ejemplo: ver el espacio libre de los discos de un grupo.**
 
 1. En el árbol, pulsa sobre el grupo, por ejemplo «Discos duros».
-2. Botón derecho sobre los títulos de la lista → en **Disco**, marca **Capacidad** y **Libre**. El menú sigue abierto.
+2. {{Botón derecho sobre|Mantén el dedo sobre}} los títulos de la lista → en **Disco**, marca **Capacidad** y **Libre**. El menú sigue abierto.
 3. Pulsa **Esc** (o un clic fuera) para cerrarlo. Las dos columnas ya se ven.
 4. Pulsa el título **Libre** para ordenar los discos por espacio libre; otro clic, al revés.
-5. Para quitarlas: botón derecho sobre los títulos → desmarca las casillas, o **Restablecer columnas**.
+5. Para quitarlas: {{botón derecho sobre|mantén el dedo sobre}} los títulos → desmarca las casillas, o **Restablecer columnas**.
+:::
+::: tactil
+**Ejemplo: ver el espacio libre de los discos de un grupo.**
 
+1. En el árbol, toca el grupo, por ejemplo «Discos duros».
+2. Mantén el dedo sobre los títulos de la lista → en **Disco**, marca **Capacidad** y **Libre**. El menú sigue abierto.
+3. Toca fuera o pulsa **Atrás** para cerrarlo. Las dos columnas ya se ven.
+4. Toca el título **Libre** para ordenar los discos por espacio libre; otro toque, al revés.
+5. Para quitarlas: mantén el dedo sobre los títulos → desmarca las casillas, o **Restablecer columnas**.
+:::
+
+::: pc
 ## Elegir varias filas
 
 - **Ctrl+clic** añade o quita una fila; **Mayús+clic** elige desde la última hasta esa.
@@ -63,6 +89,18 @@ En las filas de los grupos solo se rellenan nombre, usado, tipo, fecha y archivo
 **Ejemplo: poner 5 estrellas a tres películas a la vez.**
 
 1. Pulsa sobre la primera y, con **Ctrl** pulsado, sobre las otras dos.
-2. Botón derecho sobre una de ellas → **Valoración ▸** → **5 estrellas**.
+2. {{Botón derecho sobre|Mantén el dedo sobre}} una de ellas → **Valoración ▸** → **5 estrellas**.
+:::
+::: tactil
+- Toca **Seleccionar** (en la barra de arriba): sale una casilla en cada fila. Tocar una fila o su casilla la marca o la desmarca, sin quitar las demás. En el árbol, tocar el nombre abre lo que tocas; ahí se marca con la casilla.
+- También puedes mantener el dedo sobre una fila: se elige y se abre su menú. Con varias filas marcadas, el menú actúa sobre todas (etiquetas, valoración, eliminar, informe…).
+- Para quitar todas las marcas, toca **Desmarcar todo** o pulsa **Atrás**. Con **Seleccionar** encendido, el primer **Atrás** lo apaga; los siguientes hacen lo de siempre.
+- Si no hay nada marcado, cada **Atrás** sube un nivel (de la subcarpeta a la carpeta, a la unidad, al grupo…) y pliega en el árbol aquel al que llega. Al llegar al catálogo se pliega todo. Cuando ya no hay nada que subir, **Atrás** vuelve a Inicio.
+
+**Ejemplo: poner 5 estrellas a tres películas a la vez.**
+
+1. Toca **Seleccionar** y marca las tres películas.
+2. Mantén el dedo sobre una de ellas → **Valoración ▸** → **5 estrellas**.
+:::
 
 Lo marcado sirve para el informe [Lo que elijas](#informes).

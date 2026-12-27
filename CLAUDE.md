@@ -981,3 +981,18 @@ APK de prueba 33 compilada y mandada (27/12/2026, 39,7 MB; 457 pruebas bien con 
 A55 con la APK 33, punto 1 bien (27/12/2026, grabación, con hub): DVD «Los chicos del coro» añadido de nuevo (el catálogo de Drive no tenía el de la APK 32, que quedó sin guardar): Propiedades «Capacidad 7,83 GB (7.830.947.840 bytes)», igual que Windows; usado 7.830.241.280, «Conectada ahora: Sí».
 A55 con la APK 33, punto 2 bien (27/12/2026, grabación): lector con el DVD conectado un rato, sacado y metido a mano: permiso de Android, vuelve «Ya está en el catálogo…» y sin aviso de falta de corriente. Pruebas del A55 de la APK 33 cerradas; falta la P605 sin hub (punto 3).
 P605 con la APK 33, punto 3 bien (27/12/2026, grabación): lector ASUS directo a la tableta, sin hub: «Sin disco», al meter el DVD «Leyendo el disco…», el lector desaparece y vuelve, y sale el aviso «TSST Inc SE5084D se ha desconectado y vuelto a conectar solo: seguramente le falta corriente… Conéctalo a un hub USB con alimentación propia o usa un cable en Y.». Pruebas de la APK 33 cerradas. Lectores y discos USB en Android cerrados (Blu-ray y discos de consola sin aparato para probar). Siguiente: ayuda y manual para el táctil (D).
+Ayuda y manual para Android hechos (27/12/2026; bloque D). Un solo texto con marcas por sistema (`lib/ayuda/texto_ayuda.dart`):
+`::: pc` … `:::` y `::: tactil` … `:::` para bloques, `{{texto de PC|texto táctil}}` dentro de una línea, y `<!-- solo pc -->` /
+`<!-- solo tactil -->` en la primera línea para temas enteros (18-atajos y 19-portable solo PC; 21-android solo táctil: instalar
+la APK, permisos, nubes, OTG y corriente, NTFS/exFAT, pantalla, Atrás, copias, manual). `paraSistema` quita lo del otro sistema y
+vuelve a numerar los pasos; la ayuda táctil sale en Android (`ayudaTactil`). Prueba test/ayuda_test.dart: sin «clic», «botón
+derecho», «ratón», «Ctrl+», «Esc», «teclado»… en la ayuda táctil (es y en), enlaces válidos en los dos sistemas. Capturas de
+Android (tableta 1280×800 y móvil 411×891, datos inventados) en assets/ayuda/[en/]capturas/android con la prueba «capturas de
+la ayuda de Android» de test/capturas_ayuda_test.dart. Manual: `dart run tool/manual_pdf.dart --android [--en]` → «Manual de
+TotalTeca 2026 para Android.pdf» / «TotalTeca 2026 Manual for Android.pdf» (~1,5 MB); la compilación de la APK los mete en
+app/assets/manual/ (los PDF no se suben) y la ayuda de Android tiene «Guardar el manual en PDF…» (botón PDF junto a la X; sin el
+PDF dentro, avisa de que está en GitHub). Para la APK oficial (E): crear los dos manuales antes de `flutter build apk` y subirlos a
+Releases junto a la APK. Arreglado también: «Eliminar…» del catálogo en Android ya no usa `gio trash` (borra la copia del aparato y
+dice que el original de Drive… no se borra), atajos de teclado fuera de los menús en táctil (`esTactil`).
+Siguiente (dicho al usuario el 27/12/2026): APK 34 corta para mirar la ayuda táctil (se puede juntar), luego la portable de
+Windows (sobre todo el lector de texto de las fotos, runner/texto_imagen.cpp, nunca probado) y, si hace falta, el instalador.

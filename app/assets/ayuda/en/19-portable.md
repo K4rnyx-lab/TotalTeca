@@ -1,3 +1,4 @@
+<!-- solo pc -->
 # Installing, the portable version and where everything is stored
 
 TotalTeca 2026 can be used in two ways, with the same programs and features: **installed** on the PC or as the **portable version**, without installing anything. Both include everything they need (also the Visual C++ libraries) and run on 64-bit Windows 10 and 11.

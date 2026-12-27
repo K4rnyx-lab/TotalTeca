@@ -1,3 +1,4 @@
+<!-- solo pc -->
 # Keyboard shortcuts
 
 | Keys | What it does |

@@ -1,3 +1,4 @@
+<!-- solo pc -->
 # Instalar, versión portable y dónde se guarda todo
 
 TotalTeca 2026 se puede usar de dos maneras, con los mismos programas y funciones: **instalado** en el PC o como **versión portable**, sin instalar nada. Las dos llevan dentro todo lo que necesitan (también las bibliotecas de Visual C++) y funcionan en Windows 10 y 11 de 64 bits.

@@ -2,7 +2,7 @@
 
 TotalTeca lee los catálogos de **CD Bank Cataloguer** (.cba) con sus grupos, unidades, carpetas, archivos, fechas y comentarios, y también puede crear archivos .cba para abrirlos en CD Bank.
 
-1. Pulsa **Importar CD Bank** (Ctrl+I) y elige el archivo .cba.
+1. Pulsa **Importar CD Bank**{{ (Ctrl+I)|}} y elige el archivo .cba.
 2. Si ya tienes un catálogo abierto, TotalTeca pregunta si quieres los datos **en un catálogo nuevo** o **añadidos al catálogo abierto**.
 3. Para un catálogo nuevo, elige dónde guardarlo y con qué nombre.
 4. Espera a que termine. Puedes **cancelar**: si cancelas, no queda nada a medias.

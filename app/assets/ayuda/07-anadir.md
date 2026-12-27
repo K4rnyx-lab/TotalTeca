@@ -5,7 +5,7 @@ Una **unidad** es un disco, pendrive, tarjeta, CD, DVD o Blu-ray (o una carpeta)
 ## Añadir
 
 1. Conecta el disco o mete el CD.
-2. Pulsa **Añadir unidad** (Ctrl+D), o **Añadir** en el aviso que aparece al conectarlo, o en el panel [Unidades conectadas](#conectadas).
+2. Pulsa **Añadir unidad**{{ (Ctrl+D)|}}, o **Añadir** en el aviso que aparece al conectarlo, o en el panel [Unidades conectadas](#conectadas).
 3. Elige la unidad o carpeta.
 4. En la ventana de lectura revisa:
    - **Nombre en el catálogo**: el que verás en el árbol. Si el disco no tiene etiqueta, escribe un nombre.
@@ -32,13 +32,13 @@ Al terminar de leer una unidad, TotalTeca pregunta **¿Añadir otra?**, como CD 
 - **Otra carpeta…** (u **Otra unidad o carpeta…**) elige cualquier otra cosa.
 - **Terminar** cierra la ventana. Lo último añadido queda marcado en el árbol.
 
-Mientras está abierta, no salen los avisos de unidad conectada. Cada unidad añadida se **deshace por separado** (↶ o Ctrl+Z): si una sale mal, las anteriores no se pierden.
+Mientras está abierta, no salen los avisos de unidad conectada. Cada unidad añadida se **deshace por separado** (↶{{ o Ctrl+Z|}}): si una sale mal, las anteriores no se pierden.
 
-TotalTeca anota el número de serie del disco: así lo reconoce la próxima vez que lo conectes, aunque cambie de letra.
+TotalTeca anota el número de serie del disco: así lo reconoce la próxima vez que lo conectes, aunque cambie de {{letra|puerto o de aparato}}.
 
 ## Actualizar
 
-Si el contenido del disco ha cambiado, elige la unidad y pulsa **Actualizar unidad** (F5). TotalTeca localiza el disco por su número de serie, lo vuelve a leer y te dice qué hay **nuevo**, **modificado** y **quitado**. Los comentarios, etiquetas y valoraciones se conservan.
+Si el contenido del disco ha cambiado, elige la unidad y pulsa **Actualizar unidad**{{ (F5)|}}. TotalTeca localiza el disco por su número de serie, lo vuelve a leer y te dice qué hay **nuevo**, **modificado** y **quitado**. Los comentarios, etiquetas y valoraciones se conservan.
 
 Si la unidad se añadió solo con algunas carpetas, **Actualizar** relee solo esas. Para **ampliarla** (o reducirla), pulsa **Elegir qué se lee…** en la ventana de Actualizar: salen marcadas las que ya tenía; marca más carpetas o archivos, o quita alguna, y la unidad lo recuerda para la próxima vez. **Toda la unidad** vuelve a leerla entera. Sirve para cualquier unidad o carpeta.
 
@@ -90,18 +90,18 @@ Si el CD no está a mano (lo tienes prestado, guardado en otra casa…), puedes 
 
 **Ejemplo: añadir «Mecano – Descanso dominical» al grupo «Música».**
 
-1. Pulsa con el **botón derecho** sobre el nombre del catálogo en el árbol y elige **Añadir disco, película, libro o juego…** y luego **Disco de música**. Para ponerlo directamente en un grupo, pulsa con el botón derecho sobre el grupo y elige **Añadir disco, película, libro o juego a este grupo…**.
+1. {{Pulsa con el **botón derecho** sobre|Mantén el dedo sobre}} el nombre del catálogo en el árbol y elige **Añadir disco, película, libro o juego…** y luego **Disco de música**. Para ponerlo directamente en un grupo, {{pulsa con el botón derecho sobre|mantén el dedo sobre}} el grupo y elige **Añadir disco, película, libro o juego a este grupo…**.
 2. Arriba eliges cómo buscar:
    - **Artista y álbum**: escribe «Mecano» en **Artista** y «Descanso dominical» en **Álbum** (basta con uno de los dos).
    - **Código de barras**: escribe el número que hay bajo las barras, en la parte de atrás de la caja (EAN o UPC).
    - **Depósito legal**: para los discos editados en España, que muchas veces (sobre todo los antiguos) no tienen código de barras pero sí «D.L. M-24507-1993» o parecido. Escríbelo como venga («M-24.507-93» también vale). TotalTeca lo busca en el catálogo de la **Biblioteca Nacional de España**, que da la edición exacta (título, artista, sello, número de catálogo, año y formato), y con esos datos busca esa edición en MusicBrainz. Si MusicBrainz no la tiene, ves la ficha de la Biblioteca Nacional, que también se puede **Exportar**.
-3. Pulsa **Buscar** (o Intro). Sale la lista de **ediciones** que coinciden, con el año, el país, el formato y el número de pistas. Si hay muchas, salen las 50 que más se parecen: si no está la tuya, escribe algo más.
-4. Haz clic en la tuya y pulsa **Siguiente** (o doble clic en ella).
+3. Pulsa **Buscar**{{ (o Intro)|}}. Sale la lista de **ediciones** que coinciden, con el año, el país, el formato y el número de pistas. Si hay muchas, salen las 50 que más se parecen: si no está la tuya, escribe algo más.
+4. {{Haz clic en|Toca}} la tuya y pulsa **Siguiente**{{ (o doble clic en ella)|}}.
 5. En el segundo paso ves sus datos (artista, álbum, año, género, país, sello, código de barras) y la **lista de pistas** con su duración. Aquí puedes:
    - cambiar el **Nombre de la unidad** (se propone «Artista - Álbum - Año», con la primera letra de cada palabra en mayúscula: «Mecano - Descanso Dominical - 1988»);
    - elegir el **Grupo**: **Sin grupo**, **Música** (se crea si no existe), cualquiera de tus grupos o **Grupo nuevo…**. Con **Grupo nuevo…** sale debajo el cuadro **Nombre del grupo nuevo**: escribe el nombre, por ejemplo «Bandas sonoras» (si ya tienes un grupo con ese nombre, se usa ese);
    - si la edición tiene **varios discos**, marcar los que quieres: cada uno se añade como una unidad aparte, con « (CD 1)», « (CD 2)»… detrás del nombre.
-6. Pulsa **Añadir**. Para volver a la lista, pulsa **Atrás**; para no añadir nada, **Cancelar** (o Esc).
+6. Pulsa **Añadir**. Para volver a la lista, pulsa **Atrás**; para no añadir nada, **Cancelar**{{ (o Esc)|}}.
 7. TotalTeca pregunta **¿Quieres añadir otro?**: con **Añadir otro disco** vuelve a la búsqueda, para el mismo catálogo y el mismo grupo; **Terminar** cierra.
 
 ### Buscarlo con fotos del disco
@@ -117,7 +117,7 @@ En lugar de escribir, puedes pulsar **Desde una foto…** (debajo de «Artista y
 
 Consejos: haz la foto de frente, con buena luz y sin reflejos; el código de barras debe verse entero y nítido.
 
-El CD sale en el árbol con sus pistas («01 - Título»…), igual que uno leído del lector. Como no se ha leído, **no tiene número de serie**: si más adelante quieres actualizarlo o compararlo, mete el CD en el lector y elígelo cuando TotalTeca te pregunte cuál es. Para quitarlo, **Ctrl+Z** o botón derecho → **Eliminar…**.
+El CD sale en el árbol con sus pistas («01 - Título»…), igual que uno leído del lector. Como no se ha leído, **no tiene número de serie**: si más adelante quieres actualizarlo o compararlo, mete el CD en el lector y elígelo cuando TotalTeca te pregunte cuál es. Para quitarlo, {{**Ctrl+Z**|**↶**}} o {{botón derecho|mantenlo pulsado}} → **Eliminar…**.
 
 ## Exportar o copiar los datos de un disco de MusicBrainz
 
@@ -135,8 +135,8 @@ En el informe van, como en pantalla: los datos del disco (artista, álbum, año,
 
 **Copiar o guardar como texto:**
 
-- **Exportar → Copiar todo**: copia todos los datos y las pistas. Al pegar (Ctrl+V) en el Bloc de notas, Word o Excel, cada dato sale en su línea y separado de su valor por un tabulador (en Excel, cada cosa en su celda).
-- Para copiar **solo una parte**, selecciónala arrastrando el ratón sobre el texto y pulsa **Ctrl+C**. Se mantienen las separaciones de la pantalla, igual que en Propiedades. Para guardar **todo** como texto, usa **Exportar todo** con el formato **Texto**.
+- **Exportar → Copiar todo**: copia todos los datos y las pistas. Al pegar{{ (Ctrl+V)|}} en el Bloc de notas, Word o Excel, cada dato sale en su línea y separado de su valor por un tabulador (en Excel, cada cosa en su celda).
+- Para copiar **solo una parte**, {{selecciónala arrastrando el ratón sobre el texto y pulsa **Ctrl+C**|mantén pulsado el texto, ajusta lo marcado con las asas y toca **Copiar**}}. Se mantienen las separaciones de la pantalla, igual que en Propiedades. Para guardar **todo** como texto, usa **Exportar todo** con el formato **Texto**.
 
 ## Buscar en MusicBrainz el disco de una carpeta de MP3
 
@@ -144,9 +144,9 @@ Si tienes discos pasados a archivos (MP3, FLAC, M4A…) en carpetas con nombres 
 
 **Ejemplo: comprobar la carpeta «Queen - A Night at the Opera - 1975».**
 
-1. Pulsa con el **botón derecho** sobre la carpeta, en el árbol, en la lista de la derecha o en los resultados de [Buscar](#buscar), y elige **Buscar el disco en MusicBrainz…**. Solo sale en las carpetas que tienen archivos de audio (dentro o en sus subcarpetas, como «CD1» y «CD2»).
+1. {{Pulsa con el **botón derecho** sobre|Mantén el dedo sobre}} la carpeta, en el árbol, en la lista de la derecha o en los resultados de [Buscar](#buscar), y elige **Buscar el disco en MusicBrainz…**. Solo sale en las carpetas que tienen archivos de audio (dentro o en sus subcarpetas, como «CD1» y «CD2»).
 2. Se abre la búsqueda con **Artista** («Queen») y **Álbum** («A Night at the Opera») sacados del nombre de la carpeta, y busca sola. Entiende «Artista - Álbum - Año», «Artista - Álbum (Año)», «Artista - Álbum [Año]», «Año - Artista - Álbum» y «Artista - Álbum». Si no acierta, corrige los cuadros y pulsa **Buscar**.
-3. En la lista salen primero las ediciones del **año** de la carpeta y con **tantas pistas como archivos** tiene. Haz clic en la tuya y pulsa **Siguiente**.
+3. En la lista salen primero las ediciones del **año** de la carpeta y con **tantas pistas como archivos** tiene. {{Haz clic en|Toca}} la tuya y pulsa **Siguiente**.
 4. Ves la carátula, los datos y las pistas del disco, con **Exportar**. Si la edición tiene varios discos, marca los que hay en la carpeta.
 5. Pulsa **Comparar con los archivos de la carpeta**. Sale una tabla con cada pista de MusicBrainz al lado de su archivo, emparejados por el número de pista del nombre («01 - …», «1-01 …») o, si no lo tienen, por orden:
    - **✔** coincide: nombre parecido y, si se sabe, duración con menos de 3 segundos de diferencia;
@@ -157,7 +157,7 @@ Si tienes discos pasados a archivos (MP3, FLAC, M4A…) en carpetas con nombres 
 
 **Álbumes de varios discos.** Si el álbum está en una carpeta y dentro hay una carpeta por disco («CD1», «CD 2», «Disco 1», «Álbum (CD2)»…), puedes:
 
-- pulsar con el botón derecho la carpeta del **álbum**: se comparan todos los discos que marques, cada uno con los archivos de su carpeta;
+- {{Pulsar con el botón derecho|Mantener el dedo sobre}} la carpeta del **álbum**: se comparan todos los discos que marques, cada uno con los archivos de su carpeta;
 - o pulsar la carpeta de **un solo disco**: el artista y el álbum salen de la carpeta de fuera y se marca solo ese disco.
 
 Las **duraciones** de los archivos solo se conocen si la unidad se añadió (o se actualizó) con **Archivos de audio y vídeo** en **Duración y calidad** o **También etiquetas**. Si no, se compara solo por número y nombre, y la ventana lo avisa. Con **También etiquetas**, se compara el título de la etiqueta del archivo en vez de su nombre.
@@ -168,26 +168,26 @@ Para los DVD, los Blu-ray y los archivos de vídeo, TotalTeca busca la película
 
 **Dónde está:**
 
-- Botón derecho sobre un **DVD o Blu-ray de película** del catálogo: **Datos de la película en TMDb…**.
+- {{Botón derecho sobre|Mantén el dedo sobre}} un **DVD o Blu-ray de película** del catálogo: **Datos de la película en TMDb…**.
 - Con el disco metido: en el menú de **Unidades conectadas** y en el botón **Datos en TMDb…** del aviso.
-- Botón derecho sobre una **carpeta con vídeos** o un **archivo de vídeo**: **Buscar la película en TMDb…**.
+- {{Botón derecho sobre|Mantén el dedo sobre}} una **carpeta con vídeos** o un **archivo de vídeo**: **Buscar la película en TMDb…**.
 - Sin el disco: **Consulta rápida → Buscar una película en TMDb…**.
 
 En cada sitio sale solo lo que toca: MusicBrainz en la música (CD de audio, carpetas con audio) y TMDb en el vídeo.
 
 **Ejemplo: los datos de «El padrino» de un archivo «El.Padrino.1972.1080p.BluRay.x264.mkv».**
 
-1. Botón derecho sobre el archivo → **Buscar la película en TMDb…**.
+1. {{Botón derecho sobre|Mantén el dedo sobre}} el archivo → **Buscar la película en TMDb…**.
 2. Se abre la búsqueda con **Título** «El Padrino» y **Año** «1972»: TotalTeca quita del nombre lo que no es del título (calidad, origen, códecs, idiomas…) y entiende el año detrás o delante («(1972) - El Padrino»). Corrígelos si hace falta y pulsa **Buscar**. El año ayuda, pero no hace falta.
-3. Salen las películas que coinciden, con su póster y su título original, primero las más parecidas a lo escrito (aunque las palabras vayan en otro orden) y del mismo año. Haz clic en la tuya y pulsa **Siguiente** (o doble clic).
+3. Salen las películas que coinciden, con su póster y su título original, primero las más parecidas a lo escrito (aunque las palabras vayan en otro orden) y del mismo año. {{Haz clic en|Toca}} la tuya y pulsa **Siguiente**{{ (o doble clic)|}}.
 
    Si con el título tal cual no sale nada, TotalTeca prueba solo otras formas: separa las palabras pegadas («BLADERUNNER», «MatrixReloaded»), quita lo propio de las etiquetas («Disco 1», «Edición especial»…), busca solo con las palabras que dicen algo (sin artículos ni preposiciones como «el», «de», «los», «the»…) y prueba con menos palabras. Para decidir qué película se parece más, tampoco cuentan esas palabras. Si aun así no sale, escribe solo una o dos palabras del título, o el título original.
-4. Ves todos sus datos. Puedes seleccionar texto y copiarlo con Ctrl+C, y tienes:
+4. Ves todos sus datos. Puedes seleccionar texto y copiarlo{{ con Ctrl+C|}}, y tienes:
    - **Exportar**: todos los datos en Word, Excel, etc. (con el póster dentro en Word, LibreOffice Writer, RTF y página web) o **Copiar todo**;
    - **Guardar el póster…**: en su tamaño original, como JPG.
 
    Si la ventana se abrió desde un archivo, una carpeta o un disco, es solo una consulta: no cambia nada en el catálogo. Si buscaste la película a mano, con fotos o desde la Consulta rápida, también tienes **Añadir al catálogo…** (ver más abajo).
-5. **Atrás** vuelve a los resultados; **Cerrar** (o Esc) cierra la ventana.
+5. **Atrás** vuelve a los resultados; **Cerrar**{{ (o Esc)|}} cierra la ventana.
 
 **La clave de TMDb.** TMDb solo responde a programas con clave. TotalTeca lleva una, así que normalmente no hay que hacer nada. Si no la lleva o TMDb la rechaza, TotalTeca te pide una con los pasos para conseguirla gratis y la guarda para las siguientes veces. Se cambia o se quita en el menú de opciones (el del tema, arriba a la derecha) → **Clave de TMDb (películas)…**; si la dejas vacía, se vuelve a usar la del programa.
 
@@ -198,7 +198,7 @@ Los datos e imágenes son de TMDb. Este programa usa la API de TMDB, pero TMDB n
 En la ventana de búsqueda, pulsa **Desde una foto…**. En Android puedes **Hacer una foto** con la cámara; en los dos sistemas, **Elegir** una imagen.
 
 1. Fotografía la **carátula** de frente, con buena luz.
-2. TotalTeca lee el texto y pone en **Título** el de letras más grandes. Si no es el título, toca (o haz clic en) la línea correcta de **Texto leído** y elige **Usar como título**, o escríbelo.
+2. TotalTeca lee el texto y pone en **Título** el de letras más grandes. Si no es el título, {{toca (o haz clic en)|toca}} la línea correcta de **Texto leído** y elige **Usar como título**, o escríbelo.
 3. Pulsa **Buscar**. Salen las películas que coinciden y TotalTeca compara tu foto con sus pósteres: la que más se parece va **primero**, con el aviso «El póster que más se parece a tu foto».
 4. Aunque el título se lea mal o le falten palabras, siempre sale una lista donde elegir (TotalTeca prueba también con menos palabras).
 5. Las películas editadas en España (DVD, Blu-ray, VHS) suelen llevar en la parte de atrás el **Depósito legal** («D.L. M-5576-2003»). Si lo lee (o lo escribes en su campo), TotalTeca lo busca en la **Biblioteca Nacional de España**, que da el título y el año de esa edición: se usan si no se leyó el título o si con el leído no sale nada.
@@ -207,14 +207,14 @@ En la ventana de búsqueda, pulsa **Desde una foto…**. En Android puedes **Hac
 
 Un DVD o Blu-ray metido en el lector se añade como cualquier unidad (**Añadir**), con sus archivos. Las películas que no quieres o no puedes leer en el lector (una cinta VHS, una caja, un disco de otra persona…) se añaden desde su ficha de TMDb, sin archivos. Desde un archivo de vídeo, una carpeta o un disco del catálogo no sale este botón, para no tener cada película dos veces.
 
-1. Busca la película (por el título, el código de barras o con fotos) desde **Consulta rápida → Buscar una película en TMDb…** y abre su ficha. También puedes empezar con el **botón derecho** sobre el catálogo o un grupo → **Añadir disco, película, libro o juego…** → **Película**: entonces ese catálogo y ese grupo ya salen elegidos.
+1. Busca la película (por el título, el código de barras o con fotos) desde **Consulta rápida → Buscar una película en TMDb…** y abre su ficha. También puedes empezar {{con el **botón derecho** sobre|manteniendo el dedo sobre}} el catálogo o un grupo → **Añadir disco, película, libro o juego…** → **Película**: entonces ese catálogo y ese grupo ya salen elegidos.
 2. Pulsa **Añadir al catálogo…**.
 3. Elige el **Formato**: DVD, Blu-ray, 4K Ultra HD, VHS u Otro. TotalTeca recuerda el último para la siguiente.
 4. Revisa el **Nombre en el catálogo** (se propone «Título (Año)»), el **Catálogo** y el **Grupo**: se propone **Películas › formato** (por ejemplo «Películas › Blu-ray»; con «Otro», solo «Películas»); lo que falte sale «(nuevo)» y se crea al añadir. Puedes elegir otro grupo, **Sin grupo** o **Grupo nuevo…**.
 5. Pulsa **Añadir**. Se añade como una unidad de tipo **Película** (con el icono de una claqueta): el formato y los datos (título original, año, duración, géneros, dirección, reparto, sinopsis, enlaces a TMDb e IMDb) van a las **Notas** y el código de barras a su campo. El póster no se guarda: Propiedades lo enseña si hay conexión.
 6. TotalTeca pregunta **¿Quieres añadir otra?**: **Añadir otra película** deja la búsqueda vacía para la siguiente, con el mismo formato y en el mismo catálogo; **Terminar** cierra la ventana.
 
-Se deshace de una vez (↶ o Ctrl+Z). En su menú no salen **Actualizar** ni **Comparar**.
+Se deshace de una vez (↶{{ o Ctrl+Z|}}). En su menú no salen **Actualizar** ni **Comparar**.
 
 ## Datos de libros y revistas
 
@@ -222,8 +222,8 @@ TotalTeca busca **libros y publicaciones** por su **ISBN** (el de los libros), s
 
 **Dónde está:**
 
-- **Consulta rápida → Buscar un libro o una revista…** (y con el botón derecho sobre **Sesión rápida**).
-- Botón derecho sobre un **libro electrónico o cómic** (EPUB, MOBI, AZW3, FB2, DJVU, CBZ, CBR…) o sobre una **carpeta** que los tenga: **Buscar el libro…**. TotalTeca saca del nombre el ISBN, si lo lleva, o el autor y el título («Autor - Título», como los nombra Calibre).
+- **Consulta rápida → Buscar un libro o una revista…** (y {{con el botón derecho sobre|manteniendo el dedo sobre}} **Sesión rápida**).
+- {{Botón derecho sobre|Mantén el dedo sobre}} un **libro electrónico o cómic** (EPUB, MOBI, AZW3, FB2, DJVU, CBZ, CBR…) o sobre una **carpeta** que los tenga: **Buscar el libro…**. TotalTeca saca del nombre el ISBN, si lo lleva, o el autor y el título («Autor - Título», como los nombra Calibre).
 
 **Dónde busca.** Primero en **Open Library** (openlibrary.org), luego en el catálogo de la **Biblioteca Nacional de España** (muy completo con los libros editados en España, pero sin portadas) y, si hace falta, en **Google Books**. En cuanto una base da el libro **completo** (título, autor, editorial, año y portada), deja de buscar. Si quieres ver lo que tienen las demás, pulsa **Buscar en más bases**: en la lista de resultados añade los de las bases que faltan, y en la ficha de un libro completa sus datos con ellas (por ejemplo, la sinopsis, que muchas veces solo está en Google Books).
 
@@ -234,7 +234,7 @@ TotalTeca busca **libros y publicaciones** por su **ISBN** (el de los libros), s
 3. Pulsa **Buscar**: con el ISBN sale directamente la ficha del libro.
 4. Tienes **Exportar** (Word, Excel, etc., con la portada dentro en Word, LibreOffice Writer, RTF y página web, o **Copiar todo**) y **Guardar la portada…** (en el mayor tamaño que haya, como JPG). **Atrás** vuelve a los resultados.
 
-**Por título y autor.** Escribe el **Título**, el **Autor** o los dos y pulsa **Buscar**. Sale una lista con la portada, el autor, la editorial, el año y el ISBN de cada uno: elige el tuyo y pulsa **Siguiente** (o doble clic; en el móvil, tócalo). Si con los dos juntos no sale nada (por ejemplo, porque uno está mal escrito), TotalTeca prueba solo con todas las palabras sueltas.
+**Por título y autor.** Escribe el **Título**, el **Autor** o los dos y pulsa **Buscar**. Sale una lista con la portada, el autor, la editorial, el año y el ISBN de cada uno: elige el tuyo y pulsa **Siguiente**{{ (o doble clic; en el móvil, tócalo)|}}. Si con los dos juntos no sale nada (por ejemplo, porque uno está mal escrito), TotalTeca prueba solo con todas las palabras sueltas.
 
 **Revistas.** Escribe el **ISSN** (8 cifras, como «0378-5955») o lee con una foto su código de barras, que empieza por **977**. Las revistas se buscan en la Biblioteca Nacional de España y en Google Books.
 
@@ -245,22 +245,22 @@ TotalTeca busca **libros y publicaciones** por su **ISBN** (el de los libros), s
    - la **contracubierta**, con el **código de barras** (978 o 979 en los libros, 977 en las revistas) o el ISBN escrito;
    - la **página de créditos**, donde va «ISBN: …»;
    - la **portada**: se marca sola como **Portada** y de ella salen el **Título** (las letras más grandes) y el **Autor**.
-3. Revisa los datos: si alguno no es correcto, toca (o haz clic en) una línea de **Texto leído** y elige **Usar como título**, **Usar como autor** o **Usar como ISBN o ISSN**, o escríbelo.
+3. Revisa los datos: si alguno no es correcto, toca (o {{haz clic en|toca}}) una línea de **Texto leído** y elige **Usar como título**, **Usar como autor** o **Usar como ISBN o ISSN**, o escríbelo.
 4. Pulsa **Buscar**. Primero se busca por el ISBN o ISSN; si no lo hay, por título y autor, y si así no sale nada, con cada dato por su lado, para que siempre haya una lista donde elegir. Si marcaste la portada, el libro cuya portada se parece más a tu foto va **primero**.
 
 **La clave de Google Books.** Sin clave, Google Books admite pocas búsquedas al día entre todos los que la usan sin clave. Si un día no deja buscar, TotalTeca lo avisa y ofrece **Poner una clave de Google Books…**, con los pasos para conseguirla gratis. Se cambia o se quita en el menú de opciones (el del tema, arriba a la derecha) → **Clave de Google Books (libros)…**.
 
 ### Añadir un libro o una revista en papel al catálogo
 
-Los libros y revistas de la estantería no se leen en ninguna unidad, así que se añaden desde su ficha. Los libros electrónicos y cómics que tienes en un disco ya están en el catálogo como archivos: desde ellos (con el botón derecho → **Buscar el libro…**) no sale este botón.
+Los libros y revistas de la estantería no se leen en ninguna unidad, así que se añaden desde su ficha. Los libros electrónicos y cómics que tienes en un disco ya están en el catálogo como archivos: desde ellos ({{con el botón derecho|manteniéndolos pulsados}} → **Buscar el libro…**) no sale este botón.
 
-1. Busca el libro (a mano, por el ISBN o con fotos) desde **Consulta rápida → Buscar un libro o una revista…** y abre su ficha. También con el **botón derecho** sobre el catálogo o un grupo → **Añadir disco, película, libro o juego…** → **Libro o revista en papel**.
+1. Busca el libro (a mano, por el ISBN o con fotos) desde **Consulta rápida → Buscar un libro o una revista…** y abre su ficha. También {{con el **botón derecho** sobre|manteniendo el dedo sobre}} el catálogo o un grupo → **Añadir disco, película, libro o juego…** → **Libro o revista en papel**.
 2. Pulsa **Añadir al catálogo…**.
 3. Revisa el **Nombre en el catálogo** (se propone «Título - Autor (Año)»), el **Catálogo** (cualquiera de los abiertos, también la sesión rápida) y el **Grupo**: se propone **Libros**, o **Revistas** si solo tiene ISSN; si no existe, sale «(nuevo)» y se crea al añadir. Puedes elegir otro grupo, **Sin grupo** o **Grupo nuevo…**.
 4. Pulsa **Añadir**. Se añade como una unidad de tipo **Libro o revista** (con el icono de un libro): sus datos van a las **Notas** de la unidad (en Propiedades) y el ISBN al **Código de barras**. La portada no se guarda: Propiedades la enseña si hay conexión.
 5. TotalTeca pregunta **¿Quieres añadir otro?**: **Añadir otro libro o revista** deja la búsqueda vacía para el siguiente, en el mismo catálogo; **Terminar** cierra la ventana.
 
-Se deshace de una vez (↶ o Ctrl+Z), también el grupo si se creó para él. Se puede prestar, poner en una ubicación, valorar y buscar por su nombre como cualquier unidad.
+Se deshace de una vez (↶{{ o Ctrl+Z|}}), también el grupo si se creó para él. Se puede prestar, poner en una ubicación, valorar y buscar por su nombre como cualquier unidad.
 
 Datos de Open Library, la Biblioteca Nacional de España y Google Books.
 
@@ -270,8 +270,8 @@ TotalTeca busca **juegos** de consolas y ordenadores por su **título** (y, si q
 
 **Dónde está:**
 
-- **Consulta rápida → Buscar un juego…** (y con el botón derecho sobre **Sesión rápida**).
-- Botón derecho sobre una **ROM** (NES, Super Nintendo, Game Boy, Mega Drive, PSP, Wii…) o sobre una **carpeta** que las tenga: **Buscar el juego…**. TotalTeca saca del nombre el título, sin las marcas de No-Intro y Redump («(Europe)», «(Rev 1)», «[!]»…), y la consola por la extensión (.sfc = Super Nintendo, .gba = Game Boy Advance…).
+- **Consulta rápida → Buscar un juego…** (y {{con el botón derecho sobre|manteniendo el dedo sobre}} **Sesión rápida**).
+- {{Botón derecho sobre|Mantén el dedo sobre}} una **ROM** (NES, Super Nintendo, Game Boy, Mega Drive, PSP, Wii…) o sobre una **carpeta** que las tenga: **Buscar el juego…**. TotalTeca saca del nombre el título, sin las marcas de No-Intro y Redump («(Europe)», «(Rev 1)», «[!]»…), y la consola por la extensión (.sfc = Super Nintendo, .gba = Game Boy Advance…).
 
 **Dónde busca.** En **ScreenScraper**, **IGDB**, **TheGamesDB**, **RAWG** y la **Biblioteca Nacional de España** (los juegos editados en España, con su depósito legal). En cuanto una base lo encuentra, deja de buscar; **Buscar en más bases** pregunta a las que faltan, en la lista y en la ficha. Lo que traen las bases (fichas y carátulas) se guarda en el aparato: si vuelves a buscar lo mismo, sale al momento sin volver a preguntar (así se ahorran las búsquedas que cada base permite al día o al mes).
 
@@ -286,7 +286,7 @@ TotalTeca busca **juegos** de consolas y ordenadores por su **título** (y, si q
 
 1. Abre **Buscar un juego…**.
 2. Escribe el **Título** y, si quieres, la **Consola u ordenador** (escríbela o elígela con la flecha del campo).
-3. Pulsa **Buscar**. Sale una lista con la carátula, la consola, el año y la editora de cada uno, con los de la consola elegida primero. Elige el tuyo y pulsa **Siguiente** (o doble clic; en el móvil, tócalo).
+3. Pulsa **Buscar**. Sale una lista con la carátula, la consola, el año y la editora de cada uno, con los de la consola elegida primero. Elige el tuyo y pulsa **Siguiente**{{ (o doble clic; en el móvil, tócalo)|}}.
 4. En la ficha tienes **Exportar** (con la carátula dentro en Word, LibreOffice Writer, RTF y página web, o **Copiar todo**) y **Guardar la carátula…**. **Atrás** vuelve a los resultados.
 
 **Por el código de barras o el depósito legal.** Escríbelo en **Código de barras o depósito legal**. El código de barras da el título del juego en la Biblioteca Nacional o en UPCitemdb (las bases de juegos no buscan por código); el depósito legal («D.L. M-12345-2003», en las cajas y manuales editados en España), la ficha de la Biblioteca Nacional.
@@ -298,26 +298,26 @@ TotalTeca busca **juegos** de consolas y ordenadores por su **título** (y, si q
 
 Los archivos muy grandes (imágenes de DVD o Blu-ray de más de 1 GB) no se leen enteros: se buscan por el nombre.
 
-**Juegos de arcade y Neo Geo.** Vienen en un .zip (o .7z) con el nombre corto de MAME (por ejemplo «mslug.zip» = Metal Slug). TotalTeca lleva dentro la lista de unos 19.000 juegos de MAME y FinalBurn Neo, así que reconoce ese nombre sin conexión y sin claves («thoop.zip» = Thunder Hoop) y busca con el título completo; con las claves de **ScreenScraper**, además, lo reconoce por ese nombre y busca con el título completo en las demás bases. La consola sale de la carpeta donde está el .zip («MAME», «FBNeo», «Arcade», «Recreativas», «Neo Geo»…): con el botón derecho en el .zip o en la carpeta → **Buscar el juego…**. Los DAT de No-Intro y Redump no sirven para estos juegos.
+**Juegos de arcade y Neo Geo.** Vienen en un .zip (o .7z) con el nombre corto de MAME (por ejemplo «mslug.zip» = Metal Slug). TotalTeca lleva dentro la lista de unos 19.000 juegos de MAME y FinalBurn Neo, así que reconoce ese nombre sin conexión y sin claves («thoop.zip» = Thunder Hoop) y busca con el título completo; con las claves de **ScreenScraper**, además, lo reconoce por ese nombre y busca con el título completo en las demás bases. La consola sale de la carpeta donde está el .zip («MAME», «FBNeo», «Arcade», «Recreativas», «Neo Geo»…): {{con el botón derecho en|manteniendo el dedo sobre}} el .zip o en la carpeta → **Buscar el juego…**. Los DAT de No-Intro y Redump no sirven para estos juegos.
 
 ### Buscar el juego con fotos
 
 1. En la ventana de búsqueda, pulsa **Desde una foto…** (o usa **Buscar con fotos…**: TotalTeca reconoce que es un juego por palabras como PlayStation, Nintendo, Xbox, PEGI o «cartucho»).
 2. **Hacer una foto** (en Android) o **Elegir** imágenes: la **carátula**, la **parte de atrás de la caja** (con el código de barras) o el **cartucho** o el **disco**.
-3. TotalTeca propone el **Código de barras**, el **Depósito legal**, el **Título** (las letras más grandes, sin la consola ni el PEGI) y la **Consola u ordenador**. Si algo no es correcto, toca (o haz clic en) una línea de **Texto leído** y elige **Usar como título** o **Usar como consola**, o escríbelo.
+3. TotalTeca propone el **Código de barras**, el **Depósito legal**, el **Título** (las letras más grandes, sin la consola ni el PEGI) y la **Consola u ordenador**. Si algo no es correcto, toca (o {{haz clic en|toca}}) una línea de **Texto leído** y elige **Usar como título** o **Usar como consola**, o escríbelo.
 4. Pulsa **Buscar**. Si marcaste la carátula como **Portada**, el juego cuya carátula se parece más a tu foto va **primero**.
 
 ### Añadir un juego al catálogo
 
-Los cartuchos, discos y cajas de la estantería no se leen en ninguna unidad, así que se añaden desde su ficha. Las ROM e ISO que tienes en un disco ya están en el catálogo como archivos: desde ellas (con el botón derecho → **Buscar el juego…**, o con **Archivo de la ROM…**) no sale este botón, para no tener cada juego dos veces.
+Los cartuchos, discos y cajas de la estantería no se leen en ninguna unidad, así que se añaden desde su ficha. Las ROM e ISO que tienes en un disco ya están en el catálogo como archivos: desde ellas ({{con el botón derecho|manteniéndolas pulsadas}} → **Buscar el juego…**, o con **Archivo de la ROM…**) no sale este botón, para no tener cada juego dos veces.
 
-1. Busca el juego (por el título, el código de la caja o con fotos) desde **Consulta rápida → Buscar un juego…** y abre su ficha. También con el **botón derecho** sobre el catálogo o un grupo → **Añadir disco, película, libro o juego…** → **Juego**.
+1. Busca el juego (por el título, el código de la caja o con fotos) desde **Consulta rápida → Buscar un juego…** y abre su ficha. También {{con el **botón derecho** sobre|manteniendo el dedo sobre}} el catálogo o un grupo → **Añadir disco, película, libro o juego…** → **Juego**.
 2. Pulsa **Añadir al catálogo…**.
 3. Revisa el **Nombre en el catálogo** (se propone «Título (Consola, Año)»), el **Catálogo** y el **Grupo**: se propone **Juegos › consola** (por ejemplo «Juegos › Super Nintendo»); lo que falte, sale «(nuevo)» y se crea al añadir. Puedes elegir otro grupo, **Sin grupo** o **Grupo nuevo…**.
 4. Pulsa **Añadir**. Se añade como una unidad de tipo **Juego** (con el icono de un mando): sus datos (consola, año, editora, desarrolladora, géneros, jugadores, descripción, enlaces) van a las **Notas** de la unidad y el código de barras a su campo. La carátula no se guarda: Propiedades la enseña si hay conexión.
 5. TotalTeca pregunta **¿Quieres añadir otro?**: **Añadir otro juego** deja la búsqueda vacía para el siguiente, con la **misma consola** y en el mismo catálogo; **Terminar** cierra la ventana.
 
-Se deshace de una vez (↶ o Ctrl+Z). Los juegos y libros añadidos así no tienen nada que **Actualizar** ni **Comparar**: esas opciones no salen en su menú.
+Se deshace de una vez (↶{{ o Ctrl+Z|}}). Los juegos y libros añadidos así no tienen nada que **Actualizar** ni **Comparar**: esas opciones no salen en su menú.
 
 Datos de ScreenScraper, IGDB, TheGamesDB, RAWG y la Biblioteca Nacional de España.
 

@@ -14,9 +14,9 @@ En todos puedes hacer lo mismo que en cualquier catálogo: buscar, sacar informe
 - En el árbol salen los primeros, con un **rayo ámbar** y el nombre en cursiva: primero **Sesión rápida** y después cada catálogo consultado, con su nombre y la palabra «consulta» a la derecha.
 - Encima de la pantalla hay una **franja ámbar** con los botones **Consultar más…**, **Pasar a un catálogo…** y **Cerrar la sesión rápida** (o **Cerrar la consulta**). En la sesión rápida dice «Sesión rápida: al cerrarla no se guarda nada»; en una consulta, «Consulta: no se guarda y el archivo original no cambia».
 - Los avisos (por ejemplo, «2 unidades leídas en la sesión rápida») salen a la derecha de la franja ámbar y se van solos.
-- **Guardar**, **Guardar como** y **Copia con fecha** están apagados mientras trabajas en ellos. Si pulsas Ctrl+S, la franja te recuerda que no se guarda y que puedes usar **Pasar a un catálogo…**.
+- **Guardar**, **Guardar como** y **Copia con fecha** están apagados mientras trabajas en ellos. Si {{pulsas Ctrl+S|tocas Guardar}}, la franja te recuerda que no se guarda y que puedes usar **Pasar a un catálogo…**.
 
-Puedes tener tus catálogos abiertos a la vez: haz clic en una fila de cualquiera de ellos para trabajar con él.
+Puedes tener tus catálogos abiertos a la vez: {{haz clic en|toca}} una fila de cualquiera de ellos para trabajar con él.
 
 ## Empezar una consulta rápida
 
@@ -37,7 +37,7 @@ Puedes tener tus catálogos abiertos a la vez: haz clic en una fila de cualquier
 **Ejemplo: ver qué hay en «Discos de Ana.cba» y en «Películas.tteca».**
 
 1. Pulsa **Consulta rápida** y elige **Consultar catálogos…**.
-2. Busca los archivos. Puedes elegir **varios a la vez** con Ctrl+clic: catálogos de TotalTeca (.tteca), de CD Bank (.cba) o colecciones (.ttcol, que traen todos sus catálogos).
+2. Busca los archivos. Puedes elegir **varios a la vez** {{con Ctrl+clic|manteniendo pulsado el primero y tocando los demás}}: catálogos de TotalTeca (.tteca), de CD Bank (.cba) o colecciones (.ttcol, que traen todos sus catálogos).
 3. Pulsa **Consultar** y espera a que termine (sale la barra de progreso).
 4. En el árbol salen dos catálogos nuevos con el rayo: «Discos de Ana» y «Películas», cada uno con sus grupos y unidades, igual que en el original.
 
@@ -73,7 +73,7 @@ Después, ve a **Informes** y saca el informe que quieras, como con cualquier ca
 
 Sirve para buscar un **disco, una película, un libro, una revista o un juego** con fotos, sin decir antes qué es. Necesita conexión a Internet para buscar (leer las fotos, no).
 
-1. Pulsa **Consulta rápida** y elige **Buscar con fotos…** (o, con el botón derecho sobre **Sesión rápida**, **Buscar con fotos…**).
+1. Pulsa **Consulta rápida** y elige **Buscar con fotos…** (o, {{con el botón derecho sobre|manteniendo el dedo sobre}} **Sesión rápida**, **Buscar con fotos…**).
 2. Pulsa **Hacer una foto** (en el móvil o la tableta) o **Elegir imágenes…** (en el móvil, **Elegir de la galería…**). Haz o elige la **parte de atrás** (con el código de barras) y, si quieres, la **portada**.
    En Android, **Cámara con todos sus modos** abre la cámara normal del aparato (con macro y zoom); haz la foto, vuelve con **Atrás** y toca la foto en la galería.
 3. TotalTeca lee el código de barras y el texto y **reconoce qué es**:
@@ -111,35 +111,35 @@ Al pasar a otra ventana se cierra la de ahora (no se añade nada).
 
 Sirve para ver los datos de un CD **sin tenerlo en el lector**. Necesita conexión a Internet.
 
-1. Pulsa **Consulta rápida** y elige **Buscar un disco en MusicBrainz…** (o, con el botón derecho sobre **Sesión rápida**, **Buscar un disco en MusicBrainz…**).
+1. Pulsa **Consulta rápida** y elige **Buscar un disco en MusicBrainz…** (o, {{con el botón derecho sobre|manteniendo el dedo sobre}} **Sesión rápida**, **Buscar un disco en MusicBrainz…**).
 2. Busca por **Artista y álbum** o por **Código de barras** y pulsa **Buscar**.
 3. Elige tu edición en la lista y pulsa **Siguiente**.
 4. Revisa los datos y las pistas. Si solo querías verlos, pulsa **Cancelar**: no se añade nada.
 5. Para tenerlo en la sesión rápida (y poder sacar un informe), pulsa **Añadir**: entra con sus pistas, duraciones y datos.
 
-Los pasos, con detalle, están en [Añadir un CD desde MusicBrainz](#anadir). En tus catálogos de verdad se hace igual, con el botón derecho sobre el catálogo o sobre un grupo.
+Los pasos, con detalle, están en [Añadir un CD desde MusicBrainz](#anadir). En tus catálogos de verdad se hace igual, {{con el botón derecho sobre el catálogo o sobre un grupo|manteniendo pulsado el catálogo o un grupo}}.
 
 ## Pasar a un catálogo de verdad
 
-Si al final quieres conservar algo de la sesión rápida o de una consulta, pásalo a un catálogo. Primero haz clic en una fila de la que quieras pasar.
+Si al final quieres conservar algo de la sesión rápida o de una consulta, pásalo a un catálogo. Primero {{haz clic en|toca}} una fila de la que quieras pasar.
 
 1. Si solo quieres una parte, pulsa **Seleccionar** y **marca** lo que quieras pasar (grupos, unidades o carpetas). Si no marcas nada, se pasa **todo**.
-2. Pulsa **Pasar a un catálogo…** en la franja ámbar (o con el botón derecho sobre su nombre en el árbol).
+2. Pulsa **Pasar a un catálogo…** en la franja ámbar (o {{con el botón derecho sobre|manteniendo el dedo sobre}} su nombre en el árbol).
 3. En **Catálogo**, elige uno **abierto**, uno **reciente**, **Otro catálogo…** (uno que tengas guardado) o **Catálogo nuevo…**.
 4. En **Grupo**, elige dónde ponerlo o **＋ Grupo nuevo…**.
 5. Pulsa **Pasar**.
 
 Si el catálogo de destino estaba abierto, queda con cambios **sin guardar** (pulsa Guardar en él). Si no lo estaba, se guarda solo. Lo que pasaste sigue también donde estaba. Los archivos sueltos marcados no se pasan: marca la carpeta que los tiene.
 
-También puedes copiar una unidad o carpeta con **Copiar** y **Pegar**, o arrastrándola a otro catálogo abierto (con el candado abierto y la tecla **Mayús** pulsada), igual que entre catálogos. Ver [Organizar el catálogo](#organizar).
+También puedes copiar una unidad o carpeta con **Copiar** y **Pegar**, o arrastrándola a otro catálogo abierto ({{con el candado abierto y la tecla **Mayús** pulsada|con el candado abierto, manteniendo pulsada la fila y soltándola encima del catálogo}}), igual que entre catálogos. Ver [Organizar el catálogo](#organizar).
 
 ## Cerrar una consulta
 
-Pulsa **Cerrar la consulta** en la franja ámbar (o la **X** en **Abiertos** de Inicio, o botón derecho sobre su nombre → **Cerrar la consulta**). Se cierra sin preguntar: el archivo que consultaste sigue como estaba. Al salir del programa, las consultas se cierran solas.
+Pulsa **Cerrar la consulta** en la franja ámbar (o la **X** en **Abiertos** de Inicio, o {{botón derecho sobre|mantén el dedo sobre}} su nombre → **Cerrar la consulta**). Se cierra sin preguntar: el archivo que consultaste sigue como estaba. Al salir del programa, las consultas se cierran solas.
 
 ## Cerrar la sesión rápida
 
-1. Pulsa **Cerrar la sesión rápida** en la franja ámbar (o la **X** en **Abiertos** de Inicio, o el botón derecho sobre **Sesión rápida** → **Cerrar la sesión rápida**).
+1. Pulsa **Cerrar la sesión rápida** en la franja ámbar (o la **X** en **Abiertos** de Inicio, o {{el botón derecho sobre|mantén el dedo sobre}} **Sesión rápida** → **Cerrar la sesión rápida**).
 2. Si tiene algo, TotalTeca pregunta:
    - **Cancelar**: sigue abierta.
    - **Pasar a un catálogo…**: abre la ventana de arriba y luego vuelve a preguntar.

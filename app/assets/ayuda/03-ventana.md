@@ -1,6 +1,8 @@
 # La ventana principal
 
-![La ventana con un catálogo abierto](capturas/catalogo.png)
+{{![La ventana con un catálogo abierto](capturas/catalogo.png)|![La ventana con un catálogo abierto](capturas/android/tableta-catalogo.png)}}
+
+::: pc
 
 ## Barra de módulos (arriba)
 
@@ -67,3 +69,49 @@ Sobre un **texto que se puede seleccionar** (por ejemplo, los datos de Propiedad
 ## Avisos
 
 Al conectar un disco aparece un aviso arriba con lo que puedes hacer (añadirlo, verlo o actualizarlo). Si hay muchos, se juntan en una zona con barra de desplazamiento y un botón **Cerrar todos**.
+:::
+
+::: tactil
+## Los módulos
+
+En el **móvil** están en la barra de abajo: **Inicio**, **Catálogo**, **Buscar**, **Informes** y **Más** (con **Duplicados**, **Estadísticas**, **Préstamos**, **Tema y avisos** y **Ayuda**). Si pones el móvil en horizontal, la barra pasa a la izquierda. En la **tableta** van en una columna a la izquierda, con todos los módulos a la vista y, abajo, **Tema y avisos** (la paleta) y la **ayuda** (?). Toca un módulo para ir a él; el que estás usando se ve iluminado.
+
+- **Inicio**: la pantalla de bienvenida. Ver [La pantalla de Inicio](#inicio).
+- **Catálogo**: el árbol de grupos y unidades, y su contenido.
+- **Buscar**: buscar archivos y carpetas en el catálogo. Ver [Buscar](#buscar).
+- **Duplicados**: archivos y carpetas repetidos. Ver [Duplicados](#duplicados).
+- **Informes**: listas en Excel, Word, texto, página web… Ver [Informes](#informes).
+- **Estadísticas** (gráficos de lo que tienes, ver [Estadísticas](#estadisticas)) y **Préstamos** (a quién has dejado cada disco y dónde está guardado, ver [Préstamos y ubicaciones](#prestamos)).
+
+## La barra de arriba
+
+Nuevo, Abrir, Recientes (el reloj), Guardar, Guardar como, **Deshacer** y **Rehacer** (las flechas ↶ ↷; si mantienes pulsada una, dice qué se deshace), Importar CD Bank, Añadir unidad, Actualizar unidad y Nuevo grupo. Si no caben, la barra se desplaza a los lados con el dedo. Mantener pulsado un botón dice para qué sirve.
+
+## El catálogo
+
+En la **tableta**, como en un ordenador: el árbol a la izquierda, la lista de contenido a la derecha, la ficha debajo de la lista y el panel de **Unidades conectadas** debajo del árbol. En el **móvil** se ve una parte cada vez, con tres pestañas arriba: **Árbol**, **Contenido** y **Unidades**. Al tocar una fila del árbol, el móvil pasa solo a **Contenido**; el botón **Atrás** de Android vuelve.
+
+- **Árbol**: los catálogos abiertos, sus grupos, unidades y carpetas. Toca una fila para ver su contenido y la flecha ▸ para desplegarla. **Mantén pulsada** una fila para abrir su menú (sale desde abajo): cambiar el nombre, mover, copiar, propiedades… Encima tienes el **candado** (para poder mover filas con el dedo) y el menú **Ordenar**. Ver [Organizar el catálogo](#organizar).
+- **Columnas del árbol**: junto al **Nombre**, el árbol tiene las columnas **Tamaño** y **Unidades**. Toca un título para ordenar por esa columna (otro toque, al revés). **Mantén pulsado** un título para elegir con casillas qué columnas se ven (**Tamaño**, **Unidades**, **Fecha** y **Tipo de soporte**), **Ajustar las columnas a lo escrito**, **Anchos iniciales** y **Restablecer columnas**. Para cambiar el ancho de una columna, arrastra con el dedo la raya de la derecha de su título. Si no caben, el árbol se desplaza a los lados.
+- **Unidades conectadas**: los discos conectados ahora mismo. Ver [Unidades conectadas](#conectadas).
+- **Lista**: lo que hay dentro de lo que elijas en el árbol. Ver [La lista de contenido](#lista).
+- **Ficha**: los datos de lo que tengas elegido: el disco (nombre, tipo, etiqueta, número de serie, sistema de archivos y tus datos), lo catalogado (qué parte se leyó, cuántos archivos y carpetas, cuándo se añadió y se actualizó) y el espacio del disco.
+
+En la tableta puedes cambiar el tamaño de cada zona arrastrando con el dedo el asa ↔ o ↕ de la línea que las separa. TotalTeca recuerda los tamaños. Todo lo que no cabe se desplaza con el dedo, y mientras te desplazas se ve la barra a un lado.
+
+Mientras se lee una unidad o se guarda un catálogo grande sale un cuadro en el centro con lo que va haciendo y, al leer, el botón **Cancelar**.
+
+## El botón Atrás de Android
+
+- Cierra lo que esté delante: un menú, una ventana o la lista del historial de Buscar. Si el botón **Seleccionar** está encendido, lo apaga.
+- Fuera del catálogo, quita las marcas (si las hay) y luego vuelve al catálogo. En el catálogo, quita las marcas, sube un nivel y pliega el árbol; en el móvil, vuelve de **Contenido** al **Árbol**.
+- Cuando ya no hay nada que cerrar, vuelve a **Inicio**. En Inicio, el primer Atrás avisa «Pulsa Atrás otra vez para salir» y el segundo (antes de 2 segundos) cierra TotalTeca, preguntando antes si hay cambios sin guardar.
+
+## Las ventanas
+
+Las ventanas que se abren encima (Propiedades, Mover, Eliminar, Etiquetas…) se pueden apartar para ver lo que tapan: arrastra con el dedo desde el título o desde cualquier hueco. En el móvil, Propiedades y la Ayuda se abren a pantalla completa, con la flecha ← arriba para cerrarlas. Para copiar un texto que se puede seleccionar, mantén pulsada una palabra.
+
+## Avisos
+
+Al conectar un disco aparece un aviso arriba con lo que puedes hacer (añadirlo, verlo o actualizarlo). Si hay muchos, se juntan en una zona que se desplaza y un botón **Cerrar todos**.
+:::

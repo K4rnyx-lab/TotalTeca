@@ -8,13 +8,20 @@ import 'package:path/path.dart' as p;
 import 'package:totalteca/ayuda/texto_ayuda.dart';
 import 'package:totalteca/pantallas/ayuda.dart';
 
-List<TemaAyuda> leerTemas([String carpeta = 'assets/ayuda']) {
+List<TemaAyuda> leerTemas([String carpeta = 'assets/ayuda', bool tactil = false]) {
   final dir = Directory(carpeta);
   return [
     for (final f in dir.listSync().whereType<File>().where((f) => f.path.endsWith('.md')))
-      TemaAyuda.desdeArchivo(p.basename(f.path), f.readAsStringSync()),
+      if (TemaAyuda.esDelSistema(f.readAsStringSync(), tactil: tactil))
+        TemaAyuda.desdeArchivo(p.basename(f.path), f.readAsStringSync(), tactil: tactil),
   ]..sort((a, b) => a.orden.compareTo(b.orden));
 }
+
+/// Palabras del ratón y del teclado que no pueden quedar en la ayuda de Android.
+final _soloRaton = {
+  'es': RegExp(r'\b(clic|doble clic|botón derecho|ratón|Ctrl\+|Mayús|Supr|teclado|F1|F2|F5|Esc)\b'),
+  'en': RegExp(r'\b(click|double-click|right-click|right click|mouse|Ctrl\+|Shift|Delete key|keyboard|F1|F2|F5|Esc)\b'),
+};
 
 void main() {
   test('Markdown sencillo: títulos, listas, tablas, imágenes, negrita y enlaces', () {
@@ -126,6 +133,66 @@ Texto con **negrita** y un [enlace](#otro).
     }
     expect(buscarEnAyuda(en, 'duplicates').first.tema.id, 'duplicados');
     expect(buscarEnAyuda(en, 'musicbrainz cover').take(3).map((x) => x.tema.id), contains('anadir'));
+  });
+
+  test('ayuda de Android: textos del dedo, sin ratón ni teclado, y los mismos temas en los dos idiomas', () {
+    expect(paraSistema('a {{haz clic|toca}} b', tactil: true), 'a toca b');
+    expect(paraSistema('a {{haz clic|toca}} b', tactil: false), 'a haz clic b');
+    expect(paraSistema('x\n::: pc\nsolo pc\n:::\n::: tactil\nsolo dedo\n:::\ny', tactil: true), 'x\nsolo dedo\ny');
+    expect(paraSistema('x\n::: pc\nsolo pc\n:::\n::: tactil\nsolo dedo\n:::\ny', tactil: false), 'x\nsolo pc\ny');
+    // Los pasos se vuelven a numerar al quitar los del otro sistema.
+    expect(paraSistema('1. a\n::: pc\n2. b\n:::\n3. c\n\n1. d', tactil: true), '1. a\n2. c\n\n1. d');
+    expect(paraSistema('1. a\n::: pc\n2. b\n:::\n3. c', tactil: false), '1. a\n2. b\n3. c');
+    expect(TemaAyuda.esDelSistema('<!-- solo pc -->\n# A', tactil: true), isFalse);
+    expect(TemaAyuda.esDelSistema('<!-- solo tactil -->\n# A', tactil: true), isTrue);
+    for (final (idioma, carpeta) in [('es', 'assets/ayuda'), ('en', 'assets/ayuda/en')]) {
+      for (final tactil in [false, true]) {
+        final temas = leerTemas(carpeta, tactil);
+        final ids = {for (final t in temas) t.id};
+        for (final t in temas) {
+          final texto = t.textoPlano;
+          expect(texto.contains('{{') || texto.contains(':::'), isFalse, reason: '$idioma/${t.id}: marca sin cerrar');
+          for (final b in t.bloques) {
+            final trozos = switch (b) {
+              Titulo(:final trozos) || Parrafo(:final trozos) => trozos,
+              Lista(:final elementos) => [for (final e in elementos) ...e.trozos],
+              Tabla(:final filas) => [
+                for (final f in filas)
+                  for (final c in f) ...c,
+              ],
+              Imagen() => const <Trozo>[],
+            };
+            for (final x in trozos.where((x) => x.enlace != null)) {
+              expect(ids, contains(x.enlace), reason: 'enlace roto en $idioma/${t.id} (táctil: $tactil): ${x.enlace}');
+            }
+            if (b is Imagen && const bool.fromEnvironment('COMPROBAR_CAPTURAS', defaultValue: true)) {
+              expect(File('assets/ayuda/${b.ruta}').existsSync(), isTrue, reason: 'falta ${b.ruta} (${t.id})');
+            }
+          }
+          if (tactil) {
+            // El nombre de la opción «Casillas… (con un ratón conectado)» sí habla del ratón, a propósito.
+            final m = _soloRaton[idioma]!.firstMatch(
+              texto.replaceAll(
+                RegExp(r'Casillas al pasar el ratón[^.]*ratón conectado|Checkboxes when hovering[^.]*mouse'),
+                '',
+              ),
+            );
+            expect(
+              m,
+              isNull,
+              reason:
+                  '$idioma/${t.id}: «${m?.group(0)}» en la ayuda de Android: '
+                  '«${texto.substring((m?.start ?? 0) - 40 < 0 ? 0 : m!.start - 40, ((m?.end ?? 0) + 40).clamp(0, texto.length))}»',
+            );
+          }
+        }
+      }
+      // Los mismos temas en castellano y en inglés también en Android.
+    }
+    expect(
+      [for (final t in leerTemas('assets/ayuda/en', true)) t.id],
+      [for (final t in leerTemas('assets/ayuda', true)) t.id],
+    );
   });
 
   test('buscar en la ayuda: sin tildes, todas las palabras, el título cuenta más', () {

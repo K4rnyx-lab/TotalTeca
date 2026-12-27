@@ -8,14 +8,14 @@ Las etiquetas son palabras de colores que pones a unidades, carpetas y archivos 
 
 **Ejemplo: marcar la unidad «Disco de películas» como «Pendiente».**
 
-1. Botón derecho sobre «Disco de películas» → **Etiquetas ▸**.
+1. {{Botón derecho sobre|Mantén el dedo sobre}} «Disco de películas» → **Etiquetas ▸**.
 2. Si la etiqueta aún no existe, elige **Nueva etiqueta…**, escribe «Pendiente», elige un **color** y acepta.
 3. Si ya existe, pulsa sobre ella: queda marcada con ✓.
 4. Verás la etiqueta de color junto al nombre (columna «Etiquetas») y en Propiedades.
 
 Para quitarla, repite el paso 1 y vuelve a pulsar sobre la etiqueta marcada.
 
-Con varias filas elegidas (Ctrl+clic o **Seleccionar**), la etiqueta se pone o se quita en todas a la vez.
+Con varias filas elegidas{{ (Ctrl+clic o **Seleccionar**)|}}, la etiqueta se pone o se quita en todas a la vez.
 
 ### Cambiar o eliminar etiquetas
 
@@ -28,14 +28,14 @@ En el mismo menú, **Gestionar etiquetas…** abre la lista de todas: pulsa **Ca
 
 De 0 a 5 estrellas.
 
-1. Botón derecho sobre la unidad, carpeta o archivo → **Valoración ▸**.
+1. {{Botón derecho sobre|Mantén el dedo sobre}} la unidad, carpeta o archivo → **Valoración ▸**.
 2. Elige de 1 a 5 estrellas, o **Sin valorar** para quitarlas.
 
 Sirve también con varias filas elegidas.
 
 ## Notas de una unidad
 
-1. Abre **Propiedades** de la unidad (Alt+Intro).
+1. Abre **Propiedades** de la unidad{{ (Alt+Intro)|}}.
 2. En **Notas**, escribe lo que quieras recordar (dónde estaba, de quién es, qué le pasa…).
 3. Pulsa **Guardar notas**.
 

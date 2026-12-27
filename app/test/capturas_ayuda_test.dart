@@ -2,6 +2,7 @@
 // inventados (nunca catálogos reales). Solo se ejecuta si se pide:
 //   TOTALTECA_LIB=../build/libtotalteca.so flutter test test/capturas_ayuda_test.dart \
 //     --dart-define=CAPTURAS_AYUDA=true --update-goldens   (en inglés, añade --dart-define=CAPTURAS_EN=true)
+// Las de Android (ayuda táctil y manual para Android) van en capturas/android: tableta apaisada y móvil en vertical.
 import 'dart:async';
 import 'dart:io';
 
@@ -88,9 +89,34 @@ void main() {
     Catalogo.idioma = Idioma.es;
   });
 
-  /// Las unidades conectadas de ejemplo (en vez de las de este equipo).
+  /// Las unidades conectadas de ejemplo (en vez de las de este equipo). En Android, como las da Android: sin letra.
   void ponerConectadas(EstadoApp e) {
     e.conectadas.parar();
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      e.conectadas.lista = [
+        for (final (raiz, etiqueta, serie, sa, soporte, cap, libre) in [
+          ('/storage/6132-6535', ingles ? 'SD card' : 'Tarjeta SD', '6132-6535', 'exFAT', 3, 128000000000, 97000000000),
+          ('/storage/5E6F-7A8B', 'PENDRIVE', '5E6F-7A8B', 'exFAT', 3, 64000000000, 51000000000),
+        ])
+          UnidadConectada(
+            raiz,
+            Volumen.desdeJson({
+              'root': raiz,
+              'label': etiqueta,
+              'serial': serie,
+              'filesystem': sa,
+              'media_type': soporte,
+              'capacity': cap,
+              'free': libre,
+              'external': true,
+            }),
+            null,
+          ),
+      ];
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      e.conectadas.notifyListeners();
+      return;
+    }
     e.conectadas.lista = [
       UnidadConectada(
         'E:\\',
@@ -125,14 +151,14 @@ void main() {
     e.conectadas.notifyListeners();
   }
 
-  Future<EstadoApp> montar(WidgetTester tester) async {
-    tester.view.physicalSize = tam;
+  Future<EstadoApp> montar(WidgetTester tester, {Size tamano = tam, bool recientes = true}) async {
+    tester.view.physicalSize = tamano;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final a = Ajustes.enMemoria()
       ..idioma = idiomaActual
       ..abrirUltimos = false
-      ..recientes = [catalogo, ...ej.recientes];
+      ..recientes = recientes ? [catalogo, ...ej.recientes] : [];
     final e = EstadoApp(a);
     await tester.pumpWidget(TotalTecaApp(estado: e));
     // Sin mirar las unidades de este equipo: solo las de ejemplo.
@@ -152,6 +178,7 @@ void main() {
   }
 
   Future<void> captura(WidgetTester tester, EstadoApp e, String nombre) async {
+    // (nombre puede llevar carpeta: «android/movil-catalogo»)
     ponerConectadas(e);
     await tester.pump();
     await expectLater(
@@ -259,6 +286,63 @@ void main() {
     await captura(tester, e, 'tutorial');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await esperar(tester, e);
+
+    e.cerrarTodos();
+    await tester.pumpWidget(const SizedBox());
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('capturas de la ayuda de Android', skip: !activar, (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    // Tableta apaisada (como la Galaxy Note 10.1, a la mitad de su resolución).
+    var e = await montar(tester, tamano: const Size(1280, 800), recientes: false);
+    await esperar(tester, e);
+    await captura(tester, e, 'android/tableta-inicio');
+
+    await tester.runAsync(() => e.abrir(catalogo));
+    var s = e.sesiones.first;
+    s.desplegados.addAll(['r', for (final g in s.grupos) s.rutaGrupo(g.id)]);
+    var u = e.unidades.firstWhere((x) => x.nombre == ej.fotos);
+    e.seleccionar(NodoUnidad(u.id));
+    await esperar(tester, e);
+    await captura(tester, e, 'android/tableta-catalogo');
+
+    // Mantener pulsada la unidad en el árbol: el menú sale como hoja desde abajo.
+    final filas = find.text(ej.fotos).evaluate().map((x) => tester.getCenter(find.byWidget(x.widget))).toList()
+      ..sort((a, b) => a.dx.compareTo(b.dx));
+    await tester.longPressAt(filas.first);
+    await tester.pumpAndSettle();
+    await captura(tester, e, 'android/tableta-menu');
+    await tester.tapAt(const Offset(640, 40));
+    await tester.pumpAndSettle();
+
+    e.cerrarTodos();
+    await tester.pumpWidget(const SizedBox());
+
+    // Móvil en vertical.
+    e = await montar(tester, tamano: const Size(411, 891), recientes: false);
+    await esperar(tester, e);
+    await tester.runAsync(() => e.abrir(catalogo));
+    s = e.sesiones.first;
+    s.desplegados.addAll(['r', for (final g in s.grupos) s.rutaGrupo(g.id)]);
+    u = e.unidades.firstWhere((x) => x.nombre == ej.fotos);
+    e.seleccionar(NodoUnidad(u.id));
+    e.cambiarModulo(Modulo.catalogo);
+    await esperar(tester, e);
+    await captura(tester, e, 'android/movil-catalogo');
+
+    e.cambiarModulo(Modulo.buscar);
+    await tester.pump();
+    await tester.enterText(find.byType(TextField).first, ej.buscar);
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await esperar(tester, e);
+    if (e.resultados == null || e.resultados!.isEmpty) {
+      e.resultados = await tester.runAsync(() => e.catalogo!.buscar(ej.buscar));
+      await esperar(tester, e);
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    await esperar(tester, e);
+    await captura(tester, e, 'android/movil-buscar');
 
     e.cerrarTodos();
     await tester.pumpWidget(const SizedBox());

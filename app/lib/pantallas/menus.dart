@@ -66,7 +66,7 @@ PopupMenuItem<VoidCallback> _opcion(
             child: Text(texto, style: TextStyle(color: color)),
           ),
           // Los atajos de teclado no sirven con el dedo.
-          if (atajo != null && !Platform.isAndroid) ...[
+          if (atajo != null && !esTactil(context)) ...[
             SizedBox(width: 24),
             Text(atajo, style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
           ],
@@ -1132,12 +1132,19 @@ Future<void> eliminarArchivoCatalogo(BuildContext context, EstadoApp e) async {
           SelectableText(lugarVisible(ruta)),
           const SizedBox(height: 12),
           Text(
-            existe
+            !existe
+                ? tr('Este catálogo aún no se ha guardado: se cerrará sin guardar y se perderá.')
+                : Platform.isAndroid
                 ? tr(
+                    'El catálogo se cerrará y se quitará de TotalTeca, con la copia que tiene en este aparato. '
+                    'El archivo original ({lugar}) no se borra: si quieres borrarlo, hazlo desde su app '
+                    '(Google Drive, Mis archivos…). Los discos y sus archivos no se tocan.',
+                    {'lugar': carpetaVisible(ruta)},
+                  )
+                : tr(
                     'El archivo del catálogo se enviará a la papelera de Windows, con todos sus grupos y unidades. '
                     'Los discos y sus archivos no se tocan. Podrás recuperarlo desde la papelera.',
-                  )
-                : tr('Este catálogo aún no se ha guardado: se cerrará sin guardar y se perderá.'),
+                  ),
           ),
         ],
       ),
@@ -1168,7 +1175,15 @@ Future<void> eliminarArchivoCatalogo(BuildContext context, EstadoApp e) async {
     if (context.mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(tr('«{ruta}» está en la papelera.', {'ruta': p.basename(ruta)}))));
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              Platform.isAndroid
+                  ? tr('«{ruta}» se ha quitado de TotalTeca.', {'ruta': p.basename(ruta)})
+                  : tr('«{ruta}» está en la papelera.', {'ruta': p.basename(ruta)}),
+            ),
+          ),
+        );
     }
   });
 }

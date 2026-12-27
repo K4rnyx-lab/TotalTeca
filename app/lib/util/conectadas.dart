@@ -24,7 +24,7 @@ class UnidadConectada {
 
   /// «E:» (o la carpeta de montaje en Linux). En Android, nada: las unidades no tienen letra y su ruta
   /// (/storage/1234-ABCD) no le dice nada a nadie; se ven por su nombre.
-  String get letra => Platform.isAndroid || LectoresUsb.esRaizLector(raiz)
+  String get letra => Platform.isAndroid || raiz.startsWith('/storage/') || LectoresUsb.esRaizLector(raiz)
       ? ''
       : raiz.length == 3 && raiz[1] == ':'
       ? raiz.substring(0, 2)

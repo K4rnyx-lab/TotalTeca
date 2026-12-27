@@ -1,10 +1,16 @@
 // TotalTeca 2026 – ventana de ayuda: índice, buscador y el tema elegido (F1 abre el de la
 // pantalla en la que estás). El texto está en assets/ayuda/*.md, el mismo del manual en PDF.
 import 'package:flutter/gestures.dart' show TapGestureRecognizer;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:flutter/services.dart';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 import '../util/tactil.dart';
+import '../util/elegir_archivo.dart';
+import '../util/formato.dart' show lugarVisible;
 
 import '../ayuda/texto_ayuda.dart';
 import '../estado.dart';
@@ -16,15 +22,18 @@ import 'emoji.dart';
 import 'texto_separado.dart';
 import '../idioma/idioma.dart';
 
-final _temas = <Idioma, List<TemaAyuda>>{};
+final _temas = <(Idioma, bool), List<TemaAyuda>>{};
+
+/// La ayuda va con los textos del dedo («toca», «mantén pulsado») en Android y con los del ratón en Windows.
+bool get ayudaTactil => defaultTargetPlatform == TargetPlatform.android;
 
 /// Carpeta de la ayuda en el idioma del programa (en inglés, assets/ayuda/en).
 String get carpetaAyuda => enIngles ? 'assets/ayuda/en/' : 'assets/ayuda/';
 
 /// Carga los temas de la ayuda en el idioma del programa (una vez por idioma).
 Future<List<TemaAyuda>> cargarTemasAyuda([AssetBundle? bundle]) async {
-  final idioma = idiomaActual;
-  if (_temas[idioma] case final t?) return t;
+  final clave = (idiomaActual, ayudaTactil);
+  if (_temas[clave] case final t?) return t;
   final b = bundle ?? rootBundle;
   final manifiesto = await AssetManifest.loadFromAssetBundle(b);
   final carpeta = carpetaAyuda;
@@ -32,9 +41,15 @@ Future<List<TemaAyuda>> cargarTemasAyuda([AssetBundle? bundle]) async {
       .listAssets()
       .where((r) => r.startsWith(carpeta) && r.endsWith('.md') && !r.substring(carpeta.length).contains('/'))
       .toList();
-  final temas = [for (final r in rutas) TemaAyuda.desdeArchivo(r, await b.loadString(r))]
-    ..sort((a, z) => a.orden.compareTo(z.orden));
-  return _temas[idioma] = temas;
+  final temas = <TemaAyuda>[];
+  for (final r in rutas) {
+    final texto = await b.loadString(r);
+    if (TemaAyuda.esDelSistema(texto, tactil: clave.$2)) {
+      temas.add(TemaAyuda.desdeArchivo(r, texto, tactil: clave.$2));
+    }
+  }
+  temas.sort((a, z) => a.orden.compareTo(z.orden));
+  return _temas[clave] = temas;
 }
 
 /// Tema de la ayuda de cada pantalla (F1).
@@ -279,6 +294,13 @@ class _VentanaAyudaState extends State<VentanaAyuda> {
                               icon: const Icono(Icons.tour_outlined, size: 18),
                               label: Text(tr('Ver el tutorial')),
                             ),
+                        if (ayudaTactil)
+                          IconButton(
+                            tooltip: tr('Guardar el manual en PDF…'),
+                            color: cs.onPrimary,
+                            icon: const Icono(Icons.picture_as_pdf_outlined),
+                            onPressed: () => guardarManualAndroid(context),
+                          ),
                         IconButton(
                           tooltip: sinAtajos(context, tr('Cerrar (Esc)')),
                           color: cs.onPrimary,
@@ -519,5 +541,49 @@ class _ContenidoAyudaState extends State<ContenidoAyuda> {
       }
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: hijos);
+  }
+}
+
+/// Nombre del manual para Android en el idioma de ahora. La compilación de la APK lo crea con
+/// `dart run tool/manual_pdf.dart --android` y lo mete en assets/manual (no está en el repositorio).
+String get nombreManualAndroid =>
+    idiomaActual == Idioma.en ? 'TotalTeca 2026 Manual for Android.pdf' : 'Manual de TotalTeca 2026 para Android.pdf';
+
+/// «Guardar el manual en PDF…» de la ayuda de Android: copia el manual que va dentro de la APK donde se elija
+/// (Descargas, Google Drive…), para leerlo o imprimirlo con cualquier lector de PDF.
+Future<void> guardarManualAndroid(BuildContext context) async {
+  final avisos = ScaffoldMessenger.maybeOf(context);
+  ByteData? datos;
+  try {
+    datos = await rootBundle.load('assets/manual/$nombreManualAndroid');
+  } catch (_) {
+    datos = null;
+  }
+  if (datos == null) {
+    avisos?.showSnackBar(
+      SnackBar(
+        content: Text(
+          tr(
+            'Esta versión no lleva el manual en PDF. Puedes descargarlo de la página de TotalTeca en GitHub (Releases).',
+          ),
+        ),
+      ),
+    );
+    return;
+  }
+  final r = await dondeGuardar(
+    acceptedTypeGroups: [
+      XTypeGroup(label: 'PDF', extensions: ['pdf']),
+    ],
+    suggestedName: nombreManualAndroid,
+    confirmButtonText: tr('Guardar'),
+  );
+  if (r == null) return;
+  try {
+    await File(r.path).writeAsBytes(datos.buffer.asUint8List(datos.offsetInBytes, datos.lengthInBytes), flush: true);
+    await devolverAlOriginal(r.path);
+    avisos?.showSnackBar(SnackBar(content: Text(tr('Manual guardado en {lugar}.', {'lugar': lugarVisible(r.path)}))));
+  } catch (e) {
+    avisos?.showSnackBar(SnackBar(content: Text(tr('No se ha podido guardar el manual: {e}', {'e': e}))));
   }
 }

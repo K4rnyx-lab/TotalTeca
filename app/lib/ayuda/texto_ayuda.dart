@@ -4,6 +4,12 @@
 // Se admite un Markdown sencillo: «# », «## » y «### » para títulos; párrafos; listas con «- » o
 // «1. » (con sangría de 3 espacios para el segundo nivel); tablas con «|»; imágenes
 // «![pie](capturas/x.png)»; **negrita** y enlaces a otros temas «[texto](#id)».
+//
+// Un solo texto para Windows (ratón y teclado) y Android (dedo): [paraSistema] lo prepara antes.
+//   «::: pc» … «:::» y «::: tactil» … «:::»: líneas solo de uno de los dos.
+//   «{{haz clic|toca}}»: en la misma línea, lo de antes de la barra en Windows y lo de después en Android
+//   (una de las dos puede ir vacía: «{{ (o pulsa F2)|}}»).
+//   «<!-- solo pc -->» o «<!-- solo tactil -->» en la primera línea: el tema entero es de uno de los dos.
 
 /// Un tema de la ayuda: un archivo «NN-id.md».
 class TemaAyuda {
@@ -18,11 +24,23 @@ class TemaAyuda {
   late final String titulo;
   final List<Bloque> bloques;
 
-  /// Desde el nombre del archivo («10-buscar.md»).
-  static TemaAyuda desdeArchivo(String nombre, String texto) {
+  /// Desde el nombre del archivo («10-buscar.md»), con el texto de Windows o, con [tactil], el de Android.
+  static TemaAyuda desdeArchivo(String nombre, String texto, {bool tactil = false}) {
     final base = nombre.split('/').last.replaceAll('.md', '');
     final m = RegExp(r'^(\d+)-(.+)$').firstMatch(base);
-    return TemaAyuda(id: m?.group(2) ?? base, orden: int.tryParse(m?.group(1) ?? '') ?? 999, texto: texto);
+    return TemaAyuda(
+      id: m?.group(2) ?? base,
+      orden: int.tryParse(m?.group(1) ?? '') ?? 999,
+      texto: paraSistema(texto, tactil: tactil),
+    );
+  }
+
+  /// Si el tema de [texto] sale en ese sistema («<!-- solo pc -->» / «<!-- solo tactil -->» en la primera línea).
+  static bool esDelSistema(String texto, {required bool tactil}) {
+    final primera = texto.trimLeft().split('\n').first.trim();
+    if (primera == '<!-- solo pc -->') return !tactil;
+    if (primera == '<!-- solo tactil -->') return tactil;
+    return true;
   }
 
   /// Todo el texto del tema, para buscar.
@@ -92,6 +110,49 @@ class Imagen extends Bloque {
   final String pie;
   @override
   String get textoPlano => pie;
+}
+
+final _alternativa = RegExp(r'\{\{([^{}|]*)\|([^{}]*)\}\}');
+
+/// El texto de la ayuda para Windows o, con [tactil], para Android (ver la cabecera del archivo).
+String paraSistema(String texto, {required bool tactil}) {
+  final salida = <String>[];
+  String? bloque; // 'pc' o 'tactil' dentro de «::: …»
+  for (final l in texto.replaceAll('\r\n', '\n').split('\n')) {
+    final t = l.trim();
+    if (t.startsWith('<!--') && t.endsWith('-->')) continue;
+    if (t == ':::') {
+      bloque = null;
+      continue;
+    }
+    if (t == '::: pc' || t == '::: tactil') {
+      bloque = t.substring(4);
+      continue;
+    }
+    if (bloque != null && (bloque == 'tactil') != tactil) continue;
+    salida.add(l.replaceAllMapped(_alternativa, (m) => tactil ? m.group(2)! : m.group(1)!));
+  }
+  return _renumerar(salida).join('\n');
+}
+
+/// Vuelve a numerar los pasos de cada lista numerada, porque al quitar los de otro sistema quedarían saltos
+/// («1., 3., 4.»). Una lista sigue mientras no haya una línea vacía, un título o un párrafo sin sangría.
+List<String> _renumerar(List<String> lineas) {
+  int? siguiente;
+  final paso = RegExp(r'^(\d+)\. ');
+  return [
+    for (final l in lineas)
+      () {
+        final m = paso.firstMatch(l);
+        if (m != null) {
+          final n = siguiente ?? int.parse(m.group(1)!);
+          siguiente = n + 1;
+          return '$n. ${l.substring(m.end)}';
+        }
+        if (l.trim().isEmpty || !(l.startsWith(' ') || l.startsWith('-') || l.startsWith('|'))) siguiente = null;
+        return l;
+      }(),
+  ];
 }
 
 final _imagen = RegExp(r'^!\[([^\]]*)\]\(([^)]+)\)\s*$');

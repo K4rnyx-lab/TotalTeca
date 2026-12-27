@@ -1,6 +1,8 @@
 # The main window
 
-![The window with a catalog open](capturas/catalogo.png)
+{{![The window with a catalog open](capturas/catalogo.png)|![The window with a catalog open](capturas/android/tableta-catalogo.png)}}
+
+::: pc
 
 ## Module bar (top)
 
@@ -67,3 +69,49 @@ Over **text that can be selected** (for example, the details in Properties or th
 ## Notices
 
 When you connect a disk, a notice appears at the top with what you can do (add it, view it or update it). If there are many, they are gathered in an area with a scroll bar and a **Close all** button.
+:::
+
+::: tactil
+## The modules
+
+On a **phone** they are on the bottom bar: **Home**, **Catalog**, **Search**, **Reports** and **More** (with **Duplicates**, **Statistics**, **Loans**, **Theme and notices** and **Help**). If you turn the phone sideways, the bar moves to the left. On a **tablet** they are in a column on the left, with all the modules visible and, at the bottom, **Theme and notices** (the palette) and **help** (?). Tap a module to go to it; the one you are using is highlighted.
+
+- **Home**: the welcome screen. See [The Home screen](#inicio).
+- **Catalog**: the tree of groups and drives, and their contents.
+- **Search**: find files and folders in the catalog. See [Search](#buscar).
+- **Duplicates**: repeated files and folders. See [Duplicates](#duplicados).
+- **Reports**: lists in Excel, Word, text, web page… See [Reports](#informes).
+- **Statistics** (charts of what you have, see [Statistics](#estadisticas)) and **Loans** (who you lent each disc to and where it is kept, see [Loans and locations](#prestamos)).
+
+## The top bar
+
+New, Open, Recent (the clock), Save, Save as, **Undo** and **Redo** (the ↶ ↷ arrows; touching and holding one tells you what will be undone), Import CD Bank, Add drive, Update drive and New group. If they do not fit, the bar scrolls sideways with your finger. Touching and holding a button tells you what it is for.
+
+## The catalog
+
+On a **tablet**, as on a computer: the tree on the left, the contents list on the right, the details card under the list and the **Connected drives** panel under the tree. On a **phone** you see one part at a time, with three tabs at the top: **Tree**, **Contents** and **Drives**. When you tap a row of the tree, the phone moves to **Contents** by itself; the Android Back button goes back.
+
+- **Tree**: the open catalogs, their groups, drives and folders. Tap a row to see its contents and the ▸ arrow to expand it. **Touch and hold** a row to open its menu (it comes up from the bottom): rename, move, copy, properties… Above it you have the **padlock** (to be able to move rows with your finger) and the **Sort** menu. See [Organizing the catalog](#organizar).
+- **Tree columns**: next to **Name**, the tree has the **Size** and **Drives** columns. Tap a title to sort by that column (tap again for reverse order). **Touch and hold** a title to choose with checkboxes which columns are shown (**Size**, **Drives**, **Date** and **Media type**), **Fit columns to contents**, **Initial widths** and **Reset columns**. To change a column's width, drag the line to the right of its title with your finger. If they do not fit, the tree scrolls sideways.
+- **Connected drives**: the disks connected right now. See [Connected drives](#conectadas).
+- **List**: what is inside whatever you choose in the tree. See [The contents list](#lista).
+- **Details card**: the details of what you have chosen: the disc (name, type, label, serial number, file system and your own details), what was cataloged (which part was read, how many files and folders, when it was added and updated) and the disk space.
+
+On a tablet you can change the size of each area by dragging with your finger the ↔ or ↕ handle on the line that separates them. TotalTeca remembers the sizes. Anything that does not fit scrolls with your finger, and while you scroll you see the bar at one side.
+
+While a drive is being read or a large catalog is being saved, a box in the center shows what it is doing and, when reading, the **Cancel** button.
+
+## The Android Back button
+
+- It closes whatever is in front: a menu, a window or the Search history list. If the **Select** button is on, it turns it off.
+- Outside the catalog, it removes the marks (if any) and then goes back to the catalog. In the catalog, it removes the marks, goes up one level and collapses the tree; on a phone, it goes back from **Contents** to the **Tree**.
+- When there is nothing left to close, it goes back to **Home**. On Home, the first Back says “Press Back again to exit” and the second one (within 2 seconds) closes TotalTeca, asking first if there are unsaved changes.
+
+## Windows on top
+
+The windows that open on top (Properties, Move, Delete, Tags…) can be moved aside to see what they cover: drag them with your finger from the title or from any empty space. On a phone, Properties and Help open full screen, with the ← arrow at the top to close them. To copy a text that can be selected, touch and hold a word.
+
+## Notices
+
+When you connect a disk, a notice appears at the top with what you can do (add it, view it or update it). If there are many, they are gathered in an area that scrolls and a **Close all** button.
+:::

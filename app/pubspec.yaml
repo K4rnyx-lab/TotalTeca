@@ -71,11 +71,14 @@ flutter:
     - assets/ayuda/
     - assets/certificados/
     - assets/ayuda/capturas/
+    - assets/ayuda/capturas/android/
     - assets/ayuda/en/
     - assets/ayuda/en/capturas/
+    - assets/ayuda/en/capturas/android/
     - assets/emoji/
     - assets/juegos/
     - assets/logos/
+    - assets/manual/
     - assets/tutorial/
 
   # To add assets to your application, add an assets section, like this:

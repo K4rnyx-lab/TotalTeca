@@ -2,6 +2,7 @@
 // del programa (assets/ayuda; en inglés, assets/ayuda/en). Desde la carpeta app:
 //   dart run tool/manual_pdf.dart ["Manual de TotalTeca 2026.pdf"]
 //   dart run tool/manual_pdf.dart --en ["TotalTeca 2026 Manual.pdf"]
+//   dart run tool/manual_pdf.dart --android [--en]   (textos del dedo y capturas de Android, ver texto_ayuda.dart)
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -18,12 +19,18 @@ const fondoTabla = PdfColor.fromInt(0xFFE6F2F1);
 /// Textos propios del manual en el idioma elegido.
 late final bool _en;
 late final String _base;
+late final bool _android;
 String _t(String es, String en) => _en ? en : es;
 
 Future<void> main(List<String> argumentos) async {
   _en = argumentos.contains('--en');
-  final args = argumentos.where((a) => a != '--en').toList();
-  final salida = args.isNotEmpty ? args.first : _t('Manual de $programa.pdf', '$programa Manual.pdf');
+  _android = argumentos.contains('--android');
+  final args = argumentos.where((a) => a != '--en' && a != '--android').toList();
+  final salida = args.isNotEmpty
+      ? args.first
+      : _android
+      ? _t('Manual de $programa para Android.pdf', '$programa Manual for Android.pdf')
+      : _t('Manual de $programa.pdf', '$programa Manual.pdf');
   final base = _en ? p.join('assets', 'ayuda', 'en') : p.join('assets', 'ayuda');
   _base = base;
   final carpeta = Directory(base);
@@ -33,7 +40,8 @@ Future<void> main(List<String> argumentos) async {
   }
   final temas = [
     for (final f in carpeta.listSync().whereType<File>().where((f) => f.path.endsWith('.md')))
-      TemaAyuda.desdeArchivo(p.basename(f.path), f.readAsStringSync()),
+      if (TemaAyuda.esDelSistema(f.readAsStringSync(), tactil: _android))
+        TemaAyuda.desdeArchivo(p.basename(f.path), f.readAsStringSync(), tactil: _android),
   ]..sort((a, b) => a.orden.compareTo(b.orden));
   final titulos = {for (final t in temas) t.id: t.titulo};
   final version =
@@ -66,7 +74,9 @@ Future<void> main(List<String> argumentos) async {
     title: _t('Manual de $programa', '$programa Manual'),
     author: 'KnX',
     creator: programa,
-    subject: _t('Manual de uso', 'User manual'),
+    subject: _android
+        ? _t('Manual de uso para Android', 'User manual for Android')
+        : _t('Manual de uso', 'User manual'),
     pageMode: PdfPageMode.outlines,
   );
 
@@ -90,7 +100,10 @@ Future<void> main(List<String> argumentos) async {
             style: const pw.TextStyle(fontSize: 15, color: gris),
           ),
           pw.SizedBox(height: 40),
-          pw.Text(_t('Manual de uso', 'User manual'), style: const pw.TextStyle(fontSize: 22)),
+          pw.Text(
+            _android ? _t('Manual de uso para Android', 'User manual for Android') : _t('Manual de uso', 'User manual'),
+            style: const pw.TextStyle(fontSize: 22),
+          ),
           pw.SizedBox(height: 8),
           pw.Text(_t('Versión $version', 'Version $version'), style: const pw.TextStyle(fontSize: 12, color: gris)),
           pw.Spacer(),
@@ -289,14 +302,20 @@ List<pw.Widget> _bloque(Bloque b, int capitulo, Map<String, String> titulos) {
         pw.SizedBox(height: 10),
       ];
     case Imagen(:final ruta, :final pie):
-      final f = File(p.join(_base, ruta));
+      // Si falta la captura en inglés, la de castellano.
+      var f = File(p.join(_base, ruta));
+      if (!f.existsSync()) f = File(p.join('assets', 'ayuda', ruta));
       if (!f.existsSync()) return [];
+      // Las capturas del móvil en vertical, más estrechas (si no, una ocuparía más de una página).
+      final bytes = f.readAsBytesSync();
+      final imagen = pw.MemoryImage(bytes);
+      final vertical = (imagen.height ?? 0) > (imagen.width ?? 1);
       return [
         pw.Center(
           child: pw.Container(
             margin: const pw.EdgeInsets.only(top: 4, bottom: 4),
             decoration: pw.BoxDecoration(border: pw.Border.all(color: const PdfColor.fromInt(0xFFB8C7C5), width: 0.6)),
-            child: pw.Image(pw.MemoryImage(f.readAsBytesSync()), width: 440),
+            child: pw.Image(imagen, width: vertical ? 220 : 440),
           ),
         ),
         pw.Center(

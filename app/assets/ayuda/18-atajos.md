@@ -1,3 +1,4 @@
+<!-- solo pc -->
 # Atajos de teclado
 
 | Teclas | Qué hace |

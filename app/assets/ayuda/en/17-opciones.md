@@ -2,16 +2,20 @@
 
 To change an option:
 
-1. Click the **Theme and notices** button at the top right (the palette; with the classic icons, the sun and moon).
-2. A menu opens: click the option you want to change. The change is applied at once and the program remembers it.
-3. To close the menu without changing anything, press **Esc** or click outside it.
+1. {{Click|Tap}} the **Theme and notices** button {{at the top right|at the bottom of the tablet’s module column, or under **More** on a phone}} (the palette; with the classic icons, the sun and moon).
+2. A menu opens: {{click|tap}} the option you want to change. The change is applied at once and the program remembers it.
+3. To close the menu without changing anything, press {{**Esc**|**Back**}} or {{click|tap}} outside it.
 
 The options are:
 
-- **Language**: the first item of the menu shows the current language (for example, **Language: English…**). Click it, choose **Castellano** or **English** and click **OK**. The whole program changes at once: windows, menus, help and the reports you create from then on. Dates and numbers follow the language (12/19/2026 and 1,234.5 MB in English). You can also change it with the **Language** button at the bottom of Home. The names of the fixed folders (**Copias de seguridad**, **ajustes**) and of the audio CD tracks (“Pista 01”…) don’t change, so everything keeps working the same.
+- **Language**: the first item of the menu shows the current language (for example, **Language: English…**). {{Click|Tap}} it, choose **Castellano** or **English** and {{click|tap}} **OK**. The whole program changes at once: windows, menus, help and the reports you create from then on. Dates and numbers follow the language (12/19/2026 and 1,234.5 MB in English). You can also change it with the **Language** button at the bottom of Home. The names of the fixed folders (**Copias de seguridad**, **ajustes**) and of the audio CD tracks (“Pista 01”…) don’t change, so everything keeps working the same.
 - **Theme**: **System theme**, **Light theme** or **Dark theme**.
 - **Color icons** or **Classic icons (single color)**: two looks for the whole program.
-- **Checkboxes when hovering over the list**: the checkbox to check several rows appears by itself on the row under the mouse, as in Windows File Explorer (see [The list](#lista)).
+- {{**Checkboxes when hovering over the list**: the checkbox to check several rows appears by itself on the row under the mouse, as in Windows File Explorer (see [The list](#lista)).|**Checkboxes when hovering over the list (with a mouse connected)**: it only works with a mouse connected by Bluetooth or OTG; without one, it is grayed out.}}
+::: tactil
+- **System bars**: **Full screen** (the default; swipe from the edge to see the bars), **Show only the navigation bar**, **Status bar visible** or both visible. On devices with physical buttons (no navigation bar on the screen) only Full screen and Status bar visible appear.
+- **Return to TotalTeca when a drive is connected** (up to Android 9): if the device opens its file manager on top of TotalTeca when you connect a drive, TotalTeca comes back to the front. See [Connected drives](#conectadas).
+:::
 - **Notify when a drive is connected**: the notices at the top (see [Connected drives](#conectadas)).
 - **When opening another catalog**: **Ask** (default), **Open it alongside the open ones** or **Close the open ones and open only that one**.
 - **Open the last catalog at startup**: opens again the catalogs that were open.
@@ -24,7 +28,7 @@ The options are:
 
 ## Text size
 
-**Ctrl + plus** makes the text bigger and **Ctrl + minus** makes it smaller. The screens adapt: if something doesn’t fit, a scroll bar appears or the buttons move to another line.
+{{**Ctrl + plus** makes the text bigger and **Ctrl + minus** makes it smaller.|The text size is the one in the Android settings (**Settings › Display › Font size**).}} The screens adapt: if something doesn’t fit, a scroll bar appears or the buttons move to another line.
 
 ## When adding drives
 
