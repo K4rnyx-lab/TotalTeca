@@ -1035,3 +1035,4 @@ añadido y «Añadido al catálogo» abierta; en las demás pruebas no. El códi
 Foto de la trasera del DVD en Windows (n276, recordado por el usuario): código y 56 líneas leídos, pero no el Depósito Legal, que
 en Android daba el título por la BNE. Para la siguiente portable: «D.L.» mal leído («0.L.», «D.I.», «Depósito Iegal») y, sin
 marca, la forma completa «B-20278-2005» (guiones y año de cuatro cifras; `_reDLCompleto`).
+Portable n276, punto 28 A bien (27/12/2026, grabación): pendrive añadido → «Añadido al catálogo» → «Añadir otra» con la lista de unidades conectadas → la segunda unidad se añade en el mismo catálogo y grupo; las dos en el árbol. Falta el 28 B (lector: meter el siguiente disco y que lo lea solo).
