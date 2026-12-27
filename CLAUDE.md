@@ -1032,3 +1032,6 @@ usuario: dónde salió «Ya hay catálogos abiertos» al crear un catálogo, Ctr
 Lector que «se desconecta» (n276, respuesta del usuario el 27/12/2026): solo pasó una vez, con el CD del juego de PC recién
 añadido y «Añadido al catálogo» abierta; en las demás pruebas no. El código no expulsa ni lee el disco en bruto en Windows
 (`game_disc_kind` solo mira archivos): se vuelve a mirar en la próxima portable (probable falta de corriente del lector USB).
+Foto de la trasera del DVD en Windows (n276, recordado por el usuario): código y 56 líneas leídos, pero no el Depósito Legal, que
+en Android daba el título por la BNE. Para la siguiente portable: «D.L.» mal leído («0.L.», «D.I.», «Depósito Iegal») y, sin
+marca, la forma completa «B-20278-2005» (guiones y año de cuatro cifras; `_reDLCompleto`).

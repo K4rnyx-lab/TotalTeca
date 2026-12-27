@@ -648,7 +648,8 @@ const _provinciasDL = {
 
 final _reDL = RegExp(r'\b([A-Z]{1,2})\s*[.\-‐–/ ]\s*(\d{1,3}(?:[.,]\d{3})?|\d{1,6})\s*[.\-‐–/ ]\s*((?:19|20)?\d{2})\b');
 final _reMarcaDL = RegExp(
-  r'\bd[.,]?\s*l[.,]?(?=\s*[:.,]?\s*[A-Z0-9|]{1,2}\s*[.\-‐–/ ]\s*\d)|dep[oó]sito\s+legal|dep\.\s*leg(?:al)?\.?',
+  // «D.L.» también como lo lee mal el lector de texto: «0.L.», «D.I.», «D,1.»…
+  r'\b[d0o][.,]?\s*[li1|][.,]?(?=\s*[:.,]?\s*[A-Z0-9|]{1,2}\s*[.\-‐–/ ]\s*\d)|dep[oó0]s[il1]to\s*[li1]egal|dep\.\s*leg(?:al)?\.?',
   caseSensitive: false,
 );
 
@@ -669,6 +670,20 @@ String normalizarDepositoLegal(String texto) {
 /// Busca un Depósito Legal en un texto: solo si va detrás de «D.L.», «Dep. Legal» o «Depósito legal» (así no se
 /// confunde con un número de catálogo). '' si no hay.
 String depositoLegalEnTexto(String texto) {
+  final conMarca = _depositoConMarca(texto);
+  if (conMarca.isNotEmpty) return conMarca;
+  // Sin la marca (el lector de Windows a veces no lee «D.L.»; portable n276): solo la forma completa, con guiones y
+  // año de cuatro cifras («B-20278-2005», «M-24.507-1993»), que no se confunde con un número de catálogo.
+  for (final m in _reDLCompleto.allMatches(texto.toUpperCase())) {
+    final dl = normalizarDepositoLegal(m[0]!);
+    if (dl.isNotEmpty) return dl;
+  }
+  return '';
+}
+
+final _reDLCompleto = RegExp(r'(?<![A-Z0-9])[A-Z]{1,2}\s?[-‐–]\s?\d{1,3}(?:\.?\d{3})\s?[-‐–]\s?(?:19|20)\d{2}(?!\d)');
+
+String _depositoConMarca(String texto) {
   for (final m in _reMarcaDL.allMatches(texto)) {
     final resto = texto.substring(m.end).replaceFirst(RegExp(r'^\s*[:.,]?\s*'), '');
     for (final intento in [resto.toUpperCase(), _letraProvincia(resto.toUpperCase())]) {

@@ -16,6 +16,13 @@ void main() {
     expect(depositoLegalEnTexto('D.L.: B-20278-2005'), 'B 20278-2005');
     expect(depositoLegalEnTexto('D,L. M-24.507-93'), 'M 24507-1993');
     expect(depositoLegalEnTexto('Modelo 8-20278-2005'), '');
+    // Sin «D.L.» o con la marca mal leída: solo la forma completa con guiones y año de cuatro cifras.
+    expect(depositoLegalEnTexto('Cameo Media B-20278-2005'), 'B 20278-2005');
+    expect(depositoLegalEnTexto('0.L. B-20278-2005'), 'B 20278-2005');
+    expect(depositoLegalEnTexto('Depósito Iegal: M-24.507-1993'), 'M 24507-1993');
+    expect(depositoLegalEnTexto('Ref. CD 12345 2005'), '');
+    expect(depositoLegalEnTexto('DM516CD 1993'), '');
+    expect(depositoLegalEnTexto('XX-20278-2005'), '');
     expect(esLineaDeCreditos('COLECCIÓN BAL DE BERNERA, 4'), isTrue);
     expect(esLineaDeCreditos('Fotografías: Martín Blecua, Pedro C'), isTrue);
     expect(esLineaDeCreditos('Ilustraciones: Ana Ficticia'), isTrue);
