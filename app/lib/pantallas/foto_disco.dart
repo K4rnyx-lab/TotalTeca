@@ -249,8 +249,11 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
     setState(() {
       f.estado = _Estado.lista;
       // La primera foto sin código de barras se toma por la portada (se puede cambiar).
+      // Una foto con ISBN, ISSN o Depósito Legal escritos es la página de créditos o la trasera, no la portada: si se
+      // marcaba sola, su texto acababa en el título y el autor (página de créditos, portable n279).
       final sinCodigo = f.codigo.isEmpty || _medio == MedioFoto.pelicula;
-      if (sinCodigo && !_fotos.any((o) => o.portada) && f.problema.isEmpty) f.portada = true;
+      final conCodigoEscrito = codigosEnTexto(f.texto?.lineas.map((l) => l.texto).join('\n') ?? '').isNotEmpty;
+      if (sinCodigo && !conCodigoEscrito && !_fotos.any((o) => o.portada) && f.problema.isEmpty) f.portada = true;
       _rellenar();
     });
   }

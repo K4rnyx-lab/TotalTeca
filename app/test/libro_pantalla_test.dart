@@ -213,7 +213,7 @@ void main() {
     expect(e.sesion.unidades, hasLength(3));
   });
 
-  testWidgets('desde una foto: ISBN de los créditos, título y autor de la portada', (tester) async {
+  testWidgets('desde una foto: ISBN de los créditos, título y autor solo al marcarla como portada', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     tester.view.physicalSize = const Size(1280, 800);
@@ -243,6 +243,11 @@ void main() {
     await _esperar(tester, () => find.textContaining('línea').evaluate().isNotEmpty);
     String campo(String k) => tester.widget<TextField>(find.byKey(ValueKey(k))).controller!.text;
     expect(campo('foto-codigo'), '9780140328721');
+    // Con el ISBN escrito no se toma sola por la portada (era la página de créditos, portable n279): sin título.
+    expect(campo('foto-album'), '');
+    expect(campo('foto-artista'), '');
+    await tester.tap(find.widgetWithText(FilterChip, 'Portada'));
+    await tester.pumpAndSettle();
     expect(campo('foto-album'), 'LIBRO DE PRUEBA');
     expect(campo('foto-artista'), 'Autora Inventada');
     expect(find.byKey(const ValueKey('foto-catalogo')), findsNothing);
