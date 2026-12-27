@@ -434,6 +434,12 @@ void main() {
     poner([UnidadConectada('/dev/cd', volumen('/dev/cd', '', 5), lector(10))]);
     await tester.pump();
     expect(elegida, 'nada');
+    // El lector se desconecta y vuelve con el mismo disco (falta de corriente): no se lee otra vez.
+    poner([]);
+    await tester.pump();
+    poner([UnidadConectada('/dev/cd', volumen('/dev/cd', '', 5), lector(10))]);
+    await tester.pump();
+    expect(elegida, 'nada');
     poner([UnidadConectada('/dev/cd', null, lector(0))]);
     await tester.pump();
     expect(elegida, 'nada');

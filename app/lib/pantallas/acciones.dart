@@ -1287,6 +1287,10 @@ class DialogoAnadirOtra extends StatefulWidget {
 class _DialogoAnadirOtraState extends State<DialogoAnadirOtra> {
   Conectadas get _c => widget.estado.conectadas;
   late String _huella = _huellaConectada(_lector);
+
+  /// El disco que se acaba de añadir: si vuelve a aparecer (el lector se ha reiniciado o se ha vuelto a meter el
+  /// mismo), no se lee otra vez (portable n276, punto 28: el CD de un juego se leía solo tras desconectarse).
+  late final String _anadido;
   bool _hecho = false;
 
   UnidadConectada? get _lector {
@@ -1298,6 +1302,7 @@ class _DialogoAnadirOtraState extends State<DialogoAnadirOtra> {
   @override
   void initState() {
     super.initState();
+    _anadido = _huella;
     _c.addListener(_alCambiar);
   }
 
@@ -1312,10 +1317,10 @@ class _DialogoAnadirOtraState extends State<DialogoAnadirOtra> {
     final l = _lector;
     if (widget.raizLector != null) {
       final h = _huellaConectada(l);
-      // Al sacar el disco se olvida el anterior: el siguiente que se meta (aunque sea el mismo) se lee.
+      // Al sacar el disco se olvida el anterior: se lee el siguiente que se meta, salvo el que se acaba de añadir.
       if (h.isEmpty) {
         _huella = '';
-      } else if (h != _huella) {
+      } else if (h != _huella && h != _anadido) {
         _hecho = true;
         Navigator.pop(context, widget.raizLector);
         return;
@@ -1730,10 +1735,11 @@ class _DialogoLecturaState extends State<_DialogoLectura> {
     _grupo = widget.grupoInicial;
     _actualizar = _destino != null;
     // Para que lo añadido no quede en «Sin grupo»: un grupo según el tipo de disco (se puede cambiar).
-    if (widget.actualizar == null && widget.grupoInicial == null) {
+    // Con un grupo ya dado («¿Añadir otra?» lo repite) la propuesta solo sirve para el nombre de «Grupo nuevo…».
+    if (widget.actualizar == null) {
       _dest.sugerencia =
           widget.datos?.grupo ?? grupoPorContenido(widget.ruta, Catalogo.volumen(widget.ruta)?.soporteMostrado ?? 0);
-      _dest.aplicarSugerencia();
+      if (widget.grupoInicial == null) _dest.aplicarSugerencia();
     }
     final nombreDado = widget.datos?.nombre;
     if (widget.actualizar == null && nombreDado != null && nombreDado.trim().isNotEmpty) {

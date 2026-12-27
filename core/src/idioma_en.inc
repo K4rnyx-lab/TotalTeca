@@ -292,3 +292,5 @@
 {"Libro o revista", "Book or magazine"},
 {"Tipo de soporte no válido.", "Invalid media type."},
 {"No se ha podido leer la unidad.", "The drive could not be read."},
+{"La unidad se ha desconectado durante la lectura (si es un lector o un disco por USB, seguramente le falta corriente). No se ha cambiado el catálogo. Conéctala a un hub USB con alimentación propia o con un cable en Y y vuelve a intentarlo.", "The drive was disconnected while it was being read (if it is a USB drive or disc reader, it probably lacks power). The catalog has not been changed. Connect it to a powered USB hub or with a Y cable and try again."},
+{"No se ha podido leer todo el disco ({0} errores de lectura). No se ha cambiado el catálogo. Limpia el disco y vuelve a intentarlo.", "The whole disc could not be read ({0} read errors). The catalog has not been changed. Clean the disc and try again."},

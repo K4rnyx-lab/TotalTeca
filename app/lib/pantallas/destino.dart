@@ -80,6 +80,25 @@ class Destino extends ChangeNotifier {
 
   bool get creaGrupo => grupo == _grupoNuevo;
 
+  /// Al elegir «Grupo nuevo…» a mano con el nombre vacío: el que se propone por lo que tiene el disco («Música»…)
+  /// y dentro del grupo que ya exista de su ruta («Juegos › PC» con «Juegos» ya hecho → «PC» dentro de «Juegos»).
+  /// Si ya existe entero no se rellena: sería otro grupo con el mismo nombre (pedido por el usuario, n276).
+  void rellenarGrupoNuevo() {
+    final s = sugerencia;
+    if (s == null || nombreGrupoNuevo.trim().isNotEmpty) return;
+    final partes = s.split(' › ').map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
+    int? padre;
+    var i = 0;
+    for (; i < partes.length; i++) {
+      final ya = grupos.where((g) => g.padre == padre && g.nombre.toLowerCase() == partes[i].toLowerCase()).firstOrNull;
+      if (ya == null) break;
+      padre = ya.id;
+    }
+    if (i == partes.length) return;
+    nombreGrupoNuevo = partes.skip(i).join(' › ');
+    padreGrupoNuevo = padre;
+  }
+
   bool get esOtro => otro != null;
   Catalogo get catalogo => otro ?? estado.catalogo!;
   List<Grupo> get grupos => abierta?.grupos ?? otro?.grupos() ?? (sinActual ? const [] : estado.grupos);
@@ -320,6 +339,7 @@ class _SelectorDestinoState extends State<SelectorDestino> {
                   : (v) => setState(() {
                       d.grupo = v;
                       d.grupoSugerido = false;
+                      if (v == _grupoNuevo) d.rellenarGrupoNuevo();
                     }),
             ),
             if (d.grupoSugerido)

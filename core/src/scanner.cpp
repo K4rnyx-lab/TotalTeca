@@ -842,6 +842,28 @@ static ScanResult scan_virtual(const DiscoVirtual& d, ScanResult& r, const ScanO
     return r;
 }
 
+// La unidad se desconectó durante la lectura (lector USB sin bastante corriente, cable…) o el disco tiene zonas que
+// no se leen: lo leído está incompleto y no debe pasar al catálogo (portable n276, punto 28: un CD de juego leído en
+// Windows con 200 de sus 357 archivos y luego, al actualizar, con 135).
+static void comprobar_lectura_completa(const ScanResult& r, const fs::path& base) {
+    const int t = r.volume.media_type;
+    const bool optico = t == 1 || t == 2 || t == 5 || t == 6 || t == 7;
+    if (r.errors == 0 && !optico) return;
+    std::error_code ec;
+    const VolumeInfo ahora = volume_of(r.volume.root);
+    const bool sigue = fs::exists(base, ec) && !ec && ahora.serial == r.volume.serial;
+    if (!sigue)
+        throw std::runtime_error(
+            tr("La unidad se ha desconectado durante la lectura (si es un lector o un disco por USB, seguramente le "
+               "falta corriente). No se ha cambiado el catálogo. Conéctala a un hub USB con alimentación propia o con "
+               "un cable en Y y vuelve a intentarlo."));
+    if (optico && r.errors > 0)
+        throw std::runtime_error(
+            trf("No se ha podido leer todo el disco ({0} errores de lectura). No se ha cambiado el catálogo. Limpia "
+                "el disco y vuelve a intentarlo.",
+                {std::to_string(r.errors)}));
+}
+
 ScanResult scan(const std::string& path, const ScanOptions& opt) {
     ScanResult r;
     r.volume = volume_of(path);
@@ -914,6 +936,7 @@ ScanResult scan(const std::string& path, const ScanOptions& opt) {
     for (auto& o : only) r.only_paths += (r.only_paths.empty() ? "" : "\n") + o;
 
     int64_t count = 0;
+    bool cancelada = false;
     for (auto end = fs::recursive_directory_iterator(); it != end; it.increment(ec)) {
         if (ec) {
             ++r.errors;
@@ -953,6 +976,7 @@ ScanResult scan(const std::string& path, const ScanOptions& opt) {
         if (!is_dir) {
             auto sz = de.file_size(e2);
             se.size = e2 ? 0 : static_cast<int64_t>(sz);
+            if (e2) ++r.errors;
             if (opt.media) {
                 auto ext = extension_of(to_utf8(de.path().filename()));
                 if (is_media_ext(ext)) {
@@ -968,8 +992,14 @@ ScanResult scan(const std::string& path, const ScanOptions& opt) {
         if (!se.rel_path.empty() && se.rel_path[0] == '.') se.attr |= 2;
         if (is_dir) se.attr |= 16;
         r.entries.push_back(std::move(se));
-        if (opt.progress && (++count % 100 == 0) && !opt.progress(count, r.entries.back().rel_path)) break;
+        if (opt.progress && (++count % 100 == 0) && !opt.progress(count, r.entries.back().rel_path)) {
+            cancelada = true;
+            break;
+        }
     }
+    // Un fallo al pasar a la siguiente carpeta deja el recorrido terminado (sin pasar por el bucle).
+    if (ec) ++r.errors;
+    if (!cancelada) comprobar_lectura_completa(r, base);
     // CD mixto: las pistas de audio en una carpeta aparte.
     if (!pistas.empty()) {
         ScannedEntry carpeta;

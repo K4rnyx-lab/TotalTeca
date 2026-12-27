@@ -1338,6 +1338,10 @@ class EstadoApp extends ChangeNotifier {
     inicioTarea = DateTime.now();
     notifyListeners();
     try {
+      // En Windows, mirar las unidades cada 3 s manda órdenes al lector mientras lee (tabla de pistas, tipo de
+      // disco…); con un lector USB eso puede acabar en que Windows lo reinicie a mitad (portable n276, punto 28).
+      // En Android no: el aviso de falta de corriente necesita ver que el lector se va y vuelve.
+      if (lectura && Platform.isWindows) return await conectadas.enPausa(f);
       return await f();
     } finally {
       tarea = null;
