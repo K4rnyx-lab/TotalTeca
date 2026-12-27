@@ -1063,3 +1063,4 @@ conectada en horizontal con los botones en `Flexible`; «Consulta rápida» de I
 palabras partidas (`palabrasPartidas`, test/palabras_partidas.dart) en pantallas_pequenas_test, ventanas_busqueda_movil_test
 (juegos y libros sin resultados, 4 tamaños, letra 1,0 y 1,3) e inicio_vacio_movil_test; las tres fallan con el código de la
 APK 36. Lista: «Portable n281 y APK 37» al final de docs/pruebas-portable.md.
+APK de prueba 37 compilada y mandada (27/12/2026, 43,6 MB; 493 pruebas bien con 3.50 y analyze limpio con 3.32); portable n281 lanzada en GitHub. Pruebas: A55 hoy (1-5), portable el 28/12 (6-10).
