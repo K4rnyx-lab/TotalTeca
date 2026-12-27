@@ -1519,3 +1519,26 @@ TMDb, RAWG, IGDB, ScreenScraper y TheGamesDB van dentro (secretos de GitHub): no
 **E. Ayuda y manual**
 22. Ayuda → «Añadir unidades»: apartados «Buscarlo con fotos del disco», libros y «Datos de juegos»; «Consulta rápida»:
     «Buscar con fotos» y «Si buscas algo de otro tipo». Los dos manuales PDF de la carpeta los llevan.
+
+## Portable n274 (prueba de la 2.0 en Windows, 27/12/2026)
+La n273 no llegó a probarse: la n274 la sustituye y sirven sus puntos A-E (arriba), más lo hecho después en código
+común. Orden: A (lector de texto de las fotos) primero, luego el resto.
+
+**F. Lo nuevo desde la n273**
+23. Inicio → «Consulta rápida»: todas las opciones a la vista sin desplazar (también con la ventana pequeña).
+24. «Buscar un juego…» → «world rally», sin consola y con Arcade: sale «World Rally» (Arcade (Gaelco), 1993). Mientras
+    busca, el botón dice «Buscando…» con una ruedecita.
+25. «Archivo de la ROM…» con un .zip de recreativa (p. ej. thoop.zip o wrally.zip) y con un .7z: dice el juego por la lista
+    de MAME y FinalBurn Neo y abre su ficha.
+26. Añadir al catálogo en físico: en un catálogo, botón derecho en un grupo → «Añadir disco, película, libro o juego…» →
+    Juego → busca uno → «Añadir al catálogo…» (catálogo y grupo ya elegidos) → «Añadir otro juego». Lo mismo con un libro
+    y con una película (campo Formato: DVD, Blu-ray…). Propiedades enseña la carátula o el póster.
+27. En la ventana de añadir, campo Catálogo → «Catálogo nuevo…»: se crea el archivo y queda elegido (sin preguntar «Ya hay
+    catálogos abiertos»).
+28. Añadir una unidad → al terminar, «Añadir otra»: con el lector, mete el siguiente disco y lo lee solo; con pendrives,
+    sale la lista de unidades conectadas.
+29. CD de audio en el lector → «Datos del disco en MusicBrainz…» → edición → «Añadir a un catálogo…» (sin pasar por la
+    sesión rápida). DVD de película → «Datos de la película en TMDb…» → «Añadir el disco al catálogo…». CD/DVD de un juego
+    de PC → grupo propuesto «Juegos › PC» y «Datos del juego (PC)…».
+30. Ayuda (F1): sigue hablando de clic, botón derecho y atajos (es la de Windows); están «Atajos de teclado» y «Versión
+    portable», y no está «TotalTeca en Android». Las capturas son las nuevas. Los dos manuales PDF de la carpeta, igual.
