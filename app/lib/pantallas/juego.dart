@@ -39,6 +39,7 @@ import 'iconos.dart' show soporteJuego;
 import 'otro_tipo.dart';
 import 'texto_separado.dart';
 import 'boton_buscar.dart';
+import 'bajar_dats.dart';
 
 /// Abre «Buscar un juego»: vacío, o con lo que sale del nombre de un archivo o carpeta ([entrada]).
 /// Con [foto] (de «Buscar con fotos…»), busca con lo leído en las fotos.
@@ -169,6 +170,9 @@ class _DialogoClavesJuegosState extends State<_DialogoClavesJuegos> {
   };
   late String? _dats = a.carpetaDats;
 
+  /// La carpeta que se usará: la elegida o la de siempre.
+  String? get _carpetaDats => _dats ?? a.carpetaDatsPorDefecto;
+
   @override
   void dispose() {
     for (final c in _ctl.values) {
@@ -290,28 +294,53 @@ class _DialogoClavesJuegosState extends State<_DialogoClavesJuegos> {
               Text(tr('DAT de No-Intro y Redump'), style: t.titleSmall),
               Text(
                 tr(
-                  'Si tienes los DAT (archivos .dat o .xml de datomatic.no-intro.org y redump.org), TotalTeca '
-                  'reconoce las ROM por sus huellas sin Internet. Pon todos en una carpeta y elígela.',
+                  'Con los DAT (listas de las ROM y discos de cada consola con sus huellas), TotalTeca reconoce las '
+                  'ROM sin Internet. Bájalos aquí (de libretro-database, en GitHub) o pon en la carpeta los que '
+                  'tengas (.dat o .xml de datomatic.no-intro.org y redump.org).',
                 ),
                 style: t.bodySmall,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                key: const ValueKey('carpeta-dats'),
+                _carpetaDats == null
+                    ? tr('Carpeta de los DAT: no se sabe dónde ponerla en este aparato; elige una.')
+                    : (_dats == null
+                          ? tr('Carpeta de los DAT (la de siempre): {c}', {
+                              'c': rutaLegible(lugarVisible(_carpetaDats!)),
+                            })
+                          : tr('Carpeta de los DAT (elegida): {c}', {'c': rutaLegible(lugarVisible(_carpetaDats!))})),
               ),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 8,
+                runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  FilledButton.tonalIcon(
+                    key: const ValueKey('bajar-dats'),
+                    onPressed: _carpetaDats == null
+                        ? null
+                        : () async {
+                            final c = _carpetaDats!;
+                            try {
+                              Directory(c).createSync(recursive: true);
+                            } catch (_) {}
+                            await bajarDats(context, c);
+                          },
+                    icon: const Icono(Icons.download_outlined),
+                    label: Text(tr('Bajar o actualizar los DAT…')),
+                  ),
                   OutlinedButton.icon(
                     onPressed: () async {
                       final c = await elegirCarpetaDats(context);
                       if (c != null) setState(() => _dats = c);
                     },
                     icon: const Icono(Icons.folder_open_outlined),
-                    label: Text(tr('Elegir la carpeta…')),
+                    label: Text(tr('Elegir otra carpeta…')),
                   ),
-                  if (_dats != null) ...[
-                    Text(rutaLegible(lugarVisible(_dats!))),
-                    TextButton(onPressed: () => setState(() => _dats = null), child: Text(tr('Quitar'))),
-                  ],
+                  if (_dats != null && a.carpetaDatsPorDefecto != null)
+                    TextButton(onPressed: () => setState(() => _dats = null), child: Text(tr('Usar la de siempre'))),
                 ],
               ),
               const SizedBox(height: 10),
@@ -622,7 +651,7 @@ class _DialogoJuegoState extends State<DialogoJuego> {
       );
       final q = consultaJuegoDeNombre(rom.nombre, esArchivo: true);
       var titulo = q.titulo, plataforma = q.plataforma, enDat = '';
-      final dats = e.ajustes.carpetaDats;
+      final dats = e.ajustes.prepararCarpetaDats();
       if (dats != null && rom.crc32.isNotEmpty && Directory(dats).existsSync()) {
         final r = await Catalogo.buscarEnDats(dats, crc32: rom.crc32, md5: rom.md5, sha1: rom.sha1, tamano: rom.tamano);
         if (r.isNotEmpty) {

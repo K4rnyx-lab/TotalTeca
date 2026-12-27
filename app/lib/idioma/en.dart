@@ -2679,4 +2679,59 @@ const textosIngles = <String, String>{
           'cable en Y.':
       '“{nombre}” disconnected and reconnected by itself: it probably lacks power (this happens with CD/DVD drives '
       'and 2.5" disks when the motor starts). Connect it to a powered USB hub or use a Y cable.',
+  // Bajar los DAT.
+  'No se puede conectar con GitHub para bajar los DAT. Comprueba la conexión a Internet y vuelve a intentarlo.':
+      'Cannot connect to GitHub to download the DATs. Check your Internet connection and try again.',
+  'GitHub no deja mirar la lista ahora (demasiadas consultas desde esta conexión). Vuelve a intentarlo dentro de '
+          'una hora.':
+      'GitHub will not show the list right now (too many requests from this connection). Try again in an hour.',
+  'GitHub no respondió bien (código {codigo}).': 'GitHub did not respond properly (code {codigo}).',
+  'No se ha podido bajar «{dat}» (código {codigo}).': 'Could not download “{dat}” (code {codigo}).',
+  'Carpeta de los DAT de TotalTeca 2026.\n\n'
+          'Los DAT son listas de las ROM y discos de cada consola con sus huellas (No-Intro para cartuchos, Redump para '
+          'discos). Con ellos TotalTeca reconoce tus ROM sin Internet.\n\n'
+          'Para bajarlos o actualizarlos: en TotalTeca, menú de opciones › «Claves de las bases de juegos y DAT…» › '
+          '«Bajar o actualizar los DAT». También puedes poner aquí DAT bajados a mano (.dat o .xml), en esta carpeta o en '
+          'subcarpetas.\n':
+      'TotalTeca 2026 DAT folder.\n\n'
+      'DATs are lists of the ROMs and discs of each console with their checksums (No-Intro for cartridges, Redump for '
+      'discs). With them TotalTeca recognizes your ROMs without Internet.\n\n'
+      'To download or update them: in TotalTeca, options menu › “Game database keys and DATs…” › “Download or update '
+      'the DATs”. You can also put DATs downloaded by hand here (.dat or .xml), in this folder or in subfolders.\n',
+  'Léeme.txt': 'Readme.txt',
+  'Bajados: {n}.': 'Downloaded: {n}.',
+  'Ya estaban al día: {n}.': 'Already up to date: {n}.',
+  'Parado antes de terminar: faltan {n}.': 'Stopped before finishing: {n} left.',
+  'Al día': 'Up to date',
+  'Hay versión nueva': 'New version available',
+  'No-Intro (cartuchos y consolas sin disco)': 'No-Intro (cartridges and consoles without discs)',
+  'Redump (discos)': 'Redump (discs)',
+  'Mirando la lista en GitHub…': 'Checking the list on GitHub…',
+  'Ninguna consola con ese nombre.': 'No console with that name.',
+  'Bajar o actualizar los DAT': 'Download or update the DATs',
+  'De libretro-database (GitHub), siempre al día: No-Intro para cartuchos y Redump para discos. Marca las consolas '
+          'que tengas; solo se baja lo que falta o ha cambiado.':
+      'From libretro-database (GitHub), always up to date: No-Intro for cartridges and Redump for discs. Check the '
+      'consoles you have; only what is missing or has changed is downloaded.',
+  'Carpeta: {c}': 'Folder: {c}',
+  'Buscar una consola (p. ej. «Game Boy»)': 'Search for a console (e.g. “Game Boy”)',
+  'Bajando «{dat}» ({i} de {n})…': 'Downloading “{dat}” ({i} of {n})…',
+  'Nada que bajar: marca las consolas que quieras.': 'Nothing to download: check the consoles you want.',
+  'Se bajarán {n} ({tam}).': '{n} will be downloaded ({tam}).',
+  'Parar': 'Stop',
+  'Bajar': 'Download',
+  'Bajar ({n})': 'Download ({n})',
+  'Con los DAT (listas de las ROM y discos de cada consola con sus huellas), TotalTeca reconoce las ROM sin '
+          'Internet. Bájalos aquí (de libretro-database, en GitHub) o pon en la carpeta los que tengas (.dat o .xml de '
+          'datomatic.no-intro.org y redump.org).':
+      'With the DATs (lists of the ROMs and discs of each console with their checksums), TotalTeca recognizes ROMs '
+      'without Internet. Download them here (from libretro-database, on GitHub) or put the ones you have in the folder '
+      '(.dat or .xml from datomatic.no-intro.org and redump.org).',
+  'Carpeta de los DAT: no se sabe dónde ponerla en este aparato; elige una.':
+      'DAT folder: TotalTeca does not know where to put it on this device; choose one.',
+  'Carpeta de los DAT (la de siempre): {c}': 'DAT folder (the usual one): {c}',
+  'Carpeta de los DAT (elegida): {c}': 'DAT folder (chosen): {c}',
+  'Bajar o actualizar los DAT…': 'Download or update the DATs…',
+  'Elegir otra carpeta…': 'Choose another folder…',
+  'Usar la de siempre': 'Use the usual one',
 };

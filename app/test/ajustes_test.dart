@@ -77,6 +77,32 @@ void main() {
     expect(File(p.join(nueva.path, 'ajustes', 'ajustes.json')).existsSync(), isTrue);
   });
 
+  test('portable: carpeta «DAT» junto al programa, con Léeme; la nueva versión copia los DAT de la anterior', () {
+    final pendrive = Directory.systemTemp.createTempSync('tt_dats_');
+    addTearDown(() => pendrive.deleteSync(recursive: true));
+    Directory carpeta(String n) {
+      final d = Directory(p.join(pendrive.path, n))..createSync();
+      File(p.join(d.path, 'portable.txt')).writeAsStringSync('');
+      return d;
+    }
+
+    final vieja = carpeta('TotalTeca-2.0.0-n1');
+    final a = Ajustes.cargar(carpetaPrograma: vieja.path);
+    expect(a.carpetaDatsUsada, p.join(vieja.path, 'DAT'));
+    expect(a.prepararCarpetaDats(), p.join(vieja.path, 'DAT'));
+    expect(File(p.join(vieja.path, 'DAT', 'Léeme.txt')).existsSync(), isTrue);
+    File(p.join(vieja.path, 'DAT', 'No-Intro', 'Nintendo - Game Boy.dat'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('clrmamepro ( name "Game Boy" )');
+    a.guardar();
+
+    final nueva = carpeta('TotalTeca-2.0.0-n2');
+    final b = Ajustes.cargar(carpetaPrograma: nueva.path);
+    expect(b.carpetaDats, isNull);
+    expect(b.carpetaDatsUsada, p.join(nueva.path, 'DAT'));
+    expect(File(p.join(nueva.path, 'DAT', 'No-Intro', 'Nintendo - Game Boy.dat')).existsSync(), isTrue);
+  });
+
   test('sin portable.txt no es portable', () {
     final dir = Directory.systemTemp.createTempSync('tt_inst_');
     addTearDown(() => dir.deleteSync(recursive: true));

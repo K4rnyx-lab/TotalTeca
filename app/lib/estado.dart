@@ -17,6 +17,7 @@ import 'util/antiguedad.dart';
 import 'util/busquedas_guardadas.dart';
 import 'util/columnas.dart';
 import 'util/conectadas.dart';
+import 'util/dats.dart' show nombreLeemeDats, textoLeemeDats;
 import 'util/documentos.dart';
 import 'util/elegir_archivo.dart' show origenDe;
 import 'util/lectores_usb.dart';
@@ -98,6 +99,34 @@ class Ajustes {
     final docs = carpetaDocumentosUsuario();
     if (docs == null) return null;
     return p.join(docs, 'TotalTeca', 'Copias de seguridad');
+  }
+
+  /// Carpeta de los DAT de juegos si no se ha elegido otra: «DAT» junto al programa (portable), Documentos\TotalTeca\DAT
+  /// (instalada) o Documentos/TotalTeca/DAT de la memoria (Android). Null sin ajustes guardados (pruebas).
+  String? get carpetaDatsPorDefecto {
+    if (_archivo == null) return null;
+    if (Platform.isAndroid) return carpetaDatsAndroid();
+    if (carpetaPortable != null) return p.join(carpetaPortable!, 'DAT');
+    final docs = carpetaDocumentosUsuario();
+    if (docs == null) return null;
+    return p.join(docs, 'TotalTeca', 'DAT');
+  }
+
+  /// La carpeta de los DAT que se usa: la elegida o, si no, la de siempre.
+  String? get carpetaDatsUsada => carpetaDats ?? carpetaDatsPorDefecto;
+
+  /// Crea la carpeta de los DAT de siempre (con un Léeme que dice para qué es) si aún no existe. Devuelve la usada.
+  String? prepararCarpetaDats() {
+    final c = carpetaDatsUsada;
+    if (c == null) return null;
+    try {
+      final dir = Directory(c);
+      if (!dir.existsSync()) {
+        dir.createSync(recursive: true);
+        if (carpetaDats == null) File(p.join(c, nombreLeemeDats)).writeAsStringSync(textoLeemeDats);
+      }
+    } catch (_) {}
+    return c;
   }
 
   ThemeMode tema = ThemeMode.system;
@@ -418,9 +447,41 @@ class Ajustes {
         if (j[k] is List) j[k] = [for (final r in j[k] as List) mover(r as String)];
       }
       if (j['carpeta_informes'] is String) j['carpeta_informes'] = mover(j['carpeta_informes'] as String);
+      // Los DAT: los de la carpeta «DAT» de la otra versión se copian a la nueva (si se borra la vieja, siguen);
+      // una carpeta elegida en otro sitio se sigue usando.
+      final datsAntes = p.join(antes, 'DAT');
+      if (j['carpeta_dats'] is String) {
+        final c = p.normalize(
+          p.isAbsolute(j['carpeta_dats'] as String)
+              ? j['carpeta_dats'] as String
+              : p.join(antes, j['carpeta_dats'] as String),
+        );
+        if (p.equals(c, datsAntes)) {
+          j.remove('carpeta_dats');
+        } else {
+          j['carpeta_dats'] = mover(c);
+        }
+      }
+      _copiarCarpeta(Directory(datsAntes), Directory(p.join(prog, 'DAT')));
       propio.parent.createSync(recursive: true);
       propio.writeAsStringSync(JsonEncoder.withIndent('  ').convert(j));
     } catch (_) {}
+  }
+
+  /// Copia lo que falte de [de] en [a] (subcarpetas incluidas), sin cambiar lo que ya haya.
+  static void _copiarCarpeta(Directory de, Directory a) {
+    if (!de.existsSync()) return;
+    for (final e in de.listSync(recursive: true, followLinks: false)) {
+      final destino = p.join(a.path, p.relative(e.path, from: de.path));
+      try {
+        if (e is Directory) {
+          Directory(destino).createSync(recursive: true);
+        } else if (e is File && !File(destino).existsSync()) {
+          Directory(p.dirname(destino)).createSync(recursive: true);
+          e.copySync(destino);
+        }
+      } catch (_) {}
+    }
   }
 
   /// Sin ajustes guardados (pruebas).

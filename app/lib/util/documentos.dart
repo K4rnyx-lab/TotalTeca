@@ -24,6 +24,15 @@ String carpetaCopiasAndroid() {
   return p.join(base, 'Android', 'data', 'es.k4rnyx.totalteca', 'files', 'Copias de seguridad');
 }
 
+/// Android: la carpeta de los DAT de juegos, en Documentos › TotalTeca › DAT de la memoria del aparato (se ve con «Mis
+/// archivos» y se pueden poner DAT a mano); sin permiso, en la carpeta de la app.
+String carpetaDatsAndroid() {
+  final base = Platform.environment['EXTERNAL_STORAGE'] ?? '/storage/emulated/0';
+  final docs = p.join(base, 'Documents', 'TotalTeca', 'DAT');
+  if (_sePuedeEscribir(docs)) return docs;
+  return p.join(base, 'Android', 'data', 'es.k4rnyx.totalteca', 'files', 'DAT');
+}
+
 bool _sePuedeEscribir(String carpeta) {
   try {
     Directory(carpeta).createSync(recursive: true);

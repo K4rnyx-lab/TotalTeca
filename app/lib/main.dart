@@ -27,6 +27,8 @@ void main(List<String> args) {
   final ajustes = Ajustes.cargar();
   idiomaActual = ajustes.idioma;
   Catalogo.idioma = ajustes.idioma;
+  // La carpeta de los DAT de juegos, a la vista desde el principio (en Android, cuando se usa: pide permiso).
+  if (!Platform.isAndroid) ajustes.prepararCarpetaDats();
   if (Platform.isAndroid) {
     // Guardar = también en su original (memoria, microSD o nube: Drive, OneDrive, Dropbox…).
     Catalogo.despuesDeEscribir = (ruta) async {

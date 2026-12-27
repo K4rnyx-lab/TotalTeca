@@ -293,10 +293,19 @@ TotalTeca searches for console and computer **games** by **title** (and, if you 
 
 **By the ROM file.** Press **ROM file…** and choose the file (also inside a .zip or a .7z holding a single ROM: the hash stored inside is read, without unpacking it). TotalTeca computes its **hashes** (CRC32, MD5 and SHA-1) and:
 
-- if you have the **No-Intro and Redump DATs** (.dat or .xml files from datomatic.no-intro.org and redump.org) in a folder chosen in **Game database keys and DATs…**, it looks up its official name there, without Internet («It is in «Nintendo - Game Boy» as «…»»);
+- if you have the **No-Intro and Redump DATs** for its console in the DAT folder (see below), it looks up its official name there, without Internet («It is in «Nintendo - Game Boy» as «…»»);
 - with the **ScreenScraper** keys, it searches by its hashes: it is exactly that file, so it goes straight to the details.
 
 Very large files (DVD or Blu-ray images over 1 GB) are not read in full: they are searched by name.
+
+**DATs: downloading and updating them.** DATs are lists of the good ROMs and discs of each console with their checksums (**No-Intro** for cartridges and consoles without discs, **Redump** for discs). TotalTeca has its own **DAT** folder, which it creates by itself: {{in the portable version, next to the program; when installed, in Documents\TotalTeca\DAT|in Documents › TotalTeca › DAT in the device storage}}.
+
+1. Open the options menu (the palette) → **Game database keys and DATs…**. At the bottom it says which folder is used.
+2. Press **Download or update the DATs…**. TotalTeca checks the list on libretro-database (GitHub), which always has them up to date.
+3. Check the consoles you have (you can type one in **Search for a console**, or use **Check all** in No-Intro or Redump). Next to each one you see its size and whether you already have it **Up to date** or **New version available** (these come already checked).
+4. Press **Download**. Only what is missing or has changed is downloaded; **Stop** stops after the one being downloaded.
+
+Come back to **Download or update the DATs…** whenever you like to bring them up to date. If you already have DATs downloaded by hand (.dat or .xml from datomatic.no-intro.org and redump.org), put them in the DAT folder (or in subfolders), or choose your own folder with **Choose another folder…**; **Use the usual one** goes back to TotalTeca's DAT folder.{{ A new portable version next to the previous one copies its DATs.|}}
 
 **Arcade and Neo Geo games.** They come in a .zip (or .7z) with the MAME short name (for example «mslug.zip» = Metal Slug). TotalTeca carries the list of about 19,000 MAME and FinalBurn Neo games, so it recognizes that name offline and without keys («thoop.zip» = Thunder Hoop) and searches with the full title; with the **ScreenScraper** keys it also recognizes it by that name and searches the other databases with the full title. The console comes from the folder holding the .zip («MAME», «FBNeo», «Arcade», «Neo Geo»…): {{right-click|touch and hold}} the .zip or the folder → **Find the game…**. The No-Intro and Redump DATs do not work for these games.
 
