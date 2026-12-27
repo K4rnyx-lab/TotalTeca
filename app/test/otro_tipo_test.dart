@@ -244,4 +244,59 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('TMDb: el Depósito Legal escrito da el título de la BNE y se busca con él (portable n278)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final bne = <String>[];
+    peticionLibros = (uri) async {
+      bne.add(uri.toString());
+      return (
+        codigo: 200,
+        cuerpo: _marcVideo.replaceFirst(
+          '<datafield ind1=" " ind2=" " tag="024">',
+          '<datafield ind1=" " ind2=" " tag="017"><subfield code="a">B 20278-2005</subfield></datafield>'
+              '<datafield ind1=" " ind2=" " tag="024">',
+        ),
+      );
+    };
+    final tmdb = <String>[];
+    peticionTmdb = (uri, token) async {
+      tmdb.add(uri.queryParameters['query'] ?? '');
+      return (
+        codigo: 200,
+        cuerpo: jsonEncode({
+          'total_results': 1,
+          'results': [
+            {'id': 1, 'title': 'Película Inventada', 'release_date': '2004-01-01'},
+          ],
+        }),
+      );
+    };
+    final e = EstadoApp(Ajustes.enMemoria()..tmdbToken = 'clave-de-prueba');
+    await _abrir(tester, DialogoPeliculaTmdb(estado: e));
+    await tester.enterText(find.byKey(const ValueKey('depositoTmdb')), 'B-20278-2005');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Buscar'));
+    await _esperar(tester, () => tmdb.isNotEmpty);
+    await tester.pumpAndSettle();
+    expect(bne, isNotEmpty);
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('tituloTmdb'))).controller!.text, 'Película inventada');
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('depositoTmdb'))).controller!.text, 'B 20278-2005');
+    expect(tmdb.single, 'Película inventada');
+    // Algo que no es un Depósito Legal: se dice cómo se escribe, sin buscar.
+    await tester.enterText(find.byKey(const ValueKey('depositoTmdb')), 'hola');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Buscar'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('codigo-tmdb-no')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('a libros con un ISBN solo va el código', () {
+    expect(medioDeCodigo('9788430524037'), MedioFoto.libro);
+  });
 }

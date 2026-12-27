@@ -207,7 +207,7 @@ En la ventana de búsqueda, pulsa **Desde una foto…**. En Android puedes **Hac
 
 Un DVD o Blu-ray metido en el lector se añade como cualquier unidad (**Añadir**), con sus archivos. Las películas que no quieres o no puedes leer en el lector (una cinta VHS, una caja, un disco de otra persona…) se añaden desde su ficha de TMDb, sin archivos. Desde un archivo de vídeo, una carpeta o un disco del catálogo no sale este botón, para no tener cada película dos veces.
 
-1. Busca la película (por el título, el código de barras o con fotos) desde **Consulta rápida → Buscar una película en TMDb…** y abre su ficha. También puedes empezar {{con el **botón derecho** sobre|manteniendo el dedo sobre}} el catálogo o un grupo → **Añadir disco, película, libro o juego…** → **Película**: entonces ese catálogo y ese grupo ya salen elegidos.
+1. Busca la película (por el título, el código de barras, el depósito legal de las ediciones de España o con fotos) desde **Consulta rápida → Buscar una película en TMDb…** y abre su ficha. También puedes empezar {{con el **botón derecho** sobre|manteniendo el dedo sobre}} el catálogo o un grupo → **Añadir disco, película, libro o juego…** → **Película**: entonces ese catálogo y ese grupo ya salen elegidos.
 2. Pulsa **Añadir al catálogo…**.
 3. Elige el **Formato**: DVD, Blu-ray, 4K Ultra HD, VHS u Otro. TotalTeca recuerda el último para la siguiente.
 4. Revisa el **Nombre en el catálogo** (se propone «Título (Año)»), el **Catálogo** y el **Grupo**: se propone **Películas › formato** (por ejemplo «Películas › Blu-ray»; con «Otro», solo «Películas»); lo que falte sale «(nuevo)» y se crea al añadir. Puedes elegir otro grupo, **Sin grupo** o **Grupo nuevo…**.

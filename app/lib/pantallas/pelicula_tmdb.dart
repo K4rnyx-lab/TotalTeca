@@ -23,7 +23,7 @@ import '../util/tabla_informe.dart';
 import '../util/tmdb.dart';
 import '../util/foto_disco.dart' show parecidoConCaratulas;
 import '../util/tactil.dart';
-import '../util/libros.dart' show buscarPorDepositoLegal;
+import '../util/libros.dart' show buscarPorDepositoLegal, normalizarDepositoLegal;
 import 'foto_disco.dart' show reconocerConFotos, MedioFoto, ResultadoFotoDisco;
 import 'buscar_con_fotos.dart' show abrirConFoto;
 import 'otro_tipo.dart';
@@ -215,6 +215,11 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
   /// pedido por el usuario el 24/12/2026). [_codigoMirado]: el último buscado; [_problemaCodigo]: no está en ninguna.
   final _codigo = TextEditingController();
   String _codigoMirado = '', _problemaCodigo = '', _tituloDelCodigo = '';
+
+  /// Depósito Legal escrito (ediciones de España; pedido por el usuario en la portable n278: era la única ventana sin
+  /// él). La Biblioteca Nacional da el título y el año de esa edición. [_depositoMirado]: el último buscado.
+  final _deposito = TextEditingController();
+  String _depositoMirado = '';
   bool _buscando = false;
   BusquedaTmdb? _busqueda;
   int? _elegida;
@@ -243,6 +248,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
   @override
   void dispose() {
     _codigo.dispose();
+    _deposito.dispose();
     _titulo.dispose();
     _anio.dispose();
     super.dispose();
@@ -304,6 +310,56 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
         }
       });
     }
+    // Con un Depósito Legal nuevo, el título y el año de esa edición en la Biblioteca Nacional.
+    var dlEscrito = _deposito.text.trim();
+    if (RegExp(r'^\d{12,13}$').hasMatch(dlEscrito.replaceAll(RegExp(r'[\s-]'), '')) && _codigo.text.trim().isEmpty) {
+      // Un código de barras escrito en el Depósito Legal pasa a su campo (como en las fotos).
+      _codigo.text = dlEscrito.replaceAll(RegExp(r'[\s-]'), '');
+      _deposito.clear();
+      dlEscrito = '';
+      return _buscar();
+    }
+    final dl = normalizarDepositoLegal(dlEscrito);
+    if (dlEscrito.isNotEmpty && dl.isEmpty) {
+      setState(
+        () => _problemaCodigo = tr(
+          '«{x}» no parece un Depósito Legal. Se escribe con la provincia, el número y el año: «B 20278-2005».',
+          {'x': dlEscrito},
+        ),
+      );
+      return;
+    }
+    if (dl.isNotEmpty && dl != _depositoMirado) {
+      final n0 = ++_peticion;
+      setState(() {
+        _buscando = true;
+        _problemaCodigo = '';
+      });
+      var tituloBne = '', anioBne = '';
+      try {
+        final l = await buscarPorDepositoLegal(dl, tipos: 'g');
+        final v = l.where((x) => x.esVideo).firstOrNull;
+        if (v != null) (tituloBne, anioBne) = (v.titulo, v.anio);
+      } catch (_) {}
+      if (!mounted || n0 != _peticion) return;
+      setState(() {
+        _buscando = false;
+        _depositoMirado = dl;
+        _deposito.text = dl;
+        if (tituloBne.isNotEmpty) {
+          // El título de esa misma edición manda (como desde la foto).
+          _titulo.text = tituloBne;
+          _tituloDelCodigo = tituloBne;
+          if (anioBne.isNotEmpty) _anio.text = anioBne;
+          _problemaCodigo = '';
+        } else if (_titulo.text.trim().isEmpty) {
+          _problemaCodigo = tr(
+            'El Depósito Legal {x} no está en la Biblioteca Nacional como película. Escribe el título.',
+            {'x': dl},
+          );
+        }
+      });
+    }
     if (_titulo.text.trim().isEmpty) return;
     // Con un título ya escrito, que nadie tenga el código no es un problema: el aviso rojo seguía a la vista con el
     // título puesto y la película encontrada (portable n276).
@@ -356,6 +412,11 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
       if (esCodigoProducto(f.codigo)) _codigo.text = f.codigo;
       _depositoFoto = f.depositoLegal;
       _codigoFoto = f.codigo;
+      if (f.depositoLegal.isNotEmpty) {
+        _deposito.text = normalizarDepositoLegal(f.depositoLegal);
+        // Ya se mira aquí abajo: que [_buscar] no lo repita.
+        _depositoMirado = _deposito.text;
+      }
       _titulo.text = f.album;
       _anio.clear();
       _portadas = f.portadas;
@@ -487,6 +548,8 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
       _anio.clear();
       _codigo.clear();
       _codigoMirado = '';
+      _deposito.clear();
+      _depositoMirado = '';
       _problemaCodigo = '';
       _tituloDelCodigo = '';
       _depositoFoto = '';
@@ -699,7 +762,9 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
             mensaje: tr('Buscar en TMDb las películas con este título (Intro)'),
             child: BotonBuscar(
               buscando: _buscando,
-              onPressed: _titulo.text.trim().isEmpty && _codigo.text.trim().isEmpty ? null : _buscar,
+              onPressed: _titulo.text.trim().isEmpty && _codigo.text.trim().isEmpty && _deposito.text.trim().isEmpty
+                  ? null
+                  : _buscar,
             ),
           );
           if (lim.maxWidth < 480) {
@@ -738,6 +803,21 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
               decoration: InputDecoration(
                 labelText: tr('Código de barras (opcional)'),
                 helperText: tr('Da el título si no lo sabes'),
+                isDense: true,
+              ),
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _buscar(),
+            ),
+          ),
+          SizedBox(
+            width: 230,
+            child: TextField(
+              key: const ValueKey('depositoTmdb'),
+              controller: _deposito,
+              decoration: InputDecoration(
+                labelText: tr('Depósito legal (opcional)'),
+                helperText: tr('Ediciones de España: da el título'),
+                hintText: 'B 20278-2005',
                 isDense: true,
               ),
               onChanged: (_) => setState(() {}),
@@ -789,7 +869,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
           actual: MedioFoto.pelicula,
           estado: e,
           codigo: _codigo.text.trim().isNotEmpty ? _codigo.text.trim() : _codigoFoto,
-          deposito: _depositoFoto,
+          deposito: _deposito.text.trim().isNotEmpty ? _deposito.text.trim() : _depositoFoto,
           titulo: _titulo.text.trim(),
           sinResultados: b != null && b.peliculas.isEmpty && b.problema == sinResultadosTmdb,
         ),

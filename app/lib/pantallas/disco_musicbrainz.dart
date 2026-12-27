@@ -872,7 +872,9 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
       else if (_comparando) ...[
         const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: LinearProgressIndicator()),
         Text(tr('Comparando tu foto de la portada con las carátulas…'), style: t.bodySmall),
-      ] else if (b != null)
+      ] else if (b != null && (b.ediciones.isNotEmpty || b.total > 0))
+        // Sin ediciones y sin problema (un ISBN, que no se busca aquí) no se dice «0 ediciones encontradas»: ya lo
+        // explica el aviso de debajo (portable n278).
         Text(
           b.total > b.ediciones.length
               ? tr(

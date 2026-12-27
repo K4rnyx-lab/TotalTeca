@@ -283,7 +283,7 @@ class Inicio extends StatelessWidget {
                         'inicio_unidades',
                         Card(
                           clipBehavior: Clip.antiAlias,
-                          child: PanelUnidades(estado: estado, altoMaximo: altoLista),
+                          child: PanelUnidades(estado: estado, altoMaximo: altoLista, altoFijo: true),
                         ),
                       );
                       if (ancho >= 1000) {
@@ -641,8 +641,10 @@ class _CuadroRecientesState extends State<_CuadroRecientes> {
             ],
           ),
           const Divider(height: 1),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: widget.alto),
+          // Siempre el mismo alto, con pocos elementos o muchos (lo que no cabe se desplaza): regla del usuario
+          // (portable n278), para que Inicio no cambie de tamaño ni se mueva.
+          SizedBox(
+            height: widget.alto,
             child: Scrollbar(
               controller: _desplazar,
               thumbVisibility: true,
@@ -655,8 +657,9 @@ class _CuadroRecientesState extends State<_CuadroRecientes> {
   }
 }
 
-/// Alto máximo de las listas de Inicio (unos cinco elementos); con más, se desplazan por dentro.
-const altoListaInicio = 280.0;
+/// Alto de las listas de Inicio (unas cuatro filas, pedido por el usuario en la portable n278); con más, se
+/// desplazan por dentro.
+const altoListaInicio = 190.0;
 
 /// Dos recuadros uno al lado del otro con el mismo alto: el del más alto de los dos.
 /// «Recientes» y «Unidades conectadas» uno al lado del otro, con un separador que se arrastra (↔).

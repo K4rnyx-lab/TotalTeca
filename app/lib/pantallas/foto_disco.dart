@@ -325,7 +325,12 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         });
         // En la portada de un libro las letras más grandes son casi siempre el título; las siguientes, el autor.
         // Sin las líneas de créditos («SBN:», «D.L.: …», números sueltos), que no son ni lo uno ni lo otro.
-        final dl = analizarTexto(sinLineasDeCreditos(textosTitulo));
+        // Con un ISBN, ISSN o Depósito Legal leído, el título y el autor los da la base: lo leído en la contracubierta
+        // o en los créditos acababa en el sitio que no era (pedido por el usuario en la portable n278). Solo una foto
+        // marcada como «Portada» los propone.
+        final soloPortada = leido.isNotEmpty;
+        final textosLibro = soloPortada ? [for (final f in listas.where((f) => f.portada)) ?f.texto] : textosTitulo;
+        final dl = analizarTexto(sinLineasDeCreditos(textosLibro));
         poner(_album, dl.artista);
         poner(_artista, dl.album);
       case MedioFoto.pelicula:

@@ -12,6 +12,7 @@ import '../nucleo/modelos.dart';
 import '../util/conectadas.dart';
 import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
+import '../util/tactil.dart';
 import 'acciones.dart';
 import 'comparar.dart';
 import 'iconos.dart';
@@ -86,6 +87,7 @@ class PanelUnidades extends StatelessWidget {
     this.altoMaximo = 220,
     this.claveLista,
     this.altoElegido = false,
+    this.altoFijo = false,
   });
   final EstadoApp estado;
   final double altoMaximo;
@@ -93,6 +95,10 @@ class PanelUnidades extends StatelessWidget {
   /// Si el alto lo eligió el usuario con el separador ↕: con unidades conectadas, el panel ocupa ese alto aunque
   /// sobre sitio (antes no pasaba de lo que ocupaba la lista y el separador parecía no subir).
   final bool altoElegido;
+
+  /// Inicio: el cuadro tiene siempre el mismo alto ([altoMaximo]), con unidades o sin ellas y plegado o no; lo que no
+  /// cabe se desplaza (regla del usuario, portable n278: al plegar y desplegar cambiaba el tamaño y movía Inicio).
+  final bool altoFijo;
 
   /// Para medir el alto que ocupa de verdad la lista (al arrastrar su separador).
   final Key? claveLista;
@@ -189,12 +195,28 @@ class PanelUnidades extends StatelessWidget {
                   ),
                 ),
               ),
+              if (!abierto && altoFijo)
+                SizedBox(
+                  height: altoMaximo,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        tr('Lista plegada: {x} para verla.', {
+                          'x': esTactil(context) ? tr('toca el título') : tr('pulsa el título'),
+                        }),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: cs.onSurfaceVariant),
+                      ),
+                    ),
+                  ),
+                ),
               if (abierto)
                 ConstrainedBox(
                   key: claveLista,
                   constraints: BoxConstraints(
                     // Con un alto elegido con el separador, lo ocupa aunque no haya unidades (antes, vacío, no subía).
-                    minHeight: altoElegido ? altoMaximo : 0,
+                    minHeight: altoElegido || altoFijo ? altoMaximo : 0,
                     maxHeight: altoMaximo,
                   ),
                   child: lista.isEmpty

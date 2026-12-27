@@ -2467,6 +2467,15 @@ const textosIngles = <String, String>{
   'Buscando el código de barras en las bases (Biblioteca Nacional, UPCitemdb…) para saber qué es…':
       'Looking up the barcode in the databases (National Library, UPCitemdb…) to find out what it is…',
   'Código de barras (opcional)': 'Barcode (optional)',
+  'Depósito legal (opcional)': 'Spanish legal deposit (optional)',
+  'Lista plegada: {x} para verla.': 'List collapsed: {x} to see it.',
+  'toca el título': 'tap the title',
+  'pulsa el título': 'click the title',
+  'Ediciones de España: da el título': 'Editions from Spain: gives the title',
+  '«{x}» no parece un Depósito Legal. Se escribe con la provincia, el número y el año: «B 20278-2005».':
+      '“{x}” doesn\'t look like a legal deposit number. It is written with the province, the number and the year: “B 20278-2005”.',
+  'El Depósito Legal {x} no está en la Biblioteca Nacional como película. Escribe el título.':
+      'The legal deposit {x} is not in the National Library of Spain as a film. Type the title.',
   'Da el título si no lo sabes': 'Gives the title if you don\'t know it',
   'El código de barras {x} no está en las bases (Biblioteca Nacional, UPCitemdb{y}). Escribe el título o haz una foto de la portada.':
       'The barcode {x} is not in the databases (National Library, UPCitemdb{y}). Type the title or take a photo of the cover.',

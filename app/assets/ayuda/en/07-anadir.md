@@ -207,7 +207,7 @@ In the search window, {{click|tap}} **From a photo…**. On Android you can **Ta
 
 A DVD or Blu-ray in the drive is added like any other drive (**Add**), with its files. Movies you do not want to, or cannot, read in the drive (a VHS tape, a box, someone else’s disc…) are added from their TMDb details, without files. From a video file, a folder or a disc in the catalog this button does not appear, so that each movie is not there twice.
 
-1. Find the movie (by title, barcode or with photos) from **Quick view → Find a movie in TMDb…** and open its details. You can also start by **{{right-clicking|touching and holding}}** the catalog or a group → **Add a disc, movie, book or game…** → **Movie**: that catalog and group are then already chosen.
+1. Find the movie (by title, barcode, the Spanish legal deposit number of editions from Spain, or with photos) from **Quick view → Find a movie in TMDb…** and open its details. You can also start by **{{right-clicking|touching and holding}}** the catalog or a group → **Add a disc, movie, book or game…** → **Movie**: that catalog and group are then already chosen.
 2. {{Click|Tap}} **Add to catalog…**.
 3. Choose the **Format**: DVD, Blu-ray, 4K Ultra HD, VHS or Other. TotalTeca remembers the last one for the next.
 4. Check the **Name in the catalog** (“Title (Year)” is suggested), the **Catalog** and the **Group**: **Movies › format** is suggested (for example “Movies › Blu-ray”; with “Other”, just “Movies”); whatever is missing says “(new)” and is created when adding. You can choose another group, **Ungrouped** or **New group…**.

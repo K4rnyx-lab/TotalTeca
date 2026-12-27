@@ -168,13 +168,18 @@ class _AvisoOtroTipoState extends State<AvisoOtroTipo> {
       depositoLegal: widget.deposito.isNotEmpty
           ? widget.deposito
           : (codigoLibro(codigo) is CodigoDepositoLegal ? codigo : ''),
-      album: ficha?.titulo.isNotEmpty == true ? ficha!.titulo : widget.titulo,
-      artista: ficha?.artista.isNotEmpty == true ? ficha!.artista : widget.artista,
+      // Con un ISBN o ISSN a libros solo va el código: el artista y el álbum escritos antes en la ventana de discos
+      // no son el título ni el autor del libro (salían «Majete» y «Celtas Cortos» en la portable n278).
+      album: ficha?.titulo.isNotEmpty == true ? ficha!.titulo : (_soloCodigo(m, codigo) ? '' : widget.titulo),
+      artista: ficha?.artista.isNotEmpty == true ? ficha!.artista : (_soloCodigo(m, codigo) ? '' : widget.artista),
       medio: m,
     );
     nav.pop();
     abrirConFoto(nav.context, est, f);
   }
+
+  static bool _soloCodigo(MedioFoto m, String codigo) =>
+      m == MedioFoto.libro && medioDeCodigo(codigo) == MedioFoto.libro;
 
   void _fotos() {
     final est = widget.estado;
