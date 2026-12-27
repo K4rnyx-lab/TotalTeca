@@ -1029,3 +1029,6 @@ en un botón (`_PanFueraDeBotones`); la flecha de la Ayuda en Windows sin tema a
 Pruebas: «Añadir otro» tres veces en juegos y libros, franja de mover, D.L., créditos y reintentos. Pendiente de aclarar con el
 usuario: dónde salió «Ya hay catálogos abiertos» al crear un catálogo, Ctrl+Z tras crearlo y el lector que «se desconecta» con
 «Añadido al catálogo» abierta.
+Lector que «se desconecta» (n276, respuesta del usuario el 27/12/2026): solo pasó una vez, con el CD del juego de PC recién
+añadido y «Añadido al catálogo» abierta; en las demás pruebas no. El código no expulsa ni lee el disco en bruto en Windows
+(`game_disc_kind` solo mira archivos): se vuelve a mirar en la próxima portable (probable falta de corriente del lector USB).
