@@ -1520,8 +1520,8 @@ TMDb, RAWG, IGDB, ScreenScraper y TheGamesDB van dentro (secretos de GitHub): no
 22. Ayuda → «Añadir unidades»: apartados «Buscarlo con fotos del disco», libros y «Datos de juegos»; «Consulta rápida»:
     «Buscar con fotos» y «Si buscas algo de otro tipo». Los dos manuales PDF de la carpeta los llevan.
 
-## Portable n274 (prueba de la 2.0 en Windows, 27/12/2026)
-La n273 no llegó a probarse: la n274 la sustituye y sirven sus puntos A-E (arriba), más lo hecho después en código
+## Portable n276 (prueba de la 2.0 en Windows, 27/12/2026; la n274 y la n275 no compilaron)
+La n273 no llegó a probarse: la n276 la sustituye y sirven sus puntos A-E (arriba), más lo hecho después en código
 común. Orden: A (lector de texto de las fotos) primero, luego el resto.
 
 **F. Lo nuevo desde la n273**
