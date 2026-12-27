@@ -126,7 +126,13 @@ class TotalTecaApp extends StatelessWidget {
           );
         }
         return MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(estado.ajustes.escalaTexto)),
+          // En Windows, la letra la marcan Ctrl + más / Ctrl + menos. En Android, el tamaño de fuente de los
+          // ajustes del aparato (como dice la ayuda), hasta 1,3: las pantallas están probadas hasta ahí.
+          data: MediaQuery.of(context).copyWith(
+            textScaler: Platform.isAndroid
+                ? MediaQuery.textScalerOf(context).clamp(minScaleFactor: 0.8, maxScaleFactor: 1.3)
+                : TextScaler.linear(estado.ajustes.escalaTexto),
+          ),
           child: c,
         );
       },

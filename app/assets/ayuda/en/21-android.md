@@ -52,7 +52,7 @@ More details in [Connected drives](#conectadas) and [Adding and updating drives]
 
 ## The Back button
 
-**Back** does what the Escape key does on Windows: it removes the check marks, turns off **Select**, goes up a level in the catalog and closes windows and menus. When there is nothing left to do, it goes back to **Home**. On Home, the first **Back** says “Press Back again to exit” and the second one (within 2 seconds) exits; if there are unsaved changes, it asks first.
+**Back** removes the check marks, turns off **Select**, goes up a level in the catalog and closes windows and menus. When there is nothing left to do, it goes back to **Home**. On Home, the first **Back** says “Press Back again to exit” and the second one (within 2 seconds) exits; if there are unsaved changes, it asks first.
 
 ## Backups
 

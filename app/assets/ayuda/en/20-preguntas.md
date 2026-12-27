@@ -31,4 +31,4 @@ No problem: TotalTeca recognizes each drive by its serial number.
 That is the name stored in the catalog, the same in both languages, so the catalog works the same whatever language you use. With MusicBrainz details, each track also has its title.
 
 **The window is small and I can’t see something.**
-Everything that doesn’t fit has a scroll bar or moves to another line. You can also make the text smaller with Ctrl + minus.
+Everything that doesn’t fit has a scroll bar or moves to another line. {{You can also make the text smaller with Ctrl + minus.|You can also make the text smaller in the Android settings (**Settings › Display › Font size**) or turn the device.}}

@@ -19,8 +19,12 @@ List<TemaAyuda> leerTemas([String carpeta = 'assets/ayuda', bool tactil = false]
 
 /// Palabras del ratón y del teclado que no pueden quedar en la ayuda de Android.
 final _soloRaton = {
-  'es': RegExp(r'\b(clic|doble clic|botón derecho|ratón|Ctrl\+|Mayús|Supr|teclado|F1|F2|F5|Esc)\b'),
-  'en': RegExp(r'\b(click|double-click|right-click|right click|mouse|Ctrl\+|Shift|Delete key|keyboard|F1|F2|F5|Esc)\b'),
+  'es': RegExp(
+    r'\b(clic|doble clic|botón derecho|ratón|Mayús|Supr|(?<!No-)Intro|teclado|tecla|F\d+|Esc|Tab|AvPág|RePág)\b|\b(Ctrl|Alt)\s*\+',
+  ),
+  'en': RegExp(
+    r'\b(click|double-click|right-click|right click|mouse|Shift|Delete key|keyboard|F\d+|Esc|Tab key|Page Up|Page Down)\b|\b(Ctrl|Alt)\s*\+',
+  ),
 };
 
 void main() {

@@ -28,4 +28,4 @@ Usa la **Consulta rápida** de Inicio: al cerrarla no queda nada. Ver [Consulta 
 No pasa nada: TotalTeca reconoce cada unidad por su número de serie.
 
 **La ventana es pequeña y no veo algo.**
-Todo lo que no cabe tiene barra de desplazamiento o pasa a otra línea. También puedes reducir la letra con Ctrl + menos.
+Todo lo que no cabe tiene barra de desplazamiento o pasa a otra línea. {{También puedes reducir la letra con Ctrl + menos.|También puedes reducir la letra en los ajustes de Android (**Ajustes › Pantalla › Tamaño de fuente**) o girar el aparato.}}

@@ -52,7 +52,7 @@ Más detalles en [Unidades conectadas](#conectadas) y [Añadir y actualizar unid
 
 ## El botón Atrás
 
-**Atrás** hace lo que la tecla Escape en Windows: quita las marcas, apaga **Seleccionar**, sube un nivel en el catálogo y cierra ventanas y menús. Cuando ya no hay nada que hacer, vuelve a **Inicio**. En Inicio, el primer **Atrás** avisa «Pulsa Atrás otra vez para salir» y el segundo (antes de 2 segundos) sale; si hay cambios sin guardar, pregunta antes.
+**Atrás** quita las marcas, apaga **Seleccionar**, sube un nivel en el catálogo y cierra ventanas y menús. Cuando ya no hay nada que hacer, vuelve a **Inicio**. En Inicio, el primer **Atrás** avisa «Pulsa Atrás otra vez para salir» y el segundo (antes de 2 segundos) sale; si hay cambios sin guardar, pregunta antes.
 
 ## Copias de seguridad
 
