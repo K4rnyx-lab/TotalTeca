@@ -8,6 +8,8 @@ import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'cabecera_lista.dart';
 import 'package:path/path.dart' as p;
 
 import '../estado.dart';
@@ -772,26 +774,7 @@ class _DialogoLibroState extends State<DialogoLibro> {
           key: _claveCabecera,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cabecera),
         );
-        if (cons.maxHeight < 380) return ListView(children: [cab, ...filas]);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            cab,
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(color: cs.outlineVariant),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: filas.isEmpty
-                    ? const SizedBox()
-                    : Scrollbar(
-                        child: ListView(primary: true, padding: const EdgeInsets.only(right: 16), children: filas),
-                      ),
-              ),
-            ),
-          ],
-        );
+        return cabeceraYLista(context: context, cons: cons, cab: cab, filas: filas, altoMinimo: 380);
       },
     );
   }

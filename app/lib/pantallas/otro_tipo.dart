@@ -202,13 +202,14 @@ class _AvisoOtroTipoState extends State<AvisoOtroTipo> {
     );
     Widget aviso(String texto, List<Widget> botones, {bool fuerte = true}) => Padding(
       padding: const EdgeInsets.only(top: 4),
-      child: Wrap(
+      // El texto en su línea y los botones debajo, alineados a la izquierda: en una sola tira, en el móvil el primer
+      // botón quedaba junto al texto y los demás debajo con otra sangría (APK 36 en el A55).
+      child: Column(
         key: const ValueKey('aviso-otro-tipo'),
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 4,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(texto, style: t.bodySmall?.copyWith(color: fuerte ? cs.tertiary : null)),
-          if (hay) ...botones,
+          if (hay && botones.isNotEmpty) Wrap(spacing: 4, children: botones),
         ],
       ),
     );

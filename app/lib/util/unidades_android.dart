@@ -52,6 +52,10 @@ List<VolumenAndroid> _ultimos = const [];
 /// Viajes». Usa las unidades de la última consulta; fuera de ellas (o fuera de Android) devuelve la ruta tal cual.
 String rutaLegible(String ruta) {
   if (!Platform.isAndroid) return ruta;
+  // «/sdcard» (lo que da EXTERNAL_STORAGE, p. ej. la carpeta de los DAT) es la memoria del aparato: sin esto se veía
+  // «/sdcard/Documents/TotalTeca/DAT» (APK 36 en el A55).
+  final m0 = RegExp(r'^(/sdcard|/mnt/sdcard|/storage/self/primary)(?=/|$)').firstMatch(ruta);
+  if (m0 != null) ruta = '/storage/emulated/0${ruta.substring(m0.end)}';
   for (final v in _ultimos) {
     if (v.ruta.isEmpty) continue;
     if (ruta == v.ruta || ruta.startsWith('${v.ruta}/')) {

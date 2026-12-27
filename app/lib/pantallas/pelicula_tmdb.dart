@@ -12,6 +12,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'cabecera_lista.dart';
 import '../util/elegir_archivo.dart';
 import 'package:path/path.dart' as p;
 
@@ -885,26 +887,7 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
           key: _claveCabecera,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cabecera),
         );
-        if (cons.maxHeight < 330) return ListView(children: [cab, ...filas]);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            cab,
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(color: cs.outlineVariant),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: filas.isEmpty
-                    ? const SizedBox()
-                    : Scrollbar(
-                        child: ListView(primary: true, padding: const EdgeInsets.only(right: 16), children: filas),
-                      ),
-              ),
-            ),
-          ],
-        );
+        return cabeceraYLista(context: context, cons: cons, cab: cab, filas: filas, altoMinimo: 330);
       },
     );
   }

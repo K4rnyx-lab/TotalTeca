@@ -9,6 +9,8 @@ import 'dart:typed_data';
 import 'package:totalteca/pantallas/dialogo_movible.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'cabecera_lista.dart';
+
 import '../estado.dart';
 import '../nucleo/catalogo.dart';
 import '../nucleo/modelos.dart';
@@ -930,25 +932,13 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
           key: _claveCabecera,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: cabecera),
         );
-        if (cons.maxHeight < 330) return ListView(children: [cab, ...filas]);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            cab,
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(color: cs.outlineVariant),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: filas.isEmpty
-                    ? const SizedBox()
-                    : Scrollbar(
-                        child: ListView(primary: true, padding: _sitioBarra, children: filas),
-                      ),
-              ),
-            ),
-          ],
+        return cabeceraYLista(
+          context: context,
+          cons: cons,
+          cab: cab,
+          filas: filas,
+          altoMinimo: 330,
+          relleno: _sitioBarra,
         );
       },
     );

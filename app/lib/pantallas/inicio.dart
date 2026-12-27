@@ -154,7 +154,8 @@ class Inicio extends StatelessWidget {
           rapida,
           color: colorRapida,
         );
-        final anchoRapida = (ancho * 0.16).clamp(130.0, 210.0);
+        // En el móvil en horizontal se quedaba en 130 px y partía «Consulta rápida» a media palabra (APK 36 en el A55).
+        final anchoRapida = (ancho * 0.16).clamp(formaPantalla(context) == Forma.escritorio ? 130.0 : 175.0, 210.0);
         // Como en la 1.0: 4 por fila; en ventanas estrechas, 2 (o 1).
         final porFila = ancho >= 860 ? 4 : (ancho >= 420 ? 2 : 1);
         final filas = [for (var k = 0; k < datos.length; k += porFila) k];
@@ -468,18 +469,23 @@ class Inicio extends StatelessWidget {
   /// Lo que se ve en «Catálogos recientes» cuando todavía no hay ninguno.
   Widget _sinRecientes(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    // En el móvil el cuadro es bajo (120 px): con el texto largo salía la barra de desplazamiento sin haber nada que
+    // ver (APK 36 en el A55). Allí va un texto corto que cabe entero.
+    final movil = formaPantalla(context) == Forma.movil;
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(movil ? 12 : 16),
       child: Row(
         children: [
-          Icono(Icons.history, size: 28, color: cs.outline),
+          Icono(Icons.history, size: movil ? 24 : 28, color: cs.outline),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              tr(
-                'Aún no hay catálogos recientes. Crea uno con «Nuevo catálogo», abre uno que ya tengas o trae '
-                'el tuyo con «Importar de CD Bank»: aquí aparecerán los últimos que uses.',
-              ),
+              movil
+                  ? tr('Aún no hay catálogos recientes: aquí saldrán los últimos que uses.')
+                  : tr(
+                      'Aún no hay catálogos recientes. Crea uno con «Nuevo catálogo», abre uno que ya tengas o trae '
+                      'el tuyo con «Importar de CD Bank»: aquí aparecerán los últimos que uses.',
+                    ),
               style: TextStyle(color: cs.onSurfaceVariant),
             ),
           ),

@@ -21,6 +21,7 @@ import 'package:totalteca/nucleo/modelos.dart';
 import 'package:totalteca/util/conectadas.dart';
 
 import 'fuentes_prueba.dart';
+import 'palabras_partidas.dart';
 
 const tamanos = [Size(800, 600), Size(1024, 600)];
 
@@ -176,6 +177,10 @@ void main() {
     }
     for (final x in errores) {
       problemas.add('[$donde] $x');
+    }
+    // Ningún texto partido a media palabra (APK 36: «Consult / a rápida», el aviso de unidad letra a letra).
+    for (final x in palabrasPartidas(tester)) {
+      problemas.add('[$donde] partido: $x');
     }
     errores.clear();
     if (enIngles) {

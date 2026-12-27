@@ -8,6 +8,7 @@
 // Para saber qué ha cambiado se guarda en la carpeta un índice («.totalteca-dats.json») con la huella git y el
 // tamaño de lo bajado: si la huella de GitHub es otra, hay versión nueva; si el archivo ya no tiene ese tamaño
 // (alguien lo cambió a mano), también se ofrece bajarlo. Los DAT puestos a mano con otros nombres no se tocan.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -81,9 +82,9 @@ Future<RespuestaDats> _peticionRed(Uri uri) async {
     final pet = await cliente.getUrl(uri);
     pet.headers.set(HttpHeaders.userAgentHeader, 'TotalTeca/2.0 (catalogador)');
     if (uri.host == 'api.github.com') pet.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
-    final resp = await pet.close().timeout(const Duration(seconds: 20));
+    final resp = await pet.close().timeout(const Duration(seconds: 40));
     final bytes = <int>[];
-    await for (final trozo in resp.timeout(const Duration(seconds: 60))) {
+    await for (final trozo in resp.timeout(const Duration(seconds: 40))) {
       bytes.addAll(trozo);
     }
     return (codigo: resp.statusCode, cuerpo: bytes);
@@ -91,6 +92,8 @@ Future<RespuestaDats> _peticionRed(Uri uri) async {
     cliente.close(force: true);
   }
 }
+
+String get tardaDats => tr('GitHub ha tardado demasiado en contestar. Vuelve a intentarlo.');
 
 String get sinConexionDats =>
     tr('No se puede conectar con GitHub para bajar los DAT. Comprueba la conexión a Internet y vuelve a intentarlo.');
@@ -102,6 +105,8 @@ Future<List<DatRemoto>> listaDatsRemotos() async {
     final RespuestaDats r;
     try {
       r = await peticionDats(Uri.https('api.github.com', '/repos/$repositorioDats/contents/${c.ruta}'));
+    } on TimeoutException {
+      throw tardaDats;
     } on SocketException {
       throw sinConexionDats;
     } on HandshakeException {
@@ -184,16 +189,24 @@ class IndiceDats {
 }
 
 /// Baja [d] a su subcarpeta de [carpeta] (sustituye el que hubiera) y lo apunta en el índice.
+///
+/// Si GitHub tarda o se corta la conexión, lo intenta otra vez; si vuelve a fallar, el motivo va en castellano (antes
+/// salía «TimeoutException after 0:00:20.000000…», APK 36 en el A55).
 Future<void> bajarDat(String carpeta, DatRemoto d) async {
-  final RespuestaDats r;
-  try {
-    r = await peticionDats(Uri.parse(d.url));
-  } on SocketException {
-    throw sinConexionDats;
-  } on HandshakeException {
-    throw sinConexionDats;
-  } on HttpException {
-    throw sinConexionDats;
+  late RespuestaDats r;
+  for (var intento = 1; ; intento++) {
+    try {
+      r = await peticionDats(Uri.parse(d.url));
+      break;
+    } on Exception catch (e) {
+      if (e is! TimeoutException && e is! SocketException && e is! HandshakeException && e is! HttpException) {
+        rethrow;
+      }
+      if (intento < 2) continue;
+      throw e is TimeoutException
+          ? tr('«{dat}»: GitHub ha tardado demasiado en contestar. Vuelve a intentarlo.', {'dat': d.consola})
+          : tr('«{dat}»: se ha cortado la conexión con GitHub. Vuelve a intentarlo.', {'dat': d.consola});
+    }
   }
   if (r.codigo != 200 || r.cuerpo.isEmpty) {
     throw tr('No se ha podido bajar «{dat}» (código {codigo}).', {'dat': d.consola, 'codigo': r.codigo});

@@ -700,9 +700,11 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                 children: [
                   icono,
                   const SizedBox(width: 12),
+                  // El texto se queda al menos con la mitad: los botones, sin límite, iban en una sola tira y en el
+                  // móvil en horizontal dejaban el texto letra a letra (APK 36 en el A55); ahora pasan a otra fila.
                   Expanded(child: textos),
                   const SizedBox(width: 8),
-                  acciones,
+                  Flexible(child: acciones),
                   cerrarAviso,
                 ],
               );

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -84,6 +85,27 @@ void main() {
     expect(listaDatsRemotos, throwsA(sinConexionDats));
     peticionDats = (_) async => (codigo: 403, cuerpo: utf8.encode('{}'));
     expect(listaDatsRemotos, throwsA(contains('dentro de una hora')));
+  });
+
+  test('GitHub lento: reintenta una vez y si no, lo dice en castellano (no «TimeoutException…»)', () async {
+    final dir = Directory.systemTemp.createTempSync('tt_dats_t_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    _simularGithub();
+    final d = (await listaDatsRemotos()).first;
+    var veces = 0;
+    peticionDats = (_) async {
+      veces++;
+      if (veces == 1) throw TimeoutException('lento');
+      return (codigo: 200, cuerpo: utf8.encode('clrmamepro ()'));
+    };
+    await bajarDat(dir.path, d);
+    expect(veces, 2);
+    expect(IndiceDats.de(dir.path).estado(d), EstadoDat.alDia);
+    peticionDats = (_) async => throw TimeoutException('lento');
+    await expectLater(
+      bajarDat(dir.path, d),
+      throwsA(allOf(contains(d.consola), contains('tardado demasiado'), isNot(contains('Timeout')))),
+    );
   });
 
   testWidgets('ventana: marcar, bajar y luego «Al día»', (tester) async {

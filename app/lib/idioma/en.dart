@@ -2734,4 +2734,11 @@ const textosIngles = <String, String>{
   'Bajar o actualizar los DAT…': 'Download or update the DATs…',
   'Elegir otra carpeta…': 'Choose another folder…',
   'Usar la de siempre': 'Use the usual one',
+  'Aún no hay catálogos recientes: aquí saldrán los últimos que uses.':
+      'No recent catalogs yet: the last ones you use will appear here.',
+  'GitHub ha tardado demasiado en contestar. Vuelve a intentarlo.': 'GitHub took too long to answer. Try again.',
+  '«{dat}»: GitHub ha tardado demasiado en contestar. Vuelve a intentarlo.':
+      '“{dat}”: GitHub took too long to answer. Try again.',
+  '«{dat}»: se ha cortado la conexión con GitHub. Vuelve a intentarlo.':
+      '“{dat}”: the connection to GitHub was cut. Try again.',
 };
