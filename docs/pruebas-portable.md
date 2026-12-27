@@ -1542,3 +1542,25 @@ común. Orden: A (lector de texto de las fotos) primero, luego el resto.
     de PC → grupo propuesto «Juegos › PC» y «Datos del juego (PC)…».
 30. Ayuda (F1): sigue hablando de clic, botón derecho y atajos (es la de Windows); están «Atajos de teclado» y «Versión
     portable», y no está «TotalTeca en Android». Las capturas son las nuevas. Los dos manuales PDF de la carpeta, igual.
+
+## Portable n277 (27/12/2026): arreglos de las pruebas de la n276
+
+1. Foto de la trasera del DVD «Los chicos del coro» (Buscar con fotos o Desde una foto… en TMDb): el Depósito legal sale
+   como «B 20278-2005» y el título pasa a «Los chicos del coro».
+2. Ayuda (F1): la flecha ← de arriba cierra la ayuda si no hay tema anterior; «Ver el tutorial» se puede pulsar (no sale la
+   cruz de mover la ventana sobre los botones). Arrastrar la ventana desde un hueco sigue moviéndola.
+3. «Añadir otro juego» tres veces seguidas: «Añadir al catálogo…» sale siempre en la ficha (también mientras se completa).
+   Lo mismo con libros.
+4. MusicBrainz ocupado: los reintentos no se repiten en cada paso de una misma búsqueda; si falla, no dice «no tiene ningún
+   disco». Un ISBN escrito en el código de MusicBrainz avisa al momento de que es un libro.
+5. TMDb con título y un código de barras que nadie tiene: sin aviso rojo.
+6. Fotos de libros: «Colección …», «Fotografías:», «Ilustraciones:» no salen como título ni autor. Juego de PC: «PC CD-ROM» no
+   lo toma por un disco de música; LUCASARTS y otras editoras no salen entre las líneas para tocar.
+7. CD-ROM del juego de PC (Monkey4_cd1) con «Añadir unidad»:
+   7.1 Normal (Archivos de audio y vídeo: «Duración, calidad y etiquetas»): si el lector se desconecta, sale «La unidad se ha
+       desconectado durante la lectura…» y no se añade nada a medias; si no se desconecta, se añade entero (357 archivos en
+       16 carpetas, como en Android).
+   7.2 Otra vez con «Archivos de audio y vídeo: Nada»: ¿lo lee entero sin desconectarse?
+   7.3 Con «Añadido al catálogo» abierta, si el lector se desconecta y vuelve con el mismo disco, no lo vuelve a leer solo.
+8. «Añadir otra» con el lector: DVD y luego CD de audio: elegir «＋ Grupo nuevo…» trae escrito «Música» (si ese grupo no
+   existe ya en el catálogo).
