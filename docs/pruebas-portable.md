@@ -1543,7 +1543,7 @@ común. Orden: A (lector de texto de las fotos) primero, luego el resto.
 30. Ayuda (F1): sigue hablando de clic, botón derecho y atajos (es la de Windows); están «Atajos de teclado» y «Versión
     portable», y no está «TotalTeca en Android». Las capturas son las nuevas. Los dos manuales PDF de la carpeta, igual.
 
-## Portable n277 (27/12/2026): arreglos de las pruebas de la n276
+## Portable n278 (27/12/2026): arreglos de las pruebas de la n276 (la n277 no compiló)
 
 1. Foto de la trasera del DVD «Los chicos del coro» (Buscar con fotos o Desde una foto… en TMDb): el Depósito legal sale
    como «B 20278-2005» y el título pasa a «Los chicos del coro».
