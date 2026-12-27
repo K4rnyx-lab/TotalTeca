@@ -996,3 +996,4 @@ Releases junto a la APK. Arreglado también: «Eliminar…» del catálogo en An
 dice que el original de Drive… no se borra), atajos de teclado fuera de los menús en táctil (`esTactil`).
 Siguiente (dicho al usuario el 27/12/2026): APK 34 corta para mirar la ayuda táctil (se puede juntar), luego la portable de
 Windows (sobre todo el lector de texto de las fotos, runner/texto_imagen.cpp, nunca probado) y, si hace falta, el instalador.
+APK de prueba 34 compilada y mandada (27/12/2026, 43,5 MB: lleva los dos manuales en PDF; 460 pruebas bien con 3.50 y analyze limpio con 3.32): ayuda táctil, capturas de Android y «Guardar el manual en PDF…». Prueba corta en el A55 (y, si se quiere, la P605).
