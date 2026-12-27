@@ -1005,3 +1005,9 @@ Capturas de la ayuda de Windows y Android rehechas (27/12/2026, castellano e ing
 La n274 no compiló (27/12/2026): test_lector_usb (optical_drives en Windows da los lectores del sistema) y test/lector_usb_test.dart (lectores y discos USB solo de Android) fallaban en Windows; ahora esa comprobación es solo fuera de Windows y las dos pruebas de la app se saltan en Windows. Lanzada la n275.
 La n275 tampoco (27/12/2026): eject_drive de Windows no lleva las raíces /lector-usb/ (en la prueba, usb_eject en Windows) y catalogo_test esperaba que la copia de trabajo se borrara al momento (en Windows el índice en segundo plano la tiene abierta; cerrar() la borra al terminar: la prueba espera). Lanzada la n276.
 Portable n276 compilada (27/12/2026; también el instalador; manuales de Windows con 20 temas). Lista de pruebas: «Portable n276» al final de docs/pruebas-portable.md (puntos 1-22 de la n273 y 23-30). Lo primero: lector de texto de las fotos en Windows.
+DAT de juegos (decidido por el usuario el 27/12/2026; se hace DESPUÉS de las pruebas de la portable n276): carpeta «DAT»
+automática si no se eligió otra (portable: junto al .exe, heredada como los ajustes; instalada: Documentos\TotalTeca\DAT;
+Android: Documentos/TotalTeca/DAT de la memoria), creada vacía con un Léeme por el instalador y el ZIP; botón «Bajar o
+actualizar los DAT» en «Claves de las bases de juegos y DAT…»: solo No-Intro y Redump de libretro-database (GitHub, descarga
+directa, también los grandes como Super Nintendo), lista de consolas con casillas y tamaño, actualizar solo lo cambiado. Se
+sigue pudiendo elegir otra carpeta con DAT puestos a mano. No se meten DAT dentro del programa (redistribución, cambian, peso).
