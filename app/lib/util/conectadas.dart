@@ -64,6 +64,17 @@ class Conectadas extends ChangeNotifier {
   bool _mirando = false, _primera = true;
   int _pausas = 0;
 
+  /// Hace [f] sin empezar a mirar las unidades mientras tanto, pero sin esperar a la vuelta que ya esté en marcha
+  /// (al leer una unidad: basta con no mandar más órdenes al lector durante la lectura).
+  Future<T> sinMirar<T>(Future<T> Function() f) async {
+    _pausas++;
+    try {
+      return await f();
+    } finally {
+      _pausas--;
+    }
+  }
+
   /// Hace [f] sin que se mire ninguna unidad mientras tanto (al expulsar, mirar la unidad
   /// la tendría ocupada y Windows no dejaría quitarla).
   Future<T> enPausa<T>(Future<T> Function() f) async {
