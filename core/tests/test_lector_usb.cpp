@@ -149,7 +149,11 @@ int main() {
         usb_optical_drives();
         CHECK(dev.ordenes - antes <= 2);
         // Expulsar: sin disco.
+#ifndef _WIN32
         CHECK(eject_drive("/lector-usb/3").empty());
+#else
+        CHECK(usb_eject("/lector-usb/3").empty());  // En Windows, eject_drive es para las letras de unidad.
+#endif
         auto l2 = usb_optical_drives();
         CHECK(l2.size() == 1 && !l2[0].media && !l2[0].readable);
         CHECK(volume_of("/lector-usb/3").label != "PRUEBA ISO");

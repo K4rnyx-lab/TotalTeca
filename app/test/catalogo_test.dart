@@ -225,6 +225,11 @@ void main() {
     c.crearGrupo('Discos');
     expect(c.cambiosSinGuardar, isTrue);
     c.cerrar(); // sin guardar
+    // En Windows, el índice de búsqueda que se rehace aparte puede tener la copia abierta un momento:
+    // cerrar() la borra al terminar.
+    for (var i = 0; i < 50 && File(c.rutaTrabajo).existsSync(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
     expect(File(c.rutaTrabajo).existsSync(), isFalse);
 
     final c2 = await Catalogo.abrir(ruta);
