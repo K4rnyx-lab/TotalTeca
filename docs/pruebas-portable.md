@@ -1575,3 +1575,22 @@ común. Orden: A (lector de texto de las fotos) primero, luego el resto.
    ISBN (sin artista ni álbum en título y autor).
 5. Lector con «Añadir otra»: debajo de «Saca el disco y mete el siguiente…» salen las demás unidades conectadas (pendrives…)
    para elegir sin la ventana de carpetas de Windows. DVD y luego CD de audio: el CD propone «Música» y no «Películas».
+
+## Portable n280 y APK 36 (27/12/2026): carpeta y descarga de los DAT, y créditos de libros
+
+Windows (portable n280):
+1. Al arrancar, junto a TotalTeca.exe aparece la carpeta «DAT» con un «Léeme.txt» (si tu portable anterior tenía DAT en su
+   carpeta DAT, se copian).
+2. Menú de opciones → «Claves de las bases de juegos y DAT…»: la carpeta de los DAT dice «(la de siempre)». «Bajar o actualizar
+   los DAT…» enseña la lista de No-Intro y Redump con el tamaño de cada consola.
+3. Marca dos (p. ej. «Nintendo - Game Boy» y «Sony - PlayStation») → «Bajar (2)» → progreso y resumen. Vuelve a abrir la
+   ventana: esas dos dicen «Al día». Los archivos están en DAT\No-Intro y DAT\Redump.
+4. «Buscar un juego…» → «Archivo de la ROM…» con una ROM de Game Boy: dice que está en el DAT con su nombre.
+5. «Elegir otra carpeta…» y luego «Usar la de siempre»: el texto cambia a «(elegida)» y vuelve a «(la de siempre)».
+6. Foto de la página de créditos de un libro (con ISBN o D.L. escritos, sin código de barras): Título y Autor quedan vacíos y
+   la foto no sale marcada como «Portada»; al marcarla a mano, sí se rellenan.
+
+Android (APK 36, en el A55):
+7. Lo mismo que el punto 3 en el A55: la carpeta de siempre es «Memoria › Documents › TotalTeca › DAT» (con el permiso de
+   todos los archivos); se ve con Mis archivos.
+8. El punto 6 en el A55.
