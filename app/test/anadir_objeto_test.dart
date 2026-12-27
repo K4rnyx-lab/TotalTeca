@@ -430,6 +430,16 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const ValueKey('esperando-disco')), findsOneWidget);
+    // Con lector también salen las demás unidades conectadas (sin el propio lector): se elige sin la ventana de
+    // carpetas de Windows (portable n278).
+    poner([
+      UnidadConectada('/dev/cd', volumen('/dev/cd', '', 5), lector(10)),
+      UnidadConectada('/media/USB1', volumen('/media/USB1', 'AA11', 3, etiqueta: 'UNIDAD1'), null),
+    ]);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('otra-/media/USB1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('otra-/dev/cd')), findsNothing);
+    expect(find.text('Otra carpeta…'), findsOneWidget);
     // El mismo disco: sigue esperando. Sin disco y luego otro: lo da.
     poner([UnidadConectada('/dev/cd', volumen('/dev/cd', '', 5), lector(10))]);
     await tester.pump();

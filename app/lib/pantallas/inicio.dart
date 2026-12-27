@@ -252,9 +252,10 @@ class Inicio extends StatelessWidget {
                     builder: (context, caja) {
                       // Las listas son tan altas como quepa en la ventana sin barra general (lo demás de
                       // Inicio ocupa unos 410 px), entre 120 y 280 px.
+                      // Uno debajo del otro (ventana estrecha): más bajas, para que quepan las dos.
                       final altoLista = (ventana.maxHeight - 410 - (alta ? 90 : (media ? 30 : 0))).clamp(
                         120.0,
-                        altoListaInicio,
+                        ancho >= 900 ? altoListaInicio : 120.0,
                       );
                       final hayColecciones = estado.ajustes.coleccionesRecientes.isNotEmpty;
                       // Sin nada reciente el cuadro sigue en su sitio (vacío, con una explicación) para que
@@ -286,7 +287,7 @@ class Inicio extends StatelessWidget {
                           child: PanelUnidades(estado: estado, altoMaximo: altoLista, altoFijo: true),
                         ),
                       );
-                      if (ancho >= 1000) {
+                      if (ancho >= 900) {
                         return SizedBox(
                           width: ancho,
                           child: _FilaInicio(ajustes: estado.ajustes, izquierda: recientesW, derecha: panel),

@@ -900,7 +900,10 @@ Future<bool> anadirDiscoACatalogo(
 
 /// Catálogo (si era otro) y grupo de la unidad que se acaba de añadir: la siguiente («¿Añadir otra?») va al mismo
 /// sitio, como en CD Bank.
-typedef _Seguido = ({String? rutaOtro, int? grupo});
+typedef _Seguido = ({String? rutaOtro, int? grupo, String tipo});
+
+/// Grupo que se propone por lo que tiene la unidad o el disco («Música», «Películas», «Juegos › PC»…).
+String _tipoDe(String ruta) => grupoPorContenido(ruta, Catalogo.volumen(ruta)?.soporteMostrado ?? 0);
 
 Future<bool> _anadirEn(
   BuildContext context,
@@ -928,6 +931,10 @@ Future<bool> _anadirEn(
   }
   if (!context.mounted) return false;
   final sel = estado.seleccion;
+  // «¿Añadir otra?» con un disco de otro tipo (un CD de audio tras un DVD): se propone su grupo y no el del anterior
+  // (portable n278: el CD de audio salía con «Películas»).
+  final mismoTipo = seguido != null && seguido.tipo == _tipoDe(ruta);
+  if (seguido != null && !mismoTipo) seguido = (rutaOtro: seguido.rutaOtro, grupo: null, tipo: seguido.tipo);
   final eleccion = await mostrarDialogo<_EleccionLectura>(
     context: context,
     builder: (d) => _DialogoLectura(
@@ -1133,7 +1140,7 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
             ),
           ),
         );
-      await _ofrecerOtra(context, estado, ruta, (rutaOtro: rutaOtro, grupo: grupoUsado), que);
+      await _ofrecerOtra(context, estado, ruta, (rutaOtro: rutaOtro, grupo: grupoUsado, tipo: _tipoDe(ruta)), que);
     }
     return ok;
   }
@@ -1212,6 +1219,7 @@ Future<bool> _leer(BuildContext context, EstadoApp estado, String ruta, _Eleccio
     await _ofrecerOtra(context, estado, ruta, (
       rutaOtro: null,
       grupo: grupoUsado,
+      tipo: _tipoDe(ruta),
     ), u == null ? que : comillas(u.nombre));
   }
   return true;
@@ -1336,7 +1344,7 @@ class _DialogoAnadirOtraState extends State<DialogoAnadirOtra> {
     final lector = widget.raizLector;
     final unidades = [
       for (final u in _c.lista)
-        if (u.legible && !u.enLaNube) u,
+        if (u.legible && !u.enLaNube && u.raiz != lector) u,
     ];
     final ancho = MediaQuery.sizeOf(context).width;
     return AlertDialog(
@@ -1376,14 +1384,21 @@ class _DialogoAnadirOtraState extends State<DialogoAnadirOtra> {
                       ),
                     ),
                   ],
-                )
-              else ...[
-                Text(
-                  unidades.isEmpty
-                      ? tr('Conecta la siguiente unidad: aparecerá aquí.')
-                      : tr('Elige la siguiente unidad (si aún no está, conéctala: aparecerá aquí):'),
-                  style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
                 ),
+              // También con lector, la lista de las demás unidades conectadas: así no hace falta buscarlas con la
+              // ventana de carpetas de Windows (pedido por el usuario en la portable n278).
+              if (lector != null && unidades.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text(tr('O elige otra unidad conectada:'), style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+              ],
+              if (lector == null || unidades.isNotEmpty) ...[
+                if (lector == null)
+                  Text(
+                    unidades.isEmpty
+                        ? tr('Conecta la siguiente unidad: aparecerá aquí.')
+                        : tr('Elige la siguiente unidad (si aún no está, conéctala: aparecerá aquí):'),
+                    style: t.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                  ),
                 const SizedBox(height: 6),
                 for (final u in unidades)
                   Card(
@@ -1418,7 +1433,7 @@ class _DialogoAnadirOtraState extends State<DialogoAnadirOtra> {
         TextButton(
           key: const ValueKey('otra-carpeta'),
           onPressed: () => Navigator.pop(context, _otraCarpeta),
-          child: Text(lector != null ? tr('Otra unidad o carpeta…') : tr('Otra carpeta…')),
+          child: Text(tr('Otra carpeta…')),
         ),
         FilledButton(
           key: const ValueKey('terminar-anadir'),

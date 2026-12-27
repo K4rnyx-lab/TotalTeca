@@ -27,9 +27,9 @@ A **drive** is a disk, USB drive, card, CD, DVD or Blu-ray (or a folder) read an
 
 When it finishes reading a drive, TotalTeca asks **Add another?**, like CD Bank. The next one goes **to the same catalog and group**, with the same options, so there is nothing to choose again:
 
-- **Discs in the drive (CD, DVD, Blu-ray)**: the window says “Take the disc out and put the next one in”. As soon as you put the next one in, it is read automatically (an audio CD looks up its details in MusicBrainz if that is ticked). This way you catalog a box of discs one after another.
+- **Discs in the drive (CD, DVD, Blu-ray)**: the window says “Take the disc out and put the next one in”. As soon as you put the next one in, it is read automatically (an audio CD looks up its details in MusicBrainz if that is ticked). This way you catalog a box of discs one after another. The other connected drives are listed below too, in case the next one is a flash drive or a hard drive.
 - **USB sticks, cards and hard disks**: the list of connected drives appears. Connect the next one (it appears in the list by itself) and {{click|tap}} it. Those already in an open catalog say so: if you choose one, you are offered to update it.
-- **Another folder…** (or **Another drive or folder…**) chooses anything else.
+- **Another folder…** chooses a specific folder.
 - **Finish** closes the window. The last one added stays selected in the tree.
 
 While it is open, the drive-connected notices do not appear. Each drive added is **undone separately** (↶{{ or Ctrl+Z|}}): if one goes wrong, the earlier ones are not lost.

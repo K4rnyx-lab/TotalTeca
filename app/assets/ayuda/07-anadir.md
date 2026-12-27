@@ -27,9 +27,9 @@ Una **unidad** es un disco, pendrive, tarjeta, CD, DVD o Blu-ray (o una carpeta)
 
 Al terminar de leer una unidad, TotalTeca pregunta **¿Añadir otra?**, como CD Bank. La siguiente va **al mismo catálogo y grupo**, con las mismas opciones, así que no hay que elegir nada otra vez:
 
-- **Discos del lector (CD, DVD, Blu-ray)**: la ventana dice «Saca el disco y mete el siguiente». En cuanto metes el siguiente, se lee solo (con un CD de audio, buscando sus datos en MusicBrainz si está marcado). Así se cataloga una caja de discos uno tras otro.
+- **Discos del lector (CD, DVD, Blu-ray)**: la ventana dice «Saca el disco y mete el siguiente». En cuanto metes el siguiente, se lee solo (con un CD de audio, buscando sus datos en MusicBrainz si está marcado). Así se cataloga una caja de discos uno tras otro. Debajo salen también las demás unidades conectadas, por si la siguiente es un pendrive o un disco.
 - **Pendrives, tarjetas y discos duros**: sale la lista de unidades conectadas. Conecta la siguiente (aparece en la lista sola) y tócala. Las que ya están en un catálogo abierto lo dicen: si eliges una, se ofrece actualizarla.
-- **Otra carpeta…** (u **Otra unidad o carpeta…**) elige cualquier otra cosa.
+- **Otra carpeta…** elige una carpeta concreta.
 - **Terminar** cierra la ventana. Lo último añadido queda marcado en el árbol.
 
 Mientras está abierta, no salen los avisos de unidad conectada. Cada unidad añadida se **deshace por separado** (↶{{ o Ctrl+Z|}}): si una sale mal, las anteriores no se pierden.

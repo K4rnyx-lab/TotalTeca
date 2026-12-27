@@ -2469,6 +2469,7 @@ const textosIngles = <String, String>{
   'Código de barras (opcional)': 'Barcode (optional)',
   'Depósito legal (opcional)': 'Spanish legal deposit (optional)',
   'Lista plegada: {x} para verla.': 'List collapsed: {x} to see it.',
+  'O elige otra unidad conectada:': 'Or choose another connected drive:',
   'toca el título': 'tap the title',
   'pulsa el título': 'click the title',
   'Ediciones de España: da el título': 'Editions from Spain: gives the title',
@@ -2621,7 +2622,6 @@ const textosIngles = <String, String>{
       'Choose the next drive (if it is not here yet, connect it: it will appear here):',
   'Ya está en un catálogo abierto (se ofrecerá actualizarla)':
       'Already in an open catalog (you will be offered to update it)',
-  'Otra unidad o carpeta…': 'Another drive or folder…',
   'Otra carpeta…': 'Another folder…',
   'Revistas': 'Magazines',
   'Libros': 'Books',

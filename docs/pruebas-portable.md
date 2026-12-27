@@ -1564,3 +1564,14 @@ común. Orden: A (lector de texto de las fotos) primero, luego el resto.
    7.3 Con «Añadido al catálogo» abierta, si el lector se desconecta y vuelve con el mismo disco, no lo vuelve a leer solo.
 8. «Añadir otra» con el lector: DVD y luego CD de audio: elegir «＋ Grupo nuevo…» trae escrito «Música» (si ese grupo no
    existe ya en el catálogo).
+
+## Portable n279 (27/12/2026): arreglos de las pruebas de la n278
+
+1. Inicio: plegar y desplegar «Unidades conectadas» no cambia el tamaño de nada (también con muchas unidades: barra de
+   desplazamiento dentro del cuadro). Lo mismo con Abiertos y Recientes, con pocos o muchos.
+2. TMDb: campo «Depósito legal (opcional)»: con «B 20278-2005» y sin título, el título pasa a «Los chicos del coro» y busca.
+3. Foto de los créditos de un libro (con ISBN o D.L.): título y autor ya no se rellenan con texto de la foto.
+4. MusicBrainz con el ISBN 9788430524037 en el código: sin «0 ediciones encontradas»; «Buscarlo en libros» busca solo por el
+   ISBN (sin artista ni álbum en título y autor).
+5. Lector con «Añadir otra»: debajo de «Saca el disco y mete el siguiente…» salen las demás unidades conectadas (pendrives…)
+   para elegir sin la ventana de carpetas de Windows. DVD y luego CD de audio: el CD propone «Música» y no «Películas».
