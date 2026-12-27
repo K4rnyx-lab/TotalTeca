@@ -1,8 +1,11 @@
 // Conexiones a Internet (MusicBrainz, Cover Art Archive, TMDb).
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+
+import '../idioma/idioma.dart';
 
 SecurityContext? _contexto;
 bool _preparado = false;
@@ -37,4 +40,21 @@ Future<void> prepararRed() async {
 class _ConCertificados extends HttpOverrides {
   @override
   HttpClient createHttpClient(SecurityContext? context) => super.createHttpClient(context ?? _contexto);
+}
+
+/// El motivo de un fallo de una base en palabras: sin «FormatException: Unexpected character…» ni «TimeoutException
+/// after…» (salía en la ventana de libros cuando una base contestaba con una página de error en lugar de datos).
+String motivoLegible(Object e, {String base = ''}) {
+  if (e is String) return e;
+  if (e is FormatException) {
+    return base.isEmpty
+        ? tr('Una de las bases ha contestado algo que no se entiende. Vuelve a intentarlo más tarde.')
+        : tr('{x} ha contestado algo que no se entiende. Vuelve a intentarlo más tarde.', {'x': base});
+  }
+  if (e is TimeoutException) {
+    return base.isEmpty
+        ? tr('Una de las bases tarda demasiado en contestar. Vuelve a intentarlo más tarde.')
+        : tr('{x} tarda demasiado en contestar. Vuelve a intentarlo más tarde.', {'x': base});
+  }
+  return '$e';
 }

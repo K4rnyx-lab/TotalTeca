@@ -1025,7 +1025,7 @@ Future<BusquedaJuegos> buscarJuegos(
     } on HandshakeException {
       problemas.add(sinConexionJuegos);
     } catch (e) {
-      problemas.add(e is String ? e : '$e');
+      problemas.add(motivoLegible(e));
     }
   }
 

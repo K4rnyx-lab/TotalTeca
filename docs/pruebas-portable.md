@@ -1594,3 +1594,24 @@ Android (APK 36, en el A55):
 7. Lo mismo que el punto 3 en el A55: la carpeta de siempre es «Memoria › Documents › TotalTeca › DAT» (con el permiso de
    todos los archivos); se ve con Mis archivos.
 8. El punto 6 en el A55.
+
+## Portable n281 y APK 37 (27/12/2026): arreglos de la APK 36 y comprobación de palabras partidas
+
+Android (APK 37, en el A55, instalación limpia):
+1. Primer arranque: idioma, visita guiada y aviso «Conserva tus catálogos originales». En Inicio, en vertical, la pestaña de
+   Recientes vacía dice «Aún no hay catálogos recientes: aquí saldrán los últimos que uses.» entera y no se desplaza.
+2. Gira a horizontal: la tarjeta «Consulta rápida» no parte ninguna palabra.
+3. Conecta un pendrive con el móvil en horizontal: el aviso de unidad conectada se lee en líneas normales (no letra a letra).
+4. Consulta rápida → «Buscar un juego…» sin las claves de las bases, con un título cualquiera, en vertical y en horizontal:
+   «¿No es un juego?» en su línea con los botones debajo; el aviso de las claves no tapa el pie; todo se desplaza si no cabe.
+   Lo mismo con «Buscar un libro o una revista…» con un título que no exista.
+5. «Claves de las bases de juegos y DAT…»: la carpeta de siempre se ve «Memoria de dispositivo › Documents › TotalTeca › DAT»
+   (no «/sdcard/…»). «Bajar o actualizar los DAT…» → marca dos consolas → «Bajar (2)»: si GitHub tarda, sigue sola; si falla,
+   el mensaje está en castellano (sin «TimeoutException»).
+
+Windows (portable n281, mañana):
+6. Al arrancar, junto a TotalTeca.exe aparece la carpeta «DAT» con su «Léeme.txt».
+7. «Bajar o actualizar los DAT…» → «Nintendo - Game Boy» → «Bajar (1)» → al volver a abrir dice «Al día».
+8. «Buscar un juego…» → «Archivo de la ROM…» con una ROM de Game Boy: dice que está en el DAT, con su nombre.
+9. Inicio con la ventana pequeña (p. ej. 800×600) y la letra de Windows al 125 %: «Consulta rápida» sin partir palabras.
+10. Buscar con resultados y columnas estrechas: los títulos («Valoración», «Extensión»…) salen en una línea con «…», sin partir.

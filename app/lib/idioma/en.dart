@@ -2741,4 +2741,11 @@ const textosIngles = <String, String>{
       '“{dat}”: GitHub took too long to answer. Try again.',
   '«{dat}»: se ha cortado la conexión con GitHub. Vuelve a intentarlo.':
       '“{dat}”: the connection to GitHub was cut. Try again.',
+  'Una de las bases ha contestado algo que no se entiende. Vuelve a intentarlo más tarde.':
+      'One of the databases sent an answer that cannot be read. Try again later.',
+  '{x} ha contestado algo que no se entiende. Vuelve a intentarlo más tarde.':
+      '{x} sent an answer that cannot be read. Try again later.',
+  'Una de las bases tarda demasiado en contestar. Vuelve a intentarlo más tarde.':
+      'One of the databases takes too long to answer. Try again later.',
+  '{x} tarda demasiado en contestar. Vuelve a intentarlo más tarde.': '{x} takes too long to answer. Try again later.',
 };

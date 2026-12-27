@@ -1065,7 +1065,7 @@ Future<BusquedaLibros> buscarLibros(
     } on HandshakeException {
       problemas.add(sinConexionLibros);
     } catch (e) {
-      problemas.add(e is String ? e : '$e');
+      problemas.add(motivoLegible(e, base: b.nombre));
     }
   }
   // Con un código y bases que no dicen el mismo libro: primero el que dan más bases y, si empatan, el de la BNE

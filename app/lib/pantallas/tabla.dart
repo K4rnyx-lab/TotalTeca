@@ -234,6 +234,9 @@ class _TablaState<T> extends State<Tabla<T>> {
                                     Flexible(
                                       child: Text(
                                         c.titulo,
+                                        // Una línea con «…», como el Explorador: si no, con la letra grande se partía
+                                        // a media palabra («Extensi / ón»).
+                                        maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(fontWeight: FontWeight.w600),
                                       ),

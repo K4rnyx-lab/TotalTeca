@@ -1354,7 +1354,12 @@ class _ListaMarcasState extends State<_ListaMarcas> {
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           child: Align(
                             alignment: _derecha(id) ? Alignment.centerRight : Alignment.centerLeft,
-                            child: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w600)),
+                            child: Text(
+                              titulo,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w600),
+                            ),
                           ),
                         ),
                       ),

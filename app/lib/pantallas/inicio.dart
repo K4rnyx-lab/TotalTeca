@@ -1,5 +1,6 @@
 // TotalTeca 2026 – pantalla de inicio (con o sin catálogo abierto).
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -155,7 +156,10 @@ class Inicio extends StatelessWidget {
           color: colorRapida,
         );
         // En el móvil en horizontal se quedaba en 130 px y partía «Consulta rápida» a media palabra (APK 36 en el A55).
-        final anchoRapida = (ancho * 0.16).clamp(formaPantalla(context) == Forma.escritorio ? 130.0 : 175.0, 210.0);
+        // Con la letra grande (130 %) se parte también en Windows a 800 px: el mínimo crece con la letra.
+        final escalaLetra = MediaQuery.textScalerOf(context).scale(10) / 10;
+        final minimoRapida = (formaPantalla(context) == Forma.escritorio ? 130.0 : 175.0) * escalaLetra;
+        final anchoRapida = (ancho * 0.16).clamp(minimoRapida, math.max(210.0, minimoRapida)).toDouble();
         // Como en la 1.0: 4 por fila; en ventanas estrechas, 2 (o 1).
         final porFila = ancho >= 860 ? 4 : (ancho >= 420 ? 2 : 1);
         final filas = [for (var k = 0; k < datos.length; k += porFila) k];
