@@ -95,7 +95,7 @@ String avisoProductoNoEsta(String codigo) => claveDiscogsActual().trim().isNotEm
       )
     : tr(
         'El código {x} no está en la Biblioteca Nacional ni en UPCitemdb. Haz una foto de la portada o escribe el '
-        'título (con una clave de Discogs, en el menú de opciones, también se mira allí).',
+        'título.',
         {'x': codigo},
       );
 

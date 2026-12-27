@@ -38,6 +38,19 @@ Map<String, dynamic> _gb(List<Map<String, dynamic>> volumenes) => {
 };
 
 void main() {
+  test('títulos parecidos: Open Library con otro libro bajo el mismo ISBN no se mezcla (portable n276)', () {
+    expect(titulosParecidos('La gaita de boto aragonesa', 'Aragón en la monarquía de Felipe II'), isFalse);
+    expect(titulosParecidos('Los mejores versos', 'Los mejores versos de Gloria Fuertes'), isTrue);
+    expect(titulosParecidos('', 'Cualquiera'), isTrue);
+    final bne = Libro(titulo: 'La gaita de boto aragonesa', isbn13: '9788487333316');
+    bne.completarCon(
+      Libro(titulo: 'Aragón en la monarquía de Felipe II', subtitulo: 'historia', isbn13: '9788487333316'),
+    );
+    expect(bne.subtitulo, '');
+    expect(esIsbnEspanol('9788487333316'), isTrue);
+    expect(esIsbnEspanol('9780140449136'), isFalse);
+  });
+
   group('ISBN e ISSN', () {
     test('valida y convierte', () {
       expect(isbn13Valido('978-0-14-032872-1'), isTrue);

@@ -69,6 +69,68 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('la franja de mover no tapa un botón de la cabecera (portable n276: flecha de la Ayuda)', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(1000, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var atras = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => mostrarDialogo<void>(
+                  context: context,
+                  builder: (d) => AlertDialog(
+                    title: Row(
+                      children: [
+                        IconButton(
+                          key: const ValueKey('atras'),
+                          onPressed: () => atras++,
+                          icon: const Icon(Icons.arrow_back),
+                        ),
+                        const Text('Ayuda'),
+                      ],
+                    ),
+                    content: const SizedBox(width: 400, height: 200),
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    final boton = tester.getRect(find.byKey(const ValueKey('atras')));
+    final franja = tester.getRect(find.byKey(const ValueKey('mover-ventana')));
+    // Un punto del botón que está también en la franja.
+    final centro = Offset(boton.center.dx, (boton.top + franja.bottom) / 2);
+    expect(franja.contains(centro), isTrue, reason: 'el botón está dentro de la franja');
+    // Un clic con un temblor del ratón muy pequeño llega al botón y la ventana no se mueve.
+    final antes = tester.getTopLeft(find.text('Ayuda'));
+    final g = await tester.startGesture(centro, kind: PointerDeviceKind.mouse);
+    await g.moveBy(const Offset(0.8, 0.5));
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(atras, 1);
+    expect(tester.getTopLeft(find.text('Ayuda')), antes);
+    // La franja de mover (con su cursor) no está encima del botón, y sí en el resto del título.
+    final franjaRender = tester.renderObject(find.byKey(const ValueKey('mover-ventana')));
+    bool franjaEn(Offset o) => tester.hitTestOnBinding(o).path.any((e) => e.target == franjaRender);
+    expect(franjaEn(centro), isFalse);
+    expect(franjaEn(Offset(franja.right - 80, franja.top + 6)), isTrue);
+    // Desde el título (sin botón) se sigue moviendo.
+    await tester.drag(find.text('Ayuda'), const Offset(100, 50), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect((tester.getTopLeft(find.text('Ayuda')) - antes).dx, closeTo(100, 25));
+  });
+
   testWidgets('con el ratón se mueve desde cualquier parte, salvo donde se selecciona texto', (tester) async {
     tester.view.physicalSize = const Size(1000, 700);
     tester.view.devicePixelRatio = 1;

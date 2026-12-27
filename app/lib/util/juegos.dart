@@ -249,6 +249,23 @@ bool esLineaTecnicaJuego(String linea) {
   return false;
 }
 
+/// Una línea que es solo el nombre de la editora o la desarrolladora («LUCASARTS», «LucasArts-», «Electronic Arts»,
+/// «Ubisoft»…): en la caja va en letras grandes, pero no es el título (portable n276: salía «LUCASARTS» y daba sus
+/// recopilatorios en vez de «Escape from Monkey Island»).
+bool esEditoraJuego(String linea) {
+  final t = linea.toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (t.isEmpty) return false;
+  return RegExp(
+    r'^(lucas ?arts|lucasfilm games|sierra( on ?line)?|electronic arts|ea( sports| games)?|ubi ?soft|activision|'
+    r'konami|capcom|sega|nintendo|sony( computer entertainment| interactive entertainment)?|microsoft( game studios)?|'
+    r'square ?enix|square|enix|namco( bandai)?|bandai namco|bandai|taito|atari|infogrames|eidos( interactive)?|'
+    r'thq|take ?2|take two|2k( games)?|rockstar( games)?|bethesda( softworks)?|blizzard( entertainment)?|'
+    r'virgin( interactive)?|psygnosis|codemasters|dinamic( multimedia)?|topo soft|opera soft|ocean|'
+    r'hudson( soft)?|snk|tecmo|koei|acclaim|midway|interplay|westwood|origin|microprose|gremlin|'
+    r'dro soft|friendware|proein|zeta multimedia|erbe|planeta de agostini|fx interactive)( presenta| presents)?$',
+  ).hasMatch(t);
+}
+
 /// Arcade y Neo Geo: sus juegos van en un .zip con el nombre corto de MAME («mslug.zip» = Metal Slug).
 bool esPlataformaArcade(String texto) {
   final p = plataformaDeTexto(texto)?.nombre;

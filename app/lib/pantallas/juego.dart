@@ -421,8 +421,15 @@ class _DialogoJuegoState extends State<DialogoJuego> {
   Juego? _juego;
   int _peticion = 0;
 
+  /// Lo que falta de completar la ficha: «Añadir al catálogo…» se ve ya y, si se pulsa antes, espera a que acabe
+  /// (antes el botón no salía mientras tanto y con un juego nuevo parecía que no estaba: portable n276).
+  Future<Object?>? _completado;
+
   /// Huellas de la ROM elegida con «Archivo de la ROM…» (y su nombre en los DAT, si está).
   ({String nombre, String crc32, String md5, String sha1, int tamano})? _rom;
+
+  /// El título que puso la ROM: si luego se escribe otro, la búsqueda ya no es de esa ROM.
+  String _tituloRom = '';
   String _enDat = '', _problemaRom = '', _arcade = '';
 
   List<String> _portadas = const [];
@@ -472,6 +479,16 @@ class _DialogoJuegoState extends State<DialogoJuego> {
 
   Future<void> _buscar({bool mas = false}) async {
     FocusManager.instance.primaryFocus?.unfocus();
+    // Otro título escrito tras «Archivo de la ROM…»: se busca otro juego, sin las huellas de aquella ROM. Antes la
+    // ficha de ese otro juego salía sin «Añadir al catálogo…», como si fuera la ROM (portable n276).
+    if (!mas && _rom != null && _titulo.text.trim() != _tituloRom) {
+      setState(() {
+        _rom = null;
+        _enDat = '';
+        _arcade = '';
+        _problemaRom = '';
+      });
+    }
     final c = mas ? (_consulta ?? _consultaActual()) : _consultaActual();
     if (c.vacia) return;
     final n = ++_peticion;
@@ -634,6 +651,7 @@ class _DialogoJuegoState extends State<DialogoJuego> {
       if (!mounted) return;
       setState(() {
         _rom = rom;
+        _tituloRom = titulo.trim();
         _enDat = enDat;
         _arcade = arcade;
         _titulo.text = titulo;
@@ -665,7 +683,8 @@ class _DialogoJuegoState extends State<DialogoJuego> {
       _juego = j;
       _completando = true;
     });
-    await completarJuego(j, todas: todas);
+    final f = _completado = completarJuego(j, todas: todas);
+    await f;
     if (!mounted || n != _peticion) return;
     setState(() => _completando = false);
   }
@@ -697,6 +716,12 @@ class _DialogoJuegoState extends State<DialogoJuego> {
   }
 
   Future<void> _anadir() async {
+    if (_completando) {
+      try {
+        await _completado;
+      } catch (_) {}
+      if (!mounted) return;
+    }
     final j = _juego;
     if (j == null) return;
     final plat = plataformaParaAnadir(j.plataforma, _consulta?.plataforma ?? _plataforma.text);
@@ -849,7 +874,7 @@ class _DialogoJuegoState extends State<DialogoJuego> {
                     label: Text(tr('Añadir el disco al catálogo…')),
                   ),
                 ),
-              if (paso2 && !_completando && widget.anadible && _rom == null)
+              if (paso2 && widget.anadible && _rom == null)
                 AyudaRaton(
                   mensaje: tr('Añadir este juego (cartucho, disco o caja) a un catálogo, con sus datos'),
                   child: FilledButton.tonalIcon(

@@ -217,6 +217,10 @@ class _DialogoLibroState extends State<DialogoLibro> {
   Libro? _libro;
   int _peticion = 0;
 
+  /// Lo que falta de completar la ficha: «Añadir al catálogo…» se ve ya y, si se pulsa antes, espera a que acabe
+  /// (antes el botón no salía mientras tanto y con un juego nuevo parecía que no estaba: portable n276).
+  Future<Object?>? _completado;
+
   /// Fotos de la portada (de «Desde una foto…») y su parecido con la portada de cada resultado (por su clave).
   List<String> _portadas = const [];
   Map<String, double> _parecidos = const {};
@@ -351,7 +355,8 @@ class _DialogoLibroState extends State<DialogoLibro> {
       _libro = l;
       _completando = true;
     });
-    await completarLibro(l, claveGoogle: claveGoogleBooks(e), todas: todas);
+    final f = _completado = completarLibro(l, claveGoogle: claveGoogleBooks(e), todas: todas);
+    await f;
     if (!mounted || n != _peticion) return;
     setState(() => _completando = false);
   }
@@ -365,6 +370,12 @@ class _DialogoLibroState extends State<DialogoLibro> {
   /// «Añadir al catálogo…»: el libro (o la revista, si solo tiene ISSN) como unidad de tipo «Libro o revista» en
   /// «Libros» o «Revistas». Con «Añadir otro», la ventana vuelve a la búsqueda vacía; si no, se cierra.
   Future<void> _anadir() async {
+    if (_completando) {
+      try {
+        await _completado;
+      } catch (_) {}
+      if (!mounted) return;
+    }
     final l = _libro;
     if (l == null) return;
     final revista = l.isbn13.isEmpty && l.issn.isNotEmpty;
@@ -509,7 +520,7 @@ class _DialogoLibroState extends State<DialogoLibro> {
             spacing: 8,
             overflowSpacing: 4,
             children: [
-              if (paso2 && !_completando && widget.anadible)
+              if (paso2 && widget.anadible)
                 AyudaRaton(
                   mensaje: tr('Añadir este libro o revista en papel a un catálogo, con sus datos'),
                   child: FilledButton.tonalIcon(

@@ -4,6 +4,7 @@
 // límite diario compartido; con clave, gratis, no). Búsqueda en cadena: en cuanto una base da el libro completo, se
 // para; «Buscar en más bases» pregunta a las que faltan. Solo consulta: no cambia el catálogo.
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:io';
 
 import '../idioma/idioma.dart';
@@ -257,6 +258,10 @@ class Libro {
 
   /// Completa los datos que faltan con los de [o] (el mismo libro según otra base).
   void completarCon(Libro o) {
+    // Una base con otro libro bajo el mismo ISBN no completa nada: Open Library tiene el 978-84-87333-31-6 de «La
+    // gaita de boto aragonesa» puesto en «Aragón en la monarquía de Felipe II» y su subtítulo acababa en la ficha
+    // (portable n276).
+    if (!titulosParecidos(titulo, o.titulo)) return;
     if (titulo.isEmpty) titulo = o.titulo;
     if (subtitulo.isEmpty) subtitulo = o.subtitulo;
     if (autores.isEmpty) autores = o.autores;
@@ -643,7 +648,7 @@ const _provinciasDL = {
 
 final _reDL = RegExp(r'\b([A-Z]{1,2})\s*[.\-‐–/ ]\s*(\d{1,3}(?:[.,]\d{3})?|\d{1,6})\s*[.\-‐–/ ]\s*((?:19|20)?\d{2})\b');
 final _reMarcaDL = RegExp(
-  r'd\.?\s*l\.?(?=\s*[:.]?\s*[A-Z]{1,2}\s*[.\-‐–/ ]\s*\d)|dep[oó]sito\s+legal|dep\.\s*leg(?:al)?\.?',
+  r'\bd[.,]?\s*l[.,]?(?=\s*[:.,]?\s*[A-Z0-9|]{1,2}\s*[.\-‐–/ ]\s*\d)|dep[oó]sito\s+legal|dep\.\s*leg(?:al)?\.?',
   caseSensitive: false,
 );
 
@@ -665,14 +670,26 @@ String normalizarDepositoLegal(String texto) {
 /// confunde con un número de catálogo). '' si no hay.
 String depositoLegalEnTexto(String texto) {
   for (final m in _reMarcaDL.allMatches(texto)) {
-    final resto = texto.substring(m.end).replaceFirst(RegExp(r'^\s*[:.]?\s*'), '');
-    final r = _reDL.matchAsPrefix(resto.toUpperCase());
-    if (r != null) {
-      final dl = normalizarDepositoLegal(r[0]!);
-      if (dl.isNotEmpty) return dl;
+    final resto = texto.substring(m.end).replaceFirst(RegExp(r'^\s*[:.,]?\s*'), '');
+    for (final intento in [resto.toUpperCase(), _letraProvincia(resto.toUpperCase())]) {
+      final r = _reDL.matchAsPrefix(intento);
+      if (r != null) {
+        final dl = normalizarDepositoLegal(r[0]!);
+        if (dl.isNotEmpty) return dl;
+      }
     }
   }
   return '';
+}
+
+/// Las siglas de la provincia leídas como cifras por el lector de texto («D.L. 8-20278-2005» con la B como 8;
+/// portable n276, lector de Windows): solo detrás de la marca «D.L.», así que no se confunde con otra cosa.
+String _letraProvincia(String s) {
+  const parecidas = {'8': 'B', '5': 'S', '2': 'Z', '0': 'O', '6': 'G', '1': 'L', '|': 'L'};
+  final m = RegExp(r'^([0-9A-Z|]{1,2})(?=\s*[.\-‐–/ ]\s*\d)').firstMatch(s);
+  if (m == null) return s;
+  final siglas = m[1]!.split('').map((c) => parecidas[c] ?? c).join();
+  return siglas + s.substring(m.end);
 }
 
 /// Un disco (o casete, o vinilo) en el catálogo de la BNE.
@@ -968,9 +985,26 @@ Future<List<Libro>> _preguntar(BaseLibros b, ConsultaLibro c, String claveGoogle
 }
 
 /// Junta [nuevos] a [lista] sin repetir: el que ya estaba se completa con los datos del nuevo.
+/// true si [a] y [b] pueden ser el mismo libro: uno contiene al otro o comparten al menos la mitad de sus palabras
+/// de 4 letras o más (los dos vacíos o uno vacío cuentan como parecidos).
+bool titulosParecidos(String a, String b) {
+  final na = normalizarTitulo(a), nb = normalizarTitulo(b);
+  if (na.isEmpty || nb.isEmpty || na.contains(nb) || nb.contains(na)) return true;
+  Set<String> palabras(String s) => {
+    for (final w in s.split(' '))
+      if (w.length >= 4) w,
+  };
+  final pa = palabras(na), pb = palabras(nb);
+  if (pa.isEmpty || pb.isEmpty) return false;
+  return pa.intersection(pb).length * 2 >= math.min(pa.length, pb.length);
+}
+
+/// Un ISBN de España (978-84, 979-84 o el ISBN-10 que empieza por 84): la Biblioteca Nacional lo tiene casi seguro.
+bool esIsbnEspanol(String isbn13) => isbn13.startsWith('97884') || isbn13.startsWith('97984');
+
 void _juntar(List<Libro> lista, List<Libro> nuevos) {
   for (final n in nuevos) {
-    final i = lista.indexWhere((l) => l.clave == n.clave);
+    final i = lista.indexWhere((l) => l.clave == n.clave && titulosParecidos(l.titulo, n.titulo));
     if (i >= 0) {
       lista[i].completarCon(n);
     } else {
@@ -995,7 +1029,11 @@ Future<BusquedaLibros> buscarLibros(
   for (final b in BaseLibros.values) {
     if (consultadas.contains(b)) continue;
     // Sin más que buscar: con código, el libro completo; sin código, ya hay una lista donde elegir.
-    if (!todas && anterior == null && lista.isNotEmpty && (c.codigo == null || lista.first.completo)) break;
+    // Con un ISBN de España se pregunta siempre a la BNE: Open Library a veces tiene otro libro con ese ISBN.
+    final faltaBne = b == BaseLibros.bne && c.codigo is CodigoIsbn && esIsbnEspanol((c.codigo as CodigoIsbn).isbn13);
+    if (!todas && anterior == null && lista.isNotEmpty && (c.codigo == null || lista.first.completo) && !faltaBne) {
+      break;
+    }
     try {
       var r = await _preguntar(b, c, claveGoogle);
       // Título y autor juntos no dan nada (uno mal leído o mal escrito): se prueba con todo el texto suelto.
@@ -1014,6 +1052,23 @@ Future<BusquedaLibros> buscarLibros(
     } catch (e) {
       problemas.add(e is String ? e : '$e');
     }
+  }
+  // Con un código y bases que no dicen el mismo libro: primero el que dan más bases y, si empatan, el de la BNE
+  // con un ISBN de España (Open Library daba primero el libro equivocado: portable n276).
+  if (c.codigo != null && lista.length > 1) {
+    int votos(Libro l) =>
+        lista.where((o) => titulosParecidos(o.titulo, l.titulo)).fold(0, (n, o) => n + o.enlaces.length);
+    bool bneEsp(Libro l) =>
+        l.enlaces.containsKey(BaseLibros.bne) &&
+        c.codigo is CodigoIsbn &&
+        esIsbnEspanol((c.codigo as CodigoIsbn).isbn13);
+    final orden = [...lista];
+    lista.sort((x, y) {
+      final v = votos(y).compareTo(votos(x));
+      if (v != 0) return v;
+      final e = (bneEsp(y) ? 1 : 0).compareTo(bneEsp(x) ? 1 : 0);
+      return e != 0 ? e : orden.indexOf(x).compareTo(orden.indexOf(y));
+    });
   }
   return BusquedaLibros(
     lista,

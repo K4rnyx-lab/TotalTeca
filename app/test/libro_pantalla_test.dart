@@ -165,6 +165,54 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('«Añadir otro libro» tres veces seguidas: la ficha siempre trae «Añadir al catálogo…» (portable n276)', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_otro_libro');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    peticionLibros = (uri) async {
+      if (uri.host == 'openlibrary.org' && uri.path == '/search.json') {
+        return (
+          codigo: 200,
+          cuerpo: jsonEncode({
+            'docs': [
+              {
+                'key': '/works/OL1W',
+                'title': 'Libro de prueba',
+                'author_name': ['Autora Inventada'],
+              },
+            ],
+          }),
+        );
+      }
+      return (codigo: 200, cuerpo: '<searchRetrieveResponse><records></records></searchRetrieveResponse>');
+    };
+    final e = EstadoApp(Ajustes.enMemoria()..abrirUltimos = false);
+    await tester.runAsync(() => e.abrir(p.join(dir.path, 'Libros.tteca')));
+    await _abrir(tester, DialogoLibro(estado: e, anadible: true));
+    for (var vuelta = 0; vuelta < 3; vuelta++) {
+      await tester.enterText(find.byKey(const ValueKey('libro-titulo')), 'Libro de prueba');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('buscar-libro')));
+      await _esperar(tester, () => find.byKey(const ValueKey('siguiente-libro')).evaluate().isNotEmpty);
+      await tester.tap(find.byKey(const ValueKey('siguiente-libro')));
+      await _esperar(tester, () => find.byKey(const ValueKey('anadir-libro')).evaluate().isNotEmpty);
+      expect(find.byKey(const ValueKey('anadir-libro')), findsOneWidget, reason: 'vuelta ${vuelta + 1}');
+      await tester.tap(find.byKey(const ValueKey('anadir-libro')));
+      await _esperar(tester, () => find.byKey(const ValueKey('anadir-objeto')).evaluate().isNotEmpty);
+      await tester.tap(find.byKey(const ValueKey('anadir-objeto')));
+      await _esperar(tester, () => find.byKey(const ValueKey('anadir-otro')).evaluate().isNotEmpty);
+      await tester.tap(find.byKey(const ValueKey('anadir-otro')));
+      await tester.pumpAndSettle();
+    }
+    expect(e.sesion.unidades, hasLength(3));
+  });
+
   testWidgets('desde una foto: ISBN de los créditos, título y autor de la portada', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);

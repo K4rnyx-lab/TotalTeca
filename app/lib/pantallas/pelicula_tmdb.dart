@@ -305,6 +305,11 @@ class _DialogoPeliculaTmdbState extends State<DialogoPeliculaTmdb> {
       });
     }
     if (_titulo.text.trim().isEmpty) return;
+    // Con un título ya escrito, que nadie tenga el código no es un problema: el aviso rojo seguía a la vista con el
+    // título puesto y la película encontrada (portable n276).
+    if (!discogsRechazaClave && _problemaCodigo.isNotEmpty && _titulo.text != _tituloDelCodigo) {
+      setState(() => _problemaCodigo = '');
+    }
     final n = ++_peticion;
     setState(() {
       _buscando = true;

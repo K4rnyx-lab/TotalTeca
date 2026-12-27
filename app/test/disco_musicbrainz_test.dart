@@ -238,14 +238,20 @@ void main() {
     final ocupado = respuestasFalsas(codigo: 503);
     expect((await buscarEdiciones('barcode:1')).problema, contains('ocupado'));
     expect(ocupado, hasLength(4), reason: 'una petición y tres reintentos');
+    // El siguiente paso de una búsqueda en cadena ya no vuelve a empezar los reintentos (portable n276).
+    final siguiente = respuestasFalsas(codigo: 503);
+    expect((await buscarEdiciones('catno:1')).problema, contains('ocupado'));
+    expect(siguiente, hasLength(1), reason: 'los reintentos se comparten mientras siga ocupado');
     // Si al reintentar ya responde, no se nota nada.
     var veces = 0;
+    reiniciarReintentosMB();
     peticionMB = (uri) async => ++veces < 3 ? (codigo: 503, cuerpo: '') : (codigo: 200, cuerpo: jsonEncode(busqueda));
     expect((await buscarEdiciones('barcode:1')).problema, isEmpty);
     expect(veces, 3);
     expect((await buscarEdiciones('')).problema, isNotEmpty);
     // Saturado: unas veces «ocupado» y otras sin respuesta (24/12/2026): se sigue reintentando y se dice «ocupado».
     veces = 0;
+    reiniciarReintentosMB();
     peticionMB = (uri) async {
       if ((++veces).isOdd) return (codigo: 503, cuerpo: '');
       throw const SocketException('Connection reset by peer');
@@ -254,6 +260,7 @@ void main() {
     expect(saturado.problema, contains('ocupado'));
     expect(veces, 4, reason: 'una petición y tres reintentos, también tras los cortes');
     veces = 0;
+    reiniciarReintentosMB();
     peticionMB = (uri) async {
       if (++veces == 1) return (codigo: 503, cuerpo: '');
       if (veces == 2) throw const SocketException('Connection reset by peer');

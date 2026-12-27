@@ -4,11 +4,35 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:totalteca/util/foto_disco.dart';
+import 'package:totalteca/util/juegos.dart' show esEditoraJuego;
+import 'package:totalteca/util/libros.dart' show depositoLegalEnTexto;
 import 'package:totalteca/util/tmdb.dart' show variantesTitulo;
 
 LineaTexto _l(String t, double alto) => LineaTexto(t, alto: alto);
 
 void main() {
+  test('portable n276 (lector de Windows): D.L. con la provincia leída como cifra, créditos de libro y editoras', () {
+    expect(depositoLegalEnTexto('D.L. 8-20278-2005'), 'B 20278-2005');
+    expect(depositoLegalEnTexto('D.L.: B-20278-2005'), 'B 20278-2005');
+    expect(depositoLegalEnTexto('D,L. M-24.507-93'), 'M 24507-1993');
+    expect(depositoLegalEnTexto('Modelo 8-20278-2005'), '');
+    expect(esLineaDeCreditos('COLECCIÓN BAL DE BERNERA, 4'), isTrue);
+    expect(esLineaDeCreditos('Fotografías: Martín Blecua, Pedro C'), isTrue);
+    expect(esLineaDeCreditos('Ilustraciones: Ana Ficticia'), isTrue);
+    expect(esLineaDeCreditos('La gaita de boto aragonesa'), isFalse);
+    expect(esLineaDeCreditos('Colección de cuentos'), isFalse);
+    expect(esLineaTecnicaPelicula('Audio: V.O. Francés 5.1 y DTS,'), isTrue);
+    expect(esLineaTecnicaPelicula('Para todos los públicos.'), isTrue);
+    expect(esEditoraJuego('LUCASARTS'), isTrue);
+    expect(esEditoraJuego('LUCASARTS-'), isTrue);
+    expect(esEditoraJuego('Escape from Monkey Island'), isFalse);
+    // «PC CD-ROM» es de un juego, no de un CD de música.
+    final caja = [
+      TextoFoto([_l('PC CD-ROM', 20), _l('LUCASARTS', 40), _l('Una súper aventura', 20)]),
+    ];
+    expect(adivinarMedio(const [''], caja).medio, MedioFoto.juego);
+  });
+
   test('discos de España: el Depósito Legal (en la misma línea o en la siguiente), sin tomarlo por catálogo', () {
     final d = analizarTexto([
       TextoFoto([

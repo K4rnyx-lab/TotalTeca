@@ -17,7 +17,15 @@ import '../util/carpeta_mb.dart';
 import '../util/foto_disco.dart';
 import '../util/formato.dart';
 import '../util/libros.dart'
-    show BaseLibros, FichaBne, buscarPorDepositoLegal, normalizarDepositoLegal, sinConexionLibros;
+    show
+        BaseLibros,
+        CodigoIsbn,
+        CodigoIssn,
+        FichaBne,
+        buscarPorDepositoLegal,
+        codigoLibro,
+        normalizarDepositoLegal,
+        sinConexionLibros;
 import '../util/tabla_informe.dart';
 import '../util/tactil.dart';
 import '../util/musicbrainz.dart';
@@ -332,12 +340,30 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   /// lo que tenga (código de barras, número de catálogo, artista y título) se busca la edición en MusicBrainz; si aún
   /// no hay nada, se prueba con [despues].
   Future<void> _buscar([List<String>? consultas, String deposito = '', List<String> despues = const []]) async {
+    // Cada búsqueda que pide el usuario empieza con todos los reintentos; los pasos de la cadena los comparten.
+    reiniciarReintentosMB();
     // Que se esconda el teclado al buscar (en el móvil tapaba los resultados; pedido por el usuario el 24/12/2026).
     FocusManager.instance.primaryFocus?.unfocus();
     if (consultas == null && !_puedeBuscar) return;
     if (consultas == null && _porDeposito) {
       consultas = const [];
       deposito = _deposito.text;
+    }
+    // Un ISBN o un ISSN en el código de barras es un libro o una revista: se dice al momento con el botón a libros,
+    // sin preguntar a MusicBrainz (portable n276: estuvo minutos reintentando con MusicBrainz ocupado).
+    final libro = consultas == null && _modo == 1 ? codigoLibro(_codigo.text) : null;
+    if (libro is CodigoIsbn || libro is CodigoIssn) {
+      ++_peticion;
+      setState(() {
+        _idBuscado++;
+        _buscado = (codigo: _codigo.text.trim(), deposito: '');
+        _buscando = false;
+        _busqueda = BusquedaMB([]);
+        _elegida = null;
+        _discosBne = const [];
+        _problemaBne = '';
+      });
+      return;
     }
     final n = ++_peticion;
     setState(() {
@@ -491,6 +517,7 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
   }
 
   Future<void> _siguiente() async {
+    reiniciarReintentosMB();
     final b = _busqueda, i = _elegida;
     if (b == null || i == null || i >= b.ediciones.length) return;
     final ed = b.ediciones[i];
@@ -835,8 +862,9 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
       if (_buscando) ...[
         const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: LinearProgressIndicator()),
         const AvisoEsperaMB(),
-      ] else if (b != null && b.problema.isNotEmpty)
-        // Con la ficha de la BNE a la vista, el aviso de MusicBrainz no va en rojo (sí hay datos).
+      ] else if (b != null && b.problema.isNotEmpty && !(b.problema == sinResultadosMB && _discosBne.isNotEmpty))
+        // Con la ficha de la BNE a la vista, el aviso de MusicBrainz no va en rojo (sí hay datos), y «no tiene ningún
+        // disco» no se repite: ya lo dice la ficha (portable n276).
         Text(
           b.problema,
           style: TextStyle(color: b.ediciones.isEmpty && b.total == 0 && _discosBne.isEmpty ? cs.error : null),
@@ -879,7 +907,13 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
             d,
             sinMusicBrainz: b != null && b.ediciones.isEmpty,
             // MusicBrainz no contestó (ocupado o sin conexión): no se sabe si la tiene (A55 con la APK 17).
-            sinRespuesta: b != null && b.ediciones.isEmpty && b.total == 0 && b.problema.isNotEmpty,
+            // «No tiene ningún disco» sí es una respuesta: antes salía a la vez que «no se ha podido mirar» (n276).
+            sinRespuesta:
+                b != null &&
+                b.ediciones.isEmpty &&
+                b.total == 0 &&
+                b.problema.isNotEmpty &&
+                b.problema != sinResultadosMB,
           ),
       const SizedBox(height: 4),
     ];

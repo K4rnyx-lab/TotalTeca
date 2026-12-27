@@ -15,7 +15,7 @@ import '../util/codigo_barras.dart';
 import '../util/codigo_producto.dart';
 import '../util/formato.dart';
 import '../util/foto_disco.dart';
-import '../util/juegos.dart' show esLineaTecnicaJuego, limpiarTituloJuego, plataformaDeTexto;
+import '../util/juegos.dart' show esEditoraJuego, esLineaTecnicaJuego, limpiarTituloJuego, plataformaDeTexto;
 import '../util/libros.dart' show codigoLibro, codigosEnTexto, CodigoDepositoLegal, CodigoIsbn, CodigoIssn;
 import '../util/tactil.dart';
 import 'acciones.dart' show confirmar;
@@ -371,7 +371,7 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
   static TextoFoto _sinLineasDeJuego(TextoFoto t) => TextoFoto(
     [
       for (final l in t.lineas)
-        if (!esLineaTecnicaJuego(l.texto)) l,
+        if (!esLineaTecnicaJuego(l.texto) && !esEditoraJuego(l.texto)) l,
     ],
     ancho: t.ancho,
     alto: t.alto,
@@ -445,6 +445,10 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
         for (final l in f.texto?.lineas ?? const <LineaTexto>[])
           if (l.texto.trim().length > 1 &&
               !(_medio != MedioFoto.disco && esLineaDeCreditos(l.texto)) &&
+              // Ni «Audio: V.O. Francés 5.1», «DVD9 - Color», «PAL. Zona 2…» ni «Para todos los públicos»: no son el
+              // título (portable n276); en juegos tampoco la consola, el PEGI ni la editora.
+              !(_medio == MedioFoto.pelicula && esLineaTecnicaPelicula(l.texto)) &&
+              !(_medio == MedioFoto.juego && (esLineaTecnicaJuego(l.texto) || esEditoraJuego(l.texto))) &&
               vistas.add(l.texto.trim()))
             l.texto.trim(),
     ];

@@ -2,9 +2,11 @@
 // las que faltan; sin claves lo dice y ofrece ponerlas; en el móvil en vertical el teclado no se cierra al escribir.
 // Y en las fotos: la caja de un juego se reconoce como juego, con la consola. Webs simuladas, datos inventados.
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:material_ui/material_ui.dart';
 import 'package:totalteca/estado.dart';
 import 'package:totalteca/pantallas/juego.dart';
@@ -138,6 +140,42 @@ void main() {
     await _esperar(tester, () => find.text('Exportar').evaluate().isNotEmpty);
     expect(find.textContaining('Editora Ficticia'), findsWidgets);
     expect(find.textContaining('Mega Drive'), findsWidgets);
+  });
+
+  testWidgets('«Añadir otro juego»: la segunda ficha también trae «Añadir al catálogo…» (portable n276)', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_otro_juego');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final e = EstadoApp(
+      Ajustes.enMemoria()
+        ..abrirUltimos = false
+        ..ssDevId = 'd'
+        ..ssDevClave = 'c',
+    );
+    await tester.runAsync(() => e.abrir(p.join(dir.path, 'Juegos.tteca')));
+    await _abrir(tester, DialogoJuego(estado: e, anadible: true));
+    for (var vuelta = 0; vuelta < 3; vuelta++) {
+      await tester.enterText(find.byKey(const ValueKey('juego-titulo')), 'Aventura Inventada');
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('buscar-juego')));
+      await _esperar(tester, () => find.byKey(const ValueKey('siguiente-juego')).evaluate().isNotEmpty);
+      await tester.tap(find.byKey(const ValueKey('siguiente-juego')));
+      await _esperar(tester, () => find.byKey(const ValueKey('anadir-juego')).evaluate().isNotEmpty);
+      expect(find.byKey(const ValueKey('anadir-juego')), findsOneWidget, reason: 'vuelta ${vuelta + 1}');
+      await tester.tap(find.byKey(const ValueKey('anadir-juego')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('anadir-objeto')));
+      await _esperar(tester, () => find.byKey(const ValueKey('anadir-otro')).evaluate().isNotEmpty);
+      await tester.tap(find.byKey(const ValueKey('anadir-otro')));
+      await tester.pumpAndSettle();
+    }
+    expect(e.sesion.unidades, hasLength(3));
   });
 
   testWidgets('solo el código y ninguna base lo conoce: lo dice y pide el título (juego de PC del A55)', (

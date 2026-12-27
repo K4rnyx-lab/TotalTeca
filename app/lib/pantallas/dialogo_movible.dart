@@ -125,6 +125,9 @@ class DialogoMovible extends StatefulWidget {
 class _DialogoMovibleState extends State<DialogoMovible> {
   final _clave = GlobalKey();
 
+  /// La ventana sin la franja de mover (para mirar qué hay debajo de la franja).
+  final _claveVentana = GlobalKey();
+
   /// Lo movido desde su sitio de siempre (el centro).
   Offset _desplazamiento = Offset.zero;
 
@@ -195,16 +198,18 @@ class _DialogoMovibleState extends State<DialogoMovible> {
       children: [
         Positioned.fill(
           child: Transform.translate(
+            key: _claveVentana,
             offset: _desplazamiento,
             // Solo cuenta lo que cae dentro de la ventana (deferToChild): fuera, el clic cierra como siempre.
             child: RawGestureDetector(
               key: const ValueKey('mover-desde-cualquier-sitio'),
               behavior: HitTestBehavior.deferToChild,
               gestures: {
-                PanGestureRecognizer: GestureRecognizerFactoryWithHandlers<PanGestureRecognizer>(
+                _PanFueraDeBotones: GestureRecognizerFactoryWithHandlers<_PanFueraDeBotones>(
                   // En táctil también con el dedo (pedido por el usuario, 23/12/2026): las listas y barras de
                   // dentro siguen ganando sus arrastres, porque piden menos recorrido que este para empezar.
-                  () => PanGestureRecognizer(
+                  () => _PanFueraDeBotones(
+                    _claveVentana,
                     supportedDevices: tactil
                         ? {PointerDeviceKind.mouse, PointerDeviceKind.touch, PointerDeviceKind.stylus}
                         : {PointerDeviceKind.mouse},
@@ -226,17 +231,79 @@ class _DialogoMovibleState extends State<DialogoMovible> {
             top: v.top + _desplazamiento.dy,
             width: v.width - DialogoMovible.libreDerecha,
             height: DialogoMovible.altoFranja,
-            child: MouseRegion(
-              cursor: SystemMouseCursors.move,
-              child: GestureDetector(
-                key: const ValueKey('mover-ventana'),
-                // Translúcida: los botones que haya debajo (la flecha de la Ayuda…) siguen recibiendo el clic.
-                behavior: HitTestBehavior.translucent,
-                onPanUpdate: _mover,
+            // Donde la ventana tiene un botón o un campo, la franja no está: ahí sale su cursor y el clic le llega
+            // siempre (portable n276: la flecha de la Ayuda y «Ver el tutorial» costaba pulsarlos, con el cursor
+            // de mover encima y un temblor del ratón que se tomaba por arrastre).
+            child: _SinTaparBotones(
+              ventana: _claveVentana,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.move,
+                child: GestureDetector(
+                  key: const ValueKey('mover-ventana'),
+                  // Translúcida: los botones que haya debajo (la flecha de la Ayuda…) siguen recibiendo el clic.
+                  behavior: HitTestBehavior.translucent,
+                  onPanUpdate: _mover,
+                ),
               ),
             ),
           ),
       ],
     );
   }
+}
+
+/// La franja de mover no recibe el ratón donde, debajo, la ventana tiene algo con su propio cursor (botones,
+/// campos de texto, enlaces…).
+class _SinTaparBotones extends SingleChildRenderObjectWidget {
+  const _SinTaparBotones({required this.ventana, super.child});
+  final GlobalKey ventana;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderSinTaparBotones(ventana);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSinTaparBotones r) => r.ventana = ventana;
+}
+
+class _RenderSinTaparBotones extends RenderProxyBox {
+  _RenderSinTaparBotones(this.ventana);
+  GlobalKey ventana;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!size.contains(position)) return false;
+    if (hayBotonDebajo(ventana, localToGlobal(position))) return false;
+    return super.hitTest(result, position: position);
+  }
+}
+
+/// Si en [global] la ventana [ventana] tiene algo que se pulsa (botón, campo de texto, enlace, casilla…).
+bool hayBotonDebajo(GlobalKey ventana, Offset global) {
+  final zona = ventana.currentContext?.findRenderObject();
+  if (zona is! RenderBox || !zona.attached) return false;
+  final r = BoxHitTestResult();
+  zona.hitTest(r, position: zona.globalToLocal(global));
+  for (final e in r.path) {
+    final t = e.target;
+    // Los botones de Flutter en Windows ya no ponen la mano: se reconocen por su descripción de accesibilidad.
+    if (t is RenderSemanticsAnnotations) {
+      final q = t.properties;
+      if (q.enabled != false && (q.button == true || q.textField == true || q.link == true || q.toggled != null)) {
+        return true;
+      }
+    }
+    if (t is RenderMouseRegion && t.cursor != MouseCursor.defer && t.cursor != SystemMouseCursors.basic) return true;
+  }
+  return false;
+}
+
+/// Mover la ventana arrastrando, pero no desde un botón: un clic con un pequeño temblor del ratón se tomaba por
+/// arrastre y el botón no se pulsaba (portable n276).
+class _PanFueraDeBotones extends PanGestureRecognizer {
+  _PanFueraDeBotones(this.ventana, {super.supportedDevices});
+  final GlobalKey ventana;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      super.isPointerAllowed(event) && !hayBotonDebajo(ventana, event.position);
 }

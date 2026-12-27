@@ -1011,3 +1011,21 @@ Android: Documentos/TotalTeca/DAT de la memoria), creada vacía con un Léeme po
 actualizar los DAT» en «Claves de las bases de juegos y DAT…»: solo No-Intro y Redump de libretro-database (GitHub, descarga
 directa, también los grandes como Super Nintendo), lista de consolas con casillas y tamaño, actualizar solo lo cambiado. Se
 sigue pudiendo elegir otra carpeta con DAT puestos a mano. No se meten DAT dentro del programa (redistribución, cambian, peso).
+Pruebas de la portable n276, puntos 1-30 (27/12/2026, 9 grabaciones y un Word): el lector de texto de Windows funciona
+(código de barras y 56 líneas de la trasera de un DVD). Bien: 3, 6, juegos (Super Mario Land, Exportar, carátula, más bases,
+wrally.7z), catálogo grande, Estadísticas, Buscar, Préstamos, menú del tema, ayuda de Windows, Consulta rápida sin desplazar,
+«world rally», ROM comprimida, añadir libros y películas seguidos, Propiedades con póster, CD de audio y DVD desde el lector.
+Arreglado para la siguiente portable: D.L. con la provincia leída como cifra («8-20278-2005» → «B 20278-2005», `_letraProvincia`);
+«Texto leído» sin líneas técnicas en películas ni editoras en juegos (`esEditoraJuego`: LUCASARTS…); créditos de libros
+(«Colección …, 4», «Fotografías:», «Ilustraciones:»… no son título ni autor); «PC CD-ROM» ya no hace pensar en un disco;
+libros: Open Library con otro libro bajo el mismo ISBN no se mezcla (`titulosParecidos` en `completarCon` y `_juntar`) y con un
+ISBN español se pregunta también a la BNE y se ordena por votos; MusicBrainz: los reintentos se comparten en una búsqueda en
+cadena (`reiniciarReintentosMB` en cada búsqueda del usuario) y sin «no tiene ningún disco» si falló; un ISBN en el campo de
+código de MusicBrainz avisa al momento; TMDb: el aviso rojo del código se quita si ya hay título escrito y más corto;
+«Añadir al catálogo…» de juegos y libros se ve también mientras se completa la ficha (si se pulsa antes, espera) y un título
+nuevo tras «Archivo de la ROM…» ya no se busca como esa ROM (sin botón); ventanas movibles: la franja de mover no tapa botones,
+campos ni enlaces (se reconocen por su semántica: en Windows los botones de Flutter ya no ponen la mano) y arrastrar no empieza
+en un botón (`_PanFueraDeBotones`); la flecha de la Ayuda en Windows sin tema anterior cierra la ayuda (estaba apagada).
+Pruebas: «Añadir otro» tres veces en juegos y libros, franja de mover, D.L., créditos y reintentos. Pendiente de aclarar con el
+usuario: dónde salió «Ya hay catálogos abiertos» al crear un catálogo, Ctrl+Z tras crearlo y el lector que «se desconecta» con
+«Añadido al catálogo» abierta.

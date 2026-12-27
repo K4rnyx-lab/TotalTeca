@@ -222,7 +222,31 @@ String _sinConexionCon(Object e) => _esFalloRed(e)
         'x': '$e'.split('\n').first,
       });
 
+/// Reintentos que quedan mientras MusicBrainz siga ocupado, comunes a todas las peticiones seguidas: una búsqueda
+/// en cadena (código, catálogo, Depósito Legal, artista y álbum) volvía a empezar «reintento 1 de 4» en cada paso y
+/// tardaba minutos (portable n276). Vuelven a estar todos en cuanto MusicBrainz contesta bien o tras 90 s sin pedir.
+int? _reintentosQuedan;
+DateTime _ultimaPeticionMB = DateTime.fromMillisecondsSinceEpoch(0);
+
+/// Para las pruebas: todos los reintentos otra vez.
+void reiniciarReintentosMB() => _reintentosQuedan = null;
+
 Future<RespuestaMB> _pedir(Uri uri) async {
+  final ahora = DateTime.now();
+  if (_reintentosQuedan == null || ahora.difference(_ultimaPeticionMB) > const Duration(seconds: 90)) {
+    _reintentosQuedan = esperasReintentoMB.length;
+  }
+  _ultimaPeticionMB = ahora;
+  try {
+    final r = await _pedirConReintentos(uri);
+    if (r.codigo != 503 && r.codigo != 429) _reintentosQuedan = esperasReintentoMB.length;
+    return r;
+  } finally {
+    _ultimaPeticionMB = DateTime.now();
+  }
+}
+
+Future<RespuestaMB> _pedirConReintentos(Uri uri) async {
   // Cuando MusicBrainz está saturado (pasa a menudo; el 24/12/2026 la mitad de las peticiones daban 503 y la
   // otra mitad cortaban la conexión a los 15-20 s), unas veces contesta «ocupado» y otras no contesta: las dos
   // cosas se reintentan con la misma cuenta atrás. Si al final no ha contestado pero antes dijo «ocupado», se
@@ -231,7 +255,7 @@ Future<RespuestaMB> _pedir(Uri uri) async {
   var vistoOcupado = false;
   var fallosRed = 0;
   try {
-    for (var i = 0; ; i++) {
+    for (var i = n - (_reintentosQuedan ?? n).clamp(0, n); ; i++) {
       RespuestaMB? r;
       Object? fallo;
       try {
@@ -250,6 +274,7 @@ Future<RespuestaMB> _pedir(Uri uri) async {
         throw fallo!;
       }
       final espera = fallo != null && !vistoOcupado ? esperasFalloRedMB[fallosRed - 1] : esperasReintentoMB[i];
+      if (fallo == null || vistoOcupado) _reintentosQuedan = n - i - 1;
       // Cuenta atrás de segundo en segundo.
       var queda = espera;
       while (queda > Duration.zero) {

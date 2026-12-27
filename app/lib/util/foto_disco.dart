@@ -136,6 +136,18 @@ bool esLineaDeCreditos(String linea) {
   ).hasMatch(t)) {
     return true;
   }
+  // La colección con su número («COLECCIÓN BAL DE BERNERA, 4») y los créditos con su papel («Fotografías: …»,
+  // «Ilustraciones: …», «Traducción: …»): salían como título y autor del libro (portable n276, lector de Windows).
+  if (RegExp(
+    r'^[\W_]*(colecci[óo]n\b.*(,|n[ºo°]\.?|\bvol\.?|\bn[uú]m\.?)\s*\d+\s*$|colecci[óo]n\s*:|serie\s*:|'
+    r'(fotograf[íi]as?|ilustraci(ones|[óo]n)|traducci[óo]n|traducido por|pr[óo]logo|ep[íi]logo|edici[óo]n|'
+    r'dise[ñn]o|maquetaci[óo]n|portada|cubierta|coordinaci[óo]n|textos?|imprime|edita|realizaci[óo]n|'
+    r'fotocomposici[óo]n|cartograf[íi]a|dibujos|introducci[óo]n|notas|revisi[óo]n|correcci[óo]n|'
+    r'photographs?|illustrations?|translated by|translation|foreword|cover( design)?)\s*:)',
+    caseSensitive: false,
+  ).hasMatch(t)) {
+    return true;
+  }
   // Nombre de empresa («media s.l.», cortado por el borde: «edia s.»; «… S.A.», «… Ltd.»): A55 con la APK 19.
   // La «l» se lee a veces como «I», «1» o «|» («edia s.I.»: A55 con la APK 20).
   if (RegExp(r'(\s[sS]\.\s?[lLaAIi1|]?\.?[uU]?\.?|\s(?:S\.?[LI1]\.?U?|S\.?A\.?|Ltd|Inc|GmbH)\.?)$').hasMatch(t)) {
@@ -589,14 +601,14 @@ enum MedioFoto {
 typedef MedioAdivinado = ({MedioFoto? medio, bool producto});
 
 final _rePelicula = RegExp(
-  r'\bDVD(?:[-\s]?(?:5|9|10|18|VIDEO|V[ÍI]DEO))?\b|BLU[\s-]?RAY|\bBD[-\s]?(?:25|50)\b|MIN\.?\s*APROX|'
+  r'\bDVD(?:[-\s]?(?:5|9|10|18|VIDEO|V[ÍI]DEO))?\b(?![-\s]?ROM)|BLU[\s-]?RAY|\bBD[-\s]?(?:25|50)\b|MIN\.?\s*APROX|'
   r'\bZONA\s*[0-9]\b|\bIDIOMAS\b|VERSI[ÓO]N ORIGINAL|\bTR[ÁA]ILERS?\b|\bESCENAS\b|\bMAYORES DE\s*\d|\bCALIFICAD|'
   r'PANTALLA ANCHA|\b2[.,]35:1\b|\b1[.,]85:1\b|\bLETTERBOX|\bFEATURETTE|\bUHD\b|4K ULTRA|\bVHS\b|NO RECOMENDADA|TODOS LOS P[ÚU]BLICOS|\bAPTA\b|\bREGI[ÓO]N\s*[0-9]|'
   r'FORMATO (?:DE )?PANTALLA|PANOR[ÁA]MICA|\b16:9\b|SUBT[ÍI]TULOS|DOLBY DIGITAL|DTS[-\s]?HD|DIRIGIDA POR|\bDIRECTOR\b|'
   r'\bREPARTO\b|\bSUBTITLES\b|WIDESCREEN|RUNNING TIME|\bRATED\b|DIRECTED BY|\bSTARRING\b|\bPAL\b|\bNTSC\b',
 );
 final _reDisco = RegExp(
-  r'COMPACT\s*DIS[CK]|DIGITAL AUDIO|℗|\(P\)\s*(?:19|20)\d\d|\bCD\b|\bLP\b|\bVINILO\b|\bVINYL\b|\bRPM\b|'
+  r'COMPACT\s*DIS[CK]|DIGITAL AUDIO|℗|\(P\)\s*(?:19|20)\d\d|\bCD\b(?![-\s]?ROM)|\bLP\b|\bVINILO\b|\bVINYL\b|\bRPM\b|'
   r'\bST[EÉ]REO\b|\bCARA [AB12]\b|\bSIDE [AB12]\b|\bSINGLE\b|\bMAXI\b|\bCASETE\b|\bCASSETTE\b',
 );
 final _reLibro = RegExp(
