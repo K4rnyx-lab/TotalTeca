@@ -1002,3 +1002,4 @@ APK de prueba 35 compilada y mandada (27/12/2026, 43,5 MB): ayuda sin «Ctrl + m
 A55 con la APK 35, punto 1 bien (27/12/2026): Preguntas frecuentes dice Ajustes › Pantalla › Tamaño de fuente.
 A55 con la APK 35, punto 2 bien (27/12/2026): la letra sigue el tamaño de fuente de Android y crece sin cortarse. Pruebas de la APK 35 cerradas. Siguiente: portable de Windows (lector de texto de las fotos, runner/texto_imagen.cpp) y, si hace falta, el instalador.
 Capturas de la ayuda de Windows y Android rehechas (27/12/2026, castellano e inglés) para la portable de la 2.0; compilación de la portable lanzada en GitHub.
+La n274 no compiló (27/12/2026): test_lector_usb (optical_drives en Windows da los lectores del sistema) y test/lector_usb_test.dart (lectores y discos USB solo de Android) fallaban en Windows; ahora esa comprobación es solo fuera de Windows y las dos pruebas de la app se saltan en Windows. Lanzada la n275.
