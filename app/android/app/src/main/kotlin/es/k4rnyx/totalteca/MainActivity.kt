@@ -27,6 +27,13 @@ class MainActivity : FlutterActivity() {
     private val pedirArchivo = 4711
     private val pedirCrear = 4712
     private var pendiente: MethodChannel.Result? = null
+    private var canalArchivos: MethodChannel? = null
+    private val hiloPrincipal = Handler(Looper.getMainLooper())
+
+    /** Avisa a la ventana de cuánto va la copia (bajar de Google Drive u otra nube puede tardar). */
+    private fun avisarCopia(datos: Map<String, Any?>?) {
+        hiloPrincipal.post { canalArchivos?.invokeMethod("copiando", datos) }
+    }
     private val unidades by lazy { Unidades(this) }
     private val fotos by lazy { Fotos(this) }
     private val lectores by lazy { LectoresUsb(this) }
@@ -42,7 +49,8 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "totalteca/fotos").setMethodCallHandler { llamada, resultado ->
             fotos.manejar(llamada, resultado)
         }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "totalteca/archivos").setMethodCallHandler { llamada, resultado ->
+        canalArchivos = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "totalteca/archivos")
+        canalArchivos?.setMethodCallHandler { llamada, resultado ->
             when (llamada.method) {
                 "elegir" -> lanzar(resultado, pedirArchivo, Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
@@ -122,7 +130,15 @@ class MainActivity : FlutterActivity() {
         for (u in uris) conservarPermiso(u, data.flags)
         val crear = requestCode == pedirCrear
         enSegundoPlano(resultado) {
-            if (crear) uris.firstOrNull()?.let { copiaLocal(it, leer = false) } else uris.map { copiaLocal(it, leer = true) }
+            try {
+                if (crear) {
+                    uris.firstOrNull()?.let { copiaLocal(it, leer = false) }
+                } else {
+                    uris.mapIndexed { i, u -> copiaLocal(u, leer = true, indice = i, cuantos = uris.size) }
+                }
+            } finally {
+                if (!crear) avisarCopia(null)
+            }
         }
     }
 
@@ -145,6 +161,17 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /** Tamaño de [uri] en bytes (-1 si la app de la nube no lo dice). */
+    private fun tamanoDe(uri: Uri): Long {
+        try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+                if (c.moveToFirst() && !c.isNull(0)) return c.getLong(0)
+            }
+        } catch (_: Exception) {
+        }
+        return -1
+    }
+
     private fun nombreDe(uri: Uri): String {
         var nombre = "archivo"
         try {
@@ -157,7 +184,7 @@ class MainActivity : FlutterActivity() {
     }
 
     /** Copia local de [uri] (en trozos de 1 MB; con [leer] = false, vacía), cada una en su carpeta para conservar el nombre. */
-    private fun copiaLocal(uri: Uri, leer: Boolean): Map<String, String> {
+    private fun copiaLocal(uri: Uri, leer: Boolean, indice: Int = 0, cuantos: Int = 1): Map<String, String> {
         val nombre = nombreDe(uri)
         val carpeta = File(File(filesDir, "abiertos"), System.nanoTime().toString())
         carpeta.mkdirs()
@@ -165,7 +192,28 @@ class MainActivity : FlutterActivity() {
         if (leer) {
             contentResolver.openInputStream(uri).use { entrada ->
                 if (entrada == null) throw IllegalStateException("No se puede leer $nombre")
-                destino.outputStream().use { salida -> entrada.copyTo(salida, 1 shl 20) }
+                val total = tamanoDe(uri)
+                fun aviso(hecho: Long) = avisarCopia(
+                    mapOf("nombre" to nombre, "uri" to uri.toString(), "hecho" to hecho, "total" to total,
+                        "indice" to indice, "cuantos" to cuantos))
+                aviso(0)
+                destino.outputStream().use { salida ->
+                    val trozo = ByteArray(1 shl 20)
+                    var hecho = 0L
+                    var ultimo = 0L
+                    while (true) {
+                        val n = entrada.read(trozo)
+                        if (n < 0) break
+                        salida.write(trozo, 0, n)
+                        hecho += n
+                        val ahora = System.currentTimeMillis()
+                        if (ahora - ultimo > 150) {
+                            ultimo = ahora
+                            aviso(hecho)
+                        }
+                    }
+                    aviso(hecho)
+                }
             }
         }
         File(carpeta, ".uri").writeText(uri.toString())

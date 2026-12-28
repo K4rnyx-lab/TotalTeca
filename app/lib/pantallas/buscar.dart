@@ -477,6 +477,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
     }
     _focoConsulta.dispose();
     _scroll.dispose();
+    _plegarOpciones.dispose();
     super.dispose();
   }
 
@@ -494,7 +495,11 @@ class _VistaBuscarState extends State<VistaBuscar> {
       ..guardar();
   }
 
+  /// Pliega las opciones del móvil al buscar.
+  final _plegarOpciones = ValueNotifier<int>(0);
+
   Future<void> _buscar({int? limite}) async {
+    _plegarOpciones.value++;
     final c = e.catalogo;
     final maximo = limite ?? _limite;
     final texto = _consulta.text.trim();
@@ -692,6 +697,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
       ajustes: e.ajustes,
       clave: 'buscar_filtros',
       plegableEnMovil: tr('Opciones de búsqueda'),
+      plegar: _plegarOpciones,
       tamano: 330,
       minimo: 220,
       minimoResto: 300,
@@ -1161,7 +1167,11 @@ class _VistaBuscarState extends State<VistaBuscar> {
           _vistaDe = r;
           _elegido = elegida == null ? -1 : v.indexOf(elegida);
         }),
-        alPulsar: (x) => setState(() => _elegido = _vista.indexOf(x)),
+        alPulsar: (x) {
+          setState(() => _elegido = _vista.indexOf(x));
+          // En táctil, un toque lleva al catálogo (como dice el texto «Toca uno para verlo en el catálogo»).
+          if (esTactil(context)) _irA(x);
+        },
         alDobleClic: _irA,
         alBotonDerecho: (x, pos) {
           setState(() => _elegido = _vista.indexOf(x));

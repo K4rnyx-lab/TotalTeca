@@ -115,6 +115,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     _scroll.dispose();
     _lados.dispose();
     _foco.dispose();
+    _plegarOpciones.dispose();
     super.dispose();
   }
 
@@ -132,7 +133,11 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(texto)));
 
+  /// Pliega las opciones del móvil al buscar (para ver los resultados).
+  final _plegarOpciones = ValueNotifier<int>(0);
+
   Future<void> _buscar() async {
+    _plegarOpciones.value++;
     final c = e.catalogo;
     if (c == null) return;
     final que =
@@ -748,6 +753,8 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
           setState(() => _elegida = f);
           // En táctil, tocar un grupo lo pliega o despliega al momento (sin esperar a ver si es doble toque).
           if (tactil && x == null) _alternar(g);
+          // En táctil, tocar una copia la enseña en el catálogo («Toca una copia para verla en el catálogo»).
+          if (tactil && x != null) _activar(f);
         },
         onDoubleTap: tactil && x == null ? null : () => _activar(f),
         onSecondaryTapDown: x == null
@@ -896,6 +903,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
       ajustes: e.ajustes,
       clave: 'duplicados_opciones',
       plegableEnMovil: tr('Opciones'),
+      plegar: _plegarOpciones,
       abiertoEnMovil: b.resultado == null,
       tamano: 330,
       minimo: 220,

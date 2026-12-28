@@ -2757,4 +2757,9 @@ const textosIngles = <String, String>{
   'Catálogo: {nombre}': 'Catalog: {nombre}',
   'Todos los catálogos abiertos ({n})': 'All open catalogs ({n})',
   '{x}; de algún catálogo solo salen los {y} primeros.': '{x}; from some catalog only the first {y} are shown.',
+  'Copiando «{nombre}»…': 'Copying “{nombre}”…',
+  'Bajando «{nombre}» de {nube}…': 'Downloading “{nombre}” from {nube}…',
+  'Archivo {n} de {total}': 'File {n} of {total}',
+  'Con poca conexión puede tardar un poco.': 'With a slow connection it may take a while.',
+  '{hecho} de {total}': '{hecho} of {total}',
 };

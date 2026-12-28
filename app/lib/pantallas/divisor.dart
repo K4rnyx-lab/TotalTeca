@@ -181,7 +181,12 @@ class DosPaneles extends StatefulWidget {
     this.minimoResto = 200,
     this.plegableEnMovil,
     this.abiertoEnMovil = false,
+    this.plegar,
   });
+
+  /// Al avisar, las opciones plegables del móvil se pliegan (p. ej. al empezar a buscar, para que se vean los
+  /// resultados; pedido por el usuario tras la APK 38).
+  final Listenable? plegar;
 
   /// En un móvil estrecho (vertical) no caben los dos lado a lado: [primero] (las opciones) va encima, plegable,
   /// con este título; [segundo] ocupa el resto. null = siempre lado a lado.
@@ -210,6 +215,31 @@ class _DosPanelesState extends State<DosPaneles> {
   static const _grosor = 7.0;
   double? _arrastrando;
   late bool _abierto = widget.abiertoEnMovil;
+
+  void _plegarYa() {
+    if (_abierto && mounted) setState(() => _abierto = false);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.plegar?.addListener(_plegarYa);
+  }
+
+  @override
+  void didUpdateWidget(DosPaneles old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.plegar, widget.plegar)) {
+      old.plegar?.removeListener(_plegarYa);
+      widget.plegar?.addListener(_plegarYa);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.plegar?.removeListener(_plegarYa);
+    super.dispose();
+  }
 
   Widget _plegable(BoxConstraints caja) {
     final cs = Theme.of(context).colorScheme;

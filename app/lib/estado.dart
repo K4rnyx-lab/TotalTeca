@@ -1220,6 +1220,7 @@ class EstadoApp extends ChangeNotifier {
   void irAGrupo(int id) {
     if (catalogo == null) return;
     modulo = Modulo.catalogo;
+    panelMovil.value = PanelMovil.arbol;
     desplegarHasta(rutaGrupo(id));
     seleccionar(NodoGrupo(id));
   }
@@ -1718,6 +1719,8 @@ class EstadoApp extends ChangeNotifier {
     final c = catalogo;
     if (c == null) return;
     modulo = Modulo.catalogo;
+    // En el móvil (un panel cada vez): una unidad se ve en el árbol; un archivo o carpeta, en el contenido.
+    panelMovil.value = carpeta == null && marcar == null ? PanelMovil.arbol : PanelMovil.contenido;
     var ruta = rutaUnidad(unidad);
     final partes = ruta.split('/');
     for (var i = 1; i <= partes.length; i++) {

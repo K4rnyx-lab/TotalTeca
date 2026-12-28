@@ -1637,3 +1637,12 @@ Android (APK 38, en el A55):
 9. Mantén pulsado un título de columna en Buscar → «Cambiar el orden de las columnas…» → cambia el orden y «Aceptar». Arrastrar
    un título con el dedo solo desplaza la lista. Lo mismo en el árbol del catálogo y en Duplicados.
 10. Categorías de Buscar y apartados de Estadísticas: al marcar, la ✓ sale en su hueco y nada se mueve.
+
+## APK 39 (28/12/2026): arreglos de Buscar en el móvil y progreso al bajar de una nube
+
+Android (APK 39, en el A55):
+1. Buscar en vertical: abre «Opciones de búsqueda» y escribe «amelie» → Buscar: las opciones se pliegan solas y se ve el
+   resultado en la lista.
+2. Toca una vez el resultado: pasa a «Catálogo», pestaña «Árbol», con «Películas › DVD» desplegados y «Amelie (2001)» elegida.
+3. Duplicados: toca una vez una copia (no un grupo): te lleva a ella en el catálogo.
+4. Inicio → «Abrir catálogo» → uno de Google Drive: mientras se baja sale «Bajando «…» de Google Drive…» con la barra y lo que va.

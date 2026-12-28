@@ -19,6 +19,7 @@ import '../util/antiguedad.dart';
 import '../util/unidades_android.dart' show hayBarraNavegacion, puedeVolverAlConectar, volverAlConectarAndroid;
 import 'casilla_menu.dart' show OpcionMenu;
 import '../util/ayuda_raton.dart';
+import '../util/elegir_archivo.dart' show copiaEnCurso, CopiaEnCurso;
 import '../util/formato.dart';
 import '../util/conectadas.dart';
 import 'acciones.dart';
@@ -799,6 +800,15 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                     children: [
                       Positioned.fill(child: _cuerpo()),
                       if (estado.progreso case final v?) Positioned.fill(child: _progresoGrande(context, v)),
+                      // Android: bajando de Google Drive u otra nube lo elegido en el selector del sistema.
+                      Positioned.fill(
+                        child: ValueListenableBuilder<CopiaEnCurso?>(
+                          valueListenable: copiaEnCurso,
+                          builder: (context, c, _) => c == null || estado.progreso != null
+                              ? const SizedBox.shrink()
+                              : _progresoCopia(context, c),
+                        ),
+                      ),
                       // Leyendo o examinando una unidad: cuántos elementos van y un botón para cancelar, bien a la vista.
                       if (estado.tareaDeLectura && estado.progreso == null)
                         Positioned.fill(child: _LecturaGrande(estado: estado)),
@@ -836,6 +846,61 @@ class _VentanaPrincipalState extends State<VentanaPrincipal> {
                 ),
               );
             },
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Copia del archivo elegido (en Android, bajándolo de su nube), como [_progresoGrande].
+  Widget _progresoCopia(BuildContext context, CopiaEnCurso c) {
+    final cs = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    final v = c.fraccion;
+    final titulo = c.nube == null
+        ? tr('Copiando «{nombre}»…', {'nombre': c.nombre})
+        : tr('Bajando «{nombre}» de {nube}…', {'nombre': c.nombre, 'nube': c.nube});
+    final cuanto = c.total > 0
+        ? tr('{hecho} de {total}', {'hecho': tamanoLegible(c.hecho), 'total': tamanoLegible(c.total)})
+        : tamanoLegible(c.hecho);
+    return ColoredBox(
+      key: const ValueKey('progreso-copia'),
+      color: cs.surface.withValues(alpha: 0.75),
+      child: Center(
+        child: Card(
+          elevation: 6,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(titulo, style: t.titleMedium, textAlign: TextAlign.center),
+                  if (c.cuantos > 1) ...[
+                    const SizedBox(height: 4),
+                    Text(tr('Archivo {n} de {total}', {'n': c.indice + 1, 'total': c.cuantos}), style: t.bodySmall),
+                  ],
+                  const SizedBox(height: 18),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(value: v, minHeight: 16),
+                  ),
+                  const SizedBox(height: 12),
+                  if (v != null)
+                    Text(conPorcentaje('${(v * 100).floor()}'), style: t.headlineMedium?.copyWith(color: cs.primary)),
+                  Text(cuanto, style: t.bodyMedium),
+                  if (c.nube != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      tr('Con poca conexión puede tardar un poco.'),
+                      style: t.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

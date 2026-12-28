@@ -1095,3 +1095,11 @@ Estadísticas, Préstamos, Informes, Comparar, MusicBrainz; pedido por el usuari
 test/mover_columnas_test.dart (ratón en Windows, menú en Android, ancho de ChipMarca y repaso de todo lib/ buscando botones con ✓).
 501 pruebas bien con 3.50 y analyze limpio con 3.32. Sin compilar: va en la próxima portable y APK.
 Portable n282 lanzada en GitHub y APK de prueba 38 (28/12/2026): lista «Portable n282 y APK 38» al final de docs/pruebas-portable.md; capturas de la ayuda rehechas (es/en, Android).
+A55 con la APK 38 (28/12/2026, dos grabaciones): Buscar encuentra «Amelie (2001)» y busca en todos los catálogos, pero en el móvil
+con las opciones abiertas la lista quedaba en una franja y un toque no llevaba al catálogo (hacía falta doble toque, aunque el texto
+dice «Toca uno…»); al abrir un catálogo de Drive no se veía nada mientras se bajaba. Para la APK 39: `DosPaneles(plegar:)` pliega
+las opciones al buscar (Buscar y Duplicados); en táctil un toque en un resultado (y en una copia de Duplicados) va al catálogo;
+`irA`/`irAGrupo` ponen la pestaña del móvil (unidad o grupo → Árbol; archivo o carpeta → Contenido) y el árbol se desplaza hasta
+lo elegido desde fuera (`_ultimaVista`); MainActivity.kt avisa por «copiando» de lo que va de la copia (`copiaEnCurso` en
+util/elegir_archivo.dart) y la ventana enseña «Bajando «X» de Google Drive…» con barra. Prueba test/buscar_movil_test.dart.
+APK de prueba 39 compilada y mandada (28/12/2026, 43,7 MB; 502 pruebas bien con 3.50 y analyze limpio con 3.32).

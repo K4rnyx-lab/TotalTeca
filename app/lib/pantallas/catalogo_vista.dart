@@ -521,6 +521,9 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
   final _foco = FocusNode(debugLabel: 'árbol');
   String? _rutaSeleccionada;
 
+  /// Última fila elegida que se ha visto (para desplazar el árbol cuando la elección viene de fuera).
+  String? _ultimaVista;
+
   EstadoApp get e => widget.estado;
 
   @override
@@ -912,6 +915,13 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     final cs = Theme.of(context).colorScheme;
     final filas = _filas();
     final sel = _indiceSeleccion(filas);
+    // Si lo elegido cambia desde fuera (Buscar, Duplicados…), el árbol se desplaza para que se vea.
+    final claveSel = sel < 0 ? null : '${identityHashCode(filas[sel].sesion)}|${filas[sel].id}';
+    if (claveSel != _ultimaVista) {
+      final deFuera = claveSel != null && filas[sel].id != _rutaSeleccionada;
+      _ultimaVista = claveSel;
+      if (deFuera) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _verFila(sel) : null);
+    }
     // Columnas: «Nombre» y las que se elijan con el botón derecho en los títulos, con el ancho que se elija
     // arrastrando su borde (doble clic: el justo). Sin ancho elegido, cada columna de datos mide lo justo
     // para lo que lleva (hasta 170) y «Nombre» ocupa lo que queda del panel.

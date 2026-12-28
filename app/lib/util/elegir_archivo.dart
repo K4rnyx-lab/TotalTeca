@@ -12,8 +12,64 @@ import 'formato.dart';
 
 const _canal = MethodChannel('totalteca/archivos');
 
+/// Copia en curso de un archivo elegido en Android (bajarlo de Google Drive u otra nube puede tardar).
+class CopiaEnCurso {
+  const CopiaEnCurso({
+    required this.nombre,
+    required this.hecho,
+    required this.total,
+    this.nube,
+    this.indice = 0,
+    this.cuantos = 1,
+  });
+  final String nombre;
+  final int hecho;
+
+  /// -1 = no se sabe (la app de la nube no lo dice).
+  final int total;
+  final String? nube;
+  final int indice, cuantos;
+
+  double? get fraccion => total > 0 ? (hecho / total).clamp(0.0, 1.0) : null;
+}
+
+/// La ventana enseña el progreso mientras no es null (pedido por el usuario tras la APK 38: al abrir un catálogo
+/// de Drive no se veía nada mientras se bajaba).
+final copiaEnCurso = ValueNotifier<CopiaEnCurso?>(null);
+
+var _avisosPuestos = false;
+
+void _escucharCopias() {
+  if (_avisosPuestos) return;
+  _avisosPuestos = true;
+  _canal.setMethodCallHandler((llamada) async {
+    if (llamada.method != 'copiando') return null;
+    final m = llamada.arguments;
+    if (m is! Map) {
+      copiaEnCurso.value = null;
+      return null;
+    }
+    final uri = m['uri'] as String?;
+    copiaEnCurso.value = CopiaEnCurso(
+      nombre: m['nombre'] as String? ?? '',
+      hecho: (m['hecho'] as num?)?.toInt() ?? 0,
+      total: (m['total'] as num?)?.toInt() ?? -1,
+      nube: uri == null ? null : nubeDeOrigen(uri),
+      indice: (m['indice'] as num?)?.toInt() ?? 0,
+      cuantos: (m['cuantos'] as num?)?.toInt() ?? 1,
+    );
+    return null;
+  });
+}
+
 Future<List<XFile>> _elegirEnAndroid(bool varios) async {
-  final r = await _canal.invokeListMethod<Map<Object?, Object?>>('elegir', {'varios': varios});
+  _escucharCopias();
+  final List<Map<Object?, Object?>>? r;
+  try {
+    r = await _canal.invokeListMethod<Map<Object?, Object?>>('elegir', {'varios': varios});
+  } finally {
+    copiaEnCurso.value = null;
+  }
   return [
     for (final m in r ?? const <Map<Object?, Object?>>[]) XFile(m['ruta']! as String, name: m['nombre'] as String?),
   ];
