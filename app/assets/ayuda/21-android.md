@@ -28,6 +28,8 @@ Los catálogos (.tteca) y los de CD Bank (.cba) se abren con el selector de arch
 2. Elige el archivo. TotalTeca hace una copia en el aparato y trabaja con ella.
 3. Al tocar **Guardar**, la copia vuelve a su sitio de la nube. Sale el aviso de que la nube lo está subiendo: con poca conexión puede tardar unos minutos.
 
+Para crear un catálogo nuevo o usar **Guardar como**, el selector solo enseña las nubes cuya app deja guardar archivos nuevos (Google Drive y Dropbox sí; OneDrive, de momento, no). Un catálogo que ya está en OneDrive se abre y se guarda sin problema.
+
 **Guardar como**, los informes y las exportaciones (CD Bank, préstamos…) también preguntan dónde guardarlos, con el mismo selector. En las listas (Recientes, Abiertos…) se ve de dónde viene cada catálogo: «Google Drive», «En este aparato»…
 
 ## Pendrives, discos y lectores

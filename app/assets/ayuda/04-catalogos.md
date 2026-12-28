@@ -5,7 +5,7 @@ Un catálogo es un archivo **.tteca** con la lista de tus unidades. Puedes tener
 ## Crear un catálogo nuevo
 
 1. {{Pulsa **Nuevo catálogo** (en Inicio o en la barra de herramientas) o **Ctrl+N**|Toca **Nuevo catálogo** (en Inicio o en la barra de arriba)}}.
-2. Elige {{la carpeta donde se guardará|dónde se guardará (la memoria del aparato, la tarjeta o una nube como Google Drive, OneDrive o Dropbox)}} y escribe el nombre, por ejemplo «Discos de casa». La extensión .tteca se añade sola.
+2. Elige {{la carpeta donde se guardará|dónde se guardará (la memoria del aparato, la tarjeta o una nube como Google Drive o Dropbox)}} y escribe el nombre, por ejemplo «Discos de casa». La extensión .tteca se añade sola.
 3. {{Pulsa|Toca}} **Guardar**. El catálogo aparece en el árbol, vacío y con su nombre en negrita.
 4. Ahora ya puedes [añadir unidades](#anadir) o [crear grupos](#organizar).
 

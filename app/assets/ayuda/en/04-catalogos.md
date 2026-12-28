@@ -5,7 +5,7 @@ A catalog is a **.tteca** file with the list of your drives. You can have severa
 ## Creating a new catalog
 
 1. {{Click **New catalog** (on Home or on the toolbar) or press **Ctrl+N**|Tap **New catalog** (on Home or on the top bar)}}.
-2. Choose {{the folder where it will be saved|where it will be saved (the device memory, the card or a cloud such as Google Drive, OneDrive or Dropbox)}} and type the name, for example “Home disks”. The .tteca extension is added automatically.
+2. Choose {{the folder where it will be saved|where it will be saved (the device memory, the card or a cloud such as Google Drive or Dropbox)}} and type the name, for example “Home disks”. The .tteca extension is added automatically.
 3. {{Click|Tap}} **Save**. The catalog appears in the tree, empty and with its name in bold.
 4. Now you can [add drives](#anadir) or [create groups](#organizar).
 

@@ -28,6 +28,8 @@ Catalogs (.tteca) and CD Bank catalogs (.cba) are opened with the Android file p
 2. Choose the file. TotalTeca makes a copy on the device and works with it.
 3. When you tap **Save**, the copy goes back to its place in the cloud. A notice says that the cloud is uploading it: with a poor connection it can take a few minutes.
 
+To create a new catalog or use **Save as**, the picker only shows the clouds whose app lets you save new files (Google Drive and Dropbox do; OneDrive, for now, does not). A catalog that is already in OneDrive opens and saves without problems.
+
 **Save as**, reports and exports (CD Bank, loans…) also ask where to save them, with the same picker. In the lists (Recent, Open…) you can see where each catalog comes from: “Google Drive”, “On this device”…
 
 ## USB drives, disks and disc drives
