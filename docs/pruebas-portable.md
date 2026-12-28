@@ -1662,3 +1662,8 @@ APK 40 (A55):
 3. Columnas con el dedo: en Buscar, mantén pulsado un título de columna y, sin soltar, llévalo a otro sitio: cambia de orden. Mantenlo pulsado y suéltalo sin moverlo: sale el menú de columnas.
 4. Lo mismo en la lista del catálogo, el árbol, Duplicados e Informes («Lo que elijas»).
 5. «Orden de las columnas»: los nombres largos en dos líneas. Puntos 1 y 2 también en el móvil.
+
+## Portable n285 y APK 41 (28/12/2026)
+
+1. Windows: en Buscar, arrastra el título «Nombre» a otro sitio: no se mueve. Arrastra «Catálogo» delante de «Nombre»: queda justo detrás. En «Cambiar el orden de las columnas…» no sale «Nombre». Igual en Préstamos.
+2. A55: lo mismo con el dedo (mantener pulsado «Nombre» no lo coge; soltar sin mover abre el menú).
