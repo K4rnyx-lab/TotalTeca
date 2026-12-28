@@ -115,7 +115,12 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final dir = Directory.systemTemp.createTempSync('tt_dats_v_');
-    addTearDown(() => dir.deleteSync(recursive: true));
+    // En Windows un archivo recién escrito puede seguir abierto un momento (n282): no es un fallo de la prueba.
+    addTearDown(() {
+      try {
+        dir.deleteSync(recursive: true);
+      } on FileSystemException catch (_) {}
+    });
     _simularGithub();
     var bajados = -1;
     await tester.pumpWidget(
@@ -152,7 +157,8 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Se bajarán 2'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('dats-bajar')));
-    for (var i = 0; i < 10 && find.byKey(const ValueKey('dats-resumen')).evaluate().isEmpty; i++) {
+    // Hasta 10 s: en el Windows de GitHub escribir los archivos tarda más que aquí (n282 falló con medio segundo).
+    for (var i = 0; i < 200 && find.byKey(const ValueKey('dats-resumen')).evaluate().isEmpty; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump();
     }

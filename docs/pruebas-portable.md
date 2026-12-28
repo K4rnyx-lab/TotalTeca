@@ -1646,3 +1646,8 @@ Android (APK 39, en el A55):
 2. Toca una vez el resultado: pasa a «Catálogo», pestaña «Árbol», con «Películas › DVD» desplegados y «Amelie (2001)» elegida.
 3. Duplicados: toca una vez una copia (no un grupo): te lleva a ella en el catálogo.
 4. Inicio → «Abrir catálogo» → uno de Google Drive: mientras se baja sale «Bajando «…» de Google Drive…» con la barra y lo que va.
+
+## Portable n283 (28/12/2026): la n282 no compiló (una prueba de los DAT esperaba poco en Windows); son los puntos 1-7 de la n282
+
+Windows: los puntos 1-7 de «Portable n282 y APK 38» (Buscar en unidades, grupos y todos los catálogos; mover columnas con el ratón
+y con el menú; botones que no cambian de ancho). Además lleva lo de la APK 39 (Buscar del móvil) y mover columnas con el dedo.
