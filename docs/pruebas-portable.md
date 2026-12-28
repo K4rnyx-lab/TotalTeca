@@ -1651,3 +1651,14 @@ Android (APK 39, en el A55):
 
 Windows: los puntos 1-7 de «Portable n282 y APK 38» (Buscar en unidades, grupos y todos los catálogos; mover columnas con el ratón
 y con el menú; botones que no cambian de ancho). Además lleva lo de la APK 39 (Buscar del móvil) y mover columnas con el dedo.
+
+## Portable n284 y APK 40 (28/12/2026)
+
+Portable (Windows):
+1. Buscar con el campo «Extensiones o nombres»: escribe «Amelie» solo en ese campo y busca: sale la unidad «Amelie (2001)»; con «*.mp3» no salen unidades.
+2. Última búsqueda: busca algo, cierra TotalTeca y vuelve a abrirlo; al entrar en Buscar sale esa búsqueda con sus resultados. «Limpiar» y reabrir: Buscar sale vacío.
+
+APK 40 (A55):
+3. Columnas con el dedo: en Buscar, mantén pulsado un título de columna y, sin soltar, llévalo a otro sitio: cambia de orden. Mantenlo pulsado y suéltalo sin moverlo: sale el menú de columnas.
+4. Lo mismo en la lista del catálogo, el árbol, Duplicados e Informes («Lo que elijas»).
+5. «Orden de las columnas»: los nombres largos en dos líneas. Puntos 1 y 2 también en el móvil.
