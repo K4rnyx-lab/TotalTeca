@@ -1070,3 +1070,10 @@ juegos y libros sin claves con «¿No es…?» y el pie a la vista; DAT en «Mem
 114 bajados y «Al día»). Para la próxima compilación: en MusicBrainz, con la ventana estrecha (< 480 px), Artista y Álbum a todo el
 ancho uno debajo del otro y Buscar debajo (lado a lado se veían unas diez letras); la ventana de libros se titula «Buscar un libro
 o una revista» (como en la Consulta rápida). Portable n281 compilada (Windows, puntos 6-10, el 28/12).
+Portable n281 (28/12/2026, grabaciones): puntos 6-9 bien (carpeta DAT con Léeme; bajar «Nintendo - Game Boy» → «Al día»; «Archivo de la
+ROM…» con el .zip de Super Mario Land → «Está en «Nintendo - Game Boy»» y ficha de ScreenScraper; Inicio a 800×600 con letra al 125 %
+sin palabras partidas). Arreglado: la línea de huellas de una ROM dentro de .zip/.7z decía «CRC32 … · SHA-1» vacío (solo hay CRC32).
+Buscar «no encuentra nada» (n281, «Muestra CD Bank p600.tteca»): no es un fallo nuevo. Buscar solo mira archivos y carpetas (y sus alias),
+nunca los nombres de las unidades; «Calígula (1979)», «Las edades de Lulú (1990)»… son unidades sin archivos (películas y libros
+añadidos) y «Dragon Ball» no está en ese catálogo (9 archivos de la muestra de CD Bank). Propuesto al usuario: que Buscar encuentre
+también unidades por su nombre (y notas), sobre todo los objetos físicos.

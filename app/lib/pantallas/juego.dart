@@ -1132,7 +1132,11 @@ class _DialogoJuegoState extends State<DialogoJuego> {
             child: Text(
               [
                 tr('Archivo: {nombre} ({tamano})', {'nombre': rom.nombre, 'tamano': tamanoLegible(rom.tamano)}),
-                if (rom.crc32.isNotEmpty) 'CRC32 ${rom.crc32.toUpperCase()} · SHA-1 ${rom.sha1}',
+                if (rom.crc32.isNotEmpty)
+                  // Dentro de un .zip o .7z solo se sabe el CRC32: sin «SHA-1» vacío (portable n281).
+                  rom.sha1.isEmpty
+                      ? 'CRC32 ${rom.crc32.toUpperCase()}'
+                      : 'CRC32 ${rom.crc32.toUpperCase()} · SHA-1 ${rom.sha1}',
                 if (_enDat.isNotEmpty) _enDat,
                 if (_arcade.isNotEmpty) _arcade,
               ].join('\n'),
