@@ -337,7 +337,7 @@ Future<RespuestaLibros> _peticionRed(Uri uri) async {
   try {
     final pet = await cliente.getUrl(uri);
     pet.headers
-      ..set(HttpHeaders.userAgentHeader, 'TotalTeca/1.1.0 (catalogador)')
+      ..set(HttpHeaders.userAgentHeader, 'TotalTeca/2.0.0 (catalogador)')
       ..set(HttpHeaders.acceptHeader, uri.host == 'catalogo.bne.es' ? 'application/xml' : 'application/json');
     final resp = await pet.close().timeout(const Duration(seconds: 15));
     final cuerpo = await resp.transform(utf8.decoder).join().timeout(const Duration(seconds: 30));

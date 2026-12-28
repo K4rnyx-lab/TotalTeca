@@ -148,7 +148,7 @@ Future<RespuestaMB> Function(Uri uri) peticionMB = _peticionRed;
 Duration pausaMB = const Duration(milliseconds: 1100);
 
 // Como piden las normas de MusicBrainz: programa/versión ( contacto ). La dirección pública del proyecto.
-const _agenteMB = 'TotalTeca/1.1.0 ( https://github.com/K4rnyx-lab/TotalTeca )';
+const _agenteMB = 'TotalTeca/2.0.0 ( https://github.com/K4rnyx-lab/TotalTeca )';
 
 /// Sin conexión, el servidor no se encuentra o tarda demasiado.
 String get sinConexionMB => tr(

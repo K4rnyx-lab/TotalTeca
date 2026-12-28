@@ -417,7 +417,7 @@ Future<RespuestaJuegos> _peticionRed(Uri uri, {Map<String, String> cabeceras = c
   try {
     final pet = cuerpo == null ? await cliente.getUrl(uri) : await cliente.postUrl(uri);
     pet.headers
-      ..set(HttpHeaders.userAgentHeader, 'TotalTeca/1.1.0 (+https://github.com/K4rnyx-lab/TotalTeca)')
+      ..set(HttpHeaders.userAgentHeader, 'TotalTeca/2.0.0 (+https://github.com/K4rnyx-lab/TotalTeca)')
       ..set(HttpHeaders.acceptHeader, 'application/json');
     cabeceras.forEach(pet.headers.set);
     if (cuerpo != null) pet.add(utf8.encode(cuerpo));

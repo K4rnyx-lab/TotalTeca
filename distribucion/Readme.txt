@@ -1,5 +1,5 @@
 ﻿TotalTeca 2026 – Cataloger And Multimedia Manager
-Version 1.1.0 · For 64-bit Windows 10 and 11
+Version 2.0.0 · For 64-bit Windows 10 and 11 (there is also an Android version)
 Created by KnX & Claude (Anthropic). Free for personal use.
 
 ======================================================================
@@ -128,6 +128,30 @@ Help: press F1 on any screen. The "TotalTeca 2026 Manual.pdf", next to
 the program, explains everything step by step.
 
 ======================================================================
+ WHAT'S NEW IN VERSION 2.0
+======================================================================
+
+- Android version (from Android 5.0, phone and tablet): browse and
+  search your catalogs, open and save them in Google Drive, Dropbox,
+  OneDrive and other clouds, and add USB drives, microSD cards, USB
+  disks (also NTFS and exFAT) and CDs/DVDs with a USB drive.
+- Search with photos: the barcode, the text on the back, the Spanish
+  legal deposit number or the cover recognize albums, movies, books
+  and games.
+- Books and magazines (Open Library, National Library of Spain and
+  Google Books, by ISBN, ISSN or title) and games (ScreenScraper, IGDB,
+  TheGamesDB and RAWG; ROMs by their hash and No-Intro and Redump DAT
+  files, which can be downloaded from the program).
+- Add physical albums, movies, books and games to the catalog, with
+  their cover and details, and "Add another" one after another.
+- CD/DVD drives: PC and console games recognized, and discs added
+  directly from MusicBrainz, TMDb or the game details.
+- Search also finds drives and groups by name, in the active catalog
+  or in all the open ones, and remembers the last search.
+- Columns in the order you want (by dragging the title or with
+  "Change the order of the columns...") in every list.
+
+======================================================================
  WHAT'S NEW IN VERSION 1.1
 ======================================================================
 
@@ -148,8 +172,8 @@ the program, explains everything step by step.
 - "Repair garbled names" for odd names brought from CD Bank.
 - Natural order of names (2 before 10) throughout the program.
 
-The Android version and "TotalTeca 2026 Multimedia Suite", with
-ripping, conversion, tagging, video and games, will come later.
+"TotalTeca 2026 Multimedia Suite", with ripping, conversion, tagging
+and video, will come later.
 
 ======================================================================
  CREDITS AND LEGAL NOTICE

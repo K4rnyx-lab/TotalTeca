@@ -1,5 +1,5 @@
 ﻿TotalTeca 2026 – Catalogador Y Gestor Multimedia
-Versión 1.1.0 · Para Windows 10 y 11 de 64 bits
+Versión 2.0.0 · Para Windows 10 y 11 de 64 bits (también hay versión para Android)
 Creado por KnX & Claude (Anthropic). Gratuito para uso personal.
 
 ======================================================================
@@ -122,6 +122,31 @@ Ayuda: pulsa F1 en cualquier pantalla. El «Manual de TotalTeca
 2026.pdf», junto al programa, lo explica todo paso a paso.
 
 ======================================================================
+ NOVEDADES DE LA VERSIÓN 2.0
+======================================================================
+
+- Versión para Android (desde Android 5.0, móvil y tableta): consultar
+  y buscar en tus catálogos, abrirlos y guardarlos en Google Drive,
+  Dropbox, OneDrive y otras nubes, y añadir pendrives, tarjetas microSD,
+  discos USB (también NTFS y exFAT) y CD/DVD con un lector USB.
+- Buscar con fotos: el código de barras, el texto de la trasera, el
+  Depósito Legal o la portada reconocen discos, películas, libros y
+  juegos.
+- Libros y revistas (Open Library, Biblioteca Nacional de España y
+  Google Books, por ISBN, ISSN o título) y juegos (ScreenScraper, IGDB,
+  TheGamesDB y RAWG; ROM por su huella y listas DAT de No-Intro y
+  Redump, que se pueden bajar desde el programa).
+- Añadir al catálogo discos, películas, libros y juegos en físico, con
+  su carátula y sus datos, y «Añadir otro» seguido.
+- Lectores de CD/DVD: juegos de PC y de consola reconocidos y discos
+  añadidos directamente desde MusicBrainz, TMDb o la ficha del juego.
+- Buscar encuentra también unidades y grupos por su nombre, en el
+  catálogo activo o en todos los abiertos, y recuerda la última
+  búsqueda.
+- Columnas en el orden que quieras (arrastrando el título o con
+  «Cambiar el orden de las columnas…») en todas las listas.
+
+======================================================================
  NOVEDADES DE LA VERSIÓN 1.1
 ======================================================================
 
@@ -142,8 +167,8 @@ Ayuda: pulsa F1 en cualquier pantalla. El «Manual de TotalTeca
 - «Reparar nombres mal leídos» para nombres raros traídos de CD Bank.
 - Orden natural de los nombres (2 antes que 10) en todo el programa.
 
-Más adelante llegarán la versión para Android y «TotalTeca 2026
-Multimedia Suite», con ripeo, conversión, etiquetado, vídeo y juegos.
+Más adelante llegará «TotalTeca 2026 Multimedia Suite», con ripeo,
+conversión, etiquetado y vídeo.
 
 ======================================================================
  CRÉDITOS Y AVISO LEGAL

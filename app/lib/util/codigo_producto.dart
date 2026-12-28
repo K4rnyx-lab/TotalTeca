@@ -34,7 +34,7 @@ Future<RespuestaProducto> _peticionRed(Uri uri, Map<String, String> cabeceras) a
   try {
     final pet = await cliente.getUrl(uri);
     pet.headers
-      ..set(HttpHeaders.userAgentHeader, 'TotalTeca/1.1.0 +https://github.com/K4rnyx-lab/TotalTeca')
+      ..set(HttpHeaders.userAgentHeader, 'TotalTeca/2.0.0 +https://github.com/K4rnyx-lab/TotalTeca')
       ..set(HttpHeaders.acceptHeader, 'application/json');
     cabeceras.forEach(pet.headers.set);
     final resp = await pet.close().timeout(const Duration(seconds: 15));

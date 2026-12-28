@@ -1667,3 +1667,20 @@ APK 40 (A55):
 
 1. Windows: en Buscar, arrastra el título «Nombre» a otro sitio: no se mueve. Arrastra «Catálogo» delante de «Nombre»: queda justo detrás. En «Cambiar el orden de las columnas…» no sale «Nombre». Igual en Préstamos.
 2. A55: lo mismo con el dedo (mantener pulsado «Nombre» no lo coge; soltar sin mover abre el menú).
+
+## Última tanda antes de la 2.0: portable/instalador n286 y APK 42 (28/12/2026)
+
+Versión 2.0.0 en todo (programa, instalador, Léeme/Readme, notas de la versión).
+
+**Windows**
+1. Instalador n286: instalar encima de la 1.1 instalada (o en una carpeta nueva), idioma del instalador, acceso del menú
+   Inicio y escritorio, abrir un .tteca con doble clic, Acerca de / Léeme con «2.0.0», manual en PDF desde el menú Inicio.
+2. Repaso rápido en inglés (Inicio → English): Buscar un juego, Buscar un libro, Buscar con fotos, Claves de las bases de
+   juegos y DAT, Bajar o actualizar los DAT; textos enteros y sin castellano.
+3. Exportar a CD Bank: abrir en CD Bank el «… (CDBANK).cba» y confirmar que lo abre sin avisos.
+
+**Android**
+4. A55: abrir y guardar un catálogo en OneDrive (aviso de subida y fecha de modificación en OneDrive).
+5. P605 (Android 5): instalar la APK 42 encima, ayuda táctil y «Guardar el manual en PDF…», Buscar en todos los
+   catálogos, mover columnas con el dedo, «Nombre» fija, la última búsqueda tras cerrar, bajar un DAT, buscar un juego y
+   un libro.
