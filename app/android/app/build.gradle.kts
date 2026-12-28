@@ -48,10 +48,26 @@ android {
         }
     }
 
+    // Firma oficial: la clave propia (secretos ANDROID_KEYSTORE y ANDROID_KEYSTORE_PASSWORD de GitHub) llega en
+    // las variables TT_KEYSTORE (ruta del .jks) y TT_KEYSTORE_PASSWORD. Sin ellas (APK de prueba), firma de depuración.
+    val almacen = System.getenv("TT_KEYSTORE")
+    val claveAlmacen = System.getenv("TT_KEYSTORE_PASSWORD")
+    val firmaOficial = !almacen.isNullOrBlank() && !claveAlmacen.isNullOrBlank() && file(almacen).exists()
+    signingConfigs {
+        if (firmaOficial) {
+            create("oficial") {
+                storeFile = file(almacen!!)
+                storePassword = claveAlmacen
+                keyAlias = "totalteca"
+                keyPassword = claveAlmacen
+                storeType = "PKCS12"
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // De momento, firma de prueba; la clave propia irá en un secreto de GitHub.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (firmaOficial) "oficial" else "debug")
         }
     }
 }

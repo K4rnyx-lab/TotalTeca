@@ -51,8 +51,9 @@ jobs:
   aplicacion:
     name: Aplicación · Windows 64 bits
     runs-on: windows-latest
-    permissions:
-      contents: write
+    outputs:
+      nombre_base: ${{ steps.portable.outputs.nombre_base }}
+      version: ${{ steps.portable.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -120,6 +121,7 @@ jobs:
       # bibliotecas de Visual C++ (por si el PC no las tiene) y portable.txt, que
       # hace que los ajustes se guarden en la propia carpeta.
       - name: Preparar versión portable
+        id: portable
         shell: pwsh
         run: |
           # Nombre con versión, fecha y hora (de España) y número de compilación, para que cada
@@ -130,6 +132,8 @@ jobs:
           "NOMBRE_PORTABLE=$nombre-Windows-x64-portable" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
           "NOMBRE_BASE=$nombre" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
           "VERSION=$version" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "nombre_base=$nombre" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
+          "version=$version" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
           $dest = "portable/$nombre"
           New-Item -ItemType Directory -Force $dest | Out-Null
           Copy-Item -Recurse app/build/windows/x64/runner/Release/* $dest
@@ -182,29 +186,151 @@ jobs:
           path: instalador/*.exe
           retention-days: 14
 
-      # Solo al lanzar la compilación a mano con «Publicar» marcado: crea la versión (etiqueta vX.Y.Z)
-      # en la página de versiones, con los nombres acordados para la portable y el instalador.
+  android:
+    name: Aplicación · Android (APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Flutter 3.32.8: la última que admite Android 5.0 (API 21), para las tabletas Galaxy Note 10.1 2014.
+      - name: Instalar Flutter 3.32.8
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.32.8
+          channel: stable
+          cache: true
+
+      - name: NDK y CMake de Android
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "ndk;28.2.13676358" "cmake;3.31.6" > /dev/null
+
+      - name: Dependencias para Flutter 3.32
+        run: sh compat_android/preparar.sh
+
+      - name: Análisis
+        working-directory: app
+        run: flutter analyze
+
+      # Los dos manuales de Android van dentro de la APK («Guardar el manual en PDF…» de la ayuda).
+      - name: Manuales para Android
+        working-directory: app
+        env:
+          LC_ALL: C.UTF-8
+        run: |
+          mkdir -p assets/manual
+          dart run tool/manual_pdf.dart --android "assets/manual/Manual de TotalTeca 2026 para Android.pdf"
+          dart run tool/manual_pdf.dart --android --en "assets/manual/TotalTeca 2026 Manual for Android.pdf"
+          ls -la assets/manual
+
+      # Firma con la clave propia (secretos ANDROID_KEYSTORE, en texto base64, y ANDROID_KEYSTORE_PASSWORD). Sin
+      # ellos, la APK sale con firma de depuración (solo para pruebas). Las claves de las bases, como en Windows.
+      - name: Compilar la APK
+        working-directory: app
+        env:
+          LC_ALL: C.UTF-8
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          TT_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+          DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
+          SCREENSCRAPER_DEVID: ${{ secrets.SCREENSCRAPER_DEVID }}
+          SCREENSCRAPER_DEVPASSWORD: ${{ secrets.SCREENSCRAPER_DEVPASSWORD }}
+          IGDB_CLIENT_ID: ${{ secrets.IGDB_CLIENT_ID }}
+          IGDB_CLIENT_SECRET: ${{ secrets.IGDB_CLIENT_SECRET }}
+          THEGAMESDB_KEY: ${{ secrets.THEGAMESDB_KEY }}
+          RAWG_KEY: ${{ secrets.RAWG_KEY }}
+          GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE" ] && [ -n "$TT_KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$ANDROID_KEYSTORE" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/totalteca.jks"
+            export TT_KEYSTORE="$RUNNER_TEMP/totalteca.jks"
+            echo "Firma: clave propia de TotalTeca."
+          else
+            echo "::warning::Sin los secretos ANDROID_KEYSTORE y ANDROID_KEYSTORE_PASSWORD: APK con firma de depuración."
+          fi
+          DEFS=""
+          for k in TMDB_TOKEN DISCOGS_TOKEN SCREENSCRAPER_DEVID SCREENSCRAPER_DEVPASSWORD IGDB_CLIENT_ID IGDB_CLIENT_SECRET THEGAMESDB_KEY RAWG_KEY GOOGLE_BOOKS_KEY; do
+            v=$(printenv "$k" || true)
+            if [ -n "$v" ]; then echo "Clave $k: incluida."; DEFS="$DEFS --dart-define=$k=$v"; fi
+          done
+          flutter build apk --release $DEFS
+          rm -f "$RUNNER_TEMP/totalteca.jks"
+          VERSION=$(sed -n 's/^version:[[:space:]]*\([0-9.]*\).*/\1/p' pubspec.yaml)
+          NOMBRE="TotalTeca-$VERSION-$(TZ=Europe/Madrid date +%Y%m%d-%H%M)-n${{ github.run_number }}-Android"
+          mkdir -p ../apk
+          cp build/app/outputs/flutter-apk/app-release.apk "../apk/$NOMBRE.apk"
+          cp "assets/manual/Manual de TotalTeca 2026 para Android.pdf" "assets/manual/TotalTeca 2026 Manual for Android.pdf" ../apk/
+          echo "NOMBRE_APK=$NOMBRE" >> "$GITHUB_ENV"
+          # Qué certificado firma la APK (huella SHA-256), para comprobar que es la clave propia.
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          "${BT}apksigner" verify --print-certs "../apk/$NOMBRE.apk" | grep -i "DN:\|SHA-256" | head -2 || true
+          ls -la ../apk
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NOMBRE_APK }}
+          path: apk/
+          retention-days: 14
+
+  # Solo al lanzar la compilación a mano con «Publicar» marcado: crea la versión (etiqueta vX.Y.Z) en la página de
+  # versiones con la portable, el instalador, la APK de Android y los manuales de Android.
+  publicar:
+    name: Publicar versión
+    if: github.event_name == 'workflow_dispatch' && inputs.publicar
+    needs: [aplicacion, android]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bajar lo compilado
+        uses: actions/download-artifact@v4
+        with:
+          path: compilado
+
       - name: Publicar versión
-        if: github.event_name == 'workflow_dispatch' && inputs.publicar
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.aplicacion.outputs.version }}
+          NOMBRE_BASE: ${{ needs.aplicacion.outputs.nombre_base }}
         run: |
+          Get-ChildItem -Recurse compilado | Select-Object FullName, Length
           $partes = $env:VERSION.Split('.')
           $corta = if ($partes[2] -eq '0') { "$($partes[0]).$($partes[1])" } else { $env:VERSION }
           $titulo = "TotalTeca 2026 $corta"
           New-Item -ItemType Directory -Force publicar | Out-Null
           # Portable: la carpeta de dentro del ZIP con un nombre claro (empieza por «TotalTeca», así una
           # portable nueva puesta al lado hereda los ajustes).
+          $origen = Get-ChildItem -Directory -Recurse compilado | Where-Object { $_.Name -eq $env:NOMBRE_BASE } | Select-Object -First 1
+          if (-not $origen) { throw "No se encuentra la portable" }
           $carpeta = "publicar/$titulo - Portable"
-          Copy-Item -Recurse "portable/$env:NOMBRE_BASE" $carpeta
+          Copy-Item -Recurse $origen.FullName $carpeta
           $zip = "publicar/$titulo - Portable (Windows 64 bits).zip"
           Compress-Archive -Path $carpeta -DestinationPath $zip
           $exe = "publicar/$titulo - Instalador (Windows 64 bits).exe"
-          Copy-Item (Get-ChildItem instalador/*.exe | Select-Object -First 1).FullName $exe
+          Copy-Item (Get-ChildItem -Recurse compilado -Filter *instalador*.exe | Select-Object -First 1).FullName $exe
+          $apk = "publicar/$titulo - Android.apk"
+          Copy-Item (Get-ChildItem -Recurse compilado -Filter *.apk | Select-Object -First 1).FullName $apk
+          $manEs = "publicar/Manual de TotalTeca 2026 para Android.pdf"
+          $manEn = "publicar/TotalTeca 2026 Manual for Android.pdf"
+          Copy-Item (Get-ChildItem -Recurse compilado -Filter "Manual de TotalTeca 2026 para Android.pdf" | Select-Object -First 1).FullName $manEs
+          Copy-Item (Get-ChildItem -Recurse compilado -Filter "TotalTeca 2026 Manual for Android.pdf" | Select-Object -First 1).FullName $manEn
           # GitHub cambia los espacios del nombre de archivo por puntos; la etiqueta (#…) se ve tal cual.
           gh release create "v$env:VERSION" --target "$env:GITHUB_SHA" --title $titulo `
             --notes-file distribucion/notas-version.md `
             "$zip#$titulo - Portable (Windows 64 bits).zip" `
-            "$exe#$titulo - Instalador (Windows 64 bits).exe"
+            "$exe#$titulo - Instalador (Windows 64 bits).exe" `
+            "$apk#$titulo - Android (APK)" `
+            "$manEs#Manual de TotalTeca 2026 para Android (PDF)" `
+            "$manEn#TotalTeca 2026 Manual for Android (PDF)"
           if ($LASTEXITCODE -ne 0) { throw "No se pudo publicar la versión" }
