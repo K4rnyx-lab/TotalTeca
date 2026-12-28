@@ -511,6 +511,13 @@ void main() {
             .focusNode
             .hasFocus;
         expect(conFoco(), isTrue);
+        if (tam.width < 600) {
+          // Artista y Álbum a todo el ancho, uno debajo del otro (A55 con la APK 37: se veían unas diez letras).
+          final artista = tester.getRect(find.byKey(clave));
+          final album = tester.getRect(find.byKey(const ValueKey('album')));
+          expect(artista.width, greaterThan(250));
+          expect(album.top, greaterThan(artista.bottom - 1));
+        }
         tester.view.viewInsets = FakeViewPadding(bottom: tam.height * 0.55);
         await tester.pumpAndSettle();
         expect(conFoco(), isTrue, reason: 'el teclado no se esconde solo');

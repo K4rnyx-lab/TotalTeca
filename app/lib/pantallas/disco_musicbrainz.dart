@@ -595,6 +595,23 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
     );
   }
 
+  Widget _campoArtista() => TextField(
+    key: const ValueKey('artista'),
+    controller: _artista,
+    autofocus: true,
+    decoration: InputDecoration(labelText: tr('Artista'), isDense: true),
+    onChanged: (_) => setState(() {}),
+    onSubmitted: (_) => _buscar(),
+  );
+
+  Widget _campoAlbum() => TextField(
+    key: const ValueKey('album'),
+    controller: _album,
+    decoration: InputDecoration(labelText: tr('Álbum'), isDense: true),
+    onChanged: (_) => setState(() {}),
+    onSubmitted: (_) => _buscar(),
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
@@ -790,65 +807,9 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
         ),
       ],
       const SizedBox(height: 10),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          if (_porDeposito)
-            Expanded(
-              child: TextField(
-                key: const ValueKey('deposito'),
-                controller: _deposito,
-                autofocus: !esTactil(context),
-                textCapitalization: TextCapitalization.characters,
-                decoration: InputDecoration(
-                  labelText: tr('Depósito legal'),
-                  hintText: tr('Como «M-24507-1993» o «B 42771-71»'),
-                  isDense: true,
-                ),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _buscar(),
-              ),
-            )
-          else if (_porCodigo)
-            Expanded(
-              child: TextField(
-                key: const ValueKey('codigo'),
-                controller: _codigo,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: tr('Código de barras (EAN o UPC)'),
-                  hintText: tr('El número que hay bajo las barras, en la parte de atrás'),
-                  isDense: true,
-                ),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _buscar(),
-              ),
-            )
-          else ...[
-            Expanded(
-              child: TextField(
-                key: const ValueKey('artista'),
-                controller: _artista,
-                autofocus: true,
-                decoration: InputDecoration(labelText: tr('Artista'), isDense: true),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _buscar(),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: TextField(
-                key: const ValueKey('album'),
-                controller: _album,
-                decoration: InputDecoration(labelText: tr('Álbum'), isDense: true),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _buscar(),
-              ),
-            ),
-          ],
-          const SizedBox(width: 8),
-          AyudaRaton(
+      LayoutBuilder(
+        builder: (context, restr) {
+          final boton = AyudaRaton(
             mensaje: _porDeposito
                 ? tr('Buscar el disco en la Biblioteca Nacional de España y su edición en MusicBrainz (Intro)')
                 : _porCodigo
@@ -857,8 +818,66 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
                     'Buscar en MusicBrainz los discos de este artista y con este título (basta con uno de los dos) (Intro)',
                   ),
             child: BotonBuscar(buscando: _buscando, onPressed: _puedeBuscar ? _buscar : null),
-          ),
-        ],
+          );
+          // En el móvil en vertical, Artista y Álbum a todo el ancho, uno debajo del otro, y Buscar debajo (A55 con
+          // la APK 37: lado a lado solo se veían unas diez letras de cada uno).
+          if (!_porDeposito && !_porCodigo && restr.maxWidth < 480) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _campoArtista(),
+                const SizedBox(height: 4),
+                _campoAlbum(),
+                const SizedBox(height: 8),
+                Align(alignment: Alignment.centerRight, child: boton),
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (_porDeposito)
+                Expanded(
+                  child: TextField(
+                    key: const ValueKey('deposito'),
+                    controller: _deposito,
+                    autofocus: !esTactil(context),
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: InputDecoration(
+                      labelText: tr('Depósito legal'),
+                      hintText: tr('Como «M-24507-1993» o «B 42771-71»'),
+                      isDense: true,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (_) => _buscar(),
+                  ),
+                )
+              else if (_porCodigo)
+                Expanded(
+                  child: TextField(
+                    key: const ValueKey('codigo'),
+                    controller: _codigo,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: tr('Código de barras (EAN o UPC)'),
+                      hintText: tr('El número que hay bajo las barras, en la parte de atrás'),
+                      isDense: true,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (_) => _buscar(),
+                  ),
+                )
+              else ...[
+                Expanded(child: _campoArtista()),
+                const SizedBox(width: 8),
+                Expanded(child: _campoAlbum()),
+              ],
+              const SizedBox(width: 8),
+              boton,
+            ],
+          );
+        },
       ),
       const SizedBox(height: 8),
       if (_buscando) ...[

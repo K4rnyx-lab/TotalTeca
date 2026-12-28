@@ -1064,3 +1064,9 @@ palabras partidas (`palabrasPartidas`, test/palabras_partidas.dart) en pantallas
 (juegos y libros sin resultados, 4 tamaños, letra 1,0 y 1,3) e inicio_vacio_movil_test; las tres fallan con el código de la
 APK 36. Lista: «Portable n281 y APK 37» al final de docs/pruebas-portable.md.
 APK de prueba 37 compilada y mandada (27/12/2026, 43,6 MB; 493 pruebas bien con 3.50 y analyze limpio con 3.32); portable n281 lanzada en GitHub. Pruebas: A55 hoy (1-5), portable el 28/12 (6-10).
+A55 con la APK 37 (28/12/2026, dos grabaciones, instalación limpia): puntos 1-5 bien (idioma, visita guiada de 8 pasos, aviso de
+originales, Recientes vacío sin desplazar; Consulta rápida en horizontal; aviso de NTFS1 en vertical y horizontal con el permiso USB;
+juegos y libros sin claves con «¿No es…?» y el pie a la vista; DAT en «Memoria de dispositivo › Documents › TotalTeca › DAT»,
+114 bajados y «Al día»). Para la próxima compilación: en MusicBrainz, con la ventana estrecha (< 480 px), Artista y Álbum a todo el
+ancho uno debajo del otro y Buscar debajo (lado a lado se veían unas diez letras); la ventana de libros se titula «Buscar un libro
+o una revista» (como en la Consulta rápida). Portable n281 compilada (Windows, puntos 6-10, el 28/12).

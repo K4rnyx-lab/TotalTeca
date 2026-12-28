@@ -2298,7 +2298,7 @@ const textosIngles = <String, String>{
       'Google Books allows no more searches without a key for now.',
   'Descargando la portada…': 'Downloading the cover…',
   'Portada guardada en «{ruta}».': 'Cover saved to “{ruta}”.',
-  'Buscar un libro o una publicación': 'Find a book or a publication',
+  'Buscar un libro o una revista': 'Find a book or a magazine',
   'Exportar los datos del libro (Word, Excel, texto…) o copiarlos todos':
       'Export the book data (Word, Excel, text…) or copy it all',
   'Exportar los datos del libro': 'Export the book data',

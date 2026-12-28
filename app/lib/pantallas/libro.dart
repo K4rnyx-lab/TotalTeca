@@ -503,7 +503,7 @@ class _DialogoLibroState extends State<DialogoLibro> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  paso2 ? comillas(l.titulo) : tr('Buscar un libro o una publicación'),
+                  paso2 ? comillas(l.titulo) : tr('Buscar un libro o una revista'),
                   style: t.titleLarge,
                   maxLines: movil ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
