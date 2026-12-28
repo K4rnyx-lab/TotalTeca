@@ -49,7 +49,11 @@ class MoverColumna extends StatefulWidget {
     required this.alMover,
     required this.child,
     this.alMenu,
+    this.fija = false,
   });
+
+  /// Columna que no se mueve («Nombre», siempre la primera): el título se queda como está.
+  final bool fija;
   final Object grupo;
   final String id, titulo;
   final double ancho;
@@ -84,7 +88,11 @@ class _MoverColumnaState extends State<MoverColumna> {
     final cs = Theme.of(context).colorScheme;
     final destino = DragTarget<_Arrastre>(
       onWillAcceptWithDetails: (d) => d.data.grupo == widget.grupo && d.data.id != widget.id,
-      onMove: (d) => _mirar(d.offset),
+      onMove: (d) {
+        _mirar(d.offset);
+        // Delante de la columna fija no se puede poner nada: la raya sale siempre detrás.
+        if (widget.fija) _antes = false;
+      },
       onLeave: (_) => setState(() => _antes = null),
       onAcceptWithDetails: (d) {
         final antes = _antes ?? true;
@@ -106,6 +114,7 @@ class _MoverColumnaState extends State<MoverColumna> {
         ],
       ),
     );
+    if (widget.fija) return destino;
     final feedback = Material(
       elevation: 4,
       color: cs.secondaryContainer,

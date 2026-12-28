@@ -75,6 +75,30 @@ void main() {
     expect(x(tester, 'Carpeta 0') < x(tester, '0 KB'), isTrue);
   });
 
+  testWidgets('«Nombre» se queda la primera: no se arrastra, nada va delante y no sale en «Orden de las columnas»', (
+    tester,
+  ) async {
+    final e = await poner(tester, TargetPlatform.windows);
+    Future<void> arrastrar(Offset desde, Offset hasta) async {
+      final g = await tester.startGesture(desde, kind: PointerDeviceKind.mouse, buttons: kPrimaryButton);
+      for (var i = 1; i <= 12; i++) {
+        await g.moveTo(Offset.lerp(desde, hasta, i / 12)!);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await g.up();
+      await tester.pumpAndSettle();
+    }
+
+    await arrastrar(tester.getCenter(find.text('Nombre')), tester.getCenter(find.text('Ubicación')));
+    expect(e.ajustes.ordenColumnas['prueba'], isNull);
+    await arrastrar(
+      tester.getCenter(find.text('Ubicación')),
+      tester.getTopLeft(find.text('Nombre')) + const Offset(4, 6),
+    );
+    expect(e.ajustes.ordenColumnas['prueba'], ['n', 'u', 't']);
+    expect(x(tester, 'Nombre') < x(tester, 'Ubicación'), isTrue);
+  });
+
   testWidgets('Android: mantener pulsado el título → «Cambiar el orden de las columnas…»', (tester) async {
     final e = await poner(tester, TargetPlatform.android);
     await tester.longPress(find.text('Tamaño'));

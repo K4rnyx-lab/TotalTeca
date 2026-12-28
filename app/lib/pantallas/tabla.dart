@@ -106,7 +106,13 @@ class _TablaState<T> extends State<Tabla<T>> {
     final ids = ordenSegun([
       for (final c in widget.columnas) c.id,
     ], widget.estado.ajustes.ordenColumnas[widget.prefijo]);
-    return [for (final id in ids) porId[id]!];
+    // La primera («Nombre») se queda siempre la primera, como en las demás listas (pedido por el usuario, APK 40).
+    final primera = widget.columnas.first;
+    return [
+      primera,
+      for (final id in ids)
+        if (id != primera.id) porId[id]!,
+    ];
   }
 
   void _guardarOrden(List<String> ids) {
@@ -115,8 +121,13 @@ class _TablaState<T> extends State<Tabla<T>> {
     a.guardar();
   }
 
-  void _mover(String movida, String junto, bool antes) =>
-      _guardarOrden(moverEnLista([for (final c in _enOrden) c.id], movida, junto, antes: antes));
+  void _mover(String movida, String junto, bool antes) {
+    final primera = widget.columnas.first.id;
+    if (movida == primera) return;
+    _guardarOrden(
+      moverEnLista([for (final c in _enOrden) c.id], movida, junto, antes: junto == primera ? false : antes),
+    );
+  }
 
   void _guardarOcultas(Set<String> o) {
     final a = widget.estado.ajustes;
@@ -143,10 +154,10 @@ class _TablaState<T> extends State<Tabla<T>> {
     alCambiarOrden: () async {
       final r = await ordenarColumnas(
         context,
-        columnas: [for (final c in _enOrden) (c.id, c.titulo)],
-        inicial: [for (final c in widget.columnas) c.id],
+        columnas: [for (final c in _enOrden.skip(1)) (c.id, c.titulo)],
+        inicial: [for (final c in widget.columnas.skip(1)) c.id],
       );
-      if (r != null && mounted) _guardarOrden(r);
+      if (r != null && mounted) _guardarOrden([widget.columnas.first.id, ...r]);
     },
   );
   double _ancho(ColumnaTabla<T> c) => _anchos['${widget.prefijo}.${c.id}'] ?? c.ancho;
@@ -258,6 +269,7 @@ class _TablaState<T> extends State<Tabla<T>> {
                               ancho: _ancho(c),
                               alMover: _mover,
                               alMenu: _menuColumnas,
+                              fija: i == 0,
                               child: InkWell(
                                 onTap: () => _ordenar(c),
                                 child: Padding(
