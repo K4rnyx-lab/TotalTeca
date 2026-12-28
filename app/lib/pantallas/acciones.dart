@@ -729,7 +729,7 @@ Future<void> importarCdBank(BuildContext context, EstadoApp estado) async {
       // bien: si se cancela o falla, no queda ningún catálogo vacío ni se pierde el anterior.
       nuevoEn = destino;
       final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
-      final tmp = p.join(dir.path, 'importando-${DateTime.now().millisecondsSinceEpoch}$extTrabajo');
+      final tmp = rutaTrabajoLibre(dir.path, 'importando');
       if (!await _intentar(context, () async => temporal = await Catalogo.abrir(tmp)) || !context.mounted) return;
     }
   } else if (estado.catalogo!.ruta.isNotEmpty) {

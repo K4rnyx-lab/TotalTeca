@@ -27,6 +27,18 @@ const extensionesCatalogo = ['tteca'];
 /// Extensión de la copia de trabajo descomprimida (solo en la carpeta temporal).
 const extTrabajo = '.db';
 
+int _copiasCreadas = 0;
+
+/// Ruta libre para una copia de trabajo en [dir]: «base-proceso-microsegundos-n.db». Con solo los
+/// milisegundos, dos procesos que abrían a la vez un catálogo del mismo nombre compartían la copia y el núcleo
+/// daba «database is locked» (pruebas en paralelo en Windows, compilación n288).
+String rutaTrabajoLibre(String dir, String base) {
+  while (true) {
+    final r = p.join(dir, '$base-$pid-${DateTime.now().microsecondsSinceEpoch}-${_copiasCreadas++}$extTrabajo');
+    if (!File(r).existsSync()) return r;
+  }
+}
+
 /// Formato real del archivo, mirando su contenido (no la extensión). Si no existe o está
 /// vacío, se considera comprimido (así se crean y se guardan todos).
 bool esCatalogoComprimido(String ruta) {
@@ -381,10 +393,7 @@ class Catalogo {
   /// [progreso] recibe de 0 a 1 mientras se prepara la copia de trabajo.
   static Future<Catalogo> abrir(String ruta, {void Function(double)? progreso}) async {
     final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
-    final trabajo = p.join(
-      dir.path,
-      '${p.basenameWithoutExtension(ruta)}-${DateTime.now().millisecondsSinceEpoch}$extTrabajo',
-    );
+    final trabajo = rutaTrabajoLibre(dir.path, p.basenameWithoutExtension(ruta));
     final comprimido = esCatalogoComprimido(ruta);
     final nuevo = _vacio(ruta);
     final addr = await _prepararConProgreso(ruta, trabajo, progreso);
@@ -407,7 +416,7 @@ class Catalogo {
   static Future<Catalogo> consulta(String ruta, {String? nombre, void Function(double)? progreso}) async {
     if (!File(ruta).existsSync()) throw ErrorNucleo(tr('No se encuentra «{ruta}».', {'ruta': ruta}));
     final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
-    final trabajo = p.join(dir.path, '$prefijoRapida${DateTime.now().microsecondsSinceEpoch}$extTrabajo');
+    final trabajo = rutaTrabajoLibre(dir.path, 'rapida');
     final comprimido = esCatalogoComprimido(ruta);
     final addr = await _prepararConProgreso(ruta, trabajo, progreso, crear: false);
     final c =
@@ -548,7 +557,7 @@ class Catalogo {
   static Future<Catalogo> temporal(String nombre) async {
     // Las que quedaron atrás se borran al arrancar (main.dart): aquí podría haber otras abiertas.
     final dir = Directory(p.join(Directory.systemTemp.path, 'TotalTeca'))..createSync(recursive: true);
-    final trabajo = p.join(dir.path, '$prefijoRapida${DateTime.now().microsecondsSinceEpoch}$extTrabajo');
+    final trabajo = rutaTrabajoLibre(dir.path, 'rapida');
     final addr = await Isolate.run(
       () => conCadenas([trabajo], (s) {
         final n = Nucleo.cargar();
