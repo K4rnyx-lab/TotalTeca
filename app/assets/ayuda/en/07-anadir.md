@@ -271,14 +271,14 @@ TotalTeca searches for console and computer **games** by **title** (and, if you 
 **Where it is:**
 
 - **Quick view → Find a game…** (and {{right-clicking|touching and holding}} **Quick session**).
-- {{Right-click|Touch and hold}} a **ROM** (NES, Super Nintendo, Game Boy, Mega Drive, PSP, Wii…) or a **folder** that has them: **Find the game…**. TotalTeca takes the title from the name, without the No-Intro and Redump tags («(Europe)», «(Rev 1)», «[!]»…), and the console from the extension (.sfc = Super Nintendo, .gba = Game Boy Advance…).
+- {{Right-click|Touch and hold}} a **ROM** (NES, Super Nintendo, Game Boy, Mega Drive, PSP, Wii…) or a **folder** that has them: **Find the game…**. TotalTeca takes the title from the name, without the No-Intro and Redump tags (“(Europe)”, “(Rev 1)”, “[!]”…), and the console from the extension (.sfc = Super Nintendo, .gba = Game Boy Advance…).
 
 **Where it searches.** In **ScreenScraper**, **IGDB**, **TheGamesDB**, **RAWG** and the **National Library of Spain** (games published in Spain, with their legal deposit number). As soon as one database finds it, it stops; **Search more databases** asks the remaining ones, in the list and on the details page. What the databases return (details and box art) is stored on the device: if you search for the same thing again, it appears at once without asking again (this saves the searches each database allows per day or per month).
 
 **The keys.** Game databases require registration (free, for personal use). One is enough. If the program does not include keys, TotalTeca only searches the National Library and says so with **Enter the keys…**. They are entered in the options menu (the palette) → **Game database keys and DATs…** (or with the key button in the search window), which has the steps to get each one:
 
 - **ScreenScraper** (screenscraper.fr): the best one for ROMs. It requires developer credentials, requested in its forum; your website username and password are optional and give more searches per day.
-- **IGDB** (igdb.com): with a Twitch account, register the application at dev.twitch.tv and copy the «Client ID» and «Client Secret».
+- **IGDB** (igdb.com): with a Twitch account, register the application at dev.twitch.tv and copy the “Client ID” and “Client Secret”.
 - **TheGamesDB** (thegamesdb.net): API key requested on its website.
 - **RAWG** (rawg.io): API key at rawg.io/apidocs.
 
@@ -289,11 +289,11 @@ TotalTeca searches for console and computer **games** by **title** (and, if you 
 3. Press **Search**. A list appears with the cover, console, year and publisher of each one, with those of the chosen console first. Choose yours and press **Next** (or {{double-click|tap}}; on a phone, tap it).
 4. On the details page you have **Export** (with the cover inside in Word, LibreOffice Writer, RTF and web page, or **Copy all**) and **Save the cover…**. **Back** returns to the results.
 
-**By barcode or legal deposit.** Type it in **Barcode or legal deposit**. The barcode gives the game title from the National Library or UPCitemdb (game databases do not search by code); the legal deposit number («D.L. M-12345-2003», on boxes and manuals published in Spain) gives the National Library record.
+**By barcode or legal deposit.** Type it in **Barcode or legal deposit**. The barcode gives the game title from the National Library or UPCitemdb (game databases do not search by code); the legal deposit number (“D.L. M-12345-2003”, on boxes and manuals published in Spain) gives the National Library record.
 
 **By the ROM file.** Press **ROM file…** and choose the file (also inside a .zip or a .7z holding a single ROM: the hash stored inside is read, without unpacking it). TotalTeca computes its **hashes** (CRC32, MD5 and SHA-1) and:
 
-- if you have the **No-Intro and Redump DATs** for its console in the DAT folder (see below), it looks up its official name there, without Internet («It is in «Nintendo - Game Boy» as «…»»);
+- if you have the **No-Intro and Redump DATs** for its console in the DAT folder (see below), it looks up its official name there, without Internet (“It is in “Nintendo - Game Boy” as “…””);
 - with the **ScreenScraper** keys, it searches by its hashes: it is exactly that file, so it goes straight to the details.
 
 Very large files (DVD or Blu-ray images over 1 GB) are not read in full: they are searched by name.
@@ -307,11 +307,11 @@ Very large files (DVD or Blu-ray images over 1 GB) are not read in full: they ar
 
 Come back to **Download or update the DATs…** whenever you like to bring them up to date. If you already have DATs downloaded by hand (.dat or .xml from datomatic.no-intro.org and redump.org), put them in the DAT folder (or in subfolders), or choose your own folder with **Choose another folder…**; **Use the usual one** goes back to TotalTeca's DAT folder.{{ A new portable version next to the previous one copies its DATs.|}}
 
-**Arcade and Neo Geo games.** They come in a .zip (or .7z) with the MAME short name (for example «mslug.zip» = Metal Slug). TotalTeca carries the list of about 19,000 MAME and FinalBurn Neo games, so it recognizes that name offline and without keys («thoop.zip» = Thunder Hoop) and searches with the full title; with the **ScreenScraper** keys it also recognizes it by that name and searches the other databases with the full title. The console comes from the folder holding the .zip («MAME», «FBNeo», «Arcade», «Neo Geo»…): {{right-click|touch and hold}} the .zip or the folder → **Find the game…**. The No-Intro and Redump DATs do not work for these games.
+**Arcade and Neo Geo games.** They come in a .zip (or .7z) with the MAME short name (for example “mslug.zip” = Metal Slug). TotalTeca carries the list of about 19,000 MAME and FinalBurn Neo games, so it recognizes that name offline and without keys (“thoop.zip” = Thunder Hoop) and searches with the full title; with the **ScreenScraper** keys it also recognizes it by that name and searches the other databases with the full title. The console comes from the folder holding the .zip (“MAME”, “FBNeo”, “Arcade”, “Neo Geo”…): {{right-click|touch and hold}} the .zip or the folder → **Find the game…**. The No-Intro and Redump DATs do not work for these games.
 
 ### Finding the game with photos
 
-1. In the search window, press **From a photo…** (or use **Search with photos…**: TotalTeca recognizes it is a game by words such as PlayStation, Nintendo, Xbox, PEGI or «cartridge»).
+1. In the search window, press **From a photo…** (or use **Search with photos…**: TotalTeca recognizes it is a game by words such as PlayStation, Nintendo, Xbox, PEGI or “cartridge”).
 2. **Take a photo** (on Android) or **Choose** images: the **cover**, the **back of the box** (with the barcode) or the **cartridge** or **disc**.
 3. TotalTeca suggests the **Barcode**, the **Legal deposit**, the **Title** (the biggest letters, without the console or the PEGI rating) and the **Console or computer**. If something is wrong, tap (or {{click|tap}}) a line of **Text read** and choose **Use as the title** or **Use as the console**, or type it.
 4. Press **Search**. If you marked the cover as **Front cover**, the game whose cover looks most like your photo comes **first**.

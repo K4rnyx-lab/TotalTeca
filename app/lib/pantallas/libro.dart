@@ -3,6 +3,7 @@
 // libro y se ven sus datos (portada, título, autor, editorial, año, ISBN, páginas, sinopsis), con «Exportar» y
 // «Guardar la portada…». Se pregunta a Open Library y, si hace falta, a Google Books; «Buscar en más bases»
 // pregunta a las que faltan. Solo consulta: no cambia el catálogo.
+import 'dart:math' as math;
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -662,6 +663,15 @@ class _DialogoLibroState extends State<DialogoLibro> {
         ),
       ],
     );
+    // El campo del código, tan ancho como su etiqueta (en inglés se cortaba con 190 px).
+    final medida = TextPainter(
+      text: TextSpan(text: tr('ISBN, ISSN o depósito legal'), style: Theme.of(context).textTheme.bodyLarge),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final anchoCodigo = math.max(190.0, medida.width + 12);
+    medida.dispose();
     return LayoutBuilder(
       builder: (context, cons) {
         if (cons.maxWidth < 620) {
@@ -684,7 +694,7 @@ class _DialogoLibroState extends State<DialogoLibro> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(width: 190, child: codigo),
+                SizedBox(width: anchoCodigo, child: codigo),
                 const SizedBox(width: 8),
                 Expanded(flex: 3, child: titulo),
                 const SizedBox(width: 8),

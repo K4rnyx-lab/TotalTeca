@@ -17,7 +17,7 @@ To search for something else, {{click|tap}} the **X** inside the bar (it deletes
 
 ## Drives and groups too
 
-Search finds any word in the name of any item: groups, drives, folders and files. For example, «caligula» finds the movie «Calígula (1979)» you added to the catalog even though it has no files, and «comics» finds the group «Comics». Groups and drives come first, in bold; the **Location** column says which group they are in. {{Double-click|Tap}} them to see them in the tree, and {{right-click|press and hold}} them for the same menu as in the tree.
+Search finds any word in the name of any item: groups, drives, folders and files. For example, “caligula” finds the movie “Calígula (1979)” you added to the catalog even though it has no files, and “comics” finds the group “Comics”. Groups and drives come first, in bold; the **Location** column says which group they are in. {{Double-click|Tap}} them to see them in the tree, and {{right-click|press and hold}} them for the same menu as in the tree.
 
 If you search with extensions or file patterns (*.mp3), a size or only **Files**, only files and folders come up.
 

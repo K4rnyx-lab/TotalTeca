@@ -2456,7 +2456,7 @@ const textosIngles = <String, String>{
   'Con una clave de Discogs (gratis), TotalTeca también busca por el código de barras los DVD, Blu-ray y discos que no tienen la Biblioteca Nacional ni UPCitemdb. Se consigue una sola vez:':
       'With a Discogs key (free), TotalTeca also searches by barcode for the DVDs, Blu-rays and records that the National Library and UPCitemdb do not have. You get it only once:',
   '1. Entra en www.discogs.com y crea una cuenta (o inicia sesión).\n2. Pulsa tu foto (arriba a la derecha) → «Ajustes» → «Desarrolladores».\n3. Pulsa «Generar nuevo token».\n4. Copia el token y pégalo aquí.':
-      '1. Go to www.discogs.com and create an account (or sign in).\n2. Tap your picture (top right) → «Settings» → «Developers».\n3. Tap «Generate new token».\n4. Copy the token and paste it here.',
+      '1. Go to www.discogs.com and create an account (or sign in).\n2. Tap your picture (top right) → “Settings” → “Developers”.\n3. Tap “Generate new token”.\n4. Copy the token and paste it here.',
   'Token personal': 'Personal token',
   'Se guarda en los ajustes de TotalTeca de este aparato. Si la dejas vacía, se usa la que lleva el programa (si lleva) o no se busca en Discogs.':
       'It is saved in TotalTeca\'s settings on this device. If you leave it empty, the one built into the program is used (if any) or Discogs is not searched.',
@@ -2464,11 +2464,11 @@ const textosIngles = <String, String>{
   'Según {base}, esto es {x}{y}.': 'According to {base}, this is {x}{y}.',
   'Mirando en las bases (Biblioteca Nacional, UPCitemdb…) qué es…':
       'Checking in the databases (National Library, UPCitemdb…) what it is…',
-  'Según {base}, el código de barras {x} es: «{t}».': 'According to {base}, the barcode {x} is: «{t}».',
+  'Según {base}, el código de barras {x} es: «{t}».': 'According to {base}, the barcode {x} is: “{t}”.',
   'El código de barras {x} no está en las bases (Biblioteca Nacional, UPCitemdb{y}). TMDb solo busca por título: haz también una foto de la portada para leerlo, o escríbelo.':
       'The barcode {x} is not in the databases (National Library, UPCitemdb{y}). TMDb only searches by title: also take a photo of the cover to read it, or type it.',
   'Con una clave de Discogs (gratis) se busca también allí: menú de opciones → «Clave de Discogs».':
-      'With a Discogs key (free) it also searches there: options menu → «Discogs key».',
+      'With a Discogs key (free) it also searches there: options menu → “Discogs key”.',
   'Buscando el código de barras en las bases (Biblioteca Nacional, UPCitemdb…) para saber qué es…':
       'Looking up the barcode in the databases (National Library, UPCitemdb…) to find out what it is…',
   'Código de barras (opcional)': 'Barcode (optional)',
@@ -2492,7 +2492,7 @@ const textosIngles = <String, String>{
   'El código {x} no está en las bases consultadas. Haz una foto de la portada o escribe el título.':
       'The code {x} is not in the databases checked. Take a photo of the cover or type the title.',
   'Discogs no acepta la clave guardada (puede estar mal copiada). Revísala en el menú de opciones → «Clave de Discogs».':
-      'Discogs does not accept the saved key (it may be miscopied). Check it in the options menu → «Discogs key».',
+      'Discogs does not accept the saved key (it may be miscopied). Check it in the options menu → “Discogs key”.',
   'Usar como código de barras': 'Use as barcode',
   'Buscar la película en TMDb con estos datos (el código de barras da el título)':
       'Search TMDb for the movie with these details (the barcode gives the title)',
@@ -2546,19 +2546,19 @@ const textosIngles = <String, String>{
   'Las bases de juegos piden registrarse (gratis, para uso personal). Basta con una; con más, hay más datos. Sin ninguna, solo se busca en la Biblioteca Nacional de España (juegos editados en España).':
       'Game databases require registration (free, for personal use). One is enough; with more, there is more data. With none, only the National Library of Spain is searched (games published in Spain).',
   'La mejor para las ROM (las reconoce por sus huellas). Pide claves de desarrollador: regístrate en screenscraper.fr y pídelas en su foro («Demande d\'identifiants développeur»). Tu usuario y contraseña de la web son opcionales y dan más búsquedas al día.':
-      'The best one for ROMs (it recognizes them by their hashes). It requires developer credentials: sign up at screenscraper.fr and request them in its forum («Demande d\'identifiants développeur»). Your website username and password are optional and give more searches per day.',
+      'The best one for ROMs (it recognizes them by their hashes). It requires developer credentials: sign up at screenscraper.fr and request them in its forum (“Demande d\'identifiants développeur”). Your website username and password are optional and give more searches per day.',
   'Identificador de desarrollador (devid)': 'Developer ID (devid)',
   'Contraseña de desarrollador (devpassword)': 'Developer password (devpassword)',
   'Tu usuario de ScreenScraper (opcional)': 'Your ScreenScraper username (optional)',
   'Tu contraseña de ScreenScraper (opcional)': 'Your ScreenScraper password (optional)',
   '1. Entra en dev.twitch.tv con una cuenta de Twitch (activa la verificación en dos pasos).\n2. En «Your Console» → «Applications» → «Register Your Application»: nombre «TotalTeca», OAuth Redirect URL «http://localhost», categoría «Application Integration».\n3. Pulsa «Manage»: copia el «Client ID» y, con «New Secret», el «Client Secret».':
-      '1. Go to dev.twitch.tv with a Twitch account (turn on two-factor authentication).\n2. In «Your Console» → «Applications» → «Register Your Application»: name «TotalTeca», OAuth Redirect URL «http://localhost», category «Application Integration».\n3. Click «Manage»: copy the «Client ID» and, with «New Secret», the «Client Secret».',
+      '1. Go to dev.twitch.tv with a Twitch account (turn on two-factor authentication).\n2. In “Your Console” → “Applications” → “Register Your Application”: name “TotalTeca”, OAuth Redirect URL “http://localhost”, category “Application Integration”.\n3. Click “Manage”: copy the “Client ID” and, with “New Secret”, the “Client Secret”.',
   'Client ID': 'Client ID',
   'Client Secret': 'Client Secret',
   'Regístrate en forums.thegamesdb.net y pide una clave de API en api.thegamesdb.net («Request API Key»). Usa la «Public Key».':
-      'Sign up at forums.thegamesdb.net and request an API key at api.thegamesdb.net («Request API Key»). Use the «Public Key».',
+      'Sign up at forums.thegamesdb.net and request an API key at api.thegamesdb.net (“Request API Key”). Use the “Public Key”.',
   'Regístrate en rawg.io y copia tu clave en rawg.io/apidocs («Get API Key»).':
-      'Sign up at rawg.io and copy your key from rawg.io/apidocs («Get API Key»).',
+      'Sign up at rawg.io and copy your key from rawg.io/apidocs (“Get API Key”).',
   'DAT de No-Intro y Redump': 'No-Intro and Redump DATs',
   'Si tienes los DAT (archivos .dat o .xml de datomatic.no-intro.org y redump.org), TotalTeca reconoce las ROM por sus huellas sin Internet. Pon todos en una carpeta y elígela.':
       'If you have the DATs (.dat or .xml files from datomatic.no-intro.org and redump.org), TotalTeca recognizes ROMs by their hashes without Internet. Put them all in one folder and choose it.',
@@ -2568,7 +2568,7 @@ const textosIngles = <String, String>{
   'Datos del juego · generado el {fecha} por TotalTeca 2026': 'Game data · generated on {fecha} by TotalTeca 2026',
   'Datos del juego': 'Game data',
   'ROM e imágenes de juegos': 'ROMs and game images',
-  'Está en «{dat}» como «{juego}».': 'It is in «{dat}» as «{juego}».',
+  'Está en «{dat}» como «{juego}».': 'It is in “{dat}” as “{juego}”.',
   'El archivo es muy grande: no se ha leído entero y se busca por su nombre.':
       'The file is very large: it has not been read in full and is searched by its name.',
   'Buscar un juego': 'Find a game',
@@ -2595,7 +2595,7 @@ const textosIngles = <String, String>{
   'Archivo: {nombre} ({tamano})': 'File: {nombre} ({tamano})',
   'Comparando tu foto de la carátula con las de los resultados…':
       'Comparing your photo of the cover with those of the results…',
-  'Según {base}, el código es de «{titulo}».': 'According to {base}, the code is for «{titulo}».',
+  'Según {base}, el código es de «{titulo}».': 'According to {base}, the code is for “{titulo}”.',
   'No se ha podido buscar: escribe el título (o pon las claves de las bases de juegos).':
       'Could not search: type the title (or enter the game database keys).',
   'No se ha encontrado nada con estos datos en {x}. Prueba con menos palabras o sin la consola.':
@@ -2611,9 +2611,9 @@ const textosIngles = <String, String>{
   'El código {x} no está en la Biblioteca Nacional ni en UPCitemdb. Escribe el título o haz una foto de la portada.':
       'Code {x} is not in the National Library of Spain or UPCitemdb. Type the title or take a photo of the cover.',
   'Según la lista de MAME y FinalBurn Neo: «{titulo}» ({datos}).':
-      'According to the MAME and FinalBurn Neo list: «{titulo}» ({datos}).',
+      'According to the MAME and FinalBurn Neo list: “{titulo}” ({datos}).',
   'Según la lista de MAME y FinalBurn Neo, es «{titulo}».':
-      'According to the MAME and FinalBurn Neo list, it is «{titulo}».',
+      'According to the MAME and FinalBurn Neo list, it is “{titulo}”.',
   'Prestado': 'Lent',
   '«{nombre}» es un juego o un libro en papel: no se lee en ninguna unidad, así que no hay nada que actualizar.':
       '“{nombre}” is a game or a printed book: it is not read from any drive, so there is nothing to update.',

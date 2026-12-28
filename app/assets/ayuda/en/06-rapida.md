@@ -78,15 +78,15 @@ Use it to search for a **record, a movie, a book, a magazine or a game** with ph
    On Android, **Camera with all its modes** opens the device's normal camera (with macro and zoom); take the photo, go back with **Back** and tap the photo in the gallery.
 3. TotalTeca reads the barcode and the text and **recognizes what it is**:
    - a code starting with **978** or **979** (ISBN) or **977** (ISSN), or a written ISBN: **book or magazine**;
-   - movie words («DVD», «Blu-ray», age ratings, «16:9»…): **movie**;
-   - record words («Compact Disc», «℗», «CD», «LP») or a track list with durations: **record**;
-   - game words («PlayStation», «Nintendo», «Xbox», «PEGI», «cartridge»…): **game**;
+   - movie words (“DVD”, “Blu-ray”, age ratings, “16:9”…): **movie**;
+   - record words (“Compact Disc”, “℗”, “CD”, “LP”) or a track list with durations: **record**;
+   - game words (“PlayStation”, “Nintendo”, “Xbox”, “PEGI”, “cartridge”…): **game**;
    - any other barcode with no more clues (a product code): TotalTeca looks it up in the **National Library of Spain**, in **UPCitemdb** and, if you add your key, in **Discogs**. The one that has it also gives the **title** (TMDb only searches by title). If none has it, it is tried as a **record**, because CDs carry codes like that; for movies it asks you for a photo of the cover to read the title.
-   The recognized type is selected at the top (**Disk**, **Movie**, **Book or magazine** or **Game**) and below the details it says «TotalTeca thinks it is: …».
+   The recognized type is selected at the top (**Disk**, **Movie**, **Book or magazine** or **Game**) and below the details it says “TotalTeca thinks it is: …”.
 4. If it got it wrong, **tap the right type at the top**: the details are filled in again for that type from what was already read, without taking the photo again.
 5. Check the details and {{click|tap}} **Search**. The matching search opens (MusicBrainz, TMDb, books or games) and searches with those details.
 
-The single-type windows («From a photo…» in MusicBrainz, TMDb or books) also have the buttons at the top. If the photos look like something else, it says so («The photos look like: Movie.») with a button to search for it that way. In the book window, if the barcode is not an ISBN (for example sheet music or a notebook with a product code), it warns you and offers **Search for it as a record** or **Search for it as a movie**.
+The single-type windows (“From a photo…” in MusicBrainz, TMDb or books) also have the buttons at the top. If the photos look like something else, it says so (“The photos look like: Movie.”) with a button to search for it that way. In the book window, if the barcode is not an ISBN (for example sheet music or a notebook with a product code), it warns you and offers **Search for it as a record** or **Search for it as a movie**.
 
 ### Discogs key
 
@@ -101,9 +101,9 @@ Discogs (www.discogs.com) has many DVDs, Blu-rays and records with their barcode
 
 In the search windows (MusicBrainz, TMDb, books and games), TotalTeca warns you if what you are searching for is of another type and takes you to its window with the details:
 
-- **By the code, at once**: an ISBN or an ISSN in the record or movie window («This code is an ISBN: it is a book.», with **Search for it in books**); a product code in the book window («This code is not from a book or a magazine…», with **Search for it as a record** and **Search for it as a movie**).
-- **By the National Library**: with a barcode or a legal deposit number, while searching, it asks the BNE what it is. If it is of another type, it says so («According to the National Library of Spain, this is a movie: «…» (2004).») with a button to search for it in its place with the BNE title.
-- **No results**: «Not a record?» (or whatever applies) with **Search for it as…** the other types and **Search with photos…**, so that TotalTeca recognizes what it is.
+- **By the code, at once**: an ISBN or an ISSN in the record or movie window (“This code is an ISBN: it is a book.”, with **Search for it in books**); a product code in the book window (“This code is not from a book or a magazine…”, with **Search for it as a record** and **Search for it as a movie**).
+- **By the National Library**: with a barcode or a legal deposit number, while searching, it asks the BNE what it is. If it is of another type, it says so (“According to the National Library of Spain, this is a movie: “…” (2004).”) with a button to search for it in its place with the BNE title.
+- **No results**: “Not a record?” (or whatever applies) with **Search for it as…** the other types and **Search with photos…**, so that TotalTeca recognizes what it is.
 
 Going to another window closes the current one (nothing is added).
 
