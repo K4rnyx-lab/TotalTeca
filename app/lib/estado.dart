@@ -260,6 +260,10 @@ class Ajustes {
   /// Búsquedas guardadas con nombre y todos sus filtros (pantalla Buscar), para todos los catálogos.
   List<BusquedaGuardada> busquedasGuardadas = [];
 
+  /// La última búsqueda hecha, con sus filtros: se repite al volver a Buscar tras reabrir TotalTeca (pedido por el
+  /// usuario en la portable n283). «Limpiar» la quita.
+  BusquedaGuardada? ultimaBusqueda;
+
   /// Avisar al conectar una unidad que lleva estos meses o más sin actualizar (0 = nunca).
   int mesesSinActualizar = 6;
 
@@ -369,6 +373,7 @@ class Ajustes {
       a.limiteBuscar = (j['limite_buscar'] as num?)?.toInt() ?? 1000;
       a.busquedas = [for (final b in j['busquedas'] as List? ?? []) b as String];
       a.busquedasGuardadas = [for (final b in j['busquedas_guardadas'] as List? ?? []) ?BusquedaGuardada.fromJson(b)];
+      a.ultimaBusqueda = BusquedaGuardada.fromJson(j['ultima_busqueda']);
       final meses = (j['meses_sin_actualizar'] as num?)?.toInt() ?? 6;
       a.mesesSinActualizar = meses < 0 ? 0 : meses;
       a.avisarSinFecha = j['avisar_sin_fecha'] as bool? ?? false;
@@ -563,6 +568,7 @@ class Ajustes {
           'limite_buscar': limiteBuscar,
           'busquedas': busquedas,
           'busquedas_guardadas': [for (final b in busquedasGuardadas) b.toJson()],
+          if (ultimaBusqueda case final b?) 'ultima_busqueda': b.toJson(),
           'meses_sin_actualizar': mesesSinActualizar,
           'avisar_sin_fecha': avisarSinFecha,
           'columnas_archivos': columnasArchivos,
@@ -1193,6 +1199,9 @@ class EstadoApp extends ChangeNotifier {
   List<Entrada>? _resultadosTodos;
 
   /// Buscar mira todos los catálogos abiertos (hay más de uno y está elegido así).
+  /// La última búsqueda de la vez anterior ya se ha repetido (una sola vez por arranque).
+  bool ultimaBusquedaRepetida = false;
+
   bool get buscarEnTodosAhora => ajustes.buscarEnTodos && sesiones.length > 1;
 
   /// Elige en Buscar «Todos los catálogos abiertos» ([s] null) o un catálogo, que pasa a ser el activo.

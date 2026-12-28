@@ -81,6 +81,17 @@ class _VistaBuscarState extends State<VistaBuscar> {
     // En Android no: el teclado salía solo cada vez que se entraba en Buscar y tapaba la pantalla (P600, APK 8).
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !esTactil(context)) _focoConsulta.requestFocus();
+      // Tras reabrir TotalTeca, la última búsqueda vuelve con sus resultados (pedido por el usuario, portable n283).
+      final ultima = e.ajustes.ultimaBusqueda;
+      if (mounted &&
+          !e.ultimaBusquedaRepetida &&
+          ultima != null &&
+          e.resultados == null &&
+          e.catalogo != null &&
+          !e.sesion.rapida) {
+        e.ultimaBusquedaRepetida = true;
+        _aplicar(ultima);
+      }
     });
     // La lista de últimas búsquedas sale al entrar en la barra y se va al salir de ella.
     _focoConsulta.addListener(() {
@@ -589,7 +600,13 @@ class _VistaBuscarState extends State<VistaBuscar> {
         r.addAll(hallados);
       }
       // La sesión rápida no deja rastro: sus búsquedas no van al historial.
-      if (!e.sesion.rapida) e.ajustes.anotarBusqueda(texto);
+      if (!e.sesion.rapida) {
+        e
+          ..ultimaBusquedaRepetida = true
+          ..ajustes.ultimaBusqueda = _actual('última')
+          ..ajustes.anotarBusqueda(texto)
+          ..ajustes.guardar();
+      }
       _historial.hide();
       setState(() {
         _limiteUsado = maximo;
@@ -1303,6 +1320,9 @@ class _VistaBuscarState extends State<VistaBuscar> {
     _vista = const [];
     e.consulta = '';
     e.resultados = null;
+    e.ajustes
+      ..ultimaBusqueda = null
+      ..guardar();
     _focoConsulta.requestFocus();
   });
 }

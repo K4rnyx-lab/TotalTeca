@@ -9,6 +9,7 @@ import 'package:totalteca/estado.dart';
 import 'package:totalteca/main.dart';
 import 'package:totalteca/nucleo/modelos.dart';
 import 'package:totalteca/pantallas/buscar.dart';
+import 'package:totalteca/util/busquedas_guardadas.dart';
 import 'package:totalteca/util/coincide_nombre.dart';
 
 import 'fuentes_prueba.dart';
@@ -137,6 +138,47 @@ void main() {
     // Con patrones de archivos (*.mkv) no salen unidades ni grupos.
     await buscar('dragon*.mkv');
     expect(e.resultados!.every((r) => !r.esContenedor), isTrue);
+
+    e.cerrarTodos();
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 16));
+  });
+
+  testWidgets('tras reabrir TotalTeca, Buscar repite la última búsqueda; «Limpiar» la olvida (portable n283)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('tt_ultima_buscar_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final datos = Directory(p.join(dir.path, 'datos'))..createSync();
+    File(p.join(datos.path, 'a.txt')).writeAsStringSync('x');
+    final ajustes = Ajustes.enMemoria()
+      ..abrirUltimos = false
+      ..ultimaBusqueda = const BusquedaGuardada(nombre: 'última', texto: 'caligula');
+    final e = EstadoApp(ajustes);
+    await tester.pumpWidget(TotalTecaApp(estado: e));
+    await tester.runAsync(() async {
+      await e.abrir(p.join(dir.path, 'Uno.tteca'));
+      await e.sesion.catalogo!.anadirUnidad(datos.path, nombre: 'Calígula (1979)');
+    });
+    e.conectadas.parar();
+    e.recargarSesion(e.sesion);
+    e
+      ..enInicio = false
+      ..modulo = Modulo.buscar
+      ..notifyListeners();
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(e.resultados!.map((r) => r.nombre), ['Calígula (1979)']);
+    expect(find.text('caligula'), findsWidgets);
+    await tester.tap(find.text('Limpiar'));
+    await tester.pumpAndSettle();
+    expect(e.ajustes.ultimaBusqueda, isNull);
 
     e.cerrarTodos();
     await tester.pumpWidget(const SizedBox());
