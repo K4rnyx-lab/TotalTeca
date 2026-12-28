@@ -1094,3 +1094,4 @@ saltan de fila al marcarlos; los demás FilterChip/ChoiceChip sin ✓ y todos lo
 Estadísticas, Préstamos, Informes, Comparar, MusicBrainz; pedido por el usuario: «que no pase con otros botones»). Prueba
 test/mover_columnas_test.dart (ratón en Windows, menú en Android, ancho de ChipMarca y repaso de todo lib/ buscando botones con ✓).
 501 pruebas bien con 3.50 y analyze limpio con 3.32. Sin compilar: va en la próxima portable y APK.
+Portable n282 lanzada en GitHub y APK de prueba 38 (28/12/2026): lista «Portable n282 y APK 38» al final de docs/pruebas-portable.md; capturas de la ayuda rehechas (es/en, Android).

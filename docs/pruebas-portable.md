@@ -1615,3 +1615,25 @@ Windows (portable n281, mañana):
 8. «Buscar un juego…» → «Archivo de la ROM…» con una ROM de Game Boy: dice que está en el DAT, con su nombre.
 9. Inicio con la ventana pequeña (p. ej. 800×600) y la letra de Windows al 125 %: «Consulta rápida» sin partir palabras.
 10. Buscar con resultados y columnas estrechas: los títulos («Valoración», «Extensión»…) salen en una línea con «…», sin partir.
+
+## Portable n282 y APK 38 (28/12/2026): Buscar en unidades, grupos y todos los catálogos; columnas en otro orden; botones de ancho fijo
+
+Windows (portable n282):
+1. Abre dos catálogos. Buscar → escribe el nombre de una unidad o de un grupo (p. ej. una película o un libro añadidos): sale
+   el primero de la lista y en negrita, con su grupo en «Ubicación». Doble clic → te lleva a esa unidad en el árbol.
+2. En las opciones de Buscar, «Dónde buscar» → «Todos los catálogos abiertos (2)»: sale la columna «Catálogo» y los resultados de
+   los dos. Doble clic en uno del otro catálogo: pasa a ese catálogo. Vuelve a Buscar: siguen los mismos resultados.
+3. La lista «Una unidad» con un nombre largo va en una línea con «…»; «Mostrar como máximo» con la lista debajo, entera.
+4. En Buscar, pulsa el título «Tamaño», mantén el botón y arrástralo delante de otra columna: una raya de color marca dónde
+   quedará; al soltar, la columna se cambia de sitio (y las celdas con ella). Cierra y abre TotalTeca: sigue en ese orden.
+5. Lo mismo en la lista del catálogo (archivos y lista de un grupo), en las columnas del árbol, en Duplicados y en Informes
+   («Lo que elijas»). «Nombre» de la lista del catálogo se queda siempre la primera.
+6. Botón derecho en los títulos → «Cambiar el orden de las columnas…»: sube o baja con las flechas, «Orden inicial» y «Aceptar».
+7. Categorías y etiquetas de Buscar, apartados de Estadísticas: marca y desmarca varios seguidos: ningún botón se ensancha ni salta
+   de fila. Mira también Duplicados, Préstamos (Sin devolver / Vencidos / Todos) e Informes (formatos y catálogos).
+
+Android (APK 38, en el A55):
+8. Los puntos 1 y 2 en el móvil (tocar un resultado de unidad lleva al árbol).
+9. Mantén pulsado un título de columna en Buscar → «Cambiar el orden de las columnas…» → cambia el orden y «Aceptar». Arrastrar
+   un título con el dedo solo desplaza la lista. Lo mismo en el árbol del catálogo y en Duplicados.
+10. Categorías de Buscar y apartados de Estadísticas: al marcar, la ✓ sale en su hueco y nada se mueve.
