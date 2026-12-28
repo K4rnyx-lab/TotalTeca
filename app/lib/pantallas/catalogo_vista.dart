@@ -1454,6 +1454,7 @@ class _EncabezadoArbol extends StatelessWidget {
             titulo: titulo,
             ancho: ancho,
             alMover: (m, j, antes) => alNuevoOrden(moverEnLista([for (final c in columnas) c.id], m, j, antes: antes)),
+            alMenu: (pos) => _menu(context, pos),
             child: w,
           );
     Widget columna(
@@ -2524,6 +2525,7 @@ class _ListaContenidoState extends State<ListaContenido> {
             titulo: c.titulo,
             ancho: c.ancho ?? 100,
             alMover: mover,
+            alMenu: alMenu == null ? null : (pos) => alMenu(c, pos),
             child: w,
           );
     return Material(

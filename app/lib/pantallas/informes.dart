@@ -1373,6 +1373,7 @@ class _ListaMarcasState extends State<_ListaMarcas> {
               final ids = [...e.ajustes.columnasMarcas];
               _guardarOrden(j == 'nombre' ? ([m, ...ids..remove(m)]) : moverEnLista(ids, m, j, antes: antes));
             },
+            alMenu: _menuColumnas,
             child: w,
           );
 

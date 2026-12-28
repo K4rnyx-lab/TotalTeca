@@ -1,7 +1,9 @@
 // TotalTeca 2026 – cambiar el orden de las columnas, como en el Explorador de Windows (pedido por el usuario el
 // 28/12/2026, en todas las listas con columnas): se arrastra el título de una columna con el ratón y se suelta
-// delante o detrás de otra; una raya de color dice dónde quedará. En pantallas táctiles (arrastrar con el dedo
-// desplaza la lista), y también con el ratón, el menú de los títulos tiene «Cambiar el orden de las columnas…».
+// delante o detrás de otra; una raya de color dice dónde quedará. Con el dedo (deslizar desplaza la lista), se
+// mantiene pulsado el título y, cuando se levanta, se lleva a su sitio; si se suelta sin moverlo, sale el menú de
+// columnas ([MoverColumna.alMenu], pedido por el usuario tras la APK 39). El menú de los títulos también tiene
+// «Cambiar el orden de las columnas…».
 import 'package:material_ui/material_ui.dart';
 
 import '../idioma/idioma.dart';
@@ -46,6 +48,7 @@ class MoverColumna extends StatefulWidget {
     required this.ancho,
     required this.alMover,
     required this.child,
+    this.alMenu,
   });
   final Object grupo;
   final String id, titulo;
@@ -53,12 +56,21 @@ class MoverColumna extends StatefulWidget {
   final void Function(String movida, String junto, bool antes) alMover;
   final Widget child;
 
+  /// En táctil: menú de columnas, si se mantiene pulsado el título y se suelta sin moverlo.
+  final void Function(Offset global)? alMenu;
+
+  /// Lo que hay que mantener pulsado el título en táctil para cogerlo (menos que la pulsación larga de Flutter,
+  /// para que el arrastre gane al menú de la cabecera).
+  static const esperaTactil = Duration(milliseconds: 300);
+
   @override
   State<MoverColumna> createState() => _MoverColumnaState();
 }
 
 class _MoverColumnaState extends State<MoverColumna> {
   bool? _antes; // null = no se está soltando nada aquí
+  Offset? _inicio; // dónde se puso el dedo
+  double _lejos = 0; // lo más que se ha alejado de ahí
 
   void _mirar(Offset global) {
     final caja = context.findRenderObject() as RenderBox?;
@@ -94,30 +106,59 @@ class _MoverColumnaState extends State<MoverColumna> {
         ],
       ),
     );
-    // Con el dedo, arrastrar desplaza la lista: el orden se cambia con el menú.
-    if (esTactil(context)) return destino;
-    return Draggable<_Arrastre>(
-      data: _Arrastre(widget.grupo, widget.id),
-      axis: Axis.horizontal,
-      dragAnchorStrategy: pointerDragAnchorStrategy,
-      feedback: Material(
-        elevation: 4,
-        color: cs.secondaryContainer,
-        borderRadius: BorderRadius.circular(4),
-        child: Container(
-          width: widget.ancho.clamp(60, 260).toDouble(),
-          height: 30,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          alignment: Alignment.centerLeft,
-          child: Text(
-            widget.titulo,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontWeight: FontWeight.w600, color: cs.onSecondaryContainer),
-          ),
+    final feedback = Material(
+      elevation: 4,
+      color: cs.secondaryContainer,
+      borderRadius: BorderRadius.circular(4),
+      child: Container(
+        width: widget.ancho.clamp(60, 260).toDouble(),
+        height: 30,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        alignment: Alignment.centerLeft,
+        child: Text(
+          widget.titulo,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontWeight: FontWeight.w600, color: cs.onSecondaryContainer),
         ),
       ),
-      childWhenDragging: Opacity(opacity: 0.4, child: widget.child),
+    );
+    final data = _Arrastre(widget.grupo, widget.id);
+    final mientras = Opacity(opacity: 0.4, child: widget.child);
+    if (esTactil(context)) {
+      // Con el dedo, deslizar desplaza la lista: hay que mantener pulsado el título para cogerlo.
+      return Listener(
+        onPointerDown: (d) {
+          _inicio = d.position;
+          _lejos = 0;
+        },
+        onPointerMove: (d) {
+          if (_inicio != null) {
+            final l = (d.position - _inicio!).distance;
+            if (l > _lejos) _lejos = l;
+          }
+        },
+        child: LongPressDraggable<_Arrastre>(
+          data: data,
+          axis: Axis.horizontal,
+          delay: MoverColumna.esperaTactil,
+          dragAnchorStrategy: pointerDragAnchorStrategy,
+          feedback: feedback,
+          childWhenDragging: mientras,
+          onDragEnd: (d) {
+            final inicio = _inicio;
+            if (!d.wasAccepted && _lejos < 18 && inicio != null) widget.alMenu?.call(inicio);
+          },
+          child: destino,
+        ),
+      );
+    }
+    return Draggable<_Arrastre>(
+      data: data,
+      axis: Axis.horizontal,
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      feedback: feedback,
+      childWhenDragging: mientras,
       child: destino,
     );
   }
@@ -181,7 +222,7 @@ class _OrdenarColumnasState extends State<_OrdenarColumnas> {
                 key: ValueKey(id),
                 dense: true,
                 leading: ReorderableDragStartListener(index: i, child: const Icono(Icons.drag_indicator)),
-                title: Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis),
+                title: Text(titulo, maxLines: 2, overflow: TextOverflow.ellipsis),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

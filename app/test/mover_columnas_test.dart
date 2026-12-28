@@ -94,6 +94,29 @@ void main() {
     expect(e.ajustes.ordenColumnas['prueba'], ['n', 'u', 't']);
   });
 
+  testWidgets('Android: mantener pulsado el título y llevarlo con el dedo lo cambia de sitio', (tester) async {
+    final e = await poner(tester, TargetPlatform.android);
+    final desde = tester.getCenter(find.text('Ubicación'));
+    final hasta = tester.getTopLeft(find.text('Tamaño')) + const Offset(4, 6);
+    final g = await tester.startGesture(desde);
+    await tester.pump(MoverColumna.esperaTactil + const Duration(milliseconds: 50));
+    for (var i = 1; i <= 12; i++) {
+      await g.moveTo(Offset.lerp(desde, hasta, i / 12)!);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(e.ajustes.ordenColumnas['prueba'], ['n', 'u', 't']);
+    expect(x(tester, 'Ubicación') < x(tester, 'Tamaño'), isTrue);
+    expect(find.text('Cambiar el orden de las columnas…'), findsNothing);
+    // Mantenerlo pulsado y soltarlo sin moverlo abre el menú de columnas.
+    final g2 = await tester.startGesture(tester.getCenter(find.text('Tamaño')));
+    await tester.pump(const Duration(milliseconds: 700));
+    await g2.up();
+    await tester.pumpAndSettle();
+    expect(find.text('Cambiar el orden de las columnas…'), findsOneWidget);
+  });
+
   for (final plataforma in [TargetPlatform.windows, TargetPlatform.android]) {
     testWidgets('ChipMarca no cambia de ancho al marcarlo (${plataforma.name})', (tester) async {
       debugDefaultTargetPlatformOverride = plataforma;

@@ -257,6 +257,7 @@ class _TablaState<T> extends State<Tabla<T>> {
                               titulo: c.titulo,
                               ancho: _ancho(c),
                               alMover: _mover,
+                              alMenu: _menuColumnas,
                               child: InkWell(
                                 onTap: () => _ordenar(c),
                                 child: Padding(

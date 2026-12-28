@@ -629,7 +629,15 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
 
   Widget _arrastrable(_Col c, Widget w) => c.id == 'nombre'
       ? w
-      : MoverColumna(grupo: _prefijo, id: c.id, titulo: c.titulo, ancho: _ancho(c), alMover: _mover, child: w);
+      : MoverColumna(
+          grupo: _prefijo,
+          id: c.id,
+          titulo: c.titulo,
+          ancho: _ancho(c),
+          alMover: _mover,
+          alMenu: _menuColumnas,
+          child: w,
+        );
 
   Widget _encabezado(BuildContext context, List<_Col> columnas) {
     const negrita = TextStyle(fontWeight: FontWeight.w600);
