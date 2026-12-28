@@ -82,6 +82,18 @@ int32_t unix_to_ordinal(int64_t unix_secs) {
 
 // --- Tablas autodescritas -------------------------------------------------------
 
+// Los cuadros de notas de CD Bank (controles de Windows) solo saltan de línea con \r\n: con \n solo
+// todo sale seguido en «Atributos del disco».
+std::string con_crlf(const std::string& s) {
+    std::string r;
+    r.reserve(s.size() + 16);
+    for (size_t i = 0; i < s.size(); ++i) {
+        if (s[i] == '\n' && (i == 0 || s[i - 1] != '\r')) r += '\r';
+        r += s[i];
+    }
+    return r;
+}
+
 enum : uint16_t { kStr = 1, kI16 = 2, kI32 = 3, kBool = 5, kF64 = 6, kDate = 9, kDateTime = 11, kMemo = 14, kI64 = 21 };
 
 struct FieldDef {
@@ -170,7 +182,7 @@ private:
         if (f.type == kStr || f.type == kMemo) {
             const std::string* sv = std::get_if<std::string>(&v);
             if (f.type == kMemo) {
-                std::string s = sv ? text(*sv, 1u << 30) : std::string();
+                std::string s = sv ? text(con_crlf(*sv), 1u << 30) : std::string();
                 put_u32(static_cast<uint32_t>(s.size()));
                 buf_ += s;
             } else {

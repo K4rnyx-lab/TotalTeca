@@ -174,6 +174,20 @@ static int prueba() {
     Catalog e((dir / "e.db").string());
     import_cdbank((dir / "suelta.cba").string(), e);
     CHECK(has(resumen(e), "U|Suelta|") && has(resumen(e), "|Sin grupo\n"));
+    // Las notas de varias líneas van con \r\n (CD Bank las enseña seguidas si solo llevan \n).
+    sqlite3_exec(d.handle(), "UPDATE units SET description='Formato: DVD'||char(10)||'Año: 1979' WHERE name='Suelta';",
+                 nullptr, nullptr, nullptr);
+    export_cdbank(d, (dir / "notas.cba").string());
+    Catalog n((dir / "n.db").string());
+    import_cdbank((dir / "notas.cba").string(), n);
+    {
+        sqlite3_stmt* s = nullptr;
+        sqlite3_prepare_v2(n.handle(), "SELECT description FROM units WHERE name='Suelta'", -1, &s, nullptr);
+        CHECK(sqlite3_step(s) == SQLITE_ROW);
+        const char* t = reinterpret_cast<const char*>(sqlite3_column_text(s, 0));
+        CHECK(t && std::string(t) == "Formato: DVD\r\nAño: 1979");
+        sqlite3_finalize(s);
+    }
 
     // 5. Pistas de CD de audio («Pista 01», ext "cda"): en CD Bank con «.cda»; las que ya lo llevan, igual.
     sqlite3_exec(d.handle(),
