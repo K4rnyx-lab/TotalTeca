@@ -544,21 +544,24 @@ class _VistaBuscarState extends State<VistaBuscar> {
         // Unidades y grupos por su nombre (pedido por el usuario el 28/12/2026): primero, como las carpetas.
         if (ambito == AmbitoBusqueda.todo &&
             _que != 1 &&
-            texto.isNotEmpty &&
+            (texto.isNotEmpty || archivos.isNotEmpty) &&
             !tienePatronesDeArchivo(texto) &&
             exts.isEmpty &&
-            archivos.isEmpty &&
             _bytes(_min.text) == null &&
             _bytes(_max.text) == null) {
+          // Lo de la barra y lo del campo «Extensiones o nombres», si lo hay, a la vez.
+          bool cumple(String nombre) =>
+              (texto.isEmpty || coincideConsulta(texto, nombre)) &&
+              (archivos.isEmpty || coincideCampoNombres(archivos, nombre));
           for (final g in s.grupos) {
-            if (_etiquetas.isEmpty && _valoracionMin == 0 && coincideConsulta(texto, g.nombre)) {
+            if (_etiquetas.isEmpty && _valoracionMin == 0 && cumple(g.nombre)) {
               r.add(EstadoApp.contenedorDeGrupo(s, g)..sesion = s);
             }
           }
           for (final u in s.unidades) {
             if (u.valoracion >= _valoracionMin &&
                 _etiquetas.every(u.etiquetas.contains) &&
-                (coincideConsulta(texto, u.nombre) || u.alias.isNotEmpty && coincideConsulta(texto, u.alias))) {
+                (cumple(u.nombre) || u.alias.isNotEmpty && cumple(u.alias))) {
               r.add(EstadoApp.contenedorDeUnidad(s, u)..sesion = s);
             }
           }
@@ -833,6 +836,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
           ),
           const SizedBox(height: 12),
           TextField(
+            key: const ValueKey('buscar-extensiones'),
             controller: _extensiones,
             decoration: InputDecoration(
               labelText: tr('Extensiones o nombres'),

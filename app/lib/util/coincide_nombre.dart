@@ -127,3 +127,65 @@ bool coincideConsulta(String consulta, String nombre) {
   }
   return !negados.any((t) => t.en(n));
 }
+
+/// Campo «Extensiones o nombres» de Buscar con el nombre de una unidad o un grupo (portable n283: «Amelie» escrito
+/// ahí no encontraba la película añadida). Para los archivos lo mira el núcleo (mp3 = *.mp3); aquí, con el nombre:
+/// una palabra suelta, por el principio de una palabra («amel» → «Amelie (2001)»); con * o ?, el nombre entero como
+/// en Windows («ame*»); lo que es solo una extensión (*.mp3, .mp3, *.) no vale para unidades ni grupos.
+bool coincideCampoNombres(String campo, String nombre) {
+  final tokens = <String>[];
+  var tok = StringBuffer();
+  var comillas = false;
+  for (final c in '$campo '.split('')) {
+    if (c == '"') {
+      comillas = !comillas;
+    } else if (!comillas && (c == ',' || c == ';' || c.trim().isEmpty)) {
+      if (tok.isNotEmpty) tokens.add(tok.toString());
+      tok = StringBuffer();
+    } else {
+      tok.write(c);
+    }
+  }
+  final n = plegarTexto(nombre);
+  bool cumple(String p) {
+    if (p.startsWith('.') || p.startsWith('*.') || p == '*') return false;
+    if (p.contains('*') || p.contains('?')) return _glob(plegarTexto(p), n);
+    return coincideConsulta(p, nombre);
+  }
+
+  var hayIncluir = false, alguno = false;
+  for (final t in tokens) {
+    if (t.startsWith('-') && t.length > 1) {
+      if (cumple(t.substring(1))) return false;
+    } else {
+      hayIncluir = true;
+      if (cumple(t)) alguno = true;
+    }
+  }
+  return !hayIncluir || alguno;
+}
+
+/// * y ? sobre el texto entero, como glob_match del núcleo.
+bool _glob(String p, String t) {
+  final pa = p.runes.toList(), ta = t.runes.toList();
+  var i = 0, j = 0, estrella = -1, marca = 0;
+  const ast = 42, interr = 63;
+  while (j < ta.length) {
+    if (i < pa.length && (pa[i] == interr || pa[i] == ta[j])) {
+      i++;
+      j++;
+    } else if (i < pa.length && pa[i] == ast) {
+      estrella = i++;
+      marca = j;
+    } else if (estrella >= 0) {
+      i = estrella + 1;
+      j = ++marca;
+    } else {
+      return false;
+    }
+  }
+  while (i < pa.length && pa[i] == ast) {
+    i++;
+  }
+  return i == pa.length;
+}

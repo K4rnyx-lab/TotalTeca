@@ -33,6 +33,16 @@ void main() {
     expect(tienePatronesDeArchivo('*.mp3'), isTrue);
     expect(tienePatronesDeArchivo('queen*.flac'), isTrue);
     expect(tienePatronesDeArchivo('dragon*'), isFalse);
+    // Campo «Extensiones o nombres» con unidades y grupos (portable n283: «Amelie» escrito ahí no la encontraba).
+    expect(coincideCampoNombres('Amelie', 'Amelie (2001)'), isTrue);
+    expect(coincideCampoNombres('amel', 'Amelie (2001)'), isTrue);
+    expect(coincideCampoNombres('ame*', 'Amelie (2001)'), isTrue);
+    expect(coincideCampoNombres('*2001)', 'Amelie (2001)'), isTrue);
+    expect(coincideCampoNombres('mp3', 'Amelie (2001)'), isFalse);
+    expect(coincideCampoNombres('*.mp3', 'Amelie (2001)'), isFalse);
+    expect(coincideCampoNombres('*.mp3, amelie', 'Amelie (2001)'), isTrue);
+    expect(coincideCampoNombres('-amelie', 'Amelie (2001)'), isFalse);
+    expect(coincideCampoNombres('-*.tmp', 'Amelie (2001)'), isTrue);
   });
 
   testWidgets('unidades y grupos por su nombre, en todos los catálogos abiertos o en uno', (tester) async {
@@ -115,6 +125,14 @@ void main() {
       ..notifyListeners();
     await tester.pumpAndSettle();
     expect(e.resultados!.length, 2);
+
+    // El nombre escrito en «Extensiones o nombres» también vale, solo o junto con la barra (portable n283).
+    await tester.enterText(find.byKey(const ValueKey('buscar-extensiones')), 'Calígula');
+    await buscar('');
+    expect(e.resultados!.map((r) => r.nombre), ['Películas de Calígula', 'Calígula (1979)']);
+    await buscar('caligula');
+    expect(e.resultados!.map((r) => r.nombre), ['Películas de Calígula', 'Calígula (1979)']);
+    await tester.enterText(find.byKey(const ValueKey('buscar-extensiones')), '');
 
     // Con patrones de archivos (*.mkv) no salen unidades ni grupos.
     await buscar('dragon*.mkv');
