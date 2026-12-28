@@ -1103,3 +1103,4 @@ las opciones al buscar (Buscar y Duplicados); en táctil un toque en un resultad
 lo elegido desde fuera (`_ultimaVista`); MainActivity.kt avisa por «copiando» de lo que va de la copia (`copiaEnCurso` en
 util/elegir_archivo.dart) y la ventana enseña «Bajando «X» de Google Drive…» con barra. Prueba test/buscar_movil_test.dart.
 APK de prueba 39 compilada y mandada (28/12/2026, 43,7 MB; 502 pruebas bien con 3.50 y analyze limpio con 3.32).
+A55 con la APK 39 (28/12/2026, grabación): Buscar en el móvil bien (las opciones se pliegan al buscar y «Amelie (2001)» queda a la vista en todos los catálogos). Al intentar arrastrar un título de columna con el dedo sale el menú de columnas (es lo previsto en Android: el orden se cambia con «Cambiar el orden de las columnas…», al final de ese menú; explicado al usuario).
