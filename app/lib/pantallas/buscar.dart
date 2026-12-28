@@ -1,6 +1,7 @@
 // TotalTeca 2026 – módulo Buscar: opciones a la izquierda, resultados en el
 // centro y botón de acción grande debajo.
 
+import 'chip_marca.dart';
 import 'divisor.dart';
 
 import 'package:totalteca/pantallas/dialogo_movible.dart';
@@ -11,6 +12,7 @@ import '../estado.dart';
 import '../nucleo/modelos.dart';
 import '../util/ayuda_raton.dart';
 import '../util/busquedas_guardadas.dart';
+import '../util/coincide_nombre.dart';
 import '../util/formato.dart';
 import '../util/tactil.dart';
 import 'acciones.dart';
@@ -55,6 +57,9 @@ class _VistaBuscarState extends State<VistaBuscar> {
   /// Máximo con el que se hizo la última búsqueda: «Ver todos» vale solo para esa (n266: luego no había forma
   /// de volver a los primeros); las siguientes usan [_limite], el de «Mostrar como máximo».
   late int _limiteUsado = _limite;
+
+  /// En la última búsqueda algún catálogo tenía más resultados que el máximo (salen sus primeros).
+  late bool _recortado = (e.resultados?.length ?? 0) >= _limiteUsado;
   String _unidadTamano = 'MB';
   final Set<String> _categorias = {};
 
@@ -519,30 +524,68 @@ class _VistaBuscarState extends State<VistaBuscar> {
       return;
     }
     final ubic = e.ubicacion;
+    final todos = e.buscarEnTodosAhora;
+    // Con todos los catálogos abiertos, «Una unidad» y «Dentro de la carpeta abierta» no valen (son de uno).
+    final ambito = todos ? AmbitoBusqueda.todo : _ambito;
+    final sesiones = todos ? [...e.sesiones] : [e.sesion];
     try {
-      // Recién abierto un catálogo, su índice de búsqueda se prepara aparte: se espera aquí, avisando.
-      if (c.preparandoBusqueda) await e.enTarea(tr('Preparando la búsqueda…'), c.esperarIndice);
-      final r = await e.enTarea(
-        tr('Buscando…'),
-        () => c.buscar(
-          texto,
-          unidad: _ambito == AmbitoBusqueda.unidad ? _unidad : null,
-          dentroDe: _ambito == AmbitoBusqueda.carpeta ? ubic?.carpeta?.id : null,
-          extensiones: exts.isEmpty ? null : exts.join(','),
-          archivos: archivos,
-          que: _que,
-          limite: maximo,
-          tamanoMin: _bytes(_min.text),
-          tamanoMax: _bytes(_max.text),
-          etiquetas: _etiquetas.toList(),
-          valoracionMin: _valoracionMin,
-        ),
-      );
+      final r = <Entrada>[];
+      var recortado = false;
+      for (final s in sesiones) {
+        final cs = s.catalogo;
+        if (cs == null) continue;
+        // Recién abierto un catálogo, su índice de búsqueda se prepara aparte: se espera aquí, avisando.
+        if (cs.preparandoBusqueda) await e.enTarea(tr('Preparando la búsqueda…'), cs.esperarIndice);
+        // Unidades y grupos por su nombre (pedido por el usuario el 28/12/2026): primero, como las carpetas.
+        if (ambito == AmbitoBusqueda.todo &&
+            _que != 1 &&
+            texto.isNotEmpty &&
+            !tienePatronesDeArchivo(texto) &&
+            exts.isEmpty &&
+            archivos.isEmpty &&
+            _bytes(_min.text) == null &&
+            _bytes(_max.text) == null) {
+          for (final g in s.grupos) {
+            if (_etiquetas.isEmpty && _valoracionMin == 0 && coincideConsulta(texto, g.nombre)) {
+              r.add(EstadoApp.contenedorDeGrupo(s, g)..sesion = s);
+            }
+          }
+          for (final u in s.unidades) {
+            if (u.valoracion >= _valoracionMin &&
+                _etiquetas.every(u.etiquetas.contains) &&
+                (coincideConsulta(texto, u.nombre) || u.alias.isNotEmpty && coincideConsulta(texto, u.alias))) {
+              r.add(EstadoApp.contenedorDeUnidad(s, u)..sesion = s);
+            }
+          }
+        }
+        final hallados = await e.enTarea(
+          tr('Buscando…'),
+          () => cs.buscar(
+            texto,
+            unidad: ambito == AmbitoBusqueda.unidad ? _unidad : null,
+            dentroDe: ambito == AmbitoBusqueda.carpeta ? ubic?.carpeta?.id : null,
+            extensiones: exts.isEmpty ? null : exts.join(','),
+            archivos: archivos,
+            que: _que,
+            limite: maximo,
+            tamanoMin: _bytes(_min.text),
+            tamanoMax: _bytes(_max.text),
+            etiquetas: _etiquetas.toList(),
+            valoracionMin: _valoracionMin,
+          ),
+        );
+        for (final x in hallados) {
+          x.sesion = s;
+        }
+        if (hallados.length >= maximo) recortado = true;
+        r.addAll(hallados);
+      }
       // La sesión rápida no deja rastro: sus búsquedas no van al historial.
       if (!e.sesion.rapida) e.ajustes.anotarBusqueda(texto);
       _historial.hide();
       setState(() {
         _limiteUsado = maximo;
+        _recortado = recortado;
         e.consulta = texto;
         e.resultados = r;
         _elegido = r.isEmpty ? -1 : 0;
@@ -553,10 +596,68 @@ class _VistaBuscarState extends State<VistaBuscar> {
     }
   }
 
+  SesionCatalogo _sesionDe(Entrada x) => x.sesion is SesionCatalogo ? x.sesion as SesionCatalogo : e.sesion;
+
+  Nodo _nodo(Entrada x) => x.clase == ClaseResultado.unidad ? NodoUnidad(x.id) : NodoGrupo(x.id);
+
+  IconData _icono(Entrada x) => switch (x.clase) {
+    ClaseResultado.grupo => Icons.folder_special_outlined,
+    ClaseResultado.unidad => iconoSoporte(_sesionDe(x).unidad(x.id)?.tipoSoporte ?? 0),
+    ClaseResultado.entrada => iconoEntrada(x),
+  };
+
+  Color? _colorIcono(BuildContext context, Entrada x) => switch (x.clase) {
+    ClaseResultado.grupo => Theme.of(context).colorScheme.primary,
+    ClaseResultado.unidad => colorSoporte(context, _sesionDe(x).unidad(x.id)?.tipoSoporte ?? 0),
+    ClaseResultado.entrada => colorIcono(context, x),
+  };
+
+  String _tipoUnidad(Entrada x) {
+    final t = _sesionDe(x).unidad(x.id)?.tipoSoporte ?? 0;
+    return t == 0 ? tr('Unidad') : tr('Unidad · {soporte}', {'soporte': nombreSoporte(t)});
+  }
+
+  String _ayudaContenedor(Entrada x) => [
+    x.nombre,
+    if (x.dondeEsta.isNotEmpty) tr('En: {grupo}', {'grupo': x.dondeEsta}),
+    if (e.buscarEnTodosAhora) tr('Catálogo: {nombre}', {'nombre': e.nombreSesion(_sesionDe(x))}),
+  ].join('\n');
+
+  void _propiedades(Entrada x) {
+    _alCatalogoDe(x);
+    x.esContenedor ? mostrarPropiedadesNodo(context, e, _nodo(x)) : mostrarPropiedadesEntrada(context, e, x);
+  }
+
+  void _eliminar(Entrada x) {
+    _alCatalogoDe(x);
+    x.esContenedor ? eliminarNodo(context, e, _nodo(x)) : eliminarEntrada(context, e, x);
+  }
+
+  void _renombrar(Entrada x) {
+    _alCatalogoDe(x);
+    x.esContenedor ? renombrarNodo(context, e, _nodo(x)) : renombrarEntrada(context, e, x);
+  }
+
+  void _menu(Entrada x, Offset pos) {
+    _alCatalogoDe(x);
+    x.esContenedor ? menuNodo(context, e, _nodo(x), pos) : menuEntrada(context, e, x, pos, enBusqueda: true);
+  }
+
+  /// Pasa al catálogo de [x] si es otro de los abiertos (resultados de todos los catálogos).
+  void _alCatalogoDe(Entrada x) {
+    final s = x.sesion;
+    if (s is SesionCatalogo && !identical(s, e.sesion) && e.sesiones.contains(s)) e.activar(s);
+  }
+
   Future<void> _irA(Entrada x) async {
+    _alCatalogoDe(x);
     final c = e.catalogo!;
     try {
-      if (x.esCarpeta) {
+      if (x.clase == ClaseResultado.unidad) {
+        e.irA(x.id, null);
+      } else if (x.clase == ClaseResultado.grupo) {
+        e.irAGrupo(x.id);
+      } else if (x.esCarpeta) {
         e.irA(x.unidad, x);
       } else {
         e.irA(x.unidad, x.padre == null ? null : c.entrada(x.padre!), marcar: x);
@@ -586,6 +687,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
     final ubic = e.ubicacion;
     final carpetaActual = ubic?.carpeta;
     final libre = e.tarea == null;
+    final todos = e.buscarEnTodosAhora;
     return DosPaneles(
       ajustes: e.ajustes,
       clave: 'buscar_filtros',
@@ -599,31 +701,80 @@ class _VistaBuscarState extends State<VistaBuscar> {
           _guardadas(context),
           const SizedBox(height: 16),
           Text(tr('Dónde buscar'), style: Theme.of(context).textTheme.titleSmall),
+          // Con varios catálogos abiertos: en todos o en uno (pedido por el usuario el 28/12/2026).
+          if (e.sesiones.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 4),
+              child: DropdownButton<SesionCatalogo?>(
+                key: const ValueKey('buscar-catalogo'),
+                isExpanded: true,
+                value: todos ? null : e.sesion,
+                items: [
+                  DropdownMenuItem(
+                    value: null,
+                    child: Text(
+                      tr('Todos los catálogos abiertos ({n})', {'n': e.sesiones.length}),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  for (final s in e.sesiones)
+                    DropdownMenuItem(
+                      value: s,
+                      child: Text(
+                        tr('Catálogo: {nombre}', {'nombre': e.nombreSesion(s)}),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: libre
+                    ? (v) {
+                        e.buscarEn(v);
+                        setState(() {
+                          _elegido = -1;
+                          if (v != null && e.unidad(_unidad ?? -1) == null) _unidad = null;
+                        });
+                      }
+                    : null,
+              ),
+            ),
           RadioGroup<AmbitoBusqueda>(
-            groupValue: _ambito,
+            groupValue: todos ? AmbitoBusqueda.todo : _ambito,
             onChanged: (v) => setState(() => _ambito = v ?? AmbitoBusqueda.todo),
             child: Column(
               children: [
-                RadioListTile(dense: true, value: AmbitoBusqueda.todo, title: Text(tr('Todo el catálogo'))),
+                RadioListTile(
+                  dense: true,
+                  value: AmbitoBusqueda.todo,
+                  title: Text(todos ? tr('Todo') : tr('Todo el catálogo')),
+                ),
                 RadioListTile(
                   dense: true,
                   value: AmbitoBusqueda.unidad,
-                  enabled: e.unidades.isNotEmpty,
+                  enabled: !todos && e.unidades.isNotEmpty,
                   title: DropdownButton<int>(
                     isExpanded: true,
                     value: e.unidad(_unidad ?? -1) == null ? null : _unidad,
                     hint: Text(tr('Una unidad')),
-                    items: [for (final u in e.unidades) DropdownMenuItem(value: u.id, child: Text(u.nombre))],
-                    onChanged: (v) => setState(() {
-                      _unidad = v;
-                      _ambito = AmbitoBusqueda.unidad;
-                    }),
+                    // Una línea con «…»: un nombre largo partía en dos la fila del botón (portable n281).
+                    items: [
+                      for (final u in e.unidades)
+                        DropdownMenuItem(
+                          value: u.id,
+                          child: Text(u.nombre, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: todos
+                        ? null
+                        : (v) => setState(() {
+                            _unidad = v;
+                            _ambito = AmbitoBusqueda.unidad;
+                          }),
                   ),
                 ),
                 RadioListTile(
                   dense: true,
                   value: AmbitoBusqueda.carpeta,
-                  enabled: carpetaActual != null,
+                  enabled: !todos && carpetaActual != null,
                   title: Text(tr('Dentro de la carpeta abierta')),
                   subtitle: Text(
                     carpetaActual == null
@@ -643,6 +794,8 @@ class _VistaBuscarState extends State<VistaBuscar> {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: SegmentedButton<int>(
+              // Sin la ✓: así no cambia de ancho al elegir; lo elegido se ve por el color.
+              showSelectedIcon: false,
               segments: [
                 ButtonSegment(value: 0, label: Text(tr('Todo'))),
                 ButtonSegment(value: 1, label: Text(tr('Archivos'))),
@@ -665,10 +818,9 @@ class _VistaBuscarState extends State<VistaBuscar> {
             runSpacing: 6,
             children: [
               for (final cat in categorias.keys)
-                FilterChip(
+                ChipMarca(
                   label: Text(tr(cat)),
                   selected: _categorias.contains(cat),
-                  showCheckmark: !esTactil(context),
                   onSelected: (s) => setState(() => s ? _categorias.add(cat) : _categorias.remove(cat)),
                 ),
             ],
@@ -738,12 +890,11 @@ class _VistaBuscarState extends State<VistaBuscar> {
               runSpacing: 6,
               children: [
                 for (final t in e.sesion.etiquetas)
-                  FilterChip(
+                  ChipMarca(
                     avatar: CircleAvatar(backgroundColor: colorDeEtiqueta(context, t), radius: 6),
                     label: Text(t.nombre),
                     tooltip: tr('Solo lo que lleve esta etiqueta (si eliges varias, todas)'),
                     selected: _etiquetas.contains(t.id),
-                    showCheckmark: !esTactil(context),
                     onSelected: (s) => setState(() => s ? _etiquetas.add(t.id) : _etiquetas.remove(t.id)),
                   ),
               ],
@@ -770,21 +921,24 @@ class _VistaBuscarState extends State<VistaBuscar> {
             onChanged: (v) => setState(() => _valoracionMin = v ?? 0),
           ),
           const SizedBox(height: 16),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(tr('Mostrar como máximo')),
-              const SizedBox(width: 8),
-              DropdownButton<int>(
-                value: _limite,
-                items: [
-                  for (final n in limitesBuscar)
-                    DropdownMenuItem(value: n, child: Text(n == limiteTodos ? tr('Todos') : miles(n))),
-                ],
-                onChanged: (v) => _ponerLimite(v ?? 1000),
-              ),
-              Text(' ${tr('resultados')}'),
+          // Título encima y la lista a todo el ancho: en el panel estrecho «resultados» se quedaba solo en otra línea
+          // (portable n281).
+          Text(tr('Mostrar como máximo')),
+          DropdownButton<int>(
+            key: const ValueKey('limite-buscar'),
+            isExpanded: true,
+            value: _limite,
+            items: [
+              for (final n in limitesBuscar)
+                DropdownMenuItem(
+                  value: n,
+                  child: Text(
+                    n == limiteTodos ? tr('Todos') : cuenta(n, 'resultado', 'resultados'),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
             ],
+            onChanged: (v) => _ponerLimite(v ?? 1000),
           ),
           const SizedBox(height: 12),
           // Buscar también desde aquí, tras elegir los filtros (sin volver a la barra de arriba).
@@ -802,6 +956,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
             padding: const EdgeInsets.all(12),
             child: _conHistorial(
               TextField(
+                key: const ValueKey('barra-buscar'),
                 controller: _consulta,
                 onTap: _mostrarHistorial,
                 onChanged: (_) => setState(() {
@@ -870,8 +1025,13 @@ class _VistaBuscarState extends State<VistaBuscar> {
                   Text(
                     e.resultados == null
                         ? tr('Sin tildes ni mayúsculas: «cancion» encuentra «Canción».')
-                        : e.resultados!.length < _limiteUsado
+                        : !_recortado
                         ? cuenta(e.resultados!.length, 'resultado', 'resultados')
+                        : e.resultados!.length != _limiteUsado
+                        ? tr('{x}; de algún catálogo solo salen los {y} primeros.', {
+                            'x': cuenta(e.resultados!.length, 'resultado', 'resultados'),
+                            'y': miles(_limiteUsado),
+                          })
                         : _limiteUsado == limiteTodos
                         ? tr(
                             'Hay más de {limiteTodos} resultados: se muestran los {limiteTodos} '
@@ -882,7 +1042,7 @@ class _VistaBuscarState extends State<VistaBuscar> {
                     style: TextStyle(color: cs.onSurfaceVariant),
                   ),
                   // Como CD Bank: verlos todos de una vez (n265), solo en esta búsqueda.
-                  if (e.resultados != null && e.resultados!.length >= _limiteUsado && _limiteUsado != limiteTodos)
+                  if (e.resultados != null && _recortado && _limiteUsado != limiteTodos)
                     TextButton.icon(
                       key: const ValueKey('ver-todos'),
                       onPressed: () => _buscar(limite: limiteTodos),
@@ -956,10 +1116,11 @@ class _VistaBuscarState extends State<VistaBuscar> {
     String claveCopia(Entrada x) => '${x.nombre.toLowerCase()}|${x.tamano}';
     final copias = <String, int>{};
     for (final x in r) {
-      if (!x.esCarpeta) copias.update(claveCopia(x), (n) => n + 1, ifAbsent: () => 1);
+      if (!x.esCarpeta && !x.esContenedor) copias.update(claveCopia(x), (n) => n + 1, ifAbsent: () => 1);
     }
-    int nCopias(Entrada x) => x.esCarpeta ? 0 : copias[claveCopia(x)] ?? 0;
+    int nCopias(Entrada x) => x.esCarpeta || x.esContenedor ? 0 : copias[claveCopia(x)] ?? 0;
     String ubicacion(Entrada x) {
+      if (x.esContenedor) return x.dondeEsta;
       final k = x.ruta.lastIndexOf('\\');
       return k <= 0 ? x.ruta : x.ruta.substring(0, k);
     }
@@ -978,13 +1139,13 @@ class _VistaBuscarState extends State<VistaBuscar> {
             HardwareKeyboard.instance.isAltPressed &&
             _elegido >= 0 &&
             _elegido < v.length) {
-          mostrarPropiedadesEntrada(context, e, v[_elegido]);
+          _propiedades(v[_elegido]);
         } else if (k == LogicalKeyboardKey.enter && _elegido >= 0 && _elegido < v.length) {
           _irA(v[_elegido]);
         } else if (k == LogicalKeyboardKey.delete && _elegido >= 0 && _elegido < v.length) {
-          eliminarEntrada(context, e, v[_elegido]);
+          _eliminar(v[_elegido]);
         } else if (k == LogicalKeyboardKey.f2 && _elegido >= 0 && _elegido < v.length) {
-          renombrarEntrada(context, e, v[_elegido]);
+          _renombrar(v[_elegido]);
         } else {
           return KeyEventResult.ignored;
         }
@@ -1004,11 +1165,11 @@ class _VistaBuscarState extends State<VistaBuscar> {
         alDobleClic: _irA,
         alBotonDerecho: (x, pos) {
           setState(() => _elegido = _vista.indexOf(x));
-          menuEntrada(context, e, x, pos, enBusqueda: true);
+          _menu(x, pos);
         },
-        colorTexto: (context, x) => colorTexto(context, x),
+        colorTexto: (context, x) => x.esContenedor ? null : colorTexto(context, x),
         ayuda: (x) => [
-          ayudaEntrada(e.sesion, x),
+          if (x.esContenedor) _ayudaContenedor(x) else ayudaEntrada(_sesionDe(x), x),
           if (nCopias(x) > 1) tr('Hay {x} copias de este archivo en los resultados.', {'x': nCopias(x)}),
         ].join('\n'),
         columnas: [
@@ -1020,14 +1181,17 @@ class _VistaBuscarState extends State<VistaBuscar> {
             texto: (x) => x.nombre,
             celda: (context, x) => Row(
               children: [
-                Icono(iconoEntrada(x), size: 18, color: colorIcono(context, x)),
+                Icono(_icono(x), size: 18, color: _colorIcono(context, x)),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     x.nombre,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: colorTexto(context, x)),
+                    style: TextStyle(
+                      color: x.esContenedor ? null : colorTexto(context, x),
+                      fontWeight: x.esContenedor ? FontWeight.bold : null,
+                    ),
                   ),
                 ),
               ],
@@ -1055,19 +1219,25 @@ class _VistaBuscarState extends State<VistaBuscar> {
           ),
           ColumnaTabla('ubicacion', tr('Ubicación'), ancho: 300, texto: ubicacion),
           ColumnaTabla('unidad', tr('Unidad'), ancho: 150, texto: (x) => x.nombreUnidad),
+          if (e.buscarEnTodosAhora)
+            ColumnaTabla('catalogo', tr('Catálogo'), ancho: 180, texto: (x) => e.nombreSesion(_sesionDe(x))),
           ColumnaTabla(
             'tamano',
             tr('Tamaño'),
             ancho: 100,
             derecha: true,
-            texto: (x) => x.esCarpeta && x.tamano == 0 ? '' : tamanoLegible(x.tamano),
+            texto: (x) => (x.esCarpeta || x.esContenedor) && x.tamano == 0 ? '' : tamanoLegible(x.tamano),
             orden: (x) => x.tamano,
           ),
           ColumnaTabla(
             'tipo',
             tr('Tipo'),
             ancho: 150,
-            texto: (x) => x.esCarpeta ? tr('Carpeta') : (x.tipo.isEmpty ? tipoDe(x).nombre : x.tipo),
+            texto: (x) => switch (x.clase) {
+              ClaseResultado.grupo => tr('Grupo'),
+              ClaseResultado.unidad => _tipoUnidad(x),
+              ClaseResultado.entrada => x.esCarpeta ? tr('Carpeta') : (x.tipo.isEmpty ? tipoDe(x).nombre : x.tipo),
+            },
           ),
           ColumnaTabla('ext', tr('Extensión'), ancho: 80, texto: (x) => x.extension),
           ColumnaTabla(
@@ -1081,19 +1251,21 @@ class _VistaBuscarState extends State<VistaBuscar> {
             'valoracion',
             tr('Valoración'),
             ancho: 100,
-            texto: (x) => '★★★★★',
+            texto: (x) => x.clase == ClaseResultado.grupo ? '' : '★★★★★',
             orden: (x) => x.valoracion,
-            celda: (context, x) => Align(
-              alignment: Alignment.centerLeft,
-              child: Estrellas(valor: x.valoracion, tamano: 14),
-            ),
+            celda: (context, x) => x.clase == ClaseResultado.grupo
+                ? const SizedBox()
+                : Align(
+                    alignment: Alignment.centerLeft,
+                    child: Estrellas(valor: x.valoracion, tamano: 14),
+                  ),
           ),
           ColumnaTabla(
             'etiquetas',
             tr('Etiquetas'),
             ancho: 160,
-            texto: (x) => nombresEtiquetas(e.sesion, x.etiquetas),
-            celda: (context, x) => EtiquetasEnLinea(sesion: e.sesion, ids: x.etiquetas),
+            texto: (x) => nombresEtiquetas(_sesionDe(x), x.etiquetas),
+            celda: (context, x) => EtiquetasEnLinea(sesion: _sesionDe(x), ids: x.etiquetas),
           ),
         ],
       ),

@@ -168,6 +168,9 @@ class Ajustes {
   /// la casilla sale en la fila bajo el ratón y en las marcadas (sin pulsar «Seleccionar»).
   bool casillasRaton = false;
 
+  /// Buscar en todos los catálogos abiertos (true) o solo en el elegido en el árbol (pedido por el usuario el 28/12/2026).
+  bool buscarEnTodos = false;
+
   /// Android: barras del sistema. 0 = pantalla completa (escondidas; salen deslizando desde el borde),
   /// 1 = solo la barra de navegación a la vista (▢ ○ ‹; el programa sube para dejarle sitio), 2 = las dos.
   /// Decidido por el usuario: pantalla completa por defecto (20/12/2026) y las tres opciones (21/12/2026).
@@ -286,6 +289,9 @@ class Ajustes {
   /// por el prefijo de la lista.
   Map<String, List<String>> columnasOcultas = {};
 
+  /// Orden de las columnas de cada lista cambiado arrastrando sus títulos (por el prefijo de la lista).
+  Map<String, List<String>> ordenColumnas = {};
+
   /// Tamaño de los apartados que se ajustan arrastrando su separador (en píxeles lógicos).
   Map<String, double> paneles = {};
   String ordenArchivos = 'nombre';
@@ -323,6 +329,7 @@ class Ajustes {
       a.avisoOriginales = j['aviso_originales'] as bool? ?? true;
       a.tutorialVisto = j['tutorial_visto'] as bool? ?? true;
       a.casillasRaton = j['casillas_raton'] as bool? ?? false;
+      a.buscarEnTodos = j['buscar_en_todos'] as bool? ?? false;
       a.barrasSistema =
           (j['barras_sistema'] as num?)?.toInt().clamp(0, 2) ??
           ((j['pantalla_completa'] as bool? ?? true) ? 0 : 2); // ajuste de antes de las tres opciones
@@ -399,6 +406,10 @@ class Ajustes {
       };
       a.columnasOcultas = {
         for (final MapEntry(:key, :value) in (j['columnas_ocultas'] as Map? ?? {}).entries)
+          if (value is List) key as String: [for (final x in value) '$x'],
+      };
+      a.ordenColumnas = {
+        for (final MapEntry(:key, :value) in (j['orden_columnas'] as Map? ?? {}).entries)
           if (value is List) key as String: [for (final x in value) '$x'],
       };
       a.paneles = {
@@ -518,6 +529,7 @@ class Ajustes {
           'aviso_originales': avisoOriginales,
           'tutorial_visto': tutorialVisto,
           'casillas_raton': casillasRaton,
+          'buscar_en_todos': buscarEnTodos,
           'barras_sistema': barrasSistema,
           'volver_al_conectar': volverAlConectar,
           'caratula_tamano': caratulaTamano,
@@ -560,6 +572,7 @@ class Ajustes {
           'columnas_marcas': columnasMarcas,
           'anchos_columnas': anchosColumnas,
           'columnas_ocultas': columnasOcultas,
+          'orden_columnas': ordenColumnas,
           'paneles': paneles,
           'orden_archivos': ordenArchivos,
           'orden_ascendente': ordenAscendente,
@@ -1170,11 +1183,46 @@ class EstadoApp extends ChangeNotifier {
   double? progreso;
   DateTime? inicioTarea;
 
-  /// Búsqueda del catálogo activo (se conserva al cambiar de módulo).
-  String get consulta => sesion.consulta;
-  set consulta(String t) => sesion.consulta = t;
-  List<Entrada>? get resultados => sesion.resultados;
-  set resultados(List<Entrada>? r) => sesion.resultados = r;
+  /// Búsqueda del catálogo activo (se conserva al cambiar de módulo). Con [buscarEnTodosAhora], la de todos los
+  /// catálogos abiertos, que es una sola y no cambia al pasar de un catálogo a otro.
+  String get consulta => buscarEnTodosAhora ? _consultaTodos : sesion.consulta;
+  set consulta(String t) => buscarEnTodosAhora ? _consultaTodos = t : sesion.consulta = t;
+  List<Entrada>? get resultados => buscarEnTodosAhora ? _resultadosTodos : sesion.resultados;
+  set resultados(List<Entrada>? r) => buscarEnTodosAhora ? _resultadosTodos = r : sesion.resultados = r;
+  String _consultaTodos = '';
+  List<Entrada>? _resultadosTodos;
+
+  /// Buscar mira todos los catálogos abiertos (hay más de uno y está elegido así).
+  bool get buscarEnTodosAhora => ajustes.buscarEnTodos && sesiones.length > 1;
+
+  /// Elige en Buscar «Todos los catálogos abiertos» ([s] null) o un catálogo, que pasa a ser el activo.
+  void buscarEn(SesionCatalogo? s) {
+    ajustes.buscarEnTodos = s == null;
+    ajustes.guardar();
+    if (s != null) {
+      activar(s);
+    }
+    notifyListeners();
+  }
+
+  /// Nombre de un catálogo abierto tal como sale en el árbol.
+  String nombreSesion(SesionCatalogo s) {
+    final c = s.catalogo;
+    if (c == null) return '';
+    if (c.consultaDe != null) return p.basenameWithoutExtension(c.consultaDe!);
+    return s.rapida ? nombreRapida : c.nombre;
+  }
+
+  /// Quita de los resultados de todos los catálogos los de [s] (se ha cerrado o vuelto a leer).
+  void _olvidarResultadosDe(SesionCatalogo s) => _resultadosTodos?.removeWhere((r) => identical(r.sesion, s));
+
+  /// Abre en el árbol un grupo (con sus padres desplegados) y lo elige.
+  void irAGrupo(int id) {
+    if (catalogo == null) return;
+    modulo = Modulo.catalogo;
+    desplegarHasta(rutaGrupo(id));
+    seleccionar(NodoGrupo(id));
+  }
 
   Unidad? unidad(int id) => sesion.unidad(id);
   Grupo? grupo(int id) => sesion.grupo(id);
@@ -1269,6 +1317,7 @@ class EstadoApp extends ChangeNotifier {
     final i = sesiones.indexOf(s);
     sesiones.removeAt(i);
     s.catalogo?.cerrar();
+    _olvidarResultadosDe(s);
     if (identical(s, _activa)) {
       _activa = sesiones.isEmpty ? null : sesiones[i.clamp(0, sesiones.length - 1)];
       sinSeleccion = false;
@@ -1302,6 +1351,15 @@ class EstadoApp extends ChangeNotifier {
     final desplegados = ses.desplegados;
     // Al importar o actualizar, las entradas pueden renumerarse.
     ses.resultados = null;
+    // En la búsqueda de todos los catálogos: sus unidades y grupos se ponen al día; las carpetas y archivos, solo si
+    // no se han podido renumerar (cambiar un nombre, borrar); si no, se quitan.
+    final todos = _resultadosTodos;
+    if (todos != null) {
+      _resultadosTodos = [
+        for (final r in todos)
+          if (!identical(r.sesion, ses)) r else if (r.esContenedor || conservarCarpeta) ?_releer(r),
+      ];
+    }
     ses.entradaMarcada = null;
     final s = ses.seleccion;
     if (s is NodoUnidad && unidad(s.id) == null || s is NodoGrupo && grupo(s.id) == null) {
@@ -1327,23 +1385,65 @@ class EstadoApp extends ChangeNotifier {
   /// Tras borrar o cambiar un nombre, vuelve a poner los resultados de la búsqueda
   /// (sin los que ya no existen y con los nombres al día).
   void refrescarResultados(List<Entrada>? antes) {
-    final c = catalogo;
-    if (antes == null || c == null) return;
-    final vivas = {for (final u in unidades) u.id};
-    resultados = [
-      for (final r in antes)
-        if (vivas.contains(r.unidad)) ?_releer(r.id),
-    ];
+    if (antes == null || catalogo == null) return;
+    resultados = [for (final r in antes) ?_releer(r)];
     notifyListeners();
   }
 
-  Entrada? _releer(int id) {
+  /// [r] al día en su catálogo (null si ya no está).
+  Entrada? _releer(Entrada r) {
+    final s = r.sesion is SesionCatalogo ? r.sesion as SesionCatalogo : sesion;
+    final c = s.catalogo;
+    if (c == null || !sesiones.contains(s) && sesiones.isNotEmpty) return null;
     try {
-      return catalogo!.entrada(id);
+      switch (r.clase) {
+        case ClaseResultado.unidad:
+          final u = s.unidad(r.id);
+          return u == null ? null : (contenedorDeUnidad(s, u)..sesion = r.sesion);
+        case ClaseResultado.grupo:
+          final g = s.grupo(r.id);
+          return g == null ? null : (contenedorDeGrupo(s, g)..sesion = r.sesion);
+        case ClaseResultado.entrada:
+          if (s.unidad(r.unidad) == null) return null;
+          return c.entrada(r.id)..sesion = r.sesion;
+      }
     } catch (_) {
       return null;
     }
   }
+
+  /// Grupos de [s] hasta [g] («Películas › DVD»), sin [g].
+  static String _rutaDeGrupos(SesionCatalogo s, int? g) {
+    final partes = <String>[];
+    var id = g;
+    final vistos = <int>{};
+    while (id != null && vistos.add(id)) {
+      final x = s.grupo(id);
+      if (x == null) break;
+      partes.insert(0, x.nombre);
+      id = x.padre;
+    }
+    return partes.join(' › ');
+  }
+
+  /// Una unidad como resultado de Buscar.
+  static Entrada contenedorDeUnidad(SesionCatalogo s, Unidad u) {
+    final g = s.grupos.where((g) => g.unidadesDirectas.contains(u.id)).firstOrNull;
+    return Entrada.contenedor(
+      clase: ClaseResultado.unidad,
+      id: u.id,
+      unidad: u.id,
+      nombre: u.nombre,
+      dondeEsta: g == null ? '' : _rutaDeGrupos(s, g.id),
+      tamano: u.usado,
+      valoracion: u.valoracion,
+      etiquetas: u.etiquetas,
+    );
+  }
+
+  /// Un grupo como resultado de Buscar.
+  static Entrada contenedorDeGrupo(SesionCatalogo s, Grupo g) =>
+      Entrada.contenedor(clase: ClaseResultado.grupo, id: g.id, nombre: g.nombre, dondeEsta: _rutaDeGrupos(s, g.padre));
 
   /// Despliega en el árbol todos los niveles hasta [ruta] ("r/g3/g5/u7" → r, r/g3, r/g3/g5).
   void desplegarHasta(String ruta) {

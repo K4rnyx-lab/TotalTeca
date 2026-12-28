@@ -19,6 +19,7 @@ import '../util/juegos.dart' show esEditoraJuego, esLineaTecnicaJuego, limpiarTi
 import '../util/libros.dart' show codigoLibro, codigosEnTexto, CodigoDepositoLegal, CodigoIsbn, CodigoIssn;
 import '../util/tactil.dart';
 import 'acciones.dart' show confirmar;
+import 'chip_marca.dart';
 import 'dialogo_movible.dart';
 import 'emoji.dart';
 
@@ -883,10 +884,9 @@ class _DialogoFotoDiscoState extends State<DialogoFotoDisco> {
                 'Es la carátula: se compara con las de los resultados para poner primero el juego que más se parece',
               ),
             },
-            child: FilterChip(
+            child: ChipMarca(
               label: Text(tr('Portada')),
               selected: f.portada,
-              showCheckmark: !esTactil(context),
               onSelected: f.estado == _Estado.leyendo
                   ? null
                   : (v) => setState(() {

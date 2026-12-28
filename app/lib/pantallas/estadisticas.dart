@@ -20,7 +20,7 @@ import '../main.dart' show tema;
 import '../nucleo/estadisticas.dart';
 import '../util/ayuda_raton.dart';
 import '../util/formato.dart';
-import '../util/tactil.dart' show esTactil;
+import 'chip_marca.dart';
 import 'acciones.dart';
 import 'adaptable.dart';
 import 'campo_archivos.dart';
@@ -169,11 +169,9 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
             child: Text(tr('Apartados:'), style: Theme.of(context).textTheme.titleSmall),
           ),
           for (final a in ApartadoEstadisticas.values)
-            FilterChip(
+            ChipMarca(
               label: Text(a.nombre),
               selected: a.en(marcados),
-              // En táctil sin la ✓: al marcar o desmarcar uno cambiaba de ancho y movía a los demás de fila.
-              showCheckmark: !esTactil(context),
               // El último marcado no se puede quitar.
               onSelected: solo && a.en(marcados) ? null : (v) => _cambiarApartado(a, v),
             ),
@@ -345,6 +343,8 @@ class _VistaEstadisticasState extends State<VistaEstadisticas> {
                   label: Text(tr('Solo: {archivosCalculados}', {'archivosCalculados': s.archivosCalculados})),
                 ),
               SegmentedButton<Medida>(
+                // Sin la ✓: así no cambia de ancho al elegir; lo elegido se ve por el color.
+                showSelectedIcon: false,
                 segments: [
                   ButtonSegment(value: Medida.archivos, icon: Icono(Icons.numbers), label: Text(tr('Archivos'))),
                   ButtonSegment(value: Medida.tamano, icon: Icono(Icons.data_usage), label: Text(tr('Tamaño'))),

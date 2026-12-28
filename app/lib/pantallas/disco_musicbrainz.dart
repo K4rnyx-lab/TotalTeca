@@ -768,6 +768,8 @@ class _DialogoDiscoMusicBrainzState extends State<DialogoDiscoMusicBrainz> {
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: SegmentedButton<int>(
+            // Sin la ✓: así no cambia de ancho al elegir; lo elegido se ve por el color.
+            showSelectedIcon: false,
             segments: [
               ButtonSegment(value: 0, icon: Icono(Icons.person_search_outlined), label: Text(tr('Artista y álbum'))),
               ButtonSegment(value: 1, icon: Icono(Icons.qr_code_2), label: Text(tr('Código de barras'))),

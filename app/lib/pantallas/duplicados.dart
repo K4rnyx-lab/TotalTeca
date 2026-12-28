@@ -27,6 +27,7 @@ import 'propiedades.dart';
 import 'emoji.dart';
 import 'menus.dart';
 import 'menu_columnas.dart';
+import 'mover_columna.dart';
 import 'borde_columna.dart';
 import 'catalogo_vista.dart' show anchoJusto;
 import '../idioma/idioma.dart';
@@ -292,6 +293,8 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                   Text(tr('Cómo mostrarlo'), style: t.titleSmall),
                   const SizedBox(height: 8),
                   SegmentedButton<bool>(
+                    // Sin la ✓: así no cambia de ancho al elegir; lo elegido se ve por el color.
+                    showSelectedIcon: false,
                     segments: [
                       ButtonSegment(value: true, icon: Icono(Icons.account_tree_outlined), label: Text(tr('En árbol'))),
                       ButtonSegment(
@@ -499,9 +502,34 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
   List<_Col> get _visibles {
     final o = _ocultas;
     return [
-      for (final (i, c) in _columnas.indexed)
+      for (final (i, c) in _enOrden.indexed)
         if (i == 0 || !o.contains(c.id)) c,
     ];
+  }
+
+  /// Las columnas en el orden elegido arrastrando los títulos (pedido por el usuario el 28/12/2026); «Nombre», con
+  /// la flecha de plegar, siempre la primera.
+  List<_Col> get _enOrden {
+    final porId = {for (final c in _columnas) c.id: c};
+    final ids = ordenSegun([for (final c in _columnas) c.id], e.ajustes.ordenColumnas[_prefijo]);
+    final r = [for (final id in ids) porId[id]!];
+    final nombre = r.firstWhere((c) => c.id == 'nombre', orElse: () => r.first);
+    return [nombre, ...r.where((c) => !identical(c, nombre))];
+  }
+
+  void _guardarOrden(List<String> ids) {
+    setState(() => e.ajustes.ordenColumnas[_prefijo] = ids);
+    e.ajustes.guardar();
+  }
+
+  void _mover(String movida, String junto, bool antes) {
+    if (movida == 'nombre') return;
+    final ids = [for (final c in _enOrden) c.id];
+    _guardarOrden(
+      junto == 'nombre'
+          ? moverEnLista(ids, movida, junto, antes: false)
+          : moverEnLista(ids, movida, junto, antes: antes),
+    );
   }
 
   void _guardarOcultas(Set<String> o) {
@@ -551,7 +579,7 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
   void _menuColumnas(Offset pos) => menuColumnas(
     context,
     pos,
-    columnas: [for (final c in _columnas) (c.id, c.titulo)],
+    columnas: [for (final c in _enOrden) (c.id, c.titulo)],
     ocultas: _ocultas,
     alCambiar: (id, v) => _guardarOcultas(v ? (_ocultas..remove(id)) : (_ocultas..add(id))),
     alAjustarTodas: () {
@@ -564,6 +592,14 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
       e.ajustes.guardar();
     },
     alMostrarTodas: () => _guardarOcultas({}),
+    alCambiarOrden: () async {
+      final r = await ordenarColumnas(
+        context,
+        columnas: [for (final c in _enOrden.skip(1)) (c.id, c.titulo)],
+        inicial: [for (final c in _columnas.skip(1)) c.id],
+      );
+      if (r != null && mounted) _guardarOrden([_enOrden.first.id, ...r]);
+    },
   );
 
   Widget _borde(_Col c, {bool conRaya = true}) => BordeColumna(
@@ -586,6 +622,10 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
     ),
   );
 
+  Widget _arrastrable(_Col c, Widget w) => c.id == 'nombre'
+      ? w
+      : MoverColumna(grupo: _prefijo, id: c.id, titulo: c.titulo, ancho: _ancho(c), alMover: _mover, child: w);
+
   Widget _encabezado(BuildContext context, List<_Col> columnas) {
     const negrita = TextStyle(fontWeight: FontWeight.w600);
     return GestureDetector(
@@ -605,24 +645,27 @@ class _VistaDuplicadosState extends State<VistaDuplicados> {
                   child: Stack(
                     children: [
                       Positioned.fill(
-                        child: InkWell(
-                          // Las columnas que se pueden ordenar lo hacen con un clic, como «Ordenar por».
-                          // Otro clic en la misma: al revés.
-                          onTap: c.orden == null ? null : () => _ordenarPor(c.orden!),
-                          child: Row(
-                            mainAxisAlignment: c.derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
-                            children: [
-                              Flexible(
-                                child: _texto1(c.titulo, derecha: c.derecha, estilo: negrita),
-                              ),
-                              if (c.orden != null && b.orden == c.orden)
-                                Icono(
-                                  _ordenAscendente.contains(c.orden) != b.ordenInverso
-                                      ? Icons.arrow_drop_up
-                                      : Icons.arrow_drop_down,
-                                  size: 18,
+                        child: _arrastrable(
+                          c,
+                          InkWell(
+                            // Las columnas que se pueden ordenar lo hacen con un clic, como «Ordenar por».
+                            // Otro clic en la misma: al revés.
+                            onTap: c.orden == null ? null : () => _ordenarPor(c.orden!),
+                            child: Row(
+                              mainAxisAlignment: c.derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
+                              children: [
+                                Flexible(
+                                  child: _texto1(c.titulo, derecha: c.derecha, estilo: negrita),
                                 ),
-                            ],
+                                if (c.orden != null && b.orden == c.orden)
+                                  Icono(
+                                    _ordenAscendente.contains(c.orden) != b.ordenInverso
+                                        ? Icons.arrow_drop_up
+                                        : Icons.arrow_drop_down,
+                                    size: 18,
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

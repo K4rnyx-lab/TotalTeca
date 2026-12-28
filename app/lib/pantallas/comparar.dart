@@ -10,6 +10,7 @@ import '../nucleo/catalogo.dart';
 import '../nucleo/ffi.dart' show ErrorNucleo;
 import '../nucleo/modelos.dart';
 import '../util/formato.dart';
+import 'chip_marca.dart';
 import 'acciones.dart';
 import 'tabla.dart';
 import 'emoji.dart';
@@ -231,7 +232,7 @@ class _DialogoComparacionState extends State<DialogoComparacion> {
                   Text(
                     '${cuenta(r.iguales, 'elemento igual', 'elementos iguales')}, ${tamanoLegible(r.bytesIguales)}.',
                   ),
-                FilterChip(
+                ChipMarca(
                   label: Text(tr('Mostrar carpetas')),
                   selected: _carpetas,
                   onSelected: (v) => setState(() => _carpetas = v),

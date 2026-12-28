@@ -25,6 +25,7 @@ import 'catalogo_vista.dart' show ayudaNodo, ayudaEntrada;
 import 'iconos.dart';
 import 'emoji.dart';
 import 'menus.dart';
+import 'mover_columna.dart';
 import 'borde_columna.dart';
 import '../idioma/idioma.dart';
 
@@ -149,6 +150,8 @@ class FilaFormatos extends StatelessWidget {
             child: ChoiceChip(
               label: Text(nombreCortoFormato(k)),
               selected: formato == k,
+              // Sin la ✓: al marcar uno se ensanchaba y movía a los demás. Lo marcado se ve por el color.
+              showCheckmark: false,
               visualDensity: VisualDensity.compact,
               onSelected: (_) => alCambiar(k),
             ),
@@ -492,6 +495,7 @@ class _VistaInformesState extends State<VistaInformes> {
                       '${!conMarcas || s.marcados.isEmpty ? '' : ' (${cuenta(s.marcados.length, 'marcado', 'marcados')})'}',
                     ),
                     selected: identical(s, e.sesion),
+                    showCheckmark: false,
                     onSelected: (_) => e.activar(s),
                   ),
               ],
@@ -711,6 +715,8 @@ class _VistaInformesState extends State<VistaInformes> {
                       Text(tr('Cómo mostrarlo'), style: t.titleSmall),
                       const SizedBox(height: 8),
                       SegmentedButton<bool>(
+                        // Sin la ✓: así no cambia de ancho al elegir; lo elegido se ve por el color.
+                        showSelectedIcon: false,
                         segments: [
                           ButtonSegment(
                             value: true,
@@ -842,6 +848,8 @@ class _VistaInformesState extends State<VistaInformes> {
                         Text(tr('Cómo mostrar las carpetas'), style: t.titleSmall),
                         const SizedBox(height: 8),
                         SegmentedButton<bool>(
+                          // Sin la ✓: así no cambia de ancho al elegir; lo elegido se ve por el color.
+                          showSelectedIcon: false,
                           segments: [
                             ButtonSegment(
                               value: true,
@@ -1278,19 +1286,39 @@ class _ListaMarcasState extends State<_ListaMarcas> {
               setState(() {
                 final nuevas = [...e.ajustes.columnasMarcas];
                 v ? nuevas.add(c) : nuevas.remove(c);
-                // En el orden de la lista de columnas disponibles.
-                e.ajustes.columnasMarcas = [
-                  for (final x in columnasMarcasDisponibles)
-                    if (nuevas.contains(x)) x,
-                ];
+                // Las que ya estaban, en su orden (se puede cambiar arrastrando los títulos); la nueva, detrás.
+                e.ajustes.columnasMarcas = nuevas;
               });
               e.ajustes.guardar();
               return true;
             },
             child: AyudaRaton(mensaje: ayuda[c] ?? '', child: Text(_columnasMarca[c]!.$1)),
           ),
+        if (cols.length > 1) ...[
+          const PopupMenuDivider(height: 7),
+          PopupMenuItem(value: 'orden', child: Text(tr('Cambiar el orden de las columnas…'))),
+        ],
       ],
-    );
+    ).then((r) async {
+      if (r != 'orden' || !mounted) return;
+      final ids = await ordenarColumnas(
+        context,
+        columnas: [
+          for (final id in e.ajustes.columnasMarcas)
+            if (_columnasMarca[id] case final c?) (id, c.$1),
+        ],
+        inicial: [
+          for (final x in columnasMarcasDisponibles)
+            if (e.ajustes.columnasMarcas.contains(x)) x,
+        ],
+      );
+      if (ids != null && mounted) _guardarOrden(ids);
+    });
+  }
+
+  void _guardarOrden(List<String> ids) {
+    setState(() => e.ajustes.columnasMarcas = ids);
+    e.ajustes.guardar();
   }
 
   double _ancho(String id, double inicial) => e.ajustes.anchosColumnas['m.$id'] ?? inicial;
@@ -1333,6 +1361,21 @@ class _ListaMarcasState extends State<_ListaMarcas> {
       alAjustar: () => ajustar(id),
     );
 
+    // Arrastrar un título (no «Nombre») cambia la columna de sitio (pedido por el usuario el 28/12/2026).
+    Widget titulo(String id, String texto, double ancho, Widget w) => id == 'nombre'
+        ? w
+        : MoverColumna(
+            grupo: 'informe-marcas',
+            id: id,
+            titulo: texto,
+            ancho: ancho,
+            alMover: (m, j, antes) {
+              final ids = [...e.ajustes.columnasMarcas];
+              _guardarOrden(j == 'nombre' ? ([m, ...ids..remove(m)]) : moverEnLista(ids, m, j, antes: antes));
+            },
+            child: w,
+          );
+
     final encabezado = Material(
       color: cs.surfaceContainer,
       // Botón derecho en la cabecera: qué columnas se ven (como en la lista del catálogo).
@@ -1344,21 +1387,26 @@ class _ListaMarcasState extends State<_ListaMarcas> {
           height: 28,
           child: Row(
             children: [
-              for (final (i, (id, titulo, inicial)) in columnas.indexed)
+              for (final (i, (id, tituloCol, inicial)) in columnas.indexed)
                 SizedBox(
                   width: _ancho(id, inicial),
                   child: Stack(
                     children: [
                       Positioned.fill(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Align(
-                            alignment: _derecha(id) ? Alignment.centerRight : Alignment.centerLeft,
-                            child: Text(
-                              titulo,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w600),
+                        child: titulo(
+                          id,
+                          tituloCol,
+                          _ancho(id, inicial),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Align(
+                              alignment: _derecha(id) ? Alignment.centerRight : Alignment.centerLeft,
+                              child: Text(
+                                tituloCol,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.w600),
+                              ),
                             ),
                           ),
                         ),

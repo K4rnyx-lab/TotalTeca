@@ -18,11 +18,13 @@ To the right of the tree you see the contents of what you have selected: the dri
 ::: pc
 - {{Click|Tap}} a column title to **sort**; another {{click|tap}} reverses the order.
 - Drag the edge of a title to change the **width**; {{double-clicking|tapping}} the edge **fits** it to the contents.
+- To **change the column order**, press a column title, keep the mouse button down and drag it somewhere else: a colored line shows where it will go. You can also use **Change the column order…** in the titles menu. The **Name** column of the catalog list always stays first. This works in every list with columns (catalog, tree, Search, Duplicates, Loans, Reports…) and TotalTeca remembers the order.
 - **{{Right-clicking|Touching and holding}} the titles** lets you choose which columns to see. The menu **does not close** when you check or uncheck a box, so you can check several in a row; close it with **Esc** or with a {{click|tap}} outside. By groups:
 :::
 ::: tactil
 - Tap a column title to **sort**; another tap reverses the order.
 - Drag the line between two titles with your finger to change the **width**.
+- To **change the column order**, touch and hold the titles and tap **Change the column order…**: move each column up or down with its arrows (or drag it by its ⠿ handle) and tap **OK**. **Original order** puts them back as they were. The **Name** column of the catalog list always stays first. This works in every list with columns (catalog, tree, Search, Duplicates, Loans, Reports…) and TotalTeca remembers the order.
 - **Touching and holding the titles** lets you choose which columns to see. The menu **does not close** when you check or uncheck a box, so you can check several in a row; close it by tapping outside or with **Back**. By groups:
 :::
   - **Basic**: name, size, type, date…

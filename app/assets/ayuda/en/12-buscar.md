@@ -14,6 +14,13 @@ To search for something else, {{click|tap}} the **X** inside the bar (it deletes
 
 {{![Search screen](capturas/buscar.png)|![Search screen](capturas/android/movil-buscar.png)}}
 
+
+## Drives and groups too
+
+Search finds any word in the name of any item: groups, drives, folders and files. For example, «caligula» finds the movie «Calígula (1979)» you added to the catalog even though it has no files, and «comics» finds the group «Comics». Groups and drives come first, in bold; the **Location** column says which group they are in. {{Double-click|Tap}} them to see them in the tree, and {{right-click|press and hold}} them for the same menu as in the tree.
+
+If you search with extensions or file patterns (*.mp3), a size or only **Files**, only files and folders come up.
+
 ## How to write the search
 
 | You type | It finds |
@@ -54,7 +61,7 @@ The same filter is in [Duplicates](#duplicados), [Statistics](#estadisticas) and
 ## Filters (on the left)
 
 - **What to search for**: everything, only files or only folders; by **categories** (video, music, images…) or **extensions or names** (for example “mkv, mp4”, “*.mp?” or “-*.tmp”, as in Windows).
-- **Where to search**: the whole catalog, one drive or inside the open folder.
+- **Where to search**: the whole catalog, one drive or inside the open folder. With several catalogs open, at the top you choose **All open catalogs** or one of them (the one you choose becomes the tree's). When searching all of them, the **Catalog** column appears and {{double-clicking|tapping}} a result switches to its catalog.
 - Minimum and maximum **size** (in KB, MB or GB; 1 MB = 1000 KB).
 - **Tags** and minimum **rating**.
 - **Show at most** 200, 1,000, 5,000, 20,000 or 100,000 results, or **All** (up to 500,000, like CD Bank; if there are more, it says so at the bottom). TotalTeca remembers what you choose for the following searches.

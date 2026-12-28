@@ -147,6 +147,9 @@ class Unidad {
   final int carpetas, archivos;
 }
 
+/// Qué es un resultado de Buscar.
+enum ClaseResultado { entrada, unidad, grupo }
+
 /// Un archivo o carpeta del catálogo (de tt_children o tt_search).
 class Entrada {
   /// [compartir] devuelve una sola copia de los textos que se repiten (unidad, extensión, carpeta…): con cientos
@@ -170,7 +173,44 @@ class Entrada {
       _carpeta = compartir(_carpetaDe(_s(j['path']), _s(j['name'])) ?? ''),
       _rutaEntera = _carpetaDe(_s(j['path']), _s(j['name'])) == null && _s(j['path']).isNotEmpty ? _s(j['path']) : null,
       valoracion = _i(j['rating']),
-      etiquetas = _ids(j['tags']);
+      etiquetas = _ids(j['tags']),
+      clase = ClaseResultado.entrada,
+      dondeEsta = '';
+
+  /// Una unidad o un grupo encontrado por su nombre en Buscar (pedido por el usuario el 28/12/2026: cualquier palabra
+  /// del nombre de cualquier elemento). [id] es el de la unidad o el grupo; [dondeEsta], su grupo («Películas › DVD»).
+  Entrada.contenedor({
+    required this.clase,
+    required this.id,
+    required this.nombre,
+    required this.dondeEsta,
+    this.unidad = 0,
+    this.tamano = 0,
+    this.valoracion = 0,
+    this.etiquetas = const [],
+    this.tipo = '',
+  }) : padre = null,
+       esCarpeta = false,
+       extension = '',
+       fecha = 0,
+       atributos = 0,
+       duracion = 0,
+       comentario = '',
+       multimedia = Multimedia.desdeTexto(''),
+       nombresAlternativos = '',
+       nombreUnidad = '',
+       _carpeta = '',
+       _rutaEntera = null;
+
+  /// Carpeta o archivo (lo normal), o una unidad o un grupo encontrados por su nombre en Buscar.
+  final ClaseResultado clase;
+  bool get esContenedor => clase != ClaseResultado.entrada;
+
+  /// Solo en unidades y grupos de Buscar: grupo en el que están (vacío = en la raíz o sin grupo).
+  final String dondeEsta;
+
+  /// Catálogo abierto del que sale (Buscar en todos los catálogos abiertos); es un SesionCatalogo.
+  Object? sesion;
   final int id, unidad;
 
   /// Estrellas que le ha puesto el usuario (0 = sin valorar, 1–5). Se pueden poner al día

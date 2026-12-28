@@ -17,6 +17,7 @@ Future<void> menuColumnas(
   required VoidCallback alAjustarTodas,
   required VoidCallback alAnchosIniciales,
   required VoidCallback alMostrarTodas,
+  VoidCallback? alCambiarOrden,
 }) async {
   final cs = Theme.of(context).colorScheme;
   final r = await menuUnico<int>(
@@ -46,9 +47,12 @@ Future<void> menuColumnas(
       PopupMenuItem(value: 1, height: 30, child: Text(tr('Ajustar las columnas a lo escrito'))),
       PopupMenuItem(value: 2, height: 30, child: Text(tr('Anchos iniciales'))),
       PopupMenuItem(value: 3, height: 30, child: Text(tr('Mostrar todas las columnas'))),
+      if (alCambiarOrden != null)
+        PopupMenuItem(value: 4, height: 30, child: Text(tr('Cambiar el orden de las columnas…'))),
     ],
   );
   if (r == 1) alAjustarTodas();
   if (r == 2) alAnchosIniciales();
   if (r == 3) alMostrarTodas();
+  if (r == 4) alCambiarOrden?.call();
 }

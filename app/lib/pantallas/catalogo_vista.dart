@@ -23,6 +23,7 @@ import '../util/columnas.dart';
 import 'panel_unidades.dart';
 import 'marcas.dart';
 import 'menus.dart';
+import 'mover_columna.dart';
 import 'nombre_en_linea.dart';
 import 'propiedades.dart';
 import 'emoji.dart';
@@ -915,10 +916,8 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
     // arrastrando su borde (doble clic: el justo). Sin ancho elegido, cada columna de datos mide lo justo
     // para lo que lleva (hasta 170) y «Nombre» ocupa lo que queda del panel.
     final a = e.ajustes;
-    final cols = [
-      for (final c in columnasArbolDisponibles)
-        if (a.columnasArbol.contains(c.id)) c,
-    ];
+    // En el orden elegido arrastrando sus títulos (pedido por el usuario el 28/12/2026).
+    final cols = [for (final id in a.columnasArbol.toSet()) ?columnaArbol(id)];
     final anchos = {
       for (final c in cols) c.id: a.anchosColumnas['a.${c.id}'] ?? math.min(170.0, _anchoAuto(context, c.id, filas)),
     };
@@ -957,6 +956,10 @@ class _ArbolCatalogoState extends State<ArbolCatalogo> {
       },
       alElegir: (id, ver) {
         setState(() => ver ? a.columnasArbol.add(id) : a.columnasArbol.remove(id));
+        a.guardar();
+      },
+      alNuevoOrden: (ids) {
+        setState(() => a.columnasArbol = ids);
         a.guardar();
       },
       alRestablecer: () {
@@ -1366,7 +1369,9 @@ class _EncabezadoArbol extends StatelessWidget {
     required this.alRestaurar,
     required this.alElegir,
     required this.alRestablecer,
+    required this.alNuevoOrden,
   });
+  final void Function(List<String>) alNuevoOrden;
   final double anchoNombre;
   final List<ColumnaArbol> columnas;
   final Map<String, double> anchos;
@@ -1408,16 +1413,39 @@ class _EncabezadoArbol extends StatelessWidget {
         PopupMenuItem(value: 1, child: Text(tr('Ajustar las columnas a lo escrito'))),
         PopupMenuItem(value: 2, child: Text(tr('Anchos iniciales'))),
         PopupMenuItem(value: 3, child: Text(tr('Restablecer columnas'))),
+        if (columnas.length > 1) PopupMenuItem(value: 4, child: Text(tr('Cambiar el orden de las columnas…'))),
       ],
     );
     if (r == 1) alAjustarTodas();
     if (r == 2) alRestaurar();
     if (r == 3) alRestablecer();
+    if (r == 4 && context.mounted) {
+      final ids = await ordenarColumnas(
+        context,
+        columnas: [for (final c in columnas) (c.id, c.titulo)],
+        inicial: [
+          for (final c in columnasArbolDisponibles)
+            if (elegidas.contains(c.id)) c.id,
+        ],
+      );
+      if (ids != null) alNuevoOrden(ids);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    // Arrastrar el título de una columna (no «Nombre», que va siempre primera) la cambia de sitio.
+    Widget moverSiSePuede(String id, String titulo, double ancho, Widget w) => id == 'nombre'
+        ? w
+        : MoverColumna(
+            grupo: 'arbol',
+            id: id,
+            titulo: titulo,
+            ancho: ancho,
+            alMover: (m, j, antes) => alNuevoOrden(moverEnLista([for (final c in columnas) c.id], m, j, antes: antes)),
+            child: w,
+          );
     Widget columna(
       String id,
       String titulo,
@@ -1430,47 +1458,52 @@ class _EncabezadoArbol extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: Tooltip(
-              // En táctil sin globo: mantener pulsado es para el menú de columnas.
-              triggerMode: esTactil(context) ? TooltipTriggerMode.manual : null,
-              message: ordenDe == null
-                  ? tr('{titulo}: arrastra el borde para cambiar el ancho; doble clic en el borde lo ajusta', {
-                      'titulo': titulo,
-                    })
-                  : tr(
-                      'Clic: ordenar {x}'
-                      '; otro clic: al revés',
-                      {
-                        'x': ordenDe == OrdenArbol.tipo
-                            ? tr('por tipo de soporte')
-                            : tr('por {x}', {'x': titulo.toLowerCase()}),
-                      },
-                    ),
-              child: InkWell(
-                onTap: ordenDe == null ? null : () => alOrdenar(ordenDe),
-                // Con el dedo, mantener pulsado abre el menú de columnas (el globo de ayuda se lo quedaba: P605, APK 10).
-                onLongPress: pulsacionLarga(context, (d) => _menu(context, d.globalPosition)),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Row(
-                    mainAxisAlignment: derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          titulo,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          // La columna por la que está ordenado el árbol, en color y con la flecha.
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: ordenDe != null && orden == ordenDe ? cs.primary : null,
+            child: moverSiSePuede(
+              id,
+              titulo,
+              ancho,
+              Tooltip(
+                // En táctil sin globo: mantener pulsado es para el menú de columnas.
+                triggerMode: esTactil(context) ? TooltipTriggerMode.manual : null,
+                message: ordenDe == null
+                    ? tr('{titulo}: arrastra el borde para cambiar el ancho; doble clic en el borde lo ajusta', {
+                        'titulo': titulo,
+                      })
+                    : tr(
+                        'Clic: ordenar {x}'
+                        '; otro clic: al revés',
+                        {
+                          'x': ordenDe == OrdenArbol.tipo
+                              ? tr('por tipo de soporte')
+                              : tr('por {x}', {'x': titulo.toLowerCase()}),
+                        },
+                      ),
+                child: InkWell(
+                  onTap: ordenDe == null ? null : () => alOrdenar(ordenDe),
+                  // Con el dedo, mantener pulsado abre el menú de columnas (el globo de ayuda se lo quedaba: P605, APK 10).
+                  onLongPress: pulsacionLarga(context, (d) => _menu(context, d.globalPosition)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Row(
+                      mainAxisAlignment: derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            titulo,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            // La columna por la que está ordenado el árbol, en color y con la flecha.
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: ordenDe != null && orden == ordenDe ? cs.primary : null,
+                            ),
                           ),
                         ),
-                      ),
-                      if (ordenDe != null && orden == ordenDe)
-                        Icono(inverso ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18, color: cs.primary),
-                    ],
+                        if (ordenDe != null && orden == ordenDe)
+                          Icono(inverso ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18, color: cs.primary),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1788,6 +1821,7 @@ class _ListaContenidoState extends State<ListaContenido> {
     items.addAll([
       const PopupMenuDivider(height: 7),
       PopupMenuItem(value: '*', child: Text(tr('Restablecer columnas'))),
+      PopupMenuItem(value: '=', child: Text(tr('Cambiar el orden de las columnas…'))),
     ]);
     final r = await menuUnico<String>(
       context: context,
@@ -1796,6 +1830,9 @@ class _ListaContenidoState extends State<ListaContenido> {
     );
     if (r == null || !mounted) return;
     final cols = _columnas;
+    if (r == '=') {
+      return _ordenarColumnasLista(cols, columnaArchivos, _enCd ? columnasPorDefectoCd : columnasPorDefecto);
+    }
     if (r == '*') {
       if (_enCd) {
         a.columnasCd = [...columnasPorDefectoCd];
@@ -1812,6 +1849,33 @@ class _ListaContenidoState extends State<ListaContenido> {
     }
     if (!cols.contains(a.ordenArchivos)) a.ordenArchivos = 'nombre';
     a.guardar();
+    setState(() {});
+  }
+
+  /// Ventana «Orden de las columnas» (sobre todo para el dedo): «Nombre» se queda la primera.
+  Future<void> _ordenarColumnasLista(
+    List<String> cols,
+    ColumnaArchivos? Function(String) col,
+    List<String> defecto,
+  ) async {
+    final resto = cols.where((id) => id != 'nombre').toList();
+    final r = await ordenarColumnas(
+      context,
+      columnas: [for (final id in resto) (id, col(id)?.titulo ?? id)],
+      inicial: {
+        for (final c in [
+          ...defecto,
+          ...columnasDisponibles.map((c) => c.id),
+          ...columnasUnidadesDisponibles.map((c) => c.id),
+        ])
+          if (resto.contains(c)) c,
+      }.toList(),
+    );
+    if (r == null || !mounted) return;
+    cols
+      ..clear()
+      ..addAll(['nombre', ...r]);
+    e.ajustes.guardar();
     setState(() {});
   }
 
@@ -1898,6 +1962,7 @@ class _ListaContenidoState extends State<ListaContenido> {
     items.addAll([
       const PopupMenuDivider(height: 7),
       PopupMenuItem(value: '*', child: Text(tr('Restablecer columnas'))),
+      PopupMenuItem(value: '=', child: Text(tr('Cambiar el orden de las columnas…'))),
     ]);
     final r = await menuUnico<String>(
       context: context,
@@ -1906,6 +1971,7 @@ class _ListaContenidoState extends State<ListaContenido> {
     );
     if (r == null || !mounted) return;
     final cols = a.columnasUnidades;
+    if (r == '=') return _ordenarColumnasLista(cols, columnaUnidades, columnasUnidadesPorDefecto);
     if (r == '*') {
       a.columnasUnidades = [...columnasUnidadesPorDefecto];
       a.anchosColumnas.removeWhere((k, _) => k.startsWith('u.'));
@@ -2078,6 +2144,7 @@ class _ListaContenidoState extends State<ListaContenido> {
               asc: e.ajustes.ordenAscendente,
               alPulsar: (c) => _ordenarPor(c.clave as String),
               alMenu: (c, pos) => _menuColumnas(pos, c?.clave as String?),
+              grupoMover: 'a',
               alRedimensionar: (c, w) {
                 final id = c.clave as String;
                 setState(() => e.ajustes.anchosColumnas[id] = w.clamp(50, 900).toDouble());
@@ -2272,6 +2339,7 @@ class _ListaContenidoState extends State<ListaContenido> {
           asc: _asc,
           alPulsar: (c) => _ordenar(c.clave as String),
           alMenu: (c, pos) => _menuColumnasUnidades(pos, c?.clave as String?),
+          grupoMover: 'u',
           alRedimensionar: (c, w) => setState(() => e.ajustes.anchosColumnas['u.${idCol(c)}'] = w.clamp(50, 900)),
           alSoltar: e.ajustes.guardar,
           alAjustar: (c) {
@@ -2419,8 +2487,35 @@ class _ListaContenidoState extends State<ListaContenido> {
     VoidCallback? alSoltar,
     void Function(_Col)? alAjustar,
     Widget? delante,
+    String? grupoMover,
   }) {
     final cs = Theme.of(context).colorScheme;
+    // Arrastrar un título lo cambia de sitio (pedido por el usuario el 28/12/2026); «Nombre» se queda la primera.
+    void mover(String movida, String junto, bool antes) {
+      if (grupoMover == null || movida == 'nombre') return;
+      final lista = grupoMover == 'u' ? e.ajustes.columnasUnidades : _columnas;
+      // Soltado delante de «Nombre»: queda justo detrás de ella.
+      final nueva = junto == 'nombre'
+          ? moverEnLista(lista, movida, junto, antes: false)
+          : moverEnLista(lista, movida, junto, antes: antes);
+      if (nueva.first != 'nombre') return;
+      lista
+        ..clear()
+        ..addAll(nueva);
+      e.ajustes.guardar();
+      setState(() {});
+    }
+
+    Widget titulo(_Col c, Widget w) => grupoMover == null || c.clave == 'nombre'
+        ? w
+        : MoverColumna(
+            grupo: 'catalogo-$grupoMover',
+            id: c.clave as String,
+            titulo: c.titulo,
+            ancho: c.ancho ?? 100,
+            alMover: mover,
+            child: w,
+          );
     return Material(
       color: cs.surfaceContainer,
       child: GestureDetector(
@@ -2441,27 +2536,30 @@ class _ListaContenidoState extends State<ListaContenido> {
                   Stack(
                     children: [
                       Positioned.fill(
-                        child: InkWell(
-                          onTap: () => alPulsar(c),
-                          onSecondaryTapDown: alMenu == null ? null : (d) => alMenu(c, d.globalPosition),
-                          onLongPress: alMenu == null
-                              ? null
-                              : pulsacionLarga(context, (d) => alMenu(c, d.globalPosition)),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Row(
-                              mainAxisAlignment: c.derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    c.titulo,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontWeight: FontWeight.w600),
+                        child: titulo(
+                          c,
+                          InkWell(
+                            onTap: () => alPulsar(c),
+                            onSecondaryTapDown: alMenu == null ? null : (d) => alMenu(c, d.globalPosition),
+                            onLongPress: alMenu == null
+                                ? null
+                                : pulsacionLarga(context, (d) => alMenu(c, d.globalPosition)),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 6),
+                              child: Row(
+                                mainAxisAlignment: c.derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      c.titulo,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontWeight: FontWeight.w600),
+                                    ),
                                   ),
-                                ),
-                                if (actual == c.clave)
-                                  Icono(asc ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18),
-                              ],
+                                  if (actual == c.clave)
+                                    Icono(asc ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18),
+                                ],
+                              ),
                             ),
                           ),
                         ),

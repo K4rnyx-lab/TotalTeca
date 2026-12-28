@@ -18,11 +18,13 @@ A la derecha del árbol se ve el contenido de lo que tengas elegido: las unidade
 ::: pc
 - {{Haz clic en|Toca}} el título de una columna para **ordenar**; otro clic invierte el orden.
 - Arrastra el borde de un título para cambiar el **ancho**; doble clic en el borde lo **ajusta** al contenido.
+- Para **cambiar el orden de las columnas**, pulsa el título de una columna, mantén el botón del ratón pulsado y arrástralo a otro sitio: una raya de color indica dónde quedará. También con **Cambiar el orden de las columnas…** en el menú de los títulos. La columna **Nombre** de la lista del catálogo se queda siempre la primera. Sirve en todas las listas con columnas (catálogo, árbol, Buscar, Duplicados, Préstamos, Informes…) y TotalTeca recuerda el orden.
 - Con el **{{botón derecho sobre|mantén el dedo sobre}} los títulos** eliges qué columnas ver. El menú **no se cierra** al marcar o desmarcar una casilla, así que puedes marcar varias seguidas; ciérralo con **Esc** o {{con un clic|tocándolo}} fuera. Por grupos:
 :::
 ::: tactil
 - Toca el título de una columna para **ordenar**; otro toque invierte el orden.
 - Arrastra con el dedo la raya entre dos títulos para cambiar el **ancho**.
+- Para **cambiar el orden de las columnas**, mantén el dedo sobre los títulos y toca **Cambiar el orden de las columnas…**: sube o baja cada columna con sus flechas (o arrastrándola por el asa ⠿) y toca **Aceptar**. **Orden inicial** las deja como al principio. La columna **Nombre** de la lista del catálogo se queda siempre la primera. Sirve en todas las listas con columnas (catálogo, árbol, Buscar, Duplicados, Préstamos, Informes…) y TotalTeca recuerda el orden.
 - **Manteniendo el dedo sobre los títulos** eliges qué columnas ver. El menú **no se cierra** al marcar o desmarcar una casilla, así que puedes marcar varias seguidas; ciérralo tocando fuera o con **Atrás**. Por grupos:
 :::
   - **Básicas**: nombre, tamaño, tipo, fecha…

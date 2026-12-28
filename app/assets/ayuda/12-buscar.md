@@ -14,6 +14,12 @@ Para volver a buscar otra cosa, pulsa la **X** de dentro de la barra (borra el t
 
 {{![Pantalla Buscar](capturas/buscar.png)|![Pantalla Buscar](capturas/android/movil-buscar.png)}}
 
+## Unidades y grupos también
+
+Buscar encuentra cualquier palabra del nombre de cualquier elemento: grupos, unidades, carpetas y archivos. Por ejemplo, «caligula» encuentra la película «Calígula (1979)» que añadiste al catálogo aunque no tenga archivos, y «comics» encuentra el grupo «Comics». Los grupos y las unidades salen primero, en negrita; la columna **Ubicación** dice en qué grupo están. {{Con doble clic|Al tocarlos}} se ven en el árbol, y {{con el botón derecho|manteniéndolos pulsados}} tienen el mismo menú que en el árbol.
+
+Si buscas con extensiones o patrones de archivo (*.mp3), un tamaño o solo **Archivos**, solo salen archivos y carpetas.
+
 ## Cómo escribir la búsqueda
 
 | Escribes | Encuentra |
@@ -54,7 +60,7 @@ El mismo filtro está en [Duplicados](#duplicados), [Estadísticas](#estadistica
 ## Filtros (a la izquierda)
 
 - **Qué buscar**: todo, solo archivos o solo carpetas; por **categorías** (vídeo, música, imágenes…) o **extensiones o nombres** (por ejemplo «mkv, mp4», «*.mp?» o «-*.tmp», como en Windows).
-- **Dónde buscar**: todo el catálogo, una unidad o dentro de la carpeta abierta.
+- **Dónde buscar**: todo el catálogo, una unidad o dentro de la carpeta abierta. Con varios catálogos abiertos, arriba eliges **Todos los catálogos abiertos** o uno de ellos (el que elijas pasa a ser el del árbol). Buscando en todos, sale la columna **Catálogo** y, al {{hacer doble clic en|tocar}} un resultado, TotalTeca pasa a su catálogo.
 - **Tamaño** mínimo y máximo (en KB, MB o GB; 1 MB = 1000 KB).
 - **Etiquetas** y **valoración** mínima.
 - **Mostrar como máximo** 200, 1.000, 5.000, 20.000 o 100.000 resultados, o **Todos** (hasta 500.000, como CD Bank; si hay más, lo dice abajo). TotalTeca recuerda lo que elijas para las siguientes búsquedas.

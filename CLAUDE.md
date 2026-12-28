@@ -1077,3 +1077,20 @@ Buscar «no encuentra nada» (n281, «Muestra CD Bank p600.tteca»): no es un fa
 nunca los nombres de las unidades; «Calígula (1979)», «Las edades de Lulú (1990)»… son unidades sin archivos (películas y libros
 añadidos) y «Dragon Ball» no está en ese catálogo (9 archivos de la muestra de CD Bank). Propuesto al usuario: que Buscar encuentre
 también unidades por su nombre (y notas), sobre todo los objetos físicos.
+Portable n281, punto 10 bien (28/12/2026: columnas estrechas en una línea con «…», doble clic en la raya las ajusta). Arreglos vistos en las
+grabaciones: lista «Una unidad» de Buscar en una línea y «Mostrar como máximo» con la lista a todo el ancho (« resultados» se partía).
+Buscar (pedido por el usuario el 28/12/2026): encuentra también unidades y grupos por su nombre (o alias de la unidad), primero y en
+negrita (`Entrada.contenedor`, `ClaseResultado`; util/coincide_nombre.dart con las mismas reglas que el índice: palabras por el principio,
+"frase", O, -palabra; sin unidades ni grupos con patrones *.ext, extensiones, tamaño o «Solo carpetas/archivos»), y busca en el catálogo
+activo, en uno elegido o en todos los abiertos (desplegable `buscar-catalogo`, ajuste `buscar_en_todos`, columna «Catálogo»; doble clic
+lleva al catálogo de ese resultado). Prueba test/buscar_varios_test.dart.
+Columnas en otro orden (pedido por el usuario el 28/12/2026, en todas las listas con columnas): en Windows se arrastra el título con el ratón
+y una raya de color dice dónde queda (`MoverColumna`, pantallas/mover_columna.dart); en Android (arrastrar con el dedo desplaza) y también en
+Windows, «Cambiar el orden de las columnas…» en el menú de los títulos abre la ventana «Orden de las columnas» (flechas, asa ⠿, «Orden inicial»).
+Tabla común (Buscar, Préstamos…) y Duplicados guardan `orden_columnas[prefijo]`; la lista del catálogo y la de un grupo, el árbol e Informes
+(Lo que elijas) cambian su propia lista de columnas; «Nombre» se queda primera salvo en la tabla común. Botones de marcar (categorías y
+etiquetas de Buscar, apartados de Estadísticas, «Portada» de las fotos) con la ✓ en un hueco fijo (`ChipMarca`): ya no cambian de ancho ni
+saltan de fila al marcarlos; los demás FilterChip/ChoiceChip sin ✓ y todos los SegmentedButton sin icono de elegido (Buscar, Duplicados,
+Estadísticas, Préstamos, Informes, Comparar, MusicBrainz; pedido por el usuario: «que no pase con otros botones»). Prueba
+test/mover_columnas_test.dart (ratón en Windows, menú en Android, ancho de ChipMarca y repaso de todo lib/ buscando botones con ✓).
+501 pruebas bien con 3.50 y analyze limpio con 3.32. Sin compilar: va en la próxima portable y APK.

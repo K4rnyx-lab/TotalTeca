@@ -22,7 +22,6 @@ import 'tabla.dart';
 import 'emoji.dart';
 import 'menus.dart';
 import '../idioma/idioma.dart';
-import '../util/tactil.dart' show esTactil;
 
 // --- fechas ------------------------------------------------------------------------
 
@@ -520,6 +519,8 @@ class _DialogoPrestarState extends State<_DialogoPrestar> {
               const SizedBox(height: 12),
             ],
             SegmentedButton<bool>(
+              // Sin la ✓: así no cambia de ancho al elegir; lo elegido se ve por el color.
+              showSelectedIcon: false,
               key: const Key('prestar-tipo'),
               segments: [
                 ButtonSegment(value: false, icon: Icono(Icons.north_east), label: Text(tr('Lo presto yo'))),
@@ -1120,7 +1121,7 @@ class _VistaPrestamosState extends State<VistaPrestamos> with SingleTickerProvid
                   label: FittedBox(fit: BoxFit.scaleDown, child: Text(texto, maxLines: 1, softWrap: false)),
                 ),
             ],
-            showSelectedIcon: !esTactil(context),
+            showSelectedIcon: false,
             selected: {_filtro},
             onSelectionChanged: (s) => setState(() {
               _filtro = s.first;

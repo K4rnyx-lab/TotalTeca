@@ -195,6 +195,11 @@ const textosIngles = <String, String>{
   'Quitar una etiqueta': 'Remove a tag',
   'Mover una unidad': 'Move a drive',
   'Cambiar el orden': 'Change the order',
+  'Cambiar el orden de las columnas…': 'Change the column order…',
+  'Orden de las columnas': 'Column order',
+  'Orden inicial': 'Original order',
+  'Más arriba': 'Move up',
+  'Más abajo': 'Move down',
   'Mover un grupo': 'Move a group',
   'Copiar una unidad': 'Copy a drive',
   'Copiar una carpeta': 'Copy a folder',
@@ -2748,4 +2753,8 @@ const textosIngles = <String, String>{
   'Una de las bases tarda demasiado en contestar. Vuelve a intentarlo más tarde.':
       'One of the databases takes too long to answer. Try again later.',
   '{x} tarda demasiado en contestar. Vuelve a intentarlo más tarde.': '{x} takes too long to answer. Try again later.',
+  'En: {grupo}': 'In: {grupo}',
+  'Catálogo: {nombre}': 'Catalog: {nombre}',
+  'Todos los catálogos abiertos ({n})': 'All open catalogs ({n})',
+  '{x}; de algún catálogo solo salen los {y} primeros.': '{x}; from some catalog only the first {y} are shown.',
 };

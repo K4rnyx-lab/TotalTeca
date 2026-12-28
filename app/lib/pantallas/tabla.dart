@@ -10,6 +10,7 @@ import '../util/ayuda_raton.dart';
 import 'emoji.dart';
 import 'borde_columna.dart';
 import 'menu_columnas.dart';
+import 'mover_columna.dart';
 import '../idioma/idioma.dart';
 
 class ColumnaTabla<T> {
@@ -94,10 +95,28 @@ class _TablaState<T> extends State<Tabla<T>> {
   List<ColumnaTabla<T>> get _visibles {
     final o = _ocultas;
     return [
-      for (final (i, c) in widget.columnas.indexed)
-        if (i == 0 || !o.contains(c.id)) c,
+      for (final c in _enOrden)
+        if (identical(c, widget.columnas.first) || !o.contains(c.id)) c,
     ];
   }
+
+  /// Todas las columnas en el orden elegido arrastrando los títulos (pedido por el usuario el 28/12/2026).
+  List<ColumnaTabla<T>> get _enOrden {
+    final porId = {for (final c in widget.columnas) c.id: c};
+    final ids = ordenSegun([
+      for (final c in widget.columnas) c.id,
+    ], widget.estado.ajustes.ordenColumnas[widget.prefijo]);
+    return [for (final id in ids) porId[id]!];
+  }
+
+  void _guardarOrden(List<String> ids) {
+    final a = widget.estado.ajustes;
+    setState(() => a.ordenColumnas[widget.prefijo] = ids);
+    a.guardar();
+  }
+
+  void _mover(String movida, String junto, bool antes) =>
+      _guardarOrden(moverEnLista([for (final c in _enOrden) c.id], movida, junto, antes: antes));
 
   void _guardarOcultas(Set<String> o) {
     final a = widget.estado.ajustes;
@@ -108,7 +127,7 @@ class _TablaState<T> extends State<Tabla<T>> {
   void _menuColumnas(Offset pos) => menuColumnas(
     context,
     pos,
-    columnas: [for (final c in widget.columnas) (c.id, c.titulo)],
+    columnas: [for (final c in _enOrden) (c.id, c.titulo)],
     ocultas: _ocultas,
     alCambiar: (id, v) => _guardarOcultas(v ? (_ocultas..remove(id)) : (_ocultas..add(id))),
     alAjustarTodas: () {
@@ -121,6 +140,14 @@ class _TablaState<T> extends State<Tabla<T>> {
       widget.estado.ajustes.guardar();
     },
     alMostrarTodas: () => _guardarOcultas({}),
+    alCambiarOrden: () async {
+      final r = await ordenarColumnas(
+        context,
+        columnas: [for (final c in _enOrden) (c.id, c.titulo)],
+        inicial: [for (final c in widget.columnas) c.id],
+      );
+      if (r != null && mounted) _guardarOrden(r);
+    },
   );
   double _ancho(ColumnaTabla<T> c) => _anchos['${widget.prefijo}.${c.id}'] ?? c.ancho;
 
@@ -224,26 +251,33 @@ class _TablaState<T> extends State<Tabla<T>> {
                       child: Stack(
                         children: [
                           Positioned.fill(
-                            child: InkWell(
-                              onTap: () => _ordenar(c),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 6),
-                                child: Row(
-                                  mainAxisAlignment: c.derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        c.titulo,
-                                        // Una línea con «…», como el Explorador: si no, con la letra grande se partía
-                                        // a media palabra («Extensi / ón»).
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontWeight: FontWeight.w600),
+                            child: MoverColumna(
+                              grupo: widget.prefijo,
+                              id: c.id,
+                              titulo: c.titulo,
+                              ancho: _ancho(c),
+                              alMover: _mover,
+                              child: InkWell(
+                                onTap: () => _ordenar(c),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                                  child: Row(
+                                    mainAxisAlignment: c.derecha ? MainAxisAlignment.end : MainAxisAlignment.start,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          c.titulo,
+                                          // Una línea con «…», como el Explorador: si no, con la letra grande se partía
+                                          // a media palabra («Extensi / ón»).
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(fontWeight: FontWeight.w600),
+                                        ),
                                       ),
-                                    ),
-                                    if (_orden == c.id)
-                                      Icono(_asc ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18),
-                                  ],
+                                      if (_orden == c.id)
+                                        Icono(_asc ? Icons.arrow_drop_up : Icons.arrow_drop_down, size: 18),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
